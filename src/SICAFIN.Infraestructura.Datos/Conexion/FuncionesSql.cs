@@ -6,7 +6,7 @@ using Microsoft.Data.Sqlite;
 namespace SICAFIN.Infraestructura.Datos.Conexion;
 
 /// <summary>
-/// Funciones escalares que el esquema necesita en cada conexión (SCRUM-80): <c>sha256()</c> para
+/// Funciones escalares que el esquema necesita en cada conexión: <c>sha256</c> para
 /// la bitácora encadenada y <c>v_aud_cadena_rota</c>, y <c>ctx_sesion()</c> para que los
 /// disparadores sepan qué sesión escribe.
 /// </summary>
@@ -21,7 +21,7 @@ public static class FuncionesSql
     /// <summary>Registra las dos funciones en una conexión abierta.</summary>
     /// <param name="conexion">Conexión abierta por <see cref="FabricaConexiones"/>.</param>
     /// <param name="sesionActual">
-    /// Devuelve la sesión de la operación en curso (la entrega U-01 desde su contexto de sesión).
+    /// Devuelve la sesión de la operación en curso (la entrega desde su contexto de sesión).
     /// Se consulta en cada llamada de SQL: la conexión nunca guarda una sesión propia.
     /// </param>
     public static void Registrar(SqliteConnection conexion, Func<Guid?> sesionActual)

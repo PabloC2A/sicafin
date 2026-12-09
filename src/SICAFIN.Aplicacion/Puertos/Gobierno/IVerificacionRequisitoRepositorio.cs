@@ -1,4 +1,4 @@
-﻿using SICAFIN.Dominio.PersonasSociosYOrganos;
+﻿using SICAFIN.Dominio.Gobierno;
 
 namespace SICAFIN.Aplicacion.Puertos.Gobierno;
 
@@ -10,7 +10,7 @@ public sealed record ComposicionOrganoConteo(int Principales, int Suplentes);
 
 /// <summary>
 /// Puerto de persistencia transaccional para verificación de requisitos del cargo
-/// (<c>gob_verificacion_requisito</c>, <c>gob_dignatario</c>; <c>SCRUM-107</c>, <c>ADR-035</c>).
+/// (<c>gob_verificacion_requisito</c>, <c>gob_dignatario</c>).
 /// </summary>
 public interface IVerificacionRequisitoRepositorio
 {

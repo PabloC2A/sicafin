@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.Versioning;
@@ -18,19 +18,20 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Aplicacion.Puertos.ControlAcceso;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.ControlAcceso;
+using SICAFIN.Dominio.Gobierno;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Persistencia;
-using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
+using SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
 using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Infraestructura.Reportes;
-using SICAFIN.Pruebas.Comun;
-using SICAFIN.Pruebas.D12;
+using SICAFIN.Pruebas.Regulacion;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.Comun;
 using SICAFIN.Servicio.Sesion;
@@ -225,6 +226,9 @@ public sealed class PresentarReportePruebas : BaseDePrueba
             Task.FromResult(0);
 
         public Task<RolesYPermisosUsuario> ObtenerRolesYPermisos(ITransaccionUnidadDeTrabajo transaccion, Guid usuarioId, CancellationToken ct = default) =>
+            ObtenerRolesYPermisos(usuarioId, ct);
+
+        public Task<RolesYPermisosUsuario> ObtenerRolesYPermisos(Guid usuarioId, CancellationToken ct = default) =>
             Task.FromResult(new RolesYPermisosUsuario(
                 ["CONTADOR"],
                 [
@@ -345,7 +349,7 @@ public sealed class PresentarReportePruebas : BaseDePrueba
                 });
                 var contratos = Assembly.Load("SICAFIN.Contratos");
                 var tipoReportesClient = contratos.GetType("SICAFIN.Contratos.Comun.ServicioReportes+ServicioReportesClient", throwOnError: true)!;
-                var tipoAuthClient = contratos.GetType("SICAFIN.Contratos.D13.ServicioSeguridadYAdministracion+ServicioSeguridadYAdministracionClient", throwOnError: true)!;
+                var tipoAuthClient = contratos.GetType("SICAFIN.Contratos.ControlAcceso.ServicioSeguridadYAdministracion+ServicioSeguridadYAdministracionClient", throwOnError: true)!;
                 var metodoCliente = typeof(CanalServicio).GetMethod(nameof(CanalServicio.Cliente))!;
                 dynamic cliente = metodoCliente.MakeGenericMethod(tipoReportesClient).Invoke(canal, null)!;
                 dynamic authCliente = metodoCliente.MakeGenericMethod(tipoAuthClient).Invoke(canal, null)!;
@@ -430,7 +434,7 @@ public sealed class PresentarReportePruebas : BaseDePrueba
             });
             var contratosGrande = Assembly.Load("SICAFIN.Contratos");
             var tipoReportesClientG = contratosGrande.GetType("SICAFIN.Contratos.Comun.ServicioReportes+ServicioReportesClient", throwOnError: true)!;
-            var tipoAuthClientG = contratosGrande.GetType("SICAFIN.Contratos.D13.ServicioSeguridadYAdministracion+ServicioSeguridadYAdministracionClient", throwOnError: true)!;
+            var tipoAuthClientG = contratosGrande.GetType("SICAFIN.Contratos.ControlAcceso.ServicioSeguridadYAdministracion+ServicioSeguridadYAdministracionClient", throwOnError: true)!;
             var metodoClienteG = typeof(CanalServicio).GetMethod(nameof(CanalServicio.Cliente))!;
             dynamic authClienteGrande = metodoClienteG.MakeGenericMethod(tipoAuthClientG).Invoke(canal, null)!;
             var tokenGrande = await IniciarSesionHostAsync(authClienteGrande, "contador.rep", "ClavePrueba#2026", ct);
@@ -489,7 +493,7 @@ public sealed class PresentarReportePruebas : BaseDePrueba
     {
         var cmdId = ServicioDefinirProductoDeAhorroPruebas.CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")));
         dynamic req = ServicioDefinirProductoDeAhorroPruebas.CrearContrato(
-            "D13.IniciarSesionSolicitud",
+            "ControlAcceso.IniciarSesionSolicitud",
             ("comando_id", cmdId),
             ("nombre_usuario", usuario),
             ("contrasenia", clave),
@@ -549,7 +553,7 @@ public sealed class PresentarReportePruebas : BaseDePrueba
         req.CertificateExtensions.Add(san.Build());
         req.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, false));
         req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
-        using var emitido = req.Create(certCa, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddDays(30), Guid.NewGuid().ToByteArray());
+        using var emitido = req.Create(certCa, DateTimeOffset.UtcNow.AddMinutes(-5), new DateTimeOffset(certCa.NotAfter.ToUniversalTime()).AddMinutes(-1), Guid.NewGuid().ToByteArray());
         return emitido.CopyWithPrivateKey(rsaSrv);
     }
 

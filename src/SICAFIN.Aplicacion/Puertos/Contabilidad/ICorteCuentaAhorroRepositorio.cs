@@ -1,9 +1,10 @@
-﻿using SICAFIN.Dominio.ContabilidadYNomina;
-using SICAFIN.Dominio.ProductosYAhorro;
+﻿using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.Contabilidad;
+
 
 namespace SICAFIN.Aplicacion.Puertos.Contabilidad;
 
-/// <summary>Puerto de persistencia para cortes mensuales congelados de cuentas de ahorro (<c>aho_corte_cuenta_ahorro</c>, <c>SCRUM-57</c>).</summary>
+/// <summary>Puerto de persistencia para cortes mensuales congelados de cuentas de ahorro (<c>aho_corte_cuenta_ahorro</c>).</summary>
 public interface ICorteCuentaAhorroRepositorio
 {
     /// <summary>Calcula las fotos de todas las cuentas de ahorro abiertas hasta la fecha de corte del periodo.</summary>

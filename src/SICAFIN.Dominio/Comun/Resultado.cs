@@ -2,7 +2,7 @@
 
 namespace SICAFIN.Dominio.Comun;
 
-/// <summary>Clasificación de un error en operaciones de negocio o infraestructura (U-01 CA-1).</summary>
+/// <summary>Clasificación de un error en operaciones de negocio o infraestructura.</summary>
 public enum TipoError
 {
     /// <summary>Rechazo de regla de negocio o validación de dominio/base.</summary>
@@ -14,10 +14,10 @@ public enum TipoError
 
 /// <summary>
 /// Error estructurado con código estable y mensaje claro en español; sustituye excepciones para el
-/// flujo de negocio (U-01 CA-1).
+/// flujo de negocio.
 /// </summary>
 [SuppressMessage("Naming", "CA1716:Identifiers should not match keywords",
-    Justification = "Lenguaje Ubicuo de SICAFIN en español (DEC-06, U-01 CA-1).")]
+    Justification = "Lenguaje ubicuo de SICAFIN en español.")]
 public sealed record Error
 {
     private Error(string codigo, string mensaje, TipoError tipo)
@@ -92,10 +92,10 @@ public sealed class Resultado
     public static implicit operator Resultado(Error error) => Fallo(error);
 }
 
-/// <summary>Resultado tipado de una operación de dominio o aplicación (U-01 CA-1).</summary>
+/// <summary>Resultado tipado de una operación de dominio o aplicación.</summary>
 /// <typeparam name="T">Tipo del valor devuelto en caso de éxito.</typeparam>
 [SuppressMessage("Design", "CA1000:Do not declare static members on generic types",
-    Justification = "Fábricas estáticas idiomáticas de Resultado<T> (U-01 CA-1).")]
+    Justification = "Fábricas estáticas idiomáticas de Resultado<T>.")]
 public sealed class Resultado<T>
 {
     private readonly T? _valor;

@@ -1,4 +1,4 @@
-﻿using SICAFIN.Dominio.ContabilidadYNomina;
+﻿using SICAFIN.Dominio.Contabilidad;
 
 namespace SICAFIN.Aplicacion.Puertos.Contabilidad;
 
@@ -23,7 +23,7 @@ public sealed record PeriodoContableManualDatos(
 }
 
 /// <summary>
-/// Puerto de persistencia para el flujo manual de asientos contables (<c>SCRUM-53</c>, <c>CU-D8.1</c>).
+/// Puerto de persistencia para el flujo manual de asientos contables.
 /// </summary>
 public interface IAsientoManualRepositorio
 {
@@ -77,7 +77,7 @@ public interface IAsientoManualRepositorio
 
     /// <summary>
     /// Registra en <c>aud_bitacora_auditoria</c> (encadenada SHA-256) la excepción <c>R-05</c> cuando
-    /// la institución no exige segunda persona para aprobar un asiento manual (<c>CA-4</c>).
+    /// la institución no exige segunda persona para aprobar un asiento manual.
     /// </summary>
     Task RegistrarExcepcionAprobacionEnBitacora(
         ITransaccionUnidadDeTrabajo tx,
@@ -90,7 +90,7 @@ public interface IAsientoManualRepositorio
 
     /// <summary>
     /// Registra en <c>aud_bitacora_auditoria</c> (encadenada SHA-256) el rechazo de aprobación
-    /// que devuelve el asiento en estado <c>BORRADOR</c> para su corrección (<c>CA-3</c>).
+    /// que devuelve el asiento en estado <c>BORRADOR</c> para su corrección.
     /// </summary>
     Task RegistrarRechazoEnBitacora(
         ITransaccionUnidadDeTrabajo tx,

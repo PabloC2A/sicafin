@@ -1,0 +1,28 @@
+﻿using SICAFIN.Dominio.Regulacion;
+
+namespace SICAFIN.Aplicacion.Puertos.Regulacion;
+
+/// <summary>Puerto de persistencia para <see cref="Norma"/> (<c>reg_norma</c>).</summary>
+public interface INormaRepositorio
+{
+    Task<Norma?> ObtenerPorId(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid normaId,
+        CancellationToken ct = default);
+
+    Task<IReadOnlyList<Norma>> Listar(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid? enteId,
+        bool soloVigentes,
+        DateOnly fechaReferencia,
+        CancellationToken ct = default);
+
+    Task<DateOnly?> ObtenerFechaOperativaAbierta(
+        ITransaccionUnidadDeTrabajo tx,
+        CancellationToken ct = default);
+
+    Task Insertar(
+        ITransaccionUnidadDeTrabajo tx,
+        Norma norma,
+        CancellationToken ct = default);
+}

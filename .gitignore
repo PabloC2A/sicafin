@@ -6,6 +6,7 @@
 [Oo]bj/
 [Oo]ut/
 [Ll]og/
+dist/
 TestResults/
 StrykerOutput/
 *.trx
@@ -47,6 +48,7 @@ _ReSharper*/
 .claude/settings.local.json
 .claude/worktrees/
 .agents/mcp_config.json
+odd/
 
 # ---------- Análisis estático local (SonarQube/SonarCloud) ----------
 .sonarqube/

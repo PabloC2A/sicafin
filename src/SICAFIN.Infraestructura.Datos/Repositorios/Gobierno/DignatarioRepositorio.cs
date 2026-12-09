@@ -2,15 +2,16 @@
 using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Gobierno;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
+using SICAFIN.Dominio.Gobierno;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Gobierno;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para dignatarios (<c>gob_dignatario</c>;
-/// <c>SCRUM-106 / CU-D4.1</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public sealed class DignatarioRepositorio : IDignatarioRepositorio
 {

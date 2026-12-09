@@ -1,0 +1,35 @@
+{
+  "stryker-config": {
+    "solution": "SICAFIN.Backend.slnf",
+    "project": "SICAFIN.Dominio.csproj",
+    "test-projects": [
+      "tests/SICAFIN.Pruebas/SICAFIN.Pruebas.csproj"
+    ],
+    "test-case-filter": "Categoria=Dominio",
+    "concurrency": 4,
+    "mutate": [
+      "Comun/Dinero.cs",
+      "Comun/Tasa.cs",
+      "Comun/PorcentajeProvision.cs",
+      "Ahorro/MotorInteres.cs",
+      "Ahorro/CuentaAhorro.cs",
+      "Credito/TablaAmortizacion.cs",
+      "Credito/MotorMora.cs",
+      "Credito/Credito.cs",
+      "Contabilidad/AsientoContable.cs",
+      "Contabilidad/Ejercicio.cs",
+      "RiesgoCrediticio/CalculadorProvision.cs",
+      "RiesgoCrediticio/MotorCalificacion.cs"
+    ],
+    "thresholds": {
+      "high": 85,
+      "low": 70,
+      "break": 65
+    },
+    "reporters": [
+      "progress",
+      "html",
+      "cleartext"
+    ]
+  }
+}

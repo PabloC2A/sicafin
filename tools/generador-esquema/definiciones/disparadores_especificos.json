@@ -6,9 +6,9 @@
       "clase": "II",
       "momento": "BEFORE",
       "evento": "UPDATE OF estado",
-      "regla": "cmp_producto_financiero: transicion de estado no permitida (ES-14)",
+      "regla": "cmp_producto_financiero: transicion de estado no permitida",
       "unidad_propietaria": "SCRUM-38 / SCRUM-64",
-      "sql": "CREATE TRIGGER trg_cmp_producto_financiero__estado BEFORE UPDATE OF estado ON cmp_producto_financiero\nWHEN NOT ((OLD.estado = 'EN_EVALUACION' AND NEW.estado = 'ACTIVO')\n       OR (OLD.estado = 'ACTIVO' AND NEW.estado IN ('SUSPENDIDO', 'RETIRADO'))\n       OR (OLD.estado = 'SUSPENDIDO' AND NEW.estado IN ('ACTIVO', 'RETIRADO')))\nBEGIN SELECT RAISE(ABORT, 'E-CMP-001: cmp_producto_financiero: transicion de estado no permitida (ES-14)'); END;",
+      "sql": "CREATE TRIGGER trg_cmp_producto_financiero__estado BEFORE UPDATE OF estado ON cmp_producto_financiero\nWHEN NOT ((OLD.estado = 'EN_EVALUACION' AND NEW.estado = 'ACTIVO')\n       OR (OLD.estado = 'ACTIVO' AND NEW.estado IN ('SUSPENDIDO', 'RETIRADO'))\n       OR (OLD.estado = 'SUSPENDIDO' AND NEW.estado IN ('ACTIVO', 'RETIRADO')))\nBEGIN SELECT RAISE(ABORT, 'E-CMP-001: cmp_producto_financiero: transicion de estado no permitida'); END;",
       "codigo_error": "E-CMP-001"
     },
     {
@@ -326,9 +326,9 @@
       "clase": "II",
       "momento": "BEFORE",
       "evento": "INSERT",
-      "regla": "con_plan_cuenta: cuenta prohibida para cajas comunales y de ahorro por JPRF-F-2025-0154 Art. 316 (DEC-51, DEC-53, DEC-57)",
+      "regla": "con_plan_cuenta: cuenta prohibida para cajas comunales y de ahorro por JPRF-F-2025-0154 Art. 316",
       "unidad_propietaria": "SCRUM-37",
-      "sql": "CREATE TRIGGER trg_con_plan_cuenta__art316_bloqueo BEFORE INSERT ON con_plan_cuenta\nWHEN (\n  replace(NEW.codigo, '.', '') GLOB '1401*'\n  OR replace(NEW.codigo, '.', '') GLOB '1403*'\n  OR replace(NEW.codigo, '.', '') GLOB '210110*'\n  OR replace(NEW.codigo, '.', '') GLOB '2102*'\n  OR replace(NEW.codigo, '.', '') GLOB '2103*'\n  OR replace(NEW.codigo, '.', '') GLOB '2302*'\n  OR replace(NEW.codigo, '.', '') GLOB '2303*'\n  OR replace(NEW.codigo, '.', '') GLOB '2304*'\n  OR replace(NEW.codigo, '.', '') GLOB '2690*'\n  OR replace(NEW.codigo, '.', '') GLOB '2903*'\n  OR replace(NEW.codigo, '.', '') GLOB '2990*'\n  OR replace(NEW.codigo, '.', '') GLOB '3101*'\n  OR replace(NEW.codigo, '.', '') GLOB '3103*'\n  OR (substr(replace(NEW.codigo, '.', ''), 1, 1) = '6'\n      AND replace(NEW.codigo, '.', '') NOT IN ('6', '64')\n      AND replace(NEW.codigo, '.', '') NOT GLOB '6404*')\n)\nBEGIN SELECT RAISE(ABORT, 'E-CON-010: con_plan_cuenta: cuenta prohibida para cajas comunales y de ahorro por JPRF-F-2025-0154 Art. 316 (DEC-51, DEC-53, DEC-57)'); END;",
+      "sql": "CREATE TRIGGER trg_con_plan_cuenta__art316_bloqueo BEFORE INSERT ON con_plan_cuenta\nWHEN (\n  replace(NEW.codigo, '.', '') GLOB '1401*'\n  OR replace(NEW.codigo, '.', '') GLOB '1403*'\n  OR replace(NEW.codigo, '.', '') GLOB '210110*'\n  OR replace(NEW.codigo, '.', '') GLOB '2102*'\n  OR replace(NEW.codigo, '.', '') GLOB '2103*'\n  OR replace(NEW.codigo, '.', '') GLOB '2302*'\n  OR replace(NEW.codigo, '.', '') GLOB '2303*'\n  OR replace(NEW.codigo, '.', '') GLOB '2304*'\n  OR replace(NEW.codigo, '.', '') GLOB '2690*'\n  OR replace(NEW.codigo, '.', '') GLOB '2903*'\n  OR replace(NEW.codigo, '.', '') GLOB '2990*'\n  OR replace(NEW.codigo, '.', '') GLOB '3101*'\n  OR replace(NEW.codigo, '.', '') GLOB '3103*'\n  OR (substr(replace(NEW.codigo, '.', ''), 1, 1) = '6'\n      AND replace(NEW.codigo, '.', '') NOT IN ('6', '64')\n      AND replace(NEW.codigo, '.', '') NOT GLOB '6404*')\n)\nBEGIN SELECT RAISE(ABORT, 'E-CON-010: con_plan_cuenta: cuenta prohibida para cajas comunales y de ahorro por JPRF-F-2025-0154 Art. 316'); END;",
       "codigo_error": "E-CON-010"
     },
     {
@@ -519,9 +519,9 @@
       "clase": "II",
       "momento": "BEFORE",
       "evento": "INSERT",
-      "regla": "reg_parametro_normativo: el articulo que lo fundamenta esta derogado (DEC-65)",
+      "regla": "reg_parametro_normativo: el articulo que lo fundamenta esta derogado",
       "unidad_propietaria": "SCRUM-63 / SCRUM-32",
-      "sql": "CREATE TRIGGER trg_reg_parametro_normativo__articulo_vigente BEFORE INSERT ON reg_parametro_normativo\nWHEN (SELECT estado_vigencia FROM reg_articulo_norma WHERE articulo_id = NEW.articulo_id) = 'DEROGADO'\nBEGIN SELECT RAISE(ABORT, 'E-REG-003: reg_parametro_normativo: el articulo que lo fundamenta esta derogado (DEC-65)'); END;",
+      "sql": "CREATE TRIGGER trg_reg_parametro_normativo__articulo_vigente BEFORE INSERT ON reg_parametro_normativo\nWHEN (SELECT estado_vigencia FROM reg_articulo_norma WHERE articulo_id = NEW.articulo_id) = 'DEROGADO'\nBEGIN SELECT RAISE(ABORT, 'E-REG-003: reg_parametro_normativo: el articulo que lo fundamenta esta derogado'); END;",
       "codigo_error": "E-REG-003"
     },
     {
@@ -530,9 +530,9 @@
       "clase": "II",
       "momento": "BEFORE",
       "evento": "UPDATE OF estado_vigencia",
-      "regla": "reg_articulo_norma: cierre antes la vigencia de los parametros que fundamenta (DEC-65)",
+      "regla": "reg_articulo_norma: cierre antes la vigencia de los parametros que fundamenta",
       "unidad_propietaria": "SCRUM-116",
-      "sql": "CREATE TRIGGER trg_reg_articulo_norma__derogar_sin_parametros BEFORE UPDATE OF estado_vigencia ON reg_articulo_norma\nWHEN NEW.estado_vigencia = 'DEROGADO' AND EXISTS (SELECT 1 FROM reg_parametro_normativo p WHERE p.articulo_id = NEW.articulo_id AND (p.vigente_hasta IS NULL OR p.vigente_hasta >= NEW.fecha_derogacion))\nBEGIN SELECT RAISE(ABORT, 'E-REG-004: reg_articulo_norma: cierre antes la vigencia de los parametros que fundamenta (DEC-65)'); END;",
+      "sql": "CREATE TRIGGER trg_reg_articulo_norma__derogar_sin_parametros BEFORE UPDATE OF estado_vigencia ON reg_articulo_norma\nWHEN NEW.estado_vigencia = 'DEROGADO' AND EXISTS (SELECT 1 FROM reg_parametro_normativo p WHERE p.articulo_id = NEW.articulo_id AND (p.vigente_hasta IS NULL OR p.vigente_hasta >= NEW.fecha_derogacion))\nBEGIN SELECT RAISE(ABORT, 'E-REG-004: reg_articulo_norma: cierre antes la vigencia de los parametros que fundamenta'); END;",
       "codigo_error": "E-REG-004"
     },
     {

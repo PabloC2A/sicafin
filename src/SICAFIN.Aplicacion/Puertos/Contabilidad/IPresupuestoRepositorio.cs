@@ -1,5 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
+
 
 namespace SICAFIN.Aplicacion.Puertos.Contabilidad;
 
@@ -23,7 +24,7 @@ public sealed record EjecucionPresupuestariaPersistida(
     Dinero Presupuestado,
     Dinero Ejecutado);
 
-/// <summary>Puerto de persistencia del agregado <see cref="Presupuesto"/> (<c>con_presupuesto</c>, <c>SCRUM-126</c>).</summary>
+/// <summary>Puerto de persistencia del agregado <see cref="Presupuesto"/> (<c>con_presupuesto</c>).</summary>
 public interface IPresupuestoRepositorio
 {
     /// <summary>Obtiene los metadatos de las cuentas contables solicitadas para validar movimiento y vigencia.</summary>

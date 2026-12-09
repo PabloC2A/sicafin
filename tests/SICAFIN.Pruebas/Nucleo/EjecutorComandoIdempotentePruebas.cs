@@ -4,7 +4,9 @@ using System.Reflection;
 using System.Text.Json;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
+
 
 namespace SICAFIN.Pruebas.Nucleo;
 

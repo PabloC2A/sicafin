@@ -4,7 +4,7 @@ namespace SICAFIN.Aplicacion.Puertos;
 
 /// <summary>
 /// Traduce excepciones y rechazos de disparadores/restricciones SQLite a <see cref="Error"/> con
-/// código estable y texto en español ecuatoriano sin exponer mensajes crudos del motor (U-01 CA-4).
+/// código estable y texto en español ecuatoriano sin exponer mensajes crudos del motor.
 /// </summary>
 public interface ITraductorErrores
 {

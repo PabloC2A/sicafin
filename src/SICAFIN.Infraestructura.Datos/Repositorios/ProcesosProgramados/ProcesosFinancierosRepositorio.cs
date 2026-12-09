@@ -5,7 +5,7 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.ProcesosProgramados;
 
-/// <summary>Repositorio SQL directo con Dapper para <c>CU-D15.1</c>, <c>CU-D15.2</c> y <c>CU-D15.3</c> (<c>ADR-035</c>).</summary>
+/// <summary>Repositorio SQL directo con Dapper para devengo diario, capitalización de intereses y generación de mora con débito automático.</summary>
 public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosRepositorio
 {
     public ProcesosFinancierosRepositorio() => ManejadoresDeTipo.Registrar();
@@ -124,7 +124,16 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                         ORDER BY comp.retirable DESC, sc.componente_id ASC LIMIT 1),
                        0
                    ) AS SaldoComponenteCentavos,
-                   COALESCE((SELECT MAX(m.secuencia_movimiento) FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = c.cuenta_ahorro_id), 0) AS UltimaSecuenciaMovimiento
+                   COALESCE((SELECT MAX(m.secuencia_movimiento) FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = c.cuenta_ahorro_id), 0) AS UltimaSecuenciaMovimiento,
+                   COALESCE(
+                       (SELECT comp.producto_id FROM aho_saldo_componente sc
+                        JOIN aho_componente_ahorro comp ON comp.componente_id = sc.componente_id
+                        WHERE sc.cuenta_ahorro_id = c.cuenta_ahorro_id AND comp.activo = 1
+                        ORDER BY comp.retirable DESC, sc.componente_id ASC LIMIT 1),
+                       (SELECT comp.producto_id FROM aho_componente_ahorro comp
+                        WHERE comp.activo = 1 AND comp.codigo <> 'FONDO_SOLIDARIO'
+                        ORDER BY comp.retirable DESC, comp.componente_id ASC LIMIT 1)
+                   ) AS ProductoId
             FROM aho_cuenta_ahorro c
             JOIN aho_interes_ahorro_diario d ON d.cuenta_ahorro_id = c.cuenta_ahorro_id
             WHERE c.estado IN ('ACTIVA', 'INACTIVA')
@@ -164,7 +173,8 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                 c.ComponenteAhorroId,
                 c.SaldoComponenteCentavos,
                 c.UltimaSecuenciaMovimiento,
-                devengos));
+                devengos,
+                c.ProductoId));
         }
 
         return resultado;
@@ -277,9 +287,13 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                    COALESCE((SELECT SUM(cg.valor) FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA'), 0) AS MoraYaRegistradaCentavos,
                    COALESCE((SELECT SUM(cg.pagado) FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA'), 0) AS MoraPagadaCentavos,
                    COALESCE((SELECT SUM(cg.condonado) FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA'), 0) AS MoraCondonadaCentavos,
-                   (SELECT cg.cargo_id FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA' ORDER BY cg.cargo_id DESC LIMIT 1) AS CargoMoraExistenteId
+                   (SELECT cg.cargo_id FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA' ORDER BY cg.cargo_id DESC LIMIT 1) AS CargoMoraExistenteId,
+                   c.producto_id AS ProductoId,
+                   pr.segmento_id AS SegmentoId,
+                   c.estado_cartera AS EstadoCartera
             FROM cre_cuota_credito q
             JOIN cre_credito c ON c.credito_id = q.credito_id
+            JOIN cre_producto_credito pr ON pr.producto_id = c.producto_id
             WHERE c.estado = 'VIGENTE'
               AND q.estado IN ('PENDIENTE', 'PARCIAL', 'VENCIDA')
               AND q.vencimiento < @fechaCorte
@@ -304,7 +318,10 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
             f.MoraYaRegistradaCentavos,
             f.MoraPagadaCentavos,
             f.MoraCondonadaCentavos,
-            f.CargoMoraExistenteId)).ToArray();
+            f.CargoMoraExistenteId,
+            f.ProductoId,
+            f.SegmentoId,
+            f.EstadoCartera)).ToArray();
     }
 
     /// <inheritdoc />
@@ -428,7 +445,8 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                    ) AS SaldoBloqueadoCentavos,
                    sc.componente_id AS ComponenteId,
                    sc.saldo AS SaldoComponenteCentavos,
-                   COALESCE((SELECT MAX(m.secuencia_movimiento) FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = c.cuenta_ahorro_id), 0) AS UltimaSecuenciaMovimiento
+                   COALESCE((SELECT MAX(m.secuencia_movimiento) FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = c.cuenta_ahorro_id), 0) AS UltimaSecuenciaMovimiento,
+                   comp.saldo_minimo AS SaldoMinimoCentavos
             FROM aho_cuenta_ahorro c
             JOIN aho_saldo_componente sc ON sc.cuenta_ahorro_id = c.cuenta_ahorro_id
             JOIN aho_componente_ahorro comp ON comp.componente_id = sc.componente_id
@@ -450,7 +468,8 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                 f.SaldoBloqueadoCentavos,
                 f.ComponenteId,
                 f.SaldoComponenteCentavos,
-                f.UltimaSecuenciaMovimiento);
+                f.UltimaSecuenciaMovimiento,
+                f.SaldoMinimoCentavos);
     }
 
     /// <inheritdoc />
@@ -557,6 +576,7 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
         public Guid ComponenteAhorroId { get; init; }
         public long SaldoComponenteCentavos { get; init; }
         public int UltimaSecuenciaMovimiento { get; init; }
+        public Guid? ProductoId { get; init; }
     }
 
     private sealed class FilaCuotaParaMora
@@ -576,6 +596,9 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
         public long MoraPagadaCentavos { get; init; }
         public long MoraCondonadaCentavos { get; init; }
         public Guid? CargoMoraExistenteId { get; init; }
+        public Guid ProductoId { get; init; }
+        public Guid SegmentoId { get; init; }
+        public string EstadoCartera { get; init; } = string.Empty;
     }
 
     private sealed class FilaCuentaParaDebito
@@ -587,5 +610,6 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
         public Guid ComponenteId { get; init; }
         public long SaldoComponenteCentavos { get; init; }
         public int UltimaSecuenciaMovimiento { get; init; }
+        public long SaldoMinimoCentavos { get; init; }
     }
 }

@@ -1,11 +1,16 @@
 ﻿using System.Globalization;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
-using SICAFIN.Dominio.ProductosYAhorro;
+
+using SICAFIN.Dominio.Contabilidad;
+
+using SICAFIN.Dominio.Productos;
+
+using SICAFIN.Dominio.Socios;
+
 
 namespace SICAFIN.Dominio.Ahorro;
 
-/// <summary>Estados válidos de la cuenta de ahorro según <c>ES-02 Cuenta de ahorro</c> (<c>aho_cuenta_ahorro.estado</c>).</summary>
+/// <summary>Estados válidos de la cuenta de ahorro Cuenta de ahorro</c> (<c>aho_cuenta_ahorro.estado</c>).</summary>
 public enum EstadoCuentaAhorro
 {
     /// <summary>Cuenta operativa habilitada para depósitos y retiros.</summary>
@@ -44,7 +49,7 @@ public sealed record MovimientoAhorro(
 
 /// <summary>
 /// Raíz de agregado <c>CuentaAhorro</c> (<c>aho_cuenta_ahorro</c>, <c>aho_saldo_componente</c>,
-/// <c>aho_movimiento_ahorro</c>; <c>SCRUM-42 / CU-D3.4</c>, <c>ES-02</c>).
+/// <c>aho_movimiento_ahorro</c>).
 /// </summary>
 public sealed class CuentaAhorro
 {
@@ -58,7 +63,7 @@ public sealed class CuentaAhorro
     public const int LongitudMaximaNumeroCuenta = 32;
 
     /// <summary>Monto máximo permitido por las restricciones <c>CHECK</c> de SQLite en centavos.</summary>
-    public const long MontoMaximoCentavos = 999_999_999_999_999L;
+    public const long MontoMaximoCentavos = Dinero.MaximoCentavos;
 
     private readonly List<SaldoComponenteAhorro> _saldosComponentes = [];
     private readonly List<MovimientoAhorro> _movimientos = [];
@@ -135,7 +140,7 @@ public sealed class CuentaAhorro
     /// <summary>Fecha operativa del último movimiento registrado.</summary>
     public DateOnly? FechaUltimoMovimiento { get; private set; }
 
-    /// <summary>Estado operativo vigente según <c>ES-02</c>.</summary>
+    /// <summary>Estado operativo vigente de la cuenta de ahorro.</summary>
     public EstadoCuentaAhorro Estado { get; private set; }
 
     /// <summary>Fecha de cierre definitivo cuando está cancelada.</summary>
@@ -164,7 +169,7 @@ public sealed class CuentaAhorro
 
     /// <summary>
     /// Valida el monto mínimo de apertura exigido por la caja frente al depósito inicial declarado
-    /// (<c>CA-1</c>, <c>CA-3</c>). Cero significa que no se exige depósito inicial.
+    /// . Cero significa que no se exige depósito inicial.
     /// </summary>
     public static Resultado ValidarMontoMinimoApertura(Dinero montoMinimoApertura, Dinero? depositoInicial)
     {
@@ -187,7 +192,7 @@ public sealed class CuentaAhorro
         {
             return Error.Funcional(
                 "E-AHO-MONTO-MINIMO-APERTURA",
-                $"La caja exige un monto mínimo de apertura de USD {montoMinimoApertura}; registre el depósito inicial en una caja (CU-D1.2).");
+                $"La caja exige un monto mínimo de apertura de USD {montoMinimoApertura}; registre el depósito inicial en ventanilla.");
         }
 
         if (depositoEfectivo.Centavos > 0 && depositoEfectivo < montoMinimoApertura)
@@ -202,8 +207,8 @@ public sealed class CuentaAhorro
 
     /// <summary>
     /// Abre una nueva cuenta de ahorro a la vista en estado <c>ACTIVA</c> con saldo inicial cero
-    /// (<c>CU-D3.4</c>, <c>CA-1</c>, <c>CA-3</c>). Si la operación incluye depósito inicial en la misma
-    /// unidad de trabajo (<c>CA-4</c>), invocar a continuación <see cref="Depositar"/>.
+    /// . Si la operación incluye depósito inicial en la misma
+    /// unidad de trabajo, invocar a continuación <see cref="Depositar"/>.
     /// </summary>
     public static Resultado<CuentaAhorro> Abrir(
         Guid cuentaAhorroId,
@@ -293,8 +298,8 @@ public sealed class CuentaAhorro
     }
 
     /// <summary>
-    /// Valida que la naturaleza de un movimiento en <c>CU-D1.2 Depositar ahorro</c> sea estrictamente
-    /// de crédito (<c>'C'</c>), rechazando cualquier intento de débito o retiro (<c>SCRUM-46</c> CA-10).
+    /// Valida que la naturaleza de un movimiento en Depositar ahorro sea estrictamente
+    /// de crédito (<c>'C'</c>), rechazando cualquier intento de débito o retiro.
     /// </summary>
     public static Resultado ValidarNaturalezaDeposito(string? naturaleza) =>
         string.Equals(naturaleza?.Trim(), "C", StringComparison.OrdinalIgnoreCase)
@@ -305,14 +310,29 @@ public sealed class CuentaAhorro
 
     /// <summary>
     /// Acredita un depósito en la cuenta (<c>naturaleza = 'C'</c>), actualizando saldo contable,
-    /// saldo del componente y secuencia de movimientos (<c>CU-D1.2</c>, <c>CA-4</c>).
+    /// saldo del componente y secuencia de movimientos.
     /// </summary>
     public Resultado<MovimientoAhorro> Depositar(
         Guid movimientoId,
         Guid transaccionId,
         Guid componenteId,
         Dinero monto,
-        DateOnly fechaValor)
+        DateOnly fechaValor) =>
+        AcreditarInterno(
+            movimientoId,
+            transaccionId,
+            componenteId,
+            monto,
+            fechaValor,
+            reactivarYActualizarActividad: true);
+
+    private Resultado<MovimientoAhorro> AcreditarInterno(
+        Guid movimientoId,
+        Guid transaccionId,
+        Guid componenteId,
+        Dinero monto,
+        DateOnly fechaValor,
+        bool reactivarYActualizarActividad)
     {
         if (movimientoId == Guid.Empty || transaccionId == Guid.Empty || componenteId == Guid.Empty)
         {
@@ -383,11 +403,14 @@ public sealed class CuentaAhorro
             secuencia);
 
         SaldoContable = Dinero.DeCentavos(nuevoSaldoContableCentavos);
-        FechaUltimoMovimiento = fechaValor;
         UltimaSecuenciaMovimiento = secuencia;
-        if (Estado == EstadoCuentaAhorro.Inactiva)
+        if (reactivarYActualizarActividad)
         {
-            Estado = EstadoCuentaAhorro.Activa;
+            FechaUltimoMovimiento = fechaValor;
+            if (Estado == EstadoCuentaAhorro.Inactiva)
+            {
+                Estado = EstadoCuentaAhorro.Activa;
+            }
         }
 
         _movimientos.Add(movimiento);
@@ -395,8 +418,8 @@ public sealed class CuentaAhorro
     }
 
     /// <summary>
-    /// Valida que la naturaleza de un movimiento en <c>CU-D1.3 Retirar ahorro</c> sea estrictamente
-    /// de débito (<c>'D'</c>) (<c>SCRUM-47</c>).
+    /// Valida que la naturaleza de un movimiento en Retirar ahorro sea estrictamente
+    /// de débito (<c>'D'</c>).
     /// </summary>
     public static Resultado ValidarNaturalezaRetiro(string? naturaleza) =>
         string.Equals(naturaleza?.Trim(), "D", StringComparison.OrdinalIgnoreCase)
@@ -407,7 +430,7 @@ public sealed class CuentaAhorro
 
     /// <summary>
     /// Calcula el monto máximo retirable descontando <c>aho_componente_ahorro.saldo_minimo</c>
-    /// sobre <c>v_aho_saldo_disponible.saldo_disponible</c> (<c>SCRUM-47</c> CA-7, CA-9, CA-13).
+    /// sobre <c>v_aho_saldo_disponible.saldo_disponible</c>.
     /// </summary>
     public static Dinero CalcularMontoMaximoRetirable(Dinero saldoDisponibleVista, Dinero saldoMinimoComponente)
     {
@@ -419,7 +442,7 @@ public sealed class CuentaAhorro
     /// <summary>
     /// Debita un retiro de ahorro (<c>naturaleza = 'D'</c>), validando cuenta no cancelada ni bloqueada,
     /// componente retirable y monto dentro del máximo retirable (<c>v_aho_saldo_disponible − saldo_minimo</c>;
-    /// <c>CU-D1.3</c>, <c>R-02</c>, <c>CA-2</c>, <c>CA-7</c>, <c>CA-8</c>, <c>CA-9</c>, <c>CA-10</c>, <c>CA-13</c>).
+    /// <c>R-02</c>).
     /// </summary>
     public Resultado<MovimientoAhorro> Retirar(
         Guid movimientoId,
@@ -537,18 +560,16 @@ public sealed class CuentaAhorro
         Dinero interesCapitalizado,
         DateOnly fechaValor)
     {
-        var estadoPrevio = Estado;
-        var fechaUltimoMovimientoPrevia = FechaUltimoMovimiento;
-        var movRes = Depositar(movimientoId, transaccionId, componenteId, interesCapitalizado, fechaValor);
+        var movRes = AcreditarInterno(
+            movimientoId,
+            transaccionId,
+            componenteId,
+            interesCapitalizado,
+            fechaValor,
+            reactivarYActualizarActividad: Estado != EstadoCuentaAhorro.Inactiva);
         if (movRes.EsFallo)
         {
             return movRes.Error;
-        }
-
-        if (estadoPrevio == EstadoCuentaAhorro.Inactiva)
-        {
-            Estado = EstadoCuentaAhorro.Inactiva;
-            FechaUltimoMovimiento = fechaUltimoMovimientoPrevia;
         }
 
         InteresAcumulado = Dinero.Cero;
@@ -634,7 +655,7 @@ public sealed class CuentaAhorro
     }
 
     /// <summary>
-    /// Debita el valor neto o total de cierre en una liquidación de haberes (<c>CU-D3.6</c>),
+    /// Debita el valor neto o total de cierre en una liquidación de haberes,
     /// permitiendo llevar el saldo contable hasta cero sin restringirlo por <c>saldo_minimo</c>.
     /// </summary>
     public Resultado<MovimientoAhorro> DebitarPorLiquidacion(
@@ -826,7 +847,7 @@ public sealed class CuentaAhorro
 
     /// <summary>
     /// Aplica una retención monetaria sobre el saldo disponible de la cuenta (<c>CuentaAhorro.bloquear</c>;
-    /// <c>CU-D3.8 / SCRUM-144</c>, <c>CA-1</c>, <c>CA-3</c>). Si el monto ordenado supera el saldo disponible,
+    /// ). Si el monto ordenado supera el saldo disponible,
     /// retiene únicamente hasta el disponible vigente.
     /// </summary>
     public Resultado<(Dinero MontoRetenido, bool LimitadoAlDisponible)> Bloquear(
@@ -872,7 +893,7 @@ public sealed class CuentaAhorro
 
     /// <summary>
     /// Inmoviliza totalmente la cuenta pasándola a estado <c>BLOQUEADA</c> hasta el levantamiento judicial
-    /// (<c>CuentaAhorro.inmovilizar</c>; <c>ES-02</c>, <c>CU-D3.8 / SCRUM-144</c>, <c>CA-1</c>).
+    /// (<c>CuentaAhorro.inmovilizar</c>).
     /// </summary>
     public Resultado Inmovilizar()
     {
@@ -897,7 +918,7 @@ public sealed class CuentaAhorro
     /// <summary>
     /// Levanta la inmovilización de una cuenta <c>BLOQUEADA</c> devolviéndola a estado <c>ACTIVA</c>
     /// cuando no subsisten otras órdenes inmovilizantes vigentes (<c>CuentaAhorro.levantarInmovilizacion</c>;
-    /// <c>ES-02</c>, <c>CU-D3.8 / SCRUM-144</c>, <c>CA-2</c>).
+    /// ).
     /// </summary>
     public Resultado LevantarInmovilizacion(bool tieneOtrasInmovilizacionesVigentes = false)
     {
@@ -925,7 +946,7 @@ public sealed class CuentaAhorro
 
     /// <summary>
     /// Libera un monto previamente retenido en el saldo bloqueado de la cuenta (<c>CuentaAhorro.liberar</c>;
-    /// <c>CU-D3.8 / SCRUM-144</c>, <c>CA-2</c>, <c>CA-9</c>).
+    /// ).
     /// </summary>
     public Resultado Liberar(Dinero montoLiberado)
     {
@@ -950,7 +971,7 @@ public sealed class CuentaAhorro
 
     /// <summary>
     /// Ajusta el saldo bloqueado cuando un juez modifica el monto de una retención <c>RETENCION_PLA</c>
-    /// (<c>CU-D3.8 / SCRUM-144</c>, <c>CA-8</c>).
+    ///
     /// </summary>
     public Resultado AjustarSaldoBloqueado(Dinero montoAnterior, Dinero montoNuevo)
     {
@@ -988,7 +1009,7 @@ public sealed class CuentaAhorro
 
     /// <summary>
     /// Debita fondos de la cuenta por orden judicial de traslado a la cuenta única del BCE
-    /// (<c>CU-D3.8 / SCRUM-144</c>, <c>CA-9</c>), generando el movimiento <c>'D'</c> respaldado.
+    /// generando el movimiento <c>'D'</c> respaldado.
     /// </summary>
     public Resultado<MovimientoAhorro> DebitarPorTrasladoJudicial(
         Guid movimientoId,

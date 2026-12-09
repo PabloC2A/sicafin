@@ -1,9 +1,10 @@
 ﻿using SICAFIN.Dominio.Comun;
 
+
 namespace SICAFIN.Dominio.AuditoriaInterna;
 
 /// <summary>
-/// Hallazgo levantado durante una auditoría con criterio normativo y recomendación (<c>aud_hallazgo</c>, <c>SCRUM-119</c>).
+/// Hallazgo levantado durante una auditoría con criterio normativo y recomendación (<c>aud_hallazgo</c>).
 /// Registro inmutable una vez persistido.
 /// </summary>
 public sealed class Hallazgo
@@ -166,7 +167,7 @@ public sealed class Hallazgo
 
     /// <summary>
     /// Compromete una acción correctiva con responsable y fecha objetivo para atender este hallazgo
-    /// (<c>Hallazgo.comprometerAccion</c>, <c>SCRUM-120 / CU-D14.2</c>).
+    /// (<c>Hallazgo.comprometerAccion</c>).
     /// </summary>
     public Resultado<PlanAccion> ComprometerAccion(
         string? accion,
@@ -193,7 +194,7 @@ public sealed class Hallazgo
 }
 
 /// <summary>
-/// Evidencia documental asociada a un hallazgo de auditoría (<c>aud_evidencia</c>, <c>SCRUM-119</c>).
+/// Evidencia documental asociada a un hallazgo de auditoría (<c>aud_evidencia</c>).
 /// Registro inmutable una vez persistido.
 /// </summary>
 public sealed class EvidenciaAuditoria

@@ -1,18 +1,20 @@
 ﻿using System.Globalization;
+using SICAFIN.Dominio.Ahorro;
+
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.CreditoYCobranza;
-using SICAFIN.Dominio.OriginacionDeCredito;
-using SICAFIN.Dominio.ProductosYAhorro;
+
+using SICAFIN.Dominio.Productos;
+
 
 namespace SICAFIN.Dominio.Credito;
 
-/// <summary>Canales permitidos para ejecutar el desembolso de un crédito (<c>SCRUM-73 / CU-D5.6</c>).</summary>
+/// <summary>Canales permitidos para ejecutar el desembolso de un crédito.</summary>
 public enum CanalDesembolsoCredito
 {
     /// <summary>Acreditación directa del neto en la cuenta de ahorro a la vista del socio.</summary>
     CuentaAhorro,
 
-    /// <summary>Orden de pago no en efectivo desde cuenta institucional ante umbral RESU (<c>DEC-76</c>).</summary>
+    /// <summary>Orden de pago no en efectivo desde cuenta institucional ante umbral RESU.</summary>
     OrdenPagoNoEfectivo,
 
     /// <summary>Entrega en efectivo por caja con turno abierto (<c>R-01</c>) y control PLA (<c>EFECTIVO_MAXIMO</c>).</summary>
@@ -20,7 +22,7 @@ public enum CanalDesembolsoCredito
 }
 
 /// <summary>
-/// Registro de desembolso vinculado a un crédito vigente (<c>cre_desembolso</c>; <c>SCRUM-73 / CU-D5.6</c>).
+/// Registro de desembolso vinculado a un crédito vigente (<c>cre_desembolso</c>).
 /// </summary>
 public sealed class DesembolsoCredito
 {
@@ -151,7 +153,7 @@ public sealed class DesembolsoCredito
             fecha);
 }
 
-/// <summary>Estados permitidos por <c>cre_credito.estado</c> (<c>ES-05</c>).</summary>
+/// <summary>Estados permitidos por <c>cre_credito.estado</c>.</summary>
 public enum EstadoCredito
 {
     Concedido,
@@ -186,7 +188,7 @@ public enum TipoTituloCredito
 }
 
 /// <summary>
-/// Título valor en custodia vinculado al crédito concedido (<c>cre_titulo_credito</c>; <c>SCRUM-72 / CU-D5.5</c>).
+/// Título valor en custodia vinculado al crédito concedido (<c>cre_titulo_credito</c>).
 /// </summary>
 public sealed class TituloCredito
 {
@@ -349,7 +351,7 @@ public sealed record SolicitudConcesionCredito(
     IReadOnlyList<DatosGaranteConcesion>? Garantes = null);
 
 /// <summary>
-/// Garante solidario vinculado al crédito concedido (<c>cre_garante_credito</c>; <c>SCRUM-72 / CU-D5.5</c>).
+/// Garante solidario vinculado al crédito concedido (<c>cre_garante_credito</c>).
 /// </summary>
 public sealed class GaranteCredito
 {
@@ -416,7 +418,7 @@ public sealed record DatosGaranteConcesion(Guid SocioGaranteId, Tasa PctBloqueo)
 
 /// <summary>
 /// Raíz de agregado de crédito (<c>cre_credito</c>, <c>cre_cuota_credito</c>, <c>cre_titulo_credito</c>
-/// y <c>cre_garante_credito</c>; <c>SCRUM-72 / CU-D5.5</c>).
+/// y <c>cre_garante_credito</c>).
 /// </summary>
 public sealed class Credito
 {
@@ -625,10 +627,10 @@ public sealed class Credito
     }
 
     /// <summary>
-    /// Formaliza y concede un crédito desde una solicitud <c>APROBADA</c> (<c>CU-D5.5</c>),
+    /// Formaliza y concede un crédito desde una solicitud <c>APROBADA</c>,
     /// generando la tabla de amortización con el método elegido y <c>BASE_DIAS_ANIO</c>,
-    /// validando la TIE frente a la tasa máxima vigente del segmento (<c>CA-2, CA-7</c>) y
-    /// dejando el pagaré en custodia sin desembolsar (<c>CA-1</c>).
+    /// validando la TIE frente a la tasa máxima vigente del segmento y
+    /// dejando el pagaré en custodia sin desembolsar.
     /// </summary>
     public static Resultado<Credito> Conceder(
         Guid creditoId,
@@ -895,9 +897,9 @@ public sealed class Credito
     }
 
     /// <summary>
-    /// Desembolsa el crédito concedido (<c>CONCEDIDO -> VIGENTE</c>; <c>CU-D5.6 / SCRUM-73</c>),
-    /// verificando la tasa máxima vigente del segmento a la fecha de desembolso (<c>CA-5</c>),
-    /// calculando retenciones/encaje y neto (<c>CA-1</c>) e inicializando <see cref="SaldoCapital"/>.
+    /// Desembolsa el crédito concedido (<c>CONCEDIDO -> VIGENTE</c>),
+    /// verificando la tasa máxima vigente del segmento a la fecha de desembolso,
+    /// calculando retenciones/encaje y neto e inicializando <see cref="SaldoCapital"/>.
     /// </summary>
     public Resultado<DesembolsoCredito> Desembolsar(
         Guid desembolsoId,
@@ -982,7 +984,7 @@ public sealed class Credito
 
     /// <summary>
     /// Anula un crédito concedido cuando el socio desiste antes del desembolso
-    /// (<c>CONCEDIDO -> CANCELADO</c>; <c>CU-D5.6 CA-1, CA-3</c>).
+    /// (<c>CONCEDIDO -> CANCELADO</c>).
     /// </summary>
     public Resultado Anular(string? motivo = null)
     {
@@ -1016,8 +1018,8 @@ public sealed class Credito
 
     /// <summary>
     /// Liquida los cargos de interés de mora a la fecha de corte únicamente sobre el capital
-    /// vencido de las cuotas atrasadas que aún no registran cargo vigente (<c>CU-D1.4</c> paso 2,
-    /// <c>DEC-50</c>, <c>COMYF Art. 130</c>).
+    /// vencido de las cuotas atrasadas que aún no registran cargo vigente (paso 2,
+    /// <c>COMYF Art. 130</c>).
     /// </summary>
     public Resultado<ResultadoGeneracionCargos> GenerarCargos(
         DateOnly fechaCorte,
@@ -1106,7 +1108,7 @@ public sealed class Credito
 
     /// <summary>
     /// Calcula el desglose exacto por componente (<c>MORA</c>, <c>INTERES</c>, <c>CAPITAL</c>) sin
-    /// mutar el agregado, para construir las partidas contables antes de contabilizar (<c>SCRUM-74</c>).
+    /// mutar el agregado, para construir las partidas contables antes de contabilizar.
     /// </summary>
     public Resultado<PrevisualizacionImputacionPago> PrevisualizarImputacion(
         Dinero monto,
@@ -1138,7 +1140,7 @@ public sealed class Credito
     /// <summary>
     /// Imputa un pago parcial o total sobre las cuotas del crédito respetando el orden configurado
     /// para el producto/canal, actualiza saldos y cancela automáticamente el crédito cuando el saldo
-    /// total adeudado llega a cero (<c>SCRUM-74 CA-1, CA-5, CA-6, CA-7</c>).
+    /// total adeudado llega a cero.
     /// </summary>
     public Resultado<ResultadoPagoCredito> AplicarPago(
         Guid pagoId,
@@ -1240,10 +1242,18 @@ public sealed class Credito
     public Resultado<ResultadoReversoPagoCredito> RevertirPago(
         IReadOnlyList<PagoDetalleCredito> detallesPago,
         IReadOnlyList<CargoCredito> cargosAsociados,
-        DateOnly fechaOperativa)
+        DateOnly fechaOperativa,
+        bool tieneOperacionPosteriorVigente = false)
     {
         ArgumentNullException.ThrowIfNull(detallesPago);
         ArgumentNullException.ThrowIfNull(cargosAsociados);
+
+        if (tieneOperacionPosteriorVigente)
+        {
+            return Error.Funcional(
+                "E-CRE-REVERSO-ORDEN",
+                "Los pagos de crédito deben revertirse en orden inverso (LIFO); existe una operación posterior vigente.");
+        }
 
         if (Estado is not (EstadoCredito.Vigente or EstadoCredito.Cancelado))
         {
@@ -1272,6 +1282,7 @@ public sealed class Credito
         var cuotasActualizadas = new List<(int Indice, CuotaCredito Cuota)>();
         var reversosMora = new List<(CargoCredito Cargo, Dinero Monto)>();
         long totalCapitalRevertido = 0;
+        long totalInteresRevertido = 0;
 
         foreach (var grupo in detallesPago.GroupBy(static d => d.CuotaId))
         {
@@ -1355,6 +1366,7 @@ public sealed class Credito
 
             cuotasActualizadas.Add((entrada.Indice, cuotaRestaurada));
             totalCapitalRevertido = checked(totalCapitalRevertido + capRev);
+            totalInteresRevertido = checked(totalInteresRevertido + intRev);
         }
 
         // Aplicar mutaciones de forma atómica una vez validadas todas las cuotas y cargos.
@@ -1382,6 +1394,7 @@ public sealed class Credito
 
         var saldoAnterior = SaldoCapital;
         SaldoCapital = Dinero.DeCentavos(checked(SaldoCapital.Centavos + totalCapitalRevertido));
+        InteresDevengado = Dinero.DeCentavos(checked(InteresDevengado.Centavos + totalInteresRevertido));
         if (Estado == EstadoCredito.Cancelado && SaldoCapital.Centavos > 0)
         {
             Estado = EstadoCredito.Vigente;
@@ -1416,6 +1429,50 @@ public sealed class Credito
             Estado,
             EstadoCartera,
             DiasMora);
+    }
+
+    /// <summary>
+    /// Valida y calcula una recuperación parcial o total de cartera previamente castigada
+    /// (cuentas de orden <c>710310/7203</c> e ingreso <c>560405</c>).
+    /// </summary>
+    public Resultado<ResultadoRecuperacionCastigo> RegistrarRecuperacionCastigo(
+        Dinero montoRecuperado,
+        Dinero saldoCastigadoPendiente)
+    {
+        if (Estado != EstadoCredito.Castigado)
+        {
+            return Error.Funcional(
+                "E-CRE-RECUPERACION-ESTADO",
+                "Solo un crédito en estado CASTIGADO admite registro de recuperación de cartera castigada.");
+        }
+
+        if (montoRecuperado.Centavos <= 0)
+        {
+            return Error.Funcional(
+                "E-CRE-RECUPERACION-MONTO",
+                "El monto recuperado de cartera castigada debe ser mayor que cero.");
+        }
+
+        if (saldoCastigadoPendiente.Centavos <= 0)
+        {
+            return Error.Funcional(
+                "E-CRE-RECUPERACION-SIN-SALDO",
+                "El crédito castigado no mantiene saldo pendiente en cuentas de orden por recuperar.");
+        }
+
+        if (montoRecuperado.Centavos > saldoCastigadoPendiente.Centavos)
+        {
+            return Error.Funcional(
+                "E-CRE-RECUPERACION-EXCEDE",
+                "El monto recuperado supera el saldo pendiente registrado en cuentas de orden.");
+        }
+
+        var saldoResultante = Dinero.DeCentavos(checked(saldoCastigadoPendiente.Centavos - montoRecuperado.Centavos));
+        return new ResultadoRecuperacionCastigo(
+            montoRecuperado,
+            saldoCastigadoPendiente,
+            saldoResultante,
+            RecuperacionTotal: saldoResultante.Centavos == 0);
     }
 
     private Resultado<PlanImputacion> CalcularImputacion(
@@ -1513,93 +1570,43 @@ public sealed class Credito
                     break;
                 }
 
-                switch (componente)
+                Resultado paso = componente switch
                 {
-                    case ComponentePago.Mora when moraPendienteCuota > 0:
-                        foreach (var cargo in cargosCuota)
-                        {
-                            if (restante == 0)
-                            {
-                                break;
-                            }
-
-                            var saldoCargo = cargo.SaldoPendiente.Centavos;
-                            if (saldoCargo <= 0)
-                            {
-                                continue;
-                            }
-
-                            var aplicado = Math.Min(restante, saldoCargo);
-                            restante -= aplicado;
-                            abonoMoraCuota = checked(abonoMoraCuota + aplicado);
-                            totalMora = checked(totalMora + aplicado);
-                            abonosCargo.Add((cargo, Dinero.DeCentavos(aplicado)));
-
-                            var detMora = PagoDetalleCredito.Crear(
-                                Guid.CreateVersion7(),
-                                pagoId,
-                                cuota.CuotaId,
-                                cuota.Numero,
-                                cargo.CargoId,
-                                ComponentePago.Mora,
-                                Dinero.DeCentavos(aplicado));
-                            if (detMora.EsFallo)
-                            {
-                                return detMora.Error;
-                            }
-
-                            detalles.Add(detMora.Valor);
-                        }
-
-                        break;
-
-                    case ComponentePago.Interes when interesPendienteCuota > 0 && abonoInteresCuota == 0:
-                        abonoInteresCuota = Math.Min(restante, interesPendienteCuota);
-                        if (abonoInteresCuota > 0)
-                        {
-                            restante -= abonoInteresCuota;
-                            totalInteres = checked(totalInteres + abonoInteresCuota);
-                            var detInt = PagoDetalleCredito.Crear(
-                                Guid.CreateVersion7(),
-                                pagoId,
-                                cuota.CuotaId,
-                                cuota.Numero,
-                                cargoId: null,
-                                ComponentePago.Interes,
-                                Dinero.DeCentavos(abonoInteresCuota));
-                            if (detInt.EsFallo)
-                            {
-                                return detInt.Error;
-                            }
-
-                            detalles.Add(detInt.Valor);
-                        }
-
-                        break;
-
-                    case ComponentePago.Capital when capitalPendienteCuota > 0 && abonoCapitalCuota == 0:
-                        abonoCapitalCuota = Math.Min(restante, capitalPendienteCuota);
-                        if (abonoCapitalCuota > 0)
-                        {
-                            restante -= abonoCapitalCuota;
-                            totalCapital = checked(totalCapital + abonoCapitalCuota);
-                            var detCap = PagoDetalleCredito.Crear(
-                                Guid.CreateVersion7(),
-                                pagoId,
-                                cuota.CuotaId,
-                                cuota.Numero,
-                                cargoId: null,
-                                ComponentePago.Capital,
-                                Dinero.DeCentavos(abonoCapitalCuota));
-                            if (detCap.EsFallo)
-                            {
-                                return detCap.Error;
-                            }
-
-                            detalles.Add(detCap.Valor);
-                        }
-
-                        break;
+                    ComponentePago.Mora when moraPendienteCuota > 0 =>
+                        ImputarMoraCuota(
+                            pagoId,
+                            cuota,
+                            cargosCuota,
+                            ref restante,
+                            ref abonoMoraCuota,
+                            ref totalMora,
+                            abonosCargo,
+                            detalles),
+                    ComponentePago.Interes when interesPendienteCuota > 0 && abonoInteresCuota == 0 =>
+                        ImputarComponenteCuota(
+                            pagoId,
+                            cuota,
+                            ComponentePago.Interes,
+                            interesPendienteCuota,
+                            ref restante,
+                            ref abonoInteresCuota,
+                            ref totalInteres,
+                            detalles),
+                    ComponentePago.Capital when capitalPendienteCuota > 0 && abonoCapitalCuota == 0 =>
+                        ImputarComponenteCuota(
+                            pagoId,
+                            cuota,
+                            ComponentePago.Capital,
+                            capitalPendienteCuota,
+                            ref restante,
+                            ref abonoCapitalCuota,
+                            ref totalCapital,
+                            detalles),
+                    _ => Resultado.Exito(),
+                };
+                if (paso.EsFallo)
+                {
+                    return paso.Error;
                 }
             }
 
@@ -1628,6 +1635,92 @@ public sealed class Credito
             detalles,
             abonosCargo,
             cuotasActualizadas);
+    }
+
+    private static Resultado ImputarMoraCuota(
+        Guid pagoId,
+        CuotaCredito cuota,
+        IReadOnlyList<CargoCredito> cargosCuota,
+        ref long restante,
+        ref long abonoMoraCuota,
+        ref long totalMora,
+        List<(CargoCredito Cargo, Dinero Abono)> abonosCargo,
+        List<PagoDetalleCredito> detalles)
+    {
+        foreach (var cargo in cargosCuota)
+        {
+            if (restante == 0)
+            {
+                break;
+            }
+
+            var saldoCargo = cargo.SaldoPendiente.Centavos;
+            if (saldoCargo <= 0)
+            {
+                continue;
+            }
+
+            var aplicado = Math.Min(restante, saldoCargo);
+            restante -= aplicado;
+            abonoMoraCuota = checked(abonoMoraCuota + aplicado);
+            totalMora = checked(totalMora + aplicado);
+            var montoAplicado = Dinero.DeCentavos(aplicado);
+            abonosCargo.Add((cargo, montoAplicado));
+
+            var registro = RegistrarDetallePago(pagoId, cuota, cargo.CargoId, ComponentePago.Mora, montoAplicado, detalles);
+            if (registro.EsFallo)
+            {
+                return registro.Error;
+            }
+        }
+
+        return Resultado.Exito();
+    }
+
+    private static Resultado ImputarComponenteCuota(
+        Guid pagoId,
+        CuotaCredito cuota,
+        ComponentePago componente,
+        long pendiente,
+        ref long restante,
+        ref long abonoCuota,
+        ref long totalComponente,
+        List<PagoDetalleCredito> detalles)
+    {
+        abonoCuota = Math.Min(restante, pendiente);
+        if (abonoCuota <= 0)
+        {
+            return Resultado.Exito();
+        }
+
+        restante -= abonoCuota;
+        totalComponente = checked(totalComponente + abonoCuota);
+        return RegistrarDetallePago(pagoId, cuota, cargoId: null, componente, Dinero.DeCentavos(abonoCuota), detalles);
+    }
+
+    private static Resultado RegistrarDetallePago(
+        Guid pagoId,
+        CuotaCredito cuota,
+        Guid? cargoId,
+        ComponentePago componente,
+        Dinero monto,
+        List<PagoDetalleCredito> detalles)
+    {
+        var detalle = PagoDetalleCredito.Crear(
+            Guid.CreateVersion7(),
+            pagoId,
+            cuota.CuotaId,
+            cuota.Numero,
+            cargoId,
+            componente,
+            monto);
+        if (detalle.EsFallo)
+        {
+            return detalle.Error;
+        }
+
+        detalles.Add(detalle.Valor);
+        return Resultado.Exito();
     }
 
     private static IReadOnlyList<ComponentePago> NormalizarOrdenImputacion(
@@ -1829,3 +1922,10 @@ public sealed class Credito
             : limpio[..LongitudMaximaCampoCorto];
     }
 }
+
+/// <summary>Resultado validado de una recuperación parcial o total sobre cartera castigada.</summary>
+public sealed record ResultadoRecuperacionCastigo(
+    Dinero MontoRecuperado,
+    Dinero SaldoCastigadoAnterior,
+    Dinero SaldoCastigadoResultante,
+    bool RecuperacionTotal);

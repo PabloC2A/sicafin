@@ -2,8 +2,9 @@
 using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Credito;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Credito;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
+using SICAFIN.Dominio.Gobierno;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Credito;
@@ -11,7 +12,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Credito;
 /// <summary>
 /// Repositorio SQL directo con Dapper para resoluciones de comité de crédito, votos individuales y
 /// excepciones justificadas (<c>gob_organo</c>, <c>gob_dignatario</c>, <c>gob_resolucion_organo</c>,
-/// <c>cre_aprobacion_credito</c>, <c>cre_excepcion_credito</c>; <c>SCRUM-70</c>, <c>ADR-035</c>).
+/// <c>cre_aprobacion_credito</c>, <c>cre_excepcion_credito</c>).
 /// </summary>
 public sealed class ResolucionComiteRepositorio : IResolucionComiteRepositorio
 {

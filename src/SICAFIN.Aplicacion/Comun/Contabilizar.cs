@@ -4,13 +4,16 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Dominio.CajaYTesoreria;
+using SICAFIN.Dominio.CajaOperativa;
+
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ContabilidadYNomina;
+
+using SICAFIN.Dominio.Contabilidad;
+
 
 namespace SICAFIN.Aplicacion.Comun;
 
-/// <summary>Puerto de persistencia de <see cref="AsientoContable"/> y sus consultas operativas (<c>ADR-035</c>).</summary>
+/// <summary>Puerto de persistencia de <see cref="AsientoContable"/> y sus consultas operativas.</summary>
 public interface IAsientoContableRepositorio
 {
     /// <summary>Obtiene la fecha operativa abierta actual de <c>reg_fecha_operativa</c>.</summary>
@@ -36,7 +39,7 @@ public interface IAsientoContableRepositorio
     Task Aprobar(ITransaccionUnidadDeTrabajo tx, Guid asientoId, Guid aprobadoPor, CancellationToken ct);
 }
 
-/// <summary>Puerto de persistencia de <see cref="Transaccion"/> (<c>ADR-035</c>).</summary>
+/// <summary>Puerto de persistencia de <see cref="Transaccion"/>.</summary>
 public interface ITransaccionRepositorio
 {
     /// <summary>Consulta la definición normativa de un tipo de transacción (<c>tes_tipo_transaccion</c>).</summary>
@@ -60,9 +63,9 @@ public interface ITransaccionRepositorio
 }
 
 /// <summary>
-/// Solicitud de contabilización dentro de una unidad de trabajo activa (<c>SD-C1</c>).
+/// Solicitud de contabilización dentro de una unidad de trabajo activa.
 /// <para>
-/// En <c>SCRUM-83</c> (criterio 5), <see cref="Contabilizar"/> restringe <paramref name="TipoAsiento"/> a
+/// <see cref="Contabilizar"/> restringe <paramref name="TipoAsiento"/> a
 /// <see cref="TipoAsiento.Diario"/> para los asientos automáticos emitidos bajo <c>AmbitoSistema()</c>;
 /// los demás tipos (<c>Ajuste</c>, <c>Provision</c>, <c>Depreciacion</c>, <c>Cierre</c>, <c>Reverso</c>)
 /// siguen disponibles en <see cref="AsientoContable"/> y <see cref="GeneradorAsientos"/> para sus casos de uso dedicados.
@@ -107,7 +110,7 @@ public sealed record ResultadoContabilizacion(
     string HuellaIntencion);
 
 /// <summary>
-/// Secuencia común <c>SD-C1 Contabilizar una transacción</c> (<c>SCRUM-83</c>): genera y aprueba el
+/// Secuencia común Contabilizar una transacción: genera y aprueba el
 /// asiento automático bajo la sesión técnica <c>sistema</c>, restablece incondicionalmente la sesión
 /// humana en <c>finally</c> y persiste <c>tes_transaccion</c> vinculada en la misma unidad de trabajo.
 /// </summary>
@@ -128,7 +131,7 @@ public sealed class Contabilizar(
     private readonly GeneradorAsientos _generador = new();
 
     /// <summary>
-    /// Ejecuta <c>SD-C1</c> dentro de la transacción <c>BEGIN IMMEDIATE</c> abierta por el llamador,
+    /// Ejecuta dentro de la transacción <c>BEGIN IMMEDIATE</c> abierta por el llamador,
     /// sin confirmar ni revertir por cuenta propia.
     /// </summary>
     public Task<Resultado<ResultadoContabilizacion>> EjecutarEnTransaccion(
@@ -170,7 +173,7 @@ public sealed class Contabilizar(
             {
                 return Error.Funcional(
                     CodigosError.Reg013,
-                    "La fecha contable debe coincidir con la fecha operativa abierta de la caja (ADR-036).");
+                    "La fecha contable debe coincidir con la fecha operativa abierta de la caja.");
             }
 
             var tipo = tipoResuelto ?? await transacciones.ObtenerTipo(tx, solicitud.TipoId, ct).ConfigureAwait(false);
@@ -250,7 +253,8 @@ public sealed class Contabilizar(
                 reglas,
                 solicitud.TipoAsiento);
 
-            var borradorAsiento = _generador.Contabilizar(transaccion, solicitudAsiento);
+            var datosContables = new DatosTransaccionContable(transaccion.TipoId, transaccion.FechaContable, transaccion.Valor);
+            var borradorAsiento = _generador.Contabilizar(datosContables, solicitudAsiento);
             if (borradorAsiento.EsFallo)
             {
                 return borradorAsiento.Error;
@@ -294,7 +298,7 @@ public sealed class Contabilizar(
     }
 
     /// <summary>
-    /// Ejecuta <c>SD-C1</c> en una unidad de trabajo propia <c>BEGIN IMMEDIATE … COMMIT</c> con control
+    /// Ejecuta en una unidad de trabajo propia <c>BEGIN IMMEDIATE … COMMIT</c> con control
     /// de idempotencia sobre <c>aud_comando_procesado</c>, sin efectos operativos adicionales.
     /// <para>
     /// Restringida estrictamente a operaciones no auxiliares de tesorería o contabilidad (<c>TES</c>/<c>CON</c>)
@@ -310,7 +314,7 @@ public sealed class Contabilizar(
         EjecutarInterno(comando, efectosCanonicos: null, registrarEfectos: null, verificarInmutabilidadEfectos: null, ct);
 
     /// <summary>
-    /// Ejecuta <c>SD-C1</c> en una unidad de trabajo propia <c>BEGIN IMMEDIATE … COMMIT</c> con control
+    /// Ejecuta en una unidad de trabajo propia <c>BEGIN IMMEDIATE … COMMIT</c> con control
     /// de idempotencia sobre <c>aud_comando_procesado</c> y efectos operativos derivados obligatoriamente
     /// de <paramref name="datosEfectos"/>. Los mismos datos se serializan de forma canónica en la huella
     /// de intención y se entregan a <paramref name="registrarEfectos"/>, rechazando datos ausentes,

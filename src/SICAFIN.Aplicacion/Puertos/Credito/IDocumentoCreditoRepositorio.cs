@@ -15,7 +15,7 @@ public sealed record DocumentoExpedienteDetalle(
 
 /// <summary>
 /// Puerto de persistencia para documentos habilitantes de crédito (<c>cre_documento_credito</c>;
-/// <c>SCRUM-68</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public interface IDocumentoCreditoRepositorio
 {

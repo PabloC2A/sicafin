@@ -31,3 +31,18 @@ Todo incidente se registra en **`aud_incidente_seguridad`** (solo inserción, si
 ## 5. Cierre operativo entre Pablo y Denis
 
 Confirmar integridad de la base (`PRAGMA integrity_check = ok` y `v_aud_cadena_rota` vacía), verificar operación limpia en ventanilla y, si el incidente expuso una falla técnica del software, abrir un issue con [la plantilla de defecto](../../.github/ISSUE_TEMPLATE/defecto-sicafin.md) totalmente saneado para su corrección y revisión cruzada (`@PabloC2A` ↔ `@RDenis19`).
+
+## 4. Postmortem sin culpa (*Blameless Postmortem*)
+
+Tras cualquier incidente de severidad alta o impacto contable/operativo, documentar en máximo 1 página (sin datos personales ni secretos):
+1. **Cronología exacta (UTC y hora Ecuador):** detección, contención y recuperación (MTTD / MTTR).
+2. **Impacto observado:** ventanas afectadas, usuarios/operaciones impactadas y verificación de `PRAGMA integrity_check` / `v_aud_cadena_rota`.
+3. **Causa raíz técnica o de proceso:** por qué falló el sistema o control (nunca culpabilizar personas).
+4. **Acciones preventivas con dueño y prueba verificable:** defecto, prueba de regresión y ajuste de runbook.
+
+## 5. Retiro de instalación y disposición segura (*End-of-Life*)
+
+Al retirar un equipo principal o migrar de hardware:
+1. Ejecutar cierre de periodo, respaldo cifrado final y verificación `PRAGMA integrity_check = ok` + exportación de reportes legales exigidos por retención (`10`/`15` años en `aud_politica_retencion`).
+2. Confirmar restauración íntegra en el hardware destino antes de destruir el origen.
+3. Detener y desinstalar el servicio Windows `SICAFIN`, revocar el certificado TLS del servidor retirado, eliminar credenciales DPAPI/archivos `caja.db*` y respaldos locales con borrado seguro, y dejar constancia firmada por ambos custodios (`ADR-031`).

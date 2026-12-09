@@ -3,8 +3,11 @@ using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
 using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ProductosYAhorro;
+using SICAFIN.Dominio.Contabilidad;
+using SICAFIN.Dominio.Productos;
+using SICAFIN.Dominio.Socios;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
@@ -12,7 +15,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
 /// <summary>
 /// Repositorio SQL directo con Dapper para el agregado <see cref="CuentaAhorro"/>
 /// (<c>aho_cuenta_ahorro</c>, <c>aho_saldo_componente</c>, <c>aho_movimiento_ahorro</c>;
-/// <c>SCRUM-42</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
 {

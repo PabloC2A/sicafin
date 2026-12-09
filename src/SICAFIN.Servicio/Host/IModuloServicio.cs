@@ -2,7 +2,7 @@
 
 /// <summary>
 /// Contrato de registro modular para descubrir e incorporar módulos gRPC sin modificar
-/// <c>Program.cs</c> ni <c>RegistroServicios.cs</c> (U-01 CA-11).
+/// <c>Program.cs</c> ni <c>RegistroServicios.cs</c>.
 /// </summary>
 public interface IModuloServicio
 {

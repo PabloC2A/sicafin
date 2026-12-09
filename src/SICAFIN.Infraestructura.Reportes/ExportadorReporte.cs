@@ -9,14 +9,17 @@ using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Identidad;
+
 
 namespace SICAFIN.Infraestructura.Reportes;
 
 /// <summary>
 /// Exportador documental en modo headless para servidor (<c>QuestPDF</c> y <c>ClosedXML</c>) con
 /// aislamiento de concurrencia mediante <see cref="SemaphoreSlim"/> y fuentes embebidas <c>Inter</c>
-/// (<c>ADR-033</c>, <c>SCRUM-147</c>).
+///
 /// </summary>
 public sealed class ExportadorReporte : IExportadorReporte, IDisposable
 {
@@ -50,7 +53,7 @@ public sealed class ExportadorReporte : IExportadorReporte, IDisposable
     /// <param name="maxExportacionesSimultaneas">Cantidad máxima de exportaciones concurrentes permitidas.</param>
     /// <param name="timeoutEspera">Tiempo máximo de espera para adquirir un cupo de exportación.</param>
     /// <param name="nombreCaja">Nombre de la caja mostrado en la cabecera de los documentos.</param>
-    /// <param name="reloj">Proveedor de reloj determinista (<c>ADR-036</c>).</param>
+    /// <param name="reloj">Proveedor de reloj determinista.</param>
     public ExportadorReporte(
         int maxExportacionesSimultaneas = 2,
         TimeSpan? timeoutEspera = null,
@@ -281,111 +284,126 @@ public sealed class ExportadorReporte : IExportadorReporte, IDisposable
                 pagina.Margin(1.5f, Unit.Centimetre);
                 pagina.DefaultTextStyle(t => t.FontFamily(FamiliaFuenteEmbebida).FontSize(9));
 
-                pagina.Header().Column(col =>
-                {
-                    col.Item().Row(fila =>
-                    {
-                        fila.RelativeItem().Column(info =>
-                        {
-                            info.Item().Text(_nombreCaja).Bold().FontSize(13);
-                            info.Item().Text(tabla.Titulo).SemiBold().FontSize(11);
-                            info.Item().Text($"Fecha de corte: {corteTexto}").FontSize(9);
-                            info.Item().Text($"Generado (UTC): {generadoTexto}").FontSize(8).FontColor(Colors.Grey.Darken1);
-                        });
-
-                        if (tabla.EsPreliminar)
-                        {
-                            fila.ConstantItem(110).AlignRight().AlignTop()
-                                .Border(1).BorderColor(Colors.Red.Darken2)
-                                .PaddingHorizontal(8).PaddingVertical(4)
-                                .Text("PRELIMINAR").Bold().FontSize(10).FontColor(Colors.Red.Darken2);
-                        }
-                    });
-
-                    col.Item().PaddingTop(6).LineHorizontal(0.75f).LineColor(Colors.Grey.Medium);
-                });
-
+                pagina.Header().Column(col => ComponerEncabezadoPdf(col, tabla, corteTexto, generadoTexto));
                 pagina.Content().PaddingVertical(10).Column(cuerpo =>
                 {
-                    cuerpo.Item().Table(tablaPdf =>
-                    {
-                        tablaPdf.ColumnsDefinition(cols =>
-                        {
-                            foreach (var _ in tabla.Columnas)
-                            {
-                                cols.RelativeColumn();
-                            }
-                        });
-
-                        tablaPdf.Header(encabezado =>
-                        {
-                            foreach (var columna in tabla.Columnas)
-                            {
-                                encabezado.Cell()
-                                    .Background(Colors.Grey.Lighten3)
-                                    .BorderBottom(1).BorderColor(Colors.Grey.Medium)
-                                    .Padding(4)
-                                    .Text(columna.Etiqueta).SemiBold().FontSize(8.5f);
-                            }
-                        });
-
-                        if (tabla.Filas.Count == 0)
-                        {
-                            tablaPdf.Cell().ColumnSpan((uint)tabla.Columnas.Count)
-                                .Padding(8)
-                                .Text("Sin registros al corte seleccionado.")
-                                .Italic().FontColor(Colors.Grey.Darken1);
-                        }
-                        else
-                        {
-                            foreach (var fila in tabla.Filas)
-                            {
-                                foreach (var columna in tabla.Columnas)
-                                {
-                                    fila.TryGetValue(columna.Nombre, out var valor);
-                                    var texto = PresentarReporte.FormatearCeldaTexto(valor);
-                                    var celda = tablaPdf.Cell()
-                                        .BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2)
-                                        .PaddingHorizontal(4).PaddingVertical(3);
-
-                                    if (EsValorNumerico(valor))
-                                    {
-                                        celda.AlignRight().Text(texto);
-                                    }
-                                    else
-                                    {
-                                        celda.Text(texto);
-                                    }
-                                }
-                            }
-                        }
-                    });
-
-                    cuerpo.Item().PaddingTop(28).ShowEntire().Row(firmas =>
-                    {
-                        firmas.RelativeItem().PaddingRight(20).Column(f1 =>
-                        {
-                            f1.Item().PaddingTop(18).LineHorizontal(0.75f).LineColor(Colors.Black);
-                            f1.Item().PaddingTop(4).AlignCenter().Text("Representante Legal").SemiBold();
-                        });
-
-                        firmas.RelativeItem().PaddingLeft(20).Column(f2 =>
-                        {
-                            f2.Item().PaddingTop(18).LineHorizontal(0.75f).LineColor(Colors.Black);
-                            f2.Item().PaddingTop(4).AlignCenter().Text("Contador").SemiBold();
-                        });
-                    });
+                    cuerpo.Item().Table(tablaPdf => ComponerTablaPdf(tablaPdf, tabla));
+                    ComponerFirmasPdf(cuerpo);
                 });
-
-                pagina.Footer().AlignRight().Text(txt =>
-                {
-                    txt.Span("Página ").FontSize(8).FontColor(Colors.Grey.Darken1);
-                    txt.CurrentPageNumber().FontSize(8).FontColor(Colors.Grey.Darken1);
-                    txt.Span(" de ").FontSize(8).FontColor(Colors.Grey.Darken1);
-                    txt.TotalPages().FontSize(8).FontColor(Colors.Grey.Darken1);
-                });
+                pagina.Footer().AlignRight().Text(ComponerPiePaginaPdf);
             });
         }).GeneratePdf(destino);
+    }
+
+    private void ComponerEncabezadoPdf(ColumnDescriptor col, TablaReporte tabla, string corteTexto, string generadoTexto)
+    {
+        col.Item().Row(fila =>
+        {
+            fila.RelativeItem().Column(info =>
+            {
+                info.Item().Text(_nombreCaja).Bold().FontSize(13);
+                info.Item().Text(tabla.Titulo).SemiBold().FontSize(11);
+                info.Item().Text($"Fecha de corte: {corteTexto}").FontSize(9);
+                info.Item().Text($"Generado (UTC): {generadoTexto}").FontSize(8).FontColor(Colors.Grey.Darken1);
+            });
+
+            if (tabla.EsPreliminar)
+            {
+                fila.ConstantItem(110).AlignRight().AlignTop()
+                    .Border(1).BorderColor(Colors.Red.Darken2)
+                    .PaddingHorizontal(8).PaddingVertical(4)
+                    .Text("PRELIMINAR").Bold().FontSize(10).FontColor(Colors.Red.Darken2);
+            }
+        });
+
+        col.Item().PaddingTop(6).LineHorizontal(0.75f).LineColor(Colors.Grey.Medium);
+    }
+
+    private static void ComponerTablaPdf(TableDescriptor tablaPdf, TablaReporte tabla)
+    {
+        tablaPdf.ColumnsDefinition(cols =>
+        {
+            foreach (var _ in tabla.Columnas)
+            {
+                cols.RelativeColumn();
+            }
+        });
+
+        tablaPdf.Header(encabezado =>
+        {
+            foreach (var columna in tabla.Columnas)
+            {
+                encabezado.Cell()
+                    .Background(Colors.Grey.Lighten3)
+                    .BorderBottom(1).BorderColor(Colors.Grey.Medium)
+                    .Padding(4)
+                    .Text(columna.Etiqueta).SemiBold().FontSize(8.5f);
+            }
+        });
+
+        if (tabla.Filas.Count == 0)
+        {
+            tablaPdf.Cell().ColumnSpan((uint)tabla.Columnas.Count)
+                .Padding(8)
+                .Text("Sin registros al corte seleccionado.")
+                .Italic().FontColor(Colors.Grey.Darken1);
+            return;
+        }
+
+        foreach (var fila in tabla.Filas)
+        {
+            foreach (var columna in tabla.Columnas)
+            {
+                ComponerCeldaPdf(tablaPdf, fila, columna);
+            }
+        }
+    }
+
+    private static void ComponerCeldaPdf(
+        TableDescriptor tablaPdf,
+        IReadOnlyDictionary<string, object?> fila,
+        ColumnaReporte columna)
+    {
+        fila.TryGetValue(columna.Nombre, out var valor);
+        var texto = PresentarReporte.FormatearCeldaTexto(valor);
+        var celda = tablaPdf.Cell()
+            .BorderBottom(0.5f).BorderColor(Colors.Grey.Lighten2)
+            .PaddingHorizontal(4).PaddingVertical(3);
+
+        if (EsValorNumerico(valor))
+        {
+            celda.AlignRight().Text(texto);
+        }
+        else
+        {
+            celda.Text(texto);
+        }
+    }
+
+    private static void ComponerFirmasPdf(ColumnDescriptor cuerpo)
+    {
+        cuerpo.Item().PaddingTop(28).ShowEntire().Row(firmas =>
+        {
+            firmas.RelativeItem().PaddingRight(20).Column(f1 =>
+            {
+                f1.Item().PaddingTop(18).LineHorizontal(0.75f).LineColor(Colors.Black);
+                f1.Item().PaddingTop(4).AlignCenter().Text("Representante Legal").SemiBold();
+            });
+
+            firmas.RelativeItem().PaddingLeft(20).Column(f2 =>
+            {
+                f2.Item().PaddingTop(18).LineHorizontal(0.75f).LineColor(Colors.Black);
+                f2.Item().PaddingTop(4).AlignCenter().Text("Contador").SemiBold();
+            });
+        });
+    }
+
+    private static void ComponerPiePaginaPdf(TextDescriptor txt)
+    {
+        txt.Span("Página ").FontSize(8).FontColor(Colors.Grey.Darken1);
+        txt.CurrentPageNumber().FontSize(8).FontColor(Colors.Grey.Darken1);
+        txt.Span(" de ").FontSize(8).FontColor(Colors.Grey.Darken1);
+        txt.TotalPages().FontSize(8).FontColor(Colors.Grey.Darken1);
     }
 
     private void GenerarExcel(TablaReporte tabla, Stream destino, DateTimeOffset generadoUtc)

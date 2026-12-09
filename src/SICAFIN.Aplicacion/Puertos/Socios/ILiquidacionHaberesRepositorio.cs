@@ -1,13 +1,15 @@
 ﻿using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
+
+using SICAFIN.Dominio.Socios;
+
 
 namespace SICAFIN.Aplicacion.Puertos.Socios;
 
 /// <summary>
 /// Contexto consolidado del socio y su cuenta de ahorro para calcular y pagar la liquidación de haberes
 /// (<c>aho_cuenta_ahorro</c>, <c>aho_interes_ahorro_diario</c>, <c>aho_bloqueo_ahorro</c>,
-/// <c>cre_credito</c>, <c>per_cargo_socio</c>; <c>SCRUM-77 / CU-D3.6</c>).
+/// <c>cre_credito</c>, <c>per_cargo_socio</c>).
 /// </summary>
 public sealed record ContextoLiquidacionSocio(
     bool TieneBloqueoJudicialVigente,
@@ -21,7 +23,7 @@ public sealed record ContextoLiquidacionSocio(
 /// Puerto de persistencia transaccional del agregado <see cref="LiquidacionHaberes"/> y sus efectos
 /// coordinados sobre <c>per_liquidacion_haberes</c>, <c>aho_cuenta_ahorro</c>,
 /// <c>aho_capitalizacion_ahorro</c>, <c>aho_interes_ahorro_diario</c> y <c>per_cargo_socio</c>
-/// (<c>SCRUM-77 / CU-D3.6</c>, <c>ADR-035</c>).
+///
 /// </summary>
 public interface ILiquidacionHaberesRepositorio
 {

@@ -14,7 +14,7 @@ public sealed class InfraestructuraDatosHumoPruebas : BaseDePrueba
     [Trait("Criterio", "U-00/CA-5")]
     public void MotorSqlite_EsSqlite3MultipleCiphers()
     {
-        // Comprueba que el motor cargado es SQLite3 Multiple Ciphers y no un SQLite sin cifrado (ADR-031).
+        // Comprueba que el motor cargado es SQLite3 Multiple Ciphers y no un SQLite sin cifrado.
         using var conexion = AbrirConexion();
         using var comando = conexion.CreateCommand();
         comando.CommandText = "SELECT sqlite3mc_version();";

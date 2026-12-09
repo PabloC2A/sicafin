@@ -1,12 +1,14 @@
 ﻿using SICAFIN.Dominio.AuditoriaInterna;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
-using SICAFIN.Dominio.TiposCompartidos;
+using SICAFIN.Dominio.Bitacora;
+
+using SICAFIN.Dominio.GestionDocumental;
+
 
 namespace SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
 
 /// <summary>
 /// Puerto de lectura transaccional para verificar la cadena SHA-256 de la bitácora,
-/// los sellos registrados y la muestra de documentos digitales (<c>SCRUM-118 / CU-D14.4</c>, <c>ADR-035</c>).
+/// los sellos registrados y la muestra de documentos digitales.
 /// </summary>
 public interface IVerificacionBitacoraYDocumentosRepositorio
 {

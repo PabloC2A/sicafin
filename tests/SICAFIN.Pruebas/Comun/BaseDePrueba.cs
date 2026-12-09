@@ -5,7 +5,7 @@ using SICAFIN.Infraestructura.Datos.Conexion;
 namespace SICAFIN.Pruebas.Comun;
 
 /// <summary>
-/// Base de las pruebas que usan la base de la caja (U-00 CA-3). Cada prueba recibe su propia
+/// Base de las pruebas que usan la base de la caja. Cada prueba recibe su propia
 /// copia de <c>database/sqlite/caja-inicial.db</c> en una carpeta temporal y la
 /// abre con <c>00_pragmas.sql</c>; ninguna prueba escribe en la base entregada. xUnit crea una
 /// instancia por prueba, así que las conexiones nunca se comparten entre hilos.
@@ -35,7 +35,7 @@ public abstract class BaseDePrueba : IDisposable
 
     /// <summary>
     /// Abre una conexión a la copia sin cifrar mediante la opción interna de pruebas de
-    /// <see cref="FabricaConexiones"/> (SCRUM-80 CA-4): mismos pragmas de <c>00_pragmas.sql</c> y
+    /// <see cref="FabricaConexiones"/>: mismos pragmas de <c>00_pragmas.sql</c> y
     /// mismas funciones <c>sha256()</c> y <c>ctx_sesion()</c> que en producción. La conexión se
     /// cierra al terminar la prueba.
     /// </summary>
@@ -100,13 +100,13 @@ public static class RutasRepositorio
     /// <summary>Raíz del repositorio (carpeta que contiene <c>SICAFIN.slnx</c>).</summary>
     public static string Raiz => _raiz.Value;
 
-    /// <summary>Base entregada: fuente única del esquema (U-00 CA-3).</summary>
+    /// <summary>Base entregada: fuente única del esquema.</summary>
     public static string BaseEntregada => Path.Combine(Raiz, "database", "sqlite", "caja-inicial.db");
 
     /// <summary>Pragmas que se ejecutan en cada conexión.</summary>
     public static string Pragmas => Path.Combine(Raiz, "database", "sqlite", "00_pragmas.sql");
 
-    /// <summary>Inventario de licencias de terceros (DEC-88).</summary>
+    /// <summary>Inventario de licencias de terceros.</summary>
     public static string InventarioLicencias => Path.Combine(Raiz, "docs", "LICENCIAS_TERCEROS.md");
 
     /// <summary>Une segmentos a la raíz del repositorio.</summary>

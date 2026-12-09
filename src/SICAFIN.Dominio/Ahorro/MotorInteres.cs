@@ -1,11 +1,12 @@
 ﻿using SICAFIN.Dominio.Comun;
 
+
 namespace SICAFIN.Dominio.Ahorro;
 
 /// <summary>
 /// Resultado del devengamiento diario de interés de ahorro expresado en millonésimas de centavo
 /// (<c>1 centavo = 1_000_000</c> unidades) para conservar la fracción exacta y evitar sesgo de redondeo
-/// diario al capitalizar (<c>SCRUM-59</c> CA-4, <c>SCRUM-60</c> CA-4).
+/// diario al capitalizar.
 /// </summary>
 public sealed record DevengoDiarioCalculado(
     Dinero SaldoBase,
@@ -14,7 +15,7 @@ public sealed record DevengoDiarioCalculado(
     long InteresMillonesimasCentavo);
 
 /// <summary>
-/// Motor de cálculo de intereses de ahorro (<c>CU-D15.1</c>, <c>CU-D15.2</c>, <c>SCRUM-59</c>, <c>SCRUM-60</c>).
+/// Motor de cálculo de intereses de ahorro.
 /// </summary>
 public static class MotorInteres
 {
@@ -64,7 +65,7 @@ public static class MotorInteres
 
     /// <summary>
     /// Suma los devengamientos diarios en millonésimas de centavo y redondea al centavo con
-    /// <see cref="MidpointRounding.AwayFromZero"/> al capitalizar (<c>SCRUM-59</c> CA-4, <c>SCRUM-60</c> CA-4).
+    /// <see cref="MidpointRounding.AwayFromZero"/> al capitalizar.
     /// </summary>
     public static Resultado<Dinero> CapitalizarMes(IEnumerable<long> devengosMillonesimasCentavo)
     {

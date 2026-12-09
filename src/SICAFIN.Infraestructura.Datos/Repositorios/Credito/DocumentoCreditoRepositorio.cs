@@ -1,6 +1,7 @@
 ﻿using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Credito;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Credito;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
@@ -8,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Credito;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para documentos habilitantes de crédito
-/// (<c>cre_documento_credito</c>; <c>SCRUM-68</c>, <c>ADR-035</c>).
+/// (<c>cre_documento_credito</c>).
 /// </summary>
 public sealed class DocumentoCreditoRepositorio : IDocumentoCreditoRepositorio
 {

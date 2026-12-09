@@ -1,0 +1,947 @@
+﻿using System.Security.Cryptography;
+using Dapper;
+using Microsoft.Data.Sqlite;
+using SICAFIN.Aplicacion.CajaOperativa;
+using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.PrevencionLavado;
+using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Dominio.CajaOperativa;
+using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.ControlAcceso;
+using SICAFIN.Dominio.Credito;
+using SICAFIN.Dominio.Gobierno;
+using SICAFIN.Dominio.PrevencionLavado;
+using SICAFIN.Dominio.Productos;
+using SICAFIN.Dominio.Socios;
+using SICAFIN.Infraestructura.Datos;
+using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Infraestructura.Datos.Errores;
+using SICAFIN.Infraestructura.Datos.Persistencia;
+using SICAFIN.Infraestructura.Datos.Repositorios.CajaOperativa;
+using SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
+using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
+using SICAFIN.Infraestructura.Datos.Repositorios.Credito;
+using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
+using SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
+using SICAFIN.Infraestructura.Datos.Repositorios.Socios;
+using SICAFIN.Pruebas.Comun;
+using SICAFIN.Servicio.Sesion;
+
+namespace SICAFIN.Pruebas.CajaOperativa;
+
+[Trait("Categoria", "Integracion")]
+[Trait("Historia", "SCRUM-74")]
+public sealed class ServicioCobrarCuotaDeCreditoPruebas : BaseDePrueba
+{
+    private const string TipoPagoCreditoId = "9bd8766d-168c-5342-96c2-4f5f4cfe7f30";
+    private const string CanalVentanillaId = "ba6ae6d7-a69c-5b18-931e-e5b99bc1f2e3";
+    private const string SegmentoConsumoId = "bbfb78f8-c75f-59c3-9964-80402e2768a4";
+    private const string Fecha = "2026-11-26";
+    private const string Instante = "2026-11-26T10:00:00.000Z";
+    private const string HashClavePrueba = "$argon2id$v=19$m=65536,t=3,p=4$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+
+    private static int _secuencia;
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-74/CA-1")]
+    [Trait("Criterio", "SCRUM-74/CA-5")]
+    [Trait("Criterio", "SCRUM-74/CA-6")]
+    [Trait("Criterio", "SCRUM-74/CA-7")]
+    [Trait("Criterio", "SCRUM-74/CA-11")]
+    [Trait("Criterio", "SCRUM-74/CA-13")]
+    public async Task CobrarCuota_ImputacionParcialYTotal_CancelaCreditoYEncadenaBitacora()
+    {
+        // Ejemplo: mora USD 5 (500), interés USD 150 (15_000), capital USD 500 (50_000).
+        var esc = Preparar(
+            capitalCuotaCentavos: 50_000L,
+            interesCuotaCentavos: 15_000L,
+            moraPresembradaCentavos: 500L,
+            vencimientoCuota: "2026-11-11",
+            saldoInicialTurnoCentavos: 100_000L);
+        var exportador = new ExportadorStub();
+        var servicio = CrearServicio(exportador);
+        var ct = TestContext.Current.CancellationToken;
+
+        using var ambito = Establecer(esc.Cajero);
+
+        var consulta = await servicio.ConsultarCredito(
+            new ConsultarCreditoParaCobroConsulta(NumeroOperacion: esc.NumeroOperacion), ct);
+        Assert.True(consulta.Exito);
+        Assert.NotNull(consulta.Datos);
+        Assert.Equal(500L, consulta.Datos.MoraPendienteTotalCentavos);
+        Assert.Equal(15_000L, consulta.Datos.InteresPendienteTotalCentavos);
+        Assert.Equal(50_000L, consulta.Datos.SaldoCapitalCentavos);
+        Assert.Equal(65_500L, consulta.Datos.TotalAPagarCentavos);
+
+        // Pago USD 500 -> USD 5 mora + USD 150 interés + USD 345 capital -> cuota PARCIAL.
+        var parcial = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(
+                Guid.CreateVersion7(),
+                NumeroOperacion: esc.NumeroOperacion,
+                MontoCentavos: 50_000L,
+                TurnoId: esc.TurnoId,
+                DocumentoSoporte: "REC-CRE-001"),
+            ct);
+
+        Assert.True(parcial.Exito);
+        Assert.NotNull(parcial.Datos);
+        Assert.False(parcial.Datos.PendienteDobleFirma);
+        Assert.Equal(500L, parcial.Datos.MoraImputadaCentavos);
+        Assert.Equal(15_000L, parcial.Datos.InteresImputadoCentavos);
+        Assert.Equal(34_500L, parcial.Datos.CapitalImputadoCentavos);
+        Assert.Equal(15_500L, parcial.Datos.SaldoCapitalResultanteCentavos);
+        Assert.Equal("VIGENTE", parcial.Datos.EstadoCreditoResultante);
+        Assert.Equal(3, parcial.Datos.Detalles.Count);
+        Assert.Equal(50_000L, parcial.Datos.Detalles.Sum(static d => d.ValorCentavos));
+        Assert.NotNull(parcial.Datos.ComprobantePdf);
+        Assert.Equal(1, exportador.Invocaciones);
+
+        // Pago restante USD 155 -> liquida capital y cancela automáticamente el crédito.
+        var total = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(
+                Guid.CreateVersion7(),
+                CreditoId: esc.CreditoId,
+                MontoCentavos: 15_500L,
+                TurnoId: esc.TurnoId,
+                DocumentoSoporte: "REC-CRE-002"),
+            ct);
+
+        Assert.True(total.Exito);
+        Assert.NotNull(total.Datos);
+        Assert.Equal(0L, total.Datos.MoraImputadaCentavos);
+        Assert.Equal(0L, total.Datos.InteresImputadoCentavos);
+        Assert.Equal(15_500L, total.Datos.CapitalImputadoCentavos);
+        Assert.Equal(0L, total.Datos.SaldoCapitalResultanteCentavos);
+        Assert.Equal("CANCELADO", total.Datos.EstadoCreditoResultante);
+
+        using var cn = AbrirConexion();
+        var estadoCredito = cn.QuerySingle<(long SaldoCapital, string Estado)>(
+            "SELECT saldo_capital, estado FROM cre_credito WHERE credito_id = @id;",
+            new { id = esc.CreditoId.ToString("D") });
+        Assert.Equal((0L, "CANCELADO"), estadoCredito);
+        Assert.Equal("PAGADA", cn.ExecuteScalar<string>(
+            "SELECT estado FROM cre_cuota_credito WHERE cuota_id = @id;",
+            new { id = esc.CuotaId.ToString("D") }));
+        Assert.Equal(165_500L, cn.ExecuteScalar<long>(
+            "SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @id;",
+            new { id = esc.TurnoId.ToString("D") }));
+        Assert.Equal(2L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM cre_pago_credito;"));
+        Assert.Equal(4L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM cre_pago_detalle;"));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_tes_no_contabilizadas;"));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-74/CA-5")]
+    public async Task CobrarCuota_MoraDinamicaYOrdenConfiguradoPorProducto_RespetaPrelacion()
+    {
+        // Sin mora presembrada: se liquida dinámicamente por tramos (15 días -> RECARGO_MORA_1_15 = 5 %).
+        var esc = Preparar(
+            capitalCuotaCentavos: 100_000L,
+            interesCuotaCentavos: 5_000L,
+            moraPresembradaCentavos: null,
+            vencimientoCuota: "2026-11-11",
+            ordenImputacionPersonalizado: true);
+        var servicio = CrearServicio();
+        var ct = TestContext.Current.CancellationToken;
+        using var ambito = Establecer(esc.Cajero);
+
+        var consulta = await servicio.ConsultarCredito(
+            new ConsultarCreditoParaCobroConsulta(CreditoId: esc.CreditoId), ct);
+        Assert.True(consulta.Exito);
+        Assert.NotNull(consulta.Datos);
+        Assert.True(consulta.Datos.MoraPendienteTotalCentavos > 0);
+        Assert.Equal(["CAPITAL", "INTERES", "MORA"], consulta.Datos.OrdenImputacion);
+
+        // Con prelación CAPITAL -> INTERES -> MORA, un pago de USD 400 va íntegramente a capital.
+        var cobro = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(
+                Guid.CreateVersion7(),
+                CreditoId: esc.CreditoId,
+                MontoCentavos: 40_000L,
+                TurnoId: esc.TurnoId),
+            ct);
+
+        Assert.True(cobro.Exito);
+        Assert.NotNull(cobro.Datos);
+        Assert.Equal(40_000L, cobro.Datos.CapitalImputadoCentavos);
+        Assert.Equal(0L, cobro.Datos.InteresImputadoCentavos);
+        Assert.Equal(0L, cobro.Datos.MoraImputadaCentavos);
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-74/CA-2")]
+    public async Task CobrarCuota_AlcanzaUmbralLicitud_ExigeFormularioYLoRegistraEnMismaUnidadDeTrabajo()
+    {
+        var esc = Preparar(capitalCuotaCentavos: 600_000L, interesCuotaCentavos: 10_000L);
+        var servicio = CrearServicio();
+        var ct = TestContext.Current.CancellationToken;
+        using var ambito = Establecer(esc.Cajero);
+
+        var sinFormulario = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(Guid.CreateVersion7(), CreditoId: esc.CreditoId, MontoCentavos: 500_000L, TurnoId: esc.TurnoId),
+            ct);
+        Assert.True(sinFormulario.EsFallo);
+        Assert.NotNull(sinFormulario.Error);
+        Assert.Equal("E-PLA-LICITUD-REQUERIDA", sinFormulario.Error.Codigo);
+
+        var conFormulario = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(
+                Guid.CreateVersion7(),
+                CreditoId: esc.CreditoId,
+                MontoCentavos: 500_000L,
+                TurnoId: esc.TurnoId,
+                FormularioLicitud: new DatosFormularioLicitudEntrada(
+                    BeneficiarioFinal: "Juan Socio",
+                    OrigenFondos: "Ingresos agrícolas propios",
+                    DestinoFondos: "Pago de cuota de crédito",
+                    Forma: "EFECTIVO")),
+            ct);
+
+        Assert.True(conFormulario.Exito);
+        Assert.NotNull(conFormulario.Datos);
+        Assert.NotNull(conFormulario.Datos.FormularioLicitudId);
+
+        using var cn = AbrirConexion();
+        Assert.Equal(1L, cn.ExecuteScalar<long>(
+            "SELECT COUNT(*) FROM pla_formulario_licitud WHERE transaccion_id = @tx;",
+            new { tx = conFormulario.Datos.TransaccionId!.Value.ToString("D") }));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-74/CA-3")]
+    public async Task CobrarCuota_AlcanzaEfectivoMaximoIndividualOAcumulado_RechazaYGeneraAlertaOficial()
+    {
+        var esc = Preparar(capitalCuotaCentavos: 2_000_000L, interesCuotaCentavos: 20_000L);
+        var servicio = CrearServicio();
+        var ct = TestContext.Current.CancellationToken;
+        using var ambito = Establecer(esc.Cajero);
+
+        var individual = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(Guid.CreateVersion7(), CreditoId: esc.CreditoId, MontoCentavos: 1_000_000L, TurnoId: esc.TurnoId),
+            ct);
+        Assert.True(individual.EsFallo);
+        Assert.NotNull(individual.Error);
+        Assert.Equal("E-PLA-EFECTIVO-MAXIMO", individual.Error.Codigo);
+
+        var primero = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(
+                Guid.CreateVersion7(),
+                CreditoId: esc.CreditoId,
+                MontoCentavos: 900_000L,
+                TurnoId: esc.TurnoId,
+                FormularioLicitud: new DatosFormularioLicitudEntrada(
+                    BeneficiarioFinal: "Juan Socio",
+                    OrigenFondos: "Venta de cosecha",
+                    DestinoFondos: "Abono de crédito",
+                    Forma: "EFECTIVO")),
+            ct);
+        Assert.True(primero.Exito);
+
+        var segundo = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(Guid.CreateVersion7(), CreditoId: esc.CreditoId, MontoCentavos: 100_000L, TurnoId: esc.TurnoId),
+            ct);
+        Assert.True(segundo.EsFallo);
+        Assert.NotNull(segundo.Error);
+        Assert.Equal("E-PLA-FRACCIONAMIENTO", segundo.Error.Codigo);
+
+        using var cn = AbrirConexion();
+        Assert.Equal(1L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM tes_transaccion;"));
+        Assert.Equal(2L, cn.ExecuteScalar<long>(
+            """
+            SELECT COUNT(*)
+            FROM pla_alerta_lavado a
+            JOIN pla_senal_alerta s ON s.senal_id = a.senal_id
+            WHERE a.estado = 'PENDIENTE'
+              AND s.codigo IN ('RECHAZO_EFECTIVO_MAXIMO', 'FRACCIONAMIENTO');
+            """));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-74/CA-4")]
+    [Trait("Criterio", "SCRUM-74/CA-11")]
+    public async Task CobrarCuota_PeriodoCerrado_NoGrabaNada()
+    {
+        var esc = Preparar(capitalCuotaCentavos: 20_000L, interesCuotaCentavos: 2_000L, periodoCerrado: true);
+        var servicio = CrearServicio();
+        var ct = TestContext.Current.CancellationToken;
+        using var ambito = Establecer(esc.Cajero);
+
+        var respuesta = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(Guid.CreateVersion7(), CreditoId: esc.CreditoId, MontoCentavos: 10_000L, TurnoId: esc.TurnoId),
+            ct);
+
+        Assert.True(respuesta.EsFallo);
+        Assert.NotNull(respuesta.Error);
+        Assert.Equal(CodigosError.Con008, respuesta.Error.Codigo);
+
+        using var cn = AbrirConexion();
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM tes_transaccion;"));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM con_asiento_contable;"));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM cre_pago_credito;"));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_tes_no_contabilizadas;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-74/CA-8")]
+    public async Task CobrarCuota_TipoNoPermitidoYDisparadoresBase_RetornanCodigoFuncionalSinTextoSql()
+    {
+        var esc = Preparar(capitalCuotaCentavos: 20_000L, interesCuotaCentavos: 2_000L);
+        var servicio = CrearServicio();
+        var ct = TestContext.Current.CancellationToken;
+        using var ambito = Establecer(esc.Cajero);
+
+        var multa = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(
+                Guid.CreateVersion7(),
+                CreditoId: esc.CreditoId,
+                MontoCentavos: 5_000L,
+                TurnoId: esc.TurnoId,
+                CodigoTipoTransaccion: "MULTA"),
+            ct);
+
+        Assert.True(multa.EsFallo);
+        Assert.NotNull(multa.Error);
+        Assert.Equal(CodigosError.Tes010, multa.Error.Codigo);
+        Assert.DoesNotContain("tes_transaccion", multa.Error.Mensaje, StringComparison.OrdinalIgnoreCase);
+
+        var traductor = new TraductorErrores();
+        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+        using var cn = AbrirConexion();
+
+        var exAtomica = Assert.Throws<SqliteException>(() => cn.Execute(
+            """
+            INSERT INTO tes_transaccion (
+                transaccion_id, comprobante, turno_id, tipo_id, socio_id, fecha_contable,
+                fecha_hora_real, valor, estado, registrado_por, asiento_id, hash_registro
+            ) VALUES (
+                @txId, 'CMP-FAKE-74', @turno, @tipo, @socio, @fecha,
+                @ahora, 1000, 'V', @cajero, @asientoFake, @hash
+            );
+            """,
+            new
+            {
+                txId = Guid.CreateVersion7().ToString("D"),
+                turno = esc.TurnoId.ToString("D"),
+                tipo = TipoPagoCreditoId,
+                socio = esc.SocioId.ToString("D"),
+                fecha = Fecha,
+                ahora = Instante,
+                cajero = esc.Cajero.Id.ToString("D"),
+                asientoFake = Guid.CreateVersion7().ToString("D"),
+                hash = new string('a', 64),
+            }));
+        var errAtomica = traductor.Traducir(exAtomica);
+        Assert.Equal(CodigosError.Tes005, errAtomica.Codigo);
+        Assert.Equal(TipoError.Funcional, errAtomica.Tipo);
+        Assert.DoesNotContain("SQLite Error", errAtomica.Mensaje, StringComparison.OrdinalIgnoreCase);
+
+        var exAnatocismo = Assert.Throws<SqliteException>(() => cn.Execute(
+            """
+            INSERT INTO cre_cargo_credito (
+                cargo_id, cuota_id, tipo, base_capital_vencido, valor, pagado, condonado
+            ) VALUES (@cargoId, @cuotaId, 'MORA', 999999, 500, 0, 0);
+            """,
+            new
+            {
+                cargoId = Guid.CreateVersion7().ToString("D"),
+                cuotaId = esc.CuotaId.ToString("D"),
+            }));
+        var errAnatocismo = traductor.Traducir(exAnatocismo);
+        Assert.Equal(CodigosError.Cre003, errAnatocismo.Codigo);
+        Assert.Equal(TipoError.Funcional, errAnatocismo.Tipo);
+        Assert.DoesNotContain("SQLite Error", errAnatocismo.Mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-74/CA-9")]
+    public async Task CobrarCuota_SinTurnoAbiertoDelCajero_RechazaYNoRegistra()
+    {
+        var esc = Preparar(capitalCuotaCentavos: 20_000L, interesCuotaCentavos: 2_000L, conTurnoAbierto: false);
+        var servicio = CrearServicio();
+        var ct = TestContext.Current.CancellationToken;
+        using var ambito = Establecer(esc.Cajero);
+
+        var respuesta = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(Guid.CreateVersion7(), CreditoId: esc.CreditoId, MontoCentavos: 10_000L),
+            ct);
+
+        Assert.True(respuesta.EsFallo);
+        Assert.NotNull(respuesta.Error);
+        Assert.Equal("E-TES-TURNO-NO-ABIERTO", respuesta.Error.Codigo);
+
+        using var cn = AbrirConexion();
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM cre_pago_credito;"));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM tes_transaccion;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-74/CA-10")]
+    public async Task CobrarCuota_DesdeMontoDobleFirma_EsperaAprobacionSupervisorYLuegoEjecuta()
+    {
+        var esc = Preparar(
+            capitalCuotaCentavos: 50_000L,
+            interesCuotaCentavos: 5_000L,
+            requiereDobleFirma: true,
+            montoDobleFirmaCentavos: 30_000L);
+        var servicio = CrearServicio();
+        var ct = TestContext.Current.CancellationToken;
+        using var ambito = Establecer(esc.Cajero);
+
+        var pendiente = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(Guid.CreateVersion7(), CreditoId: esc.CreditoId, MontoCentavos: 40_000L, TurnoId: esc.TurnoId),
+            ct);
+
+        Assert.True(pendiente.Exito);
+        Assert.NotNull(pendiente.Datos);
+        Assert.True(pendiente.Datos.PendienteDobleFirma);
+        Assert.NotNull(pendiente.Datos.SolicitudAprobacionId);
+        Assert.Null(pendiente.Datos.TransaccionId);
+
+        var solicitudId = pendiente.Datos.SolicitudAprobacionId.Value;
+
+        using (var cn = AbrirConexion())
+        {
+            Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM tes_transaccion;"));
+            SesionDePrueba = esc.Supervisor.SesionId;
+            cn.Execute(
+                """
+                UPDATE aud_solicitud_aprobacion
+                SET estado = 'APROBADA', aprobador_id = @aprobador, fecha_resolucion = @ahora
+                WHERE solicitud_aprobacion_id = @id;
+                """,
+                new { id = solicitudId.ToString("D"), aprobador = esc.Supervisor.Id.ToString("D"), ahora = Instante });
+        }
+
+        var montoAlterado = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(
+                Guid.CreateVersion7(),
+                CreditoId: esc.CreditoId,
+                MontoCentavos: 42_000L,
+                TurnoId: esc.TurnoId,
+                SolicitudAprobacionId: solicitudId,
+                AprobadoPor: esc.Supervisor.Id),
+            ct);
+        Assert.True(montoAlterado.EsFallo);
+        Assert.NotNull(montoAlterado.Error);
+        Assert.Equal("E-AUD-INTENCION-DISTINTA", montoAlterado.Error.Codigo);
+
+        var ejecutado = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(
+                Guid.CreateVersion7(),
+                CreditoId: esc.CreditoId,
+                MontoCentavos: 40_000L,
+                TurnoId: esc.TurnoId,
+                SolicitudAprobacionId: solicitudId,
+                AprobadoPor: esc.Supervisor.Id),
+            ct);
+
+        Assert.True(ejecutado.Exito);
+        Assert.NotNull(ejecutado.Datos);
+        Assert.False(ejecutado.Datos.PendienteDobleFirma);
+        Assert.NotNull(ejecutado.Datos.TransaccionId);
+        Assert.Equal(5_000L, ejecutado.Datos.InteresImputadoCentavos);
+        Assert.Equal(35_000L, ejecutado.Datos.CapitalImputadoCentavos);
+        Assert.Equal(15_000L, ejecutado.Datos.SaldoCapitalResultanteCentavos);
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-74/CA-12")]
+    public async Task CobrarCuota_ComandoRepetido_DevuelveResultadoOriginalYDetectaConflicto()
+    {
+        var esc = Preparar(capitalCuotaCentavos: 30_000L, interesCuotaCentavos: 3_000L);
+        var servicio = CrearServicio();
+        var ct = TestContext.Current.CancellationToken;
+        var comandoId = Guid.CreateVersion7();
+        var comando = new CobrarCuotaDeCreditoComando(comandoId, CreditoId: esc.CreditoId, MontoCentavos: 10_000L, TurnoId: esc.TurnoId);
+
+        using var ambito = Establecer(esc.Cajero);
+        var primera = await servicio.CobrarCuota(comando, ct);
+        var repetida = await servicio.CobrarCuota(comando, ct);
+        var conflicto = await servicio.CobrarCuota(comando with { MontoCentavos = 15_000L }, ct);
+
+        Assert.True(primera.Exito);
+        Assert.NotNull(primera.Datos);
+        Assert.True(repetida.Exito);
+        Assert.NotNull(repetida.Datos);
+        Assert.Equal(primera.Datos.PagoId, repetida.Datos.PagoId);
+        Assert.Equal(primera.Datos.TransaccionId, repetida.Datos.TransaccionId);
+        Assert.Equal(primera.Datos.SaldoCapitalResultanteCentavos, repetida.Datos.SaldoCapitalResultanteCentavos);
+        Assert.True(conflicto.EsFallo);
+        Assert.NotNull(conflicto.Error);
+        Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflicto.Error.Codigo);
+
+        using var cn = AbrirConexion();
+        Assert.Equal(1L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM cre_pago_credito;"));
+        Assert.Equal(1L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM tes_transaccion;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-74/CA-14")]
+    public async Task CobrarCuota_CambioParametrosNormativos_AplicaNuevosUmbralesSinTocarCodigo()
+    {
+        var esc = Preparar(capitalCuotaCentavos: 100_000L, interesCuotaCentavos: 5_000L);
+        var servicio = CrearServicio();
+        var ct = TestContext.Current.CancellationToken;
+
+        using (var cn = AbrirConexion())
+        {
+            SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+            ActualizarParametroVigente(cn, "UMBRAL_LICITUD", 20_000L, "USD_CENTAVOS");
+            ActualizarParametroVigente(cn, "EFECTIVO_MAXIMO", 50_000L, "USD_CENTAVOS");
+        }
+
+        using var ambito = Establecer(esc.Cajero);
+
+        var rechazado = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(Guid.CreateVersion7(), CreditoId: esc.CreditoId, MontoCentavos: 50_000L, TurnoId: esc.TurnoId),
+            ct);
+        Assert.True(rechazado.EsFallo);
+        Assert.NotNull(rechazado.Error);
+        Assert.Equal("E-PLA-EFECTIVO-MAXIMO", rechazado.Error.Codigo);
+
+        var exigeLicitud = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(Guid.CreateVersion7(), CreditoId: esc.CreditoId, MontoCentavos: 20_000L, TurnoId: esc.TurnoId),
+            ct);
+        Assert.True(exigeLicitud.EsFallo);
+        Assert.NotNull(exigeLicitud.Error);
+        Assert.Equal("E-PLA-LICITUD-REQUERIDA", exigeLicitud.Error.Codigo);
+    }
+
+    private ServicioCobrarCuotaDeCredito CrearServicio(IExportadorReporte? exportador = null)
+    {
+        var fabrica = new FabricaConexiones(
+            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
+            SesionActual.ObtenerSesionSql);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+
+        var traductor = new TraductorErrores();
+        var uow = new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System);
+        var consultaSql = new ConsultaSql(fabrica);
+        var parametros = new ParametrosVigentes(consultaSql);
+        var ejecutor = new EjecutorComandoIdempotente(uow, traductor);
+        var sesion = new SesionActual();
+        var sesiones = new SesionUsuarioRepositorio();
+        var usuarios = new UsuarioRepositorio(consultaSql);
+        var turnos = new TurnoCajaRepositorio();
+        var socios = new SocioRepositorio();
+        var creditos = new CreditoRepositorio();
+        var pagos = new PagoCreditoRepositorio();
+        var contabilizar = new Contabilizar(
+            uow,
+            sesion,
+            traductor,
+            TimeProvider.System,
+            new AsientoContableRepositorio(),
+            new TransaccionRepositorio());
+        var verificarLimites = new VerificarLimites(
+            uow,
+            parametros,
+            new LimitesNormativosRepositorio(),
+            traductor);
+        var controlLavado = new ServicioControlLavadoEnEfectivo(
+            ejecutor,
+            uow,
+            parametros,
+            new ControlLavadoRepositorio(),
+            new AlertaLavadoRepositorio(),
+            new FormularioLicitudRepositorio(),
+            sesiones,
+            sesion,
+            traductor,
+            TimeProvider.System,
+            verificarLimites);
+
+        return new ServicioCobrarCuotaDeCredito(
+            ejecutor,
+            uow,
+            sesion,
+            sesiones,
+            usuarios,
+            turnos,
+            socios,
+            creditos,
+            pagos,
+            parametros,
+            contabilizar,
+            controlLavado,
+            traductor,
+            TimeProvider.System,
+            exportador);
+    }
+
+    private Escenario Preparar(
+        long capitalCuotaCentavos = 50_000L,
+        long interesCuotaCentavos = 5_000L,
+        long? moraPresembradaCentavos = null,
+        string vencimientoCuota = "2026-12-26",
+        long saldoInicialTurnoCentavos = 100_000L,
+        bool conTurnoAbierto = true,
+        bool periodoCerrado = false,
+        bool requiereDobleFirma = false,
+        long montoDobleFirmaCentavos = 0L,
+        bool ordenImputacionPersonalizado = false)
+    {
+        ManejadoresDeTipo.Registrar();
+        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+
+        var seq = Interlocked.Increment(ref _secuencia);
+        var sufijo = $"{seq:D4}{Guid.CreateVersion7().ToString("N")[^6..]}";
+        var cajaId = Guid.CreateVersion7();
+        var turnoId = Guid.CreateVersion7();
+        var ejercicioId = Guid.CreateVersion7();
+        var periodoId = Guid.CreateVersion7();
+        var organoId = Guid.CreateVersion7();
+        var sesionOrgId = Guid.CreateVersion7();
+        var resolucionId = Guid.CreateVersion7();
+        var versionManualId = Guid.CreateVersion7();
+        var productoId = Guid.CreateVersion7();
+        var evalId = Guid.CreateVersion7();
+        var socioId = Guid.CreateVersion7();
+        var solicitudId = Guid.CreateVersion7();
+        var creditoId = Guid.CreateVersion7();
+        var cuotaId = Guid.CreateVersion7();
+        var numeroOperacion = $"OP-D14-{sufijo}";
+
+        using var cn = AbrirConexion();
+        using var tx = cn.BeginTransaction(deferred: false);
+
+        var rolCajeroId = cn.QuerySingle<string>("SELECT rol_id FROM aud_rol WHERE nombre = 'CAJERO' LIMIT 1;", transaction: tx);
+        var rolSupervisorId = cn.QuerySingle<string>("SELECT rol_id FROM aud_rol WHERE nombre = 'SUPERVISOR' LIMIT 1;", transaction: tx);
+
+        var cajero = SembrarUsuario(cn, tx, $"cajero.d14.{sufijo}", $"171{seq:D7}", rolCajeroId);
+        var supervisor = SembrarUsuario(cn, tx, $"super.d14.{sufijo}", $"172{seq:D7}", rolSupervisorId);
+        var oficialPersonaId = SembrarPersona(cn, tx, $"173{seq:D7}", "Oficial", "Cumplimiento");
+        var socioPersonaId = SembrarPersona(cn, tx, $"174{seq:D7}", "Juan", "Socio");
+
+        var tasaMaximaSegmento = cn.QuerySingle<long>(
+            """
+            SELECT tasa_efectiva_maxima
+            FROM cre_tasa_maxima
+            WHERE segmento_id = @seg
+              AND vigente_desde <= '2026-11-05'
+              AND (vigente_hasta IS NULL OR vigente_hasta >= '2026-11-05')
+            ORDER BY vigente_desde DESC
+            LIMIT 1;
+            """,
+            new { seg = SegmentoConsumoId },
+            tx);
+
+        cn.Execute(
+            """
+            INSERT INTO reg_provincia VALUES ('17', 'Pichincha');
+            INSERT INTO reg_canton VALUES ('1701', '17', 'Quito');
+            INSERT INTO reg_parroquia VALUES ('170101', '1701', 'Centro', 'URBANA');
+            INSERT INTO reg_institucion (
+                institucion_id, ruc, denominacion, tipo_entidad, resolucion_seps, fecha_resolucion,
+                estado_juridico, estado_regularizacion, fecha_limite_regularizacion, telefono, correo_electronico
+            ) VALUES (
+                @institucion, '1790000000001', 'Caja Comunal Prueba', 'COMUNAL', 'SEPS-PRB-001', '2023-01-01',
+                'ACTIVA', 'REGULARIZADA', '2026-12-31', '022000000', 'caja@ejemplo.ec'
+            );
+            INSERT INTO reg_oficina (oficina_id, institucion_id, parroquia_id, codigo_seps, direccion, exhibe_autorizacion)
+            VALUES (@oficina, @institucion, '170101', 'OF-001', 'Calle Principal 123', 1);
+            INSERT INTO tes_caja (caja_id, oficina_id, tipo, limite_efectivo)
+            VALUES (@caja, @oficina, 'VENTANILLA', 5000000);
+            INSERT INTO con_ejercicio (ejercicio_id, anio, estado)
+            VALUES (@ejercicio, 2026, 'ABIERTO');
+            INSERT INTO con_periodo_contable (periodo_contable_id, ejercicio_id, mes, estado)
+            VALUES (@periodo, @ejercicio, 11, @estadoPeriodo);
+
+            INSERT INTO gob_organo (organo_id, tipo, es_unipersonal, modalidad_asamblea)
+            VALUES (@organo, 'DIRECTIVO', 0, 'SOCIOS');
+            INSERT INTO gob_sesion (sesion_id, organo_id, clase, modalidad, inicio, fin, socios_habilitados, presentes, quorum, convocatoria_numero)
+            VALUES (@sesionOrg, @organo, 'ORDINARIA', 'PRESENCIAL', '2026-01-05T10:00:00.000Z', '2026-01-05T11:00:00.000Z', 10, 10, 1, 1);
+            INSERT INTO gob_resolucion_organo (resolucion_id, sesion_id, numero, materia, texto, votos_favor, votos_contra, abstenciones, voto_secreto)
+            VALUES (@resolucion, @sesionOrg, @numRes, 'CREDITO', 'Aprobacion credito prueba D1.4', 10, 0, 0, 0);
+
+            INSERT INTO pla_manual_interno (manual_id, tipo) VALUES (@manualId, 'CREDITO');
+            INSERT INTO pla_version_manual (version_manual_id, manual_id, version, resolucion_aprobacion_id, vigente_desde)
+            VALUES (@versionManualId, @manualId, 1, @resolucion, '2026-01-05');
+
+            UPDATE tes_tipo_transaccion
+            SET requiere_doble_firma = @requiereDobleFirma,
+                monto_doble_firma = @montoDobleFirma
+            WHERE tipo_id = @tipoPago;
+
+            INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite)
+            VALUES (@rolCajero, @permiso, 0);
+
+            INSERT INTO pla_contraparte (contraparte_id, persona_id, tipo_rol, nivel_riesgo_actual, frecuencia_actualizacion_meses, ultima_actualizacion, desde)
+            VALUES (@cpOficial, @personaOficial, 'EMPLEADO', 'BAJO', 12, '2026-01-01', '2026-01-01'),
+                   (@cpSocio, @personaSocio, 'SOCIO', 'BAJO', 12, '2026-01-01', '2026-01-01');
+            INSERT INTO pla_oficial_cumplimiento (
+                oficial_id, contraparte_id, modalidad, calidad, resolucion_designacion_id,
+                numero_calificacion_seps, fecha_calificacion, codigo_uafe, horas_capacitacion_pla
+            ) VALUES (
+                @oficial, @cpOficial, 'INTERNO', 'TITULAR', @resolucion,
+                'SEPS-OC-2026-01', '2026-01-05', 'UAFE-001', 40
+            );
+            INSERT INTO per_socio (socio_id, persona_id, numero_socio, fecha_ingreso, estado, es_fundador)
+            VALUES (@socio, @personaSocio, @numeroSocio, '2026-01-10', 'ACTIVO', 1);
+
+            INSERT INTO cmp_producto_financiero (producto_id, tipo, codigo, nombre, estado, monto_minimo_apertura, resolucion_id, vigente_desde)
+            VALUES (@prodId, 'CREDITO', @codProd, 'Microcredito D1.4', 'EN_EVALUACION', 0, @resolucion, '2026-01-05');
+            INSERT INTO pla_evaluacion_riesgo_producto (evaluacion_riesgo_id, producto_id, riesgos_identificados, nivel_riesgo, controles, resolucion_id, fecha)
+            VALUES (@evalId, @prodId, 'Riesgo crediticio', 'MEDIO', 'Control', @resolucion, '2026-01-05');
+            UPDATE cmp_producto_financiero SET estado = 'ACTIVO', evaluacion_riesgo_id = @evalId WHERE producto_id = @prodId;
+            INSERT INTO cre_producto_credito (producto_id, segmento_id, nombre, metodo, tasa_nominal_anual, monto_maximo, plazo_max_meses, pct_encaje, garantes_requeridos, resolucion_id)
+            VALUES (@prodId, @segId, 'Credito Consumo D1.4', 'FRANCES', 120000, 5000000, 36, 0, 0, @resolucion);
+
+            INSERT INTO cre_solicitud_credito (
+                solicitud_id, socio_id, producto_id, version_manual_id, monto, plazo_meses,
+                destino, capacidad_pago, pct_sobre_activos, socio_es_dignatario, resolucion_id, estado
+            ) VALUES (
+                @solId, @socio, @prodId, @versionManualId, @capital, 1,
+                'Capital de trabajo', @capital, 20000, 0, @resolucion, 'APROBADA'
+            );
+
+            INSERT INTO cre_credito (
+                credito_id, numero_operacion, solicitud_id, socio_id, producto_id, monto, numero_cuotas,
+                periodicidad_pago, tipo_origen, origen_operacion, tipo_operacion, condicion_mujer_emprendedora,
+                destino_financiero, actividad_destino, parroquia_destino_id, clase_garantia,
+                fecha_concesion, fecha_vencimiento, tasa_nominal_anual, tasa_efectiva_anual,
+                fecha_desembolso, tasa_maxima_aplicada, interes_devengado, saldo_capital, capital_vencido,
+                dias_mora, estado_cartera, estado
+            ) VALUES (
+                @credId, @numOp, @solId, @socio, @prodId, @capital, 1,
+                'MENSUAL', 'NUEVA', 'PROPIO', 'CREDITO', 'NA',
+                'CONSUMO', 'GENERAL', '170101', 'GQ',
+                '2026-11-05', '2026-12-26', 120000, 126825,
+                '2026-11-05', @tasaMax, @interes, @capital, @capVencido,
+                @diasMora, @estadoCartera, 'VIGENTE'
+            );
+
+            INSERT INTO cre_titulo_credito (titulo_id, credito_id, tipo, numero, fecha_suscripcion, custodio)
+            VALUES (@tituloId, @credId, 'PAGARE', @numPagare, '2026-11-05', 'Boveda Central');
+
+            INSERT INTO cre_cuota_credito (
+                cuota_id, credito_id, numero, vencimiento, capital, interes, capital_pagado, interes_pagado, estado
+            ) VALUES (
+                @cuotaId, @credId, 1, @vencimiento, @capital, @interes, 0, 0, @estadoCuota
+            );
+            """,
+            new
+            {
+                cajero = cajero.Id.ToString("D"),
+                institucion = Guid.CreateVersion7().ToString("D"),
+                oficina = Guid.CreateVersion7().ToString("D"),
+                caja = cajaId.ToString("D"),
+                ejercicio = ejercicioId.ToString("D"),
+                periodo = periodoId.ToString("D"),
+                estadoPeriodo = periodoCerrado ? "CERRADO" : "ABIERTO",
+                organo = organoId.ToString("D"),
+                sesionOrg = sesionOrgId.ToString("D"),
+                resolucion = resolucionId.ToString("D"),
+                numRes = $"RES-D14-{sufijo}",
+                manualId = Guid.CreateVersion7().ToString("D"),
+                versionManualId = versionManualId.ToString("D"),
+                requiereDobleFirma = requiereDobleFirma ? 1 : 0,
+                montoDobleFirma = montoDobleFirmaCentavos,
+                tipoPago = TipoPagoCreditoId,
+                rolCajero = rolCajeroId,
+                permiso = ServicioCobrarCuotaDeCredito.PermisoCobrarCuota,
+                cpOficial = Guid.CreateVersion7().ToString("D"),
+                personaOficial = oficialPersonaId.ToString("D"),
+                cpSocio = Guid.CreateVersion7().ToString("D"),
+                personaSocio = socioPersonaId.ToString("D"),
+                oficial = Guid.CreateVersion7().ToString("D"),
+                socio = socioId.ToString("D"),
+                numeroSocio = $"SOC-D14-{sufijo}",
+                prodId = productoId.ToString("D"),
+                codProd = $"PROD-D14-{sufijo}",
+                evalId = evalId.ToString("D"),
+                segId = SegmentoConsumoId,
+                solId = solicitudId.ToString("D"),
+                credId = creditoId.ToString("D"),
+                numOp = numeroOperacion,
+                tasaMax = tasaMaximaSegmento,
+                capital = capitalCuotaCentavos,
+                interes = interesCuotaCentavos,
+                capVencido = string.CompareOrdinal(vencimientoCuota, Fecha) < 0 ? capitalCuotaCentavos : 0L,
+                diasMora = string.CompareOrdinal(vencimientoCuota, Fecha) < 0 ? 15 : 0,
+                estadoCartera = string.CompareOrdinal(vencimientoCuota, Fecha) < 0 ? "VENCIDA" : "POR_VENCER",
+                tituloId = Guid.CreateVersion7().ToString("D"),
+                numPagare = $"PAG-D14-{sufijo}",
+                cuotaId = cuotaId.ToString("D"),
+                vencimiento = vencimientoCuota,
+                estadoCuota = string.CompareOrdinal(vencimientoCuota, Fecha) < 0 ? "VENCIDA" : "PENDIENTE",
+            },
+            tx);
+
+        if (moraPresembradaCentavos is > 0)
+        {
+            cn.Execute(
+                """
+                INSERT INTO cre_cargo_credito (cargo_id, cuota_id, tipo, base_capital_vencido, valor, pagado, condonado)
+                VALUES (@cargoId, @cuotaId, 'MORA', @baseCap, @valor, 0, 0);
+                """,
+                new
+                {
+                    cargoId = Guid.CreateVersion7().ToString("D"),
+                    cuotaId = cuotaId.ToString("D"),
+                    baseCap = capitalCuotaCentavos,
+                    valor = moraPresembradaCentavos.Value,
+                },
+                tx);
+        }
+
+        if (ordenImputacionPersonalizado)
+        {
+            cn.Execute(
+                """
+                INSERT INTO cre_orden_imputacion (producto_id, canal_id, componente, orden)
+                VALUES (@prodId, @canalId, 'CAPITAL', 1),
+                       (@prodId, @canalId, 'INTERES', 2),
+                       (@prodId, @canalId, 'MORA', 3);
+                """,
+                new { prodId = productoId.ToString("D"), canalId = CanalVentanillaId },
+                tx);
+        }
+
+        if (conTurnoAbierto)
+        {
+            cn.Execute(
+                """
+                INSERT INTO tes_turno_caja (turno_id, caja_id, cajero_id, fecha, saldo_inicial, saldo_sistema, estado)
+                VALUES (@turno, @caja, @cajero, @fecha, @saldoTurno, @saldoTurno, 'ABIERTO');
+                """,
+                new
+                {
+                    turno = turnoId.ToString("D"),
+                    caja = cajaId.ToString("D"),
+                    cajero = cajero.Id.ToString("D"),
+                    fecha = Fecha,
+                    saldoTurno = saldoInicialTurnoCentavos,
+                },
+                tx);
+        }
+
+        tx.Commit();
+        return new Escenario(cajero, supervisor, turnoId, socioId, creditoId, cuotaId, numeroOperacion);
+    }
+
+    private static Guid SembrarPersona(
+        SqliteConnection cn,
+        SqliteTransaction tx,
+        string documento,
+        string nombres,
+        string apellidos)
+    {
+        var personaId = Guid.CreateVersion7();
+        cn.Execute(
+            """
+            INSERT INTO per_persona (
+                persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos,
+                fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
+                actividad_sujeto, actividad_economica, ingreso_mensual, en_registro_emprendimiento, registrado_en
+            ) VALUES (
+                @persona, 'N', 'C', @documento, @nombres, @apellidos, '1990-05-15', 'M', 'SOLTERO', 'ECU', 'ECU',
+                'SUPERIOR', 'EMPLEADO', 'SERVICIOS', 120000, 0, @ahora
+            );
+            """,
+            new { persona = personaId.ToString("D"), documento, nombres, apellidos, ahora = Instante },
+            tx);
+        return personaId;
+    }
+
+    private static UsuarioPrueba SembrarUsuario(
+        SqliteConnection cn,
+        SqliteTransaction tx,
+        string nombre,
+        string documento,
+        string rolId)
+    {
+        var personaId = SembrarPersona(cn, tx, documento, "Usuario", nombre);
+        var usuario = new UsuarioPrueba(Guid.CreateVersion7(), Guid.CreateVersion7(), nombre);
+        cn.Execute(
+            """
+            INSERT INTO aud_usuario (
+                usuario_id, persona_id, nombre_usuario, hash_clave, segundo_factor_activo, estado, fecha_alta
+            ) VALUES (@usuario, @persona, @nombre, @hash, 0, 'ACTIVO', '2026-01-01');
+            INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, asignado_por)
+            VALUES (@usuario, @rol, '2026-01-01', @sistema);
+            INSERT INTO aud_sesion_usuario (sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado, huella_token)
+            VALUES (@sesion, @usuario, @ahora, '127.0.0.1', 'Caja prueba', 'EXITO', @huella);
+            """,
+            new
+            {
+                usuario = usuario.Id.ToString("D"),
+                persona = personaId.ToString("D"),
+                nombre,
+                hash = HashClavePrueba,
+                rol = rolId,
+                sistema = SesionActual.UsuarioSistemaId.ToString("D"),
+                sesion = usuario.SesionId.ToString("D"),
+                ahora = Instante,
+                huella = Convert.ToHexStringLower(SHA256.HashData(usuario.SesionId.ToByteArray())),
+            },
+            tx);
+        return usuario;
+    }
+
+    private static void ActualizarParametroVigente(SqliteConnection cn, string codigo, long nuevoValor, string unidad)
+    {
+        var articuloId = cn.QuerySingle<string>(
+            "SELECT articulo_id FROM reg_parametro_normativo WHERE codigo = @codigo AND vigente_hasta IS NULL LIMIT 1;",
+            new { codigo });
+        cn.Execute(
+            "UPDATE reg_parametro_normativo SET vigente_hasta = '2026-11-25' WHERE codigo = @codigo AND vigente_hasta IS NULL;",
+            new { codigo });
+        cn.Execute(
+            """
+            INSERT INTO reg_parametro_normativo (parametro_id, articulo_id, codigo, valor, unidad, vigente_desde, registrado_en)
+            VALUES (@id, @articuloId, @codigo, @valor, @unidad, '2026-11-26', @ahora);
+            """,
+            new
+            {
+                id = Guid.CreateVersion7().ToString("D"),
+                articuloId,
+                codigo,
+                valor = nuevoValor,
+                unidad,
+                ahora = Instante,
+            });
+    }
+
+    private static IDisposable Establecer(UsuarioPrueba cajero) =>
+        SesionActual.Establecer(cajero.Id, cajero.Nombre, cajero.SesionId, ["CAJERO"]);
+
+    private sealed class ExportadorStub : IExportadorReporte
+    {
+        public int Invocaciones { get; private set; }
+
+        public Task<Resultado<ArchivoSalida>> GenerarArchivo(
+            TablaReporte tabla,
+            FormatoSalida formato,
+            CancellationToken ct = default)
+        {
+            Invocaciones++;
+            var contenido = "%PDF-1.4\n%comprobante-cuota"u8.ToArray();
+            var huella = Convert.ToHexStringLower(SHA256.HashData(contenido));
+            return Task.FromResult(Resultado<ArchivoSalida>.Exito(
+                new ArchivoSalida("comprobante-cuota.pdf", "application/pdf", contenido, huella)));
+        }
+
+        public Task<Resultado<MetadatosArchivoSalida>> ExportarEnFlujo(
+            TablaReporte tabla,
+            FormatoSalida formato,
+            Stream destino,
+            CancellationToken ct = default) =>
+            throw new NotSupportedException();
+
+        public Task<Resultado> Imprimir(TablaReporte tabla, string impresora, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+    }
+
+    private sealed record UsuarioPrueba(Guid Id, Guid SesionId, string Nombre);
+
+    private sealed record Escenario(
+        UsuarioPrueba Cajero,
+        UsuarioPrueba Supervisor,
+        Guid TurnoId,
+        Guid SocioId,
+        Guid CreditoId,
+        Guid CuotaId,
+        string NumeroOperacion);
+}

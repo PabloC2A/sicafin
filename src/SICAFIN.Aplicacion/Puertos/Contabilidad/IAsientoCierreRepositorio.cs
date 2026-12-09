@@ -1,10 +1,10 @@
-﻿using SICAFIN.Dominio.ContabilidadYNomina;
+﻿using SICAFIN.Dominio.Contabilidad;
 
 namespace SICAFIN.Aplicacion.Puertos.Contabilidad;
 
 /// <summary>
 /// Puerto de persistencia para los asientos contables emitidos durante el cierre y apertura de ejercicio
-/// (<c>con_asiento_contable</c>, <c>SCRUM-114</c>).
+/// (<c>con_asiento_contable</c>).
 /// </summary>
 public interface IAsientoCierreRepositorio
 {

@@ -1,10 +1,11 @@
-﻿using SICAFIN.Dominio.TiposCompartidos;
+﻿using SICAFIN.Dominio.Catalogos;
+using SICAFIN.Dominio.GestionDocumental;
 
-namespace SICAFIN.Aplicacion.Puertos.TiposCompartidos;
+namespace SICAFIN.Aplicacion.Puertos.Catalogos;
 
 /// <summary>
 /// Puerto de persistencia para los entes reguladores emisores de catálogos
-/// (<c>reg_ente_regulador</c>; SCRUM-36, ADR-035).
+/// (<c>reg_ente_regulador</c>).
 /// </summary>
 public interface IEnteReguladorRepositorio
 {
@@ -28,7 +29,7 @@ public interface IEnteReguladorRepositorio
 
 /// <summary>
 /// Puerto de persistencia para catálogos externos, sus valores vigentes y homologaciones
-/// (<c>cmp_catalogo_externo</c>, <c>cmp_valor_catalogo</c>, <c>cmp_homologacion_codigo</c>; SCRUM-36).
+/// (<c>cmp_catalogo_externo</c>, <c>cmp_valor_catalogo</c>, <c>cmp_homologacion_codigo</c>).
 /// </summary>
 public interface ICatalogoExternoRepositorio
 {
@@ -87,7 +88,7 @@ public interface ICatalogoExternoRepositorio
 
 /// <summary>
 /// Puerto de persistencia para políticas de retención documental
-/// (<c>aud_politica_retencion</c>; SCRUM-36, ADR-035).
+/// (<c>aud_politica_retencion</c>).
 /// </summary>
 public interface IPoliticaRetencionRepositorio
 {

@@ -14,6 +14,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 env:
   DOTNET_NOLOGO: "1"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
@@ -22,7 +26,7 @@ env:
 
 jobs:
   empaquetar-win-x64:
-    name: Empaquetar Servicio y Escritorio (win-x64)
+    name: Empaquetar Servicio, Escritorio e instalador (win-x64)
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:
@@ -32,81 +36,86 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
+      - name: Caché de paquetes NuGet
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/packages.lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
 
       - name: Resolver versión SemVer
         id: ver
         shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           $ErrorActionPreference = 'Stop'
-          if ("${{ github.event_name }}" -eq "push") {
-            $raw = "${{ github.ref_name }}" -replace '^v', ''
-          } else {
-            $raw = "${{ inputs.version }}" -replace '^v', ''
-          }
+          $origen = if ($env:EVENT_NAME -eq 'push') { $env:REF_NAME } else { $env:INPUT_VERSION }
+          $raw = $origen -replace '^v', ''
           if ($raw -notmatch '^[0-9]+\.[0-9]+\.[0-9]+([\-+][0-9A-Za-z\.-]+)?$') {
             Write-Error "Versión SemVer inválida: $raw"
           }
           "version=$raw" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           "tag=v$raw" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
-      - name: Restaurar con lockfiles (DEC-88)
+      - name: Restaurar con lockfiles bloqueados
         run: dotnet restore SICAFIN.slnx --locked-mode
 
       - name: Compilar Release sin advertencias
         run: dotnet build SICAFIN.slnx --configuration Release --no-restore -warnaserror
 
-      - name: Ejecutar pruebas (excluye carga)
-        run: dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-not-trait "Categoria=Carga"
+      - name: Ejecutar pruebas funcionales e integración
+        run: dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-not-trait "Categoria=Carga" --filter-not-trait "Categoria=Medicion" --max-threads 4
 
-      - name: Publicar SICAFIN.Servicio y SICAFIN.Escritorio (win-x64)
+      - name: Publicar binarios win-x64 e instalador Inno Setup
         shell: pwsh
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $ver = "${{ steps.ver.outputs.version }}"
-          $dist = Join-Path $PWD 'dist'
-          $dirSrv = Join-Path $dist 'servicio-win-x64'
-          $dirEsc = Join-Path $dist 'escritorio-win-x64'
-          New-Item -ItemType Directory -Force -Path $dirSrv, $dirEsc | Out-Null
-
-          $num = ($ver -split '[-+]')[0]
-          $meta = @("-p:InformationalVersion=$ver", "-p:AssemblyVersion=$num.0", "-p:FileVersion=$num.0", '-p:ContinuousIntegrationBuild=true')
-
-          dotnet publish src/SICAFIN.Servicio/SICAFIN.Servicio.csproj -c Release -r win-x64 --self-contained true @meta -o $dirSrv
+          & scripts/empaquetar-instalador.ps1 -Version $env:VERSION -IncluirEscritorio
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          dotnet publish src/SICAFIN.Escritorio/SICAFIN.Escritorio.csproj -c Release -r win-x64 --self-contained true @meta -o $dirEsc
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-          # El publish por RID agrega el target win-x64 a los lockfiles del runner; no puede cambiar versiones resueltas (DEC-88).
           & .agents/skills/sicafin-devops-operacion/scripts/verificar-lockfiles.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          Copy-Item -LiteralPath 'docs/LICENCIAS_TERCEROS.md' -Destination $dirSrv -Force
-          Copy-Item -LiteralPath 'docs/LICENCIAS_TERCEROS.md' -Destination $dirEsc -Force
+          $dist = Join-Path $PWD 'dist'
+          Compress-Archive -Path (Join-Path $dist 'servicio-win-x64\*') -DestinationPath (Join-Path $dist "sicafin-$($env:VERSION)-servicio-win-x64.zip") -Force
+          Compress-Archive -Path (Join-Path $dist 'escritorio-win-x64\*') -DestinationPath (Join-Path $dist "sicafin-$($env:VERSION)-escritorio-win-x64.zip") -Force
 
-          Compress-Archive -Path "$dirSrv\*" -DestinationPath (Join-Path $dist "sicafin-$ver-servicio-win-x64.zip") -Force
-          Compress-Archive -Path "$dirEsc\*" -DestinationPath (Join-Path $dist "sicafin-$ver-escritorio-win-x64.zip") -Force
+          $dirInst = Join-Path $dist 'instaladores'
+          if (Test-Path -LiteralPath $dirInst) {
+            Get-ChildItem -LiteralPath $dirInst -Filter '*.exe' | ForEach-Object {
+              Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $dist $_.Name) -Force
+            }
+          }
 
-      - name: Generar SBOM CycloneDX (DEC-88 gratuito)
+      - name: Generar SBOM CycloneDX
         shell: pwsh
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $ver = "${{ steps.ver.outputs.version }}"
           $dirTools = Join-Path $env:RUNNER_TEMP 'herramientas-sbom'
           New-Item -ItemType Directory -Force -Path $dirTools | Out-Null
           dotnet tool install CycloneDX --tool-path $dirTools --version 6.3.2
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          & (Join-Path $dirTools 'dotnet-CycloneDX.exe') SICAFIN.slnx -F Json -dpr -t -o dist -fn "sicafin-$ver-sbom.cdx.json" -sn SICAFIN -sv $ver
+          & (Join-Path $dirTools 'dotnet-CycloneDX.exe') SICAFIN.slnx -F Json -dpr -t -o dist -fn "sicafin-$($env:VERSION)-sbom.cdx.json" -sn SICAFIN -sv $env:VERSION
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Calcular SHA256SUMS y resumen de expediente
         shell: pwsh
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          COMMIT_SHA: ${{ github.sha }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $ver = "${{ steps.ver.outputs.version }}"
           $dist = Join-Path $PWD 'dist'
-          $archivos = Get-ChildItem -LiteralPath $dist -File | Where-Object { $_.Extension -in '.zip', '.json' } | Sort-Object Name
+          $archivos = Get-ChildItem -LiteralPath $dist -File | Where-Object { $_.Extension -in '.zip', '.json', '.exe' } | Sort-Object Name
           $lineas = foreach ($a in $archivos) {
             $h = (Get-FileHash -LiteralPath $a.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             "$h  $($a.Name)"
@@ -115,10 +124,10 @@ jobs:
           [System.IO.File]::WriteAllText($sumsPath, ($lineas -join "`n") + "`n", [System.Text.UTF8Encoding]::new($false))
 
           @(
-            "### Expediente de release SICAFIN v$ver (`win-x64`)",
+            "### Expediente de release SICAFIN v$($env:VERSION) (`win-x64`)",
             "",
-            "- **Commit origen:** `${{ github.sha }}`",
-            "- **Siguiente paso obligatorio (humano / LAN):** firmar binarios e instalador Inno Setup con la CA interna (`ADR-032`, D3/D4) y ejecutar QA en Windows 11 x64 y Windows 10 Pro x64 con el mismo hash (`docs/agentes/QA-WINDOWS.md`).",
+            "- **Commit origen:** `$($env:COMMIT_SHA)`",
+            "- **Siguiente paso obligatorio (LAN Windows):** firmar binarios e instalador con la CA interna y ejecutar QA en Windows 11 x64 y Windows 10 Pro x64 con el mismo hash (`docs/agentes/QA-WINDOWS.md`).",
             "",
             "```text",
             $lineas,
@@ -133,6 +142,7 @@ jobs:
             dist/sicafin-*-servicio-win-x64.zip
             dist/sicafin-*-escritorio-win-x64.zip
             dist/sicafin-*-sbom.cdx.json
+            dist/*.exe
             dist/SHA256SUMS.txt
           retention-days: 90
 
@@ -141,15 +151,21 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          VERSION: ${{ steps.ver.outputs.version }}
+          COMMIT_SHA: ${{ github.sha }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = "${{ steps.ver.outputs.tag }}"
-          $ver = "${{ steps.ver.outputs.version }}"
-          gh release create $tag `
-            "dist/sicafin-$ver-servicio-win-x64.zip" `
-            "dist/sicafin-$ver-escritorio-win-x64.zip" `
-            "dist/sicafin-$ver-sbom.cdx.json" `
-            "dist/SHA256SUMS.txt" `
+          $activos = @(
+            "dist/sicafin-$($env:VERSION)-servicio-win-x64.zip"
+            "dist/sicafin-$($env:VERSION)-escritorio-win-x64.zip"
+            "dist/sicafin-$($env:VERSION)-sbom.cdx.json"
+            'dist/SHA256SUMS.txt'
+          )
+          $instaladores = Get-ChildItem -LiteralPath 'dist' -Filter '*.exe' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }
+          if ($instaladores) { $activos += $instaladores }
+
+          gh release create $env:TAG @activos `
             --draft `
-            --title "SICAFIN $tag (win-x64 · borrador sin firma CA interna)" `
-            --notes "Expediente preliminar generado desde commit ${{ github.sha }}. Pendiente: empaquetado Inno Setup, firma con CA interna (ADR-032) y matriz QA Windows 11/10 x64."
+            --title "SICAFIN $($env:TAG) (win-x64 · borrador sin firma CA interna)" `
+            --notes "Expediente preliminar generado desde commit $($env:COMMIT_SHA). Pendiente: firma con CA interna y matriz QA Windows 11/10 x64."

@@ -1,8 +1,11 @@
 ﻿using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Credito;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Credito;
+using SICAFIN.Dominio.Productos;
+using SICAFIN.Dominio.Socios;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Credito;
@@ -10,7 +13,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Credito;
 /// <summary>
 /// Repositorio SQL directo con Dapper para solicitudes de crédito y requisitos documentales
 /// (<c>cre_solicitud_credito</c>, <c>cre_producto_credito</c>, <c>cre_requisito_documental</c>;
-/// <c>SCRUM-68</c>, <c>ADR-035</c>).
+/// ).
 /// </summary>
 public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
 {

@@ -2,14 +2,15 @@
 using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Gobierno;
-using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
+using SICAFIN.Dominio.CajaOperativa;
+using SICAFIN.Dominio.PrevencionLavado;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Gobierno;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para oficiales de cumplimiento (<c>pla_oficial_cumplimiento</c>;
-/// <c>SCRUM-106 / CU-D4.1</c> Flujo 3a, <c>ADR-035</c>).
+/// Flujo 3a).
 /// </summary>
 public sealed class OficialCumplimientoRepositorio : IOficialCumplimientoRepositorio
 {

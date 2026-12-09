@@ -1,0 +1,45 @@
+name: Medición nocturna
+
+on:
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medicion-nocturna
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"
+  AVALONIA_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  medicion:
+    name: Medición y pruebas de carga
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      - name: Caché de paquetes NuGet
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/packages.lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+      - name: Restaurar dependencias bloqueadas
+        run: dotnet restore SICAFIN.slnx --locked-mode
+      - name: Compilar suite de pruebas en Release
+        run: dotnet build tests/SICAFIN.Pruebas/SICAFIN.Pruebas.csproj --configuration Release --no-restore -warnaserror
+      - name: Ejecutar mediciones de rendimiento
+        run: dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-trait "Categoria=Medicion" --max-threads 1
+      - name: Ejecutar pruebas de carga
+        run: dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-trait "Categoria=Carga" --max-threads 1

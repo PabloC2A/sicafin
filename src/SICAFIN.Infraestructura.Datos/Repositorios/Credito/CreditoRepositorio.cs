@@ -2,6 +2,7 @@
 using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Credito;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Credito;
 using SICAFIN.Infraestructura.Datos.Persistencia;
@@ -11,7 +12,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Credito;
 /// <summary>
 /// Repositorio SQL directo con Dapper para el agregado <see cref="Dominio.Credito.Credito"/>
 /// (<c>cre_credito</c>, <c>cre_cuota_credito</c>, <c>cre_titulo_credito</c>,
-/// <c>cre_garante_credito</c>; <c>SCRUM-72 / CU-D5.5</c>, <c>ADR-035</c>).
+/// <c>cre_garante_credito</c>).
 /// </summary>
 public sealed class CreditoRepositorio : ICreditoRepositorio
 {

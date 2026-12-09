@@ -64,6 +64,9 @@ public sealed class OrigenRotacionConfiguracionPruebas : BaseDePrueba
     {
         if (!OperatingSystem.IsWindows())
         {
+            Assert.Skip("Requiere Windows.");
+
+
             return;
         }
 

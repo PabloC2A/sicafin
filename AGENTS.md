@@ -18,7 +18,7 @@ Fuente única (Antigravity, Claude Code, Codex, Copilot) para SICAFIN (cajas de 
 
 ## 2. SQLite (`database/sqlite/`)
 
-Contrato vigente: 183 tablas `STRICT` (24 `WITHOUT ROWID`), 27 vistas, 972 disparadores, 368 índices explícitos, 629 eventos iniciales de bitácora y 1259 filas semilla (`user_version = 4`, `DEC-101`, Issues `#61`/`#64`).
+Contrato vigente: 183 tablas `STRICT` (24 `WITHOUT ROWID`), 27 vistas, 972 disparadores, 369 índices explícitos, 636 eventos iniciales de bitácora y 1273 filas semilla (`user_version = 4`, `DEC-101`, Issues `#61`/`#64`).
 
 ## 3. Anti-obsolescencia (6 fuentes)
 

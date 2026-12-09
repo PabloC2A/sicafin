@@ -1,11 +1,12 @@
 ﻿using SICAFIN.Dominio.AuditoriaInterna;
+using SICAFIN.Dominio.PrevencionLavado;
 
 namespace SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
 
 /// <summary>
-/// Puerto de persistencia del módulo D14 Control y auditoría para <c>aud_auditor</c>,
+/// Puerto de persistencia del módulo Control y auditoría para <c>aud_auditor</c>,
 /// <c>aud_plan_trabajo_control</c>, <c>aud_auditoria</c>, <c>aud_hallazgo</c>, <c>aud_evidencia</c>
-/// y <c>aud_verificacion_independiente_pla</c> (<c>SCRUM-119</c>, <c>ADR-035</c>).
+/// y <c>aud_verificacion_independiente_pla</c>.
 /// </summary>
 public interface IAuditoriaInternaRepositorio
 {
@@ -17,7 +18,7 @@ public interface IAuditoriaInternaRepositorio
 
     /// <summary>
     /// Verifica si la persona posee un usuario activo con algún rol operativo incompatible con
-    /// <c>AUDITOR</c> según <c>aud_incompatibilidad_rol</c> (<c>DEC-89</c>, <c>DEC-103</c>).
+    /// <c>AUDITOR</c> según <c>aud_incompatibilidad_rol</c>.
     /// </summary>
     Task<bool> PersonaTieneRolOperativoIncompatible(
         ITransaccionUnidadDeTrabajo transaccion,

@@ -181,7 +181,7 @@
     {
       "tabla": "cre_credito",
       "regla": "I",
-      "mensaje": "cre_credito: operacion financiera no eliminable (DEC-05)"
+      "mensaje": "cre_credito: operacion financiera no eliminable"
     },
     {
       "tabla": "cre_titulo_credito",

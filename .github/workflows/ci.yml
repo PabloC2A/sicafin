@@ -5,7 +5,7 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
-    types: [opened, synchronize, reopened, labeled, unlabeled]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 permissions:
@@ -22,38 +22,37 @@ env:
   AVALONIA_TELEMETRY_OPTOUT: "1"
 
 jobs:
-  # Protección de database/** (U-00 CA-6). Complementa, sin reemplazar:
-  # 1. la protección de master en GitHub (solo PR, sin force push, este check obligatorio);
-  # 2. .github/CODEOWNERS, que exige la aprobación de @PabloC2A;
-  # 3. las reglas Edit(**/database/**) de los agentes.
-  # Las etiquetas excepcion-scrum-82 y excepcion-u-02 (y excepcion-scrum-<n> de la unidad que
-  # retira un disparador de clase III, autorizada por el PO) solo dan trazabilidad; nunca
-  # sustituyen la aprobación de @PabloC2A.
+  # Protección de rutas de datos reguladas. Complementa, sin reemplazar,
+  # la protección de master en GitHub y la aprobación obligatoria de @PabloC2A en CODEOWNERS.
   proteccion-datos:
     name: proteccion-datos
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Verificar cambios en database/**
+      - name: Verificar cambios en rutas de datos protegidas
         shell: pwsh
         env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          REF_NAME: ${{ github.ref_name }}
           ETIQUETAS: ${{ toJson(github.event.pull_request.labels.*.name) }}
         run: |
           $ErrorActionPreference = 'Stop'
-          if ("${{ github.event_name }}" -eq "pull_request") {
-            $cambios = git diff --name-only "origin/${{ github.base_ref }}...HEAD" | Where-Object { $_ -match '^database/' }
+          if ($env:EVENT_NAME -eq 'pull_request') {
+            $archivos = git diff --no-renames --name-only "origin/$($env:BASE_REF)...HEAD"
           } else {
-            $base = if (git rev-parse --verify --quiet HEAD~1) { "HEAD~1" } else { "HEAD" }
-            $cambios = git diff --name-only $base HEAD | Where-Object { $_ -match '^database/' }
+            $base = if (git rev-parse --verify --quiet HEAD~1) { 'HEAD~1' } else { 'HEAD' }
+            $archivos = git diff --no-renames --name-only $base HEAD
           }
-          if (-not $cambios) { Write-Host "Sin modificaciones en database/**."; exit 0 }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $cambios = @($archivos | Where-Object { $_ -match '^"?(?:database|tools/generador-esquema)/' })
+          if (-not $cambios) { Write-Host 'Sin modificaciones en rutas de datos protegidas.'; exit 0 }
 
-          if ("${{ github.event_name }}" -ne "pull_request") {
-            # push o ejecución manual sobre master: el cambio ya llegó por un PR revisado.
-            Write-Host "Cambios en database/ ya integrados en ${{ github.ref_name }}:"
+          if ($env:EVENT_NAME -ne 'pull_request') {
+            Write-Host "Cambios en rutas protegidas ya integrados en $($env:REF_NAME):"
             $cambios | ForEach-Object { Write-Host "  $_" }
             exit 0
           }
@@ -61,68 +60,112 @@ jobs:
           $etiquetas = if ($env:ETIQUETAS -and $env:ETIQUETAS -ne 'null') { @($env:ETIQUETAS | ConvertFrom-Json) } else { @() }
           $traza = @($etiquetas | Where-Object { $_ -in @('excepcion-scrum-82', 'excepcion-u-02') -or $_ -cmatch '^excepcion-scrum-(1[0-5][0-9]|[1-9][0-9])$' })
           if ($traza.Count -gt 0) {
-            Write-Host "Cambios en database/ con trazabilidad $($traza -join ', '); requieren además la aprobación de @PabloC2A (CODEOWNERS):"
+            Write-Host "Cambios en rutas protegidas con trazabilidad $($traza -join ', '); requieren además la aprobación de @PabloC2A (CODEOWNERS):"
             $cambios | ForEach-Object { Write-Host "  $_" }
           } else {
-            Write-Error ("Cambio en database/** sin etiqueta de excepción de la unidad que lo autoriza:`n" + ($cambios -join "`n"))
+            Write-Error ("Cambio en rutas protegidas sin etiqueta de excepción autorizada:`n" + ($cambios -join "`n"))
           }
 
   esquema-generado:
     name: esquema-generado
-    runs-on: [self-hosted, Windows, X64]
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        if: ${{ runner.environment != 'self-hosted' }}
         with:
           python-version: '3.13'
-      - name: Verificar regeneración reproducible del esquema SQLite (U-02 CA-1)
-        shell: pwsh
+      - name: Verificar regeneración reproducible, paridad y pruebas de esquema SQLite
+        shell: bash
         run: |
-          $ErrorActionPreference = 'Stop'
-          python -I -X utf8 tools/generador-esquema/generar.py --verificar
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          set -euo pipefail
+          python3 -I -X utf8 tools/generador-esquema/generar.py --verificar
+          python3 -I -X utf8 database/sqlite/pruebas/verificar_entrega.py
+          python3 -I -X utf8 database/sqlite/pruebas/probar_esquema.py
+
+  escaneo-secretos:
+    name: escaneo-secretos
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Detectar secretos con Gitleaks
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          EVENT_BEFORE: ${{ github.event.before }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          version='8.24.3'
+          sha_esperado='9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c'
+          dir_tool="${RUNNER_TOOL_CACHE}/gitleaks/${version}/x64"
+          bin="${dir_tool}/gitleaks"
+          if [[ ! -x "${bin}" ]]; then
+            mkdir -p "${dir_tool}"
+            tarball="${RUNNER_TEMP}/gitleaks_${version}_linux_x64.tar.gz"
+            curl -4 -fsSL -o "${tarball}" "https://github.com/gitleaks/gitleaks/releases/download/v${version}/gitleaks_${version}_linux_x64.tar.gz"
+            echo "${sha_esperado}  ${tarball}" | sha256sum -c -
+            tar -xzf "${tarball}" -C "${dir_tool}" gitleaks
+            rm -f "${tarball}"
+            chmod +x "${bin}"
+          fi
+
+          if [[ "${EVENT_NAME}" == "pull_request" ]]; then
+            rango="origin/${BASE_REF}..HEAD"
+          elif [[ "${EVENT_NAME}" == "push" && ! "${EVENT_BEFORE}" =~ ^0*$ ]]; then
+            rango="${EVENT_BEFORE}..${COMMIT_SHA}"
+          else
+            rango="HEAD~1..HEAD"
+          fi
+
+          "${bin}" git --no-banner --redact --log-opts="${rango}"
 
   validacion:
     name: Compilación y pruebas
-    runs-on: [self-hosted, Windows, X64]
+    needs: [proteccion-datos, esquema-generado]
+    runs-on: windows-latest
     timeout-minutes: 30
+    env:
+      TEMPORALES_CI: sicafin-validacion-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
-        if: ${{ runner.environment != 'self-hosted' }}
         with:
           global-json-file: global.json
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        if: ${{ runner.environment != 'self-hosted' }}
+      - name: Caché de paquetes NuGet
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          python-version: '3.13'
-      - name: Verificar esquema SQLite y pruebas de disparadores
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          python -I -X utf8 database/sqlite/pruebas/verificar_entrega.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -I -X utf8 database/sqlite/pruebas/probar_esquema.py
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Restaurar con los packages.lock.json versionados (CA-4, CA-5)
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/packages.lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+      - name: Restaurar con packages.lock.json bloqueados
         run: dotnet restore SICAFIN.slnx --locked-mode
-      - name: Formato conforme a .editorconfig
+      - name: Verificar formato conforme a .editorconfig
         run: dotnet format SICAFIN.slnx --verify-no-changes --no-restore
-      - name: Compilar sin advertencias (CA-1)
+      - name: Compilar Release sin advertencias
         run: dotnet build SICAFIN.slnx --configuration Release --no-restore -warnaserror
-      - name: Pruebas de arquitectura, licencias, humo y cobertura (CA-2, CA-3, CA-5, CA-6, CA-9)
+      - name: Ejecutar pruebas de dominio, arquitectura, integración y cobertura
         shell: pwsh
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           $ErrorActionPreference = 'Stop'
-          if ("${{ github.event_name }}" -eq "pull_request") {
-            dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-not-trait "Categoria=Carga" --max-threads 4
+          if ($env:EVENT_NAME -eq 'pull_request') {
+            dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-not-trait "Categoria=Carga" --filter-not-trait "Categoria=Medicion" --max-threads 4
             exit $LASTEXITCODE
           }
 
-          $dirHerramientas = Join-Path $env:RUNNER_TEMP 'herramientas'
-          $dirCobertura = Join-Path $env:RUNNER_TEMP 'cobertura'
+          $temporal = Join-Path $env:RUNNER_TEMP $env:TEMPORALES_CI
+          $dirHerramientas = Join-Path $temporal 'herramientas'
+          $dirCobertura = Join-Path $temporal 'cobertura'
           New-Item -ItemType Directory -Force -Path $dirHerramientas, $dirCobertura | Out-Null
 
           dotnet tool install dotnet-coverage --tool-path $dirHerramientas --version 18.12.0
@@ -161,7 +204,7 @@ jobs:
           '@
           [System.IO.File]::WriteAllText($archivoConfig, $configXml, [System.Text.UTF8Encoding]::new($false))
 
-          & (Join-Path $dirHerramientas 'dotnet-coverage.exe') collect --nologo -s $archivoConfig -f cobertura -o $archivoCobertura -- dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-not-trait "Categoria=Carga" --max-threads 4
+          & (Join-Path $dirHerramientas 'dotnet-coverage.exe') collect --nologo -s $archivoConfig -f cobertura -o $archivoCobertura -- dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-not-trait "Categoria=Carga" --filter-not-trait "Categoria=Medicion" --max-threads 4
           $codigoPruebas = $LASTEXITCODE
 
           if (Test-Path -LiteralPath $archivoCobertura) {
@@ -197,65 +240,23 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cobertura-dotnet
-          path: ${{ runner.temp }}/cobertura/coverage.cobertura.xml
+          path: ${{ runner.temp }}/${{ env.TEMPORALES_CI }}/cobertura/coverage.cobertura.xml
           retention-days: 14
           if-no-files-found: ignore
-      - name: Sin rutas legadas y etiqueta legado (CA-7)
+      - name: Verificar ausencia de rutas legadas y vigencia de .gitignore
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           git fetch --tags --quiet
           git rev-parse --verify --quiet refs/tags/legado | Out-Null
-          if ($LASTEXITCODE -ne 0) { Write-Error "Falta la etiqueta legado." }
-          $legadas = 'SICAFIN.Domain/','SICAFIN.Application/','SICAFIN.Infrastructure/','SICAFIN.Desktop/','SICAFIN.Api/','SICAFIN.Tests/','scripts/','tools/Sicafin.DevelopmentData/','.run/','.vscode/','.github/workflows/release.yml','.env.example','.env.development.example','.env.qa.example','.env.staging.example','.env.production.example','coverlet.runsettings','nuget.config'
+          if ($LASTEXITCODE -ne 0) { Write-Error 'Falta la etiqueta legado.' }
+
+          $legadas = 'SICAFIN.Domain/','SICAFIN.Application/','SICAFIN.Infrastructure/','SICAFIN.Desktop/','SICAFIN.Api/','SICAFIN.Tests/','tools/Sicafin.DevelopmentData/','.vscode/','.github/workflows/release.yml','.env.example','.env.development.example','.env.qa.example','.env.staging.example','.env.production.example','coverlet.runsettings','nuget.config'
           $presentes = git ls-files | Where-Object { $f = $_; $legadas | Where-Object { $f.StartsWith($_) } }
           $docs = git ls-files docs | Where-Object { -not $_.StartsWith('docs/adr/') -and -not $_.StartsWith('docs/agentes/') -and -not $_.StartsWith('docs/operacion/') -and $_ -ne 'docs/LICENCIAS_TERCEROS.md' }
           if ($presentes -or $docs) { Write-Error ("Rutas legadas en el árbol:`n" + (@($presentes) + @($docs) -join "`n")) }
-      - name: .gitignore no excluye src, tests ni la base entregada (CA-8)
-        shell: pwsh
-        run: |
+
           git check-ignore src/SICAFIN.Dominio/SICAFIN.Dominio.csproj tests/SICAFIN.Pruebas/SICAFIN.Pruebas.csproj database/sqlite/caja-inicial.db
-          if ($LASTEXITCODE -eq 0) { Write-Error "El .gitignore excluye rutas que deben versionarse." }
-          if (-not (git ls-files database/sqlite/caja-inicial.db)) { Write-Error "caja-inicial.db no está versionada." }
+          if ($LASTEXITCODE -eq 0) { Write-Error 'El .gitignore excluye rutas que deben versionarse.' }
+          if (-not (git ls-files database/sqlite/caja-inicial.db)) { Write-Error 'caja-inicial.db no está versionada.' }
           exit 0
-
-  escaneo-secretos:
-    name: escaneo-secretos
-    runs-on: [self-hosted, Windows, X64]
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - name: Detectar secretos con Gitleaks (DEC-88 gratuito)
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $version = '8.24.3'
-          $shaEsperado = '3f1a35578631dbfe633cc5b49e6c906e55ff14a4bfd7336a10fb27fe33b6dcd2'
-          $dirTool = Join-Path $env:RUNNER_TOOL_CACHE "gitleaks\$version\x64"
-          $exe = Join-Path $dirTool 'gitleaks.exe'
-          if (-not (Test-Path -LiteralPath $exe)) {
-            New-Item -ItemType Directory -Force -Path $dirTool | Out-Null
-            $zip = Join-Path $env:RUNNER_TEMP "gitleaks_${version}_windows_x64.zip"
-            & curl.exe -4 -fsSL -o $zip "https://github.com/gitleaks/gitleaks/releases/download/v${version}/gitleaks_${version}_windows_x64.zip"
-            if ($LASTEXITCODE -ne 0) { throw "No se pudo descargar gitleaks $version." }
-            $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-            if ($hash -ne $shaEsperado) { throw "SHA-256 inesperado de gitleaks: $hash" }
-            Expand-Archive -LiteralPath $zip -DestinationPath $dirTool -Force
-            Remove-Item -LiteralPath $zip -Force
-          }
-
-          if ("${{ github.event_name }}" -eq "pull_request") {
-            $rango = "origin/${{ github.base_ref }}..HEAD"
-          } elseif ("${{ github.event_name }}" -eq "push" -and "${{ github.event.before }}" -notmatch '^0*$') {
-            $rango = "${{ github.event.before }}..${{ github.sha }}"
-          } else {
-            $rango = 'HEAD~1..HEAD'
-          }
-
-          & $exe git --no-banner --redact --log-opts="$rango"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

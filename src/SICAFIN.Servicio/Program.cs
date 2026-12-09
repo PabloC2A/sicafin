@@ -1,12 +1,13 @@
 ﻿using System.Reflection;
 using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio;
 
 /// <summary>
 /// Arranque de <c>SICAFIN.Servicio</c>: host genérico con gRPC que corre como servicio de Windows
-/// (ADR-032, ADR-037). Es el único proceso que abre la base de la caja.
+/// . Es el único proceso que abre la base de la caja.
 /// </summary>
 public static class Program
 {
@@ -24,13 +25,13 @@ public static class Program
     /// Construye el host sin iniciarlo. El servicio escucha solo en los puntos de conexión de
     /// <c>Kestrel:Endpoints</c>, cada uno con su <c>Url</c>: sin ellos no arranca, y rechaza
     /// <c>--urls</c> y <c>ASPNETCORE_URLS</c>, para que nunca abra un puerto que no esté en la
-    /// configuración (U-00 CA-6).
+    /// configuración.
     /// </summary>
     public static WebApplication CrearAplicacion(string[] args) => CrearAplicacion(args, []);
 
     /// <summary>
     /// Construye el host descubriendo además módulos <see cref="IModuloServicio"/> en
-    /// <paramref name="ensambladosAdicionales"/> (U-01 CA-11).
+    /// <paramref name="ensambladosAdicionales"/>.
     /// </summary>
     public static WebApplication CrearAplicacion(string[] args, params Assembly[] ensambladosAdicionales) =>
         CrearAplicacion(args, out _, ensambladosAdicionales);
@@ -48,6 +49,7 @@ public static class Program
         });
 
         ValidarPuntosDeConexion(builder.Configuration);
+        ConsultasContables.ValidarConsultasPublicadas();
 
         builder.Host.UseWindowsService(opciones => opciones.ServiceName = NombreServicio);
         WebApplication? aplicacion = null;
@@ -76,12 +78,18 @@ public static class Program
         }
         catch
         {
-            if (aplicacion is not null)
+            try
             {
-                aplicacion.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                if (aplicacion is not null)
+                {
+                    aplicacion.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                }
+            }
+            finally
+            {
+                certificadosTls?.Dispose();
             }
 
-            certificadosTls?.Dispose();
             throw;
         }
     }
@@ -138,7 +146,7 @@ public static class Program
             if (uris[i].Scheme != Uri.UriSchemeHttps)
             {
                 throw new InvalidOperationException(
-                    $"El punto de conexión '{puntos[i].Key}' debe usar HTTPS/TLS (ADR-032).");
+                    $"El punto de conexión '{puntos[i].Key}' debe usar HTTPS/TLS.");
             }
         }
 

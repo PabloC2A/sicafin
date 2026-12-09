@@ -2,13 +2,14 @@
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
 using SICAFIN.Dominio.AuditoriaInterna;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.AuditoriaInterna;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para planes de acción y seguimientos de auditoría
-/// (<c>aud_plan_accion</c>, <c>aud_seguimiento</c>, <c>aud_evidencia</c>; <c>SCRUM-120</c>, <c>ADR-035</c>).
+/// (<c>aud_plan_accion</c>, <c>aud_seguimiento</c>, <c>aud_evidencia</c>).
 /// </summary>
 public sealed class PlanAccionAuditoriaRepositorio : IPlanAccionAuditoriaRepositorio
 {

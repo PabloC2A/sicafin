@@ -2,14 +2,16 @@
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
 using SICAFIN.Dominio.AuditoriaInterna;
+using SICAFIN.Dominio.CajaOperativa;
+using SICAFIN.Dominio.PrevencionLavado;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.AuditoriaInterna;
 
 /// <summary>
-/// Repositorio SQL directo con Dapper para el módulo D14 Control y auditoría
+/// Repositorio SQL directo con Dapper para el módulo Control y auditoría
 /// (<c>aud_auditor</c>, <c>aud_plan_trabajo_control</c>, <c>aud_auditoria</c>, <c>aud_hallazgo</c>,
-/// <c>aud_evidencia</c> y <c>aud_verificacion_independiente_pla</c>; <c>SCRUM-119</c>, <c>ADR-035</c>).
+/// <c>aud_evidencia</c> y <c>aud_verificacion_independiente_pla</c>).
 /// </summary>
 public sealed class AuditoriaInternaRepositorio : IAuditoriaInternaRepositorio
 {

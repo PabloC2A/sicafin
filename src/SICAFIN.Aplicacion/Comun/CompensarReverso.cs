@@ -1,17 +1,19 @@
 ﻿using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Supervision;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Credito;
+
 
 namespace SICAFIN.Aplicacion.Comun;
 
-/// <summary>Solicitud interna para compensar los efectos operativos de una transacción revertida (<c>SCRUM-153 / SD-C5</c>).</summary>
+/// <summary>Solicitud interna para compensar los efectos operativos de una transacción revertida.</summary>
 public sealed record SolicitudCompensacionReverso(
     Guid TransaccionOriginalId,
     Guid TransaccionReversoId,
     DateOnly FechaOperativa,
     Guid? CargoSocioId = null);
 
-/// <summary>Resumen verificable de las compensaciones aplicadas al revertir una transacción (<c>SCRUM-153 / SD-C5</c>).</summary>
+/// <summary>Resumen verificable de las compensaciones aplicadas al revertir una transacción.</summary>
 public sealed record ResultadoCompensacionReverso(
     Guid TransaccionOriginalId,
     Guid TransaccionReversoId,
@@ -25,9 +27,9 @@ public sealed record ResultadoCompensacionReverso(
     long? SaldoCargoResultanteCentavos);
 
 /// <summary>
-/// Secuencia común <c>SD-C5 Compensar los efectos de una transacción revertida</c> (<c>SCRUM-153</c>):
+/// Secuencia común Compensar los efectos de una transacción revertida:
 /// deshace sin borrado físico los movimientos de ahorro, la imputación de pagos de crédito o el cobro
-/// de cargos al socio dentro de la unidad de trabajo del reverso (<c>CU-D2.2</c>).
+/// de cargos al socio dentro de la unidad de trabajo del reverso.
 /// </summary>
 public sealed class CompensarReverso
 {
@@ -43,7 +45,7 @@ public sealed class CompensarReverso
     private readonly IReversoOperacionRepositorio _repositorio;
     private readonly ITraductorErrores _traductor;
 
-    /// <summary>Inicializa la secuencia común de compensación de reversos (<c>SD-C5</c>).</summary>
+    /// <summary>Inicializa la secuencia común de compensación de reversos.</summary>
     public CompensarReverso(
         IReversoOperacionRepositorio repositorio,
         ITraductorErrores traductor)
@@ -90,7 +92,7 @@ public sealed class CompensarReverso
             {
                 return Error.Funcional(
                     CodigoDesembolsoRequiereAnulacion,
-                    "Un desembolso no se revierte por este camino; corríjalo mediante la anulación de desembolso (CU-D2.4).");
+                    "Un desembolso no se revierte por este camino; corríjalo mediante la anulación de desembolso.");
             }
 
             if (string.Equals(original.CodigoTipo, CodigoTipoAnulacion, StringComparison.OrdinalIgnoreCase))
@@ -187,6 +189,19 @@ public sealed class CompensarReverso
                     "El saldo del componente de ahorro es insuficiente para compensar el movimiento original.");
             }
 
+            if (delta < 0)
+            {
+                var saldoMinimo = mov.SaldoMinimoComponenteCentavos;
+                var nuevoSaldoContable = checked(mov.SaldoContableCuentaCentavos + delta);
+                var pisoProtegido = checked(mov.SaldoBloqueadoCuentaCentavos + saldoMinimo);
+                if (nuevoSaldoComponente < saldoMinimo || nuevoSaldoContable < pisoProtegido)
+                {
+                    return Error.Funcional(
+                        CodigosError.Aho004,
+                        "El reverso no puede dejar la cuenta por debajo del saldo bloqueado y saldo mínimo vigente.");
+                }
+            }
+
             var secuencia = await _repositorio
                 .ObtenerSiguienteSecuenciaMovimiento(tx, mov.CuentaAhorroId, ct)
                 .ConfigureAwait(false);
@@ -232,6 +247,16 @@ public sealed class CompensarReverso
         PagoCreditoOriginalDatos pago,
         CancellationToken ct)
     {
+        var tienePosterior = await _repositorio
+            .ExisteOperacionPosteriorVigenteEnCredito(tx, pago.CreditoId, pago.PagoId, original.TransaccionId, ct)
+            .ConfigureAwait(false);
+        if (tienePosterior)
+        {
+            return Error.Funcional(
+                "E-CRE-REVERSO-ORDEN",
+                "Los pagos de crédito deben revertirse en orden inverso (LIFO); existe un pago, precancelación o alivio posterior vigente.");
+        }
+
         var detalles = await _repositorio
             .ListarDetallesPagoCredito(tx, pago.PagoId, ct)
             .ConfigureAwait(false);
@@ -243,6 +268,7 @@ public sealed class CompensarReverso
         }
 
         long totalCapitalRevertido = 0;
+        long totalInteresRevertido = 0;
         var cuotasRestauradas = 0;
 
         foreach (var grupoCuota in detalles.GroupBy(static d => d.CuotaId))
@@ -318,6 +344,7 @@ public sealed class CompensarReverso
                 .ConfigureAwait(false);
 
             totalCapitalRevertido = checked(totalCapitalRevertido + capitalRevertir);
+            totalInteresRevertido = checked(totalInteresRevertido + interesRevertir);
             cuotasRestauradas++;
         }
 
@@ -327,7 +354,14 @@ public sealed class CompensarReverso
             : pago.EstadoCredito;
 
         await _repositorio
-            .ActualizarCreditoTrasReversoPago(tx, pago.CreditoId, nuevoSaldoCapital, nuevoEstadoCredito, solicitud.FechaOperativa, ct)
+            .ActualizarCreditoTrasReversoPago(
+                tx,
+                pago.CreditoId,
+                nuevoSaldoCapital,
+                nuevoEstadoCredito,
+                solicitud.FechaOperativa,
+                totalInteresRevertido,
+                ct)
             .ConfigureAwait(false);
 
         return new ResultadoCompensacionReverso(

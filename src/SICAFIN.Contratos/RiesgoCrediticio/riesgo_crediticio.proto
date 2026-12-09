@@ -1,0 +1,215 @@
+syntax = "proto3";
+
+package sicafin.riesgo_crediticio.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.RiesgoCrediticio";
+
+import "Comun/comun.proto";
+
+// Solicitud para calificar y provisionar cartera al corte.
+message CalificarCarteraSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string fecha_corte = 2;
+  string glosa = 3;
+}
+
+// Resumen de cartera calificada por categoría.
+message ResumenCategoriaCarteraContrato {
+  string categoria = 1;
+  int32 cantidad_creditos = 2;
+  sicafin.comun.v1.Dinero saldo_total = 3;
+  sicafin.comun.v1.Dinero base_provision = 4;
+  sicafin.comun.v1.Dinero provision_requerida = 5;
+  sicafin.comun.v1.Dinero provision_constituida = 6;
+}
+
+// Proyección del resultado de calificación y provisión de cartera.
+message CalificacionCarteraContrato {
+  string fecha_corte = 1;
+  string periodo_contable_id = 2;
+  int32 total_creditos_calificados = 3;
+  sicafin.comun.v1.Dinero saldo_total = 4;
+  sicafin.comun.v1.Dinero cobertura_autoliquidable_total = 5;
+  sicafin.comun.v1.Dinero base_provision_total = 6;
+  sicafin.comun.v1.Dinero provision_requerida_total = 7;
+  sicafin.comun.v1.Dinero provision_constituida_total = 8;
+  sicafin.comun.v1.Dinero provision_contabilizada = 9;
+  string asiento_id = 10;
+  string numero_asiento = 11;
+  bool contabilizado_con_aprobacion_directivo = 12;
+  repeated ResumenCategoriaCarteraContrato resumen_por_categoria = 13;
+}
+
+// Respuesta de calificación y provisión de cartera.
+message CalificarCarteraRespuesta {
+  bool exito = 1;
+  CalificacionCarteraContrato calificacion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para calificar otros activos de riesgo.
+message CalificarOtroActivoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string fecha_corte = 2;
+  string tipo_activo = 3;
+  string cuenta_contable_id = 4;
+  sicafin.comun.v1.Dinero saldo = 5;
+  int32 dias_mora = 6;
+  string fecha_exigibilidad = 7;
+  string inversion_id = 8;
+  string dacion_id = 9;
+  string referencia = 10;
+  string categoria_cualitativa = 11;
+  bool exento = 12;
+  string fundamento = 13;
+  bool tiene_provision_manual = 14;
+  sicafin.comun.v1.Dinero provision_constituida_manual = 15;
+}
+
+// Proyección de otro activo de riesgo calificado.
+message CalificacionOtroActivoContrato {
+  string calificacion_activo_id = 1;
+  string periodo_contable_id = 2;
+  string fecha_corte = 3;
+  string tipo_activo = 4;
+  string cuenta_contable_id = 5;
+  string inversion_id = 6;
+  string dacion_id = 7;
+  string referencia = 8;
+  string fecha_exigibilidad = 9;
+  int32 dias_mora = 10;
+  string categoria = 11;
+  string politica_provision_id = 12;
+  bool exento = 13;
+  string fundamento = 14;
+  sicafin.comun.v1.Dinero saldo = 15;
+  sicafin.comun.v1.Dinero provision_requerida = 16;
+  sicafin.comun.v1.Dinero provision_constituida = 17;
+  bool candidata_a_castigo = 18;
+}
+
+// Respuesta de calificación de otro activo de riesgo.
+message CalificarOtroActivoRespuesta {
+  bool exito = 1;
+  CalificacionOtroActivoContrato calificacion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Renglón del informe trimestral de calificación.
+message LineaInformeCalificacionContrato {
+  int32 renglon = 1;
+  string tipo_activo = 2;
+  string segmento_id = 3;
+  string categoria = 4;
+  string agrupacion = 5;
+  sicafin.comun.v1.Dinero saldo = 6;
+  sicafin.comun.v1.Dinero provision_requerida = 7;
+  sicafin.comun.v1.Dinero provision_minima = 8;
+  sicafin.comun.v1.Dinero provision_constituida = 9;
+  sicafin.comun.v1.Dinero ajuste_requerido = 10;
+  sicafin.comun.v1.Dinero diferencia = 11;
+}
+
+// Proyección completa del informe de calificación de activos de riesgo.
+message InformeCalificacionContrato {
+  string informe_calificacion_id = 1;
+  string periodo_contable_id = 2;
+  string fecha_corte = 3;
+  string elaborado_por = 4;
+  string estado = 5;
+  string firmado_representante = 6;
+  string resolucion_directivo_id = 7;
+  string resolucion_control_id = 8;
+  string archivo_id = 9;
+  string asiento_id = 10;
+  string fecha_presentacion = 11;
+  string recomendaciones = 12;
+  sicafin.comun.v1.Dinero total_ajuste_requerido = 13;
+  repeated LineaInformeCalificacionContrato renglones = 14;
+}
+
+// Solicitud para elaborar el informe trimestral de calificación.
+message ElaborarInformeCalificacionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string fecha_corte = 2;
+  bool generar_asiento_ajuste = 3;
+  string glosa_ajuste = 4;
+}
+
+// Solicitud para aprobar el informe de calificación.
+message AprobarInformeCalificacionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string informe_calificacion_id = 2;
+  string firmado_representante = 3;
+  string resolucion_directivo_id = 4;
+  string resolucion_control_id = 5;
+  string archivo_id = 6;
+  string recomendaciones = 7;
+  string asiento_id = 8;
+}
+
+// Solicitud para presentar el informe de calificación ante la SEPS.
+message PresentarInformeCalificacionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string informe_calificacion_id = 2;
+  string fecha_presentacion = 3;
+}
+
+// Solicitud de consulta de un informe de calificación.
+message ConsultarInformeCalificacionSolicitud {
+  string informe_calificacion_id = 1;
+}
+
+// Respuesta unificada para operaciones sobre el informe de calificación.
+message InformeCalificacionRespuesta {
+  bool exito = 1;
+  InformeCalificacionContrato informe = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para castigar un crédito en categoría E con provisión 100 %.
+message CastigarCreditoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string credito_id = 2;
+  string resolucion_id = 3;
+  string solicitud_aprobacion_id = 4;
+  string aprobado_por = 5;
+  bool por_incobrabilidad = 6;
+  string documento_soporte = 7;
+  string glosa = 8;
+}
+
+// Proyección del castigo de crédito registrado y contabilizado.
+message CastigoCreditoContrato {
+  string castigo_id = 1;
+  string credito_id = 2;
+  string numero_operacion = 3;
+  string fecha = 4;
+  sicafin.comun.v1.Dinero capital = 5;
+  sicafin.comun.v1.Dinero intereses_regularizados = 6;
+  string resolucion_id = 7;
+  string transaccion_id = 8;
+  string comprobante = 9;
+  string asiento_id = 10;
+  string numero_asiento = 11;
+  string asiento_regularizacion_intereses_id = 12;
+  string estado_credito_resultante = 13;
+}
+
+// Respuesta de castigo de crédito.
+message CastigarCreditoRespuesta {
+  bool exito = 1;
+  CastigoCreditoContrato castigo = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Servicio gRPC del módulo Riesgo y provisiones.
+service ServicioRiesgoYProvisiones {
+  rpc CalificarCartera (CalificarCarteraSolicitud) returns (CalificarCarteraRespuesta);
+  rpc CalificarOtroActivo (CalificarOtroActivoSolicitud) returns (CalificarOtroActivoRespuesta);
+  rpc ElaborarInformeCalificacion (ElaborarInformeCalificacionSolicitud) returns (InformeCalificacionRespuesta);
+  rpc AprobarInformeCalificacion (AprobarInformeCalificacionSolicitud) returns (InformeCalificacionRespuesta);
+  rpc PresentarInformeCalificacion (PresentarInformeCalificacionSolicitud) returns (InformeCalificacionRespuesta);
+  rpc ConsultarInformeCalificacion (ConsultarInformeCalificacionSolicitud) returns (InformeCalificacionRespuesta);
+  rpc CastigarCredito (CastigarCreditoSolicitud) returns (CastigarCreditoRespuesta);
+}

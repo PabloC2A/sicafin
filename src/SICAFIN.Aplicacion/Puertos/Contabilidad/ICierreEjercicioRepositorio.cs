@@ -1,5 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ContabilidadYNomina;
+using SICAFIN.Dominio.Contabilidad;
+
 
 namespace SICAFIN.Aplicacion.Puertos.Contabilidad;
 
@@ -18,7 +19,7 @@ public sealed record ResumenResultadosEjercicio(
 /// <summary>
 /// Puerto de persistencia para el agregado <see cref="CierreEjercicio"/> y sus detalles
 /// (<c>con_cierre_ejercicio</c>, <c>con_reserva_legal</c>, <c>con_distribucion_excedente</c>,
-/// <c>con_excedente_socio</c>; <c>SCRUM-114</c>).
+/// <c>con_excedente_socio</c>).
 /// </summary>
 public interface ICierreEjercicioRepositorio
 {

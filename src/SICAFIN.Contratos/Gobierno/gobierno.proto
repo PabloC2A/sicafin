@@ -1,0 +1,582 @@
+syntax = "proto3";
+
+package sicafin.gobierno.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.Gobierno";
+
+import "Comun/comun.proto";
+
+// Tipo de órgano institucional permitido por gob_organo.tipo.
+enum TipoOrganoContrato {
+  TIPO_ORGANO_NO_ESPECIFICADO = 0;
+  TIPO_ORGANO_GOBIERNO = 1;
+  TIPO_ORGANO_DIRECTIVO = 2;
+  TIPO_ORGANO_CONTROL = 3;
+  TIPO_ORGANO_COMITE_CREDITO = 4;
+  TIPO_ORGANO_ELECTORAL = 5;
+  TIPO_ORGANO_CUMPLIMIENTO = 6;
+}
+
+// Modalidad de asamblea permitida por gob_organo.modalidad_asamblea.
+enum ModalidadAsambleaContrato {
+  MODALIDAD_ASAMBLEA_NO_ESPECIFICADA = 0;
+  MODALIDAD_ASAMBLEA_SOCIOS = 1;
+  MODALIDAD_ASAMBLEA_REPRESENTANTES = 2;
+}
+
+// Clase de sesión de órgano institucional permitida por gob_sesion.clase.
+enum ClaseSesionContrato {
+  CLASE_SESION_NO_ESPECIFICADA = 0;
+  CLASE_SESION_ORDINARIA = 1;
+  CLASE_SESION_EXTRAORDINARIA = 2;
+  CLASE_SESION_INFORMATIVA = 3;
+}
+
+// Modalidad de sesión permitida por gob_sesion.modalidad.
+enum ModalidadSesionContrato {
+  MODALIDAD_SESION_NO_ESPECIFICADA = 0;
+  MODALIDAD_SESION_PRESENCIAL = 1;
+  MODALIDAD_SESION_VIRTUAL = 2;
+}
+
+// Materia de resolución de órgano permitida por gob_resolucion_organo.materia.
+enum MateriaResolucionContrato {
+  MATERIA_RESOLUCION_NO_ESPECIFICADA = 0;
+  MATERIA_RESOLUCION_APROBACION_EEFF = 1;
+  MATERIA_RESOLUCION_CREDITO = 2;
+  MATERIA_RESOLUCION_TASAS = 3;
+  MATERIA_RESOLUCION_EXCEDENTES = 4;
+  MATERIA_RESOLUCION_AUDITOR = 5;
+  MATERIA_RESOLUCION_EXCLUSION = 6;
+  MATERIA_RESOLUCION_REGLAMENTO = 7;
+  MATERIA_RESOLUCION_OTRA = 8;
+  MATERIA_RESOLUCION_ELECCION = 9;
+}
+
+// Tipo de valor para un concepto de cargo derivado de resolución (per_concepto_cargo.tipo_valor).
+enum TipoValorCargoContrato {
+  TIPO_VALOR_CARGO_NO_ESPECIFICADO = 0;
+  TIPO_VALOR_CARGO_FIJO = 1;
+  TIPO_VALOR_CARGO_PORCENTAJE = 2;
+}
+
+// Efecto monetario opcional asociado a la adopción de una resolución.
+enum TipoEfectoMonetarioResolucionContrato {
+  TIPO_EFECTO_MONETARIO_NINGUNO = 0;
+  TIPO_EFECTO_MONETARIO_CREAR_CONCEPTO_CARGO = 1;
+  TIPO_EFECTO_MONETARIO_CONDONAR_CARGO_SOCIO = 2;
+}
+
+// Clasificación documental permitida para actas firmadas de órganos de gobierno.
+enum ClasificacionActaContrato {
+  CLASIFICACION_ACTA_NO_ESPECIFICADA = 0;
+  CLASIFICACION_ACTA_PUBLICA = 1;
+  CLASIFICACION_ACTA_INTERNA = 2;
+  CLASIFICACION_ACTA_CONFIDENCIAL = 3;
+}
+
+// Solicitud para registrar un órgano institucional antes de su primera sesión.
+message RegistrarOrganoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  TipoOrganoContrato tipo = 2;
+  bool es_unipersonal = 3;
+  ModalidadAsambleaContrato modalidad_asamblea = 4;
+}
+
+// Proyección del órgano persistido en gob_organo.
+message OrganoRegistradoContrato {
+  string organo_id = 1;
+  TipoOrganoContrato tipo = 2;
+  bool es_unipersonal = 3;
+  ModalidadAsambleaContrato modalidad_asamblea = 4;
+}
+
+// Respuesta de registro de órgano institucional.
+message RegistrarOrganoRespuesta {
+  bool exito = 1;
+  OrganoRegistradoContrato organo = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Datos del acta firmada que respalda una resolución en cmp_archivo_digital.
+// El secretario constata previamente la habilitación estatutaria y regularización de mora
+// (SEPS-2025-0148 Art. 29) y adjunta aquí el documento íntegro firmado con su respaldo nominal
+// sin interpretación automática del binario en V1: listado firmado de asistentes en sesión PRESENCIAL
+// (Art. 39 lit. c), registro de confirmaciones por correo electrónico en sesión VIRTUAL (Art. 28 inc. 2)
+// y delegaciones escritas anexas cuando apliquen (Art. 32). El servidor calcula y verifica la huella SHA-256.
+message ActaFirmadaContrato {
+  string nombre_archivo = 1;
+  ClasificacionActaContrato clasificacion = 2;
+  bytes contenido = 3;
+  string politica_retencion_id = 4;
+  string huella_sha256_esperada = 5;
+  optional int64 tamano_bytes_declarado = 6;
+  string conservar_hasta = 7;
+}
+
+// Datos de un nuevo concepto de cargo aprobado por resolución.
+message DatosConceptoCargoContrato {
+  string codigo = 1;
+  TipoValorCargoContrato tipo_valor = 2;
+  int64 valor = 3;
+  string vigente_desde = 4;
+  string vigente_hasta = 5;
+}
+
+// Solicitud para registrar una sesión de órgano institucional por conteos.
+// El secretario verifica fuera del sistema la nómina habilitada y delegaciones aplicables antes de
+// instalar la sesión, ingresando únicamente socios_habilitados y presentes (sin tabla nominal en V1);
+// el respaldo nominal permanece en el acta firmada archivada por cada resolución adoptada.
+message RegistrarSesionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string organo_id = 2;
+  ClaseSesionContrato clase = 3;
+  ModalidadSesionContrato modalidad = 4;
+  string inicio_utc = 5;
+  string fin_utc = 6;
+  int32 socios_habilitados = 7;
+  int32 presentes = 8;
+  int32 convocatoria_numero = 9;
+}
+
+// Proyección de la sesión persistida en gob_sesion.
+message SesionRegistradaContrato {
+  string sesion_id = 1;
+  string organo_id = 2;
+  ClaseSesionContrato clase = 3;
+  ModalidadSesionContrato modalidad = 4;
+  string inicio_utc = 5;
+  string fin_utc = 6;
+  int32 socios_habilitados = 7;
+  int32 presentes = 8;
+  bool quorum = 9;
+  int32 convocatoria_numero = 10;
+}
+
+// Respuesta de registro de sesión de órgano.
+message RegistrarSesionRespuesta {
+  bool exito = 1;
+  SesionRegistradaContrato sesion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para adoptar una resolución con acta firmada y efecto monetario opcional.
+message AdoptarResolucionSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string sesion_id = 2;
+  string numero = 3;
+  MateriaResolucionContrato materia = 4;
+  string texto = 5;
+  int32 votos_favor = 6;
+  int32 votos_contra = 7;
+  int32 abstenciones = 8;
+  bool voto_secreto = 9;
+  ActaFirmadaContrato acta = 10;
+  TipoEfectoMonetarioResolucionContrato tipo_efecto = 11;
+  DatosConceptoCargoContrato concepto_cargo = 12;
+  string cargo_socio_id = 13;
+  bool voto_dirimente_presidente = 14;
+}
+
+// Proyección de la resolución adoptada junto con su acta archivada y efecto monetario aplicado.
+message ResolucionAdoptadaContrato {
+  string resolucion_id = 1;
+  string sesion_id = 2;
+  string numero = 3;
+  MateriaResolucionContrato materia = 4;
+  string texto = 5;
+  int32 votos_favor = 6;
+  int32 votos_contra = 7;
+  int32 abstenciones = 8;
+  bool voto_secreto = 9;
+  string archivo_id = 10;
+  string huella_acta_sha256 = 11;
+  int64 tamano_acta_bytes = 12;
+  TipoEfectoMonetarioResolucionContrato tipo_efecto = 13;
+  string concepto_cargo_id = 14;
+  string cargo_socio_condonado_id = 15;
+  bool voto_dirimente_presidente = 16;
+}
+
+// Respuesta de adopción de resolución de órgano.
+message AdoptarResolucionRespuesta {
+  bool exito = 1;
+  ResolucionAdoptadaContrato resolucion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud de consulta de órganos institucionales registrados en gob_organo.
+message ConsultarOrganosSolicitud {
+  string filtro_texto = 1;
+  TipoOrganoContrato tipo = 2;
+}
+
+// Respuesta de consulta de órganos institucionales (máximo 500 filas).
+message ConsultarOrganosRespuesta {
+  bool exito = 1;
+  repeated OrganoRegistradoContrato organos = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud de consulta de sesiones y resoluciones de órganos institucionales.
+message ConsultarSesionesYResolucionesSolicitud {
+  string organo_id = 1;
+  string filtro_texto = 2;
+  string fecha_desde = 3;
+  string fecha_hasta = 4;
+  bool solo_con_quorum = 5;
+}
+
+// Proyección de lectura de una sesión institucional con el tipo de su órgano.
+message SesionConsultaResumen {
+  string sesion_id = 1;
+  string organo_id = 2;
+  TipoOrganoContrato tipo_organo = 3;
+  ClaseSesionContrato clase = 4;
+  ModalidadSesionContrato modalidad = 5;
+  string inicio_utc = 6;
+  string fin_utc = 7;
+  int32 socios_habilitados = 8;
+  int32 presentes = 9;
+  bool quorum = 10;
+  int32 convocatoria_numero = 11;
+}
+
+// Proyección de lectura de una resolución institucional con datos de su sesión y acta digital.
+message ResolucionConsultaResumen {
+  string resolucion_id = 1;
+  string sesion_id = 2;
+  string organo_id = 3;
+  TipoOrganoContrato tipo_organo = 4;
+  string sesion_inicio_utc = 5;
+  string numero = 6;
+  MateriaResolucionContrato materia = 7;
+  string texto = 8;
+  int32 votos_favor = 9;
+  int32 votos_contra = 10;
+  int32 abstenciones = 11;
+  bool voto_secreto = 12;
+  string archivo_id = 13;
+  string nombre_archivo = 14;
+  string huella_acta_sha256 = 15;
+  int64 tamano_acta_bytes = 16;
+}
+
+// Respuesta de consulta de sesiones y resoluciones (máximo 500 filas por colección).
+message ConsultarSesionesYResolucionesRespuesta {
+  bool exito = 1;
+  repeated SesionConsultaResumen sesiones = 2;
+  repeated ResolucionConsultaResumen resoluciones = 3;
+  sicafin.comun.v1.Error error = 4;
+}
+
+// Solicitud de consulta de requisitos vigentes, pendientes y composición de órgano.
+message ConsultarRequisitosDignatarioSolicitud {
+  string dignatario_id = 1;
+}
+
+// Proyección de un requisito normativo aplicable al cargo.
+message RequisitoCargoContrato {
+  string requisito_id = 1;
+  string cargo_normativo = 2;
+  string requisito = 3;
+  string vigente_desde = 4;
+  string vigente_hasta = 5;
+}
+
+// Evaluación de la composición de vocales principales y suplentes del órgano frente al grupo vigente.
+message ComposicionOrganoContrato {
+  bool evaluable = 1;
+  bool cumple = 2;
+  int32 exigidos = 3;
+  int32 principales = 4;
+  int32 suplentes = 5;
+}
+
+// Respuesta de consulta de requisitos del dignatario y composición de su órgano.
+message ConsultarRequisitosDignatarioRespuesta {
+  bool exito = 1;
+  string dignatario_id = 2;
+  string organo_id = 3;
+  TipoOrganoContrato tipo_organo = 4;
+  string cargo_dignatario = 5;
+  string grupo_id = 6;
+  string codigo_grupo = 7;
+  string fecha_operativa = 8;
+  repeated RequisitoCargoContrato requisitos_vigentes = 9;
+  repeated RequisitoCargoContrato requisitos_pendientes = 10;
+  ComposicionOrganoContrato composicion_organo = 11;
+  sicafin.comun.v1.Error error = 12;
+}
+
+// Datos del respaldo documental archivado al verificar un requisito de cargo.
+message RespaldoRequisitoContrato {
+  string nombre_archivo = 1;
+  ClasificacionActaContrato clasificacion = 2;
+  bytes contenido = 3;
+  string politica_retencion_id = 4;
+  string huella_sha256_esperada = 5;
+  optional int64 tamano_bytes_declarado = 6;
+  string conservar_hasta = 7;
+}
+
+// Solicitud para registrar la verificación de un requisito de cargo con respaldo.
+message VerificarRequisitoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string dignatario_id = 2;
+  string requisito_id = 3;
+  bool cumple = 4;
+  string observacion = 5;
+  RespaldoRequisitoContrato respaldo = 6;
+}
+
+// Proyección de la verificación registrada con pendientes y composición actualizados.
+message VerificacionRequisitoContrato {
+  string verificacion_id = 1;
+  string dignatario_id = 2;
+  string requisito_id = 3;
+  string grupo_id = 4;
+  string codigo_grupo = 5;
+  string fecha = 6;
+  bool cumple = 7;
+  string archivo_id = 8;
+  string huella_respaldo_sha256 = 9;
+  int64 tamano_respaldo_bytes = 10;
+  string responsable_id = 11;
+  string observacion = 12;
+  repeated RequisitoCargoContrato requisitos_pendientes = 13;
+  ComposicionOrganoContrato composicion_organo = 14;
+}
+
+// Respuesta de verificación de requisito del cargo.
+message VerificarRequisitoRespuesta {
+  bool exito = 1;
+  VerificacionRequisitoContrato verificacion = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Cargo institucional permitido por gob_dignatario.cargo.
+enum CargoDignatarioContrato {
+  CARGO_DIGNATARIO_NO_ESPECIFICADO = 0;
+  CARGO_DIGNATARIO_PRESIDENTE = 1;
+  CARGO_DIGNATARIO_VICEPRESIDENTE = 2;
+  CARGO_DIGNATARIO_SECRETARIO = 3;
+  CARGO_DIGNATARIO_VOCAL = 4;
+  CARGO_DIGNATARIO_REPRESENTANTE_ASAMBLEA = 5;
+  CARGO_DIGNATARIO_REPRESENTANTE_LEGAL = 6;
+  CARGO_DIGNATARIO_OFICIAL_CUMPLIMIENTO = 7;
+}
+
+// Calidad de ejercicio del dignatario en gob_dignatario.calidad.
+enum CalidadDignatarioContrato {
+  CALIDAD_DIGNATARIO_NO_ESPECIFICADA = 0;
+  CALIDAD_DIGNATARIO_PRINCIPAL = 1;
+  CALIDAD_DIGNATARIO_SUPLENTE = 2;
+}
+
+// Motivo normativo de cese en gob_dignatario.motivo_cese (Flujo 1a).
+enum MotivoCeseDignatarioContrato {
+  MOTIVO_CESE_NO_ESPECIFICADO = 0;
+  MOTIVO_CESE_FIN_PERIODO = 1;
+  MOTIVO_CESE_RENUNCIA = 2;
+  MOTIVO_CESE_REMOCION = 3;
+  MOTIVO_CESE_FALLECIMIENTO = 4;
+}
+
+// Modalidad de ejercicio del oficial de cumplimiento en pla_oficial_cumplimiento.modalidad (Flujo 3a).
+enum ModalidadOficialCumplimientoContrato {
+  MODALIDAD_OFICIAL_NO_ESPECIFICADA = 0;
+  MODALIDAD_OFICIAL_INTERNO = 1;
+  MODALIDAD_OFICIAL_TERCERIZADO = 2;
+}
+
+// Calidad de designación del oficial de cumplimiento en pla_oficial_cumplimiento.calidad (Flujo 3a).
+enum CalidadOficialCumplimientoContrato {
+  CALIDAD_OFICIAL_NO_ESPECIFICADA = 0;
+  CALIDAD_OFICIAL_TITULAR = 1;
+  CALIDAD_OFICIAL_TEMPORAL = 2;
+}
+
+// Evidencia de verificación de un requisito aportada en la posesión.
+message VerificacionRequisitoPosesionContrato {
+  string requisito_id = 1;
+  bool cumple = 2;
+  string observacion = 3;
+  RespaldoRequisitoContrato respaldo = 4;
+}
+
+// Datos regulatorios para designar al oficial de cumplimiento (Flujo 3a).
+message DesignacionOficialCumplimientoContrato {
+  string resolucion_designacion_id = 1;
+  ModalidadOficialCumplimientoContrato modalidad = 2;
+  CalidadOficialCumplimientoContrato calidad = 3;
+  string numero_calificacion_seps = 4;
+  string fecha_calificacion_seps = 5;
+  string codigo_uafe = 6;
+  string contraparte_id = 7;
+  string persona_id = 8;
+  int32 horas_capacitacion_pla = 9;
+  string fecha_verificacion_impedimentos = 10;
+  string fecha_separacion_anterior = 11;
+  string archivo_informe_fin_anterior_id = 12;
+  string fecha_aviso_salida_seps_anterior = 13;
+  string archivo_aviso_salida_seps_anterior_id = 14;
+  string fecha_aviso_salida_uafe_anterior = 15;
+  string archivo_aviso_salida_uafe_anterior_id = 16;
+}
+
+// Solicitud para posesionar a un dignatario o designar al oficial de cumplimiento.
+message PosesionarDignatarioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string organo_id = 2;
+  string socio_id = 3;
+  CargoDignatarioContrato cargo = 4;
+  CalidadDignatarioContrato calidad = 5;
+  string fecha_posesion = 6;
+  string fecha_eleccion = 7;
+  optional int64 caucion_centavos = 8;
+  string resolucion_eleccion_id = 9;
+  repeated VerificacionRequisitoPosesionContrato verificaciones = 10;
+  DesignacionOficialCumplimientoContrato oficial_cumplimiento = 11;
+}
+
+// Acta de posesión emitida al completar la posesión del dignatario.
+message ActaPosesionContrato {
+  string numero_acta = 1;
+  string fecha_posesion = 2;
+  string fecha_limite_registro_seps = 3;
+  string cargo = 4;
+  string calidad = 5;
+  string codigo_grupo = 6;
+  string texto_acta = 7;
+}
+
+// Proyección del dignatario posesionado u oficial de cumplimiento designado.
+message DignatarioPosesionadoContrato {
+  string dignatario_id = 1;
+  string organo_id = 2;
+  string socio_id = 3;
+  CargoDignatarioContrato cargo = 4;
+  CalidadDignatarioContrato calidad = 5;
+  string fecha_posesion = 6;
+  string fecha_limite_registro_seps = 7;
+  optional int64 caucion_centavos = 8;
+  string oficial_cumplimiento_id = 9;
+  string contraparte_id = 10;
+  string oficial_anterior_separado_id = 11;
+  string vigencia_calificacion_hasta = 12;
+  string fecha_limite_aviso_salida_oc = 13;
+  ActaPosesionContrato acta_posesion = 14;
+}
+
+// Respuesta de posesión de dignatario o designación de oficial de cumplimiento.
+message PosesionarDignatarioRespuesta {
+  bool exito = 1;
+  DignatarioPosesionadoContrato dignatario = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Solicitud para registrar el cese de un dignatario en funciones (Flujo 1a).
+message CesarDignatarioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string organo_id = 2;
+  string dignatario_id = 3;
+  string fecha_cese = 4;
+  MotivoCeseDignatarioContrato motivo_cese = 5;
+  string archivo_informe_fin_id = 6;
+  string fecha_aviso_salida_seps = 7;
+  string archivo_aviso_salida_seps_id = 8;
+  string fecha_aviso_salida_uafe = 9;
+  string archivo_aviso_salida_uafe_id = 10;
+}
+
+// Proyección del cese de funciones del dignatario.
+message DignatarioCesadoContrato {
+  string dignatario_id = 1;
+  string organo_id = 2;
+  CargoDignatarioContrato cargo = 3;
+  string fecha_posesion = 4;
+  string fecha_cese = 5;
+  MotivoCeseDignatarioContrato motivo_cese = 6;
+  string oficial_cumplimiento_separado_id = 7;
+  string fecha_limite_aviso_salida_oc = 8;
+  string fecha_limite_designacion_reemplazo_oc = 9;
+}
+
+// Respuesta de cese de funciones de dignatario (Flujo 1a).
+message CesarDignatarioRespuesta {
+  bool exito = 1;
+  DignatarioCesadoContrato dignatario = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Causal de multa estatutaria aplicable a socios.
+enum CausalMultaSocioContrato {
+  CAUSAL_MULTA_NO_ESPECIFICADA = 0;
+  CAUSAL_MULTA_INASISTENCIA = 1;
+  CAUSAL_MULTA_OTRA_FALTA_ESTATUTO = 2;
+}
+
+// Estado de un cargo asignado al socio (per_cargo_socio.estado).
+enum EstadoCargoSocioContrato {
+  ESTADO_CARGO_SOCIO_NO_ESPECIFICADO = 0;
+  ESTADO_CARGO_SOCIO_PENDIENTE = 1;
+  ESTADO_CARGO_SOCIO_PAGADO = 2;
+  ESTADO_CARGO_SOCIO_CONDONADO = 3;
+}
+
+// Solicitud para multar a uno o más socios a partir de una sesión y un concepto aprobado.
+message MultarSocioSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string sesion_id = 2;
+  string concepto_id = 3;
+  repeated string socios_ids = 4;
+  CausalMultaSocioContrato causal = 5;
+  optional int64 monto_base_centavos = 6;
+  string observacion = 7;
+}
+
+// Proyección de un cargo pendiente generado en per_cargo_socio al multar a un socio.
+message CargoMultaGeneradoContrato {
+  string cargo_socio_id = 1;
+  string socio_id = 2;
+  string concepto_id = 3;
+  string sesion_id = 4;
+  string fecha = 5;
+  int64 valor_centavos = 6;
+  int64 pagado_centavos = 7;
+  EstadoCargoSocioContrato estado = 8;
+}
+
+// Resultado consolidado de la imposición de multas estatutarias en una sesión.
+message MultaAplicadaContrato {
+  string sesion_id = 1;
+  string concepto_id = 2;
+  string codigo_concepto = 3;
+  string fecha = 4;
+  CausalMultaSocioContrato causal = 5;
+  int64 total_cargos_centavos = 6;
+  repeated CargoMultaGeneradoContrato cargos = 7;
+  string observacion = 8;
+}
+
+// Respuesta de imposición de multa a socios.
+message MultarSocioRespuesta {
+  bool exito = 1;
+  MultaAplicadaContrato multa = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+// Contrato gRPC del módulo Gobierno.
+service ServicioGobierno {
+  rpc RegistrarOrgano (RegistrarOrganoSolicitud) returns (RegistrarOrganoRespuesta);
+  rpc RegistrarSesion (RegistrarSesionSolicitud) returns (RegistrarSesionRespuesta);
+  rpc AdoptarResolucion (AdoptarResolucionSolicitud) returns (AdoptarResolucionRespuesta);
+  rpc ConsultarOrganos (ConsultarOrganosSolicitud) returns (ConsultarOrganosRespuesta);
+  rpc ConsultarSesionesYResoluciones (ConsultarSesionesYResolucionesSolicitud) returns (ConsultarSesionesYResolucionesRespuesta);
+  rpc ConsultarRequisitosDignatario (ConsultarRequisitosDignatarioSolicitud) returns (ConsultarRequisitosDignatarioRespuesta);
+  rpc VerificarRequisito (VerificarRequisitoSolicitud) returns (VerificarRequisitoRespuesta);
+  rpc PosesionarDignatario (PosesionarDignatarioSolicitud) returns (PosesionarDignatarioRespuesta);
+  rpc CesarDignatario (CesarDignatarioSolicitud) returns (CesarDignatarioRespuesta);
+  rpc MultarSocio (MultarSocioSolicitud) returns (MultarSocioRespuesta);
+}

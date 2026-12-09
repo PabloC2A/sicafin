@@ -1,9 +1,10 @@
 ﻿using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Credito;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Credito;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
+using SICAFIN.Dominio.Identidad;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Credito;
@@ -11,7 +12,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Credito;
 /// <summary>
 /// Repositorio SQL directo con Dapper para análisis de capacidad de pago, consulta manual de buró
 /// y verificación de vinculación (<c>cre_analisis_credito</c>, <c>cre_consulta_buro</c>,
-/// <c>per_consentimiento_datos</c>, <c>per_persona_relacion</c>; <c>SCRUM-69</c>, <c>ADR-035</c>).
+/// <c>per_consentimiento_datos</c>, <c>per_persona_relacion</c>).
 /// </summary>
 public sealed class AnalisisCreditoRepositorio : IAnalisisCreditoRepositorio
 {

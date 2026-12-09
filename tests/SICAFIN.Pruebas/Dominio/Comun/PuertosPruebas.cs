@@ -1,6 +1,8 @@
 ﻿using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
+
 using SICAFIN.Dominio.Credito;
+
 
 namespace SICAFIN.Pruebas.Dominio.Comun;
 
@@ -16,7 +18,6 @@ public sealed class PuertosPruebas
         nameof(IActualizadorBase),
         nameof(IExportadorReporte),
         nameof(IRespaldoBase),
-        nameof(IImportadorApertura),
         nameof(ISesion),
         nameof(IUnidadDeTrabajo),
         nameof(ITraductorErrores),

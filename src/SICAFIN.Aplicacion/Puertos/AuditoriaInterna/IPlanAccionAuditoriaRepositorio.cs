@@ -3,8 +3,8 @@
 namespace SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
 
 /// <summary>
-/// Puerto de persistencia para el seguimiento de planes de acción del módulo D14 Control y auditoría
-/// (<c>aud_plan_accion</c>, <c>aud_seguimiento</c>, <c>aud_evidencia</c>; <c>SCRUM-120</c>, <c>ADR-035</c>).
+/// Puerto de persistencia para el seguimiento de planes de acción del módulo Control y auditoría
+/// (<c>aud_plan_accion</c>, <c>aud_seguimiento</c>, <c>aud_evidencia</c>).
 /// </summary>
 public interface IPlanAccionAuditoriaRepositorio
 {

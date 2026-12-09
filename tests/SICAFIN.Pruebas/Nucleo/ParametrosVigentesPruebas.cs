@@ -1,5 +1,6 @@
 ﻿using Dapper;
 using SICAFIN.Dominio.Comun;
+
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Persistencia;

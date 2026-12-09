@@ -2,15 +2,18 @@
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
 using SICAFIN.Dominio.AuditoriaInterna;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
-using SICAFIN.Dominio.TiposCompartidos;
+
+using SICAFIN.Dominio.Bitacora;
+
+using SICAFIN.Dominio.GestionDocumental;
+
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.AuditoriaInterna;
 
 /// <summary>
 /// Repositorio de solo lectura con Dapper para verificación de integridad de bitácora, sellos y
-/// documentos digitales (<c>SCRUM-118 / CU-D14.4</c>, <c>ADR-035</c>).
+/// documentos digitales.
 /// </summary>
 public sealed class VerificacionBitacoraYDocumentosRepositorio : IVerificacionBitacoraYDocumentosRepositorio
 {

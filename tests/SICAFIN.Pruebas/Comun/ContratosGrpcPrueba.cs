@@ -11,7 +11,7 @@ namespace SICAFIN.Pruebas.Comun;
 
 /// <summary>
 /// Helpers de reflexión para construir y leer contratos gRPC en pruebas sin referenciar
-/// directamente el ensamblado <c>SICAFIN.Contratos</c> (regla U-00 CA-2).
+/// directamente el ensamblado <c>SICAFIN.Contratos</c>.
 /// </summary>
 internal static class ContratosGrpcPrueba
 {

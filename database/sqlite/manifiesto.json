@@ -1,0 +1,24 @@
+{
+  "esquema": "SICAFIN",
+  "user_version": 4,
+  "application_id": 1129463873,
+  "conteos": {
+    "tablas": 183,
+    "without_rowid": 24,
+    "vistas": 27,
+    "disparadores": 972,
+    "indices_explicitos": 369,
+    "bitacora_inicial": 636,
+    "filas_maestras": 637,
+    "filas_totales": 1273
+  },
+  "sha256": {
+    "00_pragmas.sql": "99e772d158a9b9643991b4a4ae8ec5ff06e08e7a7235ef61e51f505503f28f44",
+    "01_tablas.sql": "560403215ce184c230d26c04f6180c2f1aa0413f24009137e1f498ea798800a6",
+    "02_indices.sql": "440f12b25499873765c77dc6533b7ab153309bd2442480c94acb434c9aed7226",
+    "03_disparadores.sql": "0bcce779043b0825dfc40f062972b5657650e3dfecf9e0e773d2ccd56e51fb27",
+    "04_vistas.sql": "d3b27069685ece0260c5e6dc4c91be4027557e88386cb21ae9fae36ff56eca1f",
+    "05_semilla.sql": "7be0c3e27478958b9325c08f946aa83a94389edd05202ddf78318b259e008634",
+    "schema_completo.sql": "1d5e9fe33128bd43487d1863ebfed20c90738f2eb80b6d32af1518aba81c492d"
+  }
+}

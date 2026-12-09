@@ -1,10 +1,10 @@
-﻿using SICAFIN.Dominio.RegulacionYLimites;
+﻿using SICAFIN.Dominio.Institucion;
 
-namespace SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
+namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
 /// <summary>
 /// Puerto de persistencia para la institución única configurada (<c>reg_institucion</c>;
-/// SCRUM-34, ADR-035).
+/// ).
 /// </summary>
 public interface IInstitucionRepositorio
 {
@@ -22,7 +22,7 @@ public interface IInstitucionRepositorio
 
 /// <summary>
 /// Puerto de persistencia para la oficina única de la caja (<c>reg_oficina</c>;
-/// SCRUM-34, ADR-035).
+/// ).
 /// </summary>
 public interface IOficinaRepositorio
 {
@@ -59,7 +59,7 @@ public interface IOficinaRepositorio
 
 /// <summary>
 /// Puerto de persistencia para el vínculo común institucional (<c>reg_vinculo_comun</c>;
-/// SCRUM-34, ADR-035).
+/// ).
 /// </summary>
 public interface IVinculoComunRepositorio
 {

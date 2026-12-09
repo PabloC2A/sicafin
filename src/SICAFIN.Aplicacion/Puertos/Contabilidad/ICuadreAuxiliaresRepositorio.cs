@@ -1,4 +1,4 @@
-﻿using SICAFIN.Dominio.ContabilidadYNomina;
+﻿using SICAFIN.Dominio.Contabilidad;
 
 namespace SICAFIN.Aplicacion.Puertos.Contabilidad;
 
@@ -10,7 +10,7 @@ public sealed record PeriodoCorteContable(
     string Estado);
 
 /// <summary>
-/// Puerto de solo lectura para conciliar auxiliares operativos contra el mayor contable (<c>SCRUM-55</c>).
+/// Puerto de solo lectura para conciliar auxiliares operativos contra el mayor contable.
 /// </summary>
 public interface ICuadreAuxiliaresRepositorio
 {

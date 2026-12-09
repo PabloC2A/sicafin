@@ -2,13 +2,14 @@
 using Microsoft.Data.Sqlite;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
+
 using SICAFIN.Infraestructura.Datos.Conexion;
 
 namespace SICAFIN.Infraestructura.Operacion;
 
 /// <summary>
 /// Consultor y ejecutor incremental de migraciones físicas de SQLite3MC fijando
-/// <c>PRAGMA user_version</c> (SCRUM-140, U-01 CA-3).
+/// <c>PRAGMA user_version</c>.
 /// </summary>
 public sealed class ActualizadorBase : IActualizadorBase
 {
@@ -140,7 +141,7 @@ public sealed class ActualizadorBase : IActualizadorBase
                             "No se pudo vaciar el registro WAL antes de migrar; detenga las operaciones activas.");
                     }
 
-                    // SCRUM-140 CA-1: PRAGMA foreign_keys = OFF debe ejecutarse FUERA de la transacción DDL.
+                    // PRAGMA foreign_keys = OFF debe ejecutarse FUERA de la transacción DDL.
                     Ejecutar(conexion, "PRAGMA foreign_keys = OFF;");
                 }
 

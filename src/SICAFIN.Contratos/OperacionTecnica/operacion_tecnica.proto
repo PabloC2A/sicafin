@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package sicafin.operacion_tecnica.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.OperacionTecnica";
+
+import "Comun/comun.proto";
+
+// Solicitud idempotente para actualizar la versión del esquema y migrar la base.
+message ActualizarVersionYMigrarBaseSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  int32 version_objetivo = 2;
+}
+
+// Respuesta de la actualización y migración verificada de la base.
+message ActualizarVersionYMigrarBaseRespuesta {
+  bool exito = 1;
+  int32 version_anterior = 2;
+  int32 version_aplicada = 3;
+  bool migracion_ejecutada = 4;
+  bool cadena_bitacora_integra = 5;
+  sicafin.comun.v1.Error error = 6;
+}
+
+// Servicio gRPC del módulo Operación técnica.
+service ServicioOperacionTecnica {
+  rpc ActualizarVersionYMigrarBase (ActualizarVersionYMigrarBaseSolicitud)
+      returns (ActualizarVersionYMigrarBaseRespuesta);
+}

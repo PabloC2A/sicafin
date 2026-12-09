@@ -6,7 +6,7 @@ option csharp_namespace = "SICAFIN.Contratos.Comun";
 
 import "Comun/comun.proto";
 
-// Tipos de reportes contables básicos y operativos soportados por SD-C4 (U-01 CA-3, SCRUM-147).
+// Tipos de reportes contables básicos y operativos soportados por.
 enum TipoReporteContableProto {
   TIPO_REPORTE_CONTABLE_NO_ESPECIFICADO = 0;
   BALANCE_GENERAL = 1;
@@ -18,7 +18,7 @@ enum TipoReporteContableProto {
   PLAN_DE_CUENTAS = 7;
 }
 
-// Formatos de exportación documental en servidor (ADR-033).
+// Formatos de exportación documental en servidor.
 enum FormatoSalidaProto {
   FORMATO_SALIDA_NO_ESPECIFICADO = 0;
   PDF = 1;
@@ -51,7 +51,7 @@ message FilaReporteProto {
   repeated CeldaReporteProto celdas = 1;
 }
 
-// Respuesta de vista previa tabular estructurada (SCRUM-147 CA-1).
+// Respuesta de vista previa tabular estructurada.
 message ConsultaReporteContableRespuesta {
   string titulo = 1;
   string fecha_corte = 2;
@@ -78,7 +78,7 @@ message FragmentoArchivoReporte {
   Error error = 7;
 }
 
-// Contrato común de presentación y exportación de reportes contables (SCRUM-147).
+// Contrato común de presentación y exportación de reportes contables.
 service ServicioReportes {
   rpc ConsultarReporteContable (ConsultaReporteContableSolicitud) returns (ConsultaReporteContableRespuesta);
   rpc ExportarReporte (ExportarReporteSolicitud) returns (stream FragmentoArchivoReporte);

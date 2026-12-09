@@ -286,10 +286,10 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
             validador.RegistrarActividad(sesionId);
             validador.RegistrarActividad(sesionOtroUsuarioId);
 
-            // Descubrimiento automático del módulo de prueba en ensamblado adicional (CA-11)
+            // Descubrimiento automático del módulo de prueba en ensamblado adicional
             Assert.NotNull(aplicacion.Services.GetRequiredService<MarcadorModuloPrueba>());
 
-            // Configuración de límites >= 32 MB en servidor (CA-7)
+            // Configuración de límites >= 32 MB en servidor
             var opcionesGrpc = aplicacion.Services.GetRequiredService<IOptions<GrpcServiceOptions>>();
             Assert.True(opcionesGrpc.Value.MaxReceiveMessageSize >= 32 * 1024 * 1024);
             Assert.True(opcionesGrpc.Value.MaxSendMessageSize >= 32 * 1024 * 1024);
