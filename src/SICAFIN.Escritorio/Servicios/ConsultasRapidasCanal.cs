@@ -1,7 +1,7 @@
 ﻿using Grpc.Core;
 using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Contratos.Socios;
-using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Escritorio.Presentacion.Formatos;
 
 namespace SICAFIN.Escritorio.Servicios;
 
@@ -33,7 +33,7 @@ public sealed record OpcionProductoCreditoCatalogo(
 {
     /// <summary>Etiqueta legible para listas desplegables.</summary>
     public string Etiqueta =>
-        $"{Nombre} ({FormatosOperativos.FormatearPorcentaje(TasaNominalAnualMillonesimas)} · {Metodo})";
+        $"{Nombre} ({ParseadorMontos.FormatearPorcentaje(TasaNominalAnualMillonesimas)} · {Metodo})";
 }
 
 /// <summary>

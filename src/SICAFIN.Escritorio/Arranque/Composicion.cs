@@ -9,11 +9,11 @@ using SICAFIN.Escritorio.Servicios;
 namespace SICAFIN.Escritorio;
 
 /// <summary>
-/// Composición manual del cliente de escritorio sin contenedor de dependencias
-/// (U-01 CA-12, ADR-037).
+/// Raíz de composición manual del cliente de escritorio sin contenedor de dependencias.
 /// </summary>
 public sealed class Composicion : IDisposable
 {
+    private readonly bool _aparienciaPropia;
     private bool _liberada;
 
     /// <summary>Inicializa el canal gRPC con opciones TLS verificadas, el catálogo de pantallas y el modelo principal.</summary>
@@ -22,17 +22,34 @@ public sealed class Composicion : IDisposable
         params Assembly[] ensambladosAdicionales)
     {
         ArgumentNullException.ThrowIfNull(opcionesCanal);
-        Apariencia = new ServicioApariencia();
-        Canal = new CanalServicio(opcionesCanal);
-        Catalogo = new CatalogoPantallas(Canal, ensambladosAdicionales);
-        ModeloPrincipal = new MainWindowViewModel(Catalogo, Canal, Apariencia);
+        _aparienciaPropia = true;
+        ServicioApariencia? apariencia = null;
+        CanalServicio? canal = null;
+        try
+        {
+            apariencia = new ServicioApariencia();
+            canal = new CanalServicio(opcionesCanal);
+            var catalogo = new CatalogoPantallas(canal, ensambladosAdicionales);
+            var modeloPrincipal = new MainWindowViewModel(catalogo, canal, apariencia);
+
+            Apariencia = apariencia;
+            Canal = canal;
+            Catalogo = catalogo;
+            ModeloPrincipal = modeloPrincipal;
+        }
+        catch
+        {
+            canal?.Dispose();
+            apariencia?.Dispose();
+            throw;
+        }
     }
 
     internal Composicion(
         HttpMessageHandler manejadorHttp,
         OpcionesCanalServicio? opcionesCanal = null,
         params Assembly[] ensambladosAdicionales)
-        : this(manejadorHttp, opcionesCanal, null, ensambladosAdicionales)
+        : this(manejadorHttp, opcionesCanal, null, despachadorUi: null, reloj: null, ensambladosAdicionales)
     {
     }
 
@@ -41,11 +58,43 @@ public sealed class Composicion : IDisposable
         OpcionesCanalServicio? opcionesCanal,
         IServicioApariencia? apariencia,
         params Assembly[] ensambladosAdicionales)
+        : this(manejadorHttp, opcionesCanal, apariencia, despachadorUi: null, reloj: null, ensambladosAdicionales)
     {
-        Apariencia = apariencia ?? new ServicioApariencia(rutaArchivo: null);
-        Canal = new CanalServicio(manejadorHttp, opcionesCanal);
-        Catalogo = new CatalogoPantallas(Canal, ensambladosAdicionales);
-        ModeloPrincipal = new MainWindowViewModel(Catalogo, Canal, Apariencia);
+    }
+
+    internal Composicion(
+        HttpMessageHandler manejadorHttp,
+        OpcionesCanalServicio? opcionesCanal,
+        IServicioApariencia? apariencia,
+        IDespachadorUi? despachadorUi,
+        TimeProvider? reloj,
+        params Assembly[] ensambladosAdicionales)
+    {
+        _aparienciaPropia = apariencia is null;
+        IServicioApariencia? aparienciaLocal = null;
+        CanalServicio? canal = null;
+        try
+        {
+            aparienciaLocal = apariencia ?? new ServicioApariencia(rutaArchivo: null);
+            canal = new CanalServicio(manejadorHttp, opcionesCanal, reloj, despachadorUi: despachadorUi);
+            var catalogo = new CatalogoPantallas(canal, ensambladosAdicionales);
+            var modeloPrincipal = new MainWindowViewModel(catalogo, canal, aparienciaLocal, despachadorUi, reloj);
+
+            Apariencia = aparienciaLocal;
+            Canal = canal;
+            Catalogo = catalogo;
+            ModeloPrincipal = modeloPrincipal;
+        }
+        catch
+        {
+            canal?.Dispose();
+            if (_aparienciaPropia)
+            {
+                aparienciaLocal?.Dispose();
+            }
+
+            throw;
+        }
     }
 
     /// <summary>Carga la configuración desde <c>escritorio.json</c> y construye la composición del escritorio.</summary>
@@ -83,7 +132,11 @@ public sealed class Composicion : IDisposable
 
         ModeloPrincipal.Dispose();
         Canal.Dispose();
-        Apariencia.Dispose();
+        if (_aparienciaPropia)
+        {
+            Apariencia.Dispose();
+        }
+
         _liberada = true;
     }
 }

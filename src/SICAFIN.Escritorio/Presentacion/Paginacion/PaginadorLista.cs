@@ -5,12 +5,14 @@ using CommunityToolkit.Mvvm.Input;
 namespace SICAFIN.Escritorio.Presentacion.Paginacion;
 
 /// <summary>
-/// Paginador local reutilizable (máximo 8 filas por página por defecto, sin scroll interno).
+/// Paginador local reutilizable (máximo 8 filas por página por defecto).
 /// </summary>
 /// <typeparam name="T">Tipo de cada fila mostrada en la tabla.</typeparam>
 public sealed partial class PaginadorLista<T> : ObservableObject, IPaginable
 {
     private List<T> _fuente = [];
+    private IReadOnlyList<T> _elementosPagina = [];
+    private bool _suprimirNotificacionPagina;
 
     /// <summary>Inicializa el paginador con el tamaño de página indicado.</summary>
     public PaginadorLista(int tamanoPagina = 8)
@@ -44,7 +46,7 @@ public sealed partial class PaginadorLista<T> : ObservableObject, IPaginable
     public bool HayResultados => TotalRegistros > 0;
 
     /// <summary>Elementos correspondientes a la página actual.</summary>
-    public IReadOnlyList<T> Elementos => [.. _fuente.Skip((PaginaActual - 1) * TamanoPagina).Take(TamanoPagina)];
+    public IReadOnlyList<T> Elementos => _elementosPagina;
 
     /// <inheritdoc />
     public IEnumerable<int> NumerosPagina
@@ -61,17 +63,29 @@ public sealed partial class PaginadorLista<T> : ObservableObject, IPaginable
     ICommand IPaginable.PaginaSiguienteCommand => PaginaSiguienteCommand;
     ICommand IPaginable.IrAPaginaCommand => IrAPaginaCommand;
 
+    private bool PuedeIrAnterior => PaginaActual > 1;
+
+    private bool PuedeIrSiguiente => PaginaActual < TotalPaginas;
+
     /// <summary>Actualiza la colección conservando la página actual si sigue siendo válida.</summary>
     public void EstablecerFuente(IEnumerable<T> items)
     {
         ArgumentNullException.ThrowIfNull(items);
         _fuente = [.. items];
-        if (PaginaActual > TotalPaginas)
+        _suprimirNotificacionPagina = true;
+        try
         {
-            PaginaActual = TotalPaginas;
+            if (PaginaActual > TotalPaginas)
+            {
+                PaginaActual = TotalPaginas;
+            }
+        }
+        finally
+        {
+            _suprimirNotificacionPagina = false;
         }
 
-        Notificar();
+        RecalcularYNotificar();
     }
 
     /// <summary>Reemplaza la colección y reinicia la navegación a la primera página.</summary>
@@ -79,13 +93,28 @@ public sealed partial class PaginadorLista<T> : ObservableObject, IPaginable
     {
         ArgumentNullException.ThrowIfNull(items);
         _fuente = [.. items];
-        PaginaActual = 1;
-        Notificar();
+        _suprimirNotificacionPagina = true;
+        try
+        {
+            PaginaActual = 1;
+        }
+        finally
+        {
+            _suprimirNotificacionPagina = false;
+        }
+
+        RecalcularYNotificar();
     }
 
-    partial void OnPaginaActualChanged(int value) => Notificar();
+    partial void OnPaginaActualChanged(int value)
+    {
+        if (!_suprimirNotificacionPagina)
+        {
+            RecalcularYNotificar();
+        }
+    }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeIrAnterior))]
     private void PaginaAnterior()
     {
         if (PaginaActual > 1)
@@ -94,7 +123,7 @@ public sealed partial class PaginadorLista<T> : ObservableObject, IPaginable
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeIrSiguiente))]
     private void PaginaSiguiente()
     {
         if (PaginaActual < TotalPaginas)
@@ -112,8 +141,11 @@ public sealed partial class PaginadorLista<T> : ObservableObject, IPaginable
         }
     }
 
-    private void Notificar()
+    private void RecalcularYNotificar()
     {
+        _elementosPagina = _fuente.Count == 0
+            ? []
+            : [.. _fuente.Skip((PaginaActual - 1) * TamanoPagina).Take(TamanoPagina)];
         OnPropertyChanged(nameof(PaginaActual));
         OnPropertyChanged(nameof(TotalRegistros));
         OnPropertyChanged(nameof(TotalPaginas));
@@ -123,5 +155,7 @@ public sealed partial class PaginadorLista<T> : ObservableObject, IPaginable
         OnPropertyChanged(nameof(HayResultados));
         OnPropertyChanged(nameof(Elementos));
         OnPropertyChanged(nameof(NumerosPagina));
+        PaginaAnteriorCommand.NotifyCanExecuteChanged();
+        PaginaSiguienteCommand.NotifyCanExecuteChanged();
     }
 }

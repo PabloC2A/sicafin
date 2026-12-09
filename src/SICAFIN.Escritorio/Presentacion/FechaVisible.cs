@@ -16,13 +16,25 @@ internal static class FechaVisible
         _ => valor?.ToString() ?? string.Empty,
     };
 
-    public static string AFechaIso(string texto) =>
-        DateOnly.TryParseExact(texto.Trim(), FormatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha)
+    public static string AFechaIso(string? texto)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            return string.Empty;
+        }
+
+        return DateOnly.TryParseExact(texto.Trim(), FormatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha)
             ? fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             : texto;
+    }
 
-    public static string AInstanteIso(string texto)
+    public static string AInstanteIso(string? texto)
     {
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            return string.Empty;
+        }
+
         var limpio = texto.Trim();
         if (limpio.Length <= 11 || limpio[10] is not (' ' or 'T'))
         {

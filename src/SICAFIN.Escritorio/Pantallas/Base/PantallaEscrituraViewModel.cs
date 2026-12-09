@@ -1,6 +1,5 @@
 ﻿using System.Globalization;
 using System.Windows.Input;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
@@ -664,16 +663,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
         ErrorSesion?.Invoke(codigo);
     }
 
-    private void ActualizarEstado()
-    {
-        if (!Dispatcher.UIThread.CheckAccess())
-        {
-            Dispatcher.UIThread.Post(AplicarEstado);
-            return;
-        }
-
-        AplicarEstado();
-    }
+    private void ActualizarEstado() => Canal.DespachadorUi.Ejecutar(AplicarEstado);
 
     private void AplicarEstado()
     {

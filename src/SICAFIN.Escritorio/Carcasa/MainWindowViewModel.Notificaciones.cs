@@ -45,31 +45,35 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        CancelarTemporizadorNotificacion();
-        TipoNotificacionActual = tipo;
-        TituloNotificacion = string.IsNullOrWhiteSpace(titulo)
-            ? tipo switch
-            {
-                TipoNotificacion.Exito => "Operación exitosa",
-                TipoNotificacion.Error => "No se pudo completar",
-                TipoNotificacion.Advertencia => "Atención",
-                _ => "Para su información",
-            }
-            : titulo.Trim();
-        MensajeNotificacion = mensaje.Trim();
-        if (tipo != TipoNotificacion.Error)
+        EjecutarEnHiloUi(() =>
         {
-            IniciarCierreAutomaticoNotificacion();
-        }
+            CancelarTemporizadorNotificacion();
+            TipoNotificacionActual = tipo;
+            TituloNotificacion = string.IsNullOrWhiteSpace(titulo)
+                ? tipo switch
+                {
+                    TipoNotificacion.Exito => "Operación exitosa",
+                    TipoNotificacion.Error => "No se pudo completar",
+                    TipoNotificacion.Advertencia => "Atención",
+                    _ => "Para su información",
+                }
+                : titulo.Trim();
+            MensajeNotificacion = mensaje.Trim();
+            if (tipo != TipoNotificacion.Error)
+            {
+                IniciarCierreAutomaticoNotificacion();
+            }
+        });
     }
 
     /// <summary>Cierra y limpia inmediatamente la notificación flotante activa.</summary>
-    public void LimpiarNotificacion()
-    {
-        CancelarTemporizadorNotificacion();
-        TituloNotificacion = string.Empty;
-        MensajeNotificacion = string.Empty;
-    }
+    public void LimpiarNotificacion() =>
+        EjecutarEnHiloUi(() =>
+        {
+            CancelarTemporizadorNotificacion();
+            TituloNotificacion = string.Empty;
+            MensajeNotificacion = string.Empty;
+        });
 
     [RelayCommand]
     private void CerrarNotificacion() => LimpiarNotificacion();
@@ -92,10 +96,11 @@ public sealed partial class MainWindowViewModel
 
     private bool ModalAbiertoEnCarcasa() =>
         UsuariosActiva is { MostrarModalNuevoUsuario: true } or { MostrarPanelRoles: true }
-        || ProductosAhorroActiva is { MostrarEditorProducto: true } or { AccionCambio: not null }
+        || ProductosAhorroActiva is { MostrarEditorProducto: true } or { MostrarFormularioCambio: true }
         || TiposActiva is { MostrarEdicion: true }
         || CatalogosActiva is { MostrarReferencia: true }
         || SuplenciaActiva is { MostrarCierre: true }
+        || ConfirmacionCreditoActiva is { MostrarConfirmacion: true }
         || FormularioFlotanteActivo is { MostrarFormularioFlotante: true }
         || MostrarModalApariencia;
 
@@ -110,7 +115,7 @@ public sealed partial class MainWindowViewModel
     {
         try
         {
-            await Task.Delay(DuracionNotificacion, ct).ConfigureAwait(false);
+            await Task.Delay(DuracionNotificacion, _reloj, ct).ConfigureAwait(false);
             if (!ct.IsCancellationRequested && Volatile.Read(ref _liberado) == 0)
             {
                 EjecutarEnHiloUi(() =>

@@ -1,180 +1,18 @@
-﻿using System.Diagnostics;
+﻿using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq.Expressions;
 using System.Net.Http;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Grpc.Core;
 using Grpc.Core.Interceptors;
 using Grpc.Net.Client;
 using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Servicios;
-
-internal sealed class ConfiguracionEscritorioDto
-{
-    public string? DireccionServidor { get; init; }
-
-    public string? RutaCertificadoCaInterna { get; init; }
-
-    public string? HuellaSpkiCaSha256 { get; init; }
-
-    public int? LimiteMensajeBytes { get; init; }
-
-    public int? MaximoIntentosEscritura { get; init; }
-}
-
-[JsonSourceGenerationOptions(
-    PropertyNameCaseInsensitive = true,
-    ReadCommentHandling = JsonCommentHandling.Skip,
-    AllowTrailingCommas = true)]
-[JsonSerializable(typeof(ConfiguracionEscritorioDto))]
-internal sealed partial class ContextoJsonEscritorio : JsonSerializerContext;
-
-internal enum EstadoConexionServidor
-{
-    Responde,
-    ErrorTls,
-    RespuestaInesperada,
-    LimiteSolicitudes,
-    SinConfirmar,
-}
-
-/// <summary>Configuración del canal gRPC sobre TLS del escritorio (U-01 CA-9, CA-13, ADR-032).</summary>
-public sealed class OpcionesCanalServicio
-{
-    /// <summary>Nombre del archivo JSON de configuración ubicado junto al ejecutable del escritorio.</summary>
-    public const string ArchivoConfiguracionPredeterminado = "escritorio.json";
-
-    /// <summary>Dirección HTTPS del servicio en la LAN (puerto 5443 por defecto).</summary>
-    public string DireccionServidor { get; init; } = "https://localhost:5443";
-
-    /// <summary>Huella SHA-256 en hexadecimal minúsculo del SPKI de la CA interna o del servidor para pinning.</summary>
-    public string? HuellaSpkiCaSha256 { get; init; }
-
-    /// <summary>Certificado raíz de la CA interna privada usado para validar la cadena TLS.</summary>
-    public X509Certificate2? CertificadoCaInterna { get; init; }
-
-    /// <summary>Ruta opcional al archivo de certificado de la CA interna privada (.cer/.crt/.pem).</summary>
-    public string? RutaCertificadoCaInterna { get; init; }
-
-    /// <summary>Límite máximo de recepción y envío de mensajes (&gt;= 32 MB).</summary>
-    public int LimiteMensajeBytes { get; init; } = 32 * 1024 * 1024;
-
-    /// <summary>Número máximo de intentos ante errores transitorios de transporte.</summary>
-    public int MaximoIntentosEscritura { get; init; } = 3;
-
-    /// <summary>Retraso base para el retroceso exponencial entre reintentos.</summary>
-    public TimeSpan RetrasoBaseReintento { get; init; } = TimeSpan.FromMilliseconds(200);
-
-    /// <summary>
-    /// Carga y valida la configuración del canal gRPC desde <c>escritorio.json</c> junto al
-    /// ejecutable (o desde <paramref name="rutaArchivo"/>) exigiendo URL HTTPS, certificado de
-    /// CA interna existente y huella SPKI SHA-256 de 64 caracteres hexadecimales.
-    /// </summary>
-    public static OpcionesCanalServicio CargarDesdeArchivo(string? rutaArchivo = null)
-    {
-        var ruta = string.IsNullOrWhiteSpace(rutaArchivo)
-            ? Path.Combine(AppContext.BaseDirectory, ArchivoConfiguracionPredeterminado)
-            : Path.GetFullPath(rutaArchivo);
-
-        if (!File.Exists(ruta))
-        {
-            throw new InvalidOperationException(
-                $"No se encontró el archivo de configuración del escritorio '{ruta}'. " +
-                "Cree 'escritorio.json' junto al ejecutable con DireccionServidor (https://...), RutaCertificadoCaInterna y HuellaSpkiCaSha256.");
-        }
-
-        ConfiguracionEscritorioDto? dto;
-        try
-        {
-            var contenido = File.ReadAllText(ruta);
-            dto = JsonSerializer.Deserialize(contenido, ContextoJsonEscritorio.Default.ConfiguracionEscritorioDto);
-        }
-        catch (Exception ex) when (ex is JsonException or IOException)
-        {
-            throw new InvalidOperationException(
-                $"El archivo de configuración '{ruta}' no tiene un formato JSON válido.",
-                ex);
-        }
-
-        if (dto is null)
-        {
-            throw new InvalidOperationException($"El archivo de configuración '{ruta}' está vacío.");
-        }
-
-        if (string.IsNullOrWhiteSpace(dto.DireccionServidor)
-            || !Uri.TryCreate(dto.DireccionServidor.Trim(), UriKind.Absolute, out var uri)
-            || uri.Scheme != Uri.UriSchemeHttps)
-        {
-            throw new InvalidOperationException(
-                $"La configuración DireccionServidor en '{ruta}' debe ser una URL HTTPS válida.");
-        }
-
-        if (string.IsNullOrWhiteSpace(dto.RutaCertificadoCaInterna))
-        {
-            throw new InvalidOperationException(
-                $"Falta RutaCertificadoCaInterna en '{ruta}' para validar la cadena TLS contra la autoridad certificadora interna.");
-        }
-
-        var directorioBase = Path.GetDirectoryName(ruta) ?? AppContext.BaseDirectory;
-        var rutaCa = Path.IsPathRooted(dto.RutaCertificadoCaInterna)
-            ? dto.RutaCertificadoCaInterna
-            : Path.GetFullPath(Path.Combine(directorioBase, dto.RutaCertificadoCaInterna));
-
-        if (!File.Exists(rutaCa))
-        {
-            throw new InvalidOperationException(
-                $"No se encontró el certificado de la autoridad certificadora interna configurado en RutaCertificadoCaInterna: '{rutaCa}'.");
-        }
-
-        var huella = dto.HuellaSpkiCaSha256?.Trim().ToLowerInvariant();
-        if (string.IsNullOrWhiteSpace(huella) || huella.Length != 64 || !huella.All(Uri.IsHexDigit))
-        {
-            throw new InvalidOperationException(
-                $"La configuración HuellaSpkiCaSha256 en '{ruta}' debe contener 64 caracteres hexadecimales SHA-256 de la clave pública de la autoridad certificadora.");
-        }
-
-        return new OpcionesCanalServicio
-        {
-            DireccionServidor = dto.DireccionServidor.Trim(),
-            RutaCertificadoCaInterna = rutaCa,
-            HuellaSpkiCaSha256 = huella,
-            LimiteMensajeBytes = dto.LimiteMensajeBytes ?? 32 * 1024 * 1024,
-            MaximoIntentosEscritura = dto.MaximoIntentosEscritura ?? 3,
-        };
-    }
-}
-
-/// <summary>Resultado de ejecutar un comando de escritura con tolerancia a fallos de red.</summary>
-public enum EstadoComandoEscritura
-{
-    /// <summary>El comando se confirmó en el servidor (en el intento inicial, reintento o consulta posterior).</summary>
-    Confirmado,
-
-    /// <summary>El servidor devolvió un rechazo funcional que no debe reintentarse.</summary>
-    RechazadoFuncional,
-
-    /// <summary>El resultado sigue incierto; el escritorio queda en «verificación pendiente» sin habilitar nueva captura.</summary>
-    VerificacionPendiente,
-
-    /// <summary>Fallo técnico de transporte previo al envío; no habilita «verificación pendiente».</summary>
-    ErrorTecnico,
-}
-
-/// <summary>Instantánea atómica del estado operativo visible de <see cref="CanalServicio"/>.</summary>
-public readonly record struct EstadoCanalServicio(string? MensajeEstado, bool PuedeIniciarNuevaCaptura);
-
-/// <summary>Detalle del resultado de un comando de escritura enviado por <see cref="CanalServicio"/>.</summary>
-public sealed record ResultadoComandoEscritura<T>(
-    EstadoComandoEscritura Estado,
-    T? Valor,
-    string? CodigoError,
-    string? Mensaje,
-    int IntentosRealizados);
 
 /// <summary>
 /// Canal gRPC único del cliente de escritorio con fijación de certificado (SPKI), límites &gt;= 32 MB,
@@ -185,9 +23,12 @@ public sealed class CanalServicio : IDisposable
     /// <summary>Nombre del encabezado gRPC que porta el token opaco de sesión.</summary>
     public const string EncabezadoSesion = "sicafin-sesion";
 
+    private static readonly ConcurrentDictionary<Type, Func<CallInvoker, object>> FabricasClientes = new();
+
     private readonly OpcionesCanalServicio _opciones;
     private readonly TimeProvider _reloj;
     private readonly Func<int, TimeSpan> _calculadorEspera;
+    private readonly IDespachadorUi _despachadorUi;
     private readonly X509Certificate2? _certificadoCaInterna;
     private readonly GrpcChannel _canal;
     private readonly CallInvoker _invocador;
@@ -206,7 +47,7 @@ public sealed class CanalServicio : IDisposable
         OpcionesCanalServicio opciones,
         TimeProvider? reloj = null,
         Func<int, TimeSpan>? calculadorEspera = null)
-        : this(opciones, reloj, calculadorEspera, manejadorHttp: null)
+        : this(opciones, reloj, calculadorEspera, manejadorHttp: null, despachadorUi: null)
     {
     }
 
@@ -214,8 +55,14 @@ public sealed class CanalServicio : IDisposable
         HttpMessageHandler manejadorHttp,
         OpcionesCanalServicio? opciones = null,
         TimeProvider? reloj = null,
-        Func<int, TimeSpan>? calculadorEspera = null)
-        : this(opciones ?? new OpcionesCanalServicio(), reloj, calculadorEspera, manejadorHttp ?? throw new ArgumentNullException(nameof(manejadorHttp)))
+        Func<int, TimeSpan>? calculadorEspera = null,
+        IDespachadorUi? despachadorUi = null)
+        : this(
+            opciones ?? new OpcionesCanalServicio(),
+            reloj,
+            calculadorEspera,
+            manejadorHttp ?? throw new ArgumentNullException(nameof(manejadorHttp)),
+            despachadorUi)
     {
     }
 
@@ -223,10 +70,12 @@ public sealed class CanalServicio : IDisposable
         OpcionesCanalServicio opciones,
         TimeProvider? reloj,
         Func<int, TimeSpan>? calculadorEspera,
-        HttpMessageHandler? manejadorHttp)
+        HttpMessageHandler? manejadorHttp,
+        IDespachadorUi? despachadorUi)
     {
         ArgumentNullException.ThrowIfNull(opciones);
         _opciones = opciones;
+        _despachadorUi = despachadorUi ?? DespachadorAvalonia.Instancia;
 
         if (!Uri.TryCreate(_opciones.DireccionServidor, UriKind.Absolute, out var direccionUri)
             || direccionUri.Scheme != Uri.UriSchemeHttps)
@@ -360,6 +209,10 @@ public sealed class CanalServicio : IDisposable
 
     internal string DireccionServidor { get; }
 
+    internal IDespachadorUi DespachadorUi => _despachadorUi;
+
+    internal TimeProvider Reloj => _reloj;
+
     internal bool IntentarTomarCapturaPantalla() => Interlocked.CompareExchange(ref _capturaPantalla, 1, 0) == 0;
 
     internal void LiberarCapturaPantalla() => Volatile.Write(ref _capturaPantalla, 0);
@@ -399,7 +252,7 @@ public sealed class CanalServicio : IDisposable
     public T Cliente<T>() where T : ClientBase<T>
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
-        return (T)Activator.CreateInstance(typeof(T), _invocador)!;
+        return CrearClienteTipado<T>(_invocador);
     }
 
     // Mantiene la identidad original de la captura sensible durante todos sus intentos.
@@ -408,7 +261,20 @@ public sealed class CanalServicio : IDisposable
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
         var token = Volatile.Read(ref _tokenSesion);
         var invocador = _canal.Intercept(new InterceptorSesionCliente(() => token, NotificarSesionExpiradaDesdeInterceptor));
-        return (T)Activator.CreateInstance(typeof(T), invocador)!;
+        return CrearClienteTipado<T>(invocador);
+    }
+
+    private static T CrearClienteTipado<T>(CallInvoker invocador) where T : ClientBase<T>
+    {
+        var fabrica = FabricasClientes.GetOrAdd(typeof(T), static tipo =>
+        {
+            var ctor = tipo.GetConstructor([typeof(CallInvoker)])
+                ?? throw new InvalidOperationException($"El cliente gRPC '{tipo.Name}' no expone un constructor con CallInvoker.");
+            var param = Expression.Parameter(typeof(CallInvoker), "invocador");
+            var nuevo = Expression.New(ctor, param);
+            return Expression.Lambda<Func<CallInvoker, object>>(Expression.Convert(nuevo, typeof(object)), param).Compile();
+        });
+        return (T)fabrica(invocador);
     }
 
     /// <summary>
@@ -819,7 +685,7 @@ public sealed class CanalServicio : IDisposable
         else
         {
             throw new InvalidOperationException(
-                "Debe configurar CertificadoCaInterna o RutaCertificadoCaInterna para validar la cadena TLS contra la CA interna privada (ADR-032).");
+                "Debe configurar CertificadoCaInterna o RutaCertificadoCaInterna para validar la cadena TLS contra la autoridad certificadora interna.");
         }
 
         var huellaEsperada = opciones.HuellaSpkiCaSha256;
@@ -854,160 +720,5 @@ public sealed class CanalServicio : IDisposable
                 },
             },
         };
-    }
-
-    private sealed class InterceptorSesionCliente(
-        Func<string?> obtenerToken,
-        Action<string> notificarSesionExpirada) : Interceptor
-    {
-        public override TResponse BlockingUnaryCall<TRequest, TResponse>(
-            TRequest request,
-            ClientInterceptorContext<TRequest, TResponse> context,
-            BlockingUnaryCallContinuation<TRequest, TResponse> continuation)
-        {
-            try
-            {
-                return continuation(request, ConEncabezadoSesion(context));
-            }
-            catch (RpcException ex)
-            {
-                NotificarSiSesionInvalida(ex);
-                throw;
-            }
-        }
-
-        public override AsyncUnaryCall<TResponse> AsyncUnaryCall<TRequest, TResponse>(
-            TRequest request,
-            ClientInterceptorContext<TRequest, TResponse> context,
-            AsyncUnaryCallContinuation<TRequest, TResponse> continuation)
-        {
-            var llamada = continuation(request, ConEncabezadoSesion(context));
-            return new AsyncUnaryCall<TResponse>(
-                ObservarRespuestaAsync(llamada.ResponseAsync),
-                llamada.ResponseHeadersAsync,
-                llamada.GetStatus,
-                llamada.GetTrailers,
-                llamada.Dispose);
-        }
-
-        public override AsyncServerStreamingCall<TResponse> AsyncServerStreamingCall<TRequest, TResponse>(
-            TRequest request,
-            ClientInterceptorContext<TRequest, TResponse> context,
-            AsyncServerStreamingCallContinuation<TRequest, TResponse> continuation)
-        {
-            var llamada = continuation(request, ConEncabezadoSesion(context));
-            return new AsyncServerStreamingCall<TResponse>(
-                new FlujoLecturaObservado<TResponse>(llamada.ResponseStream, NotificarSiSesionInvalida),
-                llamada.ResponseHeadersAsync,
-                llamada.GetStatus,
-                llamada.GetTrailers,
-                llamada.Dispose);
-        }
-
-        public override AsyncClientStreamingCall<TRequest, TResponse> AsyncClientStreamingCall<TRequest, TResponse>(
-            ClientInterceptorContext<TRequest, TResponse> context,
-            AsyncClientStreamingCallContinuation<TRequest, TResponse> continuation)
-        {
-            var llamada = continuation(ConEncabezadoSesion(context));
-            return new AsyncClientStreamingCall<TRequest, TResponse>(
-                llamada.RequestStream,
-                ObservarRespuestaAsync(llamada.ResponseAsync),
-                llamada.ResponseHeadersAsync,
-                llamada.GetStatus,
-                llamada.GetTrailers,
-                llamada.Dispose);
-        }
-
-        public override AsyncDuplexStreamingCall<TRequest, TResponse> AsyncDuplexStreamingCall<TRequest, TResponse>(
-            ClientInterceptorContext<TRequest, TResponse> context,
-            AsyncDuplexStreamingCallContinuation<TRequest, TResponse> continuation)
-        {
-            var llamada = continuation(ConEncabezadoSesion(context));
-            return new AsyncDuplexStreamingCall<TRequest, TResponse>(
-                llamada.RequestStream,
-                new FlujoLecturaObservado<TResponse>(llamada.ResponseStream, NotificarSiSesionInvalida),
-                llamada.ResponseHeadersAsync,
-                llamada.GetStatus,
-                llamada.GetTrailers,
-                llamada.Dispose);
-        }
-
-        private async Task<TResponse> ObservarRespuestaAsync<TResponse>(Task<TResponse> tareaRespuesta)
-        {
-            try
-            {
-                return await tareaRespuesta.ConfigureAwait(false);
-            }
-            catch (RpcException ex)
-            {
-                NotificarSiSesionInvalida(ex);
-                throw;
-            }
-        }
-
-        private void NotificarSiSesionInvalida(RpcException ex)
-        {
-            var codigo = ex.Trailers.GetValue("codigo-error");
-            if (string.Equals(codigo, "E-SEG-SESION", StringComparison.Ordinal)
-                || string.Equals(codigo, "E-SEG-SESION-VENCIDA", StringComparison.Ordinal))
-            {
-                notificarSesionExpirada(codigo!);
-            }
-            else if (ex.StatusCode == StatusCode.Unauthenticated)
-            {
-                notificarSesionExpirada("E-SEG-SESION");
-            }
-        }
-
-        private ClientInterceptorContext<TRequest, TResponse> ConEncabezadoSesion<TRequest, TResponse>(
-            ClientInterceptorContext<TRequest, TResponse> context)
-            where TRequest : class
-            where TResponse : class
-        {
-            var token = obtenerToken();
-            if (string.IsNullOrWhiteSpace(token))
-            {
-                return context;
-            }
-
-            var encabezados = new Metadata();
-            if (context.Options.Headers is { } existentes)
-            {
-                foreach (var entrada in existentes)
-                {
-                    encabezados.Add(entrada);
-                }
-            }
-
-            if (!encabezados.Any(e => string.Equals(e.Key, EncabezadoSesion, StringComparison.OrdinalIgnoreCase)))
-            {
-                encabezados.Add(EncabezadoSesion, token);
-            }
-
-            return new ClientInterceptorContext<TRequest, TResponse>(
-                context.Method,
-                context.Host,
-                context.Options.WithHeaders(encabezados));
-        }
-
-        private sealed class FlujoLecturaObservado<TResponse>(
-            IAsyncStreamReader<TResponse> interno,
-            Action<RpcException> alFallarRpc) : IAsyncStreamReader<TResponse>
-        {
-            public TResponse Current => interno.Current;
-
-            public async Task<bool> MoveNext(CancellationToken cancellationToken)
-            {
-                try
-                {
-                    return await interno.MoveNext(cancellationToken).ConfigureAwait(false);
-                }
-                catch (RpcException ex)
-                {
-                    alFallarRpc(ex);
-                    throw;
-                }
-            }
-        }
     }
 }

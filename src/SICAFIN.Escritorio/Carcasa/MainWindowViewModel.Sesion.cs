@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
@@ -43,7 +42,7 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>
     /// Retorna inmediatamente al inicio de sesión cuando el servicio responde <c>E-SEG-SESION</c> o
-    /// <c>E-SEG-SESION-VENCIDA</c> (SCRUM-31 CA-3).
+    /// <c>E-SEG-SESION-VENCIDA</c>.
     /// </summary>
     public void ManejarErrorSesion(string? codigoError)
     {
@@ -396,16 +395,9 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        var estado = _canal.ObtenerEstadoActual();
-        if (Dispatcher.UIThread.CheckAccess())
+        EjecutarEnHiloUi(() =>
         {
-            AplicarEstado(estado);
-            return;
-        }
-
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (Volatile.Read(ref _liberado) == 0 && _canal is not null)
+            if (_canal is not null)
             {
                 AplicarEstado(_canal.ObtenerEstadoActual());
             }
