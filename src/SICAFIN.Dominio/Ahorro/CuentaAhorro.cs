@@ -311,7 +311,22 @@ public sealed class CuentaAhorro
         Guid transaccionId,
         Guid componenteId,
         Dinero monto,
-        DateOnly fechaValor)
+        DateOnly fechaValor) =>
+        AcreditarInterno(
+            movimientoId,
+            transaccionId,
+            componenteId,
+            monto,
+            fechaValor,
+            reactivarYActualizarActividad: true);
+
+    private Resultado<MovimientoAhorro> AcreditarInterno(
+        Guid movimientoId,
+        Guid transaccionId,
+        Guid componenteId,
+        Dinero monto,
+        DateOnly fechaValor,
+        bool reactivarYActualizarActividad)
     {
         if (movimientoId == Guid.Empty || transaccionId == Guid.Empty || componenteId == Guid.Empty)
         {
@@ -382,11 +397,14 @@ public sealed class CuentaAhorro
             secuencia);
 
         SaldoContable = Dinero.DeCentavos(nuevoSaldoContableCentavos);
-        FechaUltimoMovimiento = fechaValor;
         UltimaSecuenciaMovimiento = secuencia;
-        if (Estado == EstadoCuentaAhorro.Inactiva)
+        if (reactivarYActualizarActividad)
         {
-            Estado = EstadoCuentaAhorro.Activa;
+            FechaUltimoMovimiento = fechaValor;
+            if (Estado == EstadoCuentaAhorro.Inactiva)
+            {
+                Estado = EstadoCuentaAhorro.Activa;
+            }
         }
 
         _movimientos.Add(movimiento);
@@ -536,18 +554,16 @@ public sealed class CuentaAhorro
         Dinero interesCapitalizado,
         DateOnly fechaValor)
     {
-        var estadoPrevio = Estado;
-        var fechaUltimoMovimientoPrevia = FechaUltimoMovimiento;
-        var movRes = Depositar(movimientoId, transaccionId, componenteId, interesCapitalizado, fechaValor);
+        var movRes = AcreditarInterno(
+            movimientoId,
+            transaccionId,
+            componenteId,
+            interesCapitalizado,
+            fechaValor,
+            reactivarYActualizarActividad: Estado != EstadoCuentaAhorro.Inactiva);
         if (movRes.EsFallo)
         {
             return movRes.Error;
-        }
-
-        if (estadoPrevio == EstadoCuentaAhorro.Inactiva)
-        {
-            Estado = EstadoCuentaAhorro.Inactiva;
-            FechaUltimoMovimiento = fechaUltimoMovimientoPrevia;
         }
 
         InteresAcumulado = Dinero.Cero;

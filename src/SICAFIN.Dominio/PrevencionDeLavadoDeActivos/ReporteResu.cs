@@ -338,10 +338,36 @@ public sealed class ReporteResu
             Lineas);
     }
 
-    /// <summary>Registra la subida manual al portal UAFE pasando de <c>VALIDADO</c> a <c>ENVIADO</c> (<c>ES-09</c>, <c>DEC-43</c>).</summary>
-    public Resultado<ReporteResu> RegistrarEnvio(DateTimeOffset enviadoUtc)
+    /// <summary>Registra la firma previa del oficial de cumplimiento pasando de <c>VALIDADO</c> a <c>FIRMADO</c> (<c>ES-09</c>).</summary>
+    public Resultado<ReporteResu> Firmar()
     {
         if (!string.Equals(Estado, EstadoValidado, StringComparison.Ordinal))
+        {
+            return Error.Funcional(
+                CodigoErrorEstado,
+                "Solo una emisión en estado VALIDADO puede pasar a estado FIRMADO.");
+        }
+
+        return ConEstado(EstadoFirmado);
+    }
+
+    /// <summary>Marca una emisión como <c>REEMPLAZADO</c> cuando se emite una versión posterior (<c>ES-09</c>).</summary>
+    public Resultado<ReporteResu> MarcarReemplazado()
+    {
+        if (Estado is not (EstadoFirmado or EstadoAceptado or EstadoRechazado))
+        {
+            return Error.Funcional(
+                CodigoErrorReemplazo,
+                "Solo una emisión en estado FIRMADO, ACEPTADO o RECHAZADO puede marcarse como REEMPLAZADO.");
+        }
+
+        return ConEstado(EstadoReemplazado);
+    }
+
+    /// <summary>Registra la subida manual al portal UAFE pasando de <c>VALIDADO</c> o <c>FIRMADO</c> a <c>ENVIADO</c> (<c>ES-09</c>, <c>DEC-43</c>).</summary>
+    public Resultado<ReporteResu> RegistrarEnvio(DateTimeOffset enviadoUtc)
+    {
+        if (Estado is not (EstadoValidado or EstadoFirmado))
         {
             return Error.Funcional(
                 CodigoErrorEstado,
@@ -490,6 +516,25 @@ public sealed class ReporteResu
             acuseArchivoId: null,
             lineas.ToArray());
     }
+
+    private ReporteResu ConEstado(string nuevoEstado) =>
+        new(
+            ReporteEmitidoId,
+            EstructuraId,
+            ObligacionId,
+            EsNoResu,
+            PeriodoContableId,
+            FechaCorte,
+            Version,
+            ReemplazaEmisionId,
+            GeneradoUtc,
+            ElaboradoPor,
+            Registros,
+            nuevoEstado,
+            EnviadoUtc,
+            AcuseRecibo,
+            AcuseArchivoId,
+            Lineas);
 
     /// <summary>Reconstituye una emisión RESU/NO RESU persistida desde <c>rep_reporte_emitido</c>.</summary>
     public static ReporteResu Reconstituir(

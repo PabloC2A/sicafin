@@ -1513,93 +1513,43 @@ public sealed class Credito
                     break;
                 }
 
-                switch (componente)
+                Resultado paso = componente switch
                 {
-                    case ComponentePago.Mora when moraPendienteCuota > 0:
-                        foreach (var cargo in cargosCuota)
-                        {
-                            if (restante == 0)
-                            {
-                                break;
-                            }
-
-                            var saldoCargo = cargo.SaldoPendiente.Centavos;
-                            if (saldoCargo <= 0)
-                            {
-                                continue;
-                            }
-
-                            var aplicado = Math.Min(restante, saldoCargo);
-                            restante -= aplicado;
-                            abonoMoraCuota = checked(abonoMoraCuota + aplicado);
-                            totalMora = checked(totalMora + aplicado);
-                            abonosCargo.Add((cargo, Dinero.DeCentavos(aplicado)));
-
-                            var detMora = PagoDetalleCredito.Crear(
-                                Guid.CreateVersion7(),
-                                pagoId,
-                                cuota.CuotaId,
-                                cuota.Numero,
-                                cargo.CargoId,
-                                ComponentePago.Mora,
-                                Dinero.DeCentavos(aplicado));
-                            if (detMora.EsFallo)
-                            {
-                                return detMora.Error;
-                            }
-
-                            detalles.Add(detMora.Valor);
-                        }
-
-                        break;
-
-                    case ComponentePago.Interes when interesPendienteCuota > 0 && abonoInteresCuota == 0:
-                        abonoInteresCuota = Math.Min(restante, interesPendienteCuota);
-                        if (abonoInteresCuota > 0)
-                        {
-                            restante -= abonoInteresCuota;
-                            totalInteres = checked(totalInteres + abonoInteresCuota);
-                            var detInt = PagoDetalleCredito.Crear(
-                                Guid.CreateVersion7(),
-                                pagoId,
-                                cuota.CuotaId,
-                                cuota.Numero,
-                                cargoId: null,
-                                ComponentePago.Interes,
-                                Dinero.DeCentavos(abonoInteresCuota));
-                            if (detInt.EsFallo)
-                            {
-                                return detInt.Error;
-                            }
-
-                            detalles.Add(detInt.Valor);
-                        }
-
-                        break;
-
-                    case ComponentePago.Capital when capitalPendienteCuota > 0 && abonoCapitalCuota == 0:
-                        abonoCapitalCuota = Math.Min(restante, capitalPendienteCuota);
-                        if (abonoCapitalCuota > 0)
-                        {
-                            restante -= abonoCapitalCuota;
-                            totalCapital = checked(totalCapital + abonoCapitalCuota);
-                            var detCap = PagoDetalleCredito.Crear(
-                                Guid.CreateVersion7(),
-                                pagoId,
-                                cuota.CuotaId,
-                                cuota.Numero,
-                                cargoId: null,
-                                ComponentePago.Capital,
-                                Dinero.DeCentavos(abonoCapitalCuota));
-                            if (detCap.EsFallo)
-                            {
-                                return detCap.Error;
-                            }
-
-                            detalles.Add(detCap.Valor);
-                        }
-
-                        break;
+                    ComponentePago.Mora when moraPendienteCuota > 0 =>
+                        ImputarMoraCuota(
+                            pagoId,
+                            cuota,
+                            cargosCuota,
+                            ref restante,
+                            ref abonoMoraCuota,
+                            ref totalMora,
+                            abonosCargo,
+                            detalles),
+                    ComponentePago.Interes when interesPendienteCuota > 0 && abonoInteresCuota == 0 =>
+                        ImputarComponenteCuota(
+                            pagoId,
+                            cuota,
+                            ComponentePago.Interes,
+                            interesPendienteCuota,
+                            ref restante,
+                            ref abonoInteresCuota,
+                            ref totalInteres,
+                            detalles),
+                    ComponentePago.Capital when capitalPendienteCuota > 0 && abonoCapitalCuota == 0 =>
+                        ImputarComponenteCuota(
+                            pagoId,
+                            cuota,
+                            ComponentePago.Capital,
+                            capitalPendienteCuota,
+                            ref restante,
+                            ref abonoCapitalCuota,
+                            ref totalCapital,
+                            detalles),
+                    _ => Resultado.Exito(),
+                };
+                if (paso.EsFallo)
+                {
+                    return paso.Error;
                 }
             }
 
@@ -1628,6 +1578,92 @@ public sealed class Credito
             detalles,
             abonosCargo,
             cuotasActualizadas);
+    }
+
+    private static Resultado ImputarMoraCuota(
+        Guid pagoId,
+        CuotaCredito cuota,
+        IReadOnlyList<CargoCredito> cargosCuota,
+        ref long restante,
+        ref long abonoMoraCuota,
+        ref long totalMora,
+        List<(CargoCredito Cargo, Dinero Abono)> abonosCargo,
+        List<PagoDetalleCredito> detalles)
+    {
+        foreach (var cargo in cargosCuota)
+        {
+            if (restante == 0)
+            {
+                break;
+            }
+
+            var saldoCargo = cargo.SaldoPendiente.Centavos;
+            if (saldoCargo <= 0)
+            {
+                continue;
+            }
+
+            var aplicado = Math.Min(restante, saldoCargo);
+            restante -= aplicado;
+            abonoMoraCuota = checked(abonoMoraCuota + aplicado);
+            totalMora = checked(totalMora + aplicado);
+            var montoAplicado = Dinero.DeCentavos(aplicado);
+            abonosCargo.Add((cargo, montoAplicado));
+
+            var registro = RegistrarDetallePago(pagoId, cuota, cargo.CargoId, ComponentePago.Mora, montoAplicado, detalles);
+            if (registro.EsFallo)
+            {
+                return registro.Error;
+            }
+        }
+
+        return Resultado.Exito();
+    }
+
+    private static Resultado ImputarComponenteCuota(
+        Guid pagoId,
+        CuotaCredito cuota,
+        ComponentePago componente,
+        long pendiente,
+        ref long restante,
+        ref long abonoCuota,
+        ref long totalComponente,
+        List<PagoDetalleCredito> detalles)
+    {
+        abonoCuota = Math.Min(restante, pendiente);
+        if (abonoCuota <= 0)
+        {
+            return Resultado.Exito();
+        }
+
+        restante -= abonoCuota;
+        totalComponente = checked(totalComponente + abonoCuota);
+        return RegistrarDetallePago(pagoId, cuota, cargoId: null, componente, Dinero.DeCentavos(abonoCuota), detalles);
+    }
+
+    private static Resultado RegistrarDetallePago(
+        Guid pagoId,
+        CuotaCredito cuota,
+        Guid? cargoId,
+        ComponentePago componente,
+        Dinero monto,
+        List<PagoDetalleCredito> detalles)
+    {
+        var detalle = PagoDetalleCredito.Crear(
+            Guid.CreateVersion7(),
+            pagoId,
+            cuota.CuotaId,
+            cuota.Numero,
+            cargoId,
+            componente,
+            monto);
+        if (detalle.EsFallo)
+        {
+            return detalle.Error;
+        }
+
+        detalles.Add(detalle.Valor);
+        return Resultado.Exito();
     }
 
     private static IReadOnlyList<ComponentePago> NormalizarOrdenImputacion(
