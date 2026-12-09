@@ -96,7 +96,8 @@ public sealed partial class MainWindowViewModel
         || TiposActiva is { MostrarEdicion: true }
         || CatalogosActiva is { MostrarReferencia: true }
         || SuplenciaActiva is { MostrarCierre: true }
-        || FormularioFlotanteActivo is { MostrarFormularioFlotante: true };
+        || FormularioFlotanteActivo is { MostrarFormularioFlotante: true }
+        || MostrarModalApariencia;
 
     private void IniciarCierreAutomaticoNotificacion()
     {

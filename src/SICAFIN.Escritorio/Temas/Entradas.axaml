@@ -22,7 +22,7 @@
 
   <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
     <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeFoco}" />
-    <Setter Property="BoxShadow" Value="0 0 0 1 #1B4965" />
+    <Setter Property="BoxShadow" Value="{DynamicResource SombraFocoEntrada}" />
   </Style>
 
   <Style Selector="TextBox[IsReadOnly=True]">
@@ -40,7 +40,7 @@
 
   <Style Selector="TextBox:error /template/ Border#PART_BorderElement">
     <Setter Property="BorderBrush" Value="{DynamicResource ColorError}" />
-    <Setter Property="BoxShadow" Value="0 0 0 1 #B42318" />
+    <Setter Property="BoxShadow" Value="{DynamicResource SombraErrorEntrada}" />
   </Style>
 
   <Style Selector="ComboBox">
@@ -60,12 +60,12 @@
 
   <Style Selector="ComboBox:focus /template/ Border#Background">
     <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeFoco}" />
-    <Setter Property="BoxShadow" Value="0 0 0 1 #1B4965" />
+    <Setter Property="BoxShadow" Value="{DynamicResource SombraFocoEntrada}" />
   </Style>
 
   <Style Selector="ComboBox:error /template/ Border#Background">
     <Setter Property="BorderBrush" Value="{DynamicResource ColorError}" />
-    <Setter Property="BoxShadow" Value="0 0 0 1 #B42318" />
+    <Setter Property="BoxShadow" Value="{DynamicResource SombraErrorEntrada}" />
   </Style>
 
   <Style Selector="DatePicker">
@@ -171,6 +171,85 @@
   <Style Selector="ToggleSwitch.sin-etiqueta">
     <Setter Property="OnContent" Value="{x:Null}" />
     <Setter Property="OffContent" Value="{x:Null}" />
+  </Style>
+
+  <Style Selector="RadioButton">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="RadioButton.opcion-apariencia">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
+    <Setter Property="Padding" Value="10,8" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border x:Name="PART_FondoOpcion"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" VerticalAlignment="Center">
+            <Grid x:Name="PART_IndicadorRadio"
+                  Grid.Column="0"
+                  Width="20"
+                  Height="20"
+                  VerticalAlignment="Center"
+                  HorizontalAlignment="Center">
+              <Ellipse x:Name="PART_AnilloRadio"
+                       Width="20"
+                       Height="20"
+                       Fill="Transparent"
+                       Stroke="{DynamicResource ColorTextoSecundario}"
+                       StrokeThickness="1.8" />
+              <Ellipse x:Name="PART_PuntoRadio"
+                       Width="10"
+                       Height="10"
+                       Fill="{DynamicResource ColorBordeFoco}"
+                       IsVisible="False" />
+            </Grid>
+            <ContentPresenter x:Name="PART_ContentPresenter"
+                              Grid.Column="1"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="Center"
+                              RecognizesAccessKey="True" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="RadioButton.opcion-apariencia:pointerover /template/ Border#PART_FondoOpcion">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+  </Style>
+
+  <Style Selector="RadioButton.opcion-apariencia:pointerover /template/ Ellipse#PART_AnilloRadio">
+    <Setter Property="Stroke" Value="{DynamicResource ColorPrimario}" />
+  </Style>
+
+  <Style Selector="RadioButton.opcion-apariencia:checked /template/ Ellipse#PART_AnilloRadio">
+    <Setter Property="Fill" Value="Transparent" />
+    <Setter Property="Stroke" Value="{DynamicResource ColorBordeFoco}" />
+  </Style>
+
+  <Style Selector="RadioButton.opcion-apariencia:checked /template/ Ellipse#PART_PuntoRadio">
+    <Setter Property="IsVisible" Value="True" />
+    <Setter Property="Fill" Value="{DynamicResource ColorBordeFoco}" />
+  </Style>
+
+  <Style Selector="RadioButton.opcion-apariencia:focus-visible /template/ Border#PART_FondoOpcion">
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeFoco}" />
   </Style>
 
   <Style Selector="ComboBox:disabled, CalendarDatePicker:disabled, DatePicker:disabled, NumericUpDown:disabled">

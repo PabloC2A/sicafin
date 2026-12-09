@@ -1,6 +1,6 @@
 ﻿using Grpc.Core;
-using SICAFIN.Contratos.D12;
-using SICAFIN.Contratos.D3;
+using SICAFIN.Contratos.Regulacion;
+using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio.Pantallas;
 
 namespace SICAFIN.Escritorio.Servicios;

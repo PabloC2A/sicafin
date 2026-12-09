@@ -3,7 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D13;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 

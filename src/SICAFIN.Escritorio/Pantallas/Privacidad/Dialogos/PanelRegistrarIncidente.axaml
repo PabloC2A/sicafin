@@ -25,8 +25,9 @@
                            Texto="{Binding Pantalla.ConocimientoUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}"
                            Marcador="DD/MM/AAAA HH:mm:ssZ" />
           <StackPanel Spacing="4">
-            <TextBlock Text="Tipo *" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaTipoIncidente" Text="Tipo de incidente *" Classes="etiqueta-campo" />
             <ComboBox ItemsSource="{Binding Pantalla.TiposIncidente}" SelectedItem="{Binding Pantalla.TipoIncidente}" HorizontalAlignment="Stretch"
+                      AutomationProperties.LabeledBy="{Binding #EtiquetaTipoIncidente}"
                       DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
           </StackPanel>
           <form:CampoTexto Etiqueta="Titulares afectados *" Texto="{Binding Pantalla.TitularesAfectadosTexto}" />

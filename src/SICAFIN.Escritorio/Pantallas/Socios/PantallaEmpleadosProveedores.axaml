@@ -19,7 +19,7 @@
     </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Dependencia de consulta: el backend aún no lista la nómina de empleados/proveedores; puede buscar a la persona por documento y luego ingresar o conservar el UUID del rol asignado."
+          <TextBlock Text="Busque a la persona por su documento de identificación. Para terminar un rol, use el UUID asignado al registrarlo."
                      TextWrapping="Wrap" />
         </Border>
         <Border Classes="tarjeta">
@@ -30,7 +30,7 @@
                         HorizontalAlignment="Stretch"
                         DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaEmpleadosProveedoresViewModel+OpcionTexto}" />
               <form:CampoBusqueda Grid.Column="1" TextoBusqueda="{Binding IdentificacionBusqueda, Mode=TwoWay}"
-                                  LongitudMaxima="15" MarcadorPosicion="Cédula o RUC"
+                                  LongitudMaxima="15" MarcadorPosicion="Número de identificación"
                                   MostrarBotonLimpiar="False"
                                   ComandoBuscar="{Binding BuscarPersonaCommand}" />
             </Grid>

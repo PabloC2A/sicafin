@@ -1,5 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
-using SICAFIN.Contratos.D3;
+using SICAFIN.Contratos.Socios;
 using Opcion = SICAFIN.Escritorio.Pantallas.PantallaSociosViewModel.Opcion;
 
 namespace SICAFIN.Escritorio.Pantallas;

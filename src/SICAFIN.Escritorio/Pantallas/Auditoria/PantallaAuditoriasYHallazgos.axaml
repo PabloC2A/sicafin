@@ -54,8 +54,9 @@
                   <form:CampoTexto Etiqueta="UUID de persona *" Texto="{Binding AuditorPersonaId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="UUID auditor (opcional si actualiza)" Texto="{Binding AuditorId}" LongitudMaxima="36" />
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Tipo de auditor *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposAuditor}" SelectedItem="{Binding AuditorTipo}" HorizontalAlignment="Stretch" />
+                    <TextBlock x:Name="EtiquetaTipoAuditor" Text="Tipo de auditor *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposAuditor}" SelectedItem="{Binding AuditorTipo}" HorizontalAlignment="Stretch"
+                              AutomationProperties.LabeledBy="{Binding #EtiquetaTipoAuditor}" />
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Calificación SEPS" Texto="{Binding RegistroCalificacionSeps}" />
                 </diseno:GrillaCamposAdaptativa>
@@ -71,8 +72,9 @@
                 <TextBlock Text="Abrir auditoría de período" Classes="encabezado-tarjeta" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Tipo de auditoría *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposAuditoria}" SelectedItem="{Binding TipoAuditoria}" HorizontalAlignment="Stretch" />
+                    <TextBlock x:Name="EtiquetaTipoAuditoria" Text="Tipo de auditoría *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposAuditoria}" SelectedItem="{Binding TipoAuditoria}" HorizontalAlignment="Stretch"
+                              AutomationProperties.LabeledBy="{Binding #EtiquetaTipoAuditoria}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Período desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
@@ -106,8 +108,9 @@
                   <form:CampoTexto Etiqueta="UUID de auditoría *" Texto="{Binding HallazgoAuditoriaId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="Título *" Texto="{Binding HallazgoTitulo}" />
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Nivel de riesgo *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding NivelesRiesgo}" SelectedItem="{Binding HallazgoRiesgo}" HorizontalAlignment="Stretch" />
+                    <TextBlock x:Name="EtiquetaNivelRiesgo" Text="Nivel de riesgo *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding NivelesRiesgo}" SelectedItem="{Binding HallazgoRiesgo}" HorizontalAlignment="Stretch"
+                              AutomationProperties.LabeledBy="{Binding #EtiquetaNivelRiesgo}" />
                   </StackPanel>
                   <form:CampoTexto Etiqueta="UUID artículo normativo (opcional)" Texto="{Binding HallazgoArticuloId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="UUID archivo evidencia (opcional)" Texto="{Binding HallazgoEvidenciaArchivoId}" LongitudMaxima="36" />

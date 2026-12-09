@@ -321,7 +321,7 @@ public sealed class ServicioRegistrarPersonaPruebas
         {
             Assert.Equal(_ultimoComando, Leer<string>(Leer<IMessage>(solicitud, "comando_id"), "valor"));
             return Crear("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", HabilitarConsultaDeEstado),
-                ("operacion", Altas.Count > 0 ? "Socios.RegistrarPersona" : "Socios.ActualizarContactosPersona"),
+                ("operacion", Altas.Count > 0 ? "D3.RegistrarPersona" : "D3.ActualizarContactosPersona"),
                 ("registro_id", Leer<string>(_persona, "persona_id")));
         }
 

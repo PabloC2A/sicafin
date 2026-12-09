@@ -399,7 +399,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
                     ("solicitud", ContratosGrpcPrueba.Crear(
                         "Aprobaciones.SolicitudAprobacionContrato",
                         ("solicitud_id", SolicitudAprobacionId),
-                        ("operacion", "CajaOperativa.RetirarAhorro"),
+                        ("operacion", "D1.RetirarAhorro"),
                         ("estado", "PENDIENTE"),
                         ("monto_centavos", 40000L),
                         ("solicitante", "cajero.1"),

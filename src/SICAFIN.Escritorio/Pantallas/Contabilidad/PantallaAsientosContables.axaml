@@ -28,7 +28,7 @@
         <TabItem Header="Asiento manual" IsVisible="{Binding PuedeAsientoManual}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
-              <TextBlock Text="Dependencia de consulta: D8 aún no expone una bandeja de asientos manuales; los comprobantes registrados en esta sesión se muestran abajo y su UUID se conserva en la sesión."
+              <TextBlock Text="La lista solo muestra los comprobantes trabajados en esta sesión. Puede seleccionar un asiento para cargar su UUID en la revisión."
                          TextWrapping="Wrap" />
             </Border>
 
@@ -54,8 +54,14 @@
                 <TextBlock Text="Agregar línea contable" Classes="encabezado-tarjeta" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
                   <TextBox Text="{Binding CuentaLineaId}" PlaceholderText="UUID de cuenta contable" />
-                  <TextBox Text="{Binding DebeLineaTexto}" PlaceholderText="Debe (USD)" />
-                  <TextBox Text="{Binding HaberLineaTexto}" PlaceholderText="Haber (USD)" />
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaDebeLinea" Text="Debe (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding DebeLineaTexto}" AutomationProperties.LabeledBy="{Binding #EtiquetaDebeLinea}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaHaberLinea" Text="Haber (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding HaberLineaTexto}" AutomationProperties.LabeledBy="{Binding #EtiquetaHaberLinea}" />
+                  </StackPanel>
                   <TextBox Text="{Binding SocioLineaId}" PlaceholderText="UUID socio (opcional)" />
                   <TextBox Text="{Binding ReferenciaLinea}" PlaceholderText="Referencia (opcional)" />
                 </diseno:GrillaCamposAdaptativa>

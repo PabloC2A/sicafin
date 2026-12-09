@@ -204,6 +204,18 @@
                 ToolTip.Tip="{Binding EtiquetaUsuario}">
           <Button.Flyout>
             <MenuFlyout Placement="BottomEdgeAlignedRight" FlyoutPresenterClasses="menu-modulo">
+              <MenuItem x:Name="MenuApariencia"
+                        Foreground="{DynamicResource ColorTextoPrimario}"
+                        Command="{Binding AbrirAparienciaCommand}">
+                <MenuItem.Header>
+                  <prim:EtiquetaIcono Icono="PaletteOutline"
+                                      Texto="Apariencia"
+                                      TamanoIcono="18"
+                                      Separacion="10"
+                                      Negrita="False" />
+                </MenuItem.Header>
+              </MenuItem>
+              <Separator />
               <MenuItem Foreground="{DynamicResource ColorTextoPrimario}"
                         Command="{Binding CerrarSesionCommand}">
                 <MenuItem.Header>

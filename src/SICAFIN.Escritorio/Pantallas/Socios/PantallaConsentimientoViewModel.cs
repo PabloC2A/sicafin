@@ -5,7 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Google.Protobuf;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D3;
+using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;

@@ -77,10 +77,11 @@
           <StackPanel Spacing="12">
             <TextBlock Text="Datos de la resolución" Classes="encabezado-tarjeta" />
             <StackPanel Spacing="4">
-              <TextBlock Text="Sesión registrada (lista)" Classes="etiqueta-campo" />
+              <TextBlock x:Name="EtiquetaSesionRegistrada" Text="Sesión registrada" Classes="etiqueta-campo" />
               <ComboBox x:Name="SelectorSesionesRegistradas" ItemsSource="{Binding SesionesDisponibles}"
                         SelectedItem="{Binding SesionSeleccionada, Mode=TwoWay}"
                         PlaceholderText="Consulte arriba para listar las sesiones…" HorizontalAlignment="Stretch"
+                        AutomationProperties.LabeledBy="{Binding #EtiquetaSesionRegistrada}"
                         DisplayMemberBinding="{Binding Descripcion, x:DataType=pan:OpcionSesionConsultada}" />
             </StackPanel>
             <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="245" ColumnSpacing="16" RowSpacing="12">

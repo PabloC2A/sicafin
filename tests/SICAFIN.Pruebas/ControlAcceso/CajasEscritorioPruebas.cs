@@ -11,6 +11,7 @@ using CommunityToolkit.Mvvm.Input;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Formularios;
+using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Controles.Tablas;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
@@ -23,6 +24,56 @@ namespace SICAFIN.Pruebas.ControlAcceso;
 public sealed class CajasEscritorioPruebas
 {
     private const string Permiso = "d13.configurar_cajas_y_tipos_de_transaccion";
+
+    [Fact]
+    public Task Cajas_NoMuestraElEstadoVacioMientrasEsperaLaConsulta() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            var inicio = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var permitirRespuesta = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var transporte = new Transporte("ADMINISTRADOR_SISTEMA", true, false)
+            {
+                AntesDeListar = ct =>
+                {
+                    inicio.TrySetResult();
+                    return permitirRespuesta.Task.WaitAsync(ct);
+                },
+            };
+            using var composicion = new Composicion(transporte);
+            await EntrarAsync(composicion);
+            var modelo = Assert.Single(composicion.ModeloPrincipal.Pantallas.OfType<PantallaCajasViewModel>());
+            var vista = new PantallaCajas { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1200, Height = 760 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                var estado = Assert.Single(vista.GetVisualDescendants().OfType<EstadoVacio>());
+                Assert.True(estado.IsEffectivelyVisible);
+
+                var consulta = modelo.ConsultarCommand.ExecuteAsync(null);
+                try
+                {
+                    await inicio.Task.WaitAsync(TestContext.Current.CancellationToken);
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.True(modelo.Ocupado);
+                    Assert.False(estado.IsEffectivelyVisible);
+                }
+                finally
+                {
+                    permitirRespuesta.TrySetResult();
+                    await consulta;
+                }
+
+                Assert.False(modelo.Ocupado);
+                Assert.True(modelo.PaginadorCajas.HayResultados);
+                Assert.False(estado.IsEffectivelyVisible);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
 
     [Theory]
     [InlineData("ADMINISTRADOR_SISTEMA", true, false, true)]
@@ -267,6 +318,7 @@ public sealed class CajasEscritorioPruebas
         public bool Confirmar { get; set; }
         public bool SinOficina { get; init; }
         public bool IncluirTipos { get; init; }
+        public Func<CancellationToken, Task>? AntesDeListar { get; init; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -307,6 +359,11 @@ public sealed class CajasEscritorioPruebas
             if (metodo == "ListarCajasYTiposTransaccion")
             {
                 ConsultasListar++;
+                if (AntesDeListar is not null)
+                {
+                    await AntesDeListar(cancellationToken);
+                }
+
                 var salida = Mensaje("ControlAcceso.ListarCajasYTiposTransaccionRespuesta", ("exito", true));
                 for (var i = 0; i < 9; i++)
                 {
@@ -360,7 +417,7 @@ public sealed class CajasEscritorioPruebas
             Assert.Equal("ConsultarEstadoComando", metodo);
             Assert.Equal(Campo<IMessage>(Altas[0], "comando_id"), Campo<IMessage>(solicitud, "comando_id"));
             return Responder(Mensaje("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", Confirmar),
-                ("operacion", "ControlAcceso.ConfigurarCajasYTiposTransaccion"), ("registro_id", Campo<string>(_nueva!, "caja_id"))));
+                ("operacion", "D13.ConfigurarCajasYTiposTransaccion"), ("registro_id", Campo<string>(_nueva!, "caja_id"))));
         }
 
         private IMessage Caja(string id, int tipo, long centavos)

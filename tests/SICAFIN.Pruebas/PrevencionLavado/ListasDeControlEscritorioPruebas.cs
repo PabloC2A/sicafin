@@ -345,7 +345,7 @@ public sealed class ListasDeControlEscritorioPruebas
             Assert.Equal(_comando, Campo((IMessage)Campo(consulta, "comando_id")!, "valor"));
             var json = System.Text.Json.JsonSerializer.Serialize(new { elementoId = ListaId, huella = new string('a', 64) });
             return Grpc(Mensaje("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", Confirmar),
-                ("operacion", "PrevencionLavado.MantenerElementoDeLavado"), ("entidad_tabla", Tabla),
+                ("operacion", "D11.MantenerElementoDeLavado"), ("entidad_tabla", Tabla),
                 ("registro_id", ListaId), ("resultado_json", json)));
         }
     }

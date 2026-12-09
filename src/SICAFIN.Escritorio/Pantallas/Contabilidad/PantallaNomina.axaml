@@ -24,7 +24,7 @@
     </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Dependencia de consulta: D8 aún no expone un listado de roles liquidados ni de empleados activos; ingrese el UUID del período y el UUID del rol al aprobar."
+          <TextBlock Text="Ingrese el UUID del período contable para liquidar. Para aprobar, use el UUID del rol liquidado."
                      TextWrapping="Wrap" />
         </Border>
 

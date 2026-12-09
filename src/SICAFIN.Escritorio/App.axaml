@@ -5,7 +5,7 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              x:Class="SICAFIN.Escritorio.App"
              RequestedThemeVariant="Light">
-  <!-- Tema único (ADR-037, punto 5). -->
+  <!-- Claro hasta cargar la preferencia local: claro, oscuro o según el sistema. -->
   <Application.Resources>
     <Color x:Key="SystemAccentColor">#1B4965</Color>
     <Color x:Key="SystemAccentColorLight1">#245C7E</Color>

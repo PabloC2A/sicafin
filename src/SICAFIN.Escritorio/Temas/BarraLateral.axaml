@@ -141,4 +141,43 @@
     <Setter Property="Background" Value="{DynamicResource ColorSuperficieAlertaError}" />
     <Setter Property="Foreground" Value="{DynamicResource ColorTextoError}" />
   </Style>
+
+  <!-- El velo modal atenúa la barra lateral por sí solo. El bloqueo no cambia su paleta. -->
+  <Style Selector="Button.barra-lateral-marca:disabled,
+                   Button.barra-lateral-acceso-rapido:disabled,
+                   Button.barra-lateral-elemento:disabled,
+                   Button.barra-lateral-cerrar-sesion:disabled">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+
+  <Style Selector="Button.barra-lateral-marca:disabled /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.barra-lateral-elemento:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
+  </Style>
+
+  <Style Selector="Button.barra-lateral-elemento.seleccionado:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSeleccion}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
+  </Style>
+
+  <Style Selector="Button.barra-lateral-acceso-rapido:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorSeparadorBarraLateral}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
+  </Style>
+
+  <Style Selector="Button.barra-lateral-acceso-rapido.seleccionado:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSeleccion}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorAcentoBarraLateral}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoBarraLateral}" />
+  </Style>
+
+  <Style Selector="Button.barra-lateral-cerrar-sesion:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieError}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorError}" />
+  </Style>
 </Styles>

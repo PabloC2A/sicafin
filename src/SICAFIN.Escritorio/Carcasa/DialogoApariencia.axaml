@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SICAFIN.Escritorio"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             x:Class="SICAFIN.Escritorio.DialogoApariencia"
+             x:DataType="vm:DialogoAparienciaViewModel">
+  <dialogos:DialogoFormulario Titulo="Apariencia"
+                              Subtitulo="Elija cómo ver SICAFIN en este equipo."
+                              TextoAceptar="Listo"
+                              ComandoAceptar="{Binding CerrarCommand}"
+                              ComandoCancelar="{Binding CerrarCommand}"
+                              MostrarBotonCancelar="False"
+                              MaxWidth="520">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="14">
+        <RadioButton x:Name="OpcionClaro"
+                     Classes="opcion-apariencia"
+                     AutomationProperties.Name="Tema claro"
+                     GroupName="Apariencia"
+                     IsChecked="{Binding EsClaro, Mode=TwoWay}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="0,2">
+            <material:MaterialIcon Kind="WhiteBalanceSunny"
+                                   Width="26" Height="26"
+                                   Foreground="{DynamicResource ColorPrimario}"
+                                   VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+              <TextBlock Text="Claro" FontWeight="SemiBold" Foreground="{DynamicResource ColorTextoPrimario}" />
+              <TextBlock Text="Superficies claras y colores de la marca." Classes="texto-secundario" />
+            </StackPanel>
+          </Grid>
+        </RadioButton>
+
+        <RadioButton x:Name="OpcionOscuro"
+                     Classes="opcion-apariencia"
+                     AutomationProperties.Name="Tema oscuro"
+                     GroupName="Apariencia"
+                     IsChecked="{Binding EsOscuro, Mode=TwoWay}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="0,2">
+            <material:MaterialIcon Kind="WeatherNight"
+                                   Width="26" Height="26"
+                                   Foreground="{DynamicResource ColorPrimario}"
+                                   VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+              <TextBlock Text="Oscuro" FontWeight="SemiBold" Foreground="{DynamicResource ColorTextoPrimario}" />
+              <TextBlock Text="Superficies oscuras para trabajar con poca luz." Classes="texto-secundario" />
+            </StackPanel>
+          </Grid>
+        </RadioButton>
+
+        <RadioButton x:Name="OpcionSistema"
+                     Classes="opcion-apariencia"
+                     AutomationProperties.Name="Tema del sistema"
+                     GroupName="Apariencia"
+                     IsChecked="{Binding EsSistema, Mode=TwoWay}">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="0,2">
+            <material:MaterialIcon Kind="Monitor"
+                                   Width="26" Height="26"
+                                   Foreground="{DynamicResource ColorPrimario}"
+                                   VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+              <TextBlock Text="Según el sistema" FontWeight="SemiBold" Foreground="{DynamicResource ColorTextoPrimario}" />
+              <TextBlock Text="Sigue el modo claro u oscuro de Windows." Classes="texto-secundario" />
+            </StackPanel>
+          </Grid>
+        </RadioButton>
+
+        <TextBlock Text="Los cambios se aplican al elegir y se guardan automáticamente."
+                   Classes="texto-secundario" />
+        <ui:FAInfoBar Severity="Warning"
+                      IsClosable="False"
+                      IsOpen="{Binding TieneAdvertenciaGuardado}"
+                      Message="{Binding AdvertenciaGuardado}"
+                      AutomationProperties.LiveSetting="Assertive" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

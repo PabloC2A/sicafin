@@ -1,7 +1,7 @@
 ﻿using System.Text.Json;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D13;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 

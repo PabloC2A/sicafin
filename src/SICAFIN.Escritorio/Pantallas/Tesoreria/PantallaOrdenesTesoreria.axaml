@@ -64,7 +64,10 @@
                     <TextBox Text="{Binding AprobadoPorPago}" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding ConceptoPago}" PlaceholderText="Concepto del pago" />
+                <StackPanel Spacing="4">
+                  <TextBlock x:Name="EtiquetaConceptoPago" Text="Concepto del pago" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding ConceptoPago}" AutomationProperties.LabeledBy="{Binding #EtiquetaConceptoPago}" />
+                </StackPanel>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar orden de pago"
                         Command="{Binding RegistrarOrdenPagoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenOrdenPago}" TextWrapping="Wrap"
@@ -135,7 +138,10 @@
                     </Grid>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding ConceptoIngreso}" PlaceholderText="Concepto del ingreso" />
+                <StackPanel Spacing="4">
+                  <TextBlock x:Name="EtiquetaConceptoIngreso" Text="Concepto del ingreso" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding ConceptoIngreso}" AutomationProperties.LabeledBy="{Binding #EtiquetaConceptoIngreso}" />
+                </StackPanel>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar orden de ingreso"
                         Command="{Binding RegistrarOrdenIngresoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenOrdenIngreso}" TextWrapping="Wrap"

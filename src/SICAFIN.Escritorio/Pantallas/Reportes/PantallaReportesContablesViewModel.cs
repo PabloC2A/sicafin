@@ -3,7 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
-using SICAFIN.Contratos.D10;
+using SICAFIN.Contratos.Reportes;
 using SICAFIN.Escritorio.Comun;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
@@ -91,6 +91,18 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     [ObservableProperty] public partial string CuentaStreamingId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenStreaming { get; private set; } = string.Empty;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TituloVistaPreviaVacia), nameof(MensajeVistaPreviaVacia))]
+    public partial EstadoVistaPrevia EstadoVistaPreviaStreaming { get; private set; } = EstadoVistaPrevia.SinConsultar;
+
+    public string TituloVistaPreviaVacia => EstadoVistaPreviaStreaming == EstadoVistaPrevia.SinResultados
+        ? "Sin resultados en la vista previa"
+        : "Sin vista previa cargada";
+
+    public string MensajeVistaPreviaVacia => EstadoVistaPreviaStreaming == EstadoVistaPrevia.SinResultados
+        ? "El reporte no tiene filas con estos filtros. Ajuste los filtros y vuelva a consultar."
+        : "Seleccione Vista previa para consultar el reporte.";
+
     internal void EstablecerAutorizacion(bool puedeBasicos, bool puedeOtros, bool puedeStreaming)
     {
         PuedeBasicos = puedeBasicos;
@@ -145,7 +157,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
             nivel = n;
         }
 
-        ArchivoExportadoD10? archivoRecibido = null;
+        ArchivoExportadoReporte? archivoRecibido = null;
         await EjecutarConsultaAsync(
             () => UsuarioActualId is not null && !Ocupado && PuedeBasicos,
             async token =>
@@ -174,7 +186,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
                 _filasBasico.Clear();
                 if (r.Tabla is { } t)
                 {
-                    _filasBasico.AddRange(FormatearFilasD10(t));
+                    _filasBasico.AddRange(FormatearFilasReporte(t));
                     var firmas = r.LineasFirmaManual.Count > 0 ? $" · Firmas: {string.Join(" / ", r.LineasFirmaManual)}" : string.Empty;
                     ResumenBasico = $"{t.Titulo} · Corte {FechaVisible.Formatear(t.FechaCorte)} · Cuadra: {(r.Cuadra ? "Sí" : "No")}{(r.EsPreliminar ? " · Preliminar" : string.Empty)}{firmas}";
                 }
@@ -193,7 +205,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
 
         if (archivoRecibido is { Contenido.Length: > 0 })
         {
-            await GuardarArchivoD10Async(archivoRecibido, ct);
+            await GuardarArchivoReporteAsync(archivoRecibido, ct);
         }
     }
 
@@ -217,7 +229,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
             return;
         }
 
-        ArchivoExportadoD10? archivoRecibido = null;
+        ArchivoExportadoReporte? archivoRecibido = null;
         await EjecutarConsultaAsync(
             () => UsuarioActualId is not null && !Ocupado && PuedeOtros,
             async token =>
@@ -247,7 +259,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
                 _filasOtro.Clear();
                 if (r.Tabla is { } t)
                 {
-                    _filasOtro.AddRange(FormatearFilasD10(t));
+                    _filasOtro.AddRange(FormatearFilasReporte(t));
                     ResumenOtro = $"{t.Titulo} · Corte {FechaVisible.Formatear(t.FechaCorte)}{(t.EsPreliminar ? " · Preliminar" : string.Empty)}";
                 }
 
@@ -265,7 +277,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
 
         if (archivoRecibido is { Contenido.Length: > 0 })
         {
-            await GuardarArchivoD10Async(archivoRecibido, ct);
+            await GuardarArchivoReporteAsync(archivoRecibido, ct);
         }
     }
 
@@ -303,6 +315,9 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
 
                 PaginadorStreaming.RefrescarFuente(_filasStreaming);
                 ResumenStreaming = $"{r.Titulo} · Corte {FechaVisible.Formatear(r.FechaCorte)}{(r.EsPreliminar ? " · Preliminar" : string.Empty)}";
+                EstadoVistaPreviaStreaming = _filasStreaming.Count > 0
+                    ? EstadoVistaPrevia.ConResultados
+                    : EstadoVistaPrevia.SinResultados;
                 PublicarAviso(TipoNotificacion.Informacion, $"Vista previa cargada ({_filasStreaming.Count} filas).");
             },
             LimpiarStreaming,
@@ -381,7 +396,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         return true;
     }
 
-    private async Task GuardarArchivoD10Async(ArchivoExportadoD10 archivo, CancellationToken ct)
+    private async Task GuardarArchivoReporteAsync(ArchivoExportadoReporte archivo, CancellationToken ct)
     {
         if (_guardarArchivo is null)
         {
@@ -399,7 +414,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         }
     }
 
-    private static IEnumerable<FilaReporteTabular> FormatearFilasD10(TablaD10 tabla)
+    private static IEnumerable<FilaReporteTabular> FormatearFilasReporte(TablaReporteTabular tabla)
     {
         var indice = 1;
         foreach (var fila in tabla.Filas)
@@ -431,6 +446,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     {
         _filasStreaming.Clear();
         ResumenStreaming = string.Empty;
+        EstadoVistaPreviaStreaming = EstadoVistaPrevia.SinConsultar;
         PaginadorStreaming.RefrescarFuente(_filasStreaming);
     }
 
@@ -460,4 +476,11 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     }
 
     public sealed record OpcionTipoReporteStreaming(TipoReporteContableProto Valor, string Etiqueta);
+
+    public enum EstadoVistaPrevia
+    {
+        SinConsultar,
+        SinResultados,
+        ConResultados,
+    }
 }

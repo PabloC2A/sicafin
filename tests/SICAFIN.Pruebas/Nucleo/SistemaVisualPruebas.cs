@@ -48,8 +48,10 @@ public sealed class SistemaVisualPruebas
     [InlineData("ColorTextoSecundario", "ColorSuperficiePagina")]
     [InlineData("ColorTextoAccionPrimaria", "ColorAccionPrimaria")]
     [InlineData("ColorSobrePrimario", "ColorAccionError")]
+    [InlineData("ColorSobrePrimario", "ColorAccionErrorHover")]
     [InlineData("ColorSobrePrimario", "ColorAccionExito")]
     [InlineData("ColorSobrePrimario", "ColorAccionExitoHover")]
+    [InlineData("ColorTextoSobreSecundario", "ColorAdvertencia")]
     [InlineData("ColorTextoError", "ColorSuperficieError")]
     [InlineData("ColorTextoAdvertencia", "ColorSuperficieAdvertencia")]
     [InlineData("ColorExitoOscuro", "ColorSuperficieExito")]
@@ -298,15 +300,123 @@ public sealed class SistemaVisualPruebas
             return true;
         });
 
-    private static T ObtenerRecurso<T>(Application aplicacion, string clave)
+    [Theory]
+    [InlineData("ColorTextoPrimario", "ColorSuperficie")]
+    [InlineData("ColorTextoPrimario", "ColorSuperficiePagina")]
+    [InlineData("ColorTextoSecundario", "ColorSuperficie")]
+    [InlineData("ColorTextoSecundario", "ColorSuperficiePagina")]
+    [InlineData("ColorTextoAccionPrimaria", "ColorAccionPrimaria")]
+    [InlineData("ColorSobrePrimario", "ColorAccionError")]
+    [InlineData("ColorSobrePrimario", "ColorAccionErrorHover")]
+    [InlineData("ColorSobrePrimario", "ColorAccionExito")]
+    [InlineData("ColorSobrePrimario", "ColorAccionExitoHover")]
+    [InlineData("ColorTextoSobreSecundario", "ColorAdvertencia")]
+    [InlineData("ColorTextoError", "ColorSuperficieError")]
+    [InlineData("ColorTextoAdvertencia", "ColorSuperficieAdvertencia")]
+    [InlineData("ColorExitoOscuro", "ColorSuperficieExito")]
+    [InlineData("ColorInfoOscuro", "ColorSuperficieInfo")]
+    [InlineData("ColorPrimario", "ColorSuperficie")]
+    [InlineData("ColorSobrePrimario", "ColorSuperficieMarca")]
+    [InlineData("ColorSobrePrimarioAtenuado", "ColorSuperficieMarca")]
+    [InlineData("ColorTextoSobreSecundario", "ColorAcentoBarraLateral")]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task PaletaInstitucionalOscura_CumpleContrasteMinimoWcagAa(string claveTexto, string claveFondo) =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var aplicacion = Application.Current!;
+            var texto = ObtenerPincel(aplicacion, claveTexto, ThemeVariant.Dark).Color;
+            var fondo = ObtenerPincel(aplicacion, claveFondo, ThemeVariant.Dark).Color;
+
+            var contraste = RelacionContraste(texto, fondo);
+
+            Assert.True(contraste >= 4.5,
+                $"En tema oscuro el par {claveTexto} ({texto}) sobre {claveFondo} ({fondo}) obtuvo contraste {contraste:F2}:1 (< 4.5:1).");
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task ControlesNativosFluentOscuros_CumplenContrasteWcagAa() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var aplicacion = Application.Current!;
+            var fondoAcento = ObtenerPincel(aplicacion, "AccentFillColorDefaultBrush", ThemeVariant.Dark).Color;
+            var textoSobreAcento = ObtenerPincel(aplicacion, "TextOnAccentFillColorPrimaryBrush", ThemeVariant.Dark).Color;
+            var textoAcento = ObtenerPincel(aplicacion, "AccentTextFillColorPrimaryBrush", ThemeVariant.Dark).Color;
+            var superficie = ObtenerPincel(aplicacion, "ColorSuperficie", ThemeVariant.Dark).Color;
+            var superficiePagina = ObtenerPincel(aplicacion, "ColorSuperficiePagina", ThemeVariant.Dark).Color;
+
+            Assert.True(RelacionContraste(textoSobreAcento, fondoAcento) >= 4.5);
+            Assert.True(RelacionContraste(textoAcento, superficie) >= 4.5);
+            Assert.True(RelacionContraste(textoAcento, superficiePagina) >= 4.5);
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task PaletaInstitucional_MantieneParidadDeClavesEntreClaroYOscuro() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var aplicacion = Application.Current!;
+            string[] clavesPincel =
+            [
+                "ColorPrimario", "ColorPrimarioHover", "ColorPrimarioPresionado",
+                "ColorSecundario", "ColorSecundarioHover", "ColorSecundarioPresionado",
+                "ColorSuperficieSecundaria", "ColorSuperficieSeleccion",
+                "ColorAccionPrimaria", "ColorTextoAccionPrimaria",
+                "ColorAccionError", "ColorAccionErrorHover", "ColorAccionErrorPresionado",
+                "ColorAccionExito", "ColorAccionExitoHover", "ColorAccionExitoPresionado",
+                "ColorFondo", "ColorSuperficie", "ColorSuperficiePagina", "ColorSuperficieAtenuada",
+                "ColorBorde", "ColorBordeFoco", "ColorTextoPrimario", "ColorTextoSecundario",
+                "ColorSobrePrimario", "ColorTextoSobreSecundario", "ColorEsqueleto",
+                "ColorFondoEntrada", "ColorFondoEntradaHover", "ColorFondoEntradaSoloLectura",
+                "ColorExito", "ColorExitoOscuro", "ColorSuperficieExito",
+                "ColorAdvertencia", "ColorSuperficieAdvertencia", "ColorTextoAdvertencia",
+                "ColorError", "ColorTextoError", "ColorBordeError", "ColorSuperficieError", "ColorSuperficieAlertaError",
+                "ColorInfo", "ColorInfoOscuro", "ColorSuperficieInfo",
+                "ColorSuperficieMarca", "ColorVeloModal", "ColorVeloClaro",
+                "ColorSobrePrimarioAtenuado", "ColorSobrePrimarioFuerte", "ColorSobrePrimarioHover", "ColorSobrePrimarioSeleccionado",
+                "ColorFondoBarraLateral", "ColorTextoBarraLateral", "ColorSubtextoBarraLateral",
+                "ColorSeparadorBarraLateral", "ColorHoverBarraLateral", "ColorPresionadoBarraLateral", "ColorAcentoBarraLateral",
+                "SystemFillColorCriticalBrush", "ComboBoxBackgroundPointerOver", "ComboBoxBorderBrushPointerOver",
+                "ComboBoxDropDownBackground", "ComboBoxDropDownBorderBrush",
+            ];
+
+            string[] clavesSombra =
+            [
+                "SombraTarjeta", "SombraEncabezado", "SombraFoco", "SombraFocoPrimario", "SombraFocoEntrada", "SombraErrorEntrada",
+            ];
+
+            foreach (var clave in clavesPincel)
+            {
+                ObtenerPincel(aplicacion, clave, ThemeVariant.Light);
+                ObtenerPincel(aplicacion, clave, ThemeVariant.Dark);
+            }
+
+            foreach (var clave in clavesSombra)
+            {
+                ObtenerRecurso<BoxShadows>(aplicacion, clave, ThemeVariant.Light);
+                ObtenerRecurso<BoxShadows>(aplicacion, clave, ThemeVariant.Dark);
+            }
+
+            return true;
+        });
+
+    private static T ObtenerRecurso<T>(Application aplicacion, string clave) =>
+        ObtenerRecurso<T>(aplicacion, clave, ThemeVariant.Light);
+
+    private static T ObtenerRecurso<T>(Application aplicacion, string clave, ThemeVariant tema)
     {
-        var encontrado = aplicacion.TryFindResource(clave, ThemeVariant.Light, out var valor);
-        Assert.True(encontrado, $"No se encontró el recurso '{clave}' en ThemeVariant.Light.");
+        var encontrado = aplicacion.TryFindResource(clave, tema, out var valor);
+        Assert.True(encontrado, $"No se encontró el recurso '{clave}' en {tema}.");
         return Assert.IsType<T>(valor);
     }
 
     private static SolidColorBrush ObtenerPincel(Application aplicacion, string clave) =>
-        ObtenerRecurso<SolidColorBrush>(aplicacion, clave);
+        ObtenerRecurso<SolidColorBrush>(aplicacion, clave, ThemeVariant.Light);
+
+    private static SolidColorBrush ObtenerPincel(Application aplicacion, string clave, ThemeVariant tema) =>
+        ObtenerRecurso<SolidColorBrush>(aplicacion, clave, tema);
 
     private static double RelacionContraste(Color primero, Color segundo)
     {

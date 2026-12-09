@@ -114,14 +114,14 @@
   </Style>
 
   <Style Selector="Button.boton-peligro:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ColorTextoError}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeError}" />
+    <Setter Property="Background" Value="{DynamicResource ColorAccionErrorHover}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionErrorHover}" />
     <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
   </Style>
 
   <Style Selector="Button.boton-peligro:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ColorError}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource ColorError}" />
+    <Setter Property="Background" Value="{DynamicResource ColorAccionErrorPresionado}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionErrorPresionado}" />
     <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
   </Style>
 
@@ -181,7 +181,7 @@
 
   <Style Selector="Button.boton-precaucion:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ColorAdvertencia}" />
-    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoSobreSecundario}" />
   </Style>
 
   <Style Selector="Button.boton-precaucion:disabled /template/ ContentPresenter#PART_ContentPresenter">
@@ -236,10 +236,56 @@
     <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
   </Style>
 
+  <Style Selector="Button.boton-accion-fila:disabled">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+
+  <Style Selector="Button.boton-accion-fila:disabled /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.enlace-ruta:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+
+  <!-- Botón plano de acceso en portadas de sección (sin caja ni cambio al abrir modales) -->
+  <Style Selector="Button.acceso-portada">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
+    <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
+    <Setter Property="Padding" Value="14,16" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+
+  <Style Selector="Button.acceso-portada:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
+  </Style>
+
+  <Style Selector="Button.acceso-portada:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieSecundaria}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
+  </Style>
+
+  <Style Selector="Button.acceso-portada:disabled">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+
+  <Style Selector="Button.acceso-portada:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
+  </Style>
+
   <!-- Foco visible accesible para navegación por teclado (Tab) sin desplazamiento de 1 px -->
   <Style Selector="Button:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeFoco}" />
-    <Setter Property="BoxShadow" Value="0 0 0 2 #1B4965" />
+    <Setter Property="BoxShadow" Value="{DynamicResource SombraFoco}" />
   </Style>
 
   <Style Selector="Button.accent:focus-visible /template/ ContentPresenter#PART_ContentPresenter,
@@ -247,7 +293,7 @@
                    Button.boton-peligro:focus-visible /template/ ContentPresenter#PART_ContentPresenter,
                    Button.boton-exito:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="{DynamicResource ColorSobrePrimario}" />
-    <Setter Property="BoxShadow" Value="0 0 0 2 #123042" />
+    <Setter Property="BoxShadow" Value="{DynamicResource SombraFocoPrimario}" />
   </Style>
 
   <!-- Menú desplegable de módulos en barra superior (migrado de Themes/Menus.axaml) -->

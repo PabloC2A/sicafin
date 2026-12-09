@@ -10,7 +10,8 @@
     <StyleInclude Source="avares://SICAFIN.Escritorio/Temas/Acceso.axaml" />
   </UserControl.Styles>
 
-  <Border Background="{StaticResource FondoAcceso}">
+  <ThemeVariantScope RequestedThemeVariant="Light">
+    <Border Background="{DynamicResource FondoAcceso}">
     <Grid ColumnDefinitions="1.15*,1*">
       <!-- Panel izquierdo institucional 1:1 con LoginView original (conserva una sola Image lógica) -->
       <Border x:Name="PanelMarca"
@@ -315,5 +316,6 @@
         </Border>
       </ScrollViewer>
     </Grid>
-  </Border>
+    </Border>
+  </ThemeVariantScope>
 </UserControl>

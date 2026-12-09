@@ -158,6 +158,10 @@ public sealed class SeguridadEscritorioPruebas
                 crearRolVm.AlternarFormularioCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(crearRolVm.MostrarFormulario);
+                Assert.Contains(vistaCrearRol.GetLogicalDescendants().OfType<TextBlock>(),
+                    texto => texto.Text == "Escriba un permiso por línea: código del permiso, punto y coma y tope en centavos, sin decimales.");
+                Assert.DoesNotContain(vistaCrearRol.GetLogicalDescendants().OfType<TextBlock>(),
+                    texto => texto.Text?.Contains("Ejemplo: d13.", StringComparison.OrdinalIgnoreCase) == true);
                 Assert.Same(crearRolVm.CrearCommand, Assert.IsType<Button>(vistaCrearRol.FindControl<Button>("BotonCrearRol")).Command);
                 Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<EtiquetaIcono>());
 

@@ -1,4 +1,4 @@
-using System.Buffers.Binary;
+﻿using System.Buffers.Binary;
 using System.Collections;
 using System.Net;
 using System.Net.Http.Headers;
@@ -503,7 +503,7 @@ public sealed class CatalogosExternosEscritorioPruebas
                 },
             });
             return Grpc(Mensaje("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", ConfirmarRecibo),
-                ("operacion", "ControlAcceso.RegistrarTablaReferencia"),
+                ("operacion", "D13.RegistrarTablaReferencia"),
                 ("registro_id", IdReferenciaIncorrecto ? "1" : retencion is null ? "0" : PoliticaId),
                 ("entidad_tabla", retencion is null ? "reg_jerarquia_normativa" : "aud_politica_retencion"), ("resultado_json", json)));
         }
@@ -520,7 +520,7 @@ public sealed class CatalogosExternosEscritorioPruebas
             {
                 Assert.Equal(_comandoCarga, id);
                 return Grpc(Mensaje("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", ConfirmarRecibo),
-                    ("operacion", "ControlAcceso.CargarCatalogoExterno"), ("registro_id", "catalogo-confirmado")));
+                    ("operacion", "D13.CargarCatalogoExterno"), ("registro_id", "catalogo-confirmado")));
             }
 
             Escrituras++;

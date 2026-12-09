@@ -26,7 +26,7 @@
         <TabItem Header="Doble firma" IsVisible="{Binding PuedeDobleFirma}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
-              <TextBlock Text="Dependencia de consulta: D2 aún no expone una bandeja de solicitudes pendientes; consulte ingresando el UUID de solicitud."
+              <TextBlock Text="Consulte la solicitud por su UUID. Esta pantalla no lista las solicitudes pendientes."
                          TextWrapping="Wrap" />
             </Border>
             <Border Classes="tarjeta">
@@ -132,7 +132,7 @@
         <TabItem Header="Reversos y anulación" IsVisible="{Binding PuedeVerReversosOAnulacion}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
-              <TextBlock Text="Dependencia de consulta: D1/D2 aún no listan transacciones por turno; ingrese el UUID de la transacción o crédito a compensar."
+              <TextBlock Text="Ingrese el UUID de la transacción original o del crédito, según la operación. Esta pantalla no lista transacciones por turno."
                          TextWrapping="Wrap" />
             </Border>
             <Border Classes="tarjeta" IsVisible="{Binding PuedeRevertir}">

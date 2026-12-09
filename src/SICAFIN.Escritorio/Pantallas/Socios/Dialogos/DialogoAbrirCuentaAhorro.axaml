@@ -34,9 +34,9 @@
           <Border Classes="resumen-operacion"
                   IsVisible="{Binding Pantalla.SocioEncontrado, Converter={x:Static ObjectConverters.IsNotNull}}">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-              <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource ColorPrimario}" VerticalAlignment="Center">
+              <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource ColorSuperficieMarca}" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Pantalla.SocioEncontrado.Iniciales, FallbackValue=''}"
-                           Foreground="White" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                           Foreground="{DynamicResource ColorSobrePrimario}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
               <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Pantalla.SocioEncontrado.NombreCompleto, FallbackValue=''}" FontWeight="SemiBold" TextWrapping="Wrap" />

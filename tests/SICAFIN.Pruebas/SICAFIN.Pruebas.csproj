@@ -43,6 +43,8 @@
 
   <ItemGroup Condition="'$(SoloBackend)' == 'true'">
     <Compile Remove="**\*EscritorioPruebas.cs" />
+    <Compile Remove="**\*PresentacionPruebas.cs" />
+    <Compile Remove="Comun\AsistentePresentacionAvalonia.cs" />
     <Compile Remove="Comun\SesionAvalonia*.cs" />
     <Compile Remove="Comun\PresentarReportePruebas.cs" />
     <Compile Remove="PrevencionLavado\ListasDeControlEscritorioPruebas.cs" />
@@ -55,6 +57,7 @@
     <Compile Remove="Contabilidad\ServicioMantenerPlanDeCuentasYMatrizContablePruebas.cs" />
     <Compile Remove="Humo\AvisosTercerosHumoPruebas.cs" />
     <Compile Remove="Humo\EscritorioHumoPruebas.cs" />
+    <Compile Remove="Nucleo\AparienciaPruebas.cs" />
     <Compile Remove="Nucleo\CanalServicioPruebas.cs" />
     <Compile Remove="Nucleo\CarcasaPrincipalPruebas.cs" />
     <Compile Remove="Nucleo\ComposicionPruebas.cs" />

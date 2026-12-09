@@ -43,7 +43,7 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Emitir sello criptográfico (D15.7)" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Emitir sello criptográfico" Classes="encabezado-tarjeta" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
@@ -69,7 +69,7 @@
 
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeDevengarInteres}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Devengar interés diario de ahorro (D15.1)" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Devengar interés diario de ahorro" Classes="encabezado-tarjeta" />
                 <StackPanel Spacing="4">
                   <TextBlock Text="Fecha de devengo (DD/MM/AAAA) *" Classes="etiqueta-campo" />
                   <form:CampoFecha SelectedDate="{Binding DevengoFecha, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de devengo" />
@@ -81,7 +81,7 @@
 
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeCapitalizarIntereses}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Capitalizar intereses de ahorro (D15.2)" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Capitalizar intereses de ahorro" Classes="encabezado-tarjeta" />
                 <StackPanel Spacing="4">
                   <TextBlock Text="Fecha de cierre de mes (DD/MM/AAAA) *" Classes="etiqueta-campo" />
                   <form:CampoFecha SelectedDate="{Binding CapitalizacionFecha, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de cierre de mes" />
@@ -93,7 +93,7 @@
 
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeGenerarMora}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Generar mora y debitar cuotas vencidas (D15.3)" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Generar mora y debitar cuotas vencidas" Classes="encabezado-tarjeta" />
                 <StackPanel Spacing="4">
                   <TextBlock Text="Fecha de corte (DD/MM/AAAA) *" Classes="etiqueta-campo" />
                   <form:CampoFecha SelectedDate="{Binding MoraFechaCorte, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de corte" />
@@ -114,7 +114,7 @@
 
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeMarcarInactivas}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Marcar cuentas de ahorro inactivas (D15.8)" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Marcar cuentas de ahorro inactivas" Classes="encabezado-tarjeta" />
                 <StackPanel Spacing="4">
                   <TextBlock Text="Fecha de corte (DD/MM/AAAA) *" Classes="etiqueta-campo" />
                   <form:CampoFecha SelectedDate="{Binding InactivasFechaCorte, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de corte" />
@@ -126,7 +126,7 @@
 
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeReclasificarGrupo}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Reclasificar grupo normativo de la caja (D15.5)" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Reclasificar grupo normativo de la caja" Classes="encabezado-tarjeta" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de corte (DD/MM/AAAA) *" Classes="etiqueta-campo" />
@@ -143,7 +143,7 @@
 
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeEvaluarReglas}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Evaluar reglas de cumplimiento (D15.6)" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Evaluar reglas de cumplimiento" Classes="encabezado-tarjeta" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de corte (DD/MM/AAAA) *" Classes="etiqueta-campo" />
@@ -165,11 +165,11 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Migración de base (D16)" IsEnabled="{Binding PuedeMigrarBase}">
+        <TabItem Header="Migración de base" IsEnabled="{Binding PuedeMigrarBase}">
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Actualizar versión y migrar base de datos (D16.2)" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Actualizar versión y migrar base de datos" Classes="encabezado-tarjeta" />
                 <Border Classes="banner-informativo">
                   <TextBlock Text="Genere un respaldo cifrado antes de ejecutar cualquier migración de esquema SQLite."
                              TextWrapping="Wrap" />
