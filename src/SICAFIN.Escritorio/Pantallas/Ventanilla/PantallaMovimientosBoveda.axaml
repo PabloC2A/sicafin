@@ -22,7 +22,7 @@
     </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Ingresa el UUID de la bóveda que quieres usar. Si dejas el campo vacío, se busca la bóveda predeterminada de la oficina."
+          <TextBlock Text="Ingrese el UUID de la bóveda que desea usar. Si deja el campo vacío, se busca la bóveda predeterminada de la oficina."
                      TextWrapping="Wrap" />
         </Border>
         <Border Classes="tarjeta">

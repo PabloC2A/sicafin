@@ -19,7 +19,7 @@
     </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Busca a la persona por su documento de identificación. Para terminar un rol, usa el UUID asignado al registrarlo."
+          <TextBlock Text="Busque a la persona por su documento de identificación. Para terminar un rol, use el UUID asignado al registrarlo."
                      TextWrapping="Wrap" />
         </Border>
         <Border Classes="tarjeta">

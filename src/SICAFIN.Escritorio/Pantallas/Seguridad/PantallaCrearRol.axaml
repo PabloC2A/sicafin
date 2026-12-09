@@ -155,7 +155,7 @@
 
               <StackPanel Spacing="12" IsVisible="{Binding MostrarFormulario}">
                 <TextBlock Text="Permisos y topes en centavos *" Classes="etiqueta-campo" />
-                <TextBlock Text="Escribe un permiso por línea: código del permiso, punto y coma y tope en centavos, sin decimales."
+                <TextBlock Text="Escriba un permiso por línea: código del permiso, punto y coma y tope en centavos, sin decimales."
                            Classes="ayuda-campo" TextWrapping="Wrap" />
 
                 <TextBox x:Name="CampoPermisos"

@@ -6,11 +6,27 @@ using Avalonia.Styling;
 
 namespace SICAFIN.Escritorio.Servicios;
 
+/// <summary>Puerto para detectar y observar cambios de tema en el sistema operativo.</summary>
+internal interface IDetectorTemaSistema
+{
+    bool? LeerAppsUsaTemaClaro();
+
+    IDisposable? ObservarCambios(Action alCambiar);
+}
+
+/// <summary>Puerto de persistencia local para la preferencia de apariencia del equipo.</summary>
+internal interface IAlmacenPreferenciaApariencia
+{
+    ModoApariencia Cargar();
+
+    void Guardar(ModoApariencia modo);
+}
+
 /// <summary>Preferencia local de apariencia del equipo; no modifica la sesión ni los datos financieros.</summary>
 public sealed class ServicioApariencia : IServicioApariencia
 {
-    private readonly string? _rutaArchivo;
-    private readonly Func<bool?> _lectorTemaWindows;
+    private readonly IAlmacenPreferenciaApariencia? _almacen;
+    private readonly IDetectorTemaSistema _detectorTemaSistema;
     private bool _liberado;
     private IDisposable? _vigilanteSistema;
     private IPlatformSettings? _platformSettings;
@@ -23,10 +39,23 @@ public sealed class ServicioApariencia : IServicioApariencia
     }
 
     internal ServicioApariencia(string? rutaArchivo, Func<bool?>? lectorTemaWindows = null)
+        : this(
+            string.IsNullOrWhiteSpace(rutaArchivo) ? null : new AlmacenArchivoApariencia(rutaArchivo),
+            lectorTemaWindows is null
+                ? new DetectorTemaWindows()
+                : new DetectorTemaDelegado(lectorTemaWindows))
     {
-        _rutaArchivo = string.IsNullOrWhiteSpace(rutaArchivo) ? null : rutaArchivo;
-        _lectorTemaWindows = lectorTemaWindows ?? LeerTemaWindows;
-        Modo = CargarModoInicial(_rutaArchivo);
+    }
+
+    internal ServicioApariencia(
+        IAlmacenPreferenciaApariencia? almacen,
+        IDetectorTemaSistema detectorTemaSistema)
+    {
+        ArgumentNullException.ThrowIfNull(detectorTemaSistema);
+
+        _almacen = almacen;
+        _detectorTemaSistema = detectorTemaSistema;
+        Modo = _almacen?.Cargar() ?? ModoApariencia.Claro;
     }
 
     /// <inheritdoc />
@@ -63,13 +92,9 @@ public sealed class ServicioApariencia : IServicioApariencia
             return;
         }
 
-        // Windows puede notificar cambios de acento sin actualizar el tema de aplicaciones.
-        // Se consulta solo la preferencia local mientras la opción Sistema está activa.
-        if (Modo == ModoApariencia.Sistema && OperatingSystem.IsWindows())
+        if (Modo == ModoApariencia.Sistema)
         {
-            _vigilanteSistema ??= AdaptadorUiAvalonia.IniciarTemporizador(
-                TimeSpan.FromSeconds(2),
-                AlCumplirTemporizadorSistema);
+            _vigilanteSistema ??= _detectorTemaSistema.ObservarCambios(NotificarCambioSistemaEnUi);
         }
         else
         {
@@ -89,17 +114,17 @@ public sealed class ServicioApariencia : IServicioApariencia
 
         Modo = modo;
         Aplicar();
-        if (_rutaArchivo is null)
+        if (_almacen is null)
         {
             return null;
         }
 
         try
         {
-            ArchivoPreferencias.Guardar(_rutaArchivo, new PreferenciaApariencia(modo.ToString()));
+            _almacen.Guardar(modo);
             return null;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException)
         {
             Trace.TraceWarning("No se pudo guardar la preferencia de apariencia: {0}", ex.Message);
             return "El tema se aplicó, pero no pudo guardarse para el próximo inicio.";
@@ -131,51 +156,15 @@ public sealed class ServicioApariencia : IServicioApariencia
 
     private static string ObtenerRutaPorDefecto() =>
         Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "SICAFIN",
             "apariencia.json");
 
-    private static ModoApariencia CargarModoInicial(string? rutaArchivo)
-    {
-        if (rutaArchivo is null || !File.Exists(rutaArchivo))
-        {
-            return ModoApariencia.Claro;
-        }
-
-        try
-        {
-            var preferencia = JsonSerializer.Deserialize<PreferenciaApariencia>(File.ReadAllText(rutaArchivo));
-            return ParsearModo(preferencia?.Modo ?? preferencia?.Mode);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
-        {
-            Trace.TraceWarning("No se pudo leer la preferencia de apariencia; se usará modo claro: {0}", ex.Message);
-            return ModoApariencia.Claro;
-        }
-    }
-
-    private static ModoApariencia ParsearModo(string? valor) =>
-        valor?.Trim().ToUpperInvariant() switch
-        {
-            "OSCURO" or "DARK" => ModoApariencia.Oscuro,
-            "SISTEMA" or "SYSTEM" => ModoApariencia.Sistema,
-            _ => ModoApariencia.Claro,
-        };
-
-    private static bool? LeerTemaWindows()
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            return null;
-        }
-
-        return RegistroWindows.LeerAppsUsaTemaClaro();
-    }
-
-    private void AlCumplirTemporizadorSistema(object? sender, EventArgs e) => ActualizarTemaSistema();
+    private void NotificarCambioSistemaEnUi() =>
+        AdaptadorUiAvalonia.EjecutarEnContextoOActual(_contextoUi, ActualizarTemaSistema);
 
     private void AlCambiarColoresSistema(object? sender, PlatformColorValues e) =>
-        AdaptadorUiAvalonia.EjecutarEnContextoOActual(_contextoUi, ActualizarTemaSistema);
+        NotificarCambioSistemaEnUi();
 
     private void ActualizarTemaSistema()
     {
@@ -193,7 +182,7 @@ public sealed class ServicioApariencia : IServicioApariencia
         bool? appsUsaTemaClaro = null;
         try
         {
-            appsUsaTemaClaro = _lectorTemaWindows();
+            appsUsaTemaClaro = _detectorTemaSistema.LeerAppsUsaTemaClaro();
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
         {
@@ -205,10 +194,83 @@ public sealed class ServicioApariencia : IServicioApariencia
 
     private sealed record PreferenciaApariencia(string? Modo, string? Mode = null);
 
-    private static class RegistroWindows
+    private sealed class AlmacenArchivoApariencia(string rutaArchivo) : IAlmacenPreferenciaApariencia
     {
+        public ModoApariencia Cargar()
+        {
+            try
+            {
+                var preferencia = ArchivoPreferencias.Leer<PreferenciaApariencia>(rutaArchivo);
+                return ParsearModo(preferencia?.Modo ?? preferencia?.Mode);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or NotSupportedException)
+            {
+                Trace.TraceWarning("No se pudo leer la preferencia de apariencia; se usará modo claro: {0}", ex.Message);
+                return ModoApariencia.Claro;
+            }
+        }
+
+        public void Guardar(ModoApariencia modo) =>
+            ArchivoPreferencias.Guardar(rutaArchivo, new PreferenciaApariencia(modo.ToString()));
+
+        private static ModoApariencia ParsearModo(string? valor) =>
+            valor?.Trim().ToUpperInvariant() switch
+            {
+                "OSCURO" or "DARK" => ModoApariencia.Oscuro,
+                "SISTEMA" or "SYSTEM" => ModoApariencia.Sistema,
+                _ => ModoApariencia.Claro,
+            };
+    }
+
+    private sealed class DetectorTemaDelegado(Func<bool?> lector) : IDetectorTemaSistema
+    {
+        public bool? LeerAppsUsaTemaClaro() => lector();
+
+        public IDisposable? ObservarCambios(Action alCambiar) => null;
+    }
+
+    private sealed class DetectorTemaWindows : IDetectorTemaSistema
+    {
+        private const string SubclavePersonalize = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
         private const uint RrfRtRegDword = 0x00000010;
+        private const uint KeyNotify = 0x0010;
+        private const uint RegNotifyChangeLastSet = 0x00000004;
         private static readonly nint HkeyCurrentUser = unchecked((nint)0x80000001);
+
+        public bool? LeerAppsUsaTemaClaro()
+        {
+            if (!OperatingSystem.IsWindows())
+            {
+                return null;
+            }
+
+            uint tamano = sizeof(uint);
+            var codigo = RegGetValueW(
+                HkeyCurrentUser,
+                SubclavePersonalize,
+                "AppsUseLightTheme",
+                RrfRtRegDword,
+                out _,
+                out var valor,
+                ref tamano);
+            return codigo == 0 ? valor != 0 : null;
+        }
+
+        public IDisposable? ObservarCambios(Action alCambiar)
+        {
+            if (!OperatingSystem.IsWindows())
+            {
+                return null;
+            }
+
+            var codigo = RegOpenKeyExW(HkeyCurrentUser, SubclavePersonalize, 0, KeyNotify, out var hkey);
+            if (codigo != 0 || hkey == nint.Zero)
+            {
+                return null;
+            }
+
+            return new VigilanteRegistroWindows(hkey, alCambiar);
+        }
 
         [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -221,18 +283,85 @@ public sealed class ServicioApariencia : IServicioApariencia
             out uint pvData,
             ref uint pcbData);
 
-        internal static bool? LeerAppsUsaTemaClaro()
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern int RegOpenKeyExW(
+            nint hkey,
+            string lpSubKey,
+            uint ulOptions,
+            uint samDesired,
+            out nint phkResult);
+
+        [DllImport("advapi32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern int RegNotifyChangeKeyValue(
+            nint hkey,
+            [MarshalAs(UnmanagedType.Bool)] bool bWatchSubtree,
+            uint dwNotifyFilter,
+            nint hEvent,
+            [MarshalAs(UnmanagedType.Bool)] bool fAsynchronous);
+
+        [DllImport("advapi32.dll", ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        private static extern int RegCloseKey(nint hkey);
+
+        private sealed class VigilanteRegistroWindows : IDisposable
         {
-            uint tamano = sizeof(uint);
-            var codigo = RegGetValueW(
-                HkeyCurrentUser,
-                @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
-                "AppsUseLightTheme",
-                RrfRtRegDword,
-                out _,
-                out var valor,
-                ref tamano);
-            return codigo == 0 ? valor != 0 : null;
+            private readonly nint _hkey;
+            private readonly Action _alCambiar;
+            private readonly CancellationTokenSource _cts = new();
+            private readonly AutoResetEvent _eventoCambio = new(false);
+            private readonly Thread _hilo;
+            private int _liberado;
+
+            public VigilanteRegistroWindows(nint hkey, Action alCambiar)
+            {
+                _hkey = hkey;
+                _alCambiar = alCambiar;
+                _hilo = new Thread(BucleObservacion)
+                {
+                    IsBackground = true,
+                    Name = "SICAFIN.ObservadorTemaWindows",
+                };
+                _hilo.Start();
+            }
+
+            public void Dispose()
+            {
+                if (Interlocked.Exchange(ref _liberado, 1) != 0)
+                {
+                    return;
+                }
+
+                _cts.Cancel();
+                _ = RegCloseKey(_hkey);
+                _hilo.Join(TimeSpan.FromMilliseconds(500));
+                _eventoCambio.Dispose();
+                _cts.Dispose();
+            }
+
+            private void BucleObservacion()
+            {
+                WaitHandle[] manejadores = [_eventoCambio, _cts.Token.WaitHandle];
+                var handleEvento = _eventoCambio.SafeWaitHandle.DangerousGetHandle();
+
+                while (!_cts.IsCancellationRequested)
+                {
+                    var codigo = RegNotifyChangeKeyValue(_hkey, false, RegNotifyChangeLastSet, handleEvento, true);
+                    if (codigo != 0)
+                    {
+                        break;
+                    }
+
+                    var senal = WaitHandle.WaitAny(manejadores);
+                    if (senal != 0 || _cts.IsCancellationRequested)
+                    {
+                        break;
+                    }
+
+                    _alCambiar();
+                }
+            }
         }
     }
 }

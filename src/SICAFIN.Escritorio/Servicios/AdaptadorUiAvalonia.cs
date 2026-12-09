@@ -6,7 +6,7 @@ using Avalonia.Threading;
 namespace SICAFIN.Escritorio.Servicios;
 
 /// <summary>
-/// Aísla el acceso a Dispatcher, temporizadores y tema de Avalonia para no inicializar
+/// Aísla el acceso a Dispatcher y tema de Avalonia para no inicializar
 /// ni capturar <see cref="Dispatcher.UIThread"/> fuera de una sesión UI activa.
 /// </summary>
 internal static class AdaptadorUiAvalonia
@@ -37,19 +37,6 @@ internal static class AdaptadorUiAvalonia
         return contextoUi is not null ? Application.Current?.PlatformSettings : null;
     }
 
-    internal static IDisposable? IniciarTemporizador(TimeSpan intervalo, EventHandler alCumplir)
-    {
-        if (!EstaEnHiloUi)
-        {
-            return null;
-        }
-
-        var temporizador = new DispatcherTimer { Interval = intervalo };
-        temporizador.Tick += alCumplir;
-        temporizador.Start();
-        return new SuscripcionTemporizador(temporizador, alCumplir);
-    }
-
     internal static bool IntentarAplicarTema(ThemeVariant tema)
     {
         if (!EstaEnHiloUi || Application.Current is not { } app)
@@ -74,14 +61,5 @@ internal static class AdaptadorUiAvalonia
         }
 
         return true;
-    }
-
-    private sealed class SuscripcionTemporizador(DispatcherTimer temporizador, EventHandler alCumplir) : IDisposable
-    {
-        public void Dispose()
-        {
-            temporizador.Stop();
-            temporizador.Tick -= alCumplir;
-        }
     }
 }

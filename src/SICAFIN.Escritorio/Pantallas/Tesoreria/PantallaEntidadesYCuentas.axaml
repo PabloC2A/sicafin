@@ -26,7 +26,7 @@
         <TabItem Header="Entidades del SFN">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
-              <TextBlock Text="Aquí solo ves las entidades y cuentas institucionales registradas o actualizadas en esta sesión."
+              <TextBlock Text="Aquí solo se muestran las entidades y cuentas institucionales registradas o actualizadas en esta sesión."
                          TextWrapping="Wrap" />
             </Border>
             <Border Classes="tarjeta">

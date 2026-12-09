@@ -33,7 +33,7 @@
       </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Aquí solo ves las cuentas abiertas en esta sesión, no todas las cuentas de ahorro."
+          <TextBlock Text="Aquí solo se muestran las cuentas abiertas en esta sesión, no todas las cuentas de ahorro."
                      TextWrapping="Wrap" />
         </Border>
         <Border Classes="tarjeta">

@@ -3,6 +3,7 @@
              xmlns:vm="using:SICAFIN.Escritorio"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.DialogoApariencia"
              x:DataType="vm:DialogoAparienciaViewModel">
   <dialogos:DialogoFormulario Titulo="Apariencia"
@@ -67,9 +68,11 @@
 
         <TextBlock Text="Los cambios se aplican al elegir y se guardan automáticamente."
                    Classes="texto-secundario" />
-        <TextBlock Text="{Binding AdvertenciaGuardado}"
-                   IsVisible="{Binding TieneAdvertenciaGuardado}"
-                   Classes="error-formulario" />
+        <ui:FAInfoBar Severity="Warning"
+                      IsClosable="False"
+                      IsOpen="{Binding TieneAdvertenciaGuardado}"
+                      Message="{Binding AdvertenciaGuardado}"
+                      AutomationProperties.LiveSetting="Assertive" />
       </StackPanel>
     </dialogos:DialogoFormulario.ContenidoFormulario>
   </dialogos:DialogoFormulario>

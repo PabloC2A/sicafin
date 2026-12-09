@@ -28,7 +28,7 @@
         <TabItem Header="Asiento manual" IsVisible="{Binding PuedeAsientoManual}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
-              <TextBlock Text="La lista solo muestra los comprobantes trabajados en esta sesión. Puedes seleccionar un asiento para cargar su UUID en la revisión."
+              <TextBlock Text="La lista solo muestra los comprobantes trabajados en esta sesión. Puede seleccionar un asiento para cargar su UUID en la revisión."
                          TextWrapping="Wrap" />
             </Border>
 

@@ -2,8 +2,8 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using Google.Protobuf;
-using SICAFIN.Contratos.Socios;
 using SICAFIN.Contratos.Credito;
+using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio.Presentacion.Formatos;
 
 namespace SICAFIN.Escritorio.Pantallas;

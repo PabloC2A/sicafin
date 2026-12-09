@@ -2,17 +2,53 @@
 
 namespace SICAFIN.Escritorio.Servicios;
 
-/// <summary>Reemplazo atómico de preferencias locales, con archivo temporal único por escritura.</summary>
+/// <summary>Lectura acotada y reemplazo atómico de preferencias locales del equipo.</summary>
 internal static class ArchivoPreferencias
 {
+    internal const int TamanoMaximoBytes = 4096;
+
+    private static readonly JsonSerializerOptions OpcionesJson = new()
+    {
+        MaxDepth = 4,
+    };
+
+    public static T? Leer<T>(string ruta, int tamanoMaximoBytes = TamanoMaximoBytes)
+    {
+        var origen = Path.GetFullPath(ruta);
+        ValidarSinVinculoSimbolico(origen);
+        var info = new FileInfo(origen);
+        if (!info.Exists)
+        {
+            return default;
+        }
+
+        if (info.Length > tamanoMaximoBytes)
+        {
+            throw new InvalidDataException($"El archivo de preferencias excede el tamaño máximo permitido ({tamanoMaximoBytes} bytes).");
+        }
+
+        using var flujo = new FileStream(origen, FileMode.Open, FileAccess.Read, FileShare.Read);
+        return JsonSerializer.Deserialize<T>(flujo, OpcionesJson);
+    }
+
     public static void Guardar<T>(string ruta, T preferencia)
     {
         var destino = Path.GetFullPath(ruta);
+        var directorio = Path.GetDirectoryName(destino);
+        if (string.IsNullOrWhiteSpace(directorio))
+        {
+            throw new InvalidOperationException("La ruta de preferencias debe incluir un directorio contenedor válido.");
+        }
+
+        ValidarSinVinculoSimbolico(directorio);
+        ValidarSinVinculoSimbolico(destino);
+
         var temporal = destino + "." + Guid.CreateVersion7().ToString("N") + ".tmp";
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
-            File.WriteAllText(temporal, JsonSerializer.Serialize(preferencia));
+            Directory.CreateDirectory(directorio);
+            ValidarSinVinculoSimbolico(directorio);
+            File.WriteAllText(temporal, JsonSerializer.Serialize(preferencia, OpcionesJson));
             File.Move(temporal, destino, overwrite: true);
         }
         finally
@@ -26,6 +62,20 @@ internal static class ArchivoPreferencias
             {
                 // Ignorado intencionalmente para preservar la excepción original.
             }
+        }
+    }
+
+    private static void ValidarSinVinculoSimbolico(string ruta)
+    {
+        if (!File.Exists(ruta) && !Directory.Exists(ruta))
+        {
+            return;
+        }
+
+        var atributos = File.GetAttributes(ruta);
+        if ((atributos & FileAttributes.ReparsePoint) != 0)
+        {
+            throw new UnauthorizedAccessException("No se permiten enlaces simbólicos en la ruta de preferencias locales.");
         }
     }
 }
