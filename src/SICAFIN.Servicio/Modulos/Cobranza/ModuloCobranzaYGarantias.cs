@@ -26,7 +26,7 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.Cobranza;
 
 /// <summary>
-/// Registro modular de dependencias y endpoint gRPC para D6 Cartera, cobranza y garantías
+/// Registro modular de dependencias y endpoint gRPC para cartera, cobranza y garantías
 /// (descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloCobranzaYGarantias : IModuloServicio

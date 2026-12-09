@@ -13,7 +13,7 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.AuditoriaInterna;
 
 /// <summary>
-/// Registro modular de dependencias y endpoint gRPC para D14 Control y auditoría
+/// Registro modular de dependencias y endpoint gRPC para control y auditoría interna
 /// (y;
 /// descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>

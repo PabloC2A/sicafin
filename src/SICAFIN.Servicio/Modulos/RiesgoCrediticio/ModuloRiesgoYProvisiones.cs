@@ -12,7 +12,7 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.RiesgoCrediticio;
 
 /// <summary>
-/// Registro modular de dependencias y endpoint gRPC para D7 Riesgo y provisiones
+/// Registro modular de dependencias y endpoint gRPC para riesgo crediticio y provisiones
 ///
 /// descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>

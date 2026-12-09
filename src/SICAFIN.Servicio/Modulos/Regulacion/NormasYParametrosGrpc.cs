@@ -8,7 +8,7 @@ using TipoErrorContrato = SICAFIN.Contratos.Comun.TipoError;
 
 namespace SICAFIN.Servicio.Modulos.Regulacion;
 
-/// <summary>Adaptador gRPC de D12 Normas y parámetros.</summary>
+/// <summary>Adaptador gRPC de normas y parámetros regulatorios.</summary>
 public sealed class NormasYParametrosGrpc(
     ServicioDefinirProductoDeAhorro servicio,
     ServicioConfigurarCanalesDePago? canalesPago = null,

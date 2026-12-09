@@ -16,8 +16,8 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.Socios;
 
 /// <summary>
-/// Registro modular de dependencias y endpoint gRPC para D3 Socios (
-/// y, descubierto automáticamente por <see cref="RegistroServicios"/>).
+/// Registro modular de dependencias y endpoint gRPC para socios y personas
+/// (descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloSocios : IModuloServicio
 {

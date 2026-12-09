@@ -11,7 +11,7 @@ namespace SICAFIN.Servicio.Modulos.Cobranza;
 
 /// <summary>
 /// Adaptador gRPC del módulo Cartera, cobranza y garantías;
-/// traduce mensajes de transporte hacia los servicios de aplicación de D6 sin acoplarse a <c>SICAFIN.Dominio</c>.
+/// traduce mensajes de transporte hacia los servicios de aplicación de cobranza y garantías sin acoplarse a <c>SICAFIN.Dominio</c>.
 /// </summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
 public sealed class CobranzaYGarantiasGrpc(

@@ -10,7 +10,7 @@ using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.PrevencionLavado;
 
-/// <summary>gRPC adapter of D11: translates the transport message and delegates to the application.</summary>
+/// <summary>Adaptador gRPC de prevención de lavado de activos: traduce el mensaje de transporte y delega en la aplicación.</summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
 public sealed partial class PrevencionDeLavadoGrpc(
     ServicioMantenerListasFactoresYSenalesDeAlerta mantenimiento,

@@ -28,7 +28,7 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.Credito;
 
 /// <summary>
-/// Registro modular de dependencias y endpoint gRPC para D5 Originación de crédito
+/// Registro modular de dependencias y endpoint gRPC para originación de crédito
 /// (descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloCredito : IModuloServicio

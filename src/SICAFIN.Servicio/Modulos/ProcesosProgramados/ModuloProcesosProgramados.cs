@@ -20,7 +20,7 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.ProcesosProgramados;
 
 /// <summary>
-/// Registro modular de dependencias y endpoint gRPC para D15 Procesos programados
+/// Registro modular de dependencias y endpoint gRPC para procesos programados
 /// (descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloProcesosProgramados : IModuloServicio

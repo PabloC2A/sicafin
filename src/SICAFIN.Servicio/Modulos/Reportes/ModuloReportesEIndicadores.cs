@@ -14,7 +14,7 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.Reportes;
 
 /// <summary>
-/// Registro modular de dependencias y endpoint gRPC para <c>D10 Reportes e indicadores</c>
+/// Registro modular de dependencias y endpoint gRPC para reportes e indicadores
 ///
 /// descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>

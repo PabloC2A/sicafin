@@ -15,7 +15,7 @@ using ReporteBasicoSolicitudProto = SICAFIN.Contratos.Reportes.ConsultarReporteC
 
 namespace SICAFIN.Servicio.Modulos.Reportes;
 
-/// <summary>Adaptador gRPC del módulo <c>D10 Reportes e indicadores</c>.</summary>
+/// <summary>Adaptador gRPC del módulo de reportes e indicadores.</summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
 public sealed class ReportesEIndicadoresGrpc(
     ServicioConsultarOtrosReportesContables otrosReportes,

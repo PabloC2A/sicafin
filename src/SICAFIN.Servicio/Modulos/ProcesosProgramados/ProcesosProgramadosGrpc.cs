@@ -8,7 +8,7 @@ using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.ProcesosProgramados;
 
-/// <summary>Adaptador gRPC de <c>D15 Procesos programados</c>.</summary>
+/// <summary>Adaptador gRPC de procesos programados.</summary>
 [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
 public sealed class ProcesosProgramadosGrpc(
     ServicioSellarBitacora servicio,

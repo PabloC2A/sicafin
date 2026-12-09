@@ -11,7 +11,7 @@ using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.PrevencionLavado;
 
-/// <summary>Modular registration of D11 money laundering prevention (discovered by).</summary>
+/// <summary>Registro modular de dependencias y endpoint gRPC para prevención de lavado de activos.</summary>
 public sealed class ModuloPrevencionDeLavado : IModuloServicio
 {
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)

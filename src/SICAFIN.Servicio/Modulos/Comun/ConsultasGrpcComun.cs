@@ -5,8 +5,8 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 namespace SICAFIN.Servicio.Modulos.Comun;
 
 /// <summary>
-/// Utilitarios compartidos por las proyecciones gRPC de solo lectura (<c>D4</c>, <c>D8</c>,
-/// <c>D11</c> y <c>D13</c>): resolución centralizada de <see cref="ConsultaSql"/>, reloj
+/// Utilitarios compartidos por las proyecciones gRPC de solo lectura (gobierno, contabilidad,
+/// prevención de lavado y control de acceso): resolución centralizada de <see cref="ConsultaSql"/>, reloj
 /// institucional y normalización segura de filtros <c>LIKE</c>.
 /// </summary>
 internal static class ConsultasGrpcComun

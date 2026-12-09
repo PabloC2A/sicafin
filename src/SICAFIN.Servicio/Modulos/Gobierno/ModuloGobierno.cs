@@ -19,8 +19,8 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.Gobierno;
 
 /// <summary>
-/// Registro modular de dependencias y endpoint gRPC para D4 Gobierno (
-/// descubierto automáticamente por <see cref="RegistroServicios"/>).
+/// Registro modular de dependencias y endpoint gRPC para gobierno corporativo
+/// (descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloGobierno : IModuloServicio
 {

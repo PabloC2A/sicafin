@@ -8,7 +8,7 @@ using SICAFIN.Contratos.Aprobaciones;
 
 namespace SICAFIN.Servicio.Modulos.Aprobaciones;
 
-/// <summary>Adaptador D2: valida identificadores y delega en la aplicación, sin lógica financiera.</summary>
+/// <summary>Adaptador de supervisión de caja y aprobaciones: valida identificadores y delega en la aplicación, sin lógica financiera.</summary>
 public sealed class SupervisionDeCajaGrpc(
     ServicioAprobarOperacionConDobleFirma servicio,
     ServicioHacerArqueoSorpresivo servicioArqueoSorpresivo,

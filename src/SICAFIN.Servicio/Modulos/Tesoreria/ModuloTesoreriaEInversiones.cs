@@ -10,7 +10,7 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.Tesoreria;
 
 /// <summary>
-/// Registro modular de dependencias y endpoint gRPC para D9 Tesorería e inversiones
+/// Registro modular de dependencias y endpoint gRPC para tesorería e inversiones
 /// (descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloTesoreriaEInversiones : IModuloServicio

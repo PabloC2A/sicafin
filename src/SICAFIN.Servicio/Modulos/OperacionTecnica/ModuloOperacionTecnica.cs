@@ -9,8 +9,8 @@ using SICAFIN.Servicio.Host;
 namespace SICAFIN.Servicio.Modulos.OperacionTecnica;
 
 /// <summary>
-/// Registro modular de dependencias y endpoint gRPC para D16 Operación técnica (
-/// descubierto automáticamente por <see cref="RegistroServicios"/>).
+/// Registro modular de dependencias y endpoint gRPC para operación técnica
+/// (descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
 public sealed class ModuloOperacionTecnica : IModuloServicio
 {

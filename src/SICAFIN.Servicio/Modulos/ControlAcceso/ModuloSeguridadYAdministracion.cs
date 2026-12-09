@@ -21,7 +21,7 @@ using SICAFIN.Servicio.Sesion;
 namespace SICAFIN.Servicio.Modulos.ControlAcceso;
 
 /// <summary>
-/// Registro modular de dependencias y endpoint gRPC para D13 Seguridad y administración
+/// Registro modular de dependencias y endpoint gRPC para seguridad y administración
 ///
 /// descubierto automáticamente por <see cref="RegistroServicios"/>).
 /// </summary>
