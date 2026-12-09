@@ -142,7 +142,7 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
         }
 
         return EjecutarEscrituraAsync(
-            "D3.RegistrarRolEmpleadoOProveedor",
+            OperacionesIdempotentes.RegistrarRolEmpleadoOProveedor,
             async (id, token) =>
             {
                 solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
@@ -199,7 +199,7 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
         }
 
         return EjecutarEscrituraAsync(
-            "D3.TerminarRolEmpleadoOProveedor",
+            OperacionesIdempotentes.TerminarRolEmpleadoOProveedor,
             async (id, token) =>
             {
                 solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };

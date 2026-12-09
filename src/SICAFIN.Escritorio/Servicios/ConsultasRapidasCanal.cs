@@ -10,7 +10,14 @@ public sealed record SocioRapidoEncontrado(
     string PersonaId,
     string NombreCompleto,
     string Identificacion,
-    string Iniciales);
+    string Iniciales,
+    string? SocioId = null,
+    string? NumeroSocio = null,
+    string? EstadoSocio = null)
+{
+    /// <summary>Indica si la persona encontrada cuenta con registro vigente como socio.</summary>
+    public bool EsSocio => !string.IsNullOrWhiteSpace(SocioId);
+}
 
 /// <summary>Resultado resumido de producto de crédito activo para selección en pantalla.</summary>
 public sealed record OpcionProductoCreditoCatalogo(
@@ -89,16 +96,19 @@ internal static class ConsultasRapidasCanal
                     p.PersonaId,
                     string.IsNullOrWhiteSpace(nombre) ? p.Identificacion : nombre,
                     p.Identificacion,
-                    ConstruirIniciales(nombre)),
+                    ConstruirIniciales(nombre),
+                    string.IsNullOrWhiteSpace(p.SocioId) ? null : p.SocioId.Trim(),
+                    string.IsNullOrWhiteSpace(p.NumeroSocio) ? null : p.NumeroSocio.Trim(),
+                    string.IsNullOrWhiteSpace(p.EstadoSocio) ? null : p.EstadoSocio.Trim()),
                 null);
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.PermissionDenied)
         {
-            return (null, "Su rol actual no permite buscar por documento; ingrese o precargue el UUID directamente.");
+            return (null, "Su rol actual no permite buscar por documento; ingrese o precargue el identificador del socio directamente.");
         }
         catch (RpcException)
         {
-            return (null, "No se pudo consultar el socio en este momento. Puede ingresar el UUID manualmente.");
+            return (null, "No se pudo consultar el socio en este momento. Puede ingresar el identificador manualmente.");
         }
     }
 
@@ -136,7 +146,7 @@ internal static class ConsultasRapidasCanal
         }
         catch (RpcException ex) when (ex.StatusCode == StatusCode.PermissionDenied)
         {
-            return ([], "Su rol actual no lista líneas de crédito automáticamente; ingrese o precargue el UUID del producto.");
+            return ([], "Su rol actual no lista líneas de crédito automáticamente; ingrese o precargue el identificador del producto.");
         }
         catch (RpcException)
         {

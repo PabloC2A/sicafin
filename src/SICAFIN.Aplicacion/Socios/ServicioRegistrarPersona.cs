@@ -130,7 +130,10 @@ public sealed record PersonaRegistradaDto(
     DateTimeOffset RegistradoEnUtc,
     IReadOnlyList<DireccionPersonaDto> Direcciones,
     IReadOnlyList<ContactoPersonaDto> Contactos,
-    IReadOnlyList<RelacionPersonaDto> Relaciones);
+    IReadOnlyList<RelacionPersonaDto> Relaciones,
+    Guid? SocioId = null,
+    string? NumeroSocio = null,
+    string? EstadoSocio = null);
 
 /// <summary>Resultado combinado de registrar una persona y su consentimiento inicial opcional.</summary>
 public sealed record ResultadoRegistroPersonaDto(
@@ -193,6 +196,7 @@ public sealed class ServicioRegistrarPersona
     private readonly ITraductorErrores _traductorErrores;
     private readonly TimeProvider _reloj;
     private readonly IAlmacenArchivoDigital? _almacen;
+    private readonly ISocioRepositorio? _socios;
 
     /// <summary>Inicializa el servicio transaccional de registro único de personas.</summary>
     public ServicioRegistrarPersona(
@@ -204,7 +208,8 @@ public sealed class ServicioRegistrarPersona
         ISesion sesion,
         ITraductorErrores traductorErrores,
         TimeProvider reloj,
-        IAlmacenArchivoDigital? almacen = null)
+        IAlmacenArchivoDigital? almacen = null,
+        ISocioRepositorio? socios = null)
     {
         ArgumentNullException.ThrowIfNull(unidadDeTrabajo);
         ArgumentNullException.ThrowIfNull(personas);
@@ -224,6 +229,7 @@ public sealed class ServicioRegistrarPersona
         _traductorErrores = traductorErrores;
         _reloj = reloj;
         _almacen = almacen;
+        _socios = socios;
     }
 
     /// <summary>Ejecuta <see cref="BuscarPersona"/> devolviendo DTO desacoplado de dominio.</summary>
@@ -326,9 +332,12 @@ public sealed class ServicioRegistrarPersona
             }
 
             var consentimientos = await EnriquecerConsentimientosAsync(tx, persona, ct).ConfigureAwait(false);
+            var socio = _socios is not null
+                ? await _socios.ObtenerPorPersonaId(tx, persona.PersonaId, ct).ConfigureAwait(false)
+                : null;
             await tx.Deshacer(ct).ConfigureAwait(false);
 
-            return new ResultadoBusquedaPersonaDto(true, MapearPersona(persona), consentimientos);
+            return new ResultadoBusquedaPersonaDto(true, MapearPersona(persona, socio), consentimientos);
         }
         catch (DbException ex)
         {
@@ -984,7 +993,7 @@ public sealed class ServicioRegistrarPersona
         return Resultado<IReadOnlyList<ContactoPersonaDto>>.Exito(registro.Contactos);
     }
 
-    private static PersonaRegistradaDto MapearPersona(Persona persona) =>
+    private static PersonaRegistradaDto MapearPersona(Persona persona, SICAFIN.Dominio.Socios.Socio? socio = null) =>
         new(
             persona.PersonaId,
             persona.TipoPersona,
@@ -1024,7 +1033,10 @@ public sealed class ServicioRegistrarPersona
                 r.Grado,
                 r.PorcentajeMillonesimas,
                 r.VigenteDesde,
-                r.VigenteHasta)).ToArray());
+                r.VigenteHasta)).ToArray(),
+            socio?.SocioId,
+            socio?.NumeroSocio,
+            socio?.Estado.ToString());
 
     private static ContactoPersonaDto MapearContacto(ContactoPersona contacto) =>
         new(contacto.ContactoId, contacto.Tipo, contacto.Valor, contacto.Principal);

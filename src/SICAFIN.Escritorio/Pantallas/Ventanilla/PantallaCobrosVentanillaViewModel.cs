@@ -219,7 +219,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
 
         var generacion = GeneracionConsultaActual;
         await EjecutarEscrituraAsync(
-            "D1.CobrarCuotaCredito",
+            OperacionesIdempotentes.CobrarCuotaCredito,
             async (id, token) =>
             {
                 solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
@@ -365,7 +365,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
 
         var generacion = GeneracionConsultaActual;
         await EjecutarEscrituraAsync(
-            "D1.CobrarCargoSocio",
+            OperacionesIdempotentes.CobrarCargoSocio,
             async (id, token) =>
             {
                 solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };

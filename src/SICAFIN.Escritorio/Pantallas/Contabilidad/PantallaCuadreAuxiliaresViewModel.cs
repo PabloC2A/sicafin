@@ -88,7 +88,7 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
                 }
 
                 _partidas.Clear();
-                foreach (var p in r.Partidas.Concat(r.Diferencias))
+                foreach (var p in r.Partidas)
                 {
                     _partidas.Add(new FilaDiferenciaAuxiliarTabla(
                         p.Auxiliar,

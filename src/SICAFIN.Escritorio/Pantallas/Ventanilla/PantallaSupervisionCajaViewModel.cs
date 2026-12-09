@@ -183,7 +183,7 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
         };
 
         return EjecutarEscrituraAsync(
-            "D2.ResolverSolicitud",
+            OperacionesIdempotentes.ResolverSolicitudAprobacion,
             async (id, token) =>
             {
                 solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
@@ -327,7 +327,7 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
         solicitud.Detalles.AddRange(ConstruirDetallesSorpresivo());
 
         return EjecutarEscrituraAsync(
-            "D2.CerrarArqueoSorpresivo",
+            OperacionesIdempotentes.HacerArqueoSorpresivo,
             async (id, token) =>
             {
                 solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };

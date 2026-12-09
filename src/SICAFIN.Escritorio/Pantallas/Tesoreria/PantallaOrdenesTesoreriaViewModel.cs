@@ -140,7 +140,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
 
     private Task EnviarOrdenPagoAsync(RegistrarOrdenPagoSolicitud solicitud, CancellationToken ct) =>
         EjecutarEscrituraAsync(
-            "D9.RegistrarOrdenPago",
+            OperacionesIdempotentes.RegistrarOrdenPago,
             async (id, token) =>
             {
                 solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
@@ -232,7 +232,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
 
     private Task EnviarOrdenIngresoAsync(RegistrarOrdenIngresoSolicitud solicitud, CancellationToken ct) =>
         EjecutarEscrituraAsync(
-            "D9.RegistrarOrdenIngreso",
+            OperacionesIdempotentes.RegistrarOrdenIngreso,
             async (id, token) =>
             {
                 solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };

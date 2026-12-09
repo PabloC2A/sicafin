@@ -478,7 +478,7 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
                 }
 
                 _resultadosCuadre.Clear();
-                foreach (var c in res.Cuadres.Concat(res.Diferencias))
+                foreach (var c in res.Cuadres)
                 {
                     _resultadosCuadre.Add(new FilaResultadoCuadreTabla(
                         c.ReglaCuadreId,

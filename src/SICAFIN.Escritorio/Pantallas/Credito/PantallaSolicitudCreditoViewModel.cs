@@ -186,8 +186,15 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
         AvisoBusquedaSocio = aviso ?? string.Empty;
         if (socio is not null)
         {
-            SocioId = socio.PersonaId;
-            Canal.Operativo.UltimoSocioId = socio.PersonaId;
+            if (socio.EsSocio)
+            {
+                SocioId = socio.SocioId!;
+                Canal.Operativo.UltimoSocioId = socio.SocioId!;
+            }
+            else
+            {
+                AvisoBusquedaSocio = "La persona encontrada aún no está admitida como socio. Registre primero su admisión.";
+            }
         }
     }
 
@@ -217,28 +224,9 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
             return string.Empty;
         }
 
-        var monto = montoCentavos / 100m;
-        var tasaAnual = producto.TasaNominalAnualMillonesimas / 1_000_000m;
-        var i = (double)tasaAnual / 12.0;
-        var capital = (double)monto;
-        double cuota;
-        if (i <= 0d)
-        {
-            cuota = capital / plazo;
-        }
-        else if (string.Equals(producto.Metodo, "ALEMAN", StringComparison.OrdinalIgnoreCase))
-        {
-            cuota = (capital / plazo) + (capital * i);
-        }
-        else
-        {
-            var factor = Math.Pow(1 + i, plazo);
-            cuota = capital * (i * factor) / (factor - 1);
-        }
-
-        return double.IsFinite(cuota)
-            ? $"Cuota referencial estimada ({producto.Metodo}): $ {cuota:N2} / mes."
-            : string.Empty;
+        return $"Resumen solicitado ({producto.Metodo}): {FormatosOperativos.FormatearDolares(montoCentavos)} a {plazo} meses, " +
+               $"tasa nominal {FormatosOperativos.FormatearPorcentaje(producto.TasaNominalAnualMillonesimas)}. " +
+               "La tabla oficial de amortización se calcula en el servidor al conceder el crédito.";
     }
 
     partial void OnRequisitoSeleccionadoChanged(FilaRequisitoFaltanteTabla? value)
@@ -594,7 +582,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
         }
 
         return EjecutarEscrituraAsync(
-            "D5.AnalizarCapacidadPago",
+            OperacionesIdempotentes.AnalizarCapacidadPago,
             async (id, token) =>
             {
                 solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };

@@ -210,6 +210,9 @@ message PersonaResumen {
   repeated DireccionPersonaResumen direcciones = 22;
   repeated ContactoPersonaResumen contactos = 23;
   repeated RelacionPersonaResumen relaciones = 24;
+  string socio_id = 25;
+  string numero_socio = 26;
+  string estado_socio = 27;
 }
 
 // Respuesta de registro único de persona.

@@ -115,8 +115,15 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
         AvisoBusquedaSocio = aviso ?? string.Empty;
         if (socio is not null)
         {
-            SocioId = socio.PersonaId;
-            Canal.Operativo.UltimoSocioId = socio.PersonaId;
+            if (socio.EsSocio)
+            {
+                SocioId = socio.SocioId!;
+                Canal.Operativo.UltimoSocioId = socio.SocioId!;
+            }
+            else
+            {
+                AvisoBusquedaSocio = "La persona encontrada aún no está admitida como socio. Registre primero su admisión.";
+            }
         }
 
         OnPropertyChanged(nameof(ResumenPrevioApertura));

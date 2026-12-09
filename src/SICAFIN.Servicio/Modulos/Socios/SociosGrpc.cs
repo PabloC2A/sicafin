@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Google.Protobuf;
 using Grpc.Core;
 using SICAFIN.Aplicacion.Socios;
@@ -1690,6 +1690,9 @@ public sealed class SociosGrpc(
             RucPersonaNatural = persona.RucPersonaNatural ?? string.Empty,
             EnRegistroEmprendimiento = persona.EnRegistroEmprendimiento,
             RegistradoEnUtc = persona.RegistradoEnUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
+            SocioId = persona.SocioId?.ToString("D") ?? string.Empty,
+            NumeroSocio = persona.NumeroSocio ?? string.Empty,
+            EstadoSocio = persona.EstadoSocio ?? string.Empty,
         };
 
         if (persona.EsPep is { } esPep)

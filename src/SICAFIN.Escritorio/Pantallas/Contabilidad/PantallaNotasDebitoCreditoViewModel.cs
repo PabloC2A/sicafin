@@ -124,7 +124,7 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
 
     private Task EnviarNotaAsync(RegistrarNotaDebitoOCreditoSolicitud solicitud, CancellationToken ct) =>
         EjecutarEscrituraAsync(
-            "D8.RegistrarNotaDebitoOCredito",
+            OperacionesIdempotentes.RegistrarNotaDebitoCredito,
             async (id, token) =>
             {
                 solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };

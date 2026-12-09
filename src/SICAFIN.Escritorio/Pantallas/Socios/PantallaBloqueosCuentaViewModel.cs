@@ -372,7 +372,7 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
 
         var generacion = GeneracionConsultaActual;
         await EjecutarEscrituraAsync(
-            "D3.TrasladarFondosOrdenJudicial",
+            OperacionesIdempotentes.TrasladarFondosJudicial,
             async (id, token) =>
             {
                 solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
