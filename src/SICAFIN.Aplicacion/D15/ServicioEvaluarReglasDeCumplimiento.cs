@@ -5,7 +5,9 @@ using SICAFIN.Aplicacion.Puertos.NormasYParametros;
 using SICAFIN.Aplicacion.Puertos.ProcesosProgramados;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.RegulacionYLimites;
+
+using SICAFIN.Dominio.Regulacion;
+
 
 namespace SICAFIN.Aplicacion.D15;
 

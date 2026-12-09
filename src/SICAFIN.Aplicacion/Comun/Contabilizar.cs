@@ -4,9 +4,12 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Dominio.CajaYTesoreria;
+using SICAFIN.Dominio.CajaOperativa;
+
 using SICAFIN.Dominio.Comun;
+
 using SICAFIN.Dominio.Contabilidad;
+
 
 namespace SICAFIN.Aplicacion.Comun;
 

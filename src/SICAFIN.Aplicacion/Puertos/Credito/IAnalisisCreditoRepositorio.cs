@@ -1,5 +1,6 @@
 ﻿using SICAFIN.Dominio.Credito;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
+using SICAFIN.Dominio.Identidad;
+
 
 namespace SICAFIN.Aplicacion.Puertos.Credito;
 

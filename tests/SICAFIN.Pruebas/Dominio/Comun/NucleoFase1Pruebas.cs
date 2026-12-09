@@ -1,14 +1,24 @@
 ﻿using SICAFIN.Dominio.Ahorro;
-using SICAFIN.Dominio.CajaYTesoreria;
+using SICAFIN.Dominio.CajaOperativa;
+
+using SICAFIN.Dominio.Cobranza;
+
 using SICAFIN.Dominio.Comun;
+
 using SICAFIN.Dominio.Contabilidad;
-using SICAFIN.Dominio.CreditoYCobranza;
-using SICAFIN.Dominio.OriginacionDeCredito;
-using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
-using SICAFIN.Dominio.RegulacionYLimites;
-using SICAFIN.Dominio.ReportesEIndicadores;
-using SICAFIN.Dominio.RiesgoYProvisiones;
-using SICAFIN.Dominio.TesoreriaEInversiones;
+
+using SICAFIN.Dominio.PrevencionLavado;
+
+using SICAFIN.Dominio.Productos;
+
+using SICAFIN.Dominio.Regulacion;
+
+using SICAFIN.Dominio.Reportes;
+
+using SICAFIN.Dominio.RiesgoCrediticio;
+
+using SICAFIN.Dominio.Tesoreria;
+
 using Xunit;
 
 namespace SICAFIN.Pruebas.Dominio.Comun;

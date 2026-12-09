@@ -13,13 +13,15 @@ using SICAFIN.Aplicacion.Puertos.NormasYParametros;
 using SICAFIN.Aplicacion.Puertos.PrevencionDeLavado;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.Ahorro;
-using SICAFIN.Dominio.CajaYTesoreria;
+using SICAFIN.Dominio.AuditoriaInterna;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Contabilidad;
+using SICAFIN.Dominio.ControlAcceso;
 using SICAFIN.Dominio.Credito;
-using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
-using SICAFIN.Dominio.RegulacionYLimites;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.PrevencionLavado;
+using SICAFIN.Dominio.Regulacion;
+
 
 namespace SICAFIN.Aplicacion.D5;
 

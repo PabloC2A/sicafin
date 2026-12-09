@@ -3,6 +3,7 @@ using System.Globalization;
 using Dapper;
 using SICAFIN.Dominio.Comun;
 
+
 namespace SICAFIN.Infraestructura.Datos.Persistencia;
 
 /// <summary>

@@ -1,4 +1,5 @@
-﻿using SICAFIN.Dominio.TiposCompartidos;
+﻿using SICAFIN.Dominio.Catalogos;
+using SICAFIN.Dominio.GestionDocumental;
 
 namespace SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 

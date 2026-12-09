@@ -1,9 +1,13 @@
 ﻿using System.Data.Common;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
+using SICAFIN.Dominio.AuditoriaInterna;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
-using SICAFIN.Dominio.TiposCompartidos;
+using SICAFIN.Dominio.Credito;
+using SICAFIN.Dominio.GestionDocumental;
+using SICAFIN.Dominio.Gobierno;
+using SICAFIN.Dominio.Socios;
+
 
 namespace SICAFIN.Aplicacion.D4;
 

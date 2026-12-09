@@ -11,9 +11,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D4;
+using SICAFIN.Dominio.AuditoriaInterna;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.RegulacionYLimites;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.ControlAcceso;
+using SICAFIN.Dominio.GestionDocumental;
+using SICAFIN.Dominio.Gobierno;
+using SICAFIN.Dominio.Institucion;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
@@ -352,7 +356,7 @@ public sealed class ServicioVerificarRequisitosDelCargoPruebas : BaseDePrueba
                 var respaldo = CrearArchivoValido(escenario.Secretario.Id);
                 await archivos.Insertar(tx, respaldo, token);
                 var verifId = Guid.CreateVersion7();
-                var verificacion = new SICAFIN.Dominio.PersonasSociosYOrganos.VerificacionRequisito(
+                var verificacion = new SICAFIN.Dominio.Gobierno.VerificacionRequisito(
                     escenario.DignatarioVocalId,
                     escenario.RequisitoRepresentanteLegalG1Id,
                     FechaOperativaSemilla,
@@ -380,7 +384,7 @@ public sealed class ServicioVerificarRequisitosDelCargoPruebas : BaseDePrueba
             {
                 var respaldo = CrearArchivoValido(escenario.Secretario.Id);
                 await archivos.Insertar(tx, respaldo, token);
-                var verificacion = new SICAFIN.Dominio.PersonasSociosYOrganos.VerificacionRequisito(
+                var verificacion = new SICAFIN.Dominio.Gobierno.VerificacionRequisito(
                     escenario.DignatarioVocalId,
                     escenario.RequisitoVocalG1Id,
                     FechaOperativaSemilla,
@@ -889,11 +893,11 @@ public sealed class ServicioVerificarRequisitosDelCargoPruebas : BaseDePrueba
             bytes.LongLength);
     }
 
-    private static SICAFIN.Dominio.TiposCompartidos.ArchivoDigital CrearArchivoValido(Guid actorId) =>
-        SICAFIN.Dominio.TiposCompartidos.ArchivoDigital.RegistrarEvidencia(
+    private static SICAFIN.Dominio.GestionDocumental.ArchivoDigital CrearArchivoValido(Guid actorId) =>
+        SICAFIN.Dominio.GestionDocumental.ArchivoDigital.RegistrarEvidencia(
             Guid.CreateVersion7(),
             "respaldo-candado.pdf",
-            SICAFIN.Dominio.TiposCompartidos.ClasificacionArchivo.Interna,
+            SICAFIN.Dominio.GestionDocumental.ClasificacionArchivo.Interna,
             "EVIDENCIA_CANDADO"u8,
             AhoraBaseUtc,
             actorId,

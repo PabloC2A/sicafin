@@ -1,4 +1,4 @@
-﻿using SICAFIN.Dominio.PersonasSociosYOrganos;
+﻿using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Aplicacion.Puertos.Gobierno;
 

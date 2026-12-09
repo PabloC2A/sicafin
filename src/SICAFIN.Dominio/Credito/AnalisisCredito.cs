@@ -1,5 +1,7 @@
 ﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.OriginacionDeCredito;
+
+using SICAFIN.Dominio.Productos;
+
 
 namespace SICAFIN.Dominio.Credito;
 

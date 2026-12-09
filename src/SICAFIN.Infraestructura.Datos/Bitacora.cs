@@ -6,8 +6,10 @@ using System.Text.Json;
 using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.Bitacora;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.ProteccionDatos;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos;

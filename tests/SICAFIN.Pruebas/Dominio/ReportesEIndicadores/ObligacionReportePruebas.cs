@@ -1,4 +1,5 @@
-﻿using SICAFIN.Dominio.ReportesEIndicadores;
+﻿using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Reportes;
 
 namespace SICAFIN.Pruebas.Dominio.ReportesEIndicadores;
 

@@ -1,4 +1,6 @@
-﻿using SICAFIN.Dominio.CajaYTesoreria;
+﻿using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.CajaOperativa;
+using SICAFIN.Dominio.Credito;
 
 namespace SICAFIN.Aplicacion.Puertos.Supervision;
 

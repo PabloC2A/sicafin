@@ -1,5 +1,7 @@
 ﻿using SICAFIN.Dominio.Comun;
 
+
+
 namespace SICAFIN.Dominio.Credito;
 
 /// <summary>Decisiones permitidas por <c>cre_aprobacion_credito.decision</c> (<c>SCRUM-70 / CU-D5.4</c>).</summary>

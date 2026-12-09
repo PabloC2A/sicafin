@@ -7,6 +7,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
+
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Operacion;
 using SICAFIN.Pruebas.Comun;

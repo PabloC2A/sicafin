@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Persistencia;

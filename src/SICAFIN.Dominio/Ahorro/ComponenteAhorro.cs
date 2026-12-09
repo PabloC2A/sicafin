@@ -1,6 +1,9 @@
 ﻿using System.Globalization;
 using SICAFIN.Dominio.Comun;
 
+using SICAFIN.Dominio.Productos;
+
+
 namespace SICAFIN.Dominio.Ahorro;
 
 /// <summary>

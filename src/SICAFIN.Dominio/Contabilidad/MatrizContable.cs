@@ -1,5 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
 
+
 namespace SICAFIN.Dominio.Contabilidad;
 
 /// <summary>Contexto contable usado para seleccionar una regla de imputación en <see cref="MatrizContable"/>.</summary>

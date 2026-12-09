@@ -7,10 +7,14 @@ using SICAFIN.Aplicacion.D13;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
-using SICAFIN.Dominio.CajaYTesoreria;
+using SICAFIN.Dominio.CajaOperativa;
+
 using SICAFIN.Dominio.Comun;
+
 using SICAFIN.Dominio.Contabilidad;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+
+using SICAFIN.Dominio.ControlAcceso;
+
 
 namespace SICAFIN.Aplicacion.D1;
 

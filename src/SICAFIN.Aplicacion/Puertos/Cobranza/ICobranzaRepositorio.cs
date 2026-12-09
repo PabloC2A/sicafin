@@ -1,5 +1,6 @@
 ﻿using SICAFIN.Dominio.Ahorro;
-using SICAFIN.Dominio.CreditoYCobranza;
+using SICAFIN.Dominio.Cobranza;
+
 
 namespace SICAFIN.Aplicacion.Puertos.Cobranza;
 

@@ -2,8 +2,12 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.D13;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.ControlAcceso;
+using SICAFIN.Dominio.Gobierno;
+using SICAFIN.Dominio.Institucion;
+using SICAFIN.Dominio.Territorio;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;

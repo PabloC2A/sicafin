@@ -1,4 +1,5 @@
-﻿using SICAFIN.Dominio.TiposCompartidos;
+﻿using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.GestionDocumental;
 
 namespace SICAFIN.Pruebas.Dominio.TiposCompartidos;
 

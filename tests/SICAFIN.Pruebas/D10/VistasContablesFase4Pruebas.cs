@@ -2,7 +2,9 @@
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.D10;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Gobierno;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;

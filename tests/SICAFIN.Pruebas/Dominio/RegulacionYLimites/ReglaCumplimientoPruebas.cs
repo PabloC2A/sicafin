@@ -1,4 +1,6 @@
-﻿using SICAFIN.Dominio.RegulacionYLimites;
+﻿using SICAFIN.Dominio.CajaOperativa;
+using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Regulacion;
 
 namespace SICAFIN.Pruebas.Dominio.RegulacionYLimites;
 

@@ -1,8 +1,9 @@
 ﻿using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.TesoreriaEInversiones;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.TesoreriaEInversiones;
+using SICAFIN.Dominio.Inversiones;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.TesoreriaEInversiones;

@@ -1,6 +1,7 @@
 ﻿using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 

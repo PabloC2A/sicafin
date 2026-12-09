@@ -2,8 +2,9 @@
 using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.PrevencionDeLavado;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
+using SICAFIN.Dominio.PrevencionLavado;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.PrevencionDeLavado;

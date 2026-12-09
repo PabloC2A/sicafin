@@ -1,5 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
 
+
 namespace SICAFIN.Dominio.AuditoriaInterna;
 
 /// <summary>

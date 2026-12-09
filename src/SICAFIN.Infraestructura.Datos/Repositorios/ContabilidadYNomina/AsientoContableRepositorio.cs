@@ -6,6 +6,7 @@ using Dapper;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Contabilidad;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Infraestructura.Datos.Persistencia;

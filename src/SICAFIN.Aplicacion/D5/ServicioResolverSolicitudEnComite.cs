@@ -5,11 +5,14 @@ using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Credito;
 using SICAFIN.Aplicacion.Puertos.NormasYParametros;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.AuditoriaInterna;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.ControlAcceso;
 using SICAFIN.Dominio.Credito;
-using SICAFIN.Dominio.OriginacionDeCredito;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.Gobierno;
+using SICAFIN.Dominio.Identidad;
+using SICAFIN.Dominio.Productos;
+
 
 namespace SICAFIN.Aplicacion.D5;
 

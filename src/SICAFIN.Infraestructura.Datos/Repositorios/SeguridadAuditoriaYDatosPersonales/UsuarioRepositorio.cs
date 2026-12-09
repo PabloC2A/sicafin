@@ -3,7 +3,8 @@ using Dapper;
 using SICAFIN.Aplicacion.D13;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.CajaOperativa;
+using SICAFIN.Dominio.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;

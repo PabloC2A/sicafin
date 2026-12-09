@@ -5,7 +5,9 @@ using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.RiesgoYProvisiones;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.RiesgoYProvisiones;
+
+using SICAFIN.Dominio.RiesgoCrediticio;
+
 
 namespace SICAFIN.Aplicacion.D7;
 

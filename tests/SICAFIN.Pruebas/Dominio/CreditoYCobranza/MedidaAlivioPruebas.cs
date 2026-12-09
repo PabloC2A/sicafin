@@ -1,5 +1,6 @@
-﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.CreditoYCobranza;
+﻿using SICAFIN.Dominio.Cobranza;
+using SICAFIN.Dominio.Comun;
+
 
 namespace SICAFIN.Pruebas.Dominio.CreditoYCobranza;
 

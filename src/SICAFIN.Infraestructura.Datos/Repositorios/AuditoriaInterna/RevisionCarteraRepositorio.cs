@@ -1,7 +1,9 @@
 ﻿using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
-using SICAFIN.Dominio.AuditoriaInterna;
+using SICAFIN.Dominio.CajaOperativa;
+using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.RiesgoCrediticio;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.AuditoriaInterna;

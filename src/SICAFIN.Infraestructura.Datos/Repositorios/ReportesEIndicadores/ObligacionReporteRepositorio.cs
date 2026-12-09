@@ -1,7 +1,8 @@
 ﻿using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.NormasYParametros;
-using SICAFIN.Dominio.ReportesEIndicadores;
+using SICAFIN.Dominio.CajaOperativa;
+using SICAFIN.Dominio.Reportes;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.ReportesEIndicadores;

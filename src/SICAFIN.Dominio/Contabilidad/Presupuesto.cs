@@ -1,5 +1,8 @@
 ﻿using SICAFIN.Dominio.Comun;
 
+using SICAFIN.Dominio.Gobierno;
+
+
 namespace SICAFIN.Dominio.Contabilidad;
 
 /// <summary>Estado del ciclo de vida de una partida o presupuesto anual.</summary>

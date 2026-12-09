@@ -2,8 +2,11 @@
 using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Socios;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
-using SICAFIN.Dominio.RegulacionYLimites;
+using SICAFIN.Dominio.CajaOperativa;
+using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Gobierno;
+using SICAFIN.Dominio.Institucion;
+using SICAFIN.Dominio.Socios;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.PersonasSociosYOrganos;

@@ -1,10 +1,16 @@
 ﻿using SICAFIN.Dominio.Ahorro;
-using SICAFIN.Dominio.CajaYTesoreria;
+using SICAFIN.Dominio.CajaOperativa;
+
 using SICAFIN.Dominio.Comun;
+
 using SICAFIN.Dominio.Contabilidad;
-using SICAFIN.Dominio.RiesgoYProvisiones;
-using SICAFIN.Dominio.TesoreriaEInversiones;
-using SICAFIN.Dominio.TiposCompartidos;
+
+using SICAFIN.Dominio.GestionDocumental;
+
+using SICAFIN.Dominio.RiesgoCrediticio;
+
+using SICAFIN.Dominio.Tesoreria;
+
 using Xunit;
 
 namespace SICAFIN.Pruebas.Dominio.Comun;

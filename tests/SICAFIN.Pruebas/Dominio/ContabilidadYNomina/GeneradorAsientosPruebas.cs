@@ -1,6 +1,8 @@
-﻿using SICAFIN.Dominio.CajaYTesoreria;
+﻿using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
+
 using SICAFIN.Dominio.Contabilidad;
+
 
 namespace SICAFIN.Pruebas.Dominio.ContabilidadYNomina;
 

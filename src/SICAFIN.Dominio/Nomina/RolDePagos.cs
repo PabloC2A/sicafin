@@ -1,7 +1,11 @@
 ﻿using System.Globalization;
 using SICAFIN.Dominio.Comun;
+
 using SICAFIN.Dominio.Contabilidad;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
+
+
+using SICAFIN.Dominio.Identidad;
+
 
 namespace SICAFIN.Dominio.Nomina;
 

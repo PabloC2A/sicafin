@@ -6,7 +6,11 @@ using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.AuditoriaInterna;
+
 using SICAFIN.Dominio.Comun;
+
+using SICAFIN.Dominio.PrevencionLavado;
+
 
 namespace SICAFIN.Aplicacion.D14;
 

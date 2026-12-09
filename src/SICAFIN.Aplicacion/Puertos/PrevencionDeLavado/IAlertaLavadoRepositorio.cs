@@ -1,4 +1,4 @@
-﻿using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
+﻿using SICAFIN.Dominio.PrevencionLavado;
 
 namespace SICAFIN.Aplicacion.Puertos.PrevencionDeLavado;
 

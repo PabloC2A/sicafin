@@ -1,6 +1,8 @@
 ﻿using Dapper;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.RegulacionYLimites;
+
+using SICAFIN.Dominio.Regulacion;
+
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Persistencia;

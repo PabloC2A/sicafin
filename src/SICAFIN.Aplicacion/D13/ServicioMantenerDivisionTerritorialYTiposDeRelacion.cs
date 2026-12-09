@@ -7,9 +7,13 @@ using SICAFIN.Aplicacion.Puertos.PersonasSociosYOrganos;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
-using SICAFIN.Dominio.TiposCompartidos;
+
+using SICAFIN.Dominio.ControlAcceso;
+
+using SICAFIN.Dominio.Identidad;
+
+using SICAFIN.Dominio.Territorio;
+
 
 namespace SICAFIN.Aplicacion.D13;
 

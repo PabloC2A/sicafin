@@ -9,11 +9,14 @@ using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
 using SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
-using SICAFIN.Dominio.CajaYTesoreria;
+using SICAFIN.Dominio.CajaOperativa;
+
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.Contabilidad;
-using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+
+using SICAFIN.Dominio.ControlAcceso;
+
+using SICAFIN.Dominio.PrevencionLavado;
+
 
 namespace SICAFIN.Aplicacion.D9;
 

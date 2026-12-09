@@ -2,7 +2,9 @@
 using Microsoft.Data.Sqlite;
 using SICAFIN.Aplicacion.D8;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
+
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
 

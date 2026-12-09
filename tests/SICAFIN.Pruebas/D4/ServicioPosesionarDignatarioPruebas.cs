@@ -11,7 +11,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D4;
+using SICAFIN.Dominio.AuditoriaInterna;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.ControlAcceso;
+using SICAFIN.Dominio.GestionDocumental;
+using SICAFIN.Dominio.Gobierno;
+using SICAFIN.Dominio.PrevencionLavado;
+using SICAFIN.Dominio.Regulacion;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
@@ -499,11 +506,11 @@ public sealed class ServicioPosesionarDignatarioPruebas : BaseDePrueba
                 var organo = (await organos.ObtenerPorId(tx, escenario.OrganoGobiernoId, token))!;
                 var dig = organo.Posesionar(Guid.CreateVersion7(), escenario.SocioPrincipalId, "REPRESENTANTE_ASAMBLEA", "PRINCIPAL", FechaOperativaSemilla).Valor;
                 await dignatarios.Insertar(tx, dig, token);
-                var arch = SICAFIN.Dominio.TiposCompartidos.ArchivoDigital.Crear(
+                var arch = SICAFIN.Dominio.GestionDocumental.ArchivoDigital.Crear(
                     Guid.CreateVersion7(),
                     "evidencia.pdf",
-                    SICAFIN.Dominio.TiposCompartidos.TipoDocumental.Evidencia,
-                    SICAFIN.Dominio.TiposCompartidos.ClasificacionArchivo.Interna,
+                    SICAFIN.Dominio.GestionDocumental.TipoDocumental.Evidencia,
+                    SICAFIN.Dominio.GestionDocumental.ClasificacionArchivo.Interna,
                     new string('a', 64),
                     10,
                     AhoraBaseUtc,
@@ -513,7 +520,7 @@ public sealed class ServicioPosesionarDignatarioPruebas : BaseDePrueba
                 await verificaciones.Insertar(
                     tx,
                     Guid.CreateVersion7(),
-                    new SICAFIN.Dominio.PersonasSociosYOrganos.VerificacionRequisito(
+                    new SICAFIN.Dominio.Gobierno.VerificacionRequisito(
                         dig.DignatarioId,
                         reqVocalG1,
                         FechaOperativaSemilla,
@@ -538,7 +545,7 @@ public sealed class ServicioPosesionarDignatarioPruebas : BaseDePrueba
             "pla_oficial_cumplimiento",
             async (tx, token) =>
             {
-                var cp = SICAFIN.Dominio.PrevencionDeLavadoDeActivos.Contraparte.Crear(
+                var cp = SICAFIN.Dominio.PrevencionLavado.Contraparte.Crear(
                     contraparteId,
                     escenario.PersonaExternaId,
                     "PROVEEDOR",
@@ -546,7 +553,7 @@ public sealed class ServicioPosesionarDignatarioPruebas : BaseDePrueba
                     12,
                     FechaOperativaSemilla).Valor;
                 await contrapartes.InsertarContraparte(tx, cp, token);
-                var oc1 = SICAFIN.Dominio.PrevencionDeLavadoDeActivos.OficialCumplimiento.Designar(
+                var oc1 = SICAFIN.Dominio.PrevencionLavado.OficialCumplimiento.Designar(
                     Guid.CreateVersion7(),
                     contraparteId,
                     "TERCERIZADO",
@@ -568,7 +575,7 @@ public sealed class ServicioPosesionarDignatarioPruebas : BaseDePrueba
             "pla_oficial_cumplimiento",
             async (tx, token) =>
             {
-                var oc2 = SICAFIN.Dominio.PrevencionDeLavadoDeActivos.OficialCumplimiento.Designar(
+                var oc2 = SICAFIN.Dominio.PrevencionLavado.OficialCumplimiento.Designar(
                     Guid.CreateVersion7(),
                     contraparteId,
                     "TERCERIZADO",

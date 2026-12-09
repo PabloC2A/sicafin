@@ -1,5 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
 
+
 namespace SICAFIN.Dominio.Contabilidad;
 
 /// <summary>Estado del ciclo de vida de un ejercicio contable anual (<c>con_ejercicio</c>).</summary>

@@ -8,8 +8,11 @@ using SICAFIN.Aplicacion.Puertos.PersonasSociosYOrganos;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
-using SICAFIN.Dominio.TiposCompartidos;
+
+using SICAFIN.Dominio.GestionDocumental;
+
+using SICAFIN.Dominio.Identidad;
+
 
 namespace SICAFIN.Aplicacion.D3;
 

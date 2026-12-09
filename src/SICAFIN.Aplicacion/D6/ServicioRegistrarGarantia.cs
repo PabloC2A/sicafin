@@ -8,9 +8,12 @@ using SICAFIN.Aplicacion.Puertos.CobranzaYGarantias;
 using SICAFIN.Aplicacion.Puertos.Credito;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.AuditoriaInterna;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.CreditoYCobranza;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.ControlAcceso;
+using SICAFIN.Dominio.Credito;
+using SICAFIN.Dominio.Garantias;
+
 
 namespace SICAFIN.Aplicacion.D6;
 

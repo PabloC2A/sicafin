@@ -4,8 +4,11 @@ using SICAFIN.Aplicacion.Puertos.PrevencionDeLavado;
 using SICAFIN.Aplicacion.Puertos.ProcesosProgramados;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
-using SICAFIN.Dominio.RegulacionYLimites;
+
+using SICAFIN.Dominio.PrevencionLavado;
+
+using SICAFIN.Dominio.Regulacion;
+
 
 namespace SICAFIN.Aplicacion.D15;
 

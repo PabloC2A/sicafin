@@ -2,7 +2,9 @@
 using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.NormasYParametros;
-using SICAFIN.Dominio.CreditoYCobranza;
+using SICAFIN.Dominio.CajaOperativa;
+using SICAFIN.Dominio.Credito;
+using SICAFIN.Dominio.Productos;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.NormasYParametros;

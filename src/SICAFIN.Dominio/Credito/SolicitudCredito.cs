@@ -1,7 +1,11 @@
 ﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.OriginacionDeCredito;
-using SICAFIN.Dominio.RegulacionYLimites;
-using SICAFIN.Dominio.TiposCompartidos;
+
+using SICAFIN.Dominio.GestionDocumental;
+
+using SICAFIN.Dominio.Productos;
+
+using SICAFIN.Dominio.Regulacion;
+
 
 namespace SICAFIN.Dominio.Credito;
 

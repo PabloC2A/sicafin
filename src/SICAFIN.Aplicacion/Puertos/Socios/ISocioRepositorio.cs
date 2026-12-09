@@ -1,5 +1,7 @@
-﻿using SICAFIN.Dominio.PersonasSociosYOrganos;
-using SICAFIN.Dominio.RegulacionYLimites;
+﻿using SICAFIN.Dominio.Gobierno;
+using SICAFIN.Dominio.Institucion;
+using SICAFIN.Dominio.Socios;
+
 
 namespace SICAFIN.Aplicacion.Puertos.Socios;
 

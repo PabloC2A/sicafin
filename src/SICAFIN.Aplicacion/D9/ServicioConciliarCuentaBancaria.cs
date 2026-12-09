@@ -6,7 +6,9 @@ using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.TesoreriaEInversiones;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.TesoreriaEInversiones;
+
+using SICAFIN.Dominio.Tesoreria;
+
 
 namespace SICAFIN.Aplicacion.D9;
 

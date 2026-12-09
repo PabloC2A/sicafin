@@ -1,5 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.ControlAcceso;
+
 
 namespace SICAFIN.Pruebas.Dominio.SeguridadAuditoriaYDatosPersonales;
 

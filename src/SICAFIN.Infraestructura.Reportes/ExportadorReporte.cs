@@ -9,7 +9,10 @@ using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Identidad;
+
 
 namespace SICAFIN.Infraestructura.Reportes;
 

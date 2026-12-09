@@ -4,6 +4,7 @@ using Microsoft.VisualBasic.FileIO;
 using SICAFIN.Aplicacion.D8;
 using SICAFIN.Dominio.Comun;
 
+
 namespace SICAFIN.Infraestructura.Operacion;
 
 /// <summary>Lector de la plantilla CSV UTF-8 del plan de cuentas.</summary>

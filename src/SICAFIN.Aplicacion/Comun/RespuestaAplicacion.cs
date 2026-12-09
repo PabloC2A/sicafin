@@ -2,6 +2,7 @@
 using System.Runtime.CompilerServices;
 using SICAFIN.Dominio.Comun;
 
+
 [assembly: InternalsVisibleTo("SICAFIN.Pruebas")]
 
 namespace SICAFIN.Aplicacion.Comun;

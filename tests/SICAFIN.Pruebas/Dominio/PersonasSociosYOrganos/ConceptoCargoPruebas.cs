@@ -1,4 +1,5 @@
-﻿using SICAFIN.Dominio.PersonasSociosYOrganos;
+﻿using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Pruebas.Dominio.PersonasSociosYOrganos;
 

@@ -1,0 +1,219 @@
+﻿using System.Reflection;
+using System.Text.RegularExpressions;
+using SICAFIN.Dominio.Comun;
+
+namespace SICAFIN.Pruebas.Arquitectura;
+
+/// <summary>
+/// Verifica que los contextos de negocio de <c>SICAFIN.Dominio</c> formen un grafo acíclico
+/// y sigan taxonomía pura de negocio (sin prefijos <c>D1..D16</c> ni conectores compuestos <c>Y</c>/<c>E</c>).
+/// </summary>
+[Trait("Categoria", "Arquitectura")]
+public sealed partial class GrafoDominioAciclicoPruebas
+{
+    private const string PrefijoDominio = "SICAFIN.Dominio.";
+
+    [Fact]
+    public void ContextosDeDominio_NoTienenCiclosEntreSi()
+    {
+        var ensamblado = typeof(Dinero).Assembly;
+        var grafo = ConstruirGrafoContextos(ensamblado);
+        var ciclos = EncontrarComponentesFuertementeConexasConCiclo(grafo);
+
+        Assert.True(
+            ciclos.Count == 0,
+            $"Se detectaron ciclos entre contextos de SICAFIN.Dominio: {string.Join(" | ", ciclos.Select(c => string.Join(" <-> ", c)))}");
+    }
+
+    [Fact]
+    public void ContextosDeDominio_UsanTaxonomiaPuraDeNegocioSinPrefijosDiagramaNiConectores()
+    {
+        var ensamblado = typeof(Dinero).Assembly;
+        var contextos = ensamblado
+            .GetTypes()
+            .Select(ExtraerContexto)
+            .Where(static c => c is not null)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(static c => c, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.NotEmpty(contextos);
+
+        var conPrefijoDiagrama = contextos.Where(c => RegexPrefijoDiagrama().IsMatch(c!)).ToArray();
+        var conConectorCompuesto = contextos.Where(c => RegexConectorCompuesto().IsMatch(c!)).ToArray();
+
+        Assert.True(
+            conPrefijoDiagrama.Length == 0,
+            $"Contextos de dominio con prefijo de diagrama prohibido: {string.Join(", ", conPrefijoDiagrama)}");
+        Assert.True(
+            conConectorCompuesto.Length == 0,
+            $"Contextos de dominio con conector compuesto Y/E prohibido: {string.Join(", ", conConectorCompuesto)}");
+    }
+
+    private static Dictionary<string, HashSet<string>> ConstruirGrafoContextos(Assembly ensamblado)
+    {
+        var grafo = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+
+        foreach (var tipo in ensamblado.GetTypes())
+        {
+            var origen = ExtraerContexto(tipo);
+            if (origen is null)
+            {
+                continue;
+            }
+
+            if (!grafo.TryGetValue(origen, out var vecinos))
+            {
+                vecinos = new HashSet<string>(StringComparer.Ordinal);
+                grafo[origen] = vecinos;
+            }
+
+            void RegistrarTipo(Type? destinoTipo)
+            {
+                if (destinoTipo is null)
+                {
+                    return;
+                }
+
+                if (destinoTipo.IsByRef || destinoTipo.IsPointer || destinoTipo.IsArray)
+                {
+                    RegistrarTipo(destinoTipo.GetElementType());
+                    return;
+                }
+
+                if (destinoTipo.IsGenericType)
+                {
+                    foreach (var arg in destinoTipo.GetGenericArguments())
+                    {
+                        RegistrarTipo(arg);
+                    }
+                }
+
+                var destino = ExtraerContexto(destinoTipo);
+                if (destino is not null && !string.Equals(origen, destino, StringComparison.Ordinal))
+                {
+                    vecinos.Add(destino);
+                }
+            }
+
+            RegistrarTipo(tipo.BaseType);
+            foreach (var iface in tipo.GetInterfaces())
+            {
+                RegistrarTipo(iface);
+            }
+
+            foreach (var campo in tipo.GetFields(flags))
+            {
+                RegistrarTipo(campo.FieldType);
+            }
+
+            foreach (var prop in tipo.GetProperties(flags))
+            {
+                RegistrarTipo(prop.PropertyType);
+            }
+
+            foreach (var ctor in tipo.GetConstructors(flags))
+            {
+                foreach (var param in ctor.GetParameters())
+                {
+                    RegistrarTipo(param.ParameterType);
+                }
+            }
+
+            foreach (var metodo in tipo.GetMethods(flags))
+            {
+                RegistrarTipo(metodo.ReturnType);
+                foreach (var param in metodo.GetParameters())
+                {
+                    RegistrarTipo(param.ParameterType);
+                }
+            }
+        }
+
+        return grafo;
+    }
+
+    private static string? ExtraerContexto(Type tipo)
+    {
+        var ns = tipo.Namespace;
+        if (string.IsNullOrEmpty(ns) || !ns.StartsWith(PrefijoDominio, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var resto = ns[PrefijoDominio.Length..];
+        var punto = resto.IndexOf('.');
+        return punto >= 0 ? resto[..punto] : resto;
+    }
+
+    private static List<List<string>> EncontrarComponentesFuertementeConexasConCiclo(Dictionary<string, HashSet<string>> grafo)
+    {
+        var indice = 0;
+        var indices = new Dictionary<string, int>(StringComparer.Ordinal);
+        var lowlink = new Dictionary<string, int>(StringComparer.Ordinal);
+        var enPila = new HashSet<string>(StringComparer.Ordinal);
+        var pila = new Stack<string>();
+        var ciclos = new List<List<string>>();
+
+        void Visitar(string nodo)
+        {
+            indices[nodo] = indice;
+            lowlink[nodo] = indice;
+            indice++;
+            pila.Push(nodo);
+            enPila.Add(nodo);
+
+            if (grafo.TryGetValue(nodo, out var vecinos))
+            {
+                foreach (var vecino in vecinos)
+                {
+                    if (!indices.TryGetValue(vecino, out var indiceVecino))
+                    {
+                        Visitar(vecino);
+                        lowlink[nodo] = Math.Min(lowlink[nodo], lowlink[vecino]);
+                    }
+                    else if (enPila.Contains(vecino))
+                    {
+                        lowlink[nodo] = Math.Min(lowlink[nodo], indiceVecino);
+                    }
+                }
+            }
+
+            if (lowlink[nodo] == indices[nodo])
+            {
+                var componente = new List<string>();
+                string actual;
+                do
+                {
+                    actual = pila.Pop();
+                    enPila.Remove(actual);
+                    componente.Add(actual);
+                }
+                while (!string.Equals(actual, nodo, StringComparison.Ordinal));
+
+                if (componente.Count > 1)
+                {
+                    componente.Sort(StringComparer.Ordinal);
+                    ciclos.Add(componente);
+                }
+            }
+        }
+
+        foreach (var nodo in grafo.Keys.OrderBy(static k => k, StringComparer.Ordinal))
+        {
+            if (!indices.ContainsKey(nodo))
+            {
+                Visitar(nodo);
+            }
+        }
+
+        return ciclos;
+    }
+
+    [GeneratedRegex(@"^D\d+", RegexOptions.CultureInvariant)]
+    private static partial Regex RegexPrefijoDiagrama();
+
+    [GeneratedRegex(@"(?<=[a-z])[YE](?=[A-Z])", RegexOptions.CultureInvariant)]
+    private static partial Regex RegexConectorCompuesto();
+}

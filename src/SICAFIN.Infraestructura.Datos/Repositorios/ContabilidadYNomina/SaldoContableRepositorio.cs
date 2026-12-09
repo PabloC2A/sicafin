@@ -1,8 +1,10 @@
 ﻿using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Contabilidad;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Contabilidad;
+
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
 

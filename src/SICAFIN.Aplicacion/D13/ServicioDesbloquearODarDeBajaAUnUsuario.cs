@@ -5,7 +5,9 @@ using System.Text;
 using System.Text.Json;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+
+using SICAFIN.Dominio.ControlAcceso;
+
 
 namespace SICAFIN.Aplicacion.D13;
 

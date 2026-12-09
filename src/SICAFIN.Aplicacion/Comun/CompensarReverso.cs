@@ -1,6 +1,8 @@
 ﻿using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Supervision;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Credito;
+
 
 namespace SICAFIN.Aplicacion.Comun;
 

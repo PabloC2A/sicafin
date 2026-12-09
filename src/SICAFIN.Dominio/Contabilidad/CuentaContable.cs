@@ -1,5 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
 
+
 namespace SICAFIN.Dominio.Contabilidad;
 
 /// <summary>Reglas de las cuentas del catálogo contable institucional.</summary>

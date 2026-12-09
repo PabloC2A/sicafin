@@ -1,7 +1,8 @@
 ﻿using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
-using SICAFIN.Dominio.TiposCompartidos;
+using SICAFIN.Dominio.CajaOperativa;
+using SICAFIN.Dominio.Territorio;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.TiposCompartidos;

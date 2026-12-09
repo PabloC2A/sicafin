@@ -2,7 +2,10 @@
 using Microsoft.Data.Sqlite;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D8;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Contabilidad;
+using SICAFIN.Dominio.Gobierno;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;

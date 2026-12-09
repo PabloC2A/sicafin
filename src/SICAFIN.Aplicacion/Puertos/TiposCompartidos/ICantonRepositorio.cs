@@ -1,4 +1,4 @@
-﻿using SICAFIN.Dominio.TiposCompartidos;
+﻿using SICAFIN.Dominio.Territorio;
 
 namespace SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 

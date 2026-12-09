@@ -1,4 +1,6 @@
 ﻿using SICAFIN.Dominio.AuditoriaInterna;
+using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.RiesgoCrediticio;
 
 namespace SICAFIN.Pruebas.Dominio.AuditoriaInterna;
 

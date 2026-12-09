@@ -2,6 +2,7 @@
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
 using SICAFIN.Dominio.AuditoriaInterna;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.AuditoriaInterna;

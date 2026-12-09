@@ -1,4 +1,4 @@
-﻿using SICAFIN.Dominio.RiesgoYProvisiones;
+﻿using SICAFIN.Dominio.RiesgoCrediticio;
 
 namespace SICAFIN.Aplicacion.Puertos.RiesgoYProvisiones;
 

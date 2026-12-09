@@ -2,7 +2,9 @@
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.ReportesEIndicadores;
+
+using SICAFIN.Dominio.Reportes;
+
 
 namespace SICAFIN.Aplicacion.D10;
 

@@ -3,6 +3,7 @@ using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.Comun;
 
+
 namespace SICAFIN.Aplicacion.D10;
 
 /// <summary>Catálogo de otros reportes contables operativos (<c>CU-D10.1</c>, <c>SCRUM-58</c>).</summary>

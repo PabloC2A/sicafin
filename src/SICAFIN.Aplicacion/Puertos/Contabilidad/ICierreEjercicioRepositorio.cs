@@ -1,6 +1,7 @@
 ﻿using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Contabilidad;
 
+
 namespace SICAFIN.Aplicacion.Puertos.Contabilidad;
 
 /// <summary>Cuentas patrimoniales del plan único requeridas para el cierre de ejercicio (<c>330105</c>/<c>3304</c>, <c>3603</c>, <c>3601</c>).</summary>

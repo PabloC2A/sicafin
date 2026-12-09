@@ -11,9 +11,10 @@ using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
-using SICAFIN.Dominio.TiposCompartidos;
+using SICAFIN.Dominio.Contabilidad;
+using SICAFIN.Dominio.ControlAcceso;
+using SICAFIN.Dominio.GestionDocumental;
+
 
 namespace SICAFIN.Aplicacion.D3;
 

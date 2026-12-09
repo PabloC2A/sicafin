@@ -15,6 +15,8 @@ using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
 using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Gobierno;
+using SICAFIN.Dominio.Socios;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;

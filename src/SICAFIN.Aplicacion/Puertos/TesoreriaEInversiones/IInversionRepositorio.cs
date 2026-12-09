@@ -1,5 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.TesoreriaEInversiones;
+using SICAFIN.Dominio.Inversiones;
+
 
 namespace SICAFIN.Aplicacion.Puertos.TesoreriaEInversiones;
 

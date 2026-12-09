@@ -1,4 +1,4 @@
-﻿using SICAFIN.Dominio.ReportesEIndicadores;
+﻿using SICAFIN.Dominio.Reportes;
 
 namespace SICAFIN.Aplicacion.Puertos.ReportesEIndicadores;
 

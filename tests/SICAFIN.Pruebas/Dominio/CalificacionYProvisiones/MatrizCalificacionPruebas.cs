@@ -1,5 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.RiesgoYProvisiones;
+using SICAFIN.Dominio.RiesgoCrediticio;
+
 
 namespace SICAFIN.Pruebas.Dominio.CalificacionYProvisiones;
 

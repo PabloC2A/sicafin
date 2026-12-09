@@ -3,8 +3,11 @@ using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.RegulacionYLimites;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+
+using SICAFIN.Dominio.ControlAcceso;
+
+using SICAFIN.Dominio.Institucion;
+
 
 namespace SICAFIN.Aplicacion.D13;
 

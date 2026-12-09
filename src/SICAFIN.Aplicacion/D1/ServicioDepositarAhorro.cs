@@ -11,13 +11,21 @@ using SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Dominio.Ahorro;
-using SICAFIN.Dominio.CajaYTesoreria;
+
+using SICAFIN.Dominio.CajaOperativa;
+
 using SICAFIN.Dominio.Comun;
+
 using SICAFIN.Dominio.Contabilidad;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
-using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
-using SICAFIN.Dominio.RegulacionYLimites;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+
+using SICAFIN.Dominio.ControlAcceso;
+
+using SICAFIN.Dominio.PrevencionLavado;
+
+using SICAFIN.Dominio.Regulacion;
+
+using SICAFIN.Dominio.Socios;
+
 
 namespace SICAFIN.Aplicacion.D1;
 

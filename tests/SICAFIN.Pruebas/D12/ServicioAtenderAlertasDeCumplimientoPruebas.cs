@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Aplicacion.D12;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Gobierno;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.Comun;

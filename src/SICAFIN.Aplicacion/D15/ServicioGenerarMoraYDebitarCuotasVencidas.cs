@@ -4,7 +4,9 @@ using SICAFIN.Aplicacion.Puertos.Ahorro;
 using SICAFIN.Aplicacion.Puertos.ProcesosProgramados;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.CreditoYCobranza;
+
+using SICAFIN.Dominio.Credito;
+
 
 namespace SICAFIN.Aplicacion.D15;
 

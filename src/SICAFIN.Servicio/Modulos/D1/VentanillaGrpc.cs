@@ -6,6 +6,7 @@ using SICAFIN.Aplicacion.D1;
 using SICAFIN.Aplicacion.D11;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D1;
+using SICAFIN.Dominio.Productos;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.D1;

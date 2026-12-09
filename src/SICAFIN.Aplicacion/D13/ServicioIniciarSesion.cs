@@ -4,7 +4,9 @@ using System.Text;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.ControlAcceso;
+using SICAFIN.Dominio.Gobierno;
+
 
 namespace SICAFIN.Aplicacion.D13;
 

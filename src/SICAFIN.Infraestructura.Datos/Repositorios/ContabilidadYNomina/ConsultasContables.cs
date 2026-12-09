@@ -2,6 +2,8 @@
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Contabilidad;
+using SICAFIN.Dominio.Identidad;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;

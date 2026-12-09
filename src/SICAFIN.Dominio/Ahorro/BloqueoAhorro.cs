@@ -1,5 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
 
+
 namespace SICAFIN.Dominio.Ahorro;
 
 /// <summary>Tipos válidos de bloqueo de ahorro (<c>aho_bloqueo_ahorro.tipo</c>; <c>ES-03</c>, <c>SCRUM-144</c>).</summary>

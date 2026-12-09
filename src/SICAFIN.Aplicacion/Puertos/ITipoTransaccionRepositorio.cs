@@ -1,4 +1,4 @@
-﻿using SICAFIN.Dominio.CajaYTesoreria;
+﻿using SICAFIN.Dominio.CajaOperativa;
 
 namespace SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
 

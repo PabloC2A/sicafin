@@ -2,7 +2,9 @@
 using Dapper;
 using SICAFIN.Aplicacion.D12;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.CajaOperativa;
+using SICAFIN.Dominio.Productos;
+
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.ProductosYAhorro;
 

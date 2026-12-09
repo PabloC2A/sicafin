@@ -5,8 +5,11 @@ using SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 using SICAFIN.Dominio.AuditoriaInterna;
+
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.TiposCompartidos;
+
+using SICAFIN.Dominio.GestionDocumental;
+
 
 namespace SICAFIN.Aplicacion.D14;
 

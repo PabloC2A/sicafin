@@ -1,6 +1,7 @@
 ﻿using FsCheck.Xunit;
 using SICAFIN.Dominio.Comun;
 
+
 namespace SICAFIN.Pruebas.Dominio.Comun;
 
 [Trait("Categoria", "Dominio")]

@@ -1,5 +1,6 @@
 ﻿using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
+
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos;

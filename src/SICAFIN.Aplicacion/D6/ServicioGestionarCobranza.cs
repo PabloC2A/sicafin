@@ -7,10 +7,12 @@ using SICAFIN.Aplicacion.Puertos.Cobranza;
 using SICAFIN.Aplicacion.Puertos.Credito;
 using SICAFIN.Aplicacion.Puertos.NormasYParametros;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.AuditoriaInterna;
+using SICAFIN.Dominio.Cobranza;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.ControlAcceso;
 using SICAFIN.Dominio.Credito;
-using SICAFIN.Dominio.CreditoYCobranza;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+
 
 namespace SICAFIN.Aplicacion.D6;
 

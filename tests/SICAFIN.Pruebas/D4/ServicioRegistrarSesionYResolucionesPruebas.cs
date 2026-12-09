@@ -15,7 +15,12 @@ using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.D4;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
+using SICAFIN.Dominio.AuditoriaInterna;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.ControlAcceso;
+using SICAFIN.Dominio.Gobierno;
+using SICAFIN.Dominio.Socios;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
@@ -2598,7 +2603,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
 
     private sealed class CargoSocioConcurrenciaFalsaRepositorio(ICargoSocioRepositorio interno) : ICargoSocioRepositorio
     {
-        public Task<SICAFIN.Dominio.PersonasSociosYOrganos.CargoSocio?> ObtenerPorId(
+        public Task<SICAFIN.Dominio.Socios.CargoSocio?> ObtenerPorId(
             SICAFIN.Aplicacion.Puertos.ITransaccionUnidadDeTrabajo transaccion,
             Guid cargoSocioId,
             CancellationToken ct = default) =>
@@ -2624,7 +2629,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
 
         public Task Insertar(
             SICAFIN.Aplicacion.Puertos.ITransaccionUnidadDeTrabajo transaccion,
-            SICAFIN.Dominio.PersonasSociosYOrganos.ConceptoCargo concepto,
+            SICAFIN.Dominio.Socios.ConceptoCargo concepto,
             CancellationToken ct = default) =>
             transaccion.Conexion.ExecuteAsync(
                 new CommandDefinition(
@@ -2632,7 +2637,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     transaction: transaccion.Transaccion,
                     cancellationToken: ct));
 
-        public Task<SICAFIN.Dominio.PersonasSociosYOrganos.ConceptoCargo?> ObtenerPorId(
+        public Task<SICAFIN.Dominio.Socios.ConceptoCargo?> ObtenerPorId(
             SICAFIN.Aplicacion.Puertos.ITransaccionUnidadDeTrabajo transaccion,
             Guid conceptoId,
             CancellationToken ct = default) =>

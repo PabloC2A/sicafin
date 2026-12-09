@@ -7,6 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.D11;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Gobierno;
+using SICAFIN.Dominio.Identidad;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;

@@ -1,6 +1,8 @@
 ﻿using SICAFIN.Dominio.AuditoriaInterna;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
-using SICAFIN.Dominio.TiposCompartidos;
+using SICAFIN.Dominio.Bitacora;
+
+using SICAFIN.Dominio.GestionDocumental;
+
 
 namespace SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
 

@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
+
 using static SQLitePCL.raw;
 
 namespace SICAFIN.Infraestructura.Datos.Errores;

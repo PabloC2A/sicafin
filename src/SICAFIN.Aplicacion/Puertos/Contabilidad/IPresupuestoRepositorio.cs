@@ -1,6 +1,7 @@
 ﻿using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Contabilidad;
 
+
 namespace SICAFIN.Aplicacion.Puertos.Contabilidad;
 
 /// <summary>Información básica de una cuenta contable para validación presupuestaria.</summary>

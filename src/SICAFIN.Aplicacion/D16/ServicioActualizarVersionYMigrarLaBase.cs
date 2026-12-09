@@ -7,6 +7,7 @@ using SICAFIN.Aplicacion.Puertos.OperacionTecnica;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.Comun;
 
+
 namespace SICAFIN.Aplicacion.D16;
 
 /// <summary>Comando idempotente para actualizar la versión del esquema y migrar la base (<c>SCRUM-140 / CU-D16.2</c>).</summary>

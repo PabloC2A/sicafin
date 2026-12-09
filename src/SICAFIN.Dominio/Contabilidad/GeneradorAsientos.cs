@@ -1,5 +1,7 @@
 ﻿using System.Diagnostics.CodeAnalysis;
+
 using SICAFIN.Dominio.Comun;
+
 
 namespace SICAFIN.Dominio.Contabilidad;
 

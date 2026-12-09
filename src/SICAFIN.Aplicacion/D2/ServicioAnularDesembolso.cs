@@ -6,9 +6,13 @@ using SICAFIN.Aplicacion.D13;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.Supervision;
+using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.AuditoriaInterna;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Contabilidad;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.ControlAcceso;
+using SICAFIN.Dominio.Credito;
+
 
 namespace SICAFIN.Aplicacion.D2;
 

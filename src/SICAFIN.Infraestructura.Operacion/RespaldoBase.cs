@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
+
 using SICAFIN.Infraestructura.Datos.Conexion;
 
 namespace SICAFIN.Infraestructura.Operacion;

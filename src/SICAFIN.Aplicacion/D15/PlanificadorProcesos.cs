@@ -2,6 +2,7 @@
 using SICAFIN.Aplicacion.Puertos.ProcesosProgramados;
 using SICAFIN.Dominio.Comun;
 
+
 namespace SICAFIN.Aplicacion.D15;
 
 /// <summary>Error aislado de un elemento individual durante una ejecución programada (<c>SCRUM-86</c> CA-4, RNF-13).</summary>

@@ -3,8 +3,10 @@ using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Cobranza;
 using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.CajaOperativa;
+using SICAFIN.Dominio.Cobranza;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.CreditoYCobranza;
+using SICAFIN.Dominio.Credito;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Cobranza;

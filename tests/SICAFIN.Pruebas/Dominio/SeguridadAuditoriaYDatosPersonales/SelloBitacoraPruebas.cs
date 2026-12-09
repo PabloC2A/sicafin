@@ -1,6 +1,7 @@
-﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
-using SICAFIN.Dominio.TiposCompartidos;
+﻿using SICAFIN.Dominio.Bitacora;
+using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.GestionDocumental;
+
 
 namespace SICAFIN.Pruebas.Dominio.SeguridadAuditoriaYDatosPersonales;
 

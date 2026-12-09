@@ -1,4 +1,5 @@
-﻿using SICAFIN.Dominio.CreditoYCobranza;
+﻿using SICAFIN.Dominio.Credito;
+using SICAFIN.Dominio.Productos;
 
 namespace SICAFIN.Aplicacion.Puertos.NormasYParametros;
 

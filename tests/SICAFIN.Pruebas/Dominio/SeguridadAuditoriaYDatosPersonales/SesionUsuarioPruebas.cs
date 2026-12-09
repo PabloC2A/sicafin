@@ -1,6 +1,9 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.CajaOperativa;
+using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.ControlAcceso;
+
 
 namespace SICAFIN.Pruebas.Dominio.SeguridadAuditoriaYDatosPersonales;
 

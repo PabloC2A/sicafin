@@ -5,9 +5,13 @@ using SICAFIN.Aplicacion.Puertos.NormasYParametros;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 using SICAFIN.Dominio.Comun;
+
 using SICAFIN.Dominio.Credito;
-using SICAFIN.Dominio.OriginacionDeCredito;
-using SICAFIN.Dominio.TiposCompartidos;
+
+using SICAFIN.Dominio.GestionDocumental;
+
+using SICAFIN.Dominio.Productos;
+
 
 namespace SICAFIN.Aplicacion.D12;
 

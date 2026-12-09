@@ -1,6 +1,7 @@
 ﻿using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Contabilidad;
 
+
 namespace SICAFIN.Pruebas.Dominio.ContabilidadYNomina;
 
 [Trait("Historia", "SCRUM-37")]

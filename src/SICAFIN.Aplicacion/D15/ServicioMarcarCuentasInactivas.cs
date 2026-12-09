@@ -4,6 +4,7 @@ using SICAFIN.Aplicacion.Puertos.ProcesosProgramados;
 using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Dominio.Comun;
 
+
 namespace SICAFIN.Aplicacion.D15;
 
 /// <summary>Comando para marcar cuentas de ahorro inactivas al cierre del mes (<c>CU-D15.8</c>, <c>SCRUM-143</c>).</summary>

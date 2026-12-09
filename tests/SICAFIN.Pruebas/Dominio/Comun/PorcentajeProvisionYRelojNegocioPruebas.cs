@@ -2,6 +2,7 @@
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Dominio.Comun;
 
+
 namespace SICAFIN.Pruebas.Dominio.Comun;
 
 [Trait("Categoria", "Dominio")]

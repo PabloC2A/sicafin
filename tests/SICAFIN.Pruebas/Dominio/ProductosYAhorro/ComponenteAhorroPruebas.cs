@@ -1,6 +1,7 @@
 ﻿using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.Comun;
 
+
 namespace SICAFIN.Pruebas.Dominio.ProductosYAhorro;
 
 [Trait("Historia", "SCRUM-38")]

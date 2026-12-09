@@ -1,8 +1,16 @@
 ﻿using SICAFIN.Dominio.AuditoriaInterna;
+using SICAFIN.Dominio.Bitacora;
+
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
-using SICAFIN.Dominio.PrevencionDeLavadoDeActivos;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+
+using SICAFIN.Dominio.ControlAcceso;
+
+using SICAFIN.Dominio.Gobierno;
+
+using SICAFIN.Dominio.Identidad;
+
+using SICAFIN.Dominio.PrevencionLavado;
+
 using Xunit;
 
 namespace SICAFIN.Pruebas.Dominio.Comun;

@@ -1,4 +1,5 @@
-﻿using SICAFIN.Dominio.RegulacionYLimites;
+﻿using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Regulacion;
 
 namespace SICAFIN.Aplicacion.Puertos.NormasYParametros;
 

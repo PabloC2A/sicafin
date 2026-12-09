@@ -1,6 +1,8 @@
 ﻿using System.Data;
 using System.Text.Json;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
+
 
 namespace SICAFIN.Aplicacion.Puertos;
 

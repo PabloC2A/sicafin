@@ -1,4 +1,7 @@
-﻿using SICAFIN.Dominio.Comun;
+﻿using SICAFIN.Dominio.CajaOperativa;
+
+using SICAFIN.Dominio.Comun;
+
 
 namespace SICAFIN.Dominio.AuditoriaInterna;
 

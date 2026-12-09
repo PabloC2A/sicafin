@@ -1,4 +1,4 @@
-﻿using SICAFIN.Dominio.RegulacionYLimites;
+﻿using SICAFIN.Dominio.Institucion;
 
 namespace SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
 

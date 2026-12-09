@@ -1,4 +1,5 @@
 ﻿using SICAFIN.Dominio.AuditoriaInterna;
+using SICAFIN.Dominio.PrevencionLavado;
 
 namespace SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
 

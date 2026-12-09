@@ -9,10 +9,15 @@ using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.PersonasSociosYOrganos;
-using SICAFIN.Dominio.RegulacionYLimites;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
-using SICAFIN.Dominio.TiposCompartidos;
+
+using SICAFIN.Dominio.ControlAcceso;
+
+using SICAFIN.Dominio.GestionDocumental;
+
+using SICAFIN.Dominio.Institucion;
+
+using SICAFIN.Dominio.Socios;
+
 
 namespace SICAFIN.Aplicacion.D3;
 

@@ -1,4 +1,5 @@
-﻿using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+﻿using SICAFIN.Dominio.AuditoriaInterna;
+using SICAFIN.Dominio.Bitacora;
 
 namespace SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 

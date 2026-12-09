@@ -1,8 +1,10 @@
 ﻿using System.Data;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.RegulacionYLimites;
+using SICAFIN.Dominio.Regulacion;
+
 
 namespace SICAFIN.Aplicacion.Comun;
 

@@ -15,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Aplicacion.D12;
 using SICAFIN.Aplicacion.D4;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Gobierno;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Infraestructura.Datos.Conexion;

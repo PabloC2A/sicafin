@@ -1,5 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
 
+
 namespace SICAFIN.Dominio.Nomina;
 
 /// <summary>Datos de una versión de un concepto de nómina.</summary>

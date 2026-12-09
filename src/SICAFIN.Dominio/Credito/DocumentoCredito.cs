@@ -1,5 +1,7 @@
 ﻿using SICAFIN.Dominio.Comun;
-using SICAFIN.Dominio.TiposCompartidos;
+
+using SICAFIN.Dominio.GestionDocumental;
+
 
 namespace SICAFIN.Dominio.Credito;
 

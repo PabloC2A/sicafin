@@ -1,6 +1,7 @@
 ﻿using SICAFIN.Aplicacion.D2;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Dominio.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Dominio.ControlAcceso;
+
 
 namespace SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 
