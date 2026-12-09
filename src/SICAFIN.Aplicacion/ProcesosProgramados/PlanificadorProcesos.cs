@@ -128,11 +128,24 @@ public sealed class PlanificadorProcesos(
 
         var procesados = 0;
         var errores = new List<ErrorElementoProceso>();
-        string? ultimoPunto = ejecucion.PuntoReanudacion;
+        var puntoPrevio = ejecucion.PuntoReanudacion;
+        var ultimoPunto = puntoPrevio;
+        var reanudando = !string.IsNullOrWhiteSpace(puntoPrevio)
+            && elementos.Any(e => string.Equals(obtenerClave(e), puntoPrevio, StringComparison.Ordinal));
 
         foreach (var elemento in elementos)
         {
             var clave = obtenerClave(elemento);
+            if (reanudando)
+            {
+                if (string.Equals(clave, puntoPrevio, StringComparison.Ordinal))
+                {
+                    reanudando = false;
+                }
+
+                continue;
+            }
+
             try
             {
                 var r = await procesarElemento(elemento, ct).ConfigureAwait(false);

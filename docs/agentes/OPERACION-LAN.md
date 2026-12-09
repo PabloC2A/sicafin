@@ -35,3 +35,13 @@ El servicio y las estaciones mantienen logs locales con **rotación automática*
 3. **Si falla (rollback controlado):** detener la distribución de inmediato. No reemplazar `caja.db` ni volver a un binario previo por iniciativa propia: validar primero compatibilidad de esquema entre versiones, conservar el último paso correcto y restaurar el respaldo cifrado verificado únicamente con autorización humana.
 
 **Resumen operativo:** versión y hash | entorno | control ejecutado | resultado observado | respaldo cifrado verificado | decisión pendiente.
+
+## 4. Objetivos de confiabilidad (RPO, RTO y SLOs de LAN)
+
+| Indicador (SLI) | Objetivo (SLO) | Fuente de verificación |
+|---|---|---|
+| **RPO (pérdida máxima de datos)** | `<= 30 minutos` | Respaldo cifrado automático + custodia XOR (`ADR-031`, `RespaldoBase`). |
+| **RTO (tiempo máximo de recuperación)** | `<= 60 minutos` en equipo alterno | Simulacro documentado en `docs/operacion/prueba-restauracion.md`. |
+| **Disponibilidad del servicio gRPC** | `>= 99,5 %` en horario operativo de caja | RPC `ServicioComun.VerificarSalud` sobre TLS `5443`. |
+| **Latencia p95 en ventanilla** | `<= 500 ms` por operación estándar | Logs RED (`InterceptorErroresGrpc`, `x-correlacion-id`) + `Categoria=Medicion`. |
+| **Tasa de errores técnicos internos** | `< 0,1 %` de solicitudes autenticadas | Eventos `EventId=6001` (`StatusCode.Internal`) en el visor de eventos Windows. |
