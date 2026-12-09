@@ -17,11 +17,10 @@ using SICAFIN.Pruebas.Comun;
 namespace SICAFIN.Pruebas.Nucleo;
 
 [Trait("Categoria", "Escritorio")]
-[Trait("Historia", "U-00")]
+[Trait("Modulo", "Escritorio")]
 public sealed class AparienciaPruebas
 {
     [Fact]
-    [Trait("Criterio", "U-00/CA-6")]
     public void ServicioApariencia_PorDefectoUsaClaroYPersisteCambioDeModo()
     {
         var carpeta = CrearCarpetaTemporal();
@@ -75,7 +74,6 @@ public sealed class AparienciaPruebas
     [InlineData(null, PlatformThemeVariant.Dark, "Dark")]
     [InlineData(null, PlatformThemeVariant.Light, "Light")]
     [InlineData(null, null, "Light")]
-    [Trait("Criterio", "U-00/CA-6")]
     public void ServicioApariencia_ResolverTemaSistema_PriorizaPreferenciaWindowsYRespaldaConPlataforma(
         bool? appsUsaTemaClaro,
         PlatformThemeVariant? plataforma,
@@ -87,7 +85,59 @@ public sealed class AparienciaPruebas
     }
 
     [Fact]
-    [Trait("Criterio", "U-00/CA-6")]
+    public void ServicioApariencia_ArchivoExcedeTamanoMaximo_UsaModoClaroSinFallar()
+    {
+        var carpeta = CrearCarpetaTemporal();
+        try
+        {
+            var ruta = Path.Combine(carpeta, "apariencia.json");
+            File.WriteAllText(ruta, new string(' ', ArchivoPreferencias.TamanoMaximoBytes + 64) + """{"Modo":"Oscuro"}""");
+
+            using var servicio = new ServicioApariencia(ruta);
+            Assert.Equal(ModoApariencia.Claro, servicio.Modo);
+        }
+        finally
+        {
+            EliminarCarpetaTemporal(carpeta);
+        }
+    }
+
+    [Fact]
+    public Task ServicioApariencia_CambioDeTemaDelSistemaPorEvento_ActualizaYSeDetieneAlLiberar() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var aplicacion = Application.Current!;
+            var temaOriginal = aplicacion.RequestedThemeVariant;
+            var detector = new DetectorTemaSistemaFalso(usaTemaClaro: false);
+            var servicio = new ServicioApariencia(almacen: null, detector);
+            try
+            {
+                Assert.Null(servicio.EstablecerModo(ModoApariencia.Sistema));
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(ThemeVariant.Dark, aplicacion.RequestedThemeVariant);
+                Assert.True(detector.ObservacionActiva);
+
+                detector.CambiarYNotificar(usaTemaClaro: true);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(ThemeVariant.Light, aplicacion.RequestedThemeVariant);
+
+                servicio.Dispose();
+                Assert.False(detector.ObservacionActiva);
+
+                detector.CambiarYNotificar(usaTemaClaro: false);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(ThemeVariant.Light, aplicacion.RequestedThemeVariant);
+            }
+            finally
+            {
+                servicio.Dispose();
+                aplicacion.RequestedThemeVariant = temaOriginal ?? ThemeVariant.Light;
+            }
+
+            return true;
+        });
+
+    [Fact]
     public void ServicioApariencia_ErrorAlGuardar_AplicaTemaYRetornaAdvertencia()
     {
         var carpeta = CrearCarpetaTemporal();
@@ -108,7 +158,6 @@ public sealed class AparienciaPruebas
     }
 
     [Fact]
-    [Trait("Criterio", "U-00/CA-6")]
     public Task DialogoApariencia_EnVentanaPrincipal_CambiaTemaClaroOscuroYSistemaYConservaAccesoClaro() =>
         SesionAvalonia.Ejecutar(() =>
         {
@@ -254,6 +303,38 @@ public sealed class AparienciaPruebas
         }
         catch (UnauthorizedAccessException)
         {
+        }
+    }
+
+    private sealed class DetectorTemaSistemaFalso(bool usaTemaClaro) : IDetectorTemaSistema
+    {
+        private bool _usaTemaClaro = usaTemaClaro;
+        private Action? _alCambiar;
+
+        public bool ObservacionActiva { get; private set; }
+
+        public bool? LeerAppsUsaTemaClaro() => _usaTemaClaro;
+
+        public IDisposable ObservarCambios(Action alCambiar)
+        {
+            _alCambiar = alCambiar;
+            ObservacionActiva = true;
+            return new Suscripcion(this);
+        }
+
+        public void CambiarYNotificar(bool usaTemaClaro)
+        {
+            _usaTemaClaro = usaTemaClaro;
+            _alCambiar?.Invoke();
+        }
+
+        private sealed class Suscripcion(DetectorTemaSistemaFalso propietario) : IDisposable
+        {
+            public void Dispose()
+            {
+                propietario.ObservacionActiva = false;
+                propietario._alCambiar = null;
+            }
         }
     }
 }

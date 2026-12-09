@@ -417,7 +417,7 @@ public sealed class CajasEscritorioPruebas
             Assert.Equal("ConsultarEstadoComando", metodo);
             Assert.Equal(Campo<IMessage>(Altas[0], "comando_id"), Campo<IMessage>(solicitud, "comando_id"));
             return Responder(Mensaje("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", Confirmar),
-                ("operacion", "ControlAcceso.ConfigurarCajasYTiposTransaccion"), ("registro_id", Campo<string>(_nueva!, "caja_id"))));
+                ("operacion", "D13.ConfigurarCajasYTiposTransaccion"), ("registro_id", Campo<string>(_nueva!, "caja_id"))));
         }
 
         private IMessage Caja(string id, int tipo, long centavos)

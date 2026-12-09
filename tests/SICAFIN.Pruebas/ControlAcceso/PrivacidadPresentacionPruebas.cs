@@ -1,10 +1,5 @@
-﻿using System.Net.Http;
-using Avalonia.Automation;
-using Avalonia.Controls;
-using Avalonia.Threading;
-using Avalonia.VisualTree;
+﻿using Avalonia.Controls;
 using SICAFIN.Escritorio.Pantallas;
-using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
 namespace SICAFIN.Pruebas.ControlAcceso;
@@ -14,44 +9,25 @@ public sealed class PrivacidadPresentacionPruebas
 {
     [Fact]
     public Task SolicitudDelTitularIdentificaElSelectorDeDerecho() =>
-        SesionAvalonia.EjecutarAsync(() =>
-        {
-            using var transporte = new HttpClientHandler();
-            using var canal = new CanalServicio(transporte);
-            using var modelo = new PantallaDerechosTitularViewModel(canal);
-            var dialogo = new DialogoRegistrarDerechoTitular { DataContext = new FormularioDerechoTitular(modelo) };
-            VerificarEtiqueta(dialogo, "Derecho solicitado *");
-            return Task.CompletedTask;
-        });
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                var modelo = new PantallaDerechosTitularViewModel(canal);
+                return (modelo, new DialogoRegistrarDerechoTitular { DataContext = new FormularioDerechoTitular(modelo) });
+            },
+            dialogo => AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<ComboBox>(dialogo, "Derecho solicitado *"),
+            ancho: 850,
+            alto: 700);
 
     [Fact]
     public Task RegistroDeIncidenteIdentificaElSelectorDeTipo() =>
-        SesionAvalonia.EjecutarAsync(() =>
-        {
-            using var transporte = new HttpClientHandler();
-            using var canal = new CanalServicio(transporte);
-            using var modelo = new PantallaIncidentesSeguridadViewModel(canal);
-            var panel = new PanelRegistrarIncidente { DataContext = new FormularioRegistrarIncidente(modelo) };
-            VerificarEtiqueta(panel, "Tipo de incidente *");
-            return Task.CompletedTask;
-        });
-
-    private static void VerificarEtiqueta(UserControl vista, string texto)
-    {
-        var ventana = new Window { Content = vista, Width = 850, Height = 700 };
-        try
-        {
-            ventana.Show();
-            Dispatcher.UIThread.RunJobs();
-
-            var selector = Assert.Single(vista.GetVisualDescendants().OfType<ComboBox>());
-            var etiqueta = Assert.IsType<TextBlock>(AutomationProperties.GetLabeledBy(selector));
-            Assert.Equal(texto, etiqueta.Text);
-            Assert.True(etiqueta.IsEffectivelyVisible);
-        }
-        finally
-        {
-            ventana.Close();
-        }
-    }
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                var modelo = new PantallaIncidentesSeguridadViewModel(canal);
+                return (modelo, new PanelRegistrarIncidente { DataContext = new FormularioRegistrarIncidente(modelo) });
+            },
+            panel => AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<ComboBox>(panel, "Tipo de incidente *"),
+            ancho: 850,
+            alto: 700);
 }
