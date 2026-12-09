@@ -61,7 +61,11 @@ public sealed class ServicioEmitirEstadosFinancierosPruebas : BaseDePrueba
 
         var situacion = Assert.Single(juego.Datos.Estados, static e => e.TipoEstado == "SITUACION_FINANCIERA");
         Assert.Equal("VALIDADO", situacion.Estado);
-        Assert.True(situacion.CantidadLineas >= 2);
+        Assert.Equal(4, situacion.CantidadLineas);
+        var lineaResultado = Assert.Single(
+            situacion.Lineas,
+            static l => l.CuentaContableId == Guid.Parse("56123167-971d-5f56-9e3b-2235842f2ae6"));
+        Assert.Equal(20_000L, lineaResultado.ValorCentavos);
 
         // CA-5: Misma persona como contador y representante legal es rechazada con E-REP-003
         var mismaPersona = await servicio.Firmar(

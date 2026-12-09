@@ -232,9 +232,9 @@ public sealed class ReportesEIndicadoresRepositorio : IReportesEIndicadoresRepos
               WHERE v.periodo_contable_id = @periodoContableId
                 AND pc.movimiento = 1
             )
-            SELECT COALESCE(SUM(CASE WHEN grupo = '1' THEN saldo ELSE 0 END), 0) AS ActivoCentavos,
-                   COALESCE(SUM(CASE WHEN grupo = '2' THEN saldo ELSE 0 END), 0) AS PasivoCentavos,
-                   COALESCE(SUM(CASE WHEN grupo = '3' THEN saldo ELSE 0 END), 0) AS PatrimonioCentavos,
+            SELECT COALESCE(SUM(CASE WHEN grupo = '1' THEN CASE WHEN naturaleza = 'D' THEN saldo ELSE -saldo END ELSE 0 END), 0) AS ActivoCentavos,
+                   COALESCE(SUM(CASE WHEN grupo = '2' THEN CASE WHEN naturaleza = 'A' THEN saldo ELSE -saldo END ELSE 0 END), 0) AS PasivoCentavos,
+                   COALESCE(SUM(CASE WHEN grupo = '3' THEN CASE WHEN naturaleza = 'A' THEN saldo ELSE -saldo END ELSE 0 END), 0) AS PatrimonioCentavos,
                    COALESCE((
                      SELECT SUM(m.haber - m.debe)
                      FROM v_con_movimiento_cuenta m
@@ -314,6 +314,30 @@ public sealed class ReportesEIndicadoresRepositorio : IReportesEIndicadoresRepos
             sql,
             new { usuarioId = usuarioId.ToString("D") },
             tx.Transaccion,
+            cancellationToken: ct)).ConfigureAwait(false);
+
+        return string.IsNullOrWhiteSpace(valor) ? null : Guid.Parse(valor);
+    }
+
+    /// <inheritdoc />
+    public async Task<Guid?> ObtenerCuentaResultadoEjercicioId(
+        ITransaccionUnidadDeTrabajo tx,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT cuenta_contable_id
+            FROM con_plan_cuenta
+            WHERE codigo = '3603'
+              AND movimiento = 1
+            ORDER BY vigente_desde DESC
+            LIMIT 1;
+            """;
+
+        var valor = await tx.Conexion.ExecuteScalarAsync<string?>(new CommandDefinition(
+            sql,
+            transaction: tx.Transaccion,
             cancellationToken: ct)).ConfigureAwait(false);
 
         return string.IsNullOrWhiteSpace(valor) ? null : Guid.Parse(valor);

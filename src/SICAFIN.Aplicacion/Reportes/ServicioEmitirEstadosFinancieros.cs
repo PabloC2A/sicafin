@@ -492,16 +492,31 @@ public sealed class ServicioEmitirEstadosFinancieros(
         var saldos = await repositorio.ObtenerSaldosCierrePeriodo(tx, periodoContableId, ct).ConfigureAwait(false);
         if (tipoEstado == TipoEstadoFinanciero.SituacionFinanciera)
         {
-            var cuadre = ValidarEcuacionSituacionFinanciera(saldos);
+            var cuadre = ValidarEcuacionSituacionFinanciera(saldos, out var resultadoEjercicio);
             if (cuadre.EsFallo)
             {
                 return cuadre.Error;
             }
+
+            var renglonesBalance = saldos
+                .Where(static s => s.Grupo is "1" or "2" or "3")
+                .Select(static s => (s.CuentaContableId, s.SaldoCentavos))
+                .ToList();
+
+            if (resultadoEjercicio != 0 && !saldos.Any(static s => string.Equals(s.Codigo, "3603", StringComparison.Ordinal)))
+            {
+                var cuentaResultadoId = await repositorio.ObtenerCuentaResultadoEjercicioId(tx, ct).ConfigureAwait(false);
+                if (cuentaResultadoId is { } idResultado)
+                {
+                    renglonesBalance.Add((idResultado, resultadoEjercicio));
+                }
+            }
+
+            return Resultado<IReadOnlyList<(Guid CuentaContableId, long ValorCentavos)>>.Exito(renglonesBalance);
         }
 
         IEnumerable<SaldoCuentaCierreInfo> filtrados = tipoEstado switch
         {
-            TipoEstadoFinanciero.SituacionFinanciera => saldos.Where(static s => s.Grupo is "1" or "2" or "3"),
             TipoEstadoFinanciero.Resultados => saldos.Where(static s => s.Grupo is "4" or "5"),
             TipoEstadoFinanciero.CambiosPatrimonio => saldos.Where(static s => s.Grupo is "3"),
             TipoEstadoFinanciero.Notas => saldos,
@@ -512,7 +527,9 @@ public sealed class ServicioEmitirEstadosFinancieros(
             [.. filtrados.Select(static s => (s.CuentaContableId, s.SaldoCentavos))]);
     }
 
-    private static Resultado ValidarEcuacionSituacionFinanciera(IReadOnlyList<SaldoCuentaCierreInfo> saldos)
+    private static Resultado ValidarEcuacionSituacionFinanciera(
+        IReadOnlyList<SaldoCuentaCierreInfo> saldos,
+        out long resultado)
     {
         long activo = 0L;
         long pasivo = 0L;
@@ -548,7 +565,7 @@ public sealed class ServicioEmitirEstadosFinancieros(
             }
         }
 
-        var resultado = checked(ingresos - gastos);
+        resultado = checked(ingresos - gastos);
         return ValidadorCuadreContable.ValidarEcuacionBalance(activo, pasivo, patrimonio, resultado);
     }
 

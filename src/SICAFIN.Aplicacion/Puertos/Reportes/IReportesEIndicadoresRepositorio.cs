@@ -234,4 +234,8 @@ public interface IReportesEIndicadoresRepositorio
         string acuseRecibo,
         Guid? acuseArchivoId,
         CancellationToken ct = default);
+
+    Task<Guid?> ObtenerCuentaResultadoEjercicioId(
+        ITransaccionUnidadDeTrabajo tx,
+        CancellationToken ct = default);
 }
