@@ -7,6 +7,7 @@ using SICAFIN.Aplicacion.Puertos.PrevencionLavado;
 using SICAFIN.Aplicacion.Puertos.ProcesosProgramados;
 using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Dominio.PrevencionLavado;
 using SICAFIN.Dominio.Regulacion;
 
@@ -149,6 +150,15 @@ public sealed class ServicioCapitalizarIntereses(
                     SocioId: cuenta.SocioId,
                     FechaContable: comando.FechaCierreMes,
                     AprobadoPor: null,
+                    Partidas:
+                    [
+                        new PartidaAContabilizar(
+                            interes,
+                            Componente: "INTERES",
+                            ProductoId: cuenta.ProductoId,
+                            SocioId: cuenta.SocioId,
+                            Referencia: $"CAP-{periodo}"),
+                    ],
                     PermitirSesionSistema: sesion.EsSistema),
                 ct).ConfigureAwait(false);
             if (contabRes.EsFallo)

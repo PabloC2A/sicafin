@@ -124,7 +124,16 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                         ORDER BY comp.retirable DESC, sc.componente_id ASC LIMIT 1),
                        0
                    ) AS SaldoComponenteCentavos,
-                   COALESCE((SELECT MAX(m.secuencia_movimiento) FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = c.cuenta_ahorro_id), 0) AS UltimaSecuenciaMovimiento
+                   COALESCE((SELECT MAX(m.secuencia_movimiento) FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = c.cuenta_ahorro_id), 0) AS UltimaSecuenciaMovimiento,
+                   COALESCE(
+                       (SELECT comp.producto_id FROM aho_saldo_componente sc
+                        JOIN aho_componente_ahorro comp ON comp.componente_id = sc.componente_id
+                        WHERE sc.cuenta_ahorro_id = c.cuenta_ahorro_id AND comp.activo = 1
+                        ORDER BY comp.retirable DESC, sc.componente_id ASC LIMIT 1),
+                       (SELECT comp.producto_id FROM aho_componente_ahorro comp
+                        WHERE comp.activo = 1 AND comp.codigo <> 'FONDO_SOLIDARIO'
+                        ORDER BY comp.retirable DESC, comp.componente_id ASC LIMIT 1)
+                   ) AS ProductoId
             FROM aho_cuenta_ahorro c
             JOIN aho_interes_ahorro_diario d ON d.cuenta_ahorro_id = c.cuenta_ahorro_id
             WHERE c.estado IN ('ACTIVA', 'INACTIVA')
@@ -164,7 +173,8 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                 c.ComponenteAhorroId,
                 c.SaldoComponenteCentavos,
                 c.UltimaSecuenciaMovimiento,
-                devengos));
+                devengos,
+                c.ProductoId));
         }
 
         return resultado;
@@ -566,6 +576,7 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
         public Guid ComponenteAhorroId { get; init; }
         public long SaldoComponenteCentavos { get; init; }
         public int UltimaSecuenciaMovimiento { get; init; }
+        public Guid? ProductoId { get; init; }
     }
 
     private sealed class FilaCuotaParaMora

@@ -26,7 +26,8 @@ public sealed record RegistrarAsientoManualComando(
     string Tipo,
     string Glosa,
     IReadOnlyList<LineaAsientoManualEntrada> Lineas,
-    Guid? PeriodoContableId = null);
+    Guid? PeriodoContableId = null,
+    string? DocumentoSoporte = null);
 
 /// <summary>Comando idempotente para aprobar un asiento contable manual y, opcionalmente, regularizar un arqueo (<c>SCRUM-53</c>).</summary>
 public sealed record AprobarAsientoManualComando(
@@ -198,6 +199,17 @@ public sealed class ServicioRegistrarAsientoManual(
                 "El asiento manual debe incluir partidas de debe y haber.");
         }
 
+        var documentoSoporte = string.IsNullOrWhiteSpace(comando.DocumentoSoporte)
+            ? null
+            : comando.DocumentoSoporte.Trim();
+        var tieneReferenciaEnLineas = comando.Lineas.Any(static l => !string.IsNullOrWhiteSpace(l.Referencia));
+        if (documentoSoporte is null && !tieneReferenciaEnLineas)
+        {
+            return Error.Funcional(
+                "E-CON-SOPORTE-REQUERIDO",
+                "El asiento manual requiere un documento soporte en cabecera o referencia documental en sus partidas.");
+        }
+
         var periodo = comando.PeriodoContableId is { } periodoId && periodoId != Guid.Empty
             ? await asientos.ObtenerPeriodoPorId(tx, periodoId, ct).ConfigureAwait(false)
             : await asientos.ObtenerPeriodoPorFecha(tx, comando.Fecha, ct).ConfigureAwait(false);
@@ -270,9 +282,12 @@ public sealed class ServicioRegistrarAsientoManual(
                     "Cada partida debe registrar un monto positivo exclusivamente en el debe o en el haber.");
             }
 
+            var referenciaLinea = string.IsNullOrWhiteSpace(linea.Referencia)
+                ? documentoSoporte
+                : linea.Referencia.Trim();
             var agregada = tieneDebe
-                ? asiento.Debitar(linea.CuentaContableId, Dinero.DeCentavos(linea.DebeCentavos), linea.SocioId, linea.Referencia)
-                : asiento.Acreditar(linea.CuentaContableId, Dinero.DeCentavos(linea.HaberCentavos), linea.SocioId, linea.Referencia);
+                ? asiento.Debitar(linea.CuentaContableId, Dinero.DeCentavos(linea.DebeCentavos), linea.SocioId, referenciaLinea)
+                : asiento.Acreditar(linea.CuentaContableId, Dinero.DeCentavos(linea.HaberCentavos), linea.SocioId, referenciaLinea);
             if (agregada.EsFallo)
             {
                 return agregada.Error;

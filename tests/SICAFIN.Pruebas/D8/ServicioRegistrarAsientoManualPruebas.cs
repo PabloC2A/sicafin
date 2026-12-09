@@ -137,7 +137,8 @@ public sealed class ServicioRegistrarAsientoManualPruebas : BaseDePrueba
                         new LineaAsientoManualEntrada(ctx.CuentaMovimientoDebeId, 5000, 0),
                         new LineaAsientoManualEntrada(ctx.CuentaMovimientoHaberId, 0, 3000),
                     ],
-                    ctx.PeriodoAbiertoId),
+                    ctx.PeriodoAbiertoId,
+                    DocumentoSoporte: "DOC-DESC-001"),
                 ct);
             Assert.True(registro.Exito, registro.EsFallo ? registro.Error.Mensaje : string.Empty);
             borrador = registro.Datos!;
@@ -185,7 +186,8 @@ public sealed class ServicioRegistrarAsientoManualPruebas : BaseDePrueba
                         new LineaAsientoManualEntrada(ctx.CuentaMovimientoDebeId, 1000, 0),
                         new LineaAsientoManualEntrada(ctx.CuentaMovimientoHaberId, 0, 1000),
                     ],
-                    ctx.PeriodoAbiertoId),
+                    ctx.PeriodoAbiertoId,
+                    DocumentoSoporte: "DOC-REV-001"),
                 ct);
             Assert.True(registro.Exito);
             asientoId = registro.Datos!.AsientoId;
@@ -235,7 +237,8 @@ public sealed class ServicioRegistrarAsientoManualPruebas : BaseDePrueba
                     new LineaAsientoManualEntrada(ctx.CuentaMovimientoDebeId, 4000, 0),
                     new LineaAsientoManualEntrada(ctx.CuentaMovimientoHaberId, 0, 4000),
                 ],
-                ctx.PeriodoAbiertoId),
+                ctx.PeriodoAbiertoId,
+                DocumentoSoporte: "DOC-R05-001"),
             ct);
         Assert.True(registro.Exito);
         var asientoId = registro.Datos!.AsientoId;
@@ -302,7 +305,8 @@ public sealed class ServicioRegistrarAsientoManualPruebas : BaseDePrueba
                         new LineaAsientoManualEntrada(ctx.CuentaMovimientoDebeId, 1000, 0),
                         new LineaAsientoManualEntrada(ctx.CuentaMovimientoHaberId, 0, 1000),
                     ],
-                    ctx.PeriodoCerradoId),
+                    ctx.PeriodoCerradoId,
+                    DocumentoSoporte: "DOC-ERR-001"),
                 ct);
             Assert.True(periodoCerrado.EsFallo);
             Assert.Equal(CodigosError.Con008, periodoCerrado.Error.Codigo);
@@ -319,7 +323,8 @@ public sealed class ServicioRegistrarAsientoManualPruebas : BaseDePrueba
                         new LineaAsientoManualEntrada(ctx.CuentaMovimientoDebeId, 1000, 0),
                         new LineaAsientoManualEntrada(ctx.CuentaMovimientoHaberId, 0, 1000),
                     ],
-                    ctx.PeriodoAbiertoId),
+                    ctx.PeriodoAbiertoId,
+                    DocumentoSoporte: "DOC-REV-001"),
                 ct);
             Assert.True(fechaFueraPeriodo.EsFallo);
             Assert.Equal(CodigosError.Con017, fechaFueraPeriodo.Error.Codigo);
@@ -335,10 +340,27 @@ public sealed class ServicioRegistrarAsientoManualPruebas : BaseDePrueba
                         new LineaAsientoManualEntrada(ctx.CuentaGrupoId, 1000, 0),
                         new LineaAsientoManualEntrada(ctx.CuentaMovimientoHaberId, 0, 1000),
                     ],
-                    ctx.PeriodoAbiertoId),
+                    ctx.PeriodoAbiertoId,
+                    DocumentoSoporte: "DOC-ERR-003"),
                 ct);
             Assert.True(cuentaGrupo.EsFallo);
             Assert.Equal(CodigosError.Con014, cuentaGrupo.Error.Codigo);
+
+            // Sin documento soporte en cabecera ni referencia en partidas -> E-CON-SOPORTE-REQUERIDO (CON-05).
+            var sinSoporte = await servicio.RegistrarAsiento(
+                new RegistrarAsientoManualComando(
+                    Guid.CreateVersion7(),
+                    FechaNoviembre,
+                    "DIARIO",
+                    "Asiento sin respaldo documental",
+                    [
+                        new LineaAsientoManualEntrada(ctx.CuentaMovimientoDebeId, 1000, 0),
+                        new LineaAsientoManualEntrada(ctx.CuentaMovimientoHaberId, 0, 1000),
+                    ],
+                    ctx.PeriodoAbiertoId),
+                ct);
+            Assert.True(sinSoporte.EsFallo);
+            Assert.Equal("E-CON-SOPORTE-REQUERIDO", sinSoporte.Error.Codigo);
         }
 
         // Verificar que los disparadores SQLite reales traducen a códigos E-CON-* sin texto SQL.

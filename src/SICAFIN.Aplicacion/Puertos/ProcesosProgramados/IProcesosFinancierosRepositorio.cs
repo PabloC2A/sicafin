@@ -25,7 +25,8 @@ public sealed record CuentaPendienteCapitalizacion(
     Guid ComponenteAhorroId,
     long SaldoComponenteCentavos,
     int UltimaSecuenciaMovimiento,
-    IReadOnlyList<long> DevengosMillonesimasCentavo);
+    IReadOnlyList<long> DevengosMillonesimasCentavo,
+    Guid? ProductoId = null);
 
 /// <summary>Cuota de crédito candidata a vencimiento o generación de mora (<c>SCRUM-75</c>).</summary>
 public sealed record CuotaParaMora(

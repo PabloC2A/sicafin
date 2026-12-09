@@ -400,7 +400,8 @@ public sealed class AlivioDiferimientoCredito
         bool deudorTieneDiferimientoPrevio,
         bool evaluacionAfectacionRealizada,
         bool tablaInformadaAlDeudor,
-        bool aceptacionEscritaDeudor)
+        bool aceptacionEscritaDeudor,
+        PeriodoGraciaAlivio periodoGracia = PeriodoGraciaAlivio.CapitalEInteres)
     {
         ArgumentNullException.ThrowIfNull(credito);
         ArgumentNullException.ThrowIfNull(medida);
@@ -493,12 +494,21 @@ public sealed class AlivioDiferimientoCredito
                 "El traslado de cuotas supera el plazo máximo permitido de 30 años desde la concesión.");
         }
 
-        var periodosGracia = Math.Max(1, (int)Math.Ceiling(diasDiferimiento / 30.0));
+        if (!Enum.IsDefined(periodoGracia))
+        {
+            return Error.Funcional(
+                "E-CRE-ALIVIO-GRACIA",
+                "La modalidad de período de gracia indicada para el alivio financiero no es válida.");
+        }
+
+        var periodosGracia = periodoGracia == PeriodoGraciaAlivio.Ninguno
+            ? 0
+            : Math.Max(1, (int)Math.Ceiling(diasDiferimiento / 30.0));
 
         return new AlivioDiferimientoCredito(
             credito.CreditoId,
             medida.MedidaId,
-            PeriodoGraciaAlivio.CapitalEInteres,
+            periodoGracia,
             periodosGracia,
             diasDiferimiento,
             Dinero.Cero,
