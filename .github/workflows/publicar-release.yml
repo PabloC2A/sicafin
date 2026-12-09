@@ -74,6 +74,11 @@ jobs:
           dotnet publish src/SICAFIN.Servicio/SICAFIN.Servicio.csproj -c Release -r win-x64 --self-contained true @meta -o $dirSrv
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+          $sql = '06_consultas_reportes_basicos.sql'
+          if ((Get-FileHash -LiteralPath (Join-Path $dirSrv $sql)).Hash -ne (Get-FileHash -LiteralPath "database/sqlite/$sql").Hash) {
+            throw "El servicio publicado no contiene las consultas contables vigentes."
+          }
+
           dotnet publish src/SICAFIN.Escritorio/SICAFIN.Escritorio.csproj -c Release -r win-x64 --self-contained true @meta -o $dirEsc
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

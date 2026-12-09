@@ -87,6 +87,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   validacion:
+    env:
+      TEMPORALES_CI: sicafin-validacion-${{ github.run_id }}-${{ github.run_attempt }}
     name: Compilación y pruebas
     runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 30
@@ -123,8 +125,9 @@ jobs:
             exit $LASTEXITCODE
           }
 
-          $dirHerramientas = Join-Path $env:RUNNER_TEMP 'herramientas'
-          $dirCobertura = Join-Path $env:RUNNER_TEMP 'cobertura'
+          $temporal = Join-Path $env:RUNNER_TEMP $env:TEMPORALES_CI
+          $dirHerramientas = Join-Path $temporal 'herramientas'
+          $dirCobertura = Join-Path $temporal 'cobertura'
           New-Item -ItemType Directory -Force -Path $dirHerramientas, $dirCobertura | Out-Null
 
           dotnet tool install dotnet-coverage --tool-path $dirHerramientas --version 18.12.0
@@ -163,7 +166,7 @@ jobs:
           '@
           [System.IO.File]::WriteAllText($archivoConfig, $configXml, [System.Text.UTF8Encoding]::new($false))
 
-          & (Join-Path $dirHerramientas 'dotnet-coverage.exe') collect --nologo -s $archivoConfig -f cobertura -o $archivoCobertura -- dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-not-trait "Categoria=Carga" --max-threads 4
+          & (Join-Path $dirHerramientas 'dotnet-coverage.exe') collect --nologo -s $archivoConfig -f cobertura -o $archivoCobertura -- dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-build -- --filter-not-trait "Categoria=Carga" --filter-not-trait "Categoria=Medicion" --max-threads 4
           $codigoPruebas = $LASTEXITCODE
 
           if (Test-Path -LiteralPath $archivoCobertura) {
@@ -199,7 +202,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cobertura-dotnet
-          path: ${{ runner.temp }}/cobertura/coverage.cobertura.xml
+          path: ${{ runner.temp }}/${{ env.TEMPORALES_CI }}/cobertura/coverage.cobertura.xml
           retention-days: 14
           if-no-files-found: ignore
       - name: Sin rutas legadas y etiqueta legado (CA-7)
@@ -220,6 +223,16 @@ jobs:
           if ($LASTEXITCODE -eq 0) { Write-Error "El .gitignore excluye rutas que deben versionarse." }
           if (-not (git ls-files database/sqlite/caja-inicial.db)) { Write-Error "caja-inicial.db no está versionada." }
           exit 0
+
+      - name: Limpiar temporales de esta ejecución
+        if: ${{ always() && runner.environment == 'self-hosted' }}
+        shell: pwsh
+        run: |
+          if ($env:TEMPORALES_CI -notmatch '^sicafin-validacion-[0-9]+-[0-9]+$') { throw 'Directorio temporal no válido.' }
+          $raiz = (Resolve-Path -LiteralPath $env:RUNNER_TEMP).Path
+          $carpeta = [IO.Path]::GetFullPath((Join-Path $raiz $env:TEMPORALES_CI))
+          if ([IO.Path]::GetDirectoryName($carpeta) -ne $raiz) { throw 'Directorio fuera de RUNNER_TEMP.' }
+          if (Test-Path -LiteralPath $carpeta) { Remove-Item -LiteralPath $carpeta -Recurse -Force }
 
   escaneo-secretos:
     name: escaneo-secretos

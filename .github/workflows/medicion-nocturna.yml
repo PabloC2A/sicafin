@@ -1,0 +1,20 @@
+name: Medición nocturna
+
+on:
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  medicion:
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Restaurar dependencias bloqueadas
+        run: dotnet restore SICAFIN.slnx --locked-mode
+      - name: Ejecutar las mediciones
+        run: dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-restore -- --filter-trait "Categoria=Medicion" --max-threads 1
