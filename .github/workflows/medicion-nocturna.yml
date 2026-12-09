@@ -18,3 +18,5 @@ jobs:
         run: dotnet restore SICAFIN.slnx --locked-mode
       - name: Ejecutar las mediciones
         run: dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-restore -- --filter-trait "Categoria=Medicion" --max-threads 1
+      - name: Ejecutar pruebas de carga
+        run: dotnet test --project tests/SICAFIN.Pruebas --configuration Release --no-restore -- --filter-trait "Categoria=Carga" --max-threads 1
