@@ -174,10 +174,10 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidas(
                     continue;
                 }
 
-                // R-02 + CA-7: débito solo sobre el disponible (saldo_contable - saldo_bloqueado) y si cubre lo vencido
-                var disponible = Math.Min(
-                    cuentaDebito.SaldoContableCentavos - cuentaDebito.SaldoBloqueadoCentavos,
-                    cuentaDebito.SaldoComponenteCentavos);
+                // R-02 + CA-7: débito solo sobre el disponible real respetando saldo bloqueado y saldo mínimo del componente.
+                var disponibleCuenta = cuentaDebito.SaldoContableCentavos - cuentaDebito.SaldoBloqueadoCentavos - cuentaDebito.SaldoMinimoCentavos;
+                var disponibleComponente = cuentaDebito.SaldoComponenteCentavos - cuentaDebito.SaldoMinimoCentavos;
+                var disponible = Math.Min(disponibleCuenta, disponibleComponente);
                 if (disponible < montoVencidoCuota)
                 {
                     omitidosSaldo++;

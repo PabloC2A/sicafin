@@ -53,7 +53,8 @@ public sealed record CuentaAhorroParaDebito(
     long SaldoBloqueadoCentavos,
     Guid ComponenteId,
     long SaldoComponenteCentavos,
-    int UltimaSecuenciaMovimiento);
+    int UltimaSecuenciaMovimiento,
+    long SaldoMinimoCentavos = 0L);
 
 /// <summary>Puerto de persistencia SQLite/Dapper para los procesos financieros <c>D15.1</c>, <c>D15.2</c> y <c>D15.3</c>.</summary>
 public interface IProcesosFinancierosRepositorio

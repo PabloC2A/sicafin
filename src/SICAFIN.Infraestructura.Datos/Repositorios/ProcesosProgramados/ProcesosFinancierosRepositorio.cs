@@ -428,7 +428,8 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                    ) AS SaldoBloqueadoCentavos,
                    sc.componente_id AS ComponenteId,
                    sc.saldo AS SaldoComponenteCentavos,
-                   COALESCE((SELECT MAX(m.secuencia_movimiento) FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = c.cuenta_ahorro_id), 0) AS UltimaSecuenciaMovimiento
+                   COALESCE((SELECT MAX(m.secuencia_movimiento) FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = c.cuenta_ahorro_id), 0) AS UltimaSecuenciaMovimiento,
+                   comp.saldo_minimo AS SaldoMinimoCentavos
             FROM aho_cuenta_ahorro c
             JOIN aho_saldo_componente sc ON sc.cuenta_ahorro_id = c.cuenta_ahorro_id
             JOIN aho_componente_ahorro comp ON comp.componente_id = sc.componente_id
@@ -450,7 +451,8 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                 f.SaldoBloqueadoCentavos,
                 f.ComponenteId,
                 f.SaldoComponenteCentavos,
-                f.UltimaSecuenciaMovimiento);
+                f.UltimaSecuenciaMovimiento,
+                f.SaldoMinimoCentavos);
     }
 
     /// <inheritdoc />
@@ -587,5 +589,6 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
         public Guid ComponenteId { get; init; }
         public long SaldoComponenteCentavos { get; init; }
         public int UltimaSecuenciaMovimiento { get; init; }
+        public long SaldoMinimoCentavos { get; init; }
     }
 }

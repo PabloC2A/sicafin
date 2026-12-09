@@ -622,7 +622,7 @@ public sealed class CancelacionAnticipada
         Dinero? abonoCapitalSolicitado,
         IReadOnlyList<CargoCredito> cargosMoraVigentes,
         int baseDiasAnio,
-        MetodoAmortizacion metodoAmortizacion = MetodoAmortizacion.Frances)
+        MetodoAmortizacion? metodoAmortizacion = null)
     {
         ArgumentNullException.ThrowIfNull(credito);
         ArgumentNullException.ThrowIfNull(cargosMoraVigentes);
@@ -731,9 +731,10 @@ public sealed class CancelacionAnticipada
                 ? cuotasPendientes[0].Vencimiento
                 : fechaCorte.AddMonths(1);
 
+            var metodoEfectivo = metodoAmortizacion ?? InferirMetodoAmortizacion(credito.Cuotas);
             var tablaRes = TablaAmortizacion.Generar(
                 credito.CreditoId,
-                metodoAmortizacion,
+                metodoEfectivo,
                 Dinero.DeCentavos(capitalRestanteCentavos),
                 nuevoNumeroCuotas,
                 credito.TasaNominalAnual,
@@ -817,4 +818,26 @@ public sealed class CancelacionAnticipada
                     "E-CRE-PRECANCEL-RECALCULO",
                     "El tipo de recálculo debe ser REDUCE_PLAZO o REDUCE_CUOTA."),
             };
+
+    private static MetodoAmortizacion InferirMetodoAmortizacion(IReadOnlyList<CuotaCredito> cuotas)
+    {
+        if (cuotas.Count < 2)
+        {
+            return MetodoAmortizacion.Frances;
+        }
+
+        var ordenadas = cuotas.OrderBy(static c => c.Numero).ToArray();
+        var capitalBase = ordenadas[0].Capital.Centavos;
+        // En el método alemán el abono a capital de las cuotas no finales es constante (tolerancia ±1 centavo por redondeo).
+        var limite = ordenadas.Length > 2 ? ordenadas.Length - 1 : ordenadas.Length;
+        for (var i = 1; i < limite; i++)
+        {
+            if (Math.Abs(ordenadas[i].Capital.Centavos - capitalBase) > 1L)
+            {
+                return MetodoAmortizacion.Frances;
+            }
+        }
+
+        return MetodoAmortizacion.Aleman;
+    }
 }

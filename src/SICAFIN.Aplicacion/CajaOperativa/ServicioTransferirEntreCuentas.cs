@@ -437,15 +437,11 @@ public sealed class ServicioTransferirEntreCuentas
             var intencionId = Guid.CreateVersion7();
             var solicitudId = Guid.CreateVersion7();
             var ahoraUtc = _reloj.GetUtcNow();
-            var payload = JsonSerializer.Serialize(new
-            {
-                op = OperacionTransferirEntreCuentas,
-                origen = cuentaOrigen.CuentaAhorroId.ToString("D"),
-                destino = cuentaDestino.CuentaAhorroId.ToString("D"),
-                monto = monto.Centavos,
-                fecha = fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            });
-            var huella = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(payload)));
+            var (payload, huella) = ConstruirPayloadYHuellaIntencion(
+                cuentaOrigen.CuentaAhorroId,
+                cuentaDestino.CuentaAhorroId,
+                monto.Centavos,
+                fecha);
 
             await _cuentas.RegistrarIntencionYSolicitudAprobacion(
                 tx,
@@ -503,7 +499,16 @@ public sealed class ServicioTransferirEntreCuentas
                 return Error.Funcional(CodigosError.Tes013, "La solicitud de doble firma no existe, no está aprobada o ya fue consumida.");
             }
 
-            if (ctxSol.MontoCentavosIntencion != monto.Centavos || ctxSol.CuentaIdIntencion != cuentaOrigen.CuentaAhorroId)
+            var (_, huellaEsperada) = ConstruirPayloadYHuellaIntencion(
+                cuentaOrigen.CuentaAhorroId,
+                cuentaDestino.CuentaAhorroId,
+                monto.Centavos,
+                fecha);
+
+            if (ctxSol.MontoCentavosIntencion != monto.Centavos
+                || ctxSol.CuentaIdIntencion != cuentaOrigen.CuentaAhorroId
+                || (!string.IsNullOrWhiteSpace(ctxSol.HuellaIntencion)
+                    && !string.Equals(ctxSol.HuellaIntencion, huellaEsperada, StringComparison.Ordinal)))
             {
                 return Error.Funcional("E-AUD-INTENCION-DISTINTA", "Los datos de la transferencia no coinciden con la intención aprobada.");
             }
@@ -554,9 +559,11 @@ public sealed class ServicioTransferirEntreCuentas
             return movDebitoRes.Error;
         }
 
-        var componenteDestinoId = cuentaDestino.SaldosComponentes.Any(s => s.ComponenteId == productoCtx.Componente.ComponenteId)
-            ? productoCtx.Componente.ComponenteId
-            : productoCtx.Componente.ComponenteId;
+        var componenteDestinoId = cuentaDestino.SaldosComponentes
+            .FirstOrDefault(s => s.ComponenteId == productoCtx.Componente.ComponenteId)?.ComponenteId
+            ?? (cuentaDestino.SaldosComponentes.Count > 0
+                ? cuentaDestino.SaldosComponentes[0].ComponenteId
+                : productoCtx.Componente.ComponenteId);
         var movCreditoRes = cuentaDestino.Depositar(
             Guid.CreateVersion7(),
             contab.TransaccionId,
@@ -601,6 +608,24 @@ public sealed class ServicioTransferirEntreCuentas
             Alertas: alertas);
 
         return new SalidaComando<TransferenciaEntreCuentasDto>(contab.TransaccionId.ToString("D"), dto);
+    }
+
+    private static (string Payload, string Huella) ConstruirPayloadYHuellaIntencion(
+        Guid cuentaOrigenId,
+        Guid cuentaDestinoId,
+        long montoCentavos,
+        DateOnly fecha)
+    {
+        var payload = JsonSerializer.Serialize(new
+        {
+            op = OperacionTransferirEntreCuentas,
+            origen = cuentaOrigenId.ToString("D"),
+            destino = cuentaDestinoId.ToString("D"),
+            monto = montoCentavos,
+            fecha = fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        });
+        var huella = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(payload)));
+        return (payload, huella);
     }
 
     private sealed record RechazoResuPendiente(Guid SocioId, DateOnly FechaOperativa, Dinero Monto, string Motivo);
