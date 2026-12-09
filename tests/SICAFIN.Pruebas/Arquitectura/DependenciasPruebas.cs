@@ -35,7 +35,7 @@ public sealed partial class DependenciasPruebas
         ["SICAFIN.Infraestructura.Operacion"] = ["SICAFIN.Aplicacion", "SICAFIN.Dominio", "SICAFIN.Infraestructura.Datos"],
         [ProyectoPruebas] =
         [
-            "SICAFIN.Escritorio", "SICAFIN.Servicio", "SICAFIN.Aplicacion", "SICAFIN.Dominio",
+            "SICAFIN.Escritorio", "SICAFIN.Contratos", "SICAFIN.Servicio", "SICAFIN.Aplicacion", "SICAFIN.Dominio",
             "SICAFIN.Infraestructura.Datos", "SICAFIN.Infraestructura.Reportes", "SICAFIN.Infraestructura.Operacion",
         ],
     };

@@ -39,7 +39,7 @@ public sealed partial class ContabilidadYCierreGrpc
         if (ejecutorConsultas is not null)
         {
             var autorizacion = await ejecutorConsultas.AutorizarParaServicioAsync(
-                EjecutorConsultaAutorizada.PoliticaAlgunoDe(
+                PoliticaAutorizacion.AlgunoDe(
                     "No cuenta con autorización vigente para consultar el plan de cuentas.",
                     RolesConsultaContable,
                     PermisosConsultaPlanCuentas),
@@ -131,7 +131,7 @@ public sealed partial class ContabilidadYCierreGrpc
         if (ejecutorConsultas is not null)
         {
             var autorizacion = await ejecutorConsultas.AutorizarParaServicioAsync(
-                EjecutorConsultaAutorizada.PoliticaAlgunoDe(
+                PoliticaAutorizacion.AlgunoDe(
                     "No cuenta con autorización vigente para consultar la matriz contable.",
                     RolesConsultaContable,
                     PermisosConsultaMatrizContable),

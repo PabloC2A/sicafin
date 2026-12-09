@@ -31,7 +31,7 @@ public sealed partial class GobiernoGrpc
         if (ejecutorConsultas is not null)
         {
             var autorizacion = await ejecutorConsultas.AutorizarParaServicioAsync(
-                EjecutorConsultaAutorizada.PoliticaAlgunoDe(
+                PoliticaAutorizacion.AlgunoDe(
                     "No cuenta con autorización vigente para consultar órganos de gobierno.",
                     RolesConsultaGobierno,
                     PermisosConsultaGobierno),
@@ -109,7 +109,7 @@ public sealed partial class GobiernoGrpc
         if (ejecutorConsultas is not null)
         {
             var autorizacion = await ejecutorConsultas.AutorizarParaServicioAsync(
-                EjecutorConsultaAutorizada.PoliticaAlgunoDe(
+                PoliticaAutorizacion.AlgunoDe(
                     "No cuenta con autorización vigente para consultar sesiones y resoluciones de gobierno.",
                     RolesConsultaGobierno,
                     PermisosConsultaGobierno),

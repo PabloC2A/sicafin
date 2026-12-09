@@ -6,7 +6,6 @@ using SICAFIN.Aplicacion.CajaOperativa;
 using SICAFIN.Aplicacion.PrevencionLavado;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D1;
-using SICAFIN.Dominio.Productos;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio.Modulos.CajaOperativa;

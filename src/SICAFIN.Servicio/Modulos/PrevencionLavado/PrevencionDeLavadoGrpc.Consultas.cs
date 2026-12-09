@@ -33,7 +33,7 @@ public sealed partial class PrevencionDeLavadoGrpc
         if (ejecutorConsultas is not null)
         {
             var autorizacion = await ejecutorConsultas.AutorizarParaServicioAsync(
-                EjecutorConsultaAutorizada.PoliticaAlgunoDe(
+                PoliticaAutorizacion.AlgunoDe(
                     "No cuenta con autorización vigente para consultar elementos de prevención de lavado.",
                     RolesConsultaLavado,
                     PermisosConsultaLavado),
