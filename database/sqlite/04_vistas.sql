@@ -80,11 +80,11 @@ SELECT p.periodo_contable_id, e.anio, p.mes, date(printf('%04d-%02d-01', e.anio,
            AND (substr(pc.codigo, 1, 1) NOT IN ('4', '5') OR e2.anio = e.anio)), 0) AS saldo
 FROM con_periodo_contable p JOIN con_ejercicio e ON e.ejercicio_id = p.ejercicio_id CROSS JOIN con_plan_cuenta pc;
 
--- 5. Flujo de efectivo (NIC 7): variacion monetaria de cuentas 1, 2 y 3 excluyendo partidas no monetarias (depreciacion, provision y cierre)
+-- 5. Flujo de efectivo (NIC 7): variacion acumulada del ejercicio de cuentas 1, 2 y 3 con signos de flujo de efectivo (-Delta Activo no monetario, +Delta Pasivo/Patrimonio), excluyendo partidas no monetarias (depreciacion, provision y cierre)
 CREATE VIEW v_con_flujo_efectivo AS
 WITH mov_mon AS (
   SELECT p.periodo_contable_id, e.anio, p.mes, pc.cuenta_contable_id, pc.codigo AS cuenta, pc.nombre AS nombre_cuenta,
-         substr(pc.codigo, 1, 1) AS grupo,
+         substr(pc.codigo, 1, 1) AS grupo, pc.naturaleza,
          CASE WHEN substr(replace(pc.codigo, '.', ''), 1, 2) = '11' THEN 'EFECTIVO'
               WHEN substr(replace(pc.codigo, '.', ''), 1, 2) IN ('13', '18') THEN 'INVERSION'
               WHEN substr(replace(pc.codigo, '.', ''), 1, 2) = '26' OR substr(replace(pc.codigo, '.', ''), 1, 1) = '3' THEN 'FINANCIAMIENTO'
@@ -97,15 +97,25 @@ WITH mov_mon AS (
              AND (e2.anio * 100 + p2.mes) <= (e.anio * 100 + p.mes)), 0) AS saldo_monetario
   FROM con_periodo_contable p JOIN con_ejercicio e ON e.ejercicio_id = p.ejercicio_id CROSS JOIN con_plan_cuenta pc
   WHERE substr(pc.codigo, 1, 1) IN ('1', '2', '3')
+),
+flujo_base AS (
+  SELECT m.periodo_contable_id,
+         date(printf('%04d-%02d-01', m.anio, m.mes), '+1 month', '-1 day') AS fecha_corte,
+         m.cuenta_contable_id, m.cuenta, m.nombre_cuenta, m.grupo, m.naturaleza, m.actividad,
+         m.saldo_monetario AS saldo_final,
+         COALESCE((SELECT m0.saldo_monetario FROM mov_mon m0 WHERE m0.cuenta_contable_id = m.cuenta_contable_id
+                   AND m0.anio < m.anio ORDER BY m0.anio DESC, m0.mes DESC LIMIT 1), 0) AS saldo_inicial
+  FROM mov_mon m
 )
-SELECT m.periodo_contable_id, date(printf('%04d-%02d-01', m.anio, m.mes), '+1 month', '-1 day') AS fecha_corte,
-       m.cuenta_contable_id, m.cuenta, m.nombre_cuenta, m.grupo, m.actividad,
-       m.saldo_monetario AS saldo_final,
-       COALESCE((SELECT m0.saldo_monetario FROM mov_mon m0 WHERE m0.cuenta_contable_id = m.cuenta_contable_id
-                 AND (m0.anio * 100 + m0.mes) < (m.anio * 100 + m.mes) ORDER BY m0.anio DESC, m0.mes DESC LIMIT 1), 0) AS saldo_inicial,
-       m.saldo_monetario - COALESCE((SELECT m0.saldo_monetario FROM mov_mon m0 WHERE m0.cuenta_contable_id = m.cuenta_contable_id
-                 AND (m0.anio * 100 + m0.mes) < (m.anio * 100 + m.mes) ORDER BY m0.anio DESC, m0.mes DESC LIMIT 1), 0) AS variacion
-FROM mov_mon m;
+SELECT f.periodo_contable_id, f.fecha_corte,
+       f.cuenta_contable_id, f.cuenta, f.nombre_cuenta, f.grupo, f.actividad,
+       f.saldo_final, f.saldo_inicial,
+       CASE
+         WHEN f.actividad = 'EFECTIVO' THEN (f.saldo_final - f.saldo_inicial)
+         WHEN f.grupo = '1' THEN CASE WHEN f.naturaleza = 'D' THEN -(f.saldo_final - f.saldo_inicial) ELSE (f.saldo_final - f.saldo_inicial) END
+         ELSE CASE WHEN f.naturaleza = 'A' THEN (f.saldo_final - f.saldo_inicial) ELSE -(f.saldo_final - f.saldo_inicial) END
+       END AS variacion
+FROM flujo_base f;
 
 -- 6. Presupuesto contra real por cuenta y mes; da el balance y el resumen de presupuesto
 CREATE VIEW v_con_presupuesto_real AS

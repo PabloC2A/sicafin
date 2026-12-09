@@ -230,6 +230,33 @@ def verificar_paridad_xlsx(ruta_xlsx: pathlib.Path, info_bd: dict[str, object]) 
     return f"{total_tablas}/{total_tablas} tablas y {total_cols} columnas coinciden 100 % con diccionario-datos-caja-ahorro.xlsx"
 
 
+def verificar_paridad_definiciones_json(ruta_json: pathlib.Path, info_bd: dict[str, object]) -> str:
+    import json
+
+    datos = json.loads(ruta_json.read_text(encoding="utf-8"))
+    tablas_def = datos["tablas"]
+    tablas_json = {t["nombre"] for t in tablas_def}
+    tablas_bd: set[str] = info_bd["lista_tablas"]  # type: ignore[assignment]
+    if tablas_json != tablas_bd:
+        raise AssertionError(
+            f"Desfase de tablas SQLite vs tablas_base.json: solo_bd={sorted(tablas_bd - tablas_json)}, "
+            f"solo_json={sorted(tablas_json - tablas_bd)}"
+        )
+
+    cols_bd: dict[str, list[str]] = info_bd["columnas_por_tabla"]  # type: ignore[assignment]
+    diferencias = []
+    for tabla in tablas_def:
+        t = tabla["nombre"]
+        cols_json = {c["nombre"] for c in tabla["columnas"]}
+        if set(cols_bd.get(t, [])) != cols_json:
+            diferencias.append((t, sorted(set(cols_bd.get(t, [])) - cols_json), sorted(cols_json - set(cols_bd.get(t, [])))))
+    if diferencias:
+        raise AssertionError(f"Desfase de columnas SQLite vs tablas_base.json: {diferencias[:5]}")
+    total_cols = sum(len(v) for v in cols_bd.values())
+    total_tablas = len(tablas_bd)
+    return f"{total_tablas}/{total_tablas} tablas y {total_cols} columnas coinciden 100 % con tablas_base.json (SSOT)"
+
+
 def verificar_paridad_documentacion(repo_raiz: pathlib.Path, dir_modelo: pathlib.Path, info_bd: dict[str, object]) -> str:
     conteos = (
         str(info_bd["tablas"]),
@@ -356,8 +383,14 @@ def main(argv: list[str] | None = None) -> int:
         f"{info_bd['bitacora']} bitacora, {info_bd['filas_totales']} filas totales"
     )
 
-    res_xlsx = verificar_paridad_xlsx(dir_modelo.parent / "diccionario-datos-caja-ahorro.xlsx", info_bd)
-    print(f"[PASS] Paridad SQLite <-> .xlsx: {res_xlsx}")
+    ruta_tablas_json = repo_raiz / "tools" / "generador-esquema" / "definiciones" / "tablas_base.json"
+    res_json = verificar_paridad_definiciones_json(ruta_tablas_json, info_bd)
+    print(f"[PASS] Paridad SQLite <-> tablas_base.json: {res_json}")
+
+    ruta_xlsx = dir_modelo.parent / "diccionario-datos-caja-ahorro.xlsx"
+    if ruta_xlsx.exists():
+        res_xlsx = verificar_paridad_xlsx(ruta_xlsx, info_bd)
+        print(f"[PASS] Paridad SQLite <-> .xlsx: {res_xlsx}")
 
     ruta_drawio = args.dir_planificacion / "01_diagramas" / "D_persistencia" / "modelo-bd-caja-ahorro.drawio"
     if ruta_drawio.exists():

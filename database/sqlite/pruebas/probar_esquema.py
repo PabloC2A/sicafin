@@ -2373,6 +2373,100 @@ def prueba_v4_dec101_y_issues_61_64(ctx: ContextoBd) -> str:
     return "DEC-101 (convocatoria 1|2, ELECCION, resolucion_condonacion_id), Issue #61 y Issue #64 verificados"
 
 
+def prueba_c04_con04_permisos_tasas_indice_flujo_y_reversos(ctx: ContextoBd) -> str:
+    # 1. Permisos iniciales de ADMINISTRADOR_SISTEMA en aud_rol_permiso (C04)
+    permisos_admin = ctx.cn.execute(
+        "SELECT count(*) FROM aud_rol_permiso WHERE rol_id = ?",
+        (ROL_ADMIN,),
+    ).fetchone()[0]
+    if permisos_admin < 7:
+        raise AssertionError(f"C04: se esperaban >= 7 permisos para ADMINISTRADOR_SISTEMA, real={permisos_admin}")
+
+    # 2. Indice compuesto con_asiento_contable(estado, fecha) (C04)
+    if not ctx.existe_objeto("index", "ix_con_asiento_contable__estado_fecha"):
+        raise AssertionError("C04: falta indice ix_con_asiento_contable__estado_fecha")
+
+    # 3. Tasas no negativas en CHECK (C04)
+    seg_id = ctx.cn.execute("SELECT segmento_id FROM cre_segmento_credito LIMIT 1").fetchone()[0]
+    norma_id = ctx.cn.execute("SELECT norma_id FROM reg_norma LIMIT 1").fetchone()[0]
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO cre_tasa_maxima (tasa_maxima_id, segmento_id, tasa_efectiva_maxima, vigente_desde, norma_id, registrado_en) VALUES (?, ?, -100, '2026-01-01', ?, '2026-01-01T00:00:00.000Z')",
+            (nuevo_id(), seg_id, norma_id),
+        ),
+        "C04 cre_tasa_maxima negativa",
+    )
+    prod_id = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO cmp_producto_financiero (producto_id, tipo, codigo, nombre, estado, vigente_desde) VALUES (?, 'CREDITO', 'CRE-C04', 'Prod C04', 'EN_EVALUACION', '2026-01-01')",
+        (prod_id,),
+    )
+    exige_error(
+        lambda: ctx.cn.execute(
+            "INSERT INTO cre_producto_credito (producto_id, segmento_id, nombre, metodo, tasa_nominal_anual, monto_maximo, plazo_max_meses, pct_encaje, garantes_requeridos) VALUES (?, ?, 'Prod C04', 'FRANCES', -50000, 100000, 12, 0, 0)",
+            (prod_id, seg_id),
+        ),
+        "C04 cre_producto_credito tasa negativa",
+    )
+
+    # 4. Flujo de efectivo NIC 7 acumulado del ejercicio y signos (-Delta Activo, +Delta Pasivo) (CON-04)
+    ej_id, per_ene = ctx.crear_ejercicio_y_periodo(2026, 1)
+    per_feb = nuevo_id()
+    ctx.cn.execute(
+        "INSERT INTO con_periodo_contable (periodo_contable_id, ejercicio_id, mes, estado) VALUES (?, ?, 2, 'ABIERTO')",
+        (per_feb, ej_id),
+    )
+    cta_ef = ctx.cn.execute("SELECT cuenta_contable_id FROM con_plan_cuenta WHERE codigo = '110105'").fetchone()[0]
+    cta_aho = ctx.cn.execute("SELECT cuenta_contable_id FROM con_plan_cuenta WHERE codigo = '210135'").fetchone()[0]
+    cta_car = ctx.cn.execute("SELECT cuenta_contable_id FROM con_plan_cuenta WHERE codigo = '140205'").fetchone()[0]
+
+    # Enero: captacion de ahorro +50000 (Debe 110105 / Haber 210135)
+    a1 = ctx.crear_asiento_cabecera(per_ene, 9001, USUARIO_SISTEMA, origen="AUTOMATICO", total=50000, fecha="2026-01-15")
+    ctx.cn.execute(
+        "INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 50000, 0), (?, ?, ?, 0, 50000)",
+        (nuevo_id(), a1, cta_ef, nuevo_id(), a1, cta_aho),
+    )
+    ctx.cn.execute("UPDATE con_asiento_contable SET estado = 'APROBADO', aprobado_por = ? WHERE asiento_id = ?", (USUARIO_SISTEMA, a1))
+
+    # Febrero: colocacion de cartera 20000 (Debe 140205 / Haber 110105)
+    a2 = ctx.crear_asiento_cabecera(per_feb, 9002, USUARIO_SISTEMA, origen="AUTOMATICO", total=20000, fecha="2026-02-10")
+    ctx.cn.execute(
+        "INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, debe, haber) VALUES (?, ?, ?, 20000, 0), (?, ?, ?, 0, 20000)",
+        (nuevo_id(), a2, cta_car, nuevo_id(), a2, cta_ef),
+    )
+    ctx.cn.execute("UPDATE con_asiento_contable SET estado = 'APROBADO', aprobado_por = ? WHERE asiento_id = ?", (USUARIO_SISTEMA, a2))
+
+    flujo = dict(
+        ctx.cn.execute(
+            "SELECT cuenta, variacion FROM v_con_flujo_efectivo WHERE periodo_contable_id = ? AND cuenta IN ('110105', '210135', '140205')",
+            (per_feb,),
+        ).fetchall()
+    )
+    if flujo.get("110105") != 30000 or flujo.get("210135") != 50000 or flujo.get("140205") != -20000:
+        raise AssertionError(f"CON-04 signos/acumulado NIC 7 incorrectos en febrero: {flujo}")
+    if flujo["210135"] + flujo["140205"] != flujo["110105"]:
+        raise AssertionError(f"CON-04 conciliacion flujo != Delta Efectivo: {flujo}")
+
+    # 5. Disparadores reales de inmutabilidad (E-DAT-002 / E-CON-002 y E-DAT-001 / E-CON-004)
+    err_con2 = exige_error(
+        lambda: ctx.cn.execute("UPDATE con_asiento_contable SET glosa = 'Alterada' WHERE asiento_id = ?", (a1,)),
+        "E-DAT-002/E-CON-002 modificar asiento aprobado",
+    )
+    if "E-DAT-002" not in err_con2 and "E-CON-002" not in err_con2:
+        raise AssertionError(f"Se esperaba E-DAT-002 o E-CON-002, real: {err_con2}")
+
+    err_con4 = exige_error(
+        lambda: ctx.cn.execute("DELETE FROM con_asiento_contable WHERE asiento_id = ?", (a1,)),
+        "E-DAT-001/E-CON-004 eliminar asiento",
+    )
+    if "E-DAT-001" not in err_con4 and "E-CON-004" not in err_con4:
+        raise AssertionError(f"Se esperaba bloqueo de eliminacion contable, real: {err_con4}")
+
+    if ctx.cn.execute("SELECT count(*) FROM v_aud_cadena_rota;").fetchone()[0] != 0:
+        raise AssertionError("C04/CON-04: v_aud_cadena_rota no esta vacia al finalizar")
+    return "C04 (7 permisos admin, tasas >= 0, indice estado/fecha, E-CON-002) y CON-04 (NIC 7 YTD signos y cuadre) verificados"
+
+
 @dataclass(frozen=True)
 class CasoPrueba:
     codigo: str
@@ -2412,6 +2506,7 @@ CASOS: tuple[CasoPrueba, ...] = (
     CasoPrueba("U02-CA6", "U-02/CA-6", prueba_u02_ca6_nucleo_financiero, es_t_oficial=False),
     CasoPrueba("DEC-99", "SCRUM-38/CA-5,CA-9", prueba_scrum38_esquema_ahorro, es_t_oficial=False),
     CasoPrueba("DEC-101", "SCRUM-43,I61,I64", prueba_v4_dec101_y_issues_61_64, es_t_oficial=False),
+    CasoPrueba("C04-CON04", "C04,CON-04", prueba_c04_con04_permisos_tasas_indice_flujo_y_reversos, es_t_oficial=False),
 )
 
 

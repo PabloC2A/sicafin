@@ -49,19 +49,24 @@ WHERE (:nivel IS NULL AND pc.movimiento = 1) OR (pc.nivel = :nivel) OR (pc.movim
 GROUP BY pc.cuenta_contable_id
 ORDER BY pc.codigo;
 
--- [MAYOR_GENERAL · saldo inicial] Saldo de cada cuenta de movimiento justo antes de :desde.
+-- [MAYOR_GENERAL · saldo inicial] Saldo de cada cuenta de movimiento justo antes de :desde (cuentas 4 y 5 aisladas al ejercicio de :desde sin asientos CIERRE).
 SELECT m.cuenta AS codigo, m.nombre_cuenta AS nombre, sum(m.efecto) AS saldo_inicial
 FROM v_con_movimiento_cuenta m
 WHERE m.fecha < :desde
+  AND (m.grupo NOT IN ('4', '5') OR (substr(m.fecha, 1, 4) = substr(:desde, 1, 4) AND m.tipo_asiento <> 'CIERRE'))
   AND (:cuenta IS NULL OR EXISTS (SELECT 1 FROM v_con_cuenta_ancestro h WHERE h.cuenta_contable_id = m.cuenta_contable_id AND h.ancestro_id = :cuenta))
 GROUP BY m.cuenta_contable_id
 ORDER BY m.cuenta;
--- [MAYOR_GENERAL · movimientos] Movimientos entre :desde y el corte con saldo corrido que arranca del saldo inicial.
+-- [MAYOR_GENERAL · movimientos] Movimientos entre :desde y el corte con saldo corrido que arranca del saldo inicial (cuentas 4 y 5 excluyen CIERRE de ejercicios previos).
 SELECT m.cuenta AS codigo, m.nombre_cuenta AS nombre, m.fecha, m.numero, m.glosa, m.debe, m.haber,
-       COALESCE((SELECT sum(i.efecto) FROM v_con_movimiento_cuenta i WHERE i.cuenta_contable_id = m.cuenta_contable_id AND i.fecha < :desde), 0)
+       COALESCE((SELECT sum(i.efecto) FROM v_con_movimiento_cuenta i
+                 WHERE i.cuenta_contable_id = m.cuenta_contable_id
+                   AND i.fecha < :desde
+                   AND (i.grupo NOT IN ('4', '5') OR (substr(i.fecha, 1, 4) = substr(:desde, 1, 4) AND i.tipo_asiento <> 'CIERRE'))), 0)
          + sum(m.efecto) OVER (PARTITION BY m.cuenta_contable_id ORDER BY m.fecha, m.numero, m.detalle_id) AS saldo
 FROM v_con_movimiento_cuenta m
 WHERE m.fecha BETWEEN :desde AND :corte
+  AND (m.grupo NOT IN ('4', '5') OR m.tipo_asiento <> 'CIERRE')
   AND (:cuenta IS NULL OR EXISTS (SELECT 1 FROM v_con_cuenta_ancestro h WHERE h.cuenta_contable_id = m.cuenta_contable_id AND h.ancestro_id = :cuenta))
 ORDER BY m.cuenta, m.fecha, m.numero, m.detalle_id;
 

@@ -105,7 +105,7 @@ public sealed class ConfiguracionRepositorioHumoPruebas
     [InlineData(".github/prompts/auditar-pr.prompt.md")]
     [InlineData(".github/prompts/preparar-release-pr.prompt.md")]
     [InlineData(".gitignore")]
-    [InlineData("sqlite/LEEME.md")]
+    [InlineData("database/sqlite/LEEME.md")]
     [InlineData("database/sqlite/caja-inicial.db")]
     [InlineData("docs/LICENCIAS_TERCEROS.md")]
     [InlineData(".github/CODEOWNERS")]

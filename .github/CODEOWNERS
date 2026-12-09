@@ -3,9 +3,8 @@
 # Las rutas de gobierno, agentes y CI admiten revisión cruzada @PabloC2A <-> @RDenis19
 # para evitar bypass de administrador cuando cualquiera de los dos es el autor del PR.
 
-# Base de datos: diccionario, modelo físico SQLite y base entregada (exclusivo @PabloC2A)
+# Base de datos: modelo físico SQLite y base entregada (exclusivo @PabloC2A)
 /database/**                         @PabloC2A
-/sqlite/**                           @PabloC2A
 /tools/generador-esquema/**          @PabloC2A
 
 # Inventario oficial de licencias de terceros DEC-88 (exclusivo @PabloC2A)

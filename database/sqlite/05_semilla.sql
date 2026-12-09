@@ -347,6 +347,13 @@ INSERT INTO aud_rol (rol_id, nombre) VALUES ('9ebd01bb-dc09-51e1-a43c-21ce36f442
 INSERT INTO aud_rol (rol_id, nombre) VALUES ('3907235b-8e5f-5c1a-9303-cf24aa7c4dbd', 'OFICIAL_CUMPLIMIENTO');
 INSERT INTO aud_rol (rol_id, nombre) VALUES ('4c87f77b-deed-55a2-ac01-f70f80e03581', 'REPRESENTANTE_LEGAL');
 INSERT INTO aud_rol (rol_id, nombre) VALUES ('52eb93ee-18da-5c06-bc11-6359f09e6550', 'AUDITOR');
+INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES ('a07564e0-6d4c-5561-9aa2-8530b9132c29', 'd13.administrar_usuarios_y_roles', 0);
+INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES ('a07564e0-6d4c-5561-9aa2-8530b9132c29', 'd13.atender_derechos_del_titular', 0);
+INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES ('a07564e0-6d4c-5561-9aa2-8530b9132c29', 'd13.configurar_cajas_y_tipos_de_transaccion', 0);
+INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES ('a07564e0-6d4c-5561-9aa2-8530b9132c29', 'd13.configurar_institucion_y_oficinas', 0);
+INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES ('a07564e0-6d4c-5561-9aa2-8530b9132c29', 'd13.gestionar_incidente_de_seguridad', 0);
+INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES ('a07564e0-6d4c-5561-9aa2-8530b9132c29', 'd13.mantener_catalogos_externos', 0);
+INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES ('a07564e0-6d4c-5561-9aa2-8530b9132c29', 'd13.mantener_division_territorial_y_tipos_de_relacion', 0);
 INSERT INTO aud_incompatibilidad_rol (rol_id, rol_incompatible_id, motivo) VALUES ('3a261ac5-b646-55ae-b064-d7fed20997c5', '8478405f-5c9c-57f9-a00f-b3926dd687fd', 'Separación de registro y contabilización');
 INSERT INTO aud_incompatibilidad_rol (rol_id, rol_incompatible_id, motivo) VALUES ('3a261ac5-b646-55ae-b064-d7fed20997c5', '52eb93ee-18da-5c06-bc11-6359f09e6550', 'El auditor no opera');
 INSERT INTO aud_incompatibilidad_rol (rol_id, rol_incompatible_id, motivo) VALUES ('8478405f-5c9c-57f9-a00f-b3926dd687fd', '52eb93ee-18da-5c06-bc11-6359f09e6550', 'Quien contabiliza no audita');

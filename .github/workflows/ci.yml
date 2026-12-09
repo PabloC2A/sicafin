@@ -50,7 +50,7 @@ jobs:
             $archivos = git diff --no-renames --name-only $base HEAD
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $cambios = @($archivos | Where-Object { $_ -match '^"?(?:database|sqlite|tools/generador-esquema)/' })
+          $cambios = @($archivos | Where-Object { $_ -match '^"?(?:database|tools/generador-esquema)/' })
           if (-not $cambios) { Write-Host "Sin modificaciones en rutas de datos protegidas."; exit 0 }
 
           if ("${{ github.event_name }}" -ne "pull_request") {
@@ -212,7 +212,7 @@ jobs:
           git fetch --tags --quiet
           git rev-parse --verify --quiet refs/tags/legado | Out-Null
           if ($LASTEXITCODE -ne 0) { Write-Error "Falta la etiqueta legado." }
-          $legadas = 'SICAFIN.Domain/','SICAFIN.Application/','SICAFIN.Infrastructure/','SICAFIN.Desktop/','SICAFIN.Api/','SICAFIN.Tests/','scripts/','tools/Sicafin.DevelopmentData/','.run/','.vscode/','.github/workflows/release.yml','.env.example','.env.development.example','.env.qa.example','.env.staging.example','.env.production.example','coverlet.runsettings','nuget.config'
+          $legadas = 'SICAFIN.Domain/','SICAFIN.Application/','SICAFIN.Infrastructure/','SICAFIN.Desktop/','SICAFIN.Api/','SICAFIN.Tests/','tools/Sicafin.DevelopmentData/','.vscode/','.github/workflows/release.yml','.env.example','.env.development.example','.env.qa.example','.env.staging.example','.env.production.example','coverlet.runsettings','nuget.config'
           $presentes = git ls-files | Where-Object { $f = $_; $legadas | Where-Object { $f.StartsWith($_) } }
           $docs = git ls-files docs | Where-Object { -not $_.StartsWith('docs/adr/') -and -not $_.StartsWith('docs/agentes/') -and -not $_.StartsWith('docs/operacion/') -and $_ -ne 'docs/LICENCIAS_TERCEROS.md' }
           if ($presentes -or $docs) { Write-Error ("Rutas legadas en el árbol:`n" + (@($presentes) + @($docs) -join "`n")) }
