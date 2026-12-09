@@ -2,7 +2,7 @@
 using SICAFIN.Dominio.Nomina;
 
 
-namespace SICAFIN.Pruebas.Dominio.ContabilidadYNomina;
+namespace SICAFIN.Pruebas.Dominio.Nomina;
 
 [Trait("Historia", "SCRUM-37")]
 public sealed class ConceptoNominaPruebas

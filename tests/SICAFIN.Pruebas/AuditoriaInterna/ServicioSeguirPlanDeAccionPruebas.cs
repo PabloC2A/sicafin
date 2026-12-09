@@ -20,7 +20,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.AuditoriaInterna;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D14;
+namespace SICAFIN.Pruebas.AuditoriaInterna;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-120")]
@@ -188,7 +188,7 @@ public sealed class ServicioSeguirPlanDeAccionPruebas : BaseDePrueba
     [Fact]
     [Trait("Criterio", "SCRUM-120/CA-1")]
     [Trait("Criterio", "SCRUM-120/CA-3")]
-    public async Task IndependenciaDec103ReglasDominioYDisparadores_RechazanViolaciones()
+    public async Task IndependenciaAuditorReglasDominioYDisparadores_RechazanViolaciones()
     {
         var ct = TestContext.Current.CancellationToken;
         var esc = SembrarEscenario();
@@ -209,7 +209,7 @@ public sealed class ServicioSeguirPlanDeAccionPruebas : BaseDePrueba
         Assert.True(cierreSinVerificador.EsFallo);
         Assert.Equal(PlanAccion.CodigoErrorIndependencia, cierreSinVerificador.Error.Codigo);
 
-        // Usuario operativo sin rol AUDITOR no puede registrar compromisos ni seguimientos (DEC-103).
+        // Usuario operativo sin rol AUDITOR no puede registrar compromisos ni seguimientos.
         using (EstablecerSesion(esc.ResponsableUsuario, ["CAJERO"]))
         {
             var rechazoRol = await servicio.ComprometerAccion(
@@ -223,7 +223,7 @@ public sealed class ServicioSeguirPlanDeAccionPruebas : BaseDePrueba
             Assert.Equal(ServicioSeguirPlanDeAccion.CodigoErrorPermiso, rechazoRol.Error.Codigo);
         }
 
-        // Auditor que figura como responsable no puede verificar ni cerrar su propio plan (DEC-103).
+        // Auditor que figura como responsable no puede verificar ni cerrar su propio plan.
         using (EstablecerSesion(esc.AuditorUsuario, [ServicioSeguirPlanDeAccion.RolAuditor]))
         {
             var autoPlan = await servicio.ComprometerAccion(

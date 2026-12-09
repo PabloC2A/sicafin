@@ -22,7 +22,7 @@ using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.Socios;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D3;
+namespace SICAFIN.Pruebas.Socios;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-109")]
@@ -75,7 +75,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
             Assert.True(respJuridicaEmp.EsFallo);
             Assert.Equal("E-PER-EMPLEADO-PERSONA-NATURAL", respJuridicaEmp.Error.Codigo);
 
-            // CA-1: registrar empleado sobre persona natural -> pendiente de debida diligencia (CU-D11.1).
+            // registrar empleado sobre persona natural -> pendiente de debida diligencia.
             var cmdEmpleado = new RegistrarRolComando(
                 Guid.CreateVersion7(),
                 esc.PersonaNaturalId,
@@ -100,12 +100,12 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
             Assert.Null(datosEmp.Empleado.FechaSalida);
             Assert.True(datosEmp.Empleado.Activo);
 
-            // CA-3: comando repetido con mismo ComandoId devuelve resultado original y no duplica filas.
+            // comando repetido con mismo ComandoId devuelve resultado original y no duplica filas.
             var reenvioEmp = await servicio.RegistrarRolParaServicio(cmdEmpleado, ct);
             Assert.True(reenvioEmp.Exito, reenvioEmp.EsFallo ? reenvioEmp.Error.Mensaje : string.Empty);
             Assert.Equal(datosEmp.Empleado.EmpleadoId, reenvioEmp.Datos!.Empleado!.EmpleadoId);
 
-            // CA-3: mismo ComandoId con carga distinta provoca conflicto de idempotencia.
+            // mismo ComandoId con carga distinta provoca conflicto de idempotencia.
             var conflictoEmp = await servicio.RegistrarRolParaServicio(
                 cmdEmpleado with { Cargo = "Otro Cargo" },
                 ct);
@@ -119,7 +119,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
             Assert.True(dupEmp.EsFallo);
             Assert.Equal("E-PER-EMPLEADO-ACTIVO-DUPLICADO", dupEmp.Error.Codigo);
 
-            // CA-1: registrar proveedor sobre persona jurídica -> ACTIVO, pendiente de debida diligencia.
+            // registrar proveedor sobre persona jurídica -> ACTIVO, pendiente de debida diligencia.
             var cmdProveedor = new RegistrarRolComando(
                 Guid.CreateVersion7(),
                 esc.PersonaJuridicaId,
@@ -140,7 +140,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
             Assert.True(datosProv.Proveedor.EsFondeador);
             Assert.Equal("ACTIVO", datosProv.Proveedor.Estado);
 
-            // CA-3: reenvío de proveedor con mismo ComandoId devuelve resultado original.
+            // reenvío de proveedor con mismo ComandoId devuelve resultado original.
             var reenvioProv = await servicio.RegistrarRolParaServicio(cmdProveedor, ct);
             Assert.True(reenvioProv.Exito);
             Assert.Equal(datosProv.Proveedor.ProveedorId, reenvioProv.Datos!.Proveedor!.ProveedorId);
@@ -193,7 +193,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
             Assert.True(regProv.EsExito, regProv.EsFallo ? regProv.Error.Mensaje : string.Empty);
             var proveedorId = regProv.Valor.Proveedor!.ProveedorId;
 
-            // CA-2: desvincular empleado (Flujo 1a) con idempotencia (CA-3).
+            // desvincular empleado (Flujo 1a) con idempotencia.
             var cmdDesv = new TerminarRolComando(
                 Guid.CreateVersion7(),
                 ServicioRegistrarEmpleadoOProveedor.RolEmpleado,
@@ -209,7 +209,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
             Assert.True(reenvioDesv.EsExito);
             Assert.Equal(FechaOperativaSemilla, reenvioDesv.Valor.Empleado!.FechaSalida);
 
-            // CA-2: cambiar estado de proveedor a INACTIVO vía adaptador gRPC (sin using SICAFIN.Contratos).
+            // cambiar estado de proveedor a INACTIVO vía adaptador gRPC (sin using SICAFIN.Contratos).
             var grpc = new SociosGrpc(
                 CrearServicioConsentimientos(reloj),
                 CrearServicioRegistrarPersona(reloj),
@@ -230,7 +230,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
             var provGrpc = ObtenerPropiedad(respGrpc, "Proveedor")!;
             Assert.Equal("INACTIVO", (string)ObtenerPropiedad(provGrpc, "Estado")!);
 
-            // Reactivar proveedor (ES-22) también soportado.
+            // Reactivar proveedor también soportado.
             var reactivar = await servicio.TerminarRolParaServicio(
                 new TerminarRolComando(
                     Guid.CreateVersion7(),

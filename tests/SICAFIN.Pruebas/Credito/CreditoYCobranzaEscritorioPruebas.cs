@@ -11,10 +11,10 @@ using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
-namespace SICAFIN.Pruebas.D5;
+namespace SICAFIN.Pruebas.Credito;
 
 [Trait("Categoria", "Escritorio")]
-public sealed class Fase3CreditoYCobranzaEscritorioPruebas
+public sealed class CreditoYCobranzaEscritorioPruebas
 {
     [Fact]
     public Task SeparacionRoles_OficialCreditoCajeroAuditorYSupervisorRespetanPermisos() =>

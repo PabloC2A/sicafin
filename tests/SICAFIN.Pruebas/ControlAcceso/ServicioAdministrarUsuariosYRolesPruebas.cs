@@ -25,11 +25,11 @@ using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Pruebas.Comun;
-using SICAFIN.Pruebas.D12;
+using SICAFIN.Pruebas.Regulacion;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D13;
+namespace SICAFIN.Pruebas.ControlAcceso;
 
 [CollectionDefinition("Administracion de usuarios y roles", DisableParallelization = true)]
 public sealed class ColeccionAdministracionUsuariosYRoles { }
@@ -269,7 +269,7 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
             Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
         });
 
-    // The test project cannot reference SICAFIN.Contratos (U-00/CA-2): messages and clients are loaded by reflection.
+    // The test project cannot reference SICAFIN.Contratos: messages and clients are loaded by reflection.
     private static IMessage Contrato(string nombre, params (string Campo, object Valor)[] valores) =>
         ServicioDefinirProductoDeAhorroPruebas.CrearContrato(nombre, valores);
 

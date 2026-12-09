@@ -26,7 +26,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D13;
+namespace SICAFIN.Pruebas.ControlAcceso;
 
 [CollectionDefinition("Configuracion de cajas y tipos de transaccion", DisableParallelization = true)]
 public sealed class ColeccionConfiguracionCajasYTiposTransaccion { }
@@ -224,7 +224,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                 AssertExito(listadoOtraOficina);
                 Assert.Empty(LeerLista(listadoOtraOficina, "cajas"));
 
-                // Verifica CA-3: bitácora íntegra y eventos atribuidos a la sesión del administrador.
+                // Verifica: bitácora íntegra y eventos atribuidos a la sesión del administrador.
                 using (var cnAud = fabrica.Abrir())
                 {
                     Assert.Equal(0L, await cnAud.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
@@ -462,7 +462,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                     Assert.Equal(antes, LeerEstadoConfiguracion(fabrica));
                 }
 
-                // CA-1: un tipo permitido del catálogo se configura sin que el cliente declare la norma.
+                // un tipo permitido del catálogo se configura sin que el cliente declare la norma.
                 var permitida = CrearSolicitudConfigurar(
                     NuevoComandoId(),
                     [],

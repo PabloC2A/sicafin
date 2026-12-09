@@ -29,7 +29,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 using CreditoDominio = SICAFIN.Dominio.Credito.Credito;
 
-namespace SICAFIN.Pruebas.D5;
+namespace SICAFIN.Pruebas.Credito;
 
 [Trait("Historia", "SCRUM-73")]
 public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
@@ -57,7 +57,7 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
         var servicio = CrearServicio();
         using var sesion = Establecer(esc.OficialCredito);
 
-        // 1) Sin solicitud de aprobación previa -> crea intención R-03 pendiente (CA-8) y no exige turno (CA-7).
+        // 1) Sin solicitud de aprobación previa -> crea intención R-03 pendiente y no exige turno.
         var pendiente = await servicio.DesembolsarParaServicio(
             new DesembolsarCreditoComando(Guid.CreateVersion7(), esc.CreditoId),
             ct);
@@ -102,7 +102,7 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
         Assert.NotNull(dto.AsientoId);
         Assert.NotNull(dto.MovimientoAhorroId);
 
-        // 3) Idempotencia (CA-10).
+        // 3) Idempotencia.
         var repetido = await servicio.DesembolsarParaServicio(comandoEjecucion, ct);
         Assert.True(repetido.Exito, repetido.Error?.Mensaje);
         Assert.Equal(dto.DesembolsoId, repetido.Datos!.DesembolsoId);
@@ -202,7 +202,7 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
     public async Task Flujo2a_NetoAlcanzaUmbralResu_NoAcreditaAhorroDesviaOrdenPagoYGeneraAlertaDinamica()
     {
         var ct = TestContext.Current.CancellationToken;
-        // UMBRAL_RESU vigente = 10_000.00 USD; cambiamos dinámicamente a 2_000.00 USD (200_000 centavos) para CA-12.
+        // UMBRAL_RESU vigente = 10_000.00 USD; cambiamos dinámicamente a 2_000.00 USD (200_000 centavos) para.
         var esc = PrepararEscenario(montoCentavos: 250_000L);
         ActualizarParametroVigente("UMBRAL_RESU", 200_000L);
 
@@ -329,13 +329,13 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
         var servicio = CrearServicio();
         using var sesion = Establecer(esc.OficialCredito);
 
-        // 1) R-01 / CA-7: sin turno ABIERTO rechaza entrega en efectivo.
+        // 1) R-01: sin turno ABIERTO rechaza entrega en efectivo.
         var sinTurno = await servicio.DesembolsarParaServicio(
             new DesembolsarCreditoComando(Guid.CreateVersion7(), esc.CreditoId, CanalDesembolso: "EFECTIVO"),
             ct);
         VerificarRechazo(sinTurno, "E-TES-TURNO-NO-ABIERTO");
 
-        // 2) CA-12: al bajar EFECTIVO_MAXIMO en reg_parametro_normativo a 1_000.00 USD (100_000 centavos), bloquea 1_500.00 USD.
+        // 2): al bajar EFECTIVO_MAXIMO en reg_parametro_normativo a 1_000.00 USD (100_000 centavos), bloquea 1_500.00 USD.
         var turnoId = AbrirTurnoParaUsuario(esc.OficialCredito.Id, esc.CajaId, 500_000L);
         ActualizarParametroVigente("EFECTIVO_MAXIMO", 100_000L);
 
@@ -398,7 +398,7 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
 
         var pctEncaje = Tasa.DePorcentaje(5m);
 
-        // Segmento con tasa tope menor falla (CA-5).
+        // Segmento con tasa tope menor falla.
         var segBajo = SegmentoCredito.Crear(Guid.CreateVersion7(), "CONS", "Consumo").Valor;
         segBajo.FijarTasaMaxima(Guid.CreateVersion7(), Tasa.DePorcentaje(12m), new DateOnly(2026, 1, 1), Guid.CreateVersion7(), AhoraBaseUtc);
         var falloTasa = cred.Desembolsar(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), FechaOperativaSemilla, segBajo, pctEncaje);
@@ -415,7 +415,7 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
         var falloAnular = cred.Anular("Desistimiento");
         Assert.True(falloAnular.EsFallo);
 
-        // Crédito concedido distinto sí se anula (CA-3).
+        // Crédito concedido distinto sí se anula.
         var credAnulable = CreditoDominio.Reconstruir(
             Guid.CreateVersion7(),
             "OP-DOM-002",
@@ -731,7 +731,7 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
                 tx);
         }
 
-        // Cuenta institucional para desvío RESU (CA-4).
+        // Cuenta institucional para desvío RESU.
         var personaBancoId = Guid.CreateVersion7();
         var entidadSfnId = Guid.CreateVersion7();
         var cuentaInstitucionalId = Guid.CreateVersion7();

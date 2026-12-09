@@ -18,7 +18,7 @@ using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D13;
+namespace SICAFIN.Pruebas.ControlAcceso;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-34")]
@@ -213,7 +213,7 @@ public sealed class ConfigurarInstitucionIntegracionPruebas : BaseDePrueba
             Assert.Equal(CodigosError.Reg001, segunda.Error.Codigo);
         }
 
-        // Provoca directamente los disparadores físicos y valida su traducción vía TraductorErrores (SCRUM-81, CA-7).
+        // Provoca directamente los disparadores físicos y valida su traducción vía TraductorErrores.
         SesionDePrueba = sesionAdmin.SesionUsuarioId;
         var traductor = new TraductorErrores();
         using var cn = AbrirConexion();

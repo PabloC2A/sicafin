@@ -20,7 +20,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D8;
+namespace SICAFIN.Pruebas.Contabilidad;
 
 [Trait("Historia", "SCRUM-57")]
 public sealed class ServicioCerrarPeriodoContablePruebas : BaseDePrueba
@@ -78,13 +78,13 @@ public sealed class ServicioCerrarPeriodoContablePruebas : BaseDePrueba
             Assert.True(r1.Exito);
             primero = r1.Datos!;
 
-            // CA-5: comando repetido devuelve el resultado original sin duplicar nada.
+            // comando repetido devuelve el resultado original sin duplicar nada.
             var r2 = await servicio.CerrarPeriodo(comando, ct);
             Assert.True(r2.Exito);
             repetido = r2.Datos!;
         }
 
-        // CA-1: periodo CERRADO, saldos y cortes congelados, diciembre ABIERTO.
+        // periodo CERRADO, saldos y cortes congelados, diciembre ABIERTO.
         Assert.Equal("CERRADO", primero.Estado);
         Assert.Equal(2026, primero.Anio);
         Assert.Equal(11, primero.Mes);
@@ -119,7 +119,7 @@ public sealed class ServicioCerrarPeriodoContablePruebas : BaseDePrueba
             cancellationToken: ct));
         Assert.Equal("ABIERTO", estadoSiguiente);
 
-        // CA-3: respaldo automático previo con tipo de cierre, fecha y hora en el nombre (RNF-12).
+        // respaldo automático previo con tipo de cierre, fecha y hora en el nombre.
         var nombreRespaldo = Path.GetFileName(primero.RutaRespaldo);
         Assert.Contains("cierre_periodo", nombreRespaldo, StringComparison.Ordinal);
         Assert.Contains("20261130", nombreRespaldo, StringComparison.Ordinal);
@@ -127,12 +127,12 @@ public sealed class ServicioCerrarPeriodoContablePruebas : BaseDePrueba
         Assert.True(File.Exists(primero.RutaRespaldo));
         Assert.False(string.IsNullOrWhiteSpace(primero.HuellaRespaldoSha256));
 
-        // CA-5: idempotencia exacta (solo se generó 1 respaldo).
+        // idempotencia exacta (solo se generó 1 respaldo).
         Assert.Equal(primero, repetido);
         Assert.Equal(1, respaldoStub.Invocaciones);
         Assert.Single(Directory.GetFiles(carpetaRespaldos, "*.db"));
 
-        // CA-6: bitácora encadenada intacta.
+        // bitácora encadenada intacta.
         Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition(
             "SELECT count(*) FROM v_aud_cadena_rota;",
             cancellationToken: ct)));

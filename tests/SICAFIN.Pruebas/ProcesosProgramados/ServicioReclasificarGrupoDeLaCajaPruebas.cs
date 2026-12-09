@@ -13,10 +13,10 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 using Xunit;
 
-namespace SICAFIN.Pruebas.D15;
+namespace SICAFIN.Pruebas.ProcesosProgramados;
 
 [Trait("Historia", "SCRUM-115")]
-[Trait("Modulo", "D15")]
+[Trait("Modulo", "ProcesosProgramados")]
 public sealed class ServicioReclasificarGrupoDeLaCajaPruebas : BaseDePrueba
 {
     [Fact]
@@ -39,7 +39,7 @@ public sealed class ServicioReclasificarGrupoDeLaCajaPruebas : BaseDePrueba
         Assert.False(res.Datos.SuperaTopeActivos);
         Assert.Null(res.Datos.AlertaId);
 
-        // CA-4: Idempotencia
+        // Idempotencia
         var rep = await servicio.Reclasificar(
             new ReclasificarGrupoDeLaCajaComando(cmdId, new DateOnly(2026, 12, 31), ActivosTotalesCentavos: 25_000_000),
             TestContext.Current.CancellationToken);
@@ -61,7 +61,7 @@ public sealed class ServicioReclasificarGrupoDeLaCajaPruebas : BaseDePrueba
         SembrarInstitucionYOficial(oficialSeparado: false);
         var servicio = CrearServicio();
 
-        // CA-6: Cambiar TOPE_ACTIVOS en reg_parametro_normativo (cerrando vigencia anterior e insertando nueva versión)
+        // Cambiar TOPE_ACTIVOS en reg_parametro_normativo (cerrando vigencia anterior e insertando nueva versión)
         using (var cn = AbrirConexion())
         {
             var artId = cn.ExecuteScalar<string>(
@@ -85,7 +85,7 @@ public sealed class ServicioReclasificarGrupoDeLaCajaPruebas : BaseDePrueba
         Assert.Equal(20_000_000L, res.Datos.TopeActivosVigenteCentavos);
         Assert.NotNull(res.Datos.AlertaId);
 
-        // CA-3: sin oficial vigente, error funcional con código
+        // sin oficial vigente, error funcional con código
         using (var cn = AbrirConexion())
         {
             cn.Execute("UPDATE pla_oficial_cumplimiento SET fecha_separacion = '2026-06-01';");

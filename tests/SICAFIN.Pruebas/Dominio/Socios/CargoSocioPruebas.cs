@@ -6,7 +6,7 @@ using SICAFIN.Dominio.Gobierno;
 using SICAFIN.Dominio.Socios;
 
 
-namespace SICAFIN.Pruebas.Dominio.PersonasSociosYOrganos;
+namespace SICAFIN.Pruebas.Dominio.Socios;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-43")]
@@ -51,7 +51,7 @@ public sealed class CargoSocioPruebas
 
         Assert.Equal("E-GOB-CARGO-YA-PAGADO", pagado.Condonar(resolucion.ResolucionId).Error.Codigo);
 
-        // Invariante biyectiva DEC-101: CONDONADO exige resolucion_condonacion_id y PENDIENTE la prohíbe.
+        // Invariante biyectiva: CONDONADO exige resolucion_condonacion_id y PENDIENTE la prohíbe.
         Assert.Equal("E-GOB-RESOLUCION-REQUERIDA", CargoSocio.Reconstruir(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),

@@ -1,7 +1,7 @@
 ﻿using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.ControlAcceso;
 
-namespace SICAFIN.Pruebas.Dominio.SeguridadAuditoriaYDatosPersonales;
+namespace SICAFIN.Pruebas.Dominio.ControlAcceso;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-31")]
@@ -393,7 +393,7 @@ public sealed class UsuarioPruebas
     [Fact]
     [Trait("Historia", "SCRUM-142")]
     [Trait("Criterio", "SCRUM-142/CA-1")]
-    public void Desbloquear_ConPermisoGranularScrum142_CambiaEstadoAActivo()
+    public void Desbloquear_ConPermisoGranular_CambiaEstadoAActivo()
     {
         var usuario = CrearUsuario(estado: EstadoUsuario.Bloqueado);
 

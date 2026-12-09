@@ -24,9 +24,9 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.CajaOperativa;
 using SICAFIN.Servicio.Sesion;
-using static SICAFIN.Pruebas.D12.ServicioDefinirProductoDeAhorroPruebas;
+using static SICAFIN.Pruebas.Regulacion.ServicioDefinirProductoDeAhorroPruebas;
 
-namespace SICAFIN.Pruebas.D1;
+namespace SICAFIN.Pruebas.CajaOperativa;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-48")]
@@ -48,7 +48,7 @@ public sealed class ServicioCerrarTurnoConArqueoPruebas : BaseDePrueba
         var ct = TestContext.Current.CancellationToken;
         using var sesion = Establecer(datos.Cajero);
 
-        // Ejemplo normativo SAC2020 (CA-4): 3x100 + 5x20 + 7x1 = USD 407 vs USD 410 -> faltante USD 3.
+        // Ejemplo normativo SAC2020: 3x100 + 5x20 + 7x1 = USD 407 vs USD 410 -> faltante USD 3.
         DetalleConteoEntrada[] detalles =
         [
             new(10_000L, 3),
@@ -71,7 +71,7 @@ public sealed class ServicioCerrarTurnoConArqueoPruebas : BaseDePrueba
             datos.TurnoId,
             detalles,
             datos.Supervisor.Id,
-            "Diferencia por cambio entregado de más; pendiente de regularizar en CU-D8.1.",
+            "Diferencia por cambio entregado de más; pendiente de regularizar en asiento contable.",
             CrearActaEntrada(datos.PoliticaRetencionId));
 
         var respuesta = await servicio.CerrarArqueo(comando, ct);

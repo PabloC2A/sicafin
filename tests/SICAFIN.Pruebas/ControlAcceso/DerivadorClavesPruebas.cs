@@ -1,7 +1,7 @@
 ﻿using System.Reflection;
 using SICAFIN.Infraestructura.Datos.Seguridad;
 
-namespace SICAFIN.Pruebas.D13;
+namespace SICAFIN.Pruebas.ControlAcceso;
 
 public sealed class DerivadorClavesPruebas
 {

@@ -13,7 +13,7 @@ using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
-namespace SICAFIN.Pruebas.D3;
+namespace SICAFIN.Pruebas.Socios;
 
 [Trait("Historia", "SCRUM-39")]
 [Trait("Criterio", "SCRUM-39/CA-2")]

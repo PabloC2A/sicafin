@@ -20,7 +20,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D2;
+namespace SICAFIN.Pruebas.Aprobaciones;
 
 [Trait("Historia", "SCRUM-52")]
 public sealed class ServicioHacerArqueoSorpresivoPruebas : BaseDePrueba

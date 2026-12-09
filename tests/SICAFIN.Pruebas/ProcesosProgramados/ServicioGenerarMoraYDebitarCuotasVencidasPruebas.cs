@@ -18,10 +18,10 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 using Xunit;
 
-namespace SICAFIN.Pruebas.D15;
+namespace SICAFIN.Pruebas.ProcesosProgramados;
 
 [Trait("Historia", "SCRUM-75")]
-[Trait("Modulo", "D15")]
+[Trait("Modulo", "ProcesosProgramados")]
 public sealed class ServicioGenerarMoraYDebitarCuotasVencidasPruebas : BaseDePrueba
 {
     [Fact]
@@ -69,7 +69,7 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidasPruebas : BaseDePru
         Assert.Equal(1, r1.Datos!.CuotasVencidasProcesadas);
         Assert.Equal(327L, r1.Datos.MoraGeneradaDeltaCentavos);
 
-        // CA-4: Correr el mismo día de nuevo no duplica la mora
+        // Correr el mismo día de nuevo no duplica la mora
         var r2 = await servicio.ProcesarVencidas(
             new GenerarMoraYDebitarCuotasComando(Guid.CreateVersion7(), fechaCorte),
             TestContext.Current.CancellationToken);
@@ -123,7 +123,7 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidasPruebas : BaseDePru
         var servicio = CrearServicio();
         var fechaCorte = new DateOnly(2026, 11, 26);
 
-        // CA-9: saldo contable 100000 - bloqueo vigente 80000 = disponible 20000 (< cuota 49007) -> no se debita
+        // saldo contable 100000 - bloqueo vigente 80000 = disponible 20000 (< cuota 49007) -> no se debita
         var res = await servicio.ProcesarVencidas(
             new GenerarMoraYDebitarCuotasComando(Guid.CreateVersion7(), fechaCorte, new HashSet<Guid> { esc.CreditoId }),
             TestContext.Current.CancellationToken);
@@ -135,7 +135,7 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidasPruebas : BaseDePru
         {
             Assert.Equal(100_000L, cn.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @c;", new { c = esc.CuentaId }));
 
-            // CA-8: rechazo de disparador SQLite se traduce a código funcional sin texto SQL
+            // rechazo de disparador SQLite se traduce a código funcional sin texto SQL
             var ex = Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() =>
                 cn.Execute("DELETE FROM aud_evento_bitacora;"));
             var traducido = new TraductorErrores().Traducir(ex);

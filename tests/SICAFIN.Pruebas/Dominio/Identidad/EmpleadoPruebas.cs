@@ -2,7 +2,7 @@
 using SICAFIN.Dominio.Identidad;
 
 
-namespace SICAFIN.Pruebas.Dominio.PersonasSociosYOrganos;
+namespace SICAFIN.Pruebas.Dominio.Identidad;
 
 [Trait("Categoria", "Unitaria")]
 [Trait("Historia", "SCRUM-109")]

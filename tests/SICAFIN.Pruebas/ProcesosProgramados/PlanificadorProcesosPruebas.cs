@@ -12,10 +12,10 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 using Xunit;
 
-namespace SICAFIN.Pruebas.D15;
+namespace SICAFIN.Pruebas.ProcesosProgramados;
 
 [Trait("Historia", "SCRUM-86")]
-[Trait("Modulo", "D15")]
+[Trait("Modulo", "ProcesosProgramados")]
 public sealed class PlanificadorProcesosPruebas : BaseDePrueba
 {
     [Fact]
@@ -63,7 +63,7 @@ public sealed class PlanificadorProcesosPruebas : BaseDePrueba
         Assert.Equal(1, r1.Valor.RegistrosFallidos);
         Assert.Single(r1.Valor.Errores);
 
-        // Reintento completo sin fallos -> COMPLETADO; nueva corrida del mismo día no duplica (CA-1)
+        // Reintento completo sin fallos -> COMPLETADO; nueva corrida del mismo día no duplica
         var r2 = await planificador.EjecutarLote(
             "DEVENGO_INTERES",
             new DateOnly(2026, 11, 26),

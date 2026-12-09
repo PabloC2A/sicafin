@@ -12,7 +12,7 @@ using SICAFIN.Aplicacion.Gobierno;
 using SICAFIN.Aplicacion.PrevencionLavado;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Pruebas.Comun;
-using SICAFIN.Pruebas.D12;
+using SICAFIN.Pruebas.Regulacion;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.Contabilidad;
 using SICAFIN.Servicio.Modulos.ControlAcceso;
@@ -32,7 +32,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
     }
 
     [Fact]
-    public async Task D8_ConsultarPlanCuentasYMatrizContable_RetornaProyeccionesDesdeBase()
+    public async Task Contabilidad_ConsultarPlanCuentasYMatrizContable_RetornaProyeccionesDesdeBase()
     {
         var ct = TestContext.Current.CancellationToken;
         using var conexion = AbrirConexion();
@@ -134,7 +134,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
     }
 
     [Fact]
-    public async Task D4_ConsultarOrganosYSesionesYResoluciones_RetornaProyeccionesYFiltra()
+    public async Task Gobierno_ConsultarOrganosYSesionesYResoluciones_RetornaProyeccionesYFiltra()
     {
         var ct = TestContext.Current.CancellationToken;
         using var conexion = AbrirConexion();
@@ -266,7 +266,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
     }
 
     [Fact]
-    public async Task D11_ConsultarElementosDeLavado_RetornaListasFactoresYSenales()
+    public async Task PrevencionLavado_ConsultarElementosDeLavado_RetornaListasFactoresYSenales()
     {
         var ct = TestContext.Current.CancellationToken;
         using var conexion = AbrirConexion();
@@ -342,7 +342,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
     }
 
     [Fact]
-    public async Task D13_ConsultarUsuariosRolesYSuplencias_RetornaProyeccionesSinSecretos()
+    public async Task ControlAcceso_ConsultarUsuariosRolesYSuplencias_RetornaProyeccionesSinSecretos()
     {
         var ct = TestContext.Current.CancellationToken;
         using var conexion = AbrirConexion();

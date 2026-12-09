@@ -41,7 +41,7 @@ using SICAFIN.Servicio;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D13;
+namespace SICAFIN.Pruebas.ControlAcceso;
 
 [Collection(D3.ColeccionAccesoEscritorioConServidor.Nombre)]
 [Trait("Categoria", "Integracion")]

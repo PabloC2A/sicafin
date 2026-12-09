@@ -28,7 +28,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D6;
+namespace SICAFIN.Pruebas.Cobranza;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-95")]
@@ -82,7 +82,7 @@ public sealed class ServicioPrecancelarCreditoPruebas : BaseDePrueba
         Assert.Equal(1, res.Datos.BloqueosAhorroLiberados);
         Assert.Equal(20_000L, res.Datos.MontoBloqueosLiberadosCentavos);
 
-        // Idempotencia (CA-9).
+        // Idempotencia.
         var repetido = await servicio.Precancelar(cmd, ct);
         Assert.True(repetido.Exito);
         Assert.Equal(res.Datos.PrecancelacionId, repetido.Datos!.PrecancelacionId);
@@ -160,7 +160,7 @@ public sealed class ServicioPrecancelarCreditoPruebas : BaseDePrueba
         Assert.False(sinTurnoEfectivo.Exito);
         Assert.Equal("E-TES-TURNO-NO-ABIERTO", sinTurnoEfectivo.Error!.Codigo);
 
-        // Con tipo sin efectivo (TRANSF_AHO, afecta_efectivo = 0) y sin turno -> éxito (CA-6).
+        // Con tipo sin efectivo (TRANSF_AHO, afecta_efectivo = 0) y sin turno -> éxito.
         var sinEfectivo = await servicio.Precancelar(
             new PrecancelarCreditoComando(
                 Guid.CreateVersion7(),
@@ -184,13 +184,13 @@ public sealed class ServicioPrecancelarCreditoPruebas : BaseDePrueba
         var servicio = CrearServicio();
         using var ambito = Establecer(esc.Oficial);
 
-        // Cambiar UMBRAL_LICITUD a USD 2.500 (250_000 centavos) sin tocar código (CA-11).
+        // Cambiar UMBRAL_LICITUD a USD 2.500 (250_000 centavos) sin tocar código.
         using (var cn = AbrirConexion())
         {
             ActualizarParametroVigente(cn, "UMBRAL_LICITUD", 250_000L, "USD_CENTAVOS");
         }
 
-        // Sin formulario de licitud -> rechazado (CA-2).
+        // Sin formulario de licitud -> rechazado.
         var sinLicitud = await servicio.Precancelar(
             new PrecancelarCreditoComando(
                 Guid.CreateVersion7(),
@@ -228,7 +228,7 @@ public sealed class ServicioPrecancelarCreditoPruebas : BaseDePrueba
         var servicio = CrearServicio();
         using var ambito = Establecer(esc.Oficial);
 
-        // Bajar EFECTIVO_MAXIMO a USD 3.500 (350_000 centavos) sin tocar código (CA-11).
+        // Bajar EFECTIVO_MAXIMO a USD 3.500 (350_000 centavos) sin tocar código.
         using (var cn = AbrirConexion())
         {
             ActualizarParametroVigente(cn, "EFECTIVO_MAXIMO", 350_000L, "USD_CENTAVOS");

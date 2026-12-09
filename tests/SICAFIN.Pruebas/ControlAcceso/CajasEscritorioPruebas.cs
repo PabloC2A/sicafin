@@ -17,7 +17,7 @@ using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
-namespace SICAFIN.Pruebas.D13;
+namespace SICAFIN.Pruebas.ControlAcceso;
 
 [Trait("Historia", "SCRUM-35")]
 public sealed class CajasEscritorioPruebas

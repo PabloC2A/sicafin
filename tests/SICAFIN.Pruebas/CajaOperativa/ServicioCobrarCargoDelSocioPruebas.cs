@@ -24,7 +24,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D1;
+namespace SICAFIN.Pruebas.CajaOperativa;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-56")]
@@ -250,7 +250,7 @@ public sealed class ServicioCobrarCargoDelSocioPruebas : BaseDePrueba
         Assert.Equal(CodigosError.Tes010, multa.Error.Codigo);
         Assert.DoesNotContain("tes_transaccion", multa.Error.Mensaje, StringComparison.OrdinalIgnoreCase);
 
-        // Traducción directa de disparadores listados en SCRUM-56 (sin texto SQL expuesto).
+        // Traducción directa de disparadores listados en (sin texto SQL expuesto).
         var traductor = new TraductorErrores();
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
         using var cn = AbrirConexion();

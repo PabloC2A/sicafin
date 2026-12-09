@@ -16,7 +16,7 @@ using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
-namespace SICAFIN.Pruebas.D4;
+namespace SICAFIN.Pruebas.Gobierno;
 
 [Trait("Historia", "SCRUM-43")]
 public sealed class ResolucionEscritorioPruebas

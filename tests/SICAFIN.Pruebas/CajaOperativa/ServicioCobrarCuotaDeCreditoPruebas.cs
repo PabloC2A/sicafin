@@ -27,7 +27,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D1;
+namespace SICAFIN.Pruebas.CajaOperativa;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-74")]
@@ -51,7 +51,7 @@ public sealed class ServicioCobrarCuotaDeCreditoPruebas : BaseDePrueba
     [Trait("Criterio", "SCRUM-74/CA-13")]
     public async Task CobrarCuota_ImputacionParcialYTotal_CancelaCreditoYEncadenaBitacora()
     {
-        // Ejemplo CA-6: mora USD 5 (500), interés USD 150 (15_000), capital USD 500 (50_000).
+        // Ejemplo: mora USD 5 (500), interés USD 150 (15_000), capital USD 500 (50_000).
         var esc = Preparar(
             capitalCuotaCentavos: 50_000L,
             interesCuotaCentavos: 15_000L,

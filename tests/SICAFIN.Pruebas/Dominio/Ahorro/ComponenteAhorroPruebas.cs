@@ -2,7 +2,7 @@
 using SICAFIN.Dominio.Comun;
 
 
-namespace SICAFIN.Pruebas.Dominio.ProductosYAhorro;
+namespace SICAFIN.Pruebas.Dominio.Ahorro;
 
 [Trait("Historia", "SCRUM-38")]
 public sealed class ComponenteAhorroPruebas
@@ -11,7 +11,7 @@ public sealed class ComponenteAhorroPruebas
 
     [Fact]
     [Trait("Criterio", "SCRUM-38/CA-5")]
-    public void Crear_SaldoMinimoYAportePeriodicoNuloEnVista_CumpleDec99()
+    public void Crear_SaldoMinimoYAportePeriodicoNuloEnVista_AplicaReglasAhorro()
     {
         var resultado = ComponenteAhorro.Crear(
             Guid.CreateVersion7(),
@@ -137,7 +137,7 @@ public sealed class ComponenteAhorroPruebas
         Assert.True(tasaNegativa.EsFallo);
         Assert.Equal("E-AHO-TASA-INVALIDA", tasaNegativa.Error.Codigo);
 
-        // Libre contratación >= 0 (tasa cero admitida por DEC-99).
+        // Libre contratación >= 0 (tasa cero admitida por).
         var primera = componente.FijarTasa(Guid.CreateVersion7(), Tasa.Cero, FechaInicio, Guid.CreateVersion7());
         Assert.True(primera.EsExito);
         Assert.Null(primera.Valor.TasaAnteriorCerrada);

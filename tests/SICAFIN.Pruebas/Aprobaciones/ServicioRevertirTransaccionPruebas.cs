@@ -19,7 +19,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.Supervision;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D2;
+namespace SICAFIN.Pruebas.Aprobaciones;
 
 [Trait("Historia", "SCRUM-51")]
 public sealed class ServicioRevertirTransaccionPruebas : BaseDePrueba
@@ -52,7 +52,7 @@ public sealed class ServicioRevertirTransaccionPruebas : BaseDePrueba
         Assert.Equal(1, datos.MovimientosAhorroCompensados);
         Assert.Equal(esc.TurnoId, datos.TurnoId);
 
-        // CA-9: comando repetido devuelve el mismo resultado y no duplica nada.
+        // comando repetido devuelve el mismo resultado y no duplica nada.
         var repetido = await servicio.Revertir(cmd, TestContext.Current.CancellationToken);
         Assert.False(repetido.EsFallo, repetido.EsFallo ? repetido.Error?.Mensaje : null);
         Assert.Equal(datos.TransaccionReversoId, repetido.Datos!.TransaccionReversoId);

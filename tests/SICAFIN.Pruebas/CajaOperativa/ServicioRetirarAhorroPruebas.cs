@@ -26,7 +26,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D1;
+namespace SICAFIN.Pruebas.CajaOperativa;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-47")]
@@ -50,7 +50,7 @@ public sealed class ServicioRetirarAhorroPruebas : BaseDePrueba
     [Trait("Criterio", "SCRUM-47/CA-17")]
     public async Task Retirar_FlujoPrincipalYEjemploHu009_PersisteAtomicamenteYEmiteComprobante()
     {
-        // CA-8: saldo USD 350, mínimo USD 50, retiro USD 200 -> saldo USD 150 y comprobante.
+        // saldo USD 350, mínimo USD 50, retiro USD 200 -> saldo USD 150 y comprobante.
         var esc = Preparar(
             saldoInicialCentavos: 35_000L,
             saldoMinimoCentavos: 5_000L,
@@ -118,7 +118,7 @@ public sealed class ServicioRetirarAhorroPruebas : BaseDePrueba
     [Trait("Criterio", "SCRUM-47/CA-13")]
     public async Task Retirar_DisponibleConBloqueoGaranteYSaldoMinimo_RechazaExcesoYPermiteHastaMaximo()
     {
-        // CA-9 y CA-10: saldo USD 2.000, bloqueo GARANTE USD 600, mínimo USD 50 -> máximo retirable USD 1.350.
+        // saldo USD 2.000, bloqueo GARANTE USD 600, mínimo USD 50 -> máximo retirable USD 1.350.
         var esc = Preparar(
             saldoInicialCentavos: 200_000L,
             saldoMinimoCentavos: 5_000L,
@@ -129,7 +129,7 @@ public sealed class ServicioRetirarAhorroPruebas : BaseDePrueba
         var ct = TestContext.Current.CancellationToken;
         using var ambito = Establecer(esc.Cajero);
 
-        // Dominio puro sin base (CA-7, CA-13).
+        // Dominio puro sin base.
         Assert.Equal(
             135_000L,
             CuentaAhorro.CalcularMontoMaximoRetirable(Dinero.DeCentavos(140_000L), Dinero.DeCentavos(5_000L)).Centavos);
@@ -213,7 +213,7 @@ public sealed class ServicioRetirarAhorroPruebas : BaseDePrueba
         var ct = TestContext.Current.CancellationToken;
         using var ambito = Establecer(esc.Cajero);
 
-        // CA-4: Sin SolicitudAprobacionId crea intención inmutable + solicitud PENDIENTE y libera escritor.
+        // Sin SolicitudAprobacionId crea intención inmutable + solicitud PENDIENTE y libera escritor.
         var solicitudRes = await servicio.Retirar(
             new RetirarAhorroComando(Guid.CreateVersion7(), esc.CuentaId, null, 60_000L, esc.TurnoId), ct);
         Assert.True(solicitudRes.Exito, solicitudRes.Error?.Mensaje);
@@ -221,7 +221,7 @@ public sealed class ServicioRetirarAhorroPruebas : BaseDePrueba
         var solicitudId = Assert.IsType<Guid>(solicitudRes.Datos.SolicitudAprobacionId);
         Assert.NotNull(solicitudRes.Datos.IntencionFinancieraId);
 
-        // CA-5: Si el supervisor rechaza, no afecta saldo, turno ni diario financiero.
+        // Si el supervisor rechaza, no afecta saldo, turno ni diario financiero.
         var solicitudRechazadaRes = await servicio.Retirar(
             new RetirarAhorroComando(Guid.CreateVersion7(), esc.CuentaId, null, 60_000L, esc.TurnoId), ct);
         var solicitudRechazadaId = solicitudRechazadaRes.Datos!.SolicitudAprobacionId!.Value;
@@ -263,7 +263,7 @@ public sealed class ServicioRetirarAhorroPruebas : BaseDePrueba
                 new { id = solicitudId.ToString("D"), aprobador = esc.Supervisor.Id.ToString("D"), ahora = Instante });
         }
 
-        // CA-14: Cambiar el monto frente a la intención aprobada exige otra solicitud.
+        // Cambiar el monto frente a la intención aprobada exige otra solicitud.
         var montoAlterado = await servicio.Retirar(
             new RetirarAhorroComando(
                 Guid.CreateVersion7(),
@@ -292,7 +292,7 @@ public sealed class ServicioRetirarAhorroPruebas : BaseDePrueba
         Assert.False(ejecutado.Datos!.PendienteDobleFirma);
         Assert.Equal(40_000L, ejecutado.Datos.SaldoResultanteCentavos);
 
-        // CA-14: Reutilizar la misma solicitud ya consumida debe rechazarse.
+        // Reutilizar la misma solicitud ya consumida debe rechazarse.
         var reutilizada = await servicio.Retirar(
             new RetirarAhorroComando(
                 Guid.CreateVersion7(),

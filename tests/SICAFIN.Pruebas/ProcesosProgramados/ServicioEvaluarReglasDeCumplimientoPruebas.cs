@@ -14,10 +14,10 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 using Xunit;
 
-namespace SICAFIN.Pruebas.D15;
+namespace SICAFIN.Pruebas.ProcesosProgramados;
 
 [Trait("Historia", "SCRUM-117")]
-[Trait("Modulo", "D15")]
+[Trait("Modulo", "ProcesosProgramados")]
 public sealed class ServicioEvaluarReglasDeCumplimientoPruebas : BaseDePrueba
 {
     [Fact]
@@ -52,7 +52,7 @@ public sealed class ServicioEvaluarReglasDeCumplimientoPruebas : BaseDePrueba
         Assert.Equal(1, res.Datos.ReglasIncumplidas);
         Assert.Equal(1, res.Datos.AlertasGeneradas);
 
-        // CA-2: Idempotencia
+        // Idempotencia
         var rep = await servicio.EvaluarReglas(
             new EvaluarReglasDeCumplimientoComando(
                 cmdId,
@@ -67,7 +67,7 @@ public sealed class ServicioEvaluarReglasDeCumplimientoPruebas : BaseDePrueba
         using var cn = AbrirConexion();
         Assert.Equal(2L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM reg_evaluacion_cumplimiento;"));
         Assert.Equal(1L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM reg_alerta_cumplimiento WHERE estado = 'ABIERTA';"));
-        // CA-3: Bitácora encadenada intacta
+        // Bitácora encadenada intacta
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
 

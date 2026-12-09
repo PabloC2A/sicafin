@@ -2,7 +2,7 @@
 using SICAFIN.Dominio.Comun;
 
 
-namespace SICAFIN.Pruebas.Dominio.CreditoYCobranza;
+namespace SICAFIN.Pruebas.Dominio.Cobranza;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-63")]

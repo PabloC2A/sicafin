@@ -15,10 +15,10 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 using Xunit;
 
-namespace SICAFIN.Pruebas.D15;
+namespace SICAFIN.Pruebas.ProcesosProgramados;
 
 [Trait("Historia", "SCRUM-59")]
-[Trait("Modulo", "D15")]
+[Trait("Modulo", "ProcesosProgramados")]
 public sealed class ServicioDevengarInteresDiarioPruebas : BaseDePrueba
 {
     [Fact]
@@ -37,7 +37,7 @@ public sealed class ServicioDevengarInteresDiarioPruebas : BaseDePrueba
         var cuentaId = SembrarCuentaConTasa4PorCiento(saldoCentavos: 50_000);
         var servicio = CrearServicio();
 
-        // 30 días de devengamiento diario: USD 500 * 4% / 360 * 30 = USD 1.67 (167 centavos exactos, CA-4)
+        // 30 días de devengamiento diario: USD 500 * 4% 360 * 30 = USD 1.67 (167 centavos exactos)
         var inicio = new DateOnly(2026, 11, 1);
         for (var i = 0; i < 30; i++)
         {
@@ -50,7 +50,7 @@ public sealed class ServicioDevengarInteresDiarioPruebas : BaseDePrueba
             Assert.Equal(1, res.Datos.DevengosRegistrados);
         }
 
-        // CA-2: correr de nuevo el mismo día con distinto comandoId no duplica el devengamiento
+        // correr de nuevo el mismo día con distinto comandoId no duplica el devengamiento
         var repetidoDia = await servicio.DevengarDia(
             new DevengarInteresDiarioComando(Guid.CreateVersion7(), inicio),
             TestContext.Current.CancellationToken);
@@ -78,10 +78,10 @@ public sealed class ServicioDevengarInteresDiarioPruebas : BaseDePrueba
         ManejadoresDeTipo.Registrar();
         using var cn = AbrirConexion();
 
-        // CA-6: FONDO_SOLIDARIO no existe ni se activa en V1 (DEC-70 / DEC-78)
+        // FONDO_SOLIDARIO no existe ni se activa en V1
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aho_componente_ahorro WHERE codigo = 'FONDO_SOLIDARIO';"));
 
-        // CA-5: cualquier rechazo de disparador SQLite llega como error funcional con código, nunca texto SQL
+        // cualquier rechazo de disparador SQLite llega como error funcional con código, nunca texto SQL
         var ex = Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() =>
             cn.Execute("DELETE FROM aud_evento_bitacora;"));
         var traducido = new TraductorErrores().Traducir(ex);

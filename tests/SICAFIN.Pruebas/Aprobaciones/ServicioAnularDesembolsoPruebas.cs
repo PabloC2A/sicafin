@@ -19,7 +19,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.Supervision;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D2;
+namespace SICAFIN.Pruebas.Aprobaciones;
 
 [Trait("Historia", "SCRUM-152")]
 public sealed class ServicioAnularDesembolsoPruebas : BaseDePrueba
@@ -52,7 +52,7 @@ public sealed class ServicioAnularDesembolsoPruebas : BaseDePrueba
         Assert.Equal(10000L, datos.MontoBloqueosLiberadosCentavos);
         Assert.Equal(esc.AprobadorId, datos.AprobadoPor);
 
-        // CA-8: idempotencia con el mismo comandoId devuelve resultado original sin duplicar.
+        // idempotencia con el mismo comandoId devuelve resultado original sin duplicar.
         var repetido = await servicio.AnularDesembolso(cmd, TestContext.Current.CancellationToken);
         Assert.False(repetido.EsFallo, repetido.EsFallo ? repetido.Error?.Mensaje : null);
         Assert.Equal(datos.TransaccionAnulacionId, repetido.Datos!.TransaccionAnulacionId);
@@ -68,7 +68,7 @@ public sealed class ServicioAnularDesembolsoPruebas : BaseDePrueba
         // Operación original se conserva intacta.
         Assert.Equal("V", cn.ExecuteScalar<string>("SELECT estado FROM tes_transaccion WHERE transaccion_id = @id;", new { id = esc.TransaccionDesembolsoId }));
         Assert.Equal(1L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM cre_desembolso WHERE credito_id = @id;", new { id = esc.CreditoId }));
-        // CA-7 y CA-9: contabilización atómica y bitácora encadenada.
+        // contabilización atómica y bitácora encadenada.
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_tes_no_contabilizadas;"));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }

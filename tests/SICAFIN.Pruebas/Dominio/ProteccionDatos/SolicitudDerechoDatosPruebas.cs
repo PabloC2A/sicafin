@@ -1,7 +1,7 @@
 ﻿using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.ProteccionDatos;
 
-namespace SICAFIN.Pruebas.Dominio.SeguridadAuditoriaYDatosPersonales;
+namespace SICAFIN.Pruebas.Dominio.ProteccionDatos;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-110")]

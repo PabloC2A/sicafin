@@ -28,12 +28,12 @@ using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 using SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 using SICAFIN.Pruebas.Comun;
-using SICAFIN.Pruebas.D12;
+using SICAFIN.Pruebas.Regulacion;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.PrevencionLavado;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D11;
+namespace SICAFIN.Pruebas.PrevencionLavado;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-84")]
@@ -424,7 +424,7 @@ public sealed class ServicioControlLavadoEnEfectivoPruebas : BaseDePrueba
 
     [Fact]
     [Trait("Criterio", "SCRUM-84/CA-5")]
-    public async Task EvaluarControlEfectivo_DelimitacionConScrum85_DelegaResuSinDuplicarLogica()
+    public async Task EvaluarControlEfectivo_DelimitacionLimitesResu_DelegaResuSinDuplicarLogica()
     {
         var ct = TestContext.Current.CancellationToken;
         var esc = SembrarEscenario(incluirOficialVigente: true, incluirCuentaAhorro: true);
@@ -432,7 +432,7 @@ public sealed class ServicioControlLavadoEnEfectivoPruebas : BaseDePrueba
         using var _ = EstablecerSesion(esc.Cajero);
 
         // Depósito de USD 7.000 + retiro RET_AHO de USD 6.000 -> saldo = USD 1.000, créditos ventana = USD 7.000.
-        // En RESU (SCRUM-85) los retiros no suman (7.000 + 2.500 = 9.500 < 10.000), pero en SD-C2 el retiro sí suma
+        // En RESU los retiros no suman (7.000 + 2.500 = 9.500 < 10.000), pero en el retiro sí suma
         // para licitud y efectivo máximo -> 7.000 + 6.000 + 2.500 = 15.500 >= 10.000 (FRACCIONAMIENTO).
         // Primero probamos saldo USD 7.000 + nuevo depósito USD 3.000 con EvaluarTopeResu = true (y EFECTIVO_MAXIMO subido a 20.000)
         // para verificar la delegación explícita a VerificarLimites (RECHAZO_TOPE_RESU).
@@ -573,7 +573,7 @@ public sealed class ServicioControlLavadoEnEfectivoPruebas : BaseDePrueba
         using var _ = EstablecerSesion(esc.Cajero);
         var contextoGrpc = new ContextoGrpcPrueba(ct);
 
-        var solicitudEval = CrearContratoD11(
+        var solicitudEval = CrearContratoPrevencionLavado(
             "EvaluarControlEfectivoSolicitud",
             ("comando_id", CrearContratoComun("ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("socio_id", esc.SocioId.ToString("D")),
@@ -588,13 +588,13 @@ public sealed class ServicioControlLavadoEnEfectivoPruebas : BaseDePrueba
         Assert.False(string.IsNullOrWhiteSpace(LeerCampo<string>(respEval, "alerta_lavado_id")));
 
         var txId = SembrarTransaccion(esc, SemillaContablePrueba.TipoDepositoAhorro, Dinero.DeDolares(5_000m).Centavos, FechaOperativaSemilla);
-        var formularioContrato = CrearContratoD11(
+        var formularioContrato = CrearContratoPrevencionLavado(
             "DatosFormularioLicitudContrato",
             ("beneficiario_final", "Luis Socio"),
             ("origen_fondos", "Venta de producción agrícola"),
             ("destino_fondos", "Depósito en cuenta a la vista"),
             ("forma", 1));
-        var solicitudLicitud = CrearContratoD11(
+        var solicitudLicitud = CrearContratoPrevencionLavado(
             "RegistrarFormularioLicitudSolicitud",
             ("comando_id", CrearContratoComun("ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("transaccion_id", txId.ToString("D")),
@@ -1333,7 +1333,7 @@ public sealed class ServicioControlLavadoEnEfectivoPruebas : BaseDePrueba
     private static void AssertCadenaIntegra(SqliteConnection conexion) =>
         Assert.Equal(0L, conexion.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
 
-    private static IMessage CrearContratoD11(string nombre, params (string Campo, object Valor)[] valores) =>
+    private static IMessage CrearContratoPrevencionLavado(string nombre, params (string Campo, object Valor)[] valores) =>
         ServicioDefinirProductoDeAhorroPruebas.CrearContrato("PrevencionLavado." + nombre, valores);
 
     private static IMessage CrearContratoComun(string nombre, params (string Campo, object Valor)[] valores) =>

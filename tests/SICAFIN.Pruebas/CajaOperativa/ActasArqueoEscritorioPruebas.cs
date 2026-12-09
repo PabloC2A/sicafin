@@ -7,11 +7,11 @@ using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
-namespace SICAFIN.Pruebas.D1;
+namespace SICAFIN.Pruebas.CajaOperativa;
 
 [Trait("Categoria", "Escritorio")]
-[Trait("Historia", "CierreCorreccionesFase2")]
-[Trait("Criterio", "CierreCorreccionesFase2/S4")]
+[Trait("Historia", "ActasArqueo")]
+[Trait("Criterio", "CajaOperativa/ActasArqueo")]
 public sealed class ActasArqueoEscritorioPruebas
 {
     [Theory]

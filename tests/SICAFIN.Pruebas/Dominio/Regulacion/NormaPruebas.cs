@@ -1,7 +1,7 @@
 ﻿using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Regulacion;
 
-namespace SICAFIN.Pruebas.Dominio.RegulacionYLimites;
+namespace SICAFIN.Pruebas.Dominio.Regulacion;
 
 [Trait("Historia", "SCRUM-116")]
 public sealed class NormaPruebas

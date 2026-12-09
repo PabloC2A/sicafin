@@ -19,7 +19,7 @@ using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
-namespace SICAFIN.Pruebas.D13;
+namespace SICAFIN.Pruebas.ControlAcceso;
 
 [Trait("Historia", "SCRUM-36")]
 [Trait("Criterio", "SCRUM-36/CA-1")]

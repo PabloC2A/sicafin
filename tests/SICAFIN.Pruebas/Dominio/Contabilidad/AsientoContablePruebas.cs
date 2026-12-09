@@ -4,7 +4,7 @@ using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Contabilidad;
 
 
-namespace SICAFIN.Pruebas.Dominio.ContabilidadYNomina;
+namespace SICAFIN.Pruebas.Dominio.Contabilidad;
 
 [Trait("Historia", "SCRUM-83")]
 public sealed class AsientoContablePruebas
@@ -120,12 +120,12 @@ public sealed class AsientoContablePruebas
         Assert.True(asiento.Debitar(Guid.CreateVersion7(), Dinero.DeDolares(25m)).EsExito);
         Assert.True(asiento.Acreditar(Guid.CreateVersion7(), Dinero.DeDolares(25m)).EsExito);
 
-        // Rechazo mantiene el asiento en borrador (CA-3).
+        // Rechazo mantiene el asiento en borrador.
         Assert.True(asiento.Rechazar(aprobador, "   ").EsFallo);
         Assert.True(asiento.Rechazar(aprobador, "Revisar cuenta auxiliar").EsExito);
         Assert.Equal(EstadoAsiento.Borrador, asiento.Estado);
 
-        // Sin segunda persona exige justificación (CA-4 / R-05).
+        // Sin segunda persona exige justificación (R-05).
         var sinJustificacion = asiento.Aprobar(elaborador, exigeSegundaPersona: false, justificacionExcepcion: " ");
         Assert.True(sinJustificacion.EsFallo);
         Assert.Equal("E-CON-EXCEPCION-JUSTIFICACION", sinJustificacion.Error.Codigo);

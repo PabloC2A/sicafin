@@ -23,7 +23,7 @@ using Xunit;
 
 namespace SICAFIN.Pruebas.Dominio.Comun;
 
-public sealed class NucleoFase1Pruebas
+public sealed class InvariantesNucleoFinancieroPruebas
 {
     [Fact]
     public void Dinero_CrearYAplicarTasa_RespetaCotasYRedondeoInt128()

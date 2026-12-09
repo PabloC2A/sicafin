@@ -37,7 +37,7 @@ using SICAFIN.Servicio.Modulos.Contabilidad;
 using SICAFIN.Servicio.Modulos.ControlAcceso;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D8;
+namespace SICAFIN.Pruebas.Contabilidad;
 
 [Trait("Historia", "SCRUM-37")]
 public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDePrueba

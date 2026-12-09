@@ -14,7 +14,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D4;
+namespace SICAFIN.Pruebas.Gobierno;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-108")]

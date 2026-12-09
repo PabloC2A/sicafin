@@ -4,7 +4,7 @@ using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.ControlAcceso;
 
 
-namespace SICAFIN.Pruebas.Dominio.CajaYTesoreria;
+namespace SICAFIN.Pruebas.Dominio.CajaOperativa;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-45")]

@@ -16,7 +16,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.RiesgoCrediticio;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D7;
+namespace SICAFIN.Pruebas.RiesgoCrediticio;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-99")]
@@ -129,7 +129,7 @@ public sealed class ServicioCalificarOtrosActivosDeRiesgoPruebas : BaseDePrueba
         Assert.Equal(20_000L, res.Datos.ProvisionRequeridaCentavos);
         Assert.False(res.Datos.CandidataACastigo);
 
-        // CA-4: Idempotencia
+        // Idempotencia
         var reintento = await servicio.CalificarActivo(comando, ct);
         Assert.True(reintento.Exito);
         Assert.Equal(res.Datos.CalificacionActivoId, reintento.Datos!.CalificacionActivoId);
@@ -150,7 +150,7 @@ public sealed class ServicioCalificarOtrosActivosDeRiesgoPruebas : BaseDePrueba
         var ct = TestContext.Current.CancellationToken;
         using var ambito = EstablecerSesion(contador);
 
-        // CA-2: >1080 días → E con 100 % y candidata a castigo
+        // >1080 días → E con 100 % y candidata a castigo
         var resAntiguo = await servicio.CalificarActivo(new CalificarOtroActivoComando(
             Guid.CreateVersion7(),
             FechaCorteQ4,
@@ -166,7 +166,7 @@ public sealed class ServicioCalificarOtrosActivosDeRiesgoPruebas : BaseDePrueba
         Assert.Equal(80_000L, resAntiguo.Datos.ProvisionConstituidaCentavos);
         Assert.True(resAntiguo.Datos.CandidataACastigo);
 
-        // CA-3: Fecha que no es cierre trimestral rechazada como error funcional
+        // Fecha que no es cierre trimestral rechazada como error funcional
         var resFechaInvalida = await servicio.CalificarActivo(new CalificarOtroActivoComando(
             Guid.CreateVersion7(),
             new DateOnly(2026, 12, 15),

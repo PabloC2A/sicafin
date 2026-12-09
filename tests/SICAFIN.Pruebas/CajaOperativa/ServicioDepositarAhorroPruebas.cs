@@ -27,7 +27,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D1;
+namespace SICAFIN.Pruebas.CajaOperativa;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-46")]
@@ -139,14 +139,14 @@ public sealed class ServicioDepositarAhorroPruebas : BaseDePrueba
     [Trait("Criterio", "SCRUM-46/CA-3")]
     [Trait("Criterio", "SCRUM-46/CA-6")]
     [Trait("Criterio", "SCRUM-46/CA-7")]
-    public async Task Depositar_RegimenArranqueYSobreUmbralesPctAhoSocio_CumpleDec72()
+    public async Task Depositar_RegimenArranqueYSobreUmbralesPctAhoSocio_AplicaExcepcionArranque()
     {
         var esc = Preparar();
         var servicio = CrearServicio();
         var ct = TestContext.Current.CancellationToken;
         using var ambito = Establecer(esc.Cajero);
 
-        // CA-7: LIM5_MIN_TOTAL_DEPOSITOS = 0 en semilla -> debajo de umbrales de arranque, registra y alerta.
+        // LIM5_MIN_TOTAL_DEPOSITOS = 0 en semilla -> debajo de umbrales de arranque, registra y alerta.
         var bajoUmbrales = await servicio.Depositar(
             new DepositarAhorroComando(Guid.CreateVersion7(), esc.CuentaId, null, 10_000L, esc.TurnoId), ct);
         Assert.True(bajoUmbrales.Exito, bajoUmbrales.Error?.Mensaje);
@@ -155,7 +155,7 @@ public sealed class ServicioDepositarAhorroPruebas : BaseDePrueba
         Assert.Contains(bajoUmbrales.Datos.Alertas, a => a.Destinatario == "REPRESENTANTE_LEGAL");
         Assert.Contains(bajoUmbrales.Datos.Alertas, a => a.Destinatario == "ORGANO_CONTROL");
 
-        // CA-3 / CA-6: Subir la caja sobre LIM5_MIN_SOCIOS_CON_SALDO (1) y LIM5_MIN_TOTAL_DEPOSITOS (5000).
+        // Subir la caja sobre LIM5_MIN_SOCIOS_CON_SALDO (1) y LIM5_MIN_TOTAL_DEPOSITOS (5000).
         using (var cn = AbrirConexion())
         {
             SesionDePrueba = SesionActual.SesionTecnicaSistemaId;

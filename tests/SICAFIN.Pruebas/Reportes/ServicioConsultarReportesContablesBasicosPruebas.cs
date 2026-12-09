@@ -14,10 +14,10 @@ using SICAFIN.Infraestructura.Reportes;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D10;
+namespace SICAFIN.Pruebas.Reportes;
 
 [Trait("Historia", "SCRUM-146")]
-[Trait("Modulo", "D10")]
+[Trait("Modulo", "Reportes")]
 public sealed class ServicioConsultarReportesContablesBasicosPruebas : BaseDePrueba
 {
     private const string UsuarioSistemaId = "4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1";
@@ -51,7 +51,7 @@ public sealed class ServicioConsultarReportesContablesBasicosPruebas : BaseDePru
         Assert.Contains("Contador", bg1.Datos.LineasFirmaManual);
         Assert.NotNull(bg1.Datos.ArchivoExportado);
 
-        // CA-4: Idempotencia de consulta de solo lectura
+        // Idempotencia de consulta de solo lectura
         var bg2 = await servicio.ConsultarReporteBasico(
             new ConsultarReporteContableBasicoSolicitud(
                 TipoReporteContableBasico.BalanceGeneral,
@@ -91,7 +91,7 @@ public sealed class ServicioConsultarReportesContablesBasicosPruebas : BaseDePru
         Assert.False(mg.EsFallo, mg.EsFallo ? mg.Error?.Mensaje : null);
         Assert.NotEmpty(mg.Datos!.Tabla.Filas);
 
-        // CA-4 y CA-5: cero filas escritas y bitácora intacta
+        // cero filas escritas y bitácora intacta
         using var cn = AbrirConexion();
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM rep_reporte_emitido;"));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aud_comando_procesado;"));

@@ -32,7 +32,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D13;
+namespace SICAFIN.Pruebas.ControlAcceso;
 
 [CollectionDefinition("Gestion de acceso de usuarios", DisableParallelization = true)]
 public sealed class ColeccionGestionAccesoUsuarios { }
@@ -337,7 +337,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
                 """,
                 new { id = cajeroId.ToString("D") }));
 
-            // Cierra la sesión abierta de aud_sesion_usuario (ASVS 5.0 V7.4.2 / ADR-032).
+            // Cierra la sesión abierta de aud_sesion_usuario (ASVS 5.0 V7.4.2).
             Assert.NotNull(await cn.ExecuteScalarAsync<string?>(
                 "SELECT fin FROM aud_sesion_usuario WHERE sesion_usuario_id = @sid;",
                 new { sid = sesionCajeroId.ToString("D") }));
@@ -409,7 +409,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
 
     [Fact]
     [Trait("Criterio", "SCRUM-142/CA-3")]
-    public async Task GestionarAcceso_ReintentoIdempotenteYConflictoDeParametros_CumpleCa3()
+    public async Task GestionarAcceso_ReintentoIdempotenteYConflictoDeParametros_PreservaIdempotencia()
     {
         var ct = TestContext.Current.CancellationToken;
         var hash = new DerivadorClaves().Derivar("Clave!Idemp#2026");

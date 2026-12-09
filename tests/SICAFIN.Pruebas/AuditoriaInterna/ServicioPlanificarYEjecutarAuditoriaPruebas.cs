@@ -22,7 +22,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.AuditoriaInterna;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D14;
+namespace SICAFIN.Pruebas.AuditoriaInterna;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-119")]
@@ -270,13 +270,13 @@ public sealed class ServicioPlanificarYEjecutarAuditoriaPruebas : BaseDePrueba
     [Fact]
     [Trait("Criterio", "SCRUM-119/CA-1")]
     [Trait("Criterio", "SCRUM-119/CA-5")]
-    public async Task IndependenciaDec103YDisparadoresInmutabilidad_RechazanViolaciones()
+    public async Task IndependenciaAuditorYDisparadoresInmutabilidad_RechazanViolaciones()
     {
         var ct = TestContext.Current.CancellationToken;
         var esc = SembrarEscenario();
         var servicio = CrearServicio();
 
-        // Un usuario con rol operativo CAJERO no puede ejecutar auditorías ni ser registrado como auditor (DEC-103).
+        // Un usuario con rol operativo CAJERO no puede ejecutar auditorías ni ser registrado como auditor.
         using (EstablecerSesion(esc.CajeroUsuario, ["CAJERO"]))
         {
             var rechazoRol = await servicio.AbrirAuditoria(

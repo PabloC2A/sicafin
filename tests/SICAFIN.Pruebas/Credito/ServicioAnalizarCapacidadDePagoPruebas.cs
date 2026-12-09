@@ -27,7 +27,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.Credito;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D5;
+namespace SICAFIN.Pruebas.Credito;
 
 [Trait("Historia", "SCRUM-69")]
 public sealed class ServicioAnalizarCapacidadDePagoPruebas : BaseDePrueba

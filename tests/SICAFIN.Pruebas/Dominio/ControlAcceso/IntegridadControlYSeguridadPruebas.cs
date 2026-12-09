@@ -13,9 +13,9 @@ using SICAFIN.Dominio.PrevencionLavado;
 
 using Xunit;
 
-namespace SICAFIN.Pruebas.Dominio.Comun;
+namespace SICAFIN.Pruebas.Dominio.ControlAcceso;
 
-public sealed class ControlYSeguridadFase3Pruebas
+public sealed class IntegridadControlYSeguridadPruebas
 {
     [Fact]
     public void SolicitudAprobacion_BloqueaUsuarioSistemaYControlaExpiracionYConsumo()

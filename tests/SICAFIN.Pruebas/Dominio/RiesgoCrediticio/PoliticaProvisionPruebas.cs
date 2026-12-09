@@ -2,7 +2,7 @@
 using SICAFIN.Dominio.RiesgoCrediticio;
 
 
-namespace SICAFIN.Pruebas.Dominio.CalificacionYProvisiones;
+namespace SICAFIN.Pruebas.Dominio.RiesgoCrediticio;
 
 [Trait("Historia", "SCRUM-96")]
 public sealed class PoliticaProvisionPruebas

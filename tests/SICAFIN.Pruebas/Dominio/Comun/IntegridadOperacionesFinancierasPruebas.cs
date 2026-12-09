@@ -15,7 +15,7 @@ using Xunit;
 
 namespace SICAFIN.Pruebas.Dominio.Comun;
 
-public sealed class IntegridadFinancieraFase2Pruebas
+public sealed class IntegridadOperacionesFinancierasPruebas
 {
     [Fact]
     public void CierreEjercicio_Distribuir_UsaRestosMayoresPuroSinPenalizarCuotaExacta()

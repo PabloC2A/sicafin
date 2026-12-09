@@ -7,8 +7,8 @@ using SICAFIN.Pruebas.Comun;
 namespace SICAFIN.Pruebas.Arquitectura;
 
 /// <summary>
-/// Fronteras de Clean Architecture (U-00 CA-2, ADR-034) y puerta de licencias de terceros
-/// (U-00 CA-9, DEC-88, ADR-033), leídas del grafo resuelto: <c>packages.lock.json</c>,
+/// Fronteras de Clean Architecture y puerta de licencias de terceros
+/// leídas del grafo resuelto: <c>packages.lock.json</c>,
 /// <c>obj/project.assets.json</c>, los manifiestos <c>.nuspec</c>, <c>Directory.Packages.props</c>
 /// y los <c>.csproj</c>.
 /// </summary>
@@ -18,7 +18,7 @@ public sealed partial class DependenciasPruebas
 {
     private const string ProyectoPruebas = "SICAFIN.Pruebas";
 
-    /// <summary>Tabla «Puede depender de» de la ficha U-00.</summary>
+    /// <summary>Tabla «Puede depender de» de la ficha.</summary>
     private static readonly Dictionary<string, string[]> Permitidas = new(StringComparer.Ordinal)
     {
         ["SICAFIN.Escritorio"] = ["SICAFIN.Contratos"],
@@ -40,15 +40,15 @@ public sealed partial class DependenciasPruebas
         ],
     };
 
-    /// <summary>Paquetes que nunca puede arrastrar el escritorio (ADR-002, ADR-033).</summary>
+    /// <summary>Paquetes que nunca puede arrastrar el escritorio.</summary>
     private static readonly string[] ProhibidosEnEscritorio =
         ["Microsoft.Data.Sqlite", "SQLite3MC", "SQLitePCLRaw", "Dapper", "ClosedXML", "QuestPDF", "SixLabors"];
 
-    /// <summary>Prefijos de motor SQLite y acceso a datos prohibidos en Dominio y Aplicación (SCRUM-26 CA-4).</summary>
+    /// <summary>Prefijos de motor SQLite y acceso a datos prohibidos en Dominio y Aplicación.</summary>
     private static readonly string[] PrefijosMotorDatos =
         ["Microsoft.Data.Sqlite", "SQLite3MC", "SQLitePCLRaw", "Dapper"];
 
-    /// <summary>Licencias permisivas admitidas sin condición (DEC-88). Cualquier otra exige ADR.</summary>
+    /// <summary>Licencias permisivas admitidas sin condición. Cualquier otra exige ADR.</summary>
     private static readonly HashSet<string> LicenciasPermitidas = new(StringComparer.Ordinal)
     {
         "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "OFL-1.1", "CC0-1.0", "Zlib", "ISC", "Unlicense",
@@ -60,7 +60,7 @@ public sealed partial class DependenciasPruebas
 
     public static TheoryData<string> ProyectosDeProducto => new(Permitidas.Keys.Where(p => p != ProyectoPruebas));
 
-    // ---------- CA-2 · Fronteras entre proyectos ----------
+    // ---------- · Fronteras entre proyectos ----------
 
     [Theory]
     [MemberData(nameof(Proyectos))]
@@ -142,7 +142,7 @@ public sealed partial class DependenciasPruebas
         Assert.True(avalonia.Length == 0, $"{proyecto} arrastra Avalonia (S-01): {string.Join(", ", avalonia)}");
     }
 
-    // ---------- CA-9 · Puerta de licencias ----------
+    // ---------- · Puerta de licencias ----------
 
     [Theory]
     [MemberData(nameof(Proyectos))]
@@ -180,7 +180,7 @@ public sealed partial class DependenciasPruebas
                 null => inventario.TryGetValue(paquete, out var fila)
                     && (LicenciasPermitidas.Contains(fila.Licencia)
                         || fila.Licencia.StartsWith("LicenseRef-", StringComparison.Ordinal)),
-                // Condición aceptada por el PO en un ADR (ADR-033): debe constar idéntica en el inventario.
+                // Condición aceptada por el PO en un ADR: debe constar idéntica en el inventario.
                 _ when licencia.StartsWith("LicenseRef-", StringComparison.Ordinal) =>
                     inventario.TryGetValue(paquete, out var fila) && fila.Licencia.Contains(licencia, StringComparison.Ordinal),
                 _ => Regex.Split(licencia, @"\s+OR\s+").Any(alternativa =>
@@ -193,7 +193,7 @@ public sealed partial class DependenciasPruebas
             }
         }
 
-        Assert.True(vetados.Count == 0, $"{proyecto} resuelve paquetes con licencia no admitida por DEC-88: " + string.Join(", ", vetados));
+        Assert.True(vetados.Count == 0, $"{proyecto} resuelve paquetes con licencia no admitida por la política de licencias: " + string.Join(", ", vetados));
     }
 
     [Fact]
@@ -215,7 +215,7 @@ public sealed partial class DependenciasPruebas
     {
         var datos = PaquetesResueltos("SICAFIN.Infraestructura.Datos");
 
-        Assert.True(Version.Parse(datos["SQLite3MC.PCLRaw.bundle"]) >= new Version(2, 7, 1), "SQLite3MC.PCLRaw.bundle debe ser >= 2.7.1 (ADR-031).");
+        Assert.True(Version.Parse(datos["SQLite3MC.PCLRaw.bundle"]) >= new Version(2, 7, 1), "SQLite3MC.PCLRaw.bundle debe ser >= 2.7.1.");
         Assert.Equal("3.0.5", datos["SQLitePCLRaw.core"]);
 
         foreach (var proyecto in Permitidas.Keys)
@@ -255,7 +255,7 @@ public sealed partial class DependenciasPruebas
         Assert.True(usos.Length == 0, "Código que usa SixLabors: " + string.Join(", ", usos));
     }
 
-    // ---------- SCRUM-26 CA-4 · Independencia del motor de base de datos ----------
+    // ---------- · Independencia del motor de base de datos ----------
 
     [Theory]
     [InlineData("SICAFIN.Dominio")]
@@ -269,7 +269,7 @@ public sealed partial class DependenciasPruebas
             .ToArray();
 
         Assert.True(paquetesProhibidos.Length == 0,
-            $"{proyecto} resuelve paquetes del motor o acceso a datos (SCRUM-26/CA-4): {string.Join(", ", paquetesProhibidos)}");
+            $"{proyecto} resuelve paquetes del motor o acceso a datos: {string.Join(", ", paquetesProhibidos)}");
 
         var ensambladosProhibidos = Assembly.Load(new AssemblyName(proyecto)).GetReferencedAssemblies()
             .Select(a => a.Name!)
@@ -277,7 +277,7 @@ public sealed partial class DependenciasPruebas
             .ToArray();
 
         Assert.True(ensambladosProhibidos.Length == 0,
-            $"El ensamblado compilado {proyecto} referencia ensamblados del motor o acceso a datos (SCRUM-26/CA-4): {string.Join(", ", ensambladosProhibidos)}");
+            $"El ensamblado compilado {proyecto} referencia ensamblados del motor o acceso a datos: {string.Join(", ", ensambladosProhibidos)}");
     }
 
     [Theory]
@@ -353,7 +353,7 @@ public sealed partial class DependenciasPruebas
         }
 
         Assert.True(hallazgos.Count == 0,
-            $"{proyecto} expone tipos de SQLite/Dapper en firmas públicas (SCRUM-26/CA-4):\n" + string.Join("\n", hallazgos));
+            $"{proyecto} expone tipos de SQLite/Dapper en firmas públicas:\n" + string.Join("\n", hallazgos));
     }
 
     private static bool EsPrefijoDeMotorDatos(string? nombre) =>

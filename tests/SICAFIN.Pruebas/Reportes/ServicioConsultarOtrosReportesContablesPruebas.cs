@@ -12,10 +12,10 @@ using SICAFIN.Infraestructura.Reportes;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D10;
+namespace SICAFIN.Pruebas.Reportes;
 
 [Trait("Historia", "SCRUM-58")]
-[Trait("Modulo", "D10")]
+[Trait("Modulo", "Reportes")]
 public sealed class ServicioConsultarOtrosReportesContablesPruebas : BaseDePrueba
 {
     private const string UsuarioSistemaId = "4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1";
@@ -46,7 +46,7 @@ public sealed class ServicioConsultarOtrosReportesContablesPruebas : BaseDePrueb
         Assert.NotNull(res1.Datos.ArchivoExportado);
         Assert.True(res1.Datos.ArchivoExportado.Contenido.Length > 0);
 
-        // CA-2: Consulta repetida determinista y sin duplicar registros en base
+        // Consulta repetida determinista y sin duplicar registros en base
         var res2 = await servicio.ConsultarReporte(solDiario, TestContext.Current.CancellationToken);
         Assert.False(res2.EsFallo);
         Assert.Equal(res1.Datos.Tabla.Filas.Count, res2.Datos!.Tabla.Filas.Count);
@@ -73,12 +73,12 @@ public sealed class ServicioConsultarOtrosReportesContablesPruebas : BaseDePrueb
             TestContext.Current.CancellationToken);
         Assert.False(resPresupuesto.EsFallo, resPresupuesto.EsFallo ? resPresupuesto.Error?.Mensaje : null);
 
-        // CA-1: No se guarda ningún registro en rep_reporte_emitido ni en aud_comando_procesado
+        // No se guarda ningún registro en rep_reporte_emitido ni en aud_comando_procesado
         using var cn = AbrirConexion();
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM rep_reporte_emitido;"));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aud_comando_procesado;"));
 
-        // CA-3: Bitácora encadenada intacta
+        // Bitácora encadenada intacta
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
 

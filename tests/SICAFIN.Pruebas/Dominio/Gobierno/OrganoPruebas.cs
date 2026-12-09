@@ -2,7 +2,7 @@
 using SICAFIN.Dominio.Gobierno;
 
 
-namespace SICAFIN.Pruebas.Dominio.PersonasSociosYOrganos;
+namespace SICAFIN.Pruebas.Dominio.Gobierno;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-43")]

@@ -26,7 +26,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.AuditoriaInterna;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D14;
+namespace SICAFIN.Pruebas.AuditoriaInterna;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-118")]

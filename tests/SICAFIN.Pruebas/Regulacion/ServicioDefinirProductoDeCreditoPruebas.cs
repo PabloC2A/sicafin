@@ -13,7 +13,7 @@ using SICAFIN.Servicio.Modulos.ControlAcceso;
 using SICAFIN.Servicio.Modulos.Regulacion;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D12;
+namespace SICAFIN.Pruebas.Regulacion;
 
 [Trait("Historia", "SCRUM-64")]
 public sealed class ServicioDefinirProductoDeCreditoPruebas : BaseDePrueba

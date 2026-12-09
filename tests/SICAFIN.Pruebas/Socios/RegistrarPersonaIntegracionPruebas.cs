@@ -27,7 +27,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.Socios;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D3;
+namespace SICAFIN.Pruebas.Socios;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-39")]
@@ -59,7 +59,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
         var almacen = new AlmacenArchivoDigitalLocal(carpetaAlmacen);
         var servicio = CrearServicioRegistrarPersona(reloj, almacen);
 
-        var pdfBytes = Encoding.UTF8.GetBytes("%PDF-1.4\nConsentimiento inicial SCRUM-39.\n");
+        var pdfBytes = Encoding.UTF8.GetBytes("%PDF-1.4\nConsentimiento inicial de datos personales.\n");
         var huella = Convert.ToHexStringLower(SHA256.HashData(pdfBytes));
 
         var sesion = await IniciarSesionAsync(servicioLogin, "secretario.personas", "Clave!Secretario#2026", ct);
@@ -117,12 +117,12 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
             Assert.NotNull(alta.Valor.ConsentimientoInicial);
             Assert.True(alta.Valor.ConsentimientoInicial!.Otorgado);
 
-            // CA-5: Reenvío con el mismo ComandoId devuelve exactamente el mismo resultado sin duplicar filas.
+            // Reenvío con el mismo ComandoId devuelve exactamente el mismo resultado sin duplicar filas.
             var reenvio = await servicio.RegistrarPersona(comando, ct);
             Assert.True(reenvio.EsExito, reenvio.EsFallo ? reenvio.Error.Mensaje : string.Empty);
             Assert.Equal(alta.Valor.Persona.PersonaId, reenvio.Valor.Persona.PersonaId);
 
-            // CA-5: Mismo ComandoId con carga distinta falla por conflicto de idempotencia.
+            // Mismo ComandoId con carga distinta falla por conflicto de idempotencia.
             var conflicto = await servicio.RegistrarPersona(
                 comando with { Nombres = "Nombre Alterado" },
                 ct);
@@ -486,7 +486,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
         var sesionSec = await IniciarSesionAsync(servicioLogin, "secretario.personas", "Clave!Secretario#2026", ct);
         using (SesionActual.Establecer(sesionSec.UsuarioId, sesionSec.NombreUsuario, sesionSec.SesionUsuarioId, sesionSec.Roles))
         {
-            var pdfBytes = Encoding.UTF8.GetBytes("%PDF-1.4\nConsentimiento gRPC SCRUM-39.\n");
+            var pdfBytes = Encoding.UTF8.GetBytes("%PDF-1.4\nConsentimiento de datos personales vía gRPC.\n");
             var huella = Convert.ToHexStringLower(SHA256.HashData(pdfBytes));
 
             var reqFechaInvalida = CrearMensajeContrato("SICAFIN.Contratos.Socios.RegistrarPersonaSolicitud");

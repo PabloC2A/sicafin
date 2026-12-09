@@ -1,7 +1,7 @@
 ﻿using SICAFIN.Dominio.Bitacora;
 using SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Pruebas.Dominio.SeguridadAuditoriaYDatosPersonales;
+namespace SICAFIN.Pruebas.Dominio.Bitacora;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-61")]

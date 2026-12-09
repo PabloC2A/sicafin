@@ -591,7 +591,7 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
         }
     }
 
-    // ---------- CA-1 · BEGIN IMMEDIATE, concurrencia y registro en ModuloComun ----------
+    // ---------- · BEGIN IMMEDIATE, concurrencia y registro en ModuloComun ----------
 
     [Fact]
     [Trait("Criterio", "SCRUM-85/CA-1")]
@@ -796,7 +796,7 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
         Assert.Equal(CodigosError.Reg013, sinFechaAbierta.Error.Codigo);
     }
 
-    // ---------- CA-2 · Advertencia que recibe la unidad consumidora ----------
+    // ---------- · Advertencia que recibe la unidad consumidora ----------
 
     [Fact]
     [Trait("Criterio", "SCRUM-85/CA-2")]
@@ -839,7 +839,7 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
         Assert.Null(evaluacion.CodigoError);
     }
 
-    // ---------- CA-2 + CA-3 · Límites prudenciales reales desde reg_parametro_normativo ----------
+    // ---------- + · Límites prudenciales reales desde reg_parametro_normativo ----------
 
     [Fact]
     [Trait("Criterio", "SCRUM-85/CA-2")]
@@ -1025,7 +1025,7 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
         Assert.Equal(ValidadorLimites.CodigoErrorParametroNoVigente, sinTopeVigente.Error.Codigo);
     }
 
-    // ---------- CA-4 + CA-5 · Tope RESU real con v_pla_tope_resu y alerta RECHAZO_TOPE_RESU ----------
+    // ---------- + · Tope RESU real con v_pla_tope_resu y alerta RECHAZO_TOPE_RESU ----------
 
     [Fact]
     [Trait("Criterio", "SCRUM-85/CA-2")]
@@ -1239,7 +1239,7 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
         Assert.Equal(0L, await cnFinal.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
     }
 
-    // ---------- CA-6 · Cambio dinámico de parámetros en reg_parametro_normativo sin recompilar ----------
+    // ---------- · Cambio dinámico de parámetros en reg_parametro_normativo sin recompilar ----------
 
     [Fact]
     [Trait("Criterio", "SCRUM-85/CA-6")]

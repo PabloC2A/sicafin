@@ -31,7 +31,7 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 using SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
 using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Infraestructura.Reportes;
-using SICAFIN.Pruebas.D12;
+using SICAFIN.Pruebas.Regulacion;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.Comun;
 using SICAFIN.Servicio.Sesion;

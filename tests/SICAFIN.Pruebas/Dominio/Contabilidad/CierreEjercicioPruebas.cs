@@ -2,7 +2,7 @@
 using SICAFIN.Dominio.Contabilidad;
 
 
-namespace SICAFIN.Pruebas.Dominio.ContabilidadYNomina;
+namespace SICAFIN.Pruebas.Dominio.Contabilidad;
 
 [Trait("Historia", "SCRUM-114")]
 public sealed class CierreEjercicioPruebas

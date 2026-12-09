@@ -26,7 +26,7 @@ using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.CajaOperativa;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D1;
+namespace SICAFIN.Pruebas.CajaOperativa;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-49")]
@@ -219,7 +219,7 @@ public sealed class ServicioMoverEfectivoConLaBovedaPruebas : BaseDePrueba
         Assert.DoesNotContain("SQLite", noPermitido.Error.Mensaje, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("tes_transaccion", noPermitido.Error.Mensaje, StringComparison.OrdinalIgnoreCase);
 
-        // Traducción directa de los 6 disparadores listados en SCRUM-49 (sin texto SQL expuesto).
+        // Traducción directa de los 6 disparadores listados en (sin texto SQL expuesto).
         var traductor = new TraductorErrores();
         var erroresEsperados = new (string Codigo, string MensajeMotor)[]
         {

@@ -5,16 +5,16 @@ using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
-namespace SICAFIN.Pruebas.D3;
+namespace SICAFIN.Pruebas.Socios;
 
 [Trait("Categoria", "Escritorio")]
-public sealed class Fase2SociosEscritorioPruebas
+public sealed class SociosEscritorioPruebas
 {
     [Fact]
     public Task CicloSocio_AdmiteDaBajaLiquidaYPagaConDobleFirmaYAutorizacionSeparada() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
-            using var transporte = new TransporteSociosFase2();
+            using var transporte = new TransporteSocios();
             using var canal = new CanalServicio(transporte);
             canal.EstablecerSesion("sesion-de-prueba");
 
@@ -62,10 +62,10 @@ public sealed class Fase2SociosEscritorioPruebas
         });
 
     [Fact]
-    public Task AperturaBloqueosYEmpleados_OperanSobreContratosD3YSesion() =>
+    public Task AperturaBloqueosYEmpleados_OperanSobreContratosSociosYSesion() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
-            using var transporte = new TransporteSociosFase2();
+            using var transporte = new TransporteSocios();
             using var canal = new CanalServicio(transporte);
             canal.EstablecerSesion("sesion-de-prueba");
 
@@ -125,7 +125,7 @@ public sealed class Fase2SociosEscritorioPruebas
             Assert.Contains("actualizado", emp.Mensaje);
         });
 
-    private sealed class TransporteSociosFase2 : HttpMessageHandler
+    private sealed class TransporteSocios : HttpMessageHandler
     {
         public string PersonaId { get; } = Guid.CreateVersion7().ToString("D");
         public string SocioId { get; } = Guid.CreateVersion7().ToString("D");

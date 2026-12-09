@@ -25,7 +25,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.Regulacion;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D12;
+namespace SICAFIN.Pruebas.Regulacion;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-63")]
@@ -378,7 +378,7 @@ public sealed class ServicioVersionarParametroNormativoPruebas : BaseDePrueba
         var actor = PrepararActor();
         var servicio = CrearServicio();
 
-        // Sembrar una suplencia ya registrada para verificar CA-8 (inmutabilidad frente a cambios posteriores del calendario).
+        // Sembrar una suplencia ya registrada para verificar (inmutabilidad frente a cambios posteriores del calendario).
         var suplenciaId = Guid.CreateVersion7().ToString("D");
         SesionDePrueba = actor.SesionId;
         using (var cn = AbrirConexion())
@@ -438,7 +438,7 @@ public sealed class ServicioVersionarParametroNormativoPruebas : BaseDePrueba
         Assert.Equal("2026-11-30", verificacion.ExecuteScalar<string>(
             "SELECT vigente_hasta FROM reg_feriado WHERE feriado_id = @id;", new { id = correccion.Datos.FeriadoId.ToString("D") }));
 
-        // CA-8: La suplencia ya registrada conserva intactas sus fechas '2026-12-01'..'2026-12-10'.
+        // La suplencia ya registrada conserva intactas sus fechas '2026-12-01'..'2026-12-10'.
         var suplencia = verificacion.QuerySingle<(string Desde, string Hasta)>(
             "SELECT desde AS Desde, hasta AS Hasta FROM aud_suplencia_rol WHERE suplencia_rol_id = @id;",
             new { id = suplenciaId });

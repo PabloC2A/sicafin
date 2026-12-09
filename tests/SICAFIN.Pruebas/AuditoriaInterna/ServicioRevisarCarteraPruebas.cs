@@ -21,7 +21,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.AuditoriaInterna;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D14;
+namespace SICAFIN.Pruebas.AuditoriaInterna;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-121")]
@@ -156,7 +156,7 @@ public sealed class ServicioRevisarCarteraPruebas : BaseDePrueba
         var esc = SembrarEscenarioBaseSinCreditos();
         var servicio = CrearServicio();
 
-        // Precondición CA-1: sin créditos concedidos en el período rechaza la revisión.
+        // : sin créditos concedidos en el período rechaza la revisión.
         using (EstablecerSesion(esc.AuditorUsuario, [ServicioRevisarCartera.RolAuditor]))
         {
             var sinCreditos = await servicio.SeleccionarMuestraCartera(
@@ -166,7 +166,7 @@ public sealed class ServicioRevisarCarteraPruebas : BaseDePrueba
             Assert.Equal(RevisionCartera.CodigoErrorSinCreditos, sinCreditos.Error.Codigo);
         }
 
-        // Rol operativo no puede revisar cartera (DEC-103).
+        // Rol operativo no puede revisar cartera.
         using (EstablecerSesion(esc.CajeroUsuario, ["CAJERO"]))
         {
             var rechazoRol = await servicio.RevisarCartera(

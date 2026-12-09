@@ -2,7 +2,7 @@
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.RiesgoCrediticio;
 
-namespace SICAFIN.Pruebas.Dominio.AuditoriaInterna;
+namespace SICAFIN.Pruebas.Dominio.RiesgoCrediticio;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-121")]
@@ -90,7 +90,7 @@ public sealed class RevisionCarteraPruebas
 
     [Fact]
     [Trait("Criterio", "SCRUM-121/CA-1")]
-    public void CalcularIndicadoresYValidarIndependencia_CumpleRedondeoYDec103()
+    public void CalcularIndicadoresYValidarIndependencia_CumpleRedondeoEIndependencia()
     {
         var indicadores = RevisionCartera.CalcularIndicadores([
             new CorteIndicadorCartera(SaldoTotal: 1_000_000, CarteraImproductiva: 50_000, ProvisionRequerida: 40_000, ProvisionConstituida: 50_000),

@@ -33,7 +33,7 @@ using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.Socios;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D3;
+namespace SICAFIN.Pruebas.Socios;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-144")]
@@ -72,7 +72,7 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
                 contenidoOficio,
                 PoliticaRetencionPlaId);
 
-            // CA-1: Retención judicial sobre cuenta ACTIVA con oficio digital SHA-256.
+            // Retención judicial sobre cuenta ACTIVA con oficio digital SHA-256.
             var cmdRetencion = new AplicarOrdenJudicialComando(
                 Guid.CreateVersion7(),
                 CuentaAhorroId: esc.Cuenta1Id,
@@ -95,18 +95,18 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
             Assert.NotNull(blqRet.ArchivoOficioId);
             Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(contenidoOficio)), blqRet.HuellaOficioSha256);
 
-            // CA-4: Reenvío idempotente devuelve el mismo resultado y no duplica filas.
+            // Reenvío idempotente devuelve el mismo resultado y no duplica filas.
             var reenvio = await servicio.AplicarOrdenParaServicio(cmdRetencion, ct);
             Assert.True(reenvio.Exito);
             Assert.Equal(blqRet.BloqueoId, reenvio.Datos!.BloqueoId);
             Assert.Equal(1L, ContarFilas($"aho_bloqueo_ahorro WHERE cuenta_ahorro_id = '{esc.Cuenta1Id:D}'"));
 
-            // CA-4: Mismo ComandoId con carga distinta provoca conflicto de idempotencia.
+            // Mismo ComandoId con carga distinta provoca conflicto de idempotencia.
             var conflicto = await servicio.AplicarOrdenParaServicio(cmdRetencion with { OrdenNumero = "OJ-DISTINTO" }, ct);
             Assert.True(conflicto.EsFallo);
             Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflicto.Error.Codigo);
 
-            // CA-1: Inmovilización total sobre cuenta INACTIVA -> pasa a BLOQUEADA.
+            // Inmovilización total sobre cuenta INACTIVA -> pasa a BLOQUEADA.
             var resInm = await servicio.AplicarOrdenParaServicio(
                 new AplicarOrdenJudicialComando(
                     Guid.CreateVersion7(),
@@ -121,7 +121,7 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
             Assert.Equal("BLOQUEADA", resInm.Datos!.EstadoCuenta);
             Assert.Equal("INMOVILIZACION_CUENTA", resInm.Datos.Modalidad);
 
-            // CA-2: Levantar la retención judicial y levantar la inmovilización con nueva orden.
+            // Levantar la retención judicial y levantar la inmovilización con nueva orden.
             var levRet = await servicio.LevantarOrdenParaServicio(
                 new LevantarOrdenJudicialComando(Guid.CreateVersion7(), blqRet.BloqueoId, "LEV-2026-101"),
                 ct);
@@ -199,7 +199,7 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
         Guid bloqueoId;
         using (SesionActual.Establecer(sesion.UsuarioId, sesion.NombreUsuario, sesion.SesionUsuarioId, sesion.Roles))
         {
-            // CA-6: Orden UAFE crea RETENCION_PLA solo por el monto indicado con vencimiento a 72 horas.
+            // Orden UAFE crea RETENCION_PLA solo por el monto indicado con vencimiento a 72 horas.
             var resUafe = await servicio.AplicarOrdenParaServicio(
                 new AplicarOrdenJudicialComando(
                     Guid.CreateVersion7(),
@@ -221,7 +221,7 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
             Assert.Equal(AhoraBaseUtc.AddDays(8), dto.VencimientoVigenciaUafeUtc);
             Assert.False(dto.VencidaSinRatificacion);
 
-            // CA-7: Pasado PLAZO_VIGENCIA_INMOVILIZACION_UAFE (8 días) sin ratificación, avisa vencimiento pero NO levanta automáticamente.
+            // Pasado PLAZO_VIGENCIA_INMOVILIZACION_UAFE (8 días) sin ratificación, avisa vencimiento pero NO levanta automáticamente.
             reloj.Advance(TimeSpan.FromDays(8) + TimeSpan.FromMinutes(1));
             var consultaVencida = await servicio.ConsultarBloqueosCuentaParaServicio(
                 new ConsultarBloqueosCuentaConsulta(CuentaAhorroId: esc.Cuenta1Id),
@@ -232,7 +232,7 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
             Assert.True(itemVencido.VencidaSinRatificacion);
             Assert.False(string.IsNullOrWhiteSpace(itemVencido.AvisoVencimiento));
 
-            // CA-8: Juez ratifica y modifica el monto -> deja de avisar vencimiento.
+            // Juez ratifica y modifica el monto -> deja de avisar vencimiento.
             var resRat = await servicio.RatificarOrdenParaServicio(
                 new RatificarOrdenUafeComando(
                     Guid.CreateVersion7(),
@@ -286,7 +286,7 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
                 ct);
             Assert.True(resRat.Exito);
 
-            // CA-9: Traslado a cuenta única del BCE ordenado por juez (5 días término desde 2026-11-26 = 2026-12-03).
+            // Traslado a cuenta única del BCE ordenado por juez (5 días término desde 2026-11-26 = 2026-12-03).
             var resTraslado = await servicio.TrasladarFondosParaServicio(
                 new TrasladarFondosOrdenJudicialComando(
                     Guid.CreateVersion7(),
@@ -347,7 +347,7 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
             Guid.CreateVersion7(), cuentaId, TipoBloqueoAhorro.Garante, null, Dinero.DeCentavos(1000), FechaOperativaSemilla,
             ordenNumero: "OJ-PROHIBIDO").EsFallo);
 
-        // Pruebas de restricciones CHECK reales en SQLite (CA-8, CA-10)
+        // Pruebas de restricciones CHECK reales en SQLite
         var derivador = new DerivadorClaves();
         var esc = PrepararEscenario(derivador, saldoCuenta1Centavos: 10_000L, estadoCuenta1: "ACTIVA");
         var traductor = new TraductorErrores();
@@ -355,7 +355,7 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
         using var cn = AbrirConexion();
 
-        // CA-10: JUDICIAL sin orden_numero/autoridad/recibida -> E-DAT-VALIDACION
+        // JUDICIAL sin orden_numero/autoridad/recibida -> E-DAT-VALIDACION
         var ex1 = Assert.Throws<SqliteException>(() => cn.Execute(
             """
             INSERT INTO aho_bloqueo_ahorro (bloqueo_id, cuenta_ahorro_id, tipo, valor, desde, estado)
@@ -364,7 +364,7 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
             new { id = Guid.CreateVersion7().ToString("D"), cta = esc.Cuenta1Id.ToString("D") }));
         Assert.Equal(CodigosError.PersistenciaValidacion, traductor.Traducir(ex1).Codigo);
 
-        // CA-8: ratificacion_numero en bloqueo JUDICIAL (no RETENCION_PLA) -> E-DAT-VALIDACION
+        // ratificacion_numero en bloqueo JUDICIAL (no RETENCION_PLA) -> E-DAT-VALIDACION
         var ex2 = Assert.Throws<SqliteException>(() => cn.Execute(
             """
             INSERT INTO aho_bloqueo_ahorro (
@@ -378,7 +378,7 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
             new { id = Guid.CreateVersion7().ToString("D"), cta = esc.Cuenta1Id.ToString("D") }));
         Assert.Equal(CodigosError.PersistenciaValidacion, traductor.Traducir(ex2).Codigo);
 
-        // CA-10: liberación JUDICIAL sin levantamiento_numero -> E-DAT-VALIDACION
+        // liberación JUDICIAL sin levantamiento_numero -> E-DAT-VALIDACION
         var ex3 = Assert.Throws<SqliteException>(() => cn.Execute(
             """
             INSERT INTO aho_bloqueo_ahorro (
@@ -392,7 +392,7 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
             new { id = Guid.CreateVersion7().ToString("D"), cta = esc.Cuenta1Id.ToString("D") }));
         Assert.Equal(CodigosError.PersistenciaValidacion, traductor.Traducir(ex3).Codigo);
 
-        // CA-10: datos de orden en bloqueo GARANTE o ENCAJE_CREDITO -> E-DAT-VALIDACION
+        // datos de orden en bloqueo GARANTE o ENCAJE_CREDITO -> E-DAT-VALIDACION
         var ex4 = Assert.Throws<SqliteException>(() => cn.Execute(
             """
             INSERT INTO aho_bloqueo_ahorro (

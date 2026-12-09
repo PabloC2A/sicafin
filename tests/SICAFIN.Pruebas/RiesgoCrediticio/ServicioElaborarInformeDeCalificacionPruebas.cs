@@ -16,7 +16,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.RiesgoCrediticio;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D7;
+namespace SICAFIN.Pruebas.RiesgoCrediticio;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-100")]
@@ -94,7 +94,7 @@ public sealed class ServicioElaborarInformeDeCalificacionPruebas : BaseDePrueba
         Assert.Equal(15_000L, elabRes.Datos.TotalAjusteRequeridoCentavos);
         Assert.NotNull(elabRes.Datos.AsientoId);
 
-        // CA-4: Idempotencia en ElaborarInforme
+        // Idempotencia en ElaborarInforme
         var reintento = await servicioInforme.ElaborarInforme(new ElaborarInformeCalificacionComando(
             cmdElaborar,
             FechaCorteQ4,
@@ -123,7 +123,7 @@ public sealed class ServicioElaborarInformeDeCalificacionPruebas : BaseDePrueba
         Assert.Equal("PRESENTADO", presentarRes.Datos!.Estado);
         Assert.Equal(new DateOnly(2027, 1, 15), presentarRes.Datos.FechaPresentacion);
 
-        // CA-5: bitácora íntegra
+        // bitácora íntegra
         using var cn = AbrirConexion();
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
@@ -158,7 +158,7 @@ public sealed class ServicioElaborarInformeDeCalificacionPruebas : BaseDePrueba
         Assert.True(elabRes.Exito, elabRes.Error?.Mensaje);
         Assert.Null(elabRes.Datos!.AsientoId);
 
-        // CA-2: Falta asiento de ajuste → E-CRE-014
+        // Falta asiento de ajuste → E-CRE-014
         var sinAjuste = await servicioInforme.AprobarInforme(new AprobarInformeCalificacionComando(
             Guid.CreateVersion7(),
             elabRes.Datos.InformeCalificacionId,
@@ -170,7 +170,7 @@ public sealed class ServicioElaborarInformeDeCalificacionPruebas : BaseDePrueba
         Assert.True(sinAjuste.EsFallo);
         Assert.Equal(CodigosError.Cre014, sinAjuste.Error!.Codigo);
 
-        // CA-3: Resoluciones invertidas (CONTROL donde va DIRECTIVO) → E-CRE-013
+        // Resoluciones invertidas (CONTROL donde va DIRECTIVO) → E-CRE-013
         var organosInvertidos = await servicioInforme.AprobarInforme(new AprobarInformeCalificacionComando(
             Guid.CreateVersion7(),
             elabRes.Datos.InformeCalificacionId,

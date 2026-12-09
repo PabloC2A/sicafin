@@ -32,7 +32,7 @@ using SICAFIN.Servicio;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D4;
+namespace SICAFIN.Pruebas.Gobierno;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-43")]
@@ -1851,7 +1851,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
         Assert.False(creado.Valor.EsUnipersonal);
         Assert.Equal("SOCIOS", creado.Valor.ModalidadAsamblea);
 
-        // Idempotencia (CA-3 / CA-11): repetir con el mismo ComandoId devuelve el mismo órgano sin duplicar.
+        // Idempotencia: repetir con el mismo ComandoId devuelve el mismo órgano sin duplicar.
         var repetido = await servicio.RegistrarOrgano(comandoOrgano, ct);
         Assert.True(repetido.EsExito);
         Assert.Equal(creado.Valor.OrganoId, repetido.Valor.OrganoId);
@@ -1911,7 +1911,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             escenario.SesionActasId,
             ["SECRETARIO"]);
 
-        // CA-6: convocatoria solo 1 o 2 (rechaza 0 y 3).
+        // convocatoria solo 1 o 2 (rechaza 0 y 3).
         foreach (var convInvalida in new[] { 0, 3 })
         {
             var resInv = await servicio.RegistrarSesion(
@@ -1930,7 +1930,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             Assert.Equal("E-GOB-CONVOCATORIA-INVALIDA", resInv.Error.Codigo);
         }
 
-        // CA-6: órgano unipersonal exige 1/1 para quórum; 0/1 se registra sin quórum (CA-7).
+        // órgano unipersonal exige 1/1 para quórum; 0/1 se registra sin quórum.
         var orgUni = await servicio.RegistrarOrgano(
             new RegistrarOrganoComando(Guid.CreateVersion7(), "CONTROL", EsUnipersonal: true, "SOCIOS"),
             ct);
@@ -1975,7 +1975,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             Firma electrónica/manuscrita de Presidencia y Secretaría.
             """u8.ToArray();
 
-        // CA-9: EXCLUSION y ELECCION rechazan voto abierto (votoSecreto=false).
+        // EXCLUSION y ELECCION rechazan voto abierto (votoSecreto=false).
         foreach (var materiaSecreta in new[] { "EXCLUSION", "ELECCION" })
         {
             var sinSecreto = await servicio.AdoptarResolucion(
@@ -1995,7 +1995,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             Assert.Equal("E-GOB-VOTO-SECRETO-REQUERIDO", sinSecreto.Error.Codigo);
         }
 
-        // CA-9: ELECCION con voto secreto=true persiste correctamente en SQLite v4.
+        // ELECCION con voto secreto=true persiste correctamente en SQLite v4.
         var eleccionOk = await servicio.AdoptarResolucion(
             new AdoptarResolucionComando(
                 Guid.CreateVersion7(),
@@ -2014,7 +2014,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             "SELECT materia FROM gob_resolucion_organo WHERE resolucion_id = @id;",
             new { id = eleccionOk.Valor.ResolucionId.ToString("D") }));
 
-        // CA-10: número de resolución repetido dentro de la misma sesión es rechazado.
+        // número de resolución repetido dentro de la misma sesión es rechazado.
         var duplicada = await servicio.AdoptarResolucion(
             new AdoptarResolucionComando(
                 Guid.CreateVersion7(),
@@ -2031,7 +2031,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
         Assert.True(duplicada.EsFallo);
         Assert.Equal("E-GOB-RESOLUCION-DUPLICADA", duplicada.Error.Codigo);
 
-        // CA-8: empate sin voto dirimente rechazado; con voto dirimente explícito aprobado.
+        // empate sin voto dirimente rechazado; con voto dirimente explícito aprobado.
         var empateSinDir = await servicio.AdoptarResolucion(
             new AdoptarResolucionComando(
                 Guid.CreateVersion7(),

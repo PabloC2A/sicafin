@@ -18,7 +18,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D8;
+namespace SICAFIN.Pruebas.Contabilidad;
 
 [Trait("Historia", "SCRUM-114")]
 public sealed class ServicioCerrarEjercicioYAbrirElSiguientePruebas : BaseDePrueba
@@ -60,11 +60,11 @@ public sealed class ServicioCerrarEjercicioYAbrirElSiguientePruebas : BaseDePrue
         var ctx = await PrepararEscenarioAsync(conexion, cerrarTodosLosPeriodos: false, ct);
         await InsertarParametroReservaPctAsync(conexion, centesimasPorcentaje: 3000, ct);
 
-        // Dos socios con bases de ahorro promedio USD 6.000 y USD 4.000 (CA-3).
+        // Dos socios con bases de ahorro promedio USD 6.000 y USD 4.000.
         var socioA = await InsertarSocioConAhorroAsync(conexion, "1713175071", "SOC-114-A", "AHO-114-A", 600_000, ctx.PeriodoDiciembreId, ct);
         var socioB = await InsertarSocioConAhorroAsync(conexion, "1710034065", "SOC-114-B", "AHO-114-B", 400_000, ctx.PeriodoDiciembreId, ct);
 
-        // Ingresos con socios USD 1.000 + ingresos con terceros USD 500 (CA-2), luego cerramos diciembre.
+        // Ingresos con socios USD 1.000 + ingresos con terceros USD 500, luego cerramos diciembre.
         await InsertarMovimientoContableAsync(conexion, ctx.PeriodoDiciembreId, new DateOnly(2026, 12, 20), "110110", "510450", 100_000, socioA, ct);
         await InsertarMovimientoContableAsync(conexion, ctx.PeriodoDiciembreId, new DateOnly(2026, 12, 21), "110110", "510315", 50_000, null, ct);
         await CerrarPeriodoDiciembreAsync(conexion, ctx, ct);
@@ -94,13 +94,13 @@ public sealed class ServicioCerrarEjercicioYAbrirElSiguientePruebas : BaseDePrue
             Assert.True(r1.Exito);
             primero = r1.Datos!;
 
-            // CA-6: comando repetido con el mismo identificador devuelve el resultado original sin duplicar.
+            // comando repetido con el mismo identificador devuelve el resultado original sin duplicar.
             var r2 = await servicio.AprobarCierre(comandoAprobar, ct);
             Assert.True(r2.Exito);
             repetido = r2.Datos!;
         }
 
-        // CA-2 y CA-3: resultado 1.500, excedente_socios 1.000, utilidad_terceros 500, reserva 300, reparto 420 y 280.
+        // resultado 1.500, excedente_socios 1.000, utilidad_terceros 500, reserva 300, reparto 420 y 280.
         Assert.Equal(150_000L, propuesta.ResultadoCentavos);
         Assert.Equal(100_000L, propuesta.ExcedenteSociosCentavos);
         Assert.Equal(50_000L, propuesta.UtilidadTercerosCentavos);
@@ -111,7 +111,7 @@ public sealed class ServicioCerrarEjercicioYAbrirElSiguientePruebas : BaseDePrue
         Assert.Equal(42_000L, propuesta.Socios.Single(s => s.SocioId == socioA).ValorCentavos);
         Assert.Equal(28_000L, propuesta.Socios.Single(s => s.SocioId == socioB).ValorCentavos);
 
-        // CA-1: ejercicio 2026 CERRADO, ejercicio 2027 ABIERTO con periodo 1 ABIERTO.
+        // ejercicio 2026 CERRADO, ejercicio 2027 ABIERTO con periodo 1 ABIERTO.
         Assert.Equal("CERRADO", primero.EstadoEjercicio);
         Assert.Equal(2027, primero.SiguienteAnio);
         Assert.NotNull(primero.AsientoCierreId);
@@ -140,12 +140,12 @@ public sealed class ServicioCerrarEjercicioYAbrirElSiguientePruebas : BaseDePrue
             new { id = ctx.EjercicioId.ToString("D") },
             cancellationToken: ct)));
 
-        // CA-6: idempotencia exacta (solo 1 respaldo generado).
+        // idempotencia exacta (solo 1 respaldo generado).
         Assert.Equal(primero.CierreId, repetido.CierreId);
         Assert.Equal(primero.SiguienteEjercicioId, repetido.SiguienteEjercicioId);
         Assert.Equal(1, respaldoStub.Invocaciones);
 
-        // CA-7: bitácora encadenada intacta.
+        // bitácora encadenada intacta.
         Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition(
             "SELECT count(*) FROM v_aud_cadena_rota;",
             cancellationToken: ct)));

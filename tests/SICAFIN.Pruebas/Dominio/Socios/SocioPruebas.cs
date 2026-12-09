@@ -8,7 +8,7 @@ using SICAFIN.Dominio.Institucion;
 using SICAFIN.Dominio.Socios;
 
 
-namespace SICAFIN.Pruebas.Dominio.PersonasSociosYOrganos;
+namespace SICAFIN.Pruebas.Dominio.Socios;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-41")]

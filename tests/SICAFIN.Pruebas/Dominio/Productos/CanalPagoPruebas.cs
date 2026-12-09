@@ -3,7 +3,7 @@ using SICAFIN.Dominio.Credito;
 using SICAFIN.Dominio.Productos;
 
 
-namespace SICAFIN.Pruebas.Dominio.CreditoYCobranza;
+namespace SICAFIN.Pruebas.Dominio.Productos;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-65")]

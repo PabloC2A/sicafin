@@ -15,10 +15,10 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 using Xunit;
 
-namespace SICAFIN.Pruebas.D15;
+namespace SICAFIN.Pruebas.ProcesosProgramados;
 
 [Trait("Historia", "SCRUM-143")]
-[Trait("Modulo", "D15")]
+[Trait("Modulo", "ProcesosProgramados")]
 public sealed class ServicioMarcarCuentasInactivasPruebas : BaseDePrueba
 {
     [Fact]
@@ -42,7 +42,7 @@ public sealed class ServicioMarcarCuentasInactivasPruebas : BaseDePrueba
         Assert.Equal(1, res.Datos.CuentasInactivadas);
         Assert.Contains(esc.CuentaInactivaId, res.Datos.CuentasInactivadasIds);
 
-        // CA-2: Idempotencia
+        // Idempotencia
         var repetido = await servicio.MarcarInactivas(
             new MarcarCuentasInactivasComando(cmdId, new DateOnly(2026, 11, 30)),
             TestContext.Current.CancellationToken);
@@ -57,10 +57,10 @@ public sealed class ServicioMarcarCuentasInactivasPruebas : BaseDePrueba
             "SELECT estado FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;",
             new { id = esc.CuentaRecienteId }));
 
-        // CA-3: Bitácora encadenada intacta
+        // Bitácora encadenada intacta
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
 
-        // Dominio: primer movimiento reactiva la cuenta inactiva (CU-D1.2 / CU-D1.3)
+        // Dominio: primer movimiento reactiva la cuenta inactiva
         var cuentaReconstruida = CuentaAhorro.Reconstruir(
             esc.CuentaInactivaId,
             esc.SocioInactivoId,

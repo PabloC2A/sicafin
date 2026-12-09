@@ -28,11 +28,11 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.ProcesosProgramados;
 using SICAFIN.Servicio.Sesion;
-using static SICAFIN.Pruebas.D12.ServicioDefinirProductoDeAhorroPruebas;
+using static SICAFIN.Pruebas.Regulacion.ServicioDefinirProductoDeAhorroPruebas;
 
-namespace SICAFIN.Pruebas.D15;
+namespace SICAFIN.Pruebas.ProcesosProgramados;
 
-/// <summary>CU-D15.7 Sellar bitácora (SCRUM-61).</summary>
+/// <summary>Sellar bitácora.</summary>
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-61")]
 public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba

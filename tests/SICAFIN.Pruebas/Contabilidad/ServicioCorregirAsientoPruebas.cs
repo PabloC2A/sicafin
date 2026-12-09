@@ -16,7 +16,7 @@ using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D8;
+namespace SICAFIN.Pruebas.Contabilidad;
 
 [Trait("Historia", "SCRUM-54")]
 public sealed class ServicioCorregirAsientoPruebas : BaseDePrueba
@@ -66,7 +66,7 @@ public sealed class ServicioCorregirAsientoPruebas : BaseDePrueba
             Assert.Equal(borrador.AsientoId, primero.Datos.AsientoOriginalId);
             Assert.Equal(borrador.AsientoId, primero.Datos.AsientoResultanteId);
 
-            // CA-3: comando repetido devuelve el resultado original sin duplicar.
+            // comando repetido devuelve el resultado original sin duplicar.
             var repetido = await servicio.CorregirAsiento(solicitud, ct);
             Assert.True(repetido.Exito);
             Assert.Equal(primero.Datos.AsientoResultanteId, repetido.Datos!.AsientoResultanteId);
@@ -85,7 +85,7 @@ public sealed class ServicioCorregirAsientoPruebas : BaseDePrueba
             new { id = borrador.AsientoId.ToString("D") },
             cancellationToken: ct)));
 
-        // CA-4: bitácora encadenada intacta.
+        // bitácora encadenada intacta.
         Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition(
             "SELECT count(*) FROM v_aud_cadena_rota;",
             cancellationToken: ct)));
@@ -129,7 +129,7 @@ public sealed class ServicioCorregirAsientoPruebas : BaseDePrueba
             Assert.True(reversoBorrador.Cuadra);
             Assert.Equal(2, reversoBorrador.Lineas.Count);
 
-            // CA-3: comando repetido devuelve el mismo reverso sin duplicar.
+            // comando repetido devuelve el mismo reverso sin duplicar.
             var repetido = await servicio.CorregirAsiento(solicitudRevertir, ct);
             Assert.True(repetido.Exito);
             Assert.Equal(reversoBorrador.AsientoResultanteId, repetido.Datos!.AsientoResultanteId);
@@ -142,7 +142,7 @@ public sealed class ServicioCorregirAsientoPruebas : BaseDePrueba
             Assert.Equal(CodigosError.Con006, autoAprobacion.Error.Codigo);
         }
 
-        // Un contador distinto aprueba el reverso (CA-1).
+        // Un contador distinto aprueba el reverso.
         var cmdAprobar = Guid.CreateVersion7();
         var solicitudAprobar = new AprobarReversoAsientoComando(cmdAprobar, reversoBorrador.AsientoResultanteId);
         using (SesionActual.Establecer(ctx.Contador2.UsuarioId, "contador-2", ctx.Contador2.SesionId, ["CONTADOR"]))
@@ -154,7 +154,7 @@ public sealed class ServicioCorregirAsientoPruebas : BaseDePrueba
             Assert.Equal(ctx.Contador2.UsuarioId, aprobado.Datos.AprobadoPor);
             Assert.False(aprobado.Datos.ExcepcionSinSegundaPersona);
 
-            // CA-3: repetir aprobación devuelve el resultado original.
+            // repetir aprobación devuelve el resultado original.
             var aprobadoRepetido = await servicio.AprobarAsiento(solicitudAprobar, ct);
             Assert.True(aprobadoRepetido.Exito);
             Assert.Equal(aprobado.Datos.AsientoResultanteId, aprobadoRepetido.Datos!.AsientoResultanteId);
@@ -171,7 +171,7 @@ public sealed class ServicioCorregirAsientoPruebas : BaseDePrueba
             new { orig = original.AsientoId.ToString("D") },
             cancellationToken: ct)));
 
-        // CA-4: bitácora encadenada intacta.
+        // bitácora encadenada intacta.
         Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition(
             "SELECT count(*) FROM v_aud_cadena_rota;",
             cancellationToken: ct)));
@@ -276,7 +276,7 @@ public sealed class ServicioCorregirAsientoPruebas : BaseDePrueba
             Assert.Equal(CodigosError.Con017, fechaFuera.Error.Codigo);
         }
 
-        // Provocar directamente cada disparador listado en SCRUM-54/CA-2 y verificar traducción E-…
+        // Provocar directamente cada disparador listado en y verificar traducción E-…
         using (SesionActual.Establecer(ctx.Contador1.UsuarioId, "contador-1", ctx.Contador1.SesionId, ["CONTADOR"]))
         {
             using var cn = CrearFabrica().AbrirSinVerificar();
@@ -432,7 +432,7 @@ public sealed class ServicioCorregirAsientoPruebas : BaseDePrueba
             Assert.Equal(CodigosError.Dat002, traductor.Traducir(exInmutable).Codigo);
         }
 
-        // CA-4: bitácora encadenada intacta.
+        // bitácora encadenada intacta.
         Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition(
             "SELECT count(*) FROM v_aud_cadena_rota;",
             cancellationToken: ct)));

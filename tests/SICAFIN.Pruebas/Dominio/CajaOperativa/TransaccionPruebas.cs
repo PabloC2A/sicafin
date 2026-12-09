@@ -4,7 +4,7 @@ using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Contabilidad;
 
 
-namespace SICAFIN.Pruebas.Dominio.CajaYTesoreria;
+namespace SICAFIN.Pruebas.Dominio.CajaOperativa;
 
 [Trait("Historia", "SCRUM-83")]
 public sealed class TransaccionPruebas

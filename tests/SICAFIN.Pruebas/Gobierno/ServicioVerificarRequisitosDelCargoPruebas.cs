@@ -30,9 +30,9 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.Gobierno;
 using SICAFIN.Servicio.Sesion;
-using static SICAFIN.Pruebas.D12.ServicioDefinirProductoDeAhorroPruebas;
+using static SICAFIN.Pruebas.Regulacion.ServicioDefinirProductoDeAhorroPruebas;
 
-namespace SICAFIN.Pruebas.D4;
+namespace SICAFIN.Pruebas.Gobierno;
 
 [Trait("Historia", "SCRUM-107")]
 public sealed class ServicioVerificarRequisitosDelCargoPruebas : BaseDePrueba

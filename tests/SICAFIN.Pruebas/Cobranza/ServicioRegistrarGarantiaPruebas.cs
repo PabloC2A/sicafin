@@ -24,7 +24,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.Cobranza;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D6;
+namespace SICAFIN.Pruebas.Cobranza;
 
 [Trait("Historia", "SCRUM-71")]
 public sealed class ServicioRegistrarGarantiaPruebas : BaseDePrueba
@@ -104,7 +104,7 @@ public sealed class ServicioRegistrarGarantiaPruebas : BaseDePrueba
         var servicio = CrearServicio();
         using var sesion = Establecer(esc.OficialCredito);
 
-        // 1) Registrar garantía real hipotecaria (A13) + idempotencia (CA-4).
+        // 1) Registrar garantía real hipotecaria (A13) + idempotencia.
         var cmdReal = new RegistrarGarantiaRealComando(
             Guid.CreateVersion7(),
             esc.CreditoId,
@@ -160,13 +160,13 @@ public sealed class ServicioRegistrarGarantiaPruebas : BaseDePrueba
         Assert.Equal(50_000L, resGarante.Datos.SaldoBloqueadoCuentaCentavos);
         Assert.Equal("VIGENTE", resGarante.Datos.EstadoBloqueo);
 
-        // Repetición idempotente del garante (CA-4).
+        // Repetición idempotente del garante.
         var repetidoGarante = await servicio.RegistrarGaranteParaServicio(cmdGarante, ct);
         Assert.True(repetidoGarante.Exito);
         Assert.Equal(resGarante.Datos.GaranteId, repetidoGarante.Datos!.GaranteId);
         Assert.Equal(resGarante.Datos.BloqueoId, repetidoGarante.Datos.BloqueoId);
 
-        // Conflicto de idempotencia con parámetros distintos (CA-4).
+        // Conflicto de idempotencia con parámetros distintos.
         var conflicto = await servicio.RegistrarGaranteParaServicio(
             cmdGarante with { PctBloqueoMillonesimas = 300_000L },
             ct);

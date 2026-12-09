@@ -1,7 +1,7 @@
 ﻿using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Regulacion;
 
-namespace SICAFIN.Pruebas.Dominio.RegulacionYLimites;
+namespace SICAFIN.Pruebas.Dominio.Regulacion;
 
 [Trait("Historia", "SCRUM-145")]
 public sealed class AlertaCumplimientoPruebas

@@ -24,11 +24,11 @@ using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 using SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 using SICAFIN.Pruebas.Comun;
-using SICAFIN.Pruebas.D12;
+using SICAFIN.Pruebas.Regulacion;
 using SICAFIN.Servicio.Modulos.PrevencionLavado;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D11;
+namespace SICAFIN.Pruebas.PrevencionLavado;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-79")]
@@ -69,7 +69,7 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManualPruebas : BaseDePr
         var servicio = CrearServicio();
         using var sesionOficial = EstablecerSesion(esc.OficialUsuario, [ServicioGenerarResuYRegistrarSuEnvioManual.RolOficialCumplimiento]);
 
-        // Precondición CA-1: mes abierto se rechaza.
+        // : mes abierto se rechaza.
         var rechazoAbierto = await servicio.GenerarResu(
             new GenerarResuComando(Guid.CreateVersion7(), esc.PeriodoCerradoId),
             ct);
@@ -78,7 +78,7 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManualPruebas : BaseDePr
 
         CerrarPeriodo(esc.PeriodoCerradoId);
 
-        // 2026-11-15 es domingo; sembramos feriado el lunes 2026-11-16 para verificar corrimiento al martes 2026-11-17 (CA-5).
+        // 2026-11-15 es domingo; sembramos feriado el lunes 2026-11-16 para verificar corrimiento al martes 2026-11-17.
         SembrarFeriado(new DateOnly(2026, 11, 16), "Feriado prueba RESU");
 
         var generado = await servicio.GenerarResu(
@@ -99,7 +99,7 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManualPruebas : BaseDePr
         Assert.Contains(generado.Valor.Lineas, l => l.TransaccionId == tx1);
         Assert.Contains(generado.Valor.Lineas, l => l.TransaccionId == tx2);
 
-        // Registra subida manual y acuse de aceptación (CA-1, CA-6).
+        // Registra subida manual y acuse de aceptación.
         var enviado = await servicio.RegistrarEnvioResu(
             new RegistrarEnvioResuComando(
                 Guid.CreateVersion7(),
@@ -114,12 +114,12 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManualPruebas : BaseDePr
         Assert.True(enviado.Valor.DentroDePlazo);
         Assert.Equal(new DateOnly(2026, 11, 17), enviado.Valor.FechaLimiteReemplazo);
 
-        // CA-6: el servicio no depende de HttpClient ni envía datos a la UAFE.
+        // el servicio no depende de HttpClient ni envía datos a la UAFE.
         Assert.DoesNotContain(
             typeof(ServicioGenerarResuYRegistrarSuEnvioManual).GetConstructors().SelectMany(static c => c.GetParameters()),
             static p => p.ParameterType == typeof(HttpClient));
 
-        // Verifica persistencia y bitácora encadenada (CA-9).
+        // Verifica persistencia y bitácora encadenada.
         using var cn = AbrirConexion();
         var conteoLineas = cn.ExecuteScalar<long>(
             "SELECT COUNT(*) FROM rep_reporte_emitido_linea WHERE reporte_emitido_id = @id;",
@@ -395,7 +395,7 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManualPruebas : BaseDePr
         var grpc = new PrevencionDeLavadoGrpc(mantenimiento, generarResu: servicio);
         using (EstablecerSesion(esc.OficialUsuario, [ServicioGenerarResuYRegistrarSuEnvioManual.RolOficialCumplimiento]))
         {
-            var req = CrearContratoD11("ConsultarReportesResuSolicitud");
+            var req = CrearContratoPrevencionLavado("ConsultarReportesResuSolicitud");
             var resp = await InvocarGrpc(grpc, "ConsultarReportesResu", req, new ContextoGrpcPrueba(ct));
             Assert.True(LeerCampo<bool>(resp, "exito"));
         }
@@ -671,7 +671,7 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManualPruebas : BaseDePr
     private static void AssertCadenaIntegra(SqliteConnection conexion) =>
         Assert.Equal(0L, conexion.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
 
-    private static IMessage CrearContratoD11(string nombre, params (string Campo, object Valor)[] valores) =>
+    private static IMessage CrearContratoPrevencionLavado(string nombre, params (string Campo, object Valor)[] valores) =>
         ServicioDefinirProductoDeAhorroPruebas.CrearContrato("PrevencionLavado." + nombre, valores);
 
     private static T LeerCampo<T>(IMessage mensaje, string campo)

@@ -23,7 +23,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D9;
+namespace SICAFIN.Pruebas.Tesoreria;
 
 [Trait("Historia", "SCRUM-150")]
 public sealed class ServicioRegistrarOrdenDePagoPruebas : BaseDePrueba

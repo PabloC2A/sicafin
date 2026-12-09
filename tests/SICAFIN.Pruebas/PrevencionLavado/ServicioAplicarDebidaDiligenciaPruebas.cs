@@ -20,14 +20,14 @@ using SICAFIN.Infraestructura.Datos.Persistencia;
 using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 using SICAFIN.Pruebas.Comun;
-using SICAFIN.Pruebas.D12;
+using SICAFIN.Pruebas.Regulacion;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.PrevencionLavado;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D11;
+namespace SICAFIN.Pruebas.PrevencionLavado;
 
-/// <summary>CU-D11.1 Aplicar debida diligencia (SCRUM-44).</summary>
+/// <summary>Aplicar debida diligencia.</summary>
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-44")]
 public sealed class ServicioAplicarDebidaDiligenciaPruebas : BaseDePrueba
@@ -509,9 +509,9 @@ public sealed class ServicioAplicarDebidaDiligenciaPruebas : BaseDePrueba
         var grpc = ActivatorUtilities.CreateInstance<PrevencionDeLavadoGrpc>(alcance.ServiceProvider);
         var llamada = new ContextoGrpcPrueba(ct);
 
-        var solIniciar = CrearContratoD11(
+        var solIniciar = CrearContratoPrevencionLavado(
             "PrevencionLavado.IniciarDiligenciaSolicitud",
-            ("comando_id", CrearContratoD11("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
+            ("comando_id", CrearContratoPrevencionLavado("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("persona_id", personaId.ToString("D")),
             ("disparador", "VINCULACION"));
         EstablecerEnum(solIniciar, "tipo_rol", 1); // SOCIO
@@ -523,16 +523,16 @@ public sealed class ServicioAplicarDebidaDiligenciaPruebas : BaseDePrueba
         Assert.True(Guid.TryParseExact(ddId, "D", out _));
         Assert.Equal("2026-12-03", ServicioDefinirProductoDeAhorroPruebas.LeerCampo<string>(respIniciar, "fecha_limite_verificacion"));
 
-        var form = CrearContratoD11(
+        var form = CrearContratoPrevencionLavado(
             "PrevencionLavado.DatosFormularioConozcaContrato",
             ("ciudad_inicio", "Quito"),
             ("fecha_inicio", "2026-11-26"),
             ("codigo_ciiu", "G4711"),
             ("actividad_economica", "Comercio"),
-            ("ingreso_mensual", CrearContratoD11("Comun.Dinero", ("centavos", 150_000L))),
-            ("activos", CrearContratoD11("Comun.Dinero", ("centavos", 500_000L))),
-            ("pasivos", CrearContratoD11("Comun.Dinero", ("centavos", 100_000L))),
-            ("patrimonio", CrearContratoD11("Comun.Dinero", ("centavos", 400_000L))),
+            ("ingreso_mensual", CrearContratoPrevencionLavado("Comun.Dinero", ("centavos", 150_000L))),
+            ("activos", CrearContratoPrevencionLavado("Comun.Dinero", ("centavos", 500_000L))),
+            ("pasivos", CrearContratoPrevencionLavado("Comun.Dinero", ("centavos", 100_000L))),
+            ("patrimonio", CrearContratoPrevencionLavado("Comun.Dinero", ("centavos", 400_000L))),
             ("origen_fondos", "Actividad comercial"),
             ("beneficiario_final", "Titular"),
             ("es_pep", false),
@@ -540,19 +540,19 @@ public sealed class ServicioAplicarDebidaDiligenciaPruebas : BaseDePrueba
             ("declaracion_veracidad", true),
             ("version_formato", "KYC-2026-V1"));
 
-        var solConozca = CrearContratoD11(
+        var solConozca = CrearContratoPrevencionLavado(
             "PrevencionLavado.RegistrarConozcaSolicitud",
-            ("comando_id", CrearContratoD11("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
+            ("comando_id", CrearContratoPrevencionLavado("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("dd_id", ddId),
             ("formulario", form));
         var listaCalif = (System.Collections.IList)solConozca.Descriptor.FindFieldByName("calificaciones_factores").Accessor.GetValue(solConozca);
         foreach (var factor in ObtenerFactoresSembrados(conexion))
         {
-            listaCalif.Add(CrearContratoD11(
+            listaCalif.Add(CrearContratoPrevencionLavado(
                 "PrevencionLavado.CalificacionFactorRiesgoEntrada",
                 ("factor_id", factor.FactorId.ToString("D")),
-                ("probabilidad", CrearContratoD11("Comun.Tasa", ("millonesimas", 200_000L))),
-                ("impacto", CrearContratoD11("Comun.Tasa", ("millonesimas", 500_000L)))));
+                ("probabilidad", CrearContratoPrevencionLavado("Comun.Tasa", ("millonesimas", 200_000L))),
+                ("impacto", CrearContratoPrevencionLavado("Comun.Tasa", ("millonesimas", 500_000L)))));
         }
 
         var respConozca = await InvocarGrpc(grpc, nameof(PrevencionDeLavadoGrpc.RegistrarConozca), solConozca, llamada);
@@ -699,7 +699,7 @@ public sealed class ServicioAplicarDebidaDiligenciaPruebas : BaseDePrueba
     private static void AssertCadenaIntegra(SqliteConnection conexion) =>
         Assert.Equal(0L, conexion.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
 
-    private static IMessage CrearContratoD11(string nombre, params (string Campo, object Valor)[] valores) =>
+    private static IMessage CrearContratoPrevencionLavado(string nombre, params (string Campo, object Valor)[] valores) =>
         ServicioDefinirProductoDeAhorroPruebas.CrearContrato(nombre, valores);
 
     private static void EstablecerEnum(IMessage mensaje, string campo, int valor)

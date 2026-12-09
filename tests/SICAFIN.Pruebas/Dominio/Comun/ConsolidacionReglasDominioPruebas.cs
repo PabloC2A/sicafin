@@ -16,10 +16,10 @@ using SICAFIN.Dominio.Regulacion;
 using SICAFIN.Dominio.Socios;
 
 
-namespace SICAFIN.Pruebas.Dominio;
+namespace SICAFIN.Pruebas.Dominio.Comun;
 
 [Trait("Categoria", "Dominio")]
-public sealed class Fase5DominioYConsolidacionPruebas
+public sealed class ConsolidacionReglasDominioPruebas
 {
     [Fact]
     public void CreditoDesembolsar_DescuentosQueDisparanTiePorEncimaDelTope_EsRechazado()

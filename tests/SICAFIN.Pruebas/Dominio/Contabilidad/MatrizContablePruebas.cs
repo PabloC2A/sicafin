@@ -2,7 +2,7 @@
 using SICAFIN.Dominio.Contabilidad;
 
 
-namespace SICAFIN.Pruebas.Dominio.ContabilidadYNomina;
+namespace SICAFIN.Pruebas.Dominio.Contabilidad;
 
 [Trait("Historia", "SCRUM-37")]
 public sealed class MatrizContablePruebas

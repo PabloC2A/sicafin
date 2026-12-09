@@ -22,9 +22,9 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.CajaOperativa;
 using SICAFIN.Servicio.Sesion;
-using static SICAFIN.Pruebas.D12.ServicioDefinirProductoDeAhorroPruebas;
+using static SICAFIN.Pruebas.Regulacion.ServicioDefinirProductoDeAhorroPruebas;
 
-namespace SICAFIN.Pruebas.D1;
+namespace SICAFIN.Pruebas.CajaOperativa;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-45")]

@@ -1,7 +1,7 @@
 ﻿using SICAFIN.Dominio.Catalogos;
 using SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Pruebas.Dominio.TiposCompartidos;
+namespace SICAFIN.Pruebas.Dominio.Catalogos;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-36")]

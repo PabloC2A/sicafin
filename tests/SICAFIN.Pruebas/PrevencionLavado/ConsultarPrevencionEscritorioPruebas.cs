@@ -4,7 +4,7 @@ using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
-namespace SICAFIN.Pruebas.D11;
+namespace SICAFIN.Pruebas.PrevencionLavado;
 
 [Trait("Categoria", "Escritorio")]
 public sealed class ConsultarPrevencionEscritorioPruebas

@@ -30,7 +30,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.ControlAcceso;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D13;
+namespace SICAFIN.Pruebas.ControlAcceso;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-33")]
@@ -142,7 +142,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
         Assert.Empty(LeerLista(listadoFiltrado, "cantones"));
         Assert.Equal(2, LeerLista(listadoFiltrado, "parroquias").Length);
 
-        // 4. Verificar persistencia exacta y bitácora encadenada atribuida a la sesión del admin (CA-3).
+        // 4. Verificar persistencia exacta y bitácora encadenada atribuida a la sesión del admin.
         Assert.Equal("Provincia de Pichincha", cn.ExecuteScalar<string>(
             "SELECT nombre FROM reg_provincia WHERE provincia_id = '17';"));
         Assert.Equal(("17", "Quito"), cn.QuerySingle<(string, string)>(
@@ -250,7 +250,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
         var eventosTrasOriginal = cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aud_bitacora_auditoria;");
         var tiposTrasOriginal = cn.ExecuteScalar<long>("SELECT COUNT(*) FROM per_tipo_relacion;");
 
-        // Repetición idempotente exacta (CA-2).
+        // Repetición idempotente exacta.
         var respParroquia2 = await servicio.MantenerTerritorioParaServicio(
             new MantenerTerritorioComando(cmdParroquia, entradaParroquia), ct);
         Assert.True(respParroquia2.Exito);

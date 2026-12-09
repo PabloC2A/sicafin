@@ -26,7 +26,7 @@ using SICAFIN.Servicio.Modulos.Contabilidad;
 using SICAFIN.Servicio.Modulos.ControlAcceso;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D8;
+namespace SICAFIN.Pruebas.Contabilidad;
 
 [Trait("Historia", "SCRUM-127")]
 public sealed class ServicioLiquidarRolDePagosPruebas : BaseDePrueba
@@ -166,7 +166,7 @@ public sealed class ServicioLiquidarRolDePagosPruebas : BaseDePrueba
             Assert.True(res.Exito);
             borrador = res.Datos!;
 
-            // CA-5: idempotencia en liquidación.
+            // idempotencia en liquidación.
             var repetido = await servicio.LiquidarRol(new LiquidarRolComando(cmdLiquidar, ctx.PeriodoId), ct);
             Assert.True(repetido.Exito);
             Assert.Equal(borrador.RolPagosId, repetido.Datos!.RolPagosId);
@@ -204,7 +204,7 @@ public sealed class ServicioLiquidarRolDePagosPruebas : BaseDePrueba
             Assert.True(resAprobar.Exito);
             pagado = resAprobar.Datos!;
 
-            // CA-5: idempotencia en aprobación y pago.
+            // idempotencia en aprobación y pago.
             var repetidoAprobar = await servicio.AprobarRol(
                 new AprobarRolComando(cmdAprobar, borrador.RolPagosId, solicitudAprobacionId),
                 ct);
@@ -213,7 +213,7 @@ public sealed class ServicioLiquidarRolDePagosPruebas : BaseDePrueba
             Assert.Equal(pagado.TransaccionId, repetidoAprobar.Datos.TransaccionId);
         }
 
-        // CA-1: Rol PAGADO con su asiento aprobado y transacción vinculada.
+        // Rol PAGADO con su asiento aprobado y transacción vinculada.
         Assert.Equal("PAGADO", pagado.Estado);
         Assert.Equal(ctx.Aprobador.UsuarioId, pagado.AprobadoPor);
         Assert.NotNull(pagado.AsientoId);
@@ -236,12 +236,12 @@ public sealed class ServicioLiquidarRolDePagosPruebas : BaseDePrueba
             new { id = pagado.AsientoId!.Value.ToString("D") },
             cancellationToken: ct)));
 
-        // CA-4: v_tes_no_contabilizadas vacía.
+        // v_tes_no_contabilizadas vacía.
         Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition(
             "SELECT count(*) FROM v_tes_no_contabilizadas;",
             cancellationToken: ct)));
 
-        // CA-6: bitácora encadenada intacta.
+        // bitácora encadenada intacta.
         Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition(
             "SELECT count(*) FROM v_aud_cadena_rota;",
             cancellationToken: ct)));
@@ -275,7 +275,7 @@ public sealed class ServicioLiquidarRolDePagosPruebas : BaseDePrueba
             Assert.False(fallo.Error.EsTecnico);
         }
 
-        // CA-4: rollback atómico completo (rol sigue BORRADOR, sin asiento ni transacción).
+        // rollback atómico completo (rol sigue BORRADOR, sin asiento ni transacción).
         Assert.Equal("BORRADOR", await conexion.QuerySingleAsync<string>(new CommandDefinition(
             "SELECT estado FROM con_rol_pagos WHERE rol_pagos_id = @id;",
             new { id = borrador.RolPagosId.ToString("D") },

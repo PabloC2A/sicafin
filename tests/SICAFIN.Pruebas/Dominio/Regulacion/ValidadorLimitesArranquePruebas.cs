@@ -8,7 +8,7 @@ using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 using SICAFIN.Pruebas.Comun;
 
-namespace SICAFIN.Pruebas.Dominio;
+namespace SICAFIN.Pruebas.Dominio.Regulacion;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-85")]

@@ -2,7 +2,7 @@
 using SICAFIN.Dominio.PrevencionLavado;
 
 
-namespace SICAFIN.Pruebas.Dominio.PrevencionDeLavadoDeActivos;
+namespace SICAFIN.Pruebas.Dominio.PrevencionLavado;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-91")]

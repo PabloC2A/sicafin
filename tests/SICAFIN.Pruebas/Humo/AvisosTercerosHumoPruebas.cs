@@ -4,7 +4,7 @@ using SICAFIN.Pruebas.Comun;
 namespace SICAFIN.Pruebas.Humo;
 
 /// <summary>
-/// Avisos de terceros de cada ejecutable (U-00 CA-10). Se leen de la salida de la misma
+/// Avisos de terceros de cada ejecutable. Se leen de la salida de la misma
 /// configuración (Debug o Release) con que se compilaron las pruebas.
 /// </summary>
 [Trait("Categoria", "Humo")]

@@ -15,9 +15,9 @@ using SICAFIN.Infraestructura.Reportes;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D10;
+namespace SICAFIN.Pruebas.Reportes;
 
-public sealed class VistasContablesFase4Pruebas : BaseDePrueba
+public sealed class VistasContablesPruebas : BaseDePrueba
 {
     private const string UsuarioSistemaId = "4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1";
     private const string CuentaIngresosInteresId = "6fb67619-b9f8-59ff-b3be-4bbb614cfb8f";
@@ -58,9 +58,9 @@ public sealed class VistasContablesFase4Pruebas : BaseDePrueba
                 """,
                 new { grupo1Id, sub11Id, padreId, aux1Id, aux2Id, ejercicioId, periodoFebId, periodoMarId });
 
-            InsertarAsientoAprobado(cn, periodoFebId, "2027-02-20", "AS-F4-001", "DIARIO", aux1Id, Guid.Parse(CuentaIngresosInteresId), 50_000L);
-            InsertarAsientoAprobado(cn, periodoMarId, "2027-03-05", "AS-F4-002", "DIARIO", aux1Id, Guid.Parse(CuentaIngresosInteresId), 20_000L);
-            InsertarAsientoAprobado(cn, periodoMarId, "2027-03-10", "AS-F4-003", "DIARIO", aux2Id, Guid.Parse(CuentaIngresosInteresId), 30_000L);
+            InsertarAsientoAprobado(cn, periodoFebId, "2027-02-20", "AS-VC-001", "DIARIO", aux1Id, Guid.Parse(CuentaIngresosInteresId), 50_000L);
+            InsertarAsientoAprobado(cn, periodoMarId, "2027-03-05", "AS-VC-002", "DIARIO", aux1Id, Guid.Parse(CuentaIngresosInteresId), 20_000L);
+            InsertarAsientoAprobado(cn, periodoMarId, "2027-03-10", "AS-VC-003", "DIARIO", aux2Id, Guid.Parse(CuentaIngresosInteresId), 30_000L);
         }
 
         using var sesion = new SesionActual().AmbitoSistema();

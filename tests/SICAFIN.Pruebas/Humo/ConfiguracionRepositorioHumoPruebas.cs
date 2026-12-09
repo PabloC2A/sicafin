@@ -3,7 +3,7 @@ using SICAFIN.Pruebas.Comun;
 
 namespace SICAFIN.Pruebas.Humo;
 
-/// <summary>Protección de datos y configuración multi-agente desplegada en la raíz (U-00 CA-6).</summary>
+/// <summary>Protección de datos y configuración multi-agente desplegada en la raíz.</summary>
 [Trait("Categoria", "Humo")]
 [Trait("Historia", "U-00")]
 public sealed class ConfiguracionRepositorioHumoPruebas

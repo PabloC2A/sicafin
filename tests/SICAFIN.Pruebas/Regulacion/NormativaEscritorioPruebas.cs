@@ -17,7 +17,7 @@ using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Pruebas.Comun;
 
-namespace SICAFIN.Pruebas.D12;
+namespace SICAFIN.Pruebas.Regulacion;
 
 [Trait("Historia", "SCRUM-38")]
 public sealed class NormativaEscritorioPruebas

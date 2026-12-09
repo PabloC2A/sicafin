@@ -10,10 +10,10 @@ using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
-namespace SICAFIN.Pruebas.D1;
+namespace SICAFIN.Pruebas.CajaOperativa;
 
 [Trait("Categoria", "Escritorio")]
-public sealed class ConfirmacionOperacionesAhorroFase2Pruebas
+public sealed class ConfirmacionOperacionesAhorroEscritorioPruebas
 {
     private static readonly string[] NombresBuscadores = ["BusquedaCuentaDeposito", "BusquedaCuentaRetiro", "BusquedaCuentaOrigen", "BusquedaCuentaDestino"];
     [Fact]

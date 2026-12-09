@@ -24,11 +24,11 @@ using SICAFIN.Infraestructura.Datos.Repositorios.OperacionTecnica;
 using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Infraestructura.Operacion;
 using SICAFIN.Pruebas.Comun;
-using SICAFIN.Pruebas.D12;
+using SICAFIN.Pruebas.Regulacion;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D16;
+namespace SICAFIN.Pruebas.OperacionTecnica;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-140")]
@@ -74,7 +74,7 @@ public sealed class ServicioActualizarVersionYMigrarLaBasePruebas : BaseDePrueba
             new SesionActual(),
             traductor);
 
-        // CA-3: otra sesión activa bloquea la migración
+        // otra sesión activa bloquea la migración
         using (SesionActual.Establecer(adminId, "admin.mig", sesionAdminId, [ServicioActualizarVersionYMigrarLaBase.RolAdministradorSistema]))
         {
             var conOtraSesion = await servicio.Actualizar(new ActualizarVersionYMigrarComando(Guid.CreateVersion7(), 5), ct);
@@ -82,7 +82,7 @@ public sealed class ServicioActualizarVersionYMigrarLaBasePruebas : BaseDePrueba
             Assert.Equal("E-OPE-SESIONES-ACTIVAS", conOtraSesion.Error.Codigo);
         }
 
-        // Cerrar la otra sesión y abrir un turno de caja -> CA-3 rechaza por turno abierto
+        // Cerrar la otra sesión y abrir un turno de caja -> rechaza por turno abierto
         using (var cn = AbrirConexion())
         {
             cn.Execute("UPDATE aud_sesion_usuario SET fin = '2026-11-26T17:55:00.000Z' WHERE sesion_usuario_id = @id;", new { id = sesionCajeroId.ToString("D") });
@@ -148,7 +148,7 @@ public sealed class ServicioActualizarVersionYMigrarLaBasePruebas : BaseDePrueba
             Assert.Equal("E-OPE-TURNOS-ABIERTOS", conTurnoAbierto.Error.Codigo);
         }
 
-        // Cerrar el turno de caja pero SIN respaldo vigente -> CA-2 rechaza
+        // Cerrar el turno de caja pero SIN respaldo vigente -> rechaza
         using (var cn = AbrirConexion())
         {
             cn.Execute("UPDATE tes_turno_caja SET estado = 'CERRADO' WHERE estado = 'ABIERTO';");
@@ -228,7 +228,7 @@ public sealed class ServicioActualizarVersionYMigrarLaBasePruebas : BaseDePrueba
 
         try
         {
-            // Generar respaldo cifrado vigente dentro del host antes de migrar (CA-2)
+            // Generar respaldo cifrado vigente dentro del host antes de migrar
             var respaldoHost = app.Services.GetRequiredService<IRespaldoBase>();
             var rutaRespaldo = Path.Combine(CarpetaTemporal, "respaldo-previo-v5.db");
             var copia = await respaldoHost.GenerarCopia(rutaRespaldo, ct);
@@ -246,10 +246,10 @@ public sealed class ServicioActualizarVersionYMigrarLaBasePruebas : BaseDePrueba
 
             var contratos = Assembly.Load("SICAFIN.Contratos");
             var tipoAuth = contratos.GetType("SICAFIN.Contratos.ControlAcceso.ServicioSeguridadYAdministracion+ServicioSeguridadYAdministracionClient", throwOnError: true)!;
-            var tipoD16 = contratos.GetType("SICAFIN.Contratos.OperacionTecnica.ServicioOperacionTecnica+ServicioOperacionTecnicaClient", throwOnError: true)!;
+            var tipoOperacionTecnica = contratos.GetType("SICAFIN.Contratos.OperacionTecnica.ServicioOperacionTecnica+ServicioOperacionTecnicaClient", throwOnError: true)!;
             var metodoCliente = typeof(CanalServicio).GetMethod(nameof(CanalServicio.Cliente))!;
             dynamic auth = metodoCliente.MakeGenericMethod(tipoAuth).Invoke(canal, null)!;
-            dynamic d16 = metodoCliente.MakeGenericMethod(tipoD16).Invoke(canal, null)!;
+            dynamic d16 = metodoCliente.MakeGenericMethod(tipoOperacionTecnica).Invoke(canal, null)!;
 
             // Login como administrador (única sesión activa)
             dynamic reqLogin = ServicioDefinirProductoDeAhorroPruebas.CrearContrato(
@@ -264,14 +264,14 @@ public sealed class ServicioActualizarVersionYMigrarLaBasePruebas : BaseDePrueba
             var headersAdmin = new Metadata { { "sicafin-sesion", (string)loginAdmin.TokenSesion } };
             var comandoId = ServicioDefinirProductoDeAhorroPruebas.CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")));
 
-            // Simular base en versión anterior (user_version = 3) lista para migrar a v4 (CA-1)
+            // Simular base en versión anterior (user_version = 3) lista para migrar a v4
             var fabricaHost = app.Services.GetRequiredService<FabricaConexiones>();
             using (var cnTech = fabricaHost.AbrirAdministracionTecnica())
             {
                 cnTech.Execute("PRAGMA user_version = 3;");
             }
 
-            // CA-1 + CA-5: migrar de v3 -> v4 desde el host real
+            // migrar de v3 -> v4 desde el host real
             dynamic reqMigrar = ServicioDefinirProductoDeAhorroPruebas.CrearContrato(
                 "OperacionTecnica.ActualizarVersionYMigrarBaseSolicitud",
                 ("comando_id", comandoId),
@@ -284,7 +284,7 @@ public sealed class ServicioActualizarVersionYMigrarLaBasePruebas : BaseDePrueba
             Assert.True((bool)resp.MigracionEjecutada);
             Assert.True((bool)resp.CadenaBitacoraIntegra);
 
-            // CA-4: reintento idempotente con el mismo ComandoId devuelve el resultado original
+            // reintento idempotente con el mismo ComandoId devuelve el resultado original
             dynamic reintento = await d16.ActualizarVersionYMigrarBaseAsync(reqMigrar, headersAdmin, DateTime.UtcNow.AddSeconds(15), ct).ResponseAsync;
 
             Assert.True((bool)reintento.Exito, (string?)reintento.Error?.Mensaje);

@@ -26,7 +26,7 @@ using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.Regulacion;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D12;
+namespace SICAFIN.Pruebas.Regulacion;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-65")]

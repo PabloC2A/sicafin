@@ -1,7 +1,7 @@
 ﻿using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Reportes;
 
-namespace SICAFIN.Pruebas.Dominio.ReportesEIndicadores;
+namespace SICAFIN.Pruebas.Dominio.Reportes;
 
 [Trait("Historia", "SCRUM-116")]
 public sealed class ObligacionReportePruebas

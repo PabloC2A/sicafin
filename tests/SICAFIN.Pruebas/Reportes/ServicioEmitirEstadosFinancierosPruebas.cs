@@ -11,10 +11,10 @@ using SICAFIN.Infraestructura.Datos.Repositorios.Reportes;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D10;
+namespace SICAFIN.Pruebas.Reportes;
 
 [Trait("Historia", "SCRUM-93")]
-[Trait("Modulo", "D10")]
+[Trait("Modulo", "Reportes")]
 public sealed class ServicioEmitirEstadosFinancierosPruebas : BaseDePrueba
 {
     private const string UsuarioSistemaId = "4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1";
@@ -37,14 +37,14 @@ public sealed class ServicioEmitirEstadosFinancierosPruebas : BaseDePrueba
         var esc = SembrarPeriodoCerradoYFirmantes();
         var servicio = CrearServicio();
 
-        // CA-1: Rechaza tipos excluidos en V1 (BALANCE_SOCIAL, APORTES)
+        // Rechaza tipos excluidos en V1 (BALANCE_SOCIAL, APORTES)
         var excluido = await servicio.EmitirEstado(
             new EmitirEstadoFinancieroComando(Guid.CreateVersion7(), esc.PeriodoCerradoId, "BALANCE_SOCIAL"),
             TestContext.Current.CancellationToken);
         Assert.True(excluido.EsFallo);
         Assert.Equal("E-REP-TIPO-ESTADO", excluido.Error.Codigo);
 
-        // CA-1: Emite el juego completo de los 5 EEFF NIIF/SEPS
+        // Emite el juego completo de los 5 EEFF NIIF/SEPS
         var cmdJuego = Guid.CreateVersion7();
         var juego = await servicio.EmitirJuegoCompleto(
             new EmitirJuegoEstadosFinancierosComando(cmdJuego, esc.PeriodoCerradoId),
@@ -52,7 +52,7 @@ public sealed class ServicioEmitirEstadosFinancierosPruebas : BaseDePrueba
         Assert.False(juego.EsFallo, juego.EsFallo ? juego.Error?.Mensaje : null);
         Assert.Equal(5, juego.Datos!.Estados.Count);
 
-        // CA-6: Idempotencia
+        // Idempotencia
         var juegoRepetido = await servicio.EmitirJuegoCompleto(
             new EmitirJuegoEstadosFinancierosComando(cmdJuego, esc.PeriodoCerradoId),
             TestContext.Current.CancellationToken);
@@ -67,7 +67,7 @@ public sealed class ServicioEmitirEstadosFinancierosPruebas : BaseDePrueba
             static l => l.CuentaContableId == Guid.Parse("56123167-971d-5f56-9e3b-2235842f2ae6"));
         Assert.Equal(20_000L, lineaResultado.ValorCentavos);
 
-        // CA-5: Misma persona como contador y representante legal es rechazada con E-REP-003
+        // Misma persona como contador y representante legal es rechazada con E-REP-003
         var mismaPersona = await servicio.Firmar(
             new FirmarEstadoFinancieroComando(
                 Guid.CreateVersion7(),
@@ -78,7 +78,7 @@ public sealed class ServicioEmitirEstadosFinancierosPruebas : BaseDePrueba
         Assert.True(mismaPersona.EsFallo);
         Assert.Equal("E-REP-003", mismaPersona.Error.Codigo);
 
-        // CA-1 & CA-3: Firma válida con personas distintas -> FIRMADO, no aprobado (DEC-54)
+        // &: Firma válida con personas distintas -> FIRMADO, no aprobado
         var firmado = await servicio.Firmar(
             new FirmarEstadoFinancieroComando(
                 Guid.CreateVersion7(),
@@ -89,7 +89,7 @@ public sealed class ServicioEmitirEstadosFinancierosPruebas : BaseDePrueba
         Assert.Equal("FIRMADO", firmado.Datos!.Estado);
         Assert.False(firmado.Datos.AprobadoPorAsamblea);
 
-        // CA-5: Re-firmar una emisión firmada falla con E-REP-005
+        // Re-firmar una emisión firmada falla con E-REP-005
         var refirmar = await servicio.Firmar(
             new FirmarEstadoFinancieroComando(
                 Guid.CreateVersion7(),
@@ -99,7 +99,7 @@ public sealed class ServicioEmitirEstadosFinancierosPruebas : BaseDePrueba
         Assert.True(refirmar.EsFallo);
         Assert.Equal("E-REP-005", refirmar.Error.Codigo);
 
-        // CA-2: Reemplazar un estado firmado crea versión 2 y marca versión 1 como REEMPLAZADO
+        // Reemplazar un estado firmado crea versión 2 y marca versión 1 como REEMPLAZADO
         var reemplazo = await servicio.Reemplazar(
             new ReemplazarEstadoFinancieroComando(Guid.CreateVersion7(), situacion.ReporteEmitidoId),
             TestContext.Current.CancellationToken);
@@ -113,13 +113,13 @@ public sealed class ServicioEmitirEstadosFinancierosPruebas : BaseDePrueba
             new { id = situacion.ReporteEmitidoId });
         Assert.Equal("REEMPLAZADO", estadoAnterior);
 
-        // CA-4: Líneas persistidas en rep_reporte_emitido_linea
+        // Líneas persistidas en rep_reporte_emitido_linea
         var totalLineas = cn.ExecuteScalar<long>(
             "SELECT COUNT(*) FROM rep_reporte_emitido_linea WHERE reporte_emitido_id = @id;",
             new { id = situacion.ReporteEmitidoId });
         Assert.Equal(situacion.CantidadLineas, totalLineas);
 
-        // CA-7: Bitácora encadenada intacta
+        // Bitácora encadenada intacta
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
 

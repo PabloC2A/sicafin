@@ -2,7 +2,7 @@
 using SICAFIN.Dominio.Comun;
 
 
-namespace SICAFIN.Pruebas.Dominio.CajaYTesoreria;
+namespace SICAFIN.Pruebas.Dominio.CajaOperativa;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-35")]

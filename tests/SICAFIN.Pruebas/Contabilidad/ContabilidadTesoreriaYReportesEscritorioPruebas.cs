@@ -17,13 +17,13 @@ using SICAFIN.Escritorio.Presentacion.Convertidores;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
-namespace SICAFIN.Pruebas.D8;
+namespace SICAFIN.Pruebas.Contabilidad;
 
 [Trait("Categoria", "Escritorio")]
-public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
+public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
 {
     [Fact]
-    public Task SeparacionRoles_ContadorCajeroAuditorYOficialRespetanPermisosFase4() =>
+    public Task SeparacionRoles_ContadorCajeroAuditorYOficialRespetanPermisosContables() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
             using (var compContador = new Composicion(new TransporteAcceso(
@@ -104,10 +104,10 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                 Assert.False(est.PuedePrepararYEnviar);
             }
 
-            using (var compAuditorSinPermisoD10 = new Composicion(new TransporteAcceso("AUDITOR")))
+            using (var compAuditorSinPermisoReportes = new Composicion(new TransporteAcceso("AUDITOR")))
             {
-                await AutenticarAsync(compAuditorSinPermisoD10);
-                var pantallas = compAuditorSinPermisoD10.ModeloPrincipal.Pantallas;
+                await AutenticarAsync(compAuditorSinPermisoReportes);
+                var pantallas = compAuditorSinPermisoReportes.ModeloPrincipal.Pantallas;
                 Assert.DoesNotContain(pantallas, p => p is PantallaReportesContablesViewModel);
                 var est = Assert.Single(pantallas.OfType<PantallaEstructurasReporteViewModel>());
                 Assert.True(est.PuedeListar);
@@ -128,7 +128,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
     public Task RecorridoCompleto_CuarentaYCuatroOperacionesContabilidadTesoreriaRiesgoYReportes() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
-            using var transporte = new TransporteFase4Completo();
+            using var transporte = new TransporteContabilidadTesoreriaYReportes();
             using var canal = new CanalServicio(transporte);
             canal.EstablecerSesion("sesion-fase4");
             var actorId = Guid.CreateVersion7();
@@ -514,7 +514,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
     public Task CapturaFechasDeAsientosYReportes_PresentaDiaMesAnioYConservaIso() =>
         SesionAvalonia.Ejecutar(() =>
         {
-            using var transporte = new TransporteFase4Completo();
+            using var transporte = new TransporteContabilidadTesoreriaYReportes();
             using var canal = new CanalServicio(transporte);
             using var asientos = new PantallaAsientosContablesViewModel(canal) { FechaAsiento = "2026-03-07" };
             var vistaAsientos = new PantallaAsientosContables { DataContext = asientos };
@@ -560,7 +560,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
     public Task HistorialFechasDeAsientos_MuestraFechaLocalSinCambiarElDatoIso() =>
         SesionAvalonia.Ejecutar(() =>
         {
-            using var transporte = new TransporteFase4Completo();
+            using var transporte = new TransporteContabilidadTesoreriaYReportes();
             using var canal = new CanalServicio(transporte);
             using var asientos = new PantallaAsientosContablesViewModel(canal);
             asientos.PaginadorAsientos.RefrescarFuente(
@@ -597,7 +597,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
     }
 
     [Fact]
-    public Task MenuContabilidadYModalConfirmacionFase4_FuncionanEnVentanaPrincipal() =>
+    public Task MenuContabilidadYModalConfirmacion_FuncionanEnVentanaPrincipal() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
             using var comp = new Composicion(new TransporteAcceso(
@@ -756,7 +756,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
         }
     }
 
-    private sealed class TransporteFase4Completo : HttpMessageHandler
+    private sealed class TransporteContabilidadTesoreriaYReportes : HttpMessageHandler
     {
         private bool _notaAutorizada;
         private bool _ordenPagoAutorizada;
@@ -960,8 +960,8 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                         ("asiento_id", AsientoId),
                         ("numero_asiento", "ASI-CAST-01"),
                         ("estado_credito_resultante", "CASTIGADO")))),
-                "ConsultarReporteContableBasico" => CrearReporteBasicoD10(cuerpo),
-                "ConsultarOtroReporteContable" => CrearOtroReporteD10(cuerpo),
+                "ConsultarReporteContableBasico" => CrearReporteBasico(cuerpo),
+                "ConsultarOtroReporteContable" => CrearOtroReporte(cuerpo),
                 "ConsultarReporteContable" => CrearReporteComun(),
                 "ExportarReporte" => CrearFragmentoStreaming(),
                 "EmitirEstadoFinanciero" or "FirmarEstadoFinanciero" or "ReemplazarEstadoFinanciero" =>
@@ -1176,7 +1176,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                 ("calificacion", cal));
         }
 
-        private static IMessage CrearReporteBasicoD10(byte[] cuerpo)
+        private static IMessage CrearReporteBasico(byte[] cuerpo)
         {
             var req = ContratosGrpcPrueba.LeerSolicitud("Reportes.ConsultarReporteContableBasicoSolicitud", cuerpo);
             var formato = ContratosGrpcPrueba.Campo<string>(req, "formato_exportacion");
@@ -1193,13 +1193,13 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                 ("tabla", tabla));
             if (formato == "PDF")
             {
-                ExtensionesContratosPruebaFase4.BuscarYAsignarArchivoD10(resp, "balance.pdf", "application/pdf", "%PDF-1.7"u8.ToArray());
+                ExtensionesContratosReportes.BuscarYAsignarArchivoReporte(resp, "balance.pdf", "application/pdf", "%PDF-1.7"u8.ToArray());
             }
 
             return resp;
         }
 
-        private static IMessage CrearOtroReporteD10(byte[] cuerpo)
+        private static IMessage CrearOtroReporte(byte[] cuerpo)
         {
             var req = ContratosGrpcPrueba.LeerSolicitud("Reportes.ConsultarOtroReporteContableSolicitud", cuerpo);
             var formato = ContratosGrpcPrueba.Campo<string>(req, "formato_exportacion");
@@ -1210,7 +1210,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                 ("tabla", tabla));
             if (formato == "EXCEL")
             {
-                ExtensionesContratosPruebaFase4.BuscarYAsignarArchivoD10(resp, "diario.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "PK-xlsx"u8.ToArray());
+                ExtensionesContratosReportes.BuscarYAsignarArchivoReporte(resp, "diario.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "PK-xlsx"u8.ToArray());
             }
 
             return resp;
@@ -1286,9 +1286,9 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
     }
 }
 
-internal static class ExtensionesContratosPruebaFase4
+internal static class ExtensionesContratosReportes
 {
-    public static void BuscarYAsignarArchivoD10(IMessage respuesta, string nombre, string tipo, byte[] contenido)
+    public static void BuscarYAsignarArchivoReporte(IMessage respuesta, string nombre, string tipo, byte[] contenido)
     {
         var arch = ContratosGrpcPrueba.Crear(
             "Reportes.ArchivoExportadoReporte",

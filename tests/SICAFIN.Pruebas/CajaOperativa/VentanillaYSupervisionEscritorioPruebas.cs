@@ -6,10 +6,10 @@ using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
-namespace SICAFIN.Pruebas.D1;
+namespace SICAFIN.Pruebas.CajaOperativa;
 
 [Trait("Categoria", "Escritorio")]
-public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
+public sealed class VentanillaYSupervisionEscritorioPruebas
 {
     [Fact]
     public Task SeparacionRoles_CajeroSupervisorRepresentanteYAuditorRespetanPermisos() =>

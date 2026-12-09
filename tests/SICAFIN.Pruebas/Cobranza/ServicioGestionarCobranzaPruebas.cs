@@ -18,7 +18,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.Credito;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D6;
+namespace SICAFIN.Pruebas.Cobranza;
 
 [Trait("Historia", "SCRUM-94")]
 public sealed class ServicioGestionarCobranzaPruebas : BaseDePrueba
@@ -124,7 +124,7 @@ public sealed class ServicioGestionarCobranzaPruebas : BaseDePrueba
         Assert.False(conCargo.Exito);
         Assert.Equal("E-CRE-COB-CARGO-NO-PERMITIDO", conCargo.Error!.Codigo);
 
-        // Prórroga/justificación sin archivo de respaldo es rechazada (CA-5).
+        // Prórroga/justificación sin archivo de respaldo es rechazada.
         var prorrogaSinArchivo = await servicio.RegistrarGestion(
             new RegistrarGestionCobranzaComando(
                 Guid.CreateVersion7(),
@@ -139,7 +139,7 @@ public sealed class ServicioGestionarCobranzaPruebas : BaseDePrueba
         Assert.False(prorrogaSinArchivo.Exito);
         Assert.Equal("E-CRE-COB-RESPALDO-REQUERIDO", prorrogaSinArchivo.Error!.Codigo);
 
-        // Registro exitoso con respaldo documental + idempotencia (CA-1, CA-5, CA-7).
+        // Registro exitoso con respaldo documental + idempotencia.
         var cmd = new RegistrarGestionCobranzaComando(
             Guid.CreateVersion7(),
             esc.CreditoId,
@@ -180,7 +180,7 @@ public sealed class ServicioGestionarCobranzaPruebas : BaseDePrueba
         var servicio = CrearServicio();
         using var sesion = Establecer(esc.Oficial);
 
-        // Sin número de juicio -> rechazado (CA-3).
+        // Sin número de juicio -> rechazado.
         var sinJuicio = await servicio.RegistrarGestion(
             new RegistrarGestionCobranzaComando(
                 Guid.CreateVersion7(),
@@ -194,7 +194,7 @@ public sealed class ServicioGestionarCobranzaPruebas : BaseDePrueba
         Assert.False(sinJuicio.Exito);
         Assert.Equal("E-CRE-COB-JUICIO-REQUERIDO", sinJuicio.Error!.Codigo);
 
-        // Sin abogado patrocinador -> rechazado (CA-4).
+        // Sin abogado patrocinador -> rechazado.
         var sinAbogado = await servicio.RegistrarGestion(
             new RegistrarGestionCobranzaComando(
                 Guid.CreateVersion7(),
@@ -208,7 +208,7 @@ public sealed class ServicioGestionarCobranzaPruebas : BaseDePrueba
         Assert.False(sinAbogado.Exito);
         Assert.Equal("E-CRE-COB-ABOGADO-REQUERIDO", sinAbogado.Error!.Codigo);
 
-        // Subir DIAS_MORA_JUDICIAL a 200 días en reg_parametro_normativo bloquea pase judicial (CA-4).
+        // Subir DIAS_MORA_JUDICIAL a 200 días en reg_parametro_normativo bloquea pase judicial.
         using (var cn = AbrirConexion())
         {
             ActualizarParametroVigente(cn, "DIAS_MORA_JUDICIAL", 200L, "DIAS", "2026-11-24", "2026-11-25");
@@ -314,7 +314,7 @@ public sealed class ServicioGestionarCobranzaPruebas : BaseDePrueba
         Assert.Equal(2, ok.Datos.CuotasDiferidas);
         Assert.Equal(new DateOnly(2027, 3, 10), ok.Datos.NuevaFechaVencimiento);
 
-        // Idempotencia (CA-7).
+        // Idempotencia.
         var repetido = await servicio.Diferir(cmd, ct);
         Assert.True(repetido.Exito);
         Assert.Equal(ok.Datos.NuevaFechaVencimiento, repetido.Datos!.NuevaFechaVencimiento);

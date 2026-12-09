@@ -17,7 +17,7 @@ using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D8;
+namespace SICAFIN.Pruebas.Contabilidad;
 
 [Trait("Historia", "SCRUM-53")]
 public sealed class ServicioRegistrarAsientoManualPruebas : BaseDePrueba
@@ -62,7 +62,7 @@ public sealed class ServicioRegistrarAsientoManualPruebas : BaseDePrueba
             Assert.Equal(2500L, borrador.TotalHaberCentavos);
             Assert.Equal(ctx.Contador1.UsuarioId, borrador.ElaboradoPor);
 
-            // CA-6: comando repetido devuelve el resultado original y no duplica nada.
+            // comando repetido devuelve el resultado original y no duplica nada.
             var repetido = await servicio.RegistrarAsiento(solicitudRegistro, ct);
             Assert.True(repetido.Exito);
             Assert.Equal(borrador.AsientoId, repetido.Datos!.AsientoId);
@@ -76,7 +76,7 @@ public sealed class ServicioRegistrarAsientoManualPruebas : BaseDePrueba
             Assert.Equal(CodigosError.Con006, autoAprobacion.Error.Codigo);
         }
 
-        // Un contador distinto aprueba y vincula el arqueo con diferencia (CA-1).
+        // Un contador distinto aprueba y vincula el arqueo con diferencia.
         var cmdAprobar = Guid.CreateVersion7();
         var solicitudAprobar = new AprobarAsientoManualComando(cmdAprobar, borrador.AsientoId, ctx.ArqueoConDiferenciaId);
         using (SesionActual.Establecer(ctx.Contador2.UsuarioId, "contador-2", ctx.Contador2.SesionId, ["CONTADOR"]))
@@ -88,7 +88,7 @@ public sealed class ServicioRegistrarAsientoManualPruebas : BaseDePrueba
             Assert.False(aprobado.Datos.ExcepcionSinSegundaPersona);
             Assert.Equal(ctx.ArqueoConDiferenciaId, aprobado.Datos.ArqueoId);
 
-            // CA-6: repetir la aprobación con el mismo ComandoId devuelve el original.
+            // repetir la aprobación con el mismo ComandoId devuelve el original.
             var aprobadoRepetido = await servicio.AprobarAsiento(solicitudAprobar, ct);
             Assert.True(aprobadoRepetido.Exito);
             Assert.Equal(aprobado.Datos.AsientoId, aprobadoRepetido.Datos!.AsientoId);
@@ -108,7 +108,7 @@ public sealed class ServicioRegistrarAsientoManualPruebas : BaseDePrueba
             new { arqueoId = ctx.ArqueoConDiferenciaId.ToString("D") },
             cancellationToken: ct)));
 
-        // CA-7: bitácora encadenada intacta.
+        // bitácora encadenada intacta.
         Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition(
             "SELECT count(*) FROM v_aud_cadena_rota;",
             cancellationToken: ct)));

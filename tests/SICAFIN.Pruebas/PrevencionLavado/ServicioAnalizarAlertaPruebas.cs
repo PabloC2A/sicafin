@@ -23,12 +23,12 @@ using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 using SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 using SICAFIN.Pruebas.Comun;
-using SICAFIN.Pruebas.D12;
+using SICAFIN.Pruebas.Regulacion;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.PrevencionLavado;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D11;
+namespace SICAFIN.Pruebas.PrevencionLavado;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-90")]
@@ -113,7 +113,7 @@ public sealed class ServicioAnalizarAlertaPruebas : BaseDePrueba
         // N-09: cero retenciones o bloqueos automáticos de fondos.
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aho_bloqueo_ahorro;"));
 
-        // CA-5: bitácora encadenada con la sesión del oficial.
+        // bitácora encadenada con la sesión del oficial.
         var eventosUpdate = cn.ExecuteScalar<long>(
             """
             SELECT COUNT(*)
@@ -420,7 +420,7 @@ public sealed class ServicioAnalizarAlertaPruebas : BaseDePrueba
 
         using (EstablecerSesion(esc.OficialUsuario, [ServicioAnalizarAlerta.RolOficialCumplimiento]))
         {
-            var solRev = CrearContratoD11(
+            var solRev = CrearContratoPrevencionLavado(
                 "RevisarAlertaSolicitud",
                 ("comando_id", CrearContratoComun("ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("alerta_lavado_id", alertaId.ToString("D")),
@@ -429,7 +429,7 @@ public sealed class ServicioAnalizarAlertaPruebas : BaseDePrueba
             Assert.True(LeerCampo<bool>(respRev, "exito"));
             Assert.Equal(AlertaLavado.EstadoRevisada, LeerCampo<string>(respRev, "estado"));
 
-            var solCerrar = CrearContratoD11(
+            var solCerrar = CrearContratoPrevencionLavado(
                 "CerrarAlertaSolicitud",
                 ("comando_id", CrearContratoComun("ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("alerta_lavado_id", alertaId.ToString("D")),
@@ -444,7 +444,7 @@ public sealed class ServicioAnalizarAlertaPruebas : BaseDePrueba
 
         using (EstablecerSesion(esc.AuditorUsuario, [ServicioAnalizarAlerta.RolAuditor]))
         {
-            var solCons = CrearContratoD11("ConsultarAlertasLavadoSolicitud", ("estado", AlertaLavado.EstadoCerrada));
+            var solCons = CrearContratoPrevencionLavado("ConsultarAlertasLavadoSolicitud", ("estado", AlertaLavado.EstadoCerrada));
             var respCons = await InvocarGrpc(grpc, nameof(PrevencionDeLavadoGrpc.ConsultarAlertasLavado), solCons, llamada);
             Assert.True(LeerCampo<bool>(respCons, "exito"));
         }
@@ -724,7 +724,7 @@ public sealed class ServicioAnalizarAlertaPruebas : BaseDePrueba
     private static void AssertCadenaIntegra(SqliteConnection conexion) =>
         Assert.Equal(0L, conexion.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
 
-    private static IMessage CrearContratoD11(string nombre, params (string Campo, object Valor)[] valores) =>
+    private static IMessage CrearContratoPrevencionLavado(string nombre, params (string Campo, object Valor)[] valores) =>
         ServicioDefinirProductoDeAhorroPruebas.CrearContrato("PrevencionLavado." + nombre, valores);
 
     private static IMessage CrearContratoComun(string nombre, params (string Campo, object Valor)[] valores) =>

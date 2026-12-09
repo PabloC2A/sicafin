@@ -16,10 +16,10 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 using Xunit;
 
-namespace SICAFIN.Pruebas.D15;
+namespace SICAFIN.Pruebas.ProcesosProgramados;
 
 [Trait("Historia", "SCRUM-60")]
-[Trait("Modulo", "D15")]
+[Trait("Modulo", "ProcesosProgramados")]
 public sealed class ServicioCapitalizarInteresesPruebas : BaseDePrueba
 {
     [Fact]
@@ -35,7 +35,7 @@ public sealed class ServicioCapitalizarInteresesPruebas : BaseDePrueba
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
         using var sesion = new SesionActual().AmbitoSistema();
 
-        // Saldo cerca de UMBRAL_RESU ($10,000 = 1_000_000 centavos) para validar DEC-75 (CA-2)
+        // Saldo cerca de UMBRAL_RESU ($10,000 = 1_000_000 centavos) para validar
         var cuentaId = SembrarEscenarioCapitalizacion(saldoInicialCentavos: 999_900);
         var servicio = CrearServicio();
 
@@ -52,7 +52,7 @@ public sealed class ServicioCapitalizarInteresesPruebas : BaseDePrueba
         Assert.Equal(167L, res.Datos.TotalInteresCapitalizadoCentavos);
         Assert.Equal(1, res.Datos.AlertasResuGeneradas);
 
-        // CA-7: Idempotencia
+        // Idempotencia
         var rep = await servicio.CapitalizarMes(
             new CapitalizarInteresesComando(cmdId, new DateOnly(2026, 11, 26)),
             TestContext.Current.CancellationToken);

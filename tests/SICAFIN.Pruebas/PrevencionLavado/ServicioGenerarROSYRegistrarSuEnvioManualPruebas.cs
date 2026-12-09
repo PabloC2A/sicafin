@@ -22,12 +22,12 @@ using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 using SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 using SICAFIN.Pruebas.Comun;
-using SICAFIN.Pruebas.D12;
+using SICAFIN.Pruebas.Regulacion;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.PrevencionLavado;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D11;
+namespace SICAFIN.Pruebas.PrevencionLavado;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-91")]
@@ -62,14 +62,14 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManualPruebas : BaseDePru
         var servicio = CrearServicio();
         using var _ = EstablecerSesion(esc.OficialUsuario, [ServicioGenerarROSYRegistrarSuEnvioManual.RolOficialCumplimiento]);
 
-        // Precondición CA-1: rechaza alerta cerrada con DESCARTAR.
+        // : rechaza alerta cerrada con DESCARTAR.
         var rechazo = await servicio.ReportarRos(
             new ReportarRosComando(Guid.CreateVersion7(), alertaDescartar),
             ct);
         Assert.True(rechazo.EsFallo);
         Assert.Equal(ReporteRos.CodigoErrorPrecondicion, rechazo.Error.Codigo);
 
-        // Genera ROS desde alerta cerrada con REPORTAR (CA-1, CA-2, CA-3).
+        // Genera ROS desde alerta cerrada con REPORTAR.
         var generado = await servicio.ReportarRos(
             new ReportarRosComando(Guid.CreateVersion7(), alertaReportar, FechaOperativaSemilla),
             ct);
@@ -89,7 +89,7 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManualPruebas : BaseDePru
         Assert.True(duplicado.EsFallo);
         Assert.Equal(ServicioGenerarROSYRegistrarSuEnvioManual.CodigoErrorRosDuplicado, duplicado.Error.Codigo);
 
-        // Registra constancia de envío manual al portal UAFE (CA-1, CA-3).
+        // Registra constancia de envío manual al portal UAFE.
         var enviado = await servicio.RegistrarEnvioRos(
             new RegistrarEnvioRosComando(
                 Guid.CreateVersion7(),
@@ -103,7 +103,7 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManualPruebas : BaseDePru
         Assert.Equal("UAFE-2026-ROS-9012", enviado.Valor.NumeroUafe);
         Assert.Equal(ReporteRos.ModoEnvioManual, enviado.Valor.ModoEnvio);
 
-        // CA-3: el servicio no depende de HttpClient ni realiza envíos automáticos a UAFE.
+        // el servicio no depende de HttpClient ni realiza envíos automáticos a UAFE.
         Assert.DoesNotContain(
             typeof(ServicioGenerarROSYRegistrarSuEnvioManual).GetConstructors().SelectMany(static c => c.GetParameters()),
             static p => p.ParameterType == typeof(HttpClient));
@@ -119,7 +119,7 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManualPruebas : BaseDePru
         // N-09: cero retenciones o bloqueos automáticos de fondos.
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aho_bloqueo_ahorro;"));
 
-        // CA-8: bitácora encadenada (INSERT y UPDATE en pla_reporte_ros con la sesión del oficial).
+        // bitácora encadenada (INSERT y UPDATE en pla_reporte_ros con la sesión del oficial).
         var eventos = cn.ExecuteScalar<long>(
             """
             SELECT COUNT(*)
@@ -405,7 +405,7 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManualPruebas : BaseDePru
     [Fact]
     [Trait("Criterio", "SCRUM-91/CA-1")]
     [Trait("Criterio", "SCRUM-91/CA-9")]
-    public async Task AdaptadorGrpcYModuloD11_ReportanRegistranEnvioYConsultanRos()
+    public async Task AdaptadorGrpcYModuloPrevencionLavado_ReportanRegistranEnvioYConsultanRos()
     {
         var ct = TestContext.Current.CancellationToken;
         var esc = SembrarEscenario();
@@ -436,7 +436,7 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManualPruebas : BaseDePru
         string rosIdTexto;
         using (EstablecerSesion(esc.OficialUsuario, [ServicioGenerarROSYRegistrarSuEnvioManual.RolOficialCumplimiento]))
         {
-            var solReportar = CrearContratoD11(
+            var solReportar = CrearContratoPrevencionLavado(
                 "ReportarRosSolicitud",
                 ("comando_id", CrearContratoComun("ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("alerta_lavado_id", alertaId.ToString("D")),
@@ -446,7 +446,7 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManualPruebas : BaseDePru
             rosIdTexto = LeerCampo<string>(respReportar, "ros_id");
             Assert.Equal(ReporteRos.ModoEnvioManual, LeerCampo<string>(respReportar, "modo_envio"));
 
-            var solEnvio = CrearContratoD11(
+            var solEnvio = CrearContratoPrevencionLavado(
                 "RegistrarEnvioRosSolicitud",
                 ("comando_id", CrearContratoComun("ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("ros_id", rosIdTexto),
@@ -459,7 +459,7 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManualPruebas : BaseDePru
 
         using (EstablecerSesion(esc.AuditorUsuario, [ServicioGenerarROSYRegistrarSuEnvioManual.RolAuditor]))
         {
-            var solConsultar = CrearContratoD11("ConsultarReportesRosSolicitud", ("filtro_envio", "ENVIADO"));
+            var solConsultar = CrearContratoPrevencionLavado("ConsultarReportesRosSolicitud", ("filtro_envio", "ENVIADO"));
             var respConsultar = await InvocarGrpc(grpc, nameof(PrevencionDeLavadoGrpc.ConsultarReportesRos), solConsultar, llamada);
             Assert.True(LeerCampo<bool>(respConsultar, "exito"));
             var lista = LeerCampo<System.Collections.IList>(respConsultar, "reportes");
@@ -718,7 +718,7 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManualPruebas : BaseDePru
     private static void AssertCadenaIntegra(SqliteConnection conexion) =>
         Assert.Equal(0L, conexion.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
 
-    private static IMessage CrearContratoD11(string nombre, params (string Campo, object Valor)[] valores) =>
+    private static IMessage CrearContratoPrevencionLavado(string nombre, params (string Campo, object Valor)[] valores) =>
         ServicioDefinirProductoDeAhorroPruebas.CrearContrato("PrevencionLavado." + nombre, valores);
 
     private static IMessage CrearContratoComun(string nombre, params (string Campo, object Valor)[] valores) =>

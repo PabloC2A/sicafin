@@ -23,7 +23,7 @@ using SICAFIN.Servicio.Modulos.Contabilidad;
 using SICAFIN.Servicio.Modulos.ControlAcceso;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D8;
+namespace SICAFIN.Pruebas.Contabilidad;
 
 [Trait("Historia", "SCRUM-126")]
 public sealed class ServicioElaborarPresupuestoYSeguirEjecucionPruebas : BaseDePrueba
@@ -128,7 +128,7 @@ public sealed class ServicioElaborarPresupuestoYSeguirEjecucionPruebas : BaseDeP
             Assert.Equal(250_000L, res.Datos!.TotalPresupuestadoCentavos);
             Assert.Equal(2, res.Datos.Partidas.Count);
 
-            // CA-2: idempotencia con el mismo ComandoId.
+            // idempotencia con el mismo ComandoId.
             var repetido = await servicio.RegistrarPresupuesto(comando, ct);
             Assert.True(repetido.Exito);
             Assert.Equal(res.Datos.TotalPresupuestadoCentavos, repetido.Datos!.TotalPresupuestadoCentavos);
@@ -179,7 +179,7 @@ public sealed class ServicioElaborarPresupuestoYSeguirEjecucionPruebas : BaseDeP
             Assert.Equal(500_000L, pEfectivo.PorcentajeEjecucionMillonesimas);
         }
 
-        // CA-3: bitácora encadenada intacta.
+        // bitácora encadenada intacta.
         Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition(
             "SELECT count(*) FROM v_aud_cadena_rota;",
             cancellationToken: ct)));

@@ -21,7 +21,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.Tesoreria;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D9;
+namespace SICAFIN.Pruebas.Tesoreria;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-98")]

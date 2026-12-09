@@ -16,7 +16,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.RiesgoCrediticio;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D7;
+namespace SICAFIN.Pruebas.RiesgoCrediticio;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-97")]
@@ -37,9 +37,9 @@ public sealed class ServicioCalificarYProvisionarCarteraPruebas : BaseDePrueba
     [Fact]
     [Trait("Criterio", "SCRUM-97/CA-2")]
     [Trait("Criterio", "SCRUM-97/CA-3")]
-    public void Dominio_CalculadorProvisionYMotorCalificacion_CalculaEjemploExactoCA3()
+    public void Dominio_CalculadorProvisionYMotorCalificacion_CalculaProvisionPorCategoria()
     {
-        // Ejemplo normativo SCRUM-97 CA-3: saldo USD 9.233,20 sin garantía autoliquidable, banda 20 % → USD 1.846,64.
+        // Ejemplo normativo: saldo USD 9.233,20 sin garantía autoliquidable, banda 20 % → USD 1.846,64.
         var saldo = Dinero.DeDolares(9_233.20m);
         var baseRes = CalculadorProvision.Base(saldo, Dinero.Cero);
         Assert.True(baseRes.EsExito);
@@ -116,7 +116,7 @@ public sealed class ServicioCalificarYProvisionarCarteraPruebas : BaseDePrueba
         Assert.True(res.Datos.ContabilizadoConAprobacionDirectivo);
         Assert.NotNull(res.Datos.AsientoId);
 
-        // CA-5: Reintento idempotente con el mismo ComandoId devuelve el resultado original sin duplicar.
+        // Reintento idempotente con el mismo ComandoId devuelve el resultado original sin duplicar.
         var reintento = await servicio.CalificarCartera(new CalificarCarteraComando(comandoId, FechaCorteQ4), ct);
         Assert.True(reintento.Exito, reintento.Error?.Mensaje);
         Assert.Equal(res.Datos.AsientoId, reintento.Datos!.AsientoId);
@@ -130,7 +130,7 @@ public sealed class ServicioCalificarYProvisionarCarteraPruebas : BaseDePrueba
             new { id = res.Datos.AsientoId!.Value.ToString("D") });
         Assert.Equal("APROBADO", estadoAsiento);
 
-        // CA-6: bitácora íntegra.
+        // bitácora íntegra.
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
 

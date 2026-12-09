@@ -27,7 +27,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.Socios;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D3;
+namespace SICAFIN.Pruebas.Socios;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-76")]
@@ -92,13 +92,13 @@ public sealed class ServicioDarDeBajaSocioPruebas : BaseDePrueba
             Assert.Equal(10L, bajaRetiro.MinimoSociosNormativo);
             Assert.Contains("SEPS", bajaRetiro.MensajeAlertaMinimoSocios, StringComparison.Ordinal);
 
-            // CA-5: comando repetido con mismo ComandoId devuelve el mismo resultado y no duplica filas.
+            // comando repetido con mismo ComandoId devuelve el mismo resultado y no duplica filas.
             var reenvio = await servicio.DarDeBajaParaServicio(cmdRetiro, ct);
             Assert.True(reenvio.Exito, reenvio.EsFallo ? reenvio.Error.Mensaje : string.Empty);
             Assert.Equal(bajaRetiro.HistId, reenvio.Datos!.HistId);
             Assert.Equal(bajaRetiro.ArchivoRespaldoId, reenvio.Datos.ArchivoRespaldoId);
 
-            // CA-5: mismo ComandoId con carga distinta rechaza con conflicto de idempotencia.
+            // mismo ComandoId con carga distinta rechaza con conflicto de idempotencia.
             var conflicto = await servicio.DarDeBajaParaServicio(
                 cmdRetiro with { MotivoSalida = "Motivo alterado" },
                 ct);

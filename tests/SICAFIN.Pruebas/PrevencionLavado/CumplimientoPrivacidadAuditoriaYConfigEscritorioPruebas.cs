@@ -13,12 +13,12 @@ using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Pruebas.Comun;
 
-namespace SICAFIN.Pruebas.D11;
+namespace SICAFIN.Pruebas.PrevencionLavado;
 
 [Trait("Categoria", "Escritorio")]
-public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
+public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 {
-    private static readonly Type[] TiposFase5 =
+    private static readonly Type[] TiposCumplimientoYConfiguracion =
     [
         typeof(PantallaDignatariosYRequisitosViewModel),
         typeof(PantallaMultasSociosViewModel),
@@ -43,7 +43,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
     ];
 
     [Fact]
-    public Task SeparacionRoles_SecretarioOficialAdminRepresentanteAuditorYCajeroRespetanPermisosFase5() =>
+    public Task SeparacionRoles_SecretarioOficialAdminRepresentanteAuditorYCajeroRespetanPermisos() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
             using (var compSecretario = new Composicion(new TransporteAcceso(
@@ -171,12 +171,12 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
             using (var compCajero = new Composicion(new TransporteAcceso(["CAJERO"], "d1.depositar_ahorro")))
             {
                 await AutenticarAsync(compCajero);
-                Assert.DoesNotContain(compCajero.ModeloPrincipal.Pantallas, p => TiposFase5.Contains(p.GetType()));
+                Assert.DoesNotContain(compCajero.ModeloPrincipal.Pantallas, p => TiposCumplimientoYConfiguracion.Contains(p.GetType()));
             }
         });
 
     [Fact]
-    public Task RecorridoCompleto_SetentaYTresOperacionesFase5CumplimientoPrivacidadAuditoriaYConfig() =>
+    public Task RecorridoCompleto_SetentaYTresOperacionesCumplimientoPrivacidadAuditoriaYConfig() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
             var metodos = new List<string>();
@@ -196,7 +196,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                         return Task.FromResult(true);
                     });
 
-            using (var comp = new Composicion(new TransporteFase5Completo(soloAuditor: false, metodos)))
+            using (var comp = new Composicion(new TransporteCumplimientoYConfiguracion(soloAuditor: false, metodos)))
             {
                 await AutenticarAsync(comp);
 
@@ -480,7 +480,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 await terr.GuardarElementoCommand.ExecuteAsync(null);
             }
 
-            using (var compAud = new Composicion(new TransporteFase5Completo(soloAuditor: true, metodos)))
+            using (var compAud = new Composicion(new TransporteCumplimientoYConfiguracion(soloAuditor: true, metodos)))
             {
                 await AutenticarAsync(compAud);
 
@@ -579,11 +579,11 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
         });
 
     [Fact]
-    public Task Carcasa_NavegaMenusFase5YModalBloqueaMultasSocios() =>
+    public Task Carcasa_NavegaMenusCumplimientoYModalBloqueaMultasSocios() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
             var metodos = new List<string>();
-            using var comp = new Composicion(new TransporteFase5Completo(soloAuditor: false, metodos));
+            using var comp = new Composicion(new TransporteCumplimientoYConfiguracion(soloAuditor: false, metodos));
             await AutenticarAsync(comp);
 
             var ventana = comp.CrearVentanaPrincipal();
@@ -677,7 +677,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
         }
     }
 
-    private sealed class TransporteFase5Completo(bool soloAuditor, List<string> metodos) : HttpMessageHandler
+    private sealed class TransporteCumplimientoYConfiguracion(bool soloAuditor, List<string> metodos) : HttpMessageHandler
     {
         private string Id { get; } = Guid.CreateVersion7().ToString("D");
 
@@ -1383,7 +1383,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
     }
 }
 
-internal static class ExtensionesPruebasFase5
+internal static class ExtensionesPruebasCumplimiento
 {
     public static Task RegistrarContencionAsyncProxy(this PantallaIncidentesSeguridadViewModel vm) =>
         vm.RegistrarContencionCommand.ExecuteAsync(null);

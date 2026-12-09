@@ -1125,7 +1125,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                 return Task.FromResult(Resultado.Exito());
             }
 
-            // 1) FechaContable distinta de reg_fecha_operativa (ADR-036).
+            // 1) FechaContable distinta de reg_fecha_operativa.
             var fechaDistinta = await servicio.Ejecutar(
                 new ComandoContabilizacion(
                     Guid.CreateVersion7(),

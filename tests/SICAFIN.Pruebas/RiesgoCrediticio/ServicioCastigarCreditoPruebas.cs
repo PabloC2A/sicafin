@@ -17,7 +17,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.RiesgoCrediticio;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D7;
+namespace SICAFIN.Pruebas.RiesgoCrediticio;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-101")]
@@ -105,7 +105,7 @@ public sealed class ServicioCastigarCreditoPruebas : BaseDePrueba
         Assert.Equal(12_500L, res.Datos.InteresesRegularizadosCentavos);
         Assert.NotNull(res.Datos.AsientoRegularizacionInteresesId);
 
-        // CA-6: Idempotencia
+        // Idempotencia
         var reintento = await servicio.Castigar(comando, ct);
         Assert.True(reintento.Exito);
         Assert.Equal(res.Datos.CastigoId, reintento.Datos!.CastigoId);
@@ -137,7 +137,7 @@ public sealed class ServicioCastigarCreditoPruebas : BaseDePrueba
             new { asientoId = res.Datos.AsientoRegularizacionInteresesId!.Value.ToString("D") }).ToArray();
         Assert.Contains("160310", codigosInteres);
 
-        // CA-5 y CA-7: vistas de integridad vacías
+        // vistas de integridad vacías
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_tes_no_contabilizadas;"));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
@@ -153,7 +153,7 @@ public sealed class ServicioCastigarCreditoPruebas : BaseDePrueba
 
         using var ambito = EstablecerSesion(esc.Contador);
 
-        // CA-4: Sin solicitud de doble firma → E-TES-013
+        // Sin solicitud de doble firma → E-TES-013
         var sinDobleFirma = await servicio.Castigar(new CastigarCreditoComando(
             Guid.CreateVersion7(),
             esc.CreditoId,

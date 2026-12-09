@@ -2,7 +2,7 @@
 using SICAFIN.Dominio.Identidad;
 
 
-namespace SICAFIN.Pruebas.Dominio.PersonasSociosYOrganos;
+namespace SICAFIN.Pruebas.Dominio.Identidad;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-40")]
@@ -60,7 +60,7 @@ public sealed class PersonaPruebas
         Assert.True(revocatoria.EsExito);
         Assert.False(revocatoria.Valor.Otorgado);
         Assert.False(persona.TieneConsentimientoVigente("Análisis crediticio"));
-        // El otorgamiento original permanece intacto en el historial inmutable (CA-2 / E-DAT-001).
+        // El otorgamiento original permanece intacto en el historial inmutable (E-DAT-001).
         Assert.Equal(2, persona.Consentimientos.Count);
         Assert.True(persona.Consentimientos[0].Otorgado);
         Assert.False(persona.Consentimientos[1].Otorgado);

@@ -21,7 +21,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D1;
+namespace SICAFIN.Pruebas.CajaOperativa;
 
 [Trait("Historia", "SCRUM-148")]
 public sealed class ServicioTransferirEntreCuentasPruebas : BaseDePrueba

@@ -2,7 +2,7 @@
 using SICAFIN.Dominio.Productos;
 
 
-namespace SICAFIN.Pruebas.Dominio.OriginacionDeCredito;
+namespace SICAFIN.Pruebas.Dominio.Productos;
 
 [Trait("Historia", "SCRUM-66")]
 public sealed class ManualCreditoPruebas

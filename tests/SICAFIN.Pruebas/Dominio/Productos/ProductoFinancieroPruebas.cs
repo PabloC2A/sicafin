@@ -3,7 +3,7 @@ using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Productos;
 
 
-namespace SICAFIN.Pruebas.Dominio.ProductosYAhorro;
+namespace SICAFIN.Pruebas.Dominio.Productos;
 
 [Trait("Historia", "SCRUM-38")]
 public sealed class ProductoFinancieroPruebas

@@ -15,14 +15,14 @@ using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 using SICAFIN.Pruebas.Comun;
-using SICAFIN.Pruebas.D12;
+using SICAFIN.Pruebas.Regulacion;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.PrevencionLavado;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D11;
+namespace SICAFIN.Pruebas.PrevencionLavado;
 
-/// <summary>CU-D11.6 Mantener listas, factores y señales de alerta (SCRUM-89).</summary>
+/// <summary>Mantener listas, factores y señales de alerta.</summary>
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-89")]
 public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : BaseDePrueba
@@ -368,7 +368,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
         var oficial = SembrarUsuario(conexion, IdRolOficial, concederPermiso: true);
         using var contexto = EstablecerSesion(oficial);
 
-        // Descubrimiento automático vía RegistroServicios (U-01 CA-11): el servicio sale de esa DI.
+        // Descubrimiento automático vía RegistroServicios: el servicio sale de esa DI.
         var servicios = new ServiceCollection();
         servicios.AddLogging();
         using var configuracion = new ConfigurationManager();

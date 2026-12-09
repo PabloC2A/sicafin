@@ -33,9 +33,9 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.Gobierno;
 using SICAFIN.Servicio.Sesion;
-using static SICAFIN.Pruebas.D12.ServicioDefinirProductoDeAhorroPruebas;
+using static SICAFIN.Pruebas.Regulacion.ServicioDefinirProductoDeAhorroPruebas;
 
-namespace SICAFIN.Pruebas.D4;
+namespace SICAFIN.Pruebas.Gobierno;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-106")]
@@ -269,7 +269,7 @@ public sealed class ServicioPosesionarDignatarioPruebas : BaseDePrueba
         var (servicioD41, _) = CrearServicio();
         using var sesion = Establecer(escenario.Secretario);
 
-        // Organo de gobierno modalidad REPRESENTANTES creado en CU-D4.3 con su primera sesión.
+        // Organo de gobierno modalidad REPRESENTANTES creado en con su primera sesión.
         var organoNuevo = await servicioD43.RegistrarOrgano(
             new RegistrarOrganoComando(Guid.CreateVersion7(), "GOBIERNO", false, "REPRESENTANTES"),
             ct);

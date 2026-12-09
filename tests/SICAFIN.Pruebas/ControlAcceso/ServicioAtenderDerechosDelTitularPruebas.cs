@@ -25,7 +25,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.ControlAcceso;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D13;
+namespace SICAFIN.Pruebas.ControlAcceso;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-110")]
@@ -105,7 +105,7 @@ public sealed class ServicioAtenderDerechosDelTitularPruebas : BaseDePrueba
         Assert.Single(lista);
         Assert.Equal(solicitudId, LeerTexto(lista[0], "solicitud_derecho_id"));
 
-        // CA-5: bitácora encadenada y sin roturas.
+        // bitácora encadenada y sin roturas.
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
         Assert.True(cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aud_bitacora_auditoria;") > eventosIniciales);
         Assert.Equal(1, LeerInt(solAtendida, "resultado"));

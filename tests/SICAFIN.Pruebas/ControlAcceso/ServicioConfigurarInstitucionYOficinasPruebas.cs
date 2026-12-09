@@ -22,7 +22,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D13;
+namespace SICAFIN.Pruebas.ControlAcceso;
 
 [CollectionDefinition("Configuracion de institucion y oficinas", DisableParallelization = true)]
 public sealed class ColeccionConfiguracionInstitucion { }

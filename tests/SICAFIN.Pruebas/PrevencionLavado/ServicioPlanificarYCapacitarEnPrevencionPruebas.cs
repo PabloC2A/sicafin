@@ -23,12 +23,12 @@ using SICAFIN.Infraestructura.Datos.Repositorios.Gobierno;
 using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 using SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 using SICAFIN.Pruebas.Comun;
-using SICAFIN.Pruebas.D12;
+using SICAFIN.Pruebas.Regulacion;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.PrevencionLavado;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D11;
+namespace SICAFIN.Pruebas.PrevencionLavado;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-112")]
@@ -64,7 +64,7 @@ public sealed class ServicioPlanificarYCapacitarEnPrevencionPruebas : BaseDePrue
         Assert.Equal(esc.ResolucionId, planRes.Valor.ResolucionAprobacionId);
         Assert.False(planRes.Valor.OficialRegistradoEnFlujo);
 
-        // Capacitación con asistentes (incluye 0 horas clase B permitida por DEC-94).
+        // Capacitación con asistentes (incluye 0 horas clase B permitida por).
         var cap1 = await servicio.Capacitar(
             new CapacitarPrevencionComando(
                 Guid.CreateVersion7(),
@@ -272,7 +272,7 @@ public sealed class ServicioPlanificarYCapacitarEnPrevencionPruebas : BaseDePrue
         string planIdTexto;
         using (EstablecerSesion(esc.OficialUsuario, [ServicioPlanificarYCapacitarEnPrevencion.RolOficialCumplimiento]))
         {
-            var solPlan = CrearContratoD11(
+            var solPlan = CrearContratoPrevencionLavado(
                 "PlanificarPrevencionSolicitud",
                 ("comando_id", CrearContratoComun("ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("anio", 2026),
@@ -281,7 +281,7 @@ public sealed class ServicioPlanificarYCapacitarEnPrevencionPruebas : BaseDePrue
             Assert.True(LeerCampo<bool>(respPlan, "exito"));
             planIdTexto = LeerCampo<string>(respPlan, "plan_pla_id");
 
-            var solCap = CrearContratoD11(
+            var solCap = CrearContratoPrevencionLavado(
                 "CapacitarPrevencionSolicitud",
                 ("comando_id", CrearContratoComun("ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("plan_pla_id", planIdTexto),
@@ -294,11 +294,11 @@ public sealed class ServicioPlanificarYCapacitarEnPrevencionPruebas : BaseDePrue
 
         using (EstablecerSesion(esc.AuditorUsuario, [ServicioPlanificarYCapacitarEnPrevencion.RolAuditor]))
         {
-            var solCons = CrearContratoD11("ConsultarPlanesPrevencionSolicitud", ("anio", 2026));
+            var solCons = CrearContratoPrevencionLavado("ConsultarPlanesPrevencionSolicitud", ("anio", 2026));
             var respCons = await InvocarGrpc(grpc, nameof(PrevencionDeLavadoGrpc.ConsultarPlanesPrevencion), solCons, llamada);
             Assert.True(LeerCampo<bool>(respCons, "exito"));
 
-            var solEscritura = CrearContratoD11(
+            var solEscritura = CrearContratoPrevencionLavado(
                 "PlanificarPrevencionSolicitud",
                 ("comando_id", CrearContratoComun("ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("anio", 2027));
@@ -501,7 +501,7 @@ public sealed class ServicioPlanificarYCapacitarEnPrevencionPruebas : BaseDePrue
     private static void AssertCadenaIntegra(SqliteConnection conexion) =>
         Assert.Equal(0L, conexion.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
 
-    private static IMessage CrearContratoD11(string nombre, params (string Campo, object Valor)[] valores) =>
+    private static IMessage CrearContratoPrevencionLavado(string nombre, params (string Campo, object Valor)[] valores) =>
         ServicioDefinirProductoDeAhorroPruebas.CrearContrato("PrevencionLavado." + nombre, valores);
 
     private static IMessage CrearContratoComun(string nombre, params (string Campo, object Valor)[] valores) =>

@@ -23,7 +23,7 @@ using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D2;
+namespace SICAFIN.Pruebas.Aprobaciones;
 
 [Trait("Historia", "SCRUM-50")]
 public sealed class ServicioAprobarOperacionConDobleFirmaPruebas : BaseDePrueba
@@ -491,7 +491,7 @@ public sealed class ServicioAprobarOperacionConDobleFirmaPruebas : BaseDePrueba
 
     [Fact]
     [Trait("Criterio", "SCRUM-50/CA-2")]
-    public async Task SupervisorAprovisionadoPorD13_ConPermisoDobleFirma_ResuelveSinSqlManual()
+    public async Task SupervisorAprovisionadoPorControlAcceso_ConPermisoDobleFirma_ResuelveSinSqlManual()
     {
         var ct = TestContext.Current.CancellationToken;
         Sembrar(insertarPermisoManualSql: false);

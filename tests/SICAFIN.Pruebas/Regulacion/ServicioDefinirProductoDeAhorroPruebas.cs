@@ -32,7 +32,7 @@ using SICAFIN.Servicio.Modulos.Gobierno;
 using SICAFIN.Servicio.Modulos.Regulacion;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D12;
+namespace SICAFIN.Pruebas.Regulacion;
 
 [Trait("Historia", "SCRUM-38")]
 public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
@@ -377,7 +377,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
     [Trait("Criterio", "SCRUM-38/CA-8")]
     public async Task CicloVidaCompleto_TresResolucionesDistintasAltaSuspensionRetiro_TrazaCadaDecisionEnComandosYBitacora()
     {
-        // DEC-43 (la persona decide): el servicio valida formalmente los requisitos D4 (órgano competente,
+        // (la persona decide): el servicio valida formalmente los requisitos D4 (órgano competente,
         // sesión no informativa, cuórum estructural, mayoría/voto dirimente y materia REGLAMENTO/TASAS) y
         // registra trazabilidad exacta de cada ResolucionId; la confirmación material de que el texto sustantivo
         // corresponde a este producto y decisión la realiza el Representante Legal al elegir la resolución
@@ -419,7 +419,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         Assert.NotEqual(resSuspension, resRetiro);
         Assert.NotEqual(resAlta, resRetiro);
 
-        // CA-1: Alta y activación con resolución expresa de aprobación.
+        // Alta y activación con resolución expresa de aprobación.
         var cmdAltaId = Guid.CreateVersion7();
         var alta = await servicio.DefinirProductoAhorro(
             ComandoValido(resAlta, activar: true, codigo: "AHO_CICLO_TRAZA") with { ComandoId = cmdAltaId },
@@ -441,7 +441,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             ct);
         Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
 
-        // CA-2: Suspensión con resolución distinta y expresa de suspensión.
+        // Suspensión con resolución distinta y expresa de suspensión.
         var cmdSuspensionId = Guid.CreateVersion7();
         var suspendido = await servicio.Suspender(
             new SuspenderProductoAhorroComando(cmdSuspensionId, alta.Valor.ProductoId, resSuspension),
@@ -465,7 +465,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             ct);
         Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
 
-        // CA-4: Retiro definitivo con tercera resolución distinta y cierre de vigencia.
+        // Retiro definitivo con tercera resolución distinta y cierre de vigencia.
         var fechaRetiro = FechaHoy.AddDays(10);
         var cmdRetiroId = Guid.CreateVersion7();
         var retirado = await servicio.RetirarProducto(
@@ -562,7 +562,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         Assert.True(segundoActivo.EsFallo);
         Assert.Equal("E-AHO-UNICO-ACTIVO", segundoActivo.Error.Codigo);
 
-        // Verificar también segundo candado físico en SQLite (índice único parcial y triggers ES-14 / versionado / cierre / solape / no_delete).
+        // Verificar también segundo candado físico en SQLite (índice único parcial y triggers versionado cierre solape no_delete).
         var traductor = scope.ServiceProvider.GetRequiredService<SICAFIN.Aplicacion.Puertos.ITraductorErrores>();
         var productoBorradorId = Guid.CreateVersion7().ToString("D");
         var evalBorradorId = Guid.CreateVersion7().ToString("D");
@@ -767,7 +767,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             Assert.True(sinMayoria.EsFallo);
             Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", sinMayoria.Error.Codigo);
 
-            // 6. Resolución válida de otro trámite (CREDITO u OTRA) rechazada en definición (CA-1), suspensión (CA-2) y retiro (CA-4).
+            // 6. Resolución válida de otro trámite (CREDITO u OTRA) rechazada en definición, suspensión y retiro.
             var resMateriaCredito = await SembrarResolucion(conexion, "DIRECTIVO", quorum: 1, ct, materia: "CREDITO");
             var materiaCredito = await servicio.DefinirProductoAhorro(ComandoValido(resMateriaCredito, activar: false), ct);
             Assert.True(materiaCredito.EsFallo);
@@ -837,10 +837,10 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
     [Trait("Criterio", "SCRUM-38/CA-2")]
     [Trait("Criterio", "SCRUM-38/CA-4")]
     [Trait("Criterio", "SCRUM-38/CA-8")]
-    public async Task AlineacionD4_CuorumEstructuralSegundaConvocatoriaYDirectivo_ValidaArts30Y31()
+    public async Task Gobierno_CuorumEstructuralSegundaConvocatoriaYDirectivo_ValidaArts30Y31()
     {
         // Verificación directa del contrato de persistencia SQL/JSON de D4 (PR #63, SEPS-2025-0148 Arts. 30 y 31);
-        // el flujo encadenado D4 -> D12 sin sembrado se prueba en IntegracionD4AD12_ResolucionesEmitidasPorGobernanza_HabilitanAltaSuspensionYRetiro.
+        // el flujo encadenado D4 -> D12 sin sembrado se prueba en IntegracionGobiernoARegulacion_ResolucionesEmitidasPorGobernanza_HabilitanAltaSuspensionYRetiro.
         var ct = TestContext.Current.CancellationToken;
         using var conexion = AbrirConexion();
         var ctx = await PrepararRepresentanteLegal(conexion, ct);
@@ -954,7 +954,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
     [Trait("Criterio", "SCRUM-38/CA-1")]
     [Trait("Criterio", "SCRUM-38/CA-5")]
     [Trait("Criterio", "SCRUM-38/CA-8")]
-    public async Task AlineacionD4_EmpateExactoConYSinVotoDirimentePresidente_ValidaEvidenciaArt35()
+    public async Task Gobierno_EmpateExactoConYSinVotoDirimentePresidente_ValidaEvidenciaArt35()
     {
         // Contrato exacto D4 de PR #63 (SEPS-2025-0148 Art. 35): UnidadDeTrabajo serializa
         // con JsonSerializerDefaults.Web (camelCase), dejando "votoDirimentePresidente":true en
@@ -998,7 +998,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             presentes: 8,
             numero: "RES-DIR-EMP-FALSE",
             texto: "Empate exacto sin ejercicio de voto dirimente.");
-        await SembrarEvidenciaAdopcionResolucionD4(conexion, resEmpateFalso, ctx.SesionId, votoDirimentePresidente: false, ct);
+        await SembrarEvidenciaAdopcionResolucion(conexion, resEmpateFalso, ctx.SesionId, votoDirimentePresidente: false, ct);
         var conDirimenteFalso = await servicio.DefinirProductoAhorro(
             ComandoValido(resEmpateFalso, activar: true, codigo: "AHO_EMP_FALSE"), ct);
         Assert.True(conDirimenteFalso.EsFallo);
@@ -1018,7 +1018,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             presentes: 8,
             numero: "RES-DIR-EMP-INSUF",
             texto: "Empate insuficiente por abstenciones respecto a presentes.");
-        await SembrarEvidenciaAdopcionResolucionD4(conexion, resEmpateInsuficiente, ctx.SesionId, votoDirimentePresidente: true, ct);
+        await SembrarEvidenciaAdopcionResolucion(conexion, resEmpateInsuficiente, ctx.SesionId, votoDirimentePresidente: true, ct);
         var empateInsuficiente = await servicio.DefinirProductoAhorro(
             ComandoValido(resEmpateInsuficiente, activar: true, codigo: "AHO_EMP_INSUF"), ct);
         Assert.True(empateInsuficiente.EsFallo);
@@ -1037,7 +1037,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             presentes: 8,
             numero: "RES-DIR-EMP-OK",
             texto: "Aprueba producto de ahorro a la vista mediante voto dirimente de la presidencia.");
-        await SembrarEvidenciaAdopcionResolucionD4(conexion, resEmpateDirimido, ctx.SesionId, votoDirimentePresidente: true, ct);
+        await SembrarEvidenciaAdopcionResolucion(conexion, resEmpateDirimido, ctx.SesionId, votoDirimentePresidente: true, ct);
         var aceptado = await servicio.DefinirProductoAhorro(
             ComandoValido(resEmpateDirimido, activar: true, codigo: "AHO_EMP_OK"), ct);
         Assert.True(aceptado.EsExito);
@@ -1057,7 +1057,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             presentes: 8,
             numero: "RES-GOB-TAS-EMP-OK",
             texto: "Fija nueva tasa pasiva nominal anual mediante voto dirimente presidencial.");
-        await SembrarEvidenciaAdopcionResolucionD4(conexion, resTasaEmpateDirimido, ctx.SesionId, votoDirimentePresidente: true, ct);
+        await SembrarEvidenciaAdopcionResolucion(conexion, resTasaEmpateDirimido, ctx.SesionId, votoDirimentePresidente: true, ct);
         var tasaDirimida = await servicio.FijarTasaAhorro(new FijarTasaAhorroComando(
             Guid.CreateVersion7(),
             aceptado.Valor.ProductoId,
@@ -1074,20 +1074,20 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
     [Trait("Criterio", "SCRUM-38/CA-2")]
     [Trait("Criterio", "SCRUM-38/CA-4")]
     [Trait("Criterio", "SCRUM-38/CA-8")]
-    public async Task IntegracionD4AD12_ResolucionesEmitidasPorGobernanza_HabilitanAltaSuspensionYRetiro()
+    public async Task IntegracionGobiernoARegulacion_ResolucionesEmitidasPorGobernanza_HabilitanAltaSuspensionYRetiro()
     {
         var ct = TestContext.Current.CancellationToken;
         using var conexion = AbrirConexion();
         var ctxRep = await PrepararRepresentanteLegal(conexion, ct, tipoOrgano: "GOBIERNO", quorum: 1);
-        var (secUsuarioId, secSesionId) = await PrepararSecretarioD4(conexion, ct);
+        var (secUsuarioId, secSesionId) = await PrepararSecretarioGobierno(conexion, ct);
         var politicaId = Guid.Parse(await conexion.QuerySingleAsync<string>(new CommandDefinition(
             "SELECT politica_retencion_id FROM aud_politica_retencion WHERE tipo_registro = 'CONTABLE' AND soporte = 'DIGITAL' LIMIT 1;",
             cancellationToken: ct)));
 
         using var proveedor = CrearProveedor();
         using var scope = proveedor.CreateScope();
-        var servicioD4 = scope.ServiceProvider.GetRequiredService<ServicioRegistrarSesionYResoluciones>();
-        var servicioD12 = scope.ServiceProvider.GetRequiredService<ServicioDefinirProductoDeAhorro>();
+        var servicioGobierno = scope.ServiceProvider.GetRequiredService<ServicioRegistrarSesionYResoluciones>();
+        var servicioRegulacion = scope.ServiceProvider.GetRequiredService<ServicioDefinirProductoDeAhorro>();
 
         var actaBytes = """
             %PDF-1.4
@@ -1104,19 +1104,19 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
 
         using (SesionActual.Establecer(secUsuarioId, "sec.d4", secSesionId, ["SECRETARIO"]))
         {
-            var orgGobierno = await servicioD4.RegistrarOrgano(
+            var orgGobierno = await servicioGobierno.RegistrarOrgano(
                 new RegistrarOrganoComando(Guid.CreateVersion7(), "GOBIERNO", EsUnipersonal: false, "SOCIOS"), ct);
             Assert.True(orgGobierno.EsExito, orgGobierno.EsFallo ? orgGobierno.Error.Mensaje : string.Empty);
 
-            var orgDirectivo = await servicioD4.RegistrarOrgano(
+            var orgDirectivo = await servicioGobierno.RegistrarOrgano(
                 new RegistrarOrganoComando(Guid.CreateVersion7(), "DIRECTIVO", EsUnipersonal: false, "SOCIOS"), ct);
             Assert.True(orgDirectivo.EsExito, orgDirectivo.EsFallo ? orgDirectivo.Error.Mensaje : string.Empty);
 
-            var orgControl = await servicioD4.RegistrarOrgano(
+            var orgControl = await servicioGobierno.RegistrarOrgano(
                 new RegistrarOrganoComando(Guid.CreateVersion7(), "CONTROL", EsUnipersonal: false, "SOCIOS"), ct);
             Assert.True(orgControl.EsExito, orgControl.EsFallo ? orgControl.Error.Mensaje : string.Empty);
 
-            var sesionGobierno = await servicioD4.RegistrarSesion(
+            var sesionGobierno = await servicioGobierno.RegistrarSesion(
                 new RegistrarSesionComando(
                     Guid.CreateVersion7(),
                     orgGobierno.Valor.OrganoId,
@@ -1131,7 +1131,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             Assert.True(sesionGobierno.EsExito, sesionGobierno.EsFallo ? sesionGobierno.Error.Mensaje : string.Empty);
             Assert.True(sesionGobierno.Valor.Quorum);
 
-            var sesionDirectivo = await servicioD4.RegistrarSesion(
+            var sesionDirectivo = await servicioGobierno.RegistrarSesion(
                 new RegistrarSesionComando(
                     Guid.CreateVersion7(),
                     orgDirectivo.Valor.OrganoId,
@@ -1145,7 +1145,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
                 ct);
             Assert.True(sesionDirectivo.EsExito, sesionDirectivo.EsFallo ? sesionDirectivo.Error.Mensaje : string.Empty);
 
-            var sesionControl = await servicioD4.RegistrarSesion(
+            var sesionControl = await servicioGobierno.RegistrarSesion(
                 new RegistrarSesionComando(
                     Guid.CreateVersion7(),
                     orgControl.Valor.OrganoId,
@@ -1159,7 +1159,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
                 ct);
             Assert.True(sesionControl.EsExito, sesionControl.EsFallo ? sesionControl.Error.Mensaje : string.Empty);
 
-            var altaD4 = await servicioD4.AdoptarResolucion(
+            var altaGobierno = await servicioGobierno.AdoptarResolucion(
                 new AdoptarResolucionComando(
                     Guid.CreateVersion7(),
                     sesionGobierno.Valor.SesionId,
@@ -1172,11 +1172,11 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
                     VotoSecreto: false,
                     new ActaResolucionEntrada("acta-d4-alta.pdf", "INTERNA", actaBytes, politicaId)),
                 ct);
-            Assert.True(altaD4.EsExito, altaD4.EsFallo ? altaD4.Error.Mensaje : string.Empty);
-            resAlta = altaD4.Valor;
+            Assert.True(altaGobierno.EsExito, altaGobierno.EsFallo ? altaGobierno.Error.Mensaje : string.Empty);
+            resAlta = altaGobierno.Valor;
 
             // Suspensión emitida por órgano DIRECTIVO mediante empate dirimido explícitamente por presidencia (Art. 35).
-            var suspD4 = await servicioD4.AdoptarResolucion(
+            var suspGobierno = await servicioGobierno.AdoptarResolucion(
                 new AdoptarResolucionComando(
                     Guid.CreateVersion7(),
                     sesionDirectivo.Valor.SesionId,
@@ -1190,10 +1190,10 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
                     new ActaResolucionEntrada("acta-d4-susp.pdf", "INTERNA", actaBytes, politicaId),
                     VotoDirimentePresidente: true),
                 ct);
-            Assert.True(suspD4.EsExito, suspD4.EsFallo ? suspD4.Error.Mensaje : string.Empty);
-            resSuspension = suspD4.Valor;
+            Assert.True(suspGobierno.EsExito, suspGobierno.EsFallo ? suspGobierno.Error.Mensaje : string.Empty);
+            resSuspension = suspGobierno.Valor;
 
-            var retD4 = await servicioD4.AdoptarResolucion(
+            var retGobierno = await servicioGobierno.AdoptarResolucion(
                 new AdoptarResolucionComando(
                     Guid.CreateVersion7(),
                     sesionGobierno.Valor.SesionId,
@@ -1206,10 +1206,10 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
                     VotoSecreto: false,
                     new ActaResolucionEntrada("acta-d4-ret.pdf", "INTERNA", actaBytes, politicaId)),
                 ct);
-            Assert.True(retD4.EsExito, retD4.EsFallo ? retD4.Error.Mensaje : string.Empty);
-            resRetiro = retD4.Valor;
+            Assert.True(retGobierno.EsExito, retGobierno.EsFallo ? retGobierno.Error.Mensaje : string.Empty);
+            resRetiro = retGobierno.Valor;
 
-            var ctrlD4 = await servicioD4.AdoptarResolucion(
+            var ctrlGobierno = await servicioGobierno.AdoptarResolucion(
                 new AdoptarResolucionComando(
                     Guid.CreateVersion7(),
                     sesionControl.Valor.SesionId,
@@ -1222,30 +1222,30 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
                     VotoSecreto: false,
                     new ActaResolucionEntrada("acta-d4-ctrl.pdf", "INTERNA", actaBytes, politicaId)),
                 ct);
-            Assert.True(ctrlD4.EsExito, ctrlD4.EsFallo ? ctrlD4.Error.Mensaje : string.Empty);
-            resControlIncompetente = ctrlD4.Valor;
+            Assert.True(ctrlGobierno.EsExito, ctrlGobierno.EsFallo ? ctrlGobierno.Error.Mensaje : string.Empty);
+            resControlIncompetente = ctrlGobierno.Valor;
         }
 
         using (SesionActual.Establecer(ctxRep.UsuarioId, "rep.legal", ctxRep.SesionId, [ServicioDefinirProductoDeAhorro.RolPermitido]))
         {
-            var rechazoOrganoControl = await servicioD12.DefinirProductoAhorro(
+            var rechazoOrganoControl = await servicioRegulacion.DefinirProductoAhorro(
                 ComandoValido(resControlIncompetente.ResolucionId, activar: true, codigo: "AHO_D4_CTRL"), ct);
             Assert.True(rechazoOrganoControl.EsFallo);
             Assert.Equal("E-GOB-RESOLUCION-COMPETENTE", rechazoOrganoControl.Error.Codigo);
 
-            var alta = await servicioD12.DefinirProductoAhorro(
+            var alta = await servicioRegulacion.DefinirProductoAhorro(
                 ComandoValido(resAlta.ResolucionId, activar: true, codigo: "AHO_D4_E2E"), ct);
             Assert.True(alta.EsExito, alta.EsFallo ? alta.Error.Mensaje : string.Empty);
             Assert.Equal("ACTIVO", alta.Valor.Estado);
             Assert.Equal(resAlta.ResolucionId, alta.Valor.ResolucionId);
 
-            var suspension = await servicioD12.Suspender(
+            var suspension = await servicioRegulacion.Suspender(
                 new SuspenderProductoAhorroComando(Guid.CreateVersion7(), alta.Valor.ProductoId, resSuspension.ResolucionId), ct);
             Assert.True(suspension.EsExito, suspension.EsFallo ? suspension.Error.Mensaje : string.Empty);
             Assert.Equal("SUSPENDIDO", suspension.Valor.Estado);
             Assert.Equal(resSuspension.ResolucionId, suspension.Valor.ResolucionId);
 
-            var retiro = await servicioD12.RetirarProducto(
+            var retiro = await servicioRegulacion.RetirarProducto(
                 new RetirarProductoAhorroComando(Guid.CreateVersion7(), alta.Valor.ProductoId, resRetiro.ResolucionId), ct);
             Assert.True(retiro.EsExito, retiro.EsFallo ? retiro.Error.Mensaje : string.Empty);
             Assert.Equal("RETIRADO", retiro.Valor.Estado);
@@ -1272,7 +1272,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         var ctx = await PrepararRepresentanteLegal(conexion, ct, tipoOrgano: "DIRECTIVO", quorum: 1);
         using var sesion = SesionActual.Establecer(ctx.UsuarioId, "rep.legal", ctx.SesionId, [ServicioDefinirProductoDeAhorro.RolPermitido]);
 
-        // Verifica descubrimiento automático vía RegistroServicios (U-01 CA-11).
+        // Verifica descubrimiento automático vía RegistroServicios.
         var serviciosDi = new ServiceCollection();
         serviciosDi.AddLogging();
         using var configDi = new ConfigurationManager();
@@ -1479,7 +1479,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         return (usuario, sesion, resolucion);
     }
 
-    private Task<(Guid UsuarioId, Guid SesionId)> PrepararSecretarioD4(
+    private Task<(Guid UsuarioId, Guid SesionId)> PrepararSecretarioGobierno(
         SqliteConnection conexion,
         CancellationToken ct) =>
         PrepararActorConRolAsync(
@@ -1609,7 +1609,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         return resolucion;
     }
 
-    private static Task<int> SembrarEvidenciaAdopcionResolucionD4(
+    private static Task<int> SembrarEvidenciaAdopcionResolucion(
         SqliteConnection conexion,
         Guid resolucionId,
         Guid sesionUsuarioId,

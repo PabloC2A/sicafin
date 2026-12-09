@@ -33,7 +33,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Modulos.Socios;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D3;
+namespace SICAFIN.Pruebas.Socios;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-77")]
@@ -88,7 +88,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
             Assert.NotNull(liq.TransaccionCapitalizacionId);
             Assert.NotNull(liq.AsientoCapitalizacionId);
 
-            // CA-10: idempotencia de cálculo y rechazo ante carga distinta.
+            // idempotencia de cálculo y rechazo ante carga distinta.
             var reenvioLiq = await servicio.LiquidarParaServicio(cmdLiq, ct);
             Assert.True(reenvioLiq.Exito, reenvioLiq.EsFallo ? reenvioLiq.Error.Mensaje : string.Empty);
             Assert.Equal(liq.LiquidacionId, reenvioLiq.Datos!.LiquidacionId);
@@ -119,7 +119,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
             Assert.NotNull(pago.ComprobantePdf);
             Assert.Equal(1, exportador.Invocaciones);
 
-            // CA-10: idempotencia de pago.
+            // idempotencia de pago.
             var reenvioPago = await servicio.PagarLiquidacionParaServicio(cmdPago, ct);
             Assert.True(reenvioPago.Exito, reenvioPago.EsFallo ? reenvioPago.Error.Mensaje : string.Empty);
             Assert.Equal(pago.TransaccionId, reenvioPago.Datos!.TransaccionId);
@@ -208,7 +208,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
             conTurnoAbierto: true,
             requiereDobleFirma: false);
 
-        // CA-12: actualizar EFECTIVO_MAXIMO en reg_parametro_normativo (cerrando vigente_hasta e insertando nueva versión a USD 2.000).
+        // actualizar EFECTIVO_MAXIMO en reg_parametro_normativo (cerrando vigente_hasta e insertando nueva versión a USD 2.000).
         using (var cnParam = AbrirConexion())
         {
             SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
@@ -243,7 +243,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
             liquidacionId = resLiq.Datos!.LiquidacionId;
         }
 
-        // CA-3 + CA-12: USD 2.500 >= nuevo EFECTIVO_MAXIMO (USD 2.000) -> rechaza efectivo y genera alerta PLA.
+        // USD 2.500 >= nuevo EFECTIVO_MAXIMO (USD 2.000) -> rechaza efectivo y genera alerta PLA.
         using (Establecer(esc.Cajero, "CAJERO"))
         {
             var resEfectivo = await servicio.PagarLiquidacionParaServicio(
@@ -348,7 +348,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
             liquidacionId = resLiq.Datos!.LiquidacionId;
         }
 
-        // CA-7 (R-01): efectivo sin turno abierto se rechaza.
+        // (R-01): efectivo sin turno abierto se rechaza.
         using (Establecer(esc.Cajero, "CAJERO"))
         {
             var sinTurno = await servicio.PagarLiquidacionParaServicio(
@@ -358,7 +358,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
             Assert.Equal("E-TES-TURNO-NO-ABIERTO", sinTurno.Error.Codigo);
         }
 
-        // Abrir turno para el cajero y probar CA-8 (R-03) doble firma.
+        // Abrir turno para el cajero y probar (R-03) doble firma.
         using (var cn = AbrirConexion())
         {
             SesionDePrueba = SesionActual.SesionTecnicaSistemaId;

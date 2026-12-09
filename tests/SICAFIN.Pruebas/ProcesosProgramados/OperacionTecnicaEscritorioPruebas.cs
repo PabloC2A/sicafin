@@ -10,7 +10,7 @@ using SICAFIN.Escritorio.Controles.Diseno;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Pruebas.Comun;
 
-namespace SICAFIN.Pruebas.D15;
+namespace SICAFIN.Pruebas.ProcesosProgramados;
 
 [Trait("Categoria", "Escritorio")]
 public sealed class OperacionTecnicaEscritorioPruebas
@@ -65,7 +65,7 @@ public sealed class OperacionTecnicaEscritorioPruebas
         });
 
     [Fact]
-    public Task RecorridoCompleto_NueveOperacionesTecnicasD15YD16ConConfirmacion() =>
+    public Task RecorridoCompleto_NueveOperacionesProgramadasYTecnicasConConfirmacion() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
             var transporte = new TransporteTecnicoCompleto();

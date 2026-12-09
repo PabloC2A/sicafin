@@ -11,10 +11,10 @@ using SICAFIN.Infraestructura.Datos.Repositorios.Reportes;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D10;
+namespace SICAFIN.Pruebas.Reportes;
 
 [Trait("Historia", "SCRUM-78")]
-[Trait("Modulo", "D10")]
+[Trait("Modulo", "Reportes")]
 public sealed class ServicioConfigurarEstructurasDeReportePruebas : BaseDePrueba
 {
     private static readonly Guid EnteSepsId = Guid.Parse("b684ba7c-8407-5963-b086-61f48f2c5189");
@@ -61,7 +61,7 @@ public sealed class ServicioConfigurarEstructurasDeReportePruebas : BaseDePrueba
         Assert.Equal(2, res.Datos.CantidadCampos);
         Assert.Equal(1, res.Datos.CantidadReglasCuadre);
 
-        // CA-2: Idempotencia
+        // Idempotencia
         var repetido = await servicio.ConfigurarEstructura(comando, TestContext.Current.CancellationToken);
         Assert.False(repetido.EsFallo);
         Assert.Equal(res.Datos.EstructuraId, repetido.Datos!.EstructuraId);
@@ -86,7 +86,7 @@ public sealed class ServicioConfigurarEstructurasDeReportePruebas : BaseDePrueba
             TestContext.Current.CancellationToken);
         Assert.False(nuevaVersion.EsFallo, nuevaVersion.EsFallo ? nuevaVersion.Error?.Mensaje : null);
 
-        // CA-3: Bitácora encadenada intacta
+        // Bitácora encadenada intacta
         using var cn = AbrirConexion();
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }

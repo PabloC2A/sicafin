@@ -4,7 +4,7 @@ using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Contabilidad;
 
 
-namespace SICAFIN.Pruebas.Dominio.ContabilidadYNomina;
+namespace SICAFIN.Pruebas.Dominio.Contabilidad;
 
 [Trait("Historia", "SCRUM-83")]
 public sealed class GeneradorAsientosPruebas

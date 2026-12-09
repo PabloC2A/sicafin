@@ -25,7 +25,7 @@ using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.Socios;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D3;
+namespace SICAFIN.Pruebas.Socios;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-42")]
@@ -63,7 +63,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
             Assert.True(respInactivo.EsFallo);
             Assert.Equal("E-PER-SOCIO-NO-ACTIVO", respInactivo.Error.Codigo);
 
-            // CA-1: flujo principal abre cuenta ACTIVA con saldo cero.
+            // flujo principal abre cuenta ACTIVA con saldo cero.
             var comando = new AbrirCuentaDeAhorroComando(Guid.CreateVersion7(), esc.SocioActivoId);
             var resp = await servicio.AbrirCuentaParaServicio(comando, ct);
             Assert.True(resp.Exito, resp.EsFallo ? resp.Error.Mensaje : string.Empty);
@@ -81,13 +81,13 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
             Assert.Equal(FechaOperativaSemilla, datos.Cuenta.FechaApertura);
             Assert.Equal(esc.ProductoId, datos.Cuenta.ProductoId);
 
-            // CA-5: comando repetido con mismo ComandoId devuelve resultado original y no duplica filas.
+            // comando repetido con mismo ComandoId devuelve resultado original y no duplica filas.
             var reenvio = await servicio.AbrirCuentaParaServicio(comando, ct);
             Assert.True(reenvio.Exito, reenvio.EsFallo ? reenvio.Error.Mensaje : string.Empty);
             Assert.Equal(datos.Cuenta.CuentaAhorroId, reenvio.Datos!.Cuenta.CuentaAhorroId);
             Assert.Equal(datos.Cuenta.NumeroCuenta, reenvio.Datos.Cuenta.NumeroCuenta);
 
-            // CA-5: mismo ComandoId con carga distinta produce conflicto de idempotencia.
+            // mismo ComandoId con carga distinta produce conflicto de idempotencia.
             var conflicto = await servicio.AbrirCuentaParaServicio(
                 comando with { SocioId = socioInactivoId },
                 ct);
@@ -124,7 +124,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
             Assert.True(primera.Exito, primera.EsFallo ? primera.Error.Mensaje : string.Empty);
             Assert.False(primera.Datos!.YaExistia);
 
-            // CA-2: segundo comando distinto para el mismo socio devuelve la cuenta existente.
+            // segundo comando distinto para el mismo socio devuelve la cuenta existente.
             var segunda = await servicio.AbrirCuentaParaServicio(
                 new AbrirCuentaDeAhorroComando(Guid.CreateVersion7(), esc.SocioActivoId),
                 ct);

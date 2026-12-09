@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Suite única de pruebas: arquitectura, humo y, después, cada unidad (U-00 CA-2, CA-5). -->
+  <!-- Suite única de pruebas de negocio, arquitectura, integración y humo. -->
   <PropertyGroup>
     <RootNamespace>SICAFIN.Pruebas</RootNamespace>
     <OutputType>Exe</OutputType>
@@ -45,14 +45,14 @@
     <Compile Remove="**\*EscritorioPruebas.cs" />
     <Compile Remove="Comun\SesionAvalonia*.cs" />
     <Compile Remove="Comun\PresentarReportePruebas.cs" />
-    <Compile Remove="D11\ListasDeControlEscritorioPruebas.cs" />
-    <Compile Remove="D13\ServicioAdministrarUsuariosYRolesPruebas.cs" />
-    <Compile Remove="D13\ServicioConfigurarInstitucionYOficinasPruebas.cs" />
-    <Compile Remove="D13\ServicioIniciarSesionPruebas.cs" />
-    <Compile Remove="D16\ServicioActualizarVersionYMigrarLaBasePruebas.cs" />
-    <Compile Remove="D3\ServicioRegistrarPersonaPruebas.cs" />
-    <Compile Remove="D4\ServicioRegistrarSesionYResolucionesPruebas.cs" />
-    <Compile Remove="D8\ServicioMantenerPlanDeCuentasYMatrizContablePruebas.cs" />
+    <Compile Remove="PrevencionLavado\ListasDeControlEscritorioPruebas.cs" />
+    <Compile Remove="ControlAcceso\ServicioAdministrarUsuariosYRolesPruebas.cs" />
+    <Compile Remove="ControlAcceso\ServicioConfigurarInstitucionYOficinasPruebas.cs" />
+    <Compile Remove="ControlAcceso\ServicioIniciarSesionPruebas.cs" />
+    <Compile Remove="OperacionTecnica\ServicioActualizarVersionYMigrarLaBasePruebas.cs" />
+    <Compile Remove="Socios\ServicioRegistrarPersonaPruebas.cs" />
+    <Compile Remove="Gobierno\ServicioRegistrarSesionYResolucionesPruebas.cs" />
+    <Compile Remove="Contabilidad\ServicioMantenerPlanDeCuentasYMatrizContablePruebas.cs" />
     <Compile Remove="Humo\AvisosTercerosHumoPruebas.cs" />
     <Compile Remove="Humo\EscritorioHumoPruebas.cs" />
     <Compile Remove="Nucleo\CanalServicioPruebas.cs" />

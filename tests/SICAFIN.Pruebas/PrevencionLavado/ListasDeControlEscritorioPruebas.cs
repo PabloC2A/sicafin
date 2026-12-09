@@ -12,7 +12,7 @@ using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Pruebas.Comun;
 
-namespace SICAFIN.Pruebas.D11;
+namespace SICAFIN.Pruebas.PrevencionLavado;
 
 [Trait("Historia", "SCRUM-89")]
 public sealed class ListasDeControlEscritorioPruebas

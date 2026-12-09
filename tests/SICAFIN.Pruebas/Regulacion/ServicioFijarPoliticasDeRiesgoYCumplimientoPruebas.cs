@@ -16,7 +16,7 @@ using SICAFIN.Servicio.Modulos.ControlAcceso;
 using SICAFIN.Servicio.Modulos.Regulacion;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D12;
+namespace SICAFIN.Pruebas.Regulacion;
 
 [Trait("Historia", "SCRUM-96")]
 public sealed class ServicioFijarPoliticasDeRiesgoYCumplimientoPruebas : BaseDePrueba
@@ -77,7 +77,7 @@ public sealed class ServicioFijarPoliticasDeRiesgoYCumplimientoPruebas : BaseDeP
         Assert.Equal(ServicioFijarPoliticasDeRiesgoYCumplimiento.TipoElementoPolitica, politicaV1.Datos!.TipoElemento);
         Assert.Equal(1_500_000, politicaV1.Datos.PoliticaProvision!.PctProvision);
 
-        // 3. Versionar la banda A1 sin tocar código (CA-3): cierra automáticamente la versión previa
+        // 3. Versionar la banda A1 sin tocar código: cierra automáticamente la versión previa
         var fechaV2 = FechaHoy.AddDays(30);
         var bandaV2 = await servicio.FijarPolitica(new FijarPoliticaRiesgoCumplimientoComando(
             Guid.CreateVersion7(),
@@ -128,7 +128,7 @@ public sealed class ServicioFijarPoliticasDeRiesgoYCumplimientoPruebas : BaseDeP
         Assert.Equal(bandaV2.Datos.BandaCalificacion.MatrizCalificacionId, consulta.Datos.BandasCalificacion[0].MatrizCalificacionId);
         Assert.Contains(consulta.Datos.ReglasCumplimiento, r => r.Codigo == "RGL-CUMPL-96-01");
 
-        // CA-6: bitácora encadenada intacta
+        // bitácora encadenada intacta
         Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
 

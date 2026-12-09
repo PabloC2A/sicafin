@@ -4,7 +4,9 @@ using SICAFIN.Dominio.Identidad;
 using SICAFIN.Dominio.Institucion;
 using SICAFIN.Dominio.Territorio;
 
-namespace SICAFIN.Pruebas.Dominio.RegulacionYLimites;
+namespace SICAFIN.Pruebas.Dominio.Institucion;
+
+using Institucion = SICAFIN.Dominio.Institucion.Institucion;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-34")]

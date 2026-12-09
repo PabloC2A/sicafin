@@ -2,7 +2,7 @@
 using SICAFIN.Dominio.Regulacion;
 
 
-namespace SICAFIN.Pruebas.Dominio.RegulacionYLimites;
+namespace SICAFIN.Pruebas.Dominio.Regulacion;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-63")]

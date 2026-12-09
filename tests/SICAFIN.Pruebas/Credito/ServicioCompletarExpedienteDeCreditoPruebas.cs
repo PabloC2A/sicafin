@@ -30,7 +30,7 @@ using SICAFIN.Servicio.Modulos.Comun;
 using SICAFIN.Servicio.Modulos.Credito;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D5;
+namespace SICAFIN.Pruebas.Credito;
 
 [Trait("Historia", "SCRUM-68")]
 public sealed class ServicioCompletarExpedienteDeCreditoPruebas : BaseDePrueba

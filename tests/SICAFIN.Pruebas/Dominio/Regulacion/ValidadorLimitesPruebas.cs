@@ -2,7 +2,7 @@
 using SICAFIN.Dominio.Regulacion;
 
 
-namespace SICAFIN.Pruebas.Dominio.RegulacionYLimites;
+namespace SICAFIN.Pruebas.Dominio.Regulacion;
 
 [Trait("Categoria", "Dominio")]
 [Trait("Historia", "SCRUM-85")]
@@ -25,7 +25,7 @@ public sealed class ValidadorLimitesPruebas
             DiasAcumuladoUmbral: diasAcumulado,
             TopeResuInclusivo: topeResuInclusivo);
 
-    // ---------- CA-4 · Tope del RESU ----------
+    // ---------- · Tope del RESU ----------
 
     [Fact]
     [Trait("Criterio", "SCRUM-85/CA-4")]
@@ -174,7 +174,7 @@ public sealed class ValidadorLimitesPruebas
         Assert.Contains($"USD {saldoEsperadoTexto}", alerta.Mensaje, StringComparison.Ordinal);
     }
 
-    // ---------- CA-2 · Alertas exactas al 90 % y bloqueo al superar ----------
+    // ---------- · Alertas exactas al 90 % y bloqueo al superar ----------
 
     [Fact]
     [Trait("Criterio", "SCRUM-85/CA-2")]
@@ -350,7 +350,7 @@ public sealed class ValidadorLimitesPruebas
         Assert.False(resultado.Valor.TieneAlertas);
     }
 
-    // ---------- CA-3 · Sin valores por defecto si falta parámetro vigente ----------
+    // ---------- · Sin valores por defecto si falta parámetro vigente ----------
 
     [Fact]
     [Trait("Criterio", "SCRUM-85/CA-3")]
@@ -383,7 +383,7 @@ public sealed class ValidadorLimitesPruebas
         Assert.Equal(ValidadorLimites.CodigoErrorParametroNoVigente, faltaPctActivoFijo.Error.Codigo);
     }
 
-    // ---------- CA-6 · Comportamiento dinámico ante cambios de parámetros ----------
+    // ---------- · Comportamiento dinámico ante cambios de parámetros ----------
 
     [Fact]
     [Trait("Criterio", "SCRUM-85/CA-6")]

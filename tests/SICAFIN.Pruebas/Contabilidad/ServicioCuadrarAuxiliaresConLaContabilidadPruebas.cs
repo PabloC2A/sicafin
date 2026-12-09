@@ -18,7 +18,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D8;
+namespace SICAFIN.Pruebas.Contabilidad;
 
 [Trait("Historia", "SCRUM-55")]
 public sealed class ServicioCuadrarAuxiliaresConLaContabilidadPruebas : BaseDePrueba
@@ -55,7 +55,7 @@ public sealed class ServicioCuadrarAuxiliaresConLaContabilidadPruebas : BaseDePr
             Assert.True(r1.Exito, r1.EsFallo ? r1.Error.Mensaje : string.Empty);
             primero = r1.Datos!;
 
-            // CA-4: repetir al mismo corte devuelve el mismo resultado determinista sin alterar estado.
+            // repetir al mismo corte devuelve el mismo resultado determinista sin alterar estado.
             var r2 = await servicio.CuadrarAuxiliares(consulta, ct);
             Assert.True(r2.Exito, r2.EsFallo ? r2.Error.Mensaje : string.Empty);
             segundo = r2.Datos!;
@@ -84,13 +84,13 @@ public sealed class ServicioCuadrarAuxiliaresConLaContabilidadPruebas : BaseDePr
 
         Assert.Equal(2, primero.Diferencias.Count);
 
-        // Determinismo exacto entre invocaciones repetidas (CA-4).
+        // Determinismo exacto entre invocaciones repetidas.
         Assert.Equal(primero.IntegridadAprobada, segundo.IntegridadAprobada);
         Assert.Equal(primero.AuxiliaresCuadrados, segundo.AuxiliaresCuadrados);
         Assert.Equal(primero.Partidas, segundo.Partidas);
         Assert.Equal(primero.Diferencias, segundo.Diferencias);
 
-        // CA-4: la consulta de solo lectura NO escribe en aud_comando_procesado.
+        // la consulta de solo lectura NO escribe en aud_comando_procesado.
         var comandosCuadre = await conexion.QuerySingleAsync<long>(new CommandDefinition(
             "SELECT count(*) FROM aud_comando_procesado WHERE operacion LIKE '%Cuadr%';",
             cancellationToken: ct));
@@ -127,7 +127,7 @@ public sealed class ServicioCuadrarAuxiliaresConLaContabilidadPruebas : BaseDePr
             });
         }
 
-        // CA-5: bitácora encadenada intacta.
+        // bitácora encadenada intacta.
         Assert.Equal(0L, await conexion.QuerySingleAsync<long>(new CommandDefinition(
             "SELECT count(*) FROM v_aud_cadena_rota;",
             cancellationToken: ct)));

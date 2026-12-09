@@ -21,7 +21,7 @@ using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D3;
+namespace SICAFIN.Pruebas.Socios;
 
 // Estos flujos ejecutan autenticación real con un plazo de cliente y no deben competir con el resto de la suite.
 [CollectionDefinition(Nombre, DisableParallelization = true)]

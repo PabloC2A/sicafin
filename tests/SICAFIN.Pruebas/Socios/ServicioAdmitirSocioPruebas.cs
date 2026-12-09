@@ -30,7 +30,7 @@ using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.Socios;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D3;
+namespace SICAFIN.Pruebas.Socios;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-41")]
@@ -96,7 +96,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
             Assert.Equal(FechaOperativaSemilla.AddMonths(12), socio.VerificacionVinculo.ProximaRevision);
             Assert.Contains($"solicitud_archivo_id={socio.VerificacionVinculo.ArchivoSolicitudId:D}", socio.VerificacionVinculo.Evidencia, StringComparison.Ordinal);
 
-            // CA-5: comando repetido con mismo ComandoId devuelve exactamente el mismo resultado y no duplica filas.
+            // comando repetido con mismo ComandoId devuelve exactamente el mismo resultado y no duplica filas.
             var reenvio = await servicio.AdmitirParaServicio(comando, ct);
             Assert.True(reenvio.Exito, reenvio.EsFallo ? reenvio.Error.Mensaje : string.Empty);
             Assert.Equal(socio.SocioId, reenvio.Datos!.SocioId);
@@ -104,7 +104,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
             Assert.Equal(socio.HistId, reenvio.Datos.HistId);
             Assert.Equal(socio.VerificacionVinculo.VerificacionVinculoId, reenvio.Datos.VerificacionVinculo.VerificacionVinculoId);
 
-            // CA-5: mismo ComandoId con carga distinta falla por conflicto de idempotencia.
+            // mismo ComandoId con carga distinta falla por conflicto de idempotencia.
             var conflicto = await servicio.AdmitirParaServicio(
                 comando with { DescripcionEvidencia = "Otra evidencia distinta" },
                 ct);

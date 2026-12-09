@@ -15,10 +15,10 @@ using SICAFIN.Infraestructura.Datos.Repositorios.Reportes;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
-namespace SICAFIN.Pruebas.D10;
+namespace SICAFIN.Pruebas.Reportes;
 
 [Trait("Historia", "SCRUM-92")]
-[Trait("Modulo", "D10")]
+[Trait("Modulo", "Reportes")]
 public sealed class ServicioGenerarYRegistrarEnvioDeEstructuraPruebas : BaseDePrueba
 {
     private const string UsuarioSistemaId = "4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1";
@@ -42,12 +42,12 @@ public sealed class ServicioGenerarYRegistrarEnvioDeEstructuraPruebas : BaseDePr
         var periodoId = SembrarPeriodoCerradoCuadrado();
         var servicio = CrearServicio();
 
-        // CA-5 (Dominio): ecuación contable descuadrada bloquea generación B11
+        // (Dominio): ecuación contable descuadrada bloquea generación B11
         var descuadreDominio = ValidadorCuadreContable.ValidarEcuacionBalance(100_000, 60_000, 20_000, 0);
         Assert.True(descuadreDominio.EsFallo);
         Assert.Equal("E-REP-NO-CUADRA", descuadreDominio.Error.Codigo);
 
-        // CA-2: D01 con diferencia de cuadre NO valida y reporta diferencias
+        // D01 con diferencia de cuadre NO valida y reporta diferencias
         var d01Descuadrado = await servicio.PrepararEstructura(
             new PrepararEstructuraComando(
                 Guid.CreateVersion7(),
@@ -61,7 +61,7 @@ public sealed class ServicioGenerarYRegistrarEnvioDeEstructuraPruebas : BaseDePr
         Assert.NotEmpty(d01Descuadrado.Datos.Diferencias);
         Assert.Null(d01Descuadrado.Datos.NombreArchivo);
 
-        // CA-3: D01 cuadrado pero sin B11 aceptado no puede enviarse (E-REP-007)
+        // D01 cuadrado pero sin B11 aceptado no puede enviarse (E-REP-007)
         var d01Cuadrado = await servicio.PrepararEstructura(
             new PrepararEstructuraComando(
                 Guid.CreateVersion7(),
@@ -78,7 +78,7 @@ public sealed class ServicioGenerarYRegistrarEnvioDeEstructuraPruebas : BaseDePr
         Assert.True(envioSinB11.EsFallo);
         Assert.Equal("E-REP-007", envioSinB11.Error.Codigo);
 
-        // CA-1 & CA-6: Genera B11 localmente (cero conexión SEPS), cuadra, valida, envía y registra acuse ACEPTADO
+        // &: Genera B11 localmente (cero conexión SEPS), cuadra, valida, envía y registra acuse ACEPTADO
         var cmdB11 = Guid.CreateVersion7();
         var b11 = await servicio.PrepararEstructura(
             new PrepararEstructuraComando(cmdB11, periodoId, "B11"),
@@ -90,7 +90,7 @@ public sealed class ServicioGenerarYRegistrarEnvioDeEstructuraPruebas : BaseDePr
         Assert.NotNull(b11.Datos.HuellaSha256);
         Assert.NotNull(b11.Datos.FechaLimite);
 
-        // CA-8: Idempotencia
+        // Idempotencia
         var b11Repetido = await servicio.PrepararEstructura(
             new PrepararEstructuraComando(cmdB11, periodoId, "B11"),
             TestContext.Current.CancellationToken);
@@ -117,7 +117,7 @@ public sealed class ServicioGenerarYRegistrarEnvioDeEstructuraPruebas : BaseDePr
         Assert.False(envioD01.EsFallo, envioD01.EsFallo ? envioD01.Error?.Mensaje : null);
         Assert.Equal("ENVIADO", envioD01.Datos!.EstadoEmision);
 
-        // CA-4: Rechazo del portal + rectificación con versión 2 (marca versión 1 como REEMPLAZADO)
+        // Rechazo del portal + rectificación con versión 2 (marca versión 1 como REEMPLAZADO)
         var acuseRechazado = await servicio.RegistrarAcuse(
             new RegistrarAcuseEstructuraComando(Guid.CreateVersion7(), d01Cuadrado.Datos.ReporteEmitidoId, Aceptado: false, "RECHAZO-SEPS-D01-01"),
             TestContext.Current.CancellationToken);
@@ -140,7 +140,7 @@ public sealed class ServicioGenerarYRegistrarEnvioDeEstructuraPruebas : BaseDePr
             "SELECT estado FROM rep_reporte_emitido WHERE reporte_emitido_id = @id;",
             new { id = d01Cuadrado.Datos.ReporteEmitidoId }));
 
-        // CA-9: Bitácora encadenada intacta
+        // Bitácora encadenada intacta
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
 
