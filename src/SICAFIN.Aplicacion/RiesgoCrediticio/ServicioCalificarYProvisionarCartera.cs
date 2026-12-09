@@ -201,22 +201,18 @@ public sealed class ServicioCalificarYProvisionarCartera(
                 .ListarCreditosVigentesParaCorte(tx, comando.FechaCorte, ct)
                 .ConfigureAwait(false);
 
-            var resultados = new List<(CreditoParaCorteDatos Credito, ResultadoCalificacionCredito Calificacion)>(creditos.Count);
-            long montoProvisionConsumo = 0;
-            long montoProvisionMicro = 0;
-            var todasAprobadas = creditos.Count > 0;
-
+            var preparacion = new List<(CreditoParaCorteDatos Credito, (long PorVencer, long NoDevenga, long Vencido) Saldo, EntradaCalificacionCredito Entrada, ResultadoCalificacionCredito Calificacion)>(creditos.Count);
             foreach (var credito in creditos)
             {
-                var (porVencer, noDevenga, vencido) = DescomponerSaldo(credito);
+                var saldo = DescomponerSaldo(credito);
                 var entrada = new EntradaCalificacionCredito(
                     credito.CreditoId,
                     credito.SegmentoId,
                     comando.FechaCorte,
                     credito.DiasMora,
-                    Dinero.DeCentavos(porVencer),
-                    Dinero.DeCentavos(noDevenga),
-                    Dinero.DeCentavos(vencido),
+                    Dinero.DeCentavos(saldo.PorVencer),
+                    Dinero.DeCentavos(saldo.NoDevenga),
+                    Dinero.DeCentavos(saldo.Vencido),
                     Dinero.DeCentavos(credito.CoberturaAutoliquidableCentavos),
                     Dinero.DeCentavos(credito.CoberturaHipotecariaCentavos),
                     Dinero.DeCentavos(credito.ProvisionPreviaCentavos));
@@ -227,7 +223,30 @@ public sealed class ServicioCalificarYProvisionarCartera(
                     return calificacionRes.Error;
                 }
 
-                var cal = calificacionRes.Valor;
+                preparacion.Add((credito, saldo, entrada, calificacionRes.Valor));
+            }
+
+            // Efecto arrastre (homologación) por socio: todas las operaciones del mismo deudor adoptan su peor categoría.
+            var arrastreRes = padre._motor.AplicarArrastrePorSocio(
+                [.. preparacion.Select(static p => (p.Credito.SocioId, p.Entrada, p.Calificacion))],
+                bandas);
+            if (arrastreRes.EsFallo)
+            {
+                return arrastreRes.Error;
+            }
+
+            var homologadas = arrastreRes.Valor;
+            var resultados = new List<(CreditoParaCorteDatos Credito, ResultadoCalificacionCredito Calificacion)>(creditos.Count);
+            long ajusteNetoConsumo = 0;
+            long ajusteNetoMicro = 0;
+            var todasAprobadas = creditos.Count > 0;
+
+            for (var i = 0; i < preparacion.Count; i++)
+            {
+                var credito = preparacion[i].Credito;
+                var (porVencer, noDevenga, vencido) = preparacion[i].Saldo;
+                var cal = homologadas[i];
+
                 var corte = new CorteCreditoRegistro(
                     credito.CreditoId,
                     comando.FechaCorte,
@@ -260,30 +279,31 @@ public sealed class ServicioCalificarYProvisionarCartera(
                     continue;
                 }
 
-                if (cal.ProvisionAdicionalRequerida.Centavos > 0)
+                var deltaProvision = checked(cal.ProvisionConstituida.Centavos - credito.ProvisionPreviaCentavos);
+                if (deltaProvision != 0)
                 {
                     if (string.Equals(credito.CodigoSegmento, "CONSUMO", StringComparison.OrdinalIgnoreCase))
                     {
-                        montoProvisionConsumo = checked(montoProvisionConsumo + cal.ProvisionAdicionalRequerida.Centavos);
+                        ajusteNetoConsumo = checked(ajusteNetoConsumo + deltaProvision);
                     }
                     else
                     {
-                        montoProvisionMicro = checked(montoProvisionMicro + cal.ProvisionAdicionalRequerida.Centavos);
+                        ajusteNetoMicro = checked(ajusteNetoMicro + deltaProvision);
                     }
                 }
             }
 
             Guid? asientoId = null;
             string? numeroAsiento = null;
-            var totalContabilizado = checked(montoProvisionConsumo + montoProvisionMicro);
+            var totalContabilizado = checked(ajusteNetoConsumo + ajusteNetoMicro);
 
-            if (totalContabilizado > 0)
+            if (ajusteNetoConsumo != 0 || ajusteNetoMicro != 0)
             {
                 var contabilizacion = await ContabilizarProvisionAsync(
                     tx,
                     periodo,
-                    montoProvisionConsumo,
-                    montoProvisionMicro,
+                    ajusteNetoConsumo,
+                    ajusteNetoMicro,
                     ct).ConfigureAwait(false);
 
                 if (contabilizacion.EsFallo)
@@ -355,58 +375,68 @@ public sealed class ServicioCalificarYProvisionarCartera(
 
             var asiento = borradorRes.Valor;
 
-            if (montoConsumo > 0)
+            if (montoConsumo != 0)
             {
-                var debe = await padre._repositorio
+                var gasto = await padre._repositorio
                     .ObtenerCuentaContableMovimientoPorCodigo(tx, CodigoCuentaGastoConsumo, comando.FechaCorte, ct)
                     .ConfigureAwait(false);
-                var haber = await padre._repositorio
+                var provision = await padre._repositorio
                     .ObtenerCuentaContableMovimientoPorCodigo(tx, CodigoCuentaProvisionConsumo, comando.FechaCorte, ct)
                     .ConfigureAwait(false);
 
-                if (debe is null || haber is null)
+                if (gasto is null || provision is null)
                 {
                     return Error.Funcional(
                         CodigosError.Con013,
                         "No se encontraron vigentes las cuentas contables 440220 y 149910 para provisión de consumo.");
                 }
 
-                var d = asiento.Debitar(debe.Value, Dinero.DeCentavos(montoConsumo), null, "PROVISION-CONSUMO");
+                var montoAbs = Dinero.DeCentavos(Math.Abs(montoConsumo));
+                var (cuentaDebe, cuentaHaber, referencia) = montoConsumo > 0
+                    ? (gasto.Value, provision.Value, "PROVISION-CONSUMO")
+                    : (provision.Value, gasto.Value, "LIBERACION-PROVISION-CONSUMO");
+
+                var d = asiento.Debitar(cuentaDebe, montoAbs, null, referencia);
                 if (d.EsFallo)
                 {
                     return d.Error;
                 }
 
-                var h = asiento.Acreditar(haber.Value, Dinero.DeCentavos(montoConsumo), null, "PROVISION-CONSUMO");
+                var h = asiento.Acreditar(cuentaHaber, montoAbs, null, referencia);
                 if (h.EsFallo)
                 {
                     return h.Error;
                 }
             }
 
-            if (montoMicro > 0)
+            if (montoMicro != 0)
             {
-                var debe = await padre._repositorio
+                var gasto = await padre._repositorio
                     .ObtenerCuentaContableMovimientoPorCodigo(tx, CodigoCuentaGastoMicro, comando.FechaCorte, ct)
                     .ConfigureAwait(false);
-                var haber = await padre._repositorio
+                var provision = await padre._repositorio
                     .ObtenerCuentaContableMovimientoPorCodigo(tx, CodigoCuentaProvisionMicro, comando.FechaCorte, ct)
                     .ConfigureAwait(false);
 
-                if (debe is null || haber is null)
+                if (gasto is null || provision is null)
                 {
                     return Error.Funcional(
                         CodigosError.Con013,
                         "No se encontraron vigentes las cuentas contables 440240 y 149920 para provisión de microcrédito.");
                 }
 
-                var d = asiento.Debitar(debe.Value, Dinero.DeCentavos(montoMicro), null, "PROVISION-MICRO");
+                var montoAbs = Dinero.DeCentavos(Math.Abs(montoMicro));
+                var (cuentaDebe, cuentaHaber, referencia) = montoMicro > 0
+                    ? (gasto.Value, provision.Value, "PROVISION-MICRO")
+                    : (provision.Value, gasto.Value, "LIBERACION-PROVISION-MICRO");
+
+                var d = asiento.Debitar(cuentaDebe, montoAbs, null, referencia);
                 if (d.EsFallo)
                 {
                     return d.Error;
                 }
 
-                var h = asiento.Acreditar(haber.Value, Dinero.DeCentavos(montoMicro), null, "PROVISION-MICRO");
+                var h = asiento.Acreditar(cuentaHaber, montoAbs, null, referencia);
                 if (h.EsFallo)
                 {
                     return h.Error;
