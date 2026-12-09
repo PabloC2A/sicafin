@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
-using SICAFIN.Aplicacion.D14;
+using SICAFIN.Aplicacion.AuditoriaInterna;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D14;
 using SICAFIN.Servicio.Host;

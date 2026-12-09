@@ -1,8 +1,8 @@
 ﻿using System.Security.Cryptography;
 using Dapper;
 using Microsoft.Data.Sqlite;
+using SICAFIN.Aplicacion.Cobranza;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D6;
 using SICAFIN.Dominio.Cobranza;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.ControlAcceso;

@@ -1,7 +1,7 @@
 ﻿using Dapper;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D10;
+using SICAFIN.Aplicacion.Reportes;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;

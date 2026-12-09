@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
-using SICAFIN.Aplicacion.D5;
+using SICAFIN.Aplicacion.Credito;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D5;
 using SICAFIN.Servicio.Host;
@@ -1055,7 +1055,7 @@ public sealed class CreditoGrpc(
                 false);
         }
 
-        SICAFIN.Aplicacion.D11.DatosFormularioLicitudEntrada? formularioLicitud = null;
+        SICAFIN.Aplicacion.PrevencionLavado.DatosFormularioLicitudEntrada? formularioLicitud = null;
         if (request.FormularioLicitud is { } form)
         {
             if (!IntentarParsearUuidOpcional(form.ArchivoId, out var archivoLicitudId))
@@ -1066,7 +1066,7 @@ public sealed class CreditoGrpc(
                     false);
             }
 
-            formularioLicitud = new SICAFIN.Aplicacion.D11.DatosFormularioLicitudEntrada(
+            formularioLicitud = new SICAFIN.Aplicacion.PrevencionLavado.DatosFormularioLicitudEntrada(
                 form.BeneficiarioFinal,
                 form.OrigenFondos,
                 form.DestinoFondos,

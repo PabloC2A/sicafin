@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using Grpc.Core;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D4;
+using SICAFIN.Aplicacion.Gobierno;
 using SICAFIN.Contratos.D4;
 using SICAFIN.Servicio.Modulos.Comun;
 

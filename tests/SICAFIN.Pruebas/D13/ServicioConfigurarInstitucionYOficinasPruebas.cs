@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
-using SICAFIN.Aplicacion.D13;
+using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;

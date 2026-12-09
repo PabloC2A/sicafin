@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.Identidad;
 
-namespace SICAFIN.Aplicacion.Puertos.PersonasSociosYOrganos;
+namespace SICAFIN.Aplicacion.Puertos.Socios;
 
 /// <summary>
 /// Puerto de persistencia para los consentimientos LOPDP de una persona

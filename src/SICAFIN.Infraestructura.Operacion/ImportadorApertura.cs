@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using System.Text;
 using Microsoft.VisualBasic.FileIO;
-using SICAFIN.Aplicacion.D8;
+using SICAFIN.Aplicacion.Contabilidad;
 using SICAFIN.Dominio.Comun;
 
 

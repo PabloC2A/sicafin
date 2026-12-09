@@ -1,7 +1,7 @@
 ﻿using Grpc.Core;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
-using SICAFIN.Aplicacion.D13;
+using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D13;
 using SICAFIN.Servicio.Host;

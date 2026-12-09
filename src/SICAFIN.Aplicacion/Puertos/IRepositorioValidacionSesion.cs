@@ -1,4 +1,4 @@
-﻿namespace SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+﻿namespace SICAFIN.Aplicacion.Puertos.ControlAcceso;
 
 /// <summary>
 /// Proyección mínima de una sesión humana activa consultada para validar un token opaco

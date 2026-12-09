@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.GestionDocumental;
 
-namespace SICAFIN.Aplicacion.Puertos.TiposCompartidos;
+namespace SICAFIN.Aplicacion.Puertos.Catalogos;
 
 /// <summary>
 /// Puerto de persistencia inmutable para respaldos digitales (<c>cmp_archivo_digital</c>;

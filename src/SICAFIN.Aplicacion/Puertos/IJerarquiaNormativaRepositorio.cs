@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.Regulacion;
 
-namespace SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
+namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
 /// <summary>
 /// Puerto de persistencia para los niveles de jerarquía normativa

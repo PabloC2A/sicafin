@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.ControlAcceso;
 
-namespace SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+namespace SICAFIN.Aplicacion.Puertos.ControlAcceso;
 
 /// <summary>Roles y permisos vigentes consultados en solo lectura para armar el menú del usuario (SCRUM-31).</summary>
 public sealed record RolesYPermisosUsuario(

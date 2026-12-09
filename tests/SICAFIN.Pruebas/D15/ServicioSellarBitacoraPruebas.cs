@@ -11,7 +11,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D15;
+using SICAFIN.Aplicacion.ProcesosProgramados;
 using SICAFIN.Dominio.AuditoriaInterna;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;

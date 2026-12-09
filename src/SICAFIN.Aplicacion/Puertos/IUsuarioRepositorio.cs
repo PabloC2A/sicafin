@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.ControlAcceso;
 
-namespace SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+namespace SICAFIN.Aplicacion.Puertos.ControlAcceso;
 
 /// <summary>
 /// Puerto de persistencia de la raíz de agregado <see cref="Usuario"/> sobre <c>aud_usuario</c>

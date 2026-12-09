@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.PrevencionLavado;
 
-namespace SICAFIN.Aplicacion.Puertos.PrevencionDeLavadoDeActivos;
+namespace SICAFIN.Aplicacion.Puertos.PrevencionLavado;
 
 /// <summary>Persistence port of the <see cref="FactorRiesgo"/> aggregate (<c>SCRUM-89</c>, <c>ADR-035</c>).</summary>
 public interface IFactorRiesgoRepositorio

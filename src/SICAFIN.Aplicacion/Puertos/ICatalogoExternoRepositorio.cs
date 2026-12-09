@@ -1,7 +1,7 @@
 ﻿using SICAFIN.Dominio.Catalogos;
 using SICAFIN.Dominio.GestionDocumental;
 
-namespace SICAFIN.Aplicacion.Puertos.TiposCompartidos;
+namespace SICAFIN.Aplicacion.Puertos.Catalogos;
 
 /// <summary>
 /// Puerto de persistencia para los entes reguladores emisores de catálogos

@@ -1,7 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
-using SICAFIN.Aplicacion.D16;
+using SICAFIN.Aplicacion.OperacionTecnica;
+using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.OperacionTecnica;
-using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Infraestructura.Datos.Repositorios.OperacionTecnica;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Servicio.Host;

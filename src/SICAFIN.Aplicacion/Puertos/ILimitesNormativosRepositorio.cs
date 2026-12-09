@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.Comun;
 
-namespace SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
+namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
 /// <summary>
 /// Estado actual de saldo y créditos en la ventana vigente consultado desde <c>v_pla_tope_resu</c>

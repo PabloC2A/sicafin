@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.CajaOperativa;
 
-namespace SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
+namespace SICAFIN.Aplicacion.Puertos.CajaOperativa;
 
 /// <summary>
 /// Puerto de persistencia para el catálogo configurable de tipos de transacción

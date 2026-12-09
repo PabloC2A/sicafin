@@ -2,8 +2,8 @@
 using Dapper;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D11;
-using SICAFIN.Aplicacion.D9;
+using SICAFIN.Aplicacion.PrevencionLavado;
+using SICAFIN.Aplicacion.Tesoreria;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Gobierno;

@@ -10,7 +10,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D4;
+using SICAFIN.Aplicacion.Gobierno;
 using SICAFIN.Dominio.AuditoriaInterna;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;

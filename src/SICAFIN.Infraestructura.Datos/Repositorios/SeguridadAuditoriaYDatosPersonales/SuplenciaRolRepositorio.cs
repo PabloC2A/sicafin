@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using Dapper;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Persistencia;

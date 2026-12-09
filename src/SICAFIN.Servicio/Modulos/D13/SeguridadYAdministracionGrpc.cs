@@ -3,7 +3,7 @@ using Google.Protobuf;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D13;
+using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D13;
 using SICAFIN.Infraestructura.Datos.Persistencia;

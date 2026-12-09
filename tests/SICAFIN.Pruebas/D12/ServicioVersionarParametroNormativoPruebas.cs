@@ -8,8 +8,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D12;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Regulacion;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Gobierno;
 using SICAFIN.Dominio.Regulacion;
@@ -528,7 +528,7 @@ public sealed class ServicioVersionarParametroNormativoPruebas : BaseDePrueba
             sp.GetRequiredService<ITraductorErrores>(),
             sp.GetRequiredService<TimeProvider>()));
         servicios.AddScoped<IParametrosVigentes, ParametrosVigentes>();
-        servicios.AddScoped<SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales.ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
+        servicios.AddScoped<SICAFIN.Aplicacion.Puertos.ControlAcceso.ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
         new ModuloNormasYParametros().RegistrarServicios(servicios, configuracion);
         servicios.AddScoped<NormasYParametrosGrpc>();
 

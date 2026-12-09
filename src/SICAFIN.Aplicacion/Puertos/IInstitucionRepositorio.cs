@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.Institucion;
 
-namespace SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
+namespace SICAFIN.Aplicacion.Puertos.Regulacion;
 
 /// <summary>
 /// Puerto de persistencia para la institución única configurada (<c>reg_institucion</c>;

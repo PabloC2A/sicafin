@@ -1,9 +1,9 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
+using SICAFIN.Aplicacion.AuditoriaInterna;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D14;
 using SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
-using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
-using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
+using SICAFIN.Aplicacion.Puertos.Catalogos;
+using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Repositorios.AuditoriaInterna;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;

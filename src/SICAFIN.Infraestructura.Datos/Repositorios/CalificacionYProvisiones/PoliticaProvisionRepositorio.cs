@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using Dapper;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Aplicacion.Puertos.NormasYParametros;
+using SICAFIN.Aplicacion.Puertos.Regulacion;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.RiesgoCrediticio;
 using SICAFIN.Infraestructura.Datos.Persistencia;

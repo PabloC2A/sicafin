@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using Grpc.Core;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D8;
+using SICAFIN.Aplicacion.Contabilidad;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D8;
 using SICAFIN.Infraestructura.Datos.Persistencia;

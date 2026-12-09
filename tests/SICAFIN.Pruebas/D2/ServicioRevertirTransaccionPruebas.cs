@@ -2,8 +2,8 @@
 using Dapper;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
+using SICAFIN.Aplicacion.Aprobaciones;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D2;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Gobierno;

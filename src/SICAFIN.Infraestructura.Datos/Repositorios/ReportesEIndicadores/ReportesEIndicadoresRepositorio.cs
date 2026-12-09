@@ -2,7 +2,7 @@
 using Dapper;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Aplicacion.Puertos.ReportesEIndicadores;
+using SICAFIN.Aplicacion.Puertos.Reportes;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Reportes;

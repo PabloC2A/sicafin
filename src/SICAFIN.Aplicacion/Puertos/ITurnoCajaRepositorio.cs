@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.CajaOperativa;
 
-namespace SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
+namespace SICAFIN.Aplicacion.Puertos.CajaOperativa;
 
 /// <summary>Persiste un turno de caja en la unidad de trabajo del comando de apertura (SCRUM-45).</summary>
 public interface ITurnoCajaRepositorio

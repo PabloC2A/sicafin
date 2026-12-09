@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using Grpc.Core;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D12;
+using SICAFIN.Aplicacion.Regulacion;
 using SICAFIN.Contratos.D12;
 using SICAFIN.Dominio.Productos;
 using ErrorContrato = SICAFIN.Contratos.Comun.Error;

@@ -2,8 +2,8 @@
 using Google.Protobuf;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
-using SICAFIN.Aplicacion.D1;
-using SICAFIN.Aplicacion.D11;
+using SICAFIN.Aplicacion.CajaOperativa;
+using SICAFIN.Aplicacion.PrevencionLavado;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D1;
 using SICAFIN.Dominio.Productos;

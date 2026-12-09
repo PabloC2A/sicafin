@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D12;
+using SICAFIN.Aplicacion.Regulacion;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Credito;

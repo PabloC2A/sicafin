@@ -1,6 +1,6 @@
 ﻿using Dapper;
 using Microsoft.Data.Sqlite;
-using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Dominio.ControlAcceso;
 
 using SICAFIN.Infraestructura.Datos.Conexion;

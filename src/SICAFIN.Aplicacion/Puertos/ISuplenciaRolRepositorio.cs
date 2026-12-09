@@ -1,6 +1,6 @@
 ﻿using SICAFIN.Dominio.ControlAcceso;
 
-namespace SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+namespace SICAFIN.Aplicacion.Puertos.ControlAcceso;
 
 /// <summary>
 /// Puerto de persistencia de <see cref="SuplenciaRol"/> sobre <c>aud_suplencia_rol</c> y consulta

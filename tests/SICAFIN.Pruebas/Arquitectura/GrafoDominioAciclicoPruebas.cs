@@ -50,6 +50,32 @@ public sealed partial class GrafoDominioAciclicoPruebas
             $"Contextos de dominio con conector compuesto Y/E prohibido: {string.Join(", ", conConectorCompuesto)}");
     }
 
+    [Fact]
+    public void ContextosDeAplicacion_UsanTaxonomiaPuraDeNegocioSinPrefijosDiagramaNiConectores()
+    {
+        var ensamblado = typeof(SICAFIN.Aplicacion.Comun.EjecutorComandoIdempotente).Assembly;
+        var segmentos = ensamblado
+            .GetTypes()
+            .Select(static t => t.Namespace)
+            .Where(static ns => !string.IsNullOrEmpty(ns) && ns.StartsWith("SICAFIN.Aplicacion.", StringComparison.Ordinal))
+            .SelectMany(static ns => ns!["SICAFIN.Aplicacion.".Length..].Split('.'))
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(static s => s, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.NotEmpty(segmentos);
+
+        var conPrefijoDiagrama = segmentos.Where(s => RegexPrefijoDiagrama().IsMatch(s)).ToArray();
+        var conConectorCompuesto = segmentos.Where(s => RegexConectorCompuesto().IsMatch(s)).ToArray();
+
+        Assert.True(
+            conPrefijoDiagrama.Length == 0,
+            $"Namespaces de Aplicacion con prefijo de diagrama prohibido: {string.Join(", ", conPrefijoDiagrama)}");
+        Assert.True(
+            conConectorCompuesto.Length == 0,
+            $"Namespaces de Aplicacion con conector compuesto Y/E prohibido: {string.Join(", ", conConectorCompuesto)}");
+    }
+
     private static Dictionary<string, HashSet<string>> ConstruirGrafoContextos(Assembly ensamblado)
     {
         var grafo = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);

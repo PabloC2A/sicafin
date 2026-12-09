@@ -1,5 +1,5 @@
 ﻿using Dapper;
-using SICAFIN.Aplicacion.D8;
+using SICAFIN.Aplicacion.Contabilidad;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;

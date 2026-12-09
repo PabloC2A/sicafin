@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
+using SICAFIN.Aplicacion.Puertos.Regulacion;
 using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;

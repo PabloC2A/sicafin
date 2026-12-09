@@ -4,7 +4,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D8;
+using SICAFIN.Aplicacion.Contabilidad;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Contabilidad;
 using SICAFIN.Dominio.CajaOperativa;

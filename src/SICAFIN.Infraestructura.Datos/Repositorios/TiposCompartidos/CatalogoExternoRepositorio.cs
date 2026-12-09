@@ -1,6 +1,6 @@
 ﻿using Dapper;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
+using SICAFIN.Aplicacion.Puertos.Catalogos;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Catalogos;
 using SICAFIN.Infraestructura.Datos.Persistencia;

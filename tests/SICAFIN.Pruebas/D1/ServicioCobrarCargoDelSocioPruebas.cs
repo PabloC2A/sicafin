@@ -1,9 +1,9 @@
 ﻿using System.Security.Cryptography;
 using Dapper;
 using Microsoft.Data.Sqlite;
+using SICAFIN.Aplicacion.CajaOperativa;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D1;
-using SICAFIN.Aplicacion.D11;
+using SICAFIN.Aplicacion.PrevencionLavado;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;

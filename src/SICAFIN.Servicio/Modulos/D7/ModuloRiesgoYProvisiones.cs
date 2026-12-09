@@ -1,8 +1,8 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D7;
-using SICAFIN.Aplicacion.Puertos.RiesgoYProvisiones;
-using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
+using SICAFIN.Aplicacion.Puertos.ControlAcceso;
+using SICAFIN.Aplicacion.Puertos.RiesgoCrediticio;
+using SICAFIN.Aplicacion.RiesgoCrediticio;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaYTesoreria;
 using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
 using SICAFIN.Infraestructura.Datos.Repositorios.RiesgoYProvisiones;

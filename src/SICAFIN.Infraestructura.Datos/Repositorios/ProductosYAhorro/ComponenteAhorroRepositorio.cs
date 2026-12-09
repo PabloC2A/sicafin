@@ -1,6 +1,6 @@
 ﻿using Dapper;
-using SICAFIN.Aplicacion.D12;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Regulacion;
 using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.CajaOperativa;
 

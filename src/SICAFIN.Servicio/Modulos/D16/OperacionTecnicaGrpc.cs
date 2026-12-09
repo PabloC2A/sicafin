@@ -1,5 +1,5 @@
 ﻿using Grpc.Core;
-using SICAFIN.Aplicacion.D16;
+using SICAFIN.Aplicacion.OperacionTecnica;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D16;
 

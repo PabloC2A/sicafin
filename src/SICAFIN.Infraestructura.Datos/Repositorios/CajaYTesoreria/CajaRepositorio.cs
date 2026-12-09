@@ -1,6 +1,6 @@
 ﻿using Dapper;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
+using SICAFIN.Aplicacion.Puertos.CajaOperativa;
 using SICAFIN.Dominio.CajaOperativa;
 
 using SICAFIN.Dominio.Comun;

@@ -2,7 +2,7 @@
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D4;
+using SICAFIN.Aplicacion.Gobierno;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D4;
 using SICAFIN.Infraestructura.Datos.Persistencia;

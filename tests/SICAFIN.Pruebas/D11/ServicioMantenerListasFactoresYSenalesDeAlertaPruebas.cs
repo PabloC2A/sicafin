@@ -5,7 +5,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D11;
+using SICAFIN.Aplicacion.PrevencionLavado;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Gobierno;
 using SICAFIN.Dominio.Identidad;

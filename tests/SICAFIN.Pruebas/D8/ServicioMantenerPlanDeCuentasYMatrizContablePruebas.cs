@@ -13,7 +13,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using SICAFIN.Aplicacion.D8;
+using SICAFIN.Aplicacion.Contabilidad;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;

@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
-using SICAFIN.Aplicacion.D16;
+using SICAFIN.Aplicacion.OperacionTecnica;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Infraestructura.Datos;

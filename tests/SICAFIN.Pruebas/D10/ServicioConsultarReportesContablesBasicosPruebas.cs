@@ -1,7 +1,7 @@
 ﻿using Dapper;
 using Microsoft.Extensions.Time.Testing;
-using SICAFIN.Aplicacion.D10;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Reportes;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Gobierno;
 using SICAFIN.Infraestructura.Datos;

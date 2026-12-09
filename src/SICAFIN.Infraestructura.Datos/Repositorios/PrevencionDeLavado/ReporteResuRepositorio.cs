@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using Dapper;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Aplicacion.Puertos.PrevencionDeLavado;
+using SICAFIN.Aplicacion.Puertos.PrevencionLavado;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.PrevencionLavado;

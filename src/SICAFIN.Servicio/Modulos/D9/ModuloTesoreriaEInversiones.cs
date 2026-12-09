@@ -1,8 +1,8 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D9;
-using SICAFIN.Aplicacion.Puertos.SeguridadAuditoriaYDatosPersonales;
-using SICAFIN.Aplicacion.Puertos.TesoreriaEInversiones;
+using SICAFIN.Aplicacion.Puertos.ControlAcceso;
+using SICAFIN.Aplicacion.Puertos.Tesoreria;
+using SICAFIN.Aplicacion.Tesoreria;
 using SICAFIN.Infraestructura.Datos.Repositorios.SeguridadAuditoriaYDatosPersonales;
 using SICAFIN.Infraestructura.Datos.Repositorios.TesoreriaEInversiones;
 using SICAFIN.Servicio.Host;

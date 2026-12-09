@@ -1,9 +1,9 @@
 ﻿using System.Security.Cryptography;
 using Dapper;
 using Microsoft.Extensions.Time.Testing;
+using SICAFIN.Aplicacion.Aprobaciones;
+using SICAFIN.Aplicacion.CajaOperativa;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D1;
-using SICAFIN.Aplicacion.D2;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.ControlAcceso;

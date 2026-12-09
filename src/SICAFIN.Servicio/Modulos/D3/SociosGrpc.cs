@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using Google.Protobuf;
 using Grpc.Core;
-using SICAFIN.Aplicacion.D3;
+using SICAFIN.Aplicacion.Socios;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D3;
 
@@ -887,7 +887,7 @@ public sealed class SociosGrpc(
             return RespuestaPagarLiquidacionError("E-TES-013", "El identificador del aprobador no tiene el formato UUID requerido.", esTecnico: false);
         }
 
-        SICAFIN.Aplicacion.D11.DatosFormularioLicitudEntrada? licitud = null;
+        SICAFIN.Aplicacion.PrevencionLavado.DatosFormularioLicitudEntrada? licitud = null;
         if (request.FormularioLicitud is { } fl)
         {
             if (!TryParsearGuidOpcional(fl.ArchivoId, out var archivoId))
@@ -895,7 +895,7 @@ public sealed class SociosGrpc(
                 return RespuestaPagarLiquidacionError("E-CMP-ARCHIVO-ID", "El identificador del archivo del formulario de licitud no es válido.", esTecnico: false);
             }
 
-            licitud = new SICAFIN.Aplicacion.D11.DatosFormularioLicitudEntrada(
+            licitud = new SICAFIN.Aplicacion.PrevencionLavado.DatosFormularioLicitudEntrada(
                 fl.BeneficiarioFinal,
                 fl.OrigenFondos,
                 fl.DestinoFondos,

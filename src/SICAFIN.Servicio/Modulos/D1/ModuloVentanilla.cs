@@ -1,13 +1,13 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
+using SICAFIN.Aplicacion.CajaOperativa;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D1;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
-using SICAFIN.Aplicacion.Puertos.CajaYTesoreria;
+using SICAFIN.Aplicacion.Puertos.CajaOperativa;
+using SICAFIN.Aplicacion.Puertos.Catalogos;
 using SICAFIN.Aplicacion.Puertos.Credito;
-using SICAFIN.Aplicacion.Puertos.RegulacionYLimites;
+using SICAFIN.Aplicacion.Puertos.Regulacion;
 using SICAFIN.Aplicacion.Puertos.Socios;
-using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;

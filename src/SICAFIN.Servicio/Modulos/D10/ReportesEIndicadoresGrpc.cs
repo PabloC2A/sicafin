@@ -3,14 +3,14 @@ using Google.Protobuf;
 using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D10;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Reportes;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.D10;
 using SICAFIN.Servicio.Host;
-using OtroReporteSolicitudApp = SICAFIN.Aplicacion.D10.ConsultarOtroReporteContableSolicitud;
+using OtroReporteSolicitudApp = SICAFIN.Aplicacion.Reportes.ConsultarOtroReporteContableSolicitud;
 using OtroReporteSolicitudProto = SICAFIN.Contratos.D10.ConsultarOtroReporteContableSolicitud;
-using ReporteBasicoSolicitudApp = SICAFIN.Aplicacion.D10.ConsultarReporteContableBasicoSolicitud;
+using ReporteBasicoSolicitudApp = SICAFIN.Aplicacion.Reportes.ConsultarReporteContableBasicoSolicitud;
 using ReporteBasicoSolicitudProto = SICAFIN.Contratos.D10.ConsultarReporteContableBasicoSolicitud;
 
 namespace SICAFIN.Servicio.Modulos.D10;

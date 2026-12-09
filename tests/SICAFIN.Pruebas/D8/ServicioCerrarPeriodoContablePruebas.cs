@@ -2,7 +2,7 @@
 using Dapper;
 using Microsoft.Data.Sqlite;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D8;
+using SICAFIN.Aplicacion.Contabilidad;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Contabilidad;
 using SICAFIN.Dominio.Ahorro;

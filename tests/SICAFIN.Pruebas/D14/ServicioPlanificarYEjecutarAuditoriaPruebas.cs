@@ -2,8 +2,8 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SICAFIN.Aplicacion.AuditoriaInterna;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D14;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.AuditoriaInterna;
 using SICAFIN.Dominio.AuditoriaInterna;

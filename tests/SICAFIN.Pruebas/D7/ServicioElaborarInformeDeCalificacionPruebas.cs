@@ -1,7 +1,7 @@
 ﻿using Dapper;
 using Microsoft.Data.Sqlite;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D7;
+using SICAFIN.Aplicacion.RiesgoCrediticio;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Dominio.Gobierno;

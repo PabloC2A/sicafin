@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using Dapper;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Aplicacion.Puertos.CobranzaYGarantias;
+using SICAFIN.Aplicacion.Puertos.Cobranza;
 using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;

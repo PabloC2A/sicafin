@@ -1,8 +1,8 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D12;
-using SICAFIN.Aplicacion.Puertos.NormasYParametros;
-using SICAFIN.Aplicacion.Puertos.TiposCompartidos;
+using SICAFIN.Aplicacion.Puertos.Catalogos;
+using SICAFIN.Aplicacion.Puertos.Regulacion;
+using SICAFIN.Aplicacion.Regulacion;
 using SICAFIN.Infraestructura.Datos.Repositorios.CalificacionYProvisiones;
 using SICAFIN.Infraestructura.Datos.Repositorios.CreditoYCobranza;
 using SICAFIN.Infraestructura.Datos.Repositorios.NormasYParametros;

@@ -8,7 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.D5;
+using SICAFIN.Aplicacion.Credito;
 using SICAFIN.Dominio.AuditoriaInterna;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.ControlAcceso;
