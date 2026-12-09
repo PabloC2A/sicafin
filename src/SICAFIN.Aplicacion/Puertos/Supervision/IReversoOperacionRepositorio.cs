@@ -40,7 +40,8 @@ public sealed record MovimientoAhorroOriginalDatos(
     long ValorCentavos,
     long SaldoResultanteOriginalCentavos,
     DateOnly FechaValor,
-    long SecuenciaMovimiento);
+    long SecuenciaMovimiento,
+    long SaldoMinimoComponenteCentavos = 0L);
 
 /// <summary>Datos de un pago de crédito original y su estado actual (<c>SCRUM-153</c>).</summary>
 public sealed record PagoCreditoOriginalDatos(
@@ -229,13 +230,22 @@ public interface IReversoOperacionRepositorio
         long montoRevertirCentavos,
         CancellationToken ct = default);
 
-    /// <summary>Actualiza el saldo capital, estado, capital vencido, días de mora y estado de cartera del crédito tras revertir un pago.</summary>
+    /// <summary>Verifica si existe un pago, precancelación o alivio posterior vigente sobre el crédito (LIFO).</summary>
+    Task<bool> ExisteOperacionPosteriorVigenteEnCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid creditoId,
+        Guid pagoId,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default);
+
+    /// <summary>Actualiza el saldo capital, interés devengado, estado, capital vencido, días de mora y estado de cartera del crédito tras revertir un pago.</summary>
     Task ActualizarCreditoTrasReversoPago(
         ITransaccionUnidadDeTrabajo tx,
         Guid creditoId,
         long saldoCapitalCentavos,
         string estado,
         DateOnly? fechaOperativa = null,
+        long interesRevertidoCentavos = 0L,
         CancellationToken ct = default);
 
     /// <summary>Registra la intención financiera y la solicitud pendiente de doble firma para un reverso.</summary>

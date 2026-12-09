@@ -1242,10 +1242,18 @@ public sealed class Credito
     public Resultado<ResultadoReversoPagoCredito> RevertirPago(
         IReadOnlyList<PagoDetalleCredito> detallesPago,
         IReadOnlyList<CargoCredito> cargosAsociados,
-        DateOnly fechaOperativa)
+        DateOnly fechaOperativa,
+        bool tieneOperacionPosteriorVigente = false)
     {
         ArgumentNullException.ThrowIfNull(detallesPago);
         ArgumentNullException.ThrowIfNull(cargosAsociados);
+
+        if (tieneOperacionPosteriorVigente)
+        {
+            return Error.Funcional(
+                "E-CRE-REVERSO-ORDEN",
+                "Los pagos de crédito deben revertirse en orden inverso (LIFO); existe una operación posterior vigente.");
+        }
 
         if (Estado is not (EstadoCredito.Vigente or EstadoCredito.Cancelado))
         {
@@ -1274,6 +1282,7 @@ public sealed class Credito
         var cuotasActualizadas = new List<(int Indice, CuotaCredito Cuota)>();
         var reversosMora = new List<(CargoCredito Cargo, Dinero Monto)>();
         long totalCapitalRevertido = 0;
+        long totalInteresRevertido = 0;
 
         foreach (var grupo in detallesPago.GroupBy(static d => d.CuotaId))
         {
@@ -1357,6 +1366,7 @@ public sealed class Credito
 
             cuotasActualizadas.Add((entrada.Indice, cuotaRestaurada));
             totalCapitalRevertido = checked(totalCapitalRevertido + capRev);
+            totalInteresRevertido = checked(totalInteresRevertido + intRev);
         }
 
         // Aplicar mutaciones de forma atómica una vez validadas todas las cuotas y cargos.
@@ -1384,6 +1394,7 @@ public sealed class Credito
 
         var saldoAnterior = SaldoCapital;
         SaldoCapital = Dinero.DeCentavos(checked(SaldoCapital.Centavos + totalCapitalRevertido));
+        InteresDevengado = Dinero.DeCentavos(checked(InteresDevengado.Centavos + totalInteresRevertido));
         if (Estado == EstadoCredito.Cancelado && SaldoCapital.Centavos > 0)
         {
             Estado = EstadoCredito.Vigente;

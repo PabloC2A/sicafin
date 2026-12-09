@@ -189,6 +189,19 @@ public sealed class CompensarReverso
                     "El saldo del componente de ahorro es insuficiente para compensar el movimiento original.");
             }
 
+            if (delta < 0)
+            {
+                var saldoMinimo = mov.SaldoMinimoComponenteCentavos;
+                var nuevoSaldoContable = checked(mov.SaldoContableCuentaCentavos + delta);
+                var pisoProtegido = checked(mov.SaldoBloqueadoCuentaCentavos + saldoMinimo);
+                if (nuevoSaldoComponente < saldoMinimo || nuevoSaldoContable < pisoProtegido)
+                {
+                    return Error.Funcional(
+                        CodigosError.Aho004,
+                        "El reverso no puede dejar la cuenta por debajo del saldo bloqueado y saldo mínimo vigente.");
+                }
+            }
+
             var secuencia = await _repositorio
                 .ObtenerSiguienteSecuenciaMovimiento(tx, mov.CuentaAhorroId, ct)
                 .ConfigureAwait(false);
@@ -234,6 +247,16 @@ public sealed class CompensarReverso
         PagoCreditoOriginalDatos pago,
         CancellationToken ct)
     {
+        var tienePosterior = await _repositorio
+            .ExisteOperacionPosteriorVigenteEnCredito(tx, pago.CreditoId, pago.PagoId, original.TransaccionId, ct)
+            .ConfigureAwait(false);
+        if (tienePosterior)
+        {
+            return Error.Funcional(
+                "E-CRE-REVERSO-ORDEN",
+                "Los pagos de crédito deben revertirse en orden inverso (LIFO); existe un pago, precancelación o alivio posterior vigente.");
+        }
+
         var detalles = await _repositorio
             .ListarDetallesPagoCredito(tx, pago.PagoId, ct)
             .ConfigureAwait(false);
@@ -245,6 +268,7 @@ public sealed class CompensarReverso
         }
 
         long totalCapitalRevertido = 0;
+        long totalInteresRevertido = 0;
         var cuotasRestauradas = 0;
 
         foreach (var grupoCuota in detalles.GroupBy(static d => d.CuotaId))
@@ -320,6 +344,7 @@ public sealed class CompensarReverso
                 .ConfigureAwait(false);
 
             totalCapitalRevertido = checked(totalCapitalRevertido + capitalRevertir);
+            totalInteresRevertido = checked(totalInteresRevertido + interesRevertir);
             cuotasRestauradas++;
         }
 
@@ -329,7 +354,14 @@ public sealed class CompensarReverso
             : pago.EstadoCredito;
 
         await _repositorio
-            .ActualizarCreditoTrasReversoPago(tx, pago.CreditoId, nuevoSaldoCapital, nuevoEstadoCredito, solicitud.FechaOperativa, ct)
+            .ActualizarCreditoTrasReversoPago(
+                tx,
+                pago.CreditoId,
+                nuevoSaldoCapital,
+                nuevoEstadoCredito,
+                solicitud.FechaOperativa,
+                totalInteresRevertido,
+                ct)
             .ConfigureAwait(false);
 
         return new ResultadoCompensacionReverso(
