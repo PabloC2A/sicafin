@@ -349,7 +349,7 @@ public sealed class ServicioVerificarRequisitosDelCargoPruebas : BaseDePrueba
         var comandoCargo = Guid.CreateVersion7();
         var rechazoCargo = await ejecutor.EjecutarParaServicio<Guid>(
             comandoCargo,
-            "D4.CandadoCargo",
+            "Gobierno.CandadoCargo",
             "gob_verificacion_requisito",
             async (tx, token) =>
             {
@@ -378,7 +378,7 @@ public sealed class ServicioVerificarRequisitosDelCargoPruebas : BaseDePrueba
         var comandoValido = Guid.CreateVersion7();
         var alta = await ejecutor.EjecutarParaServicio<Guid>(
             comandoValido,
-            "D4.CandadoAlta",
+            "Gobierno.CandadoAlta",
             "gob_verificacion_requisito",
             async (tx, token) =>
             {
@@ -400,7 +400,7 @@ public sealed class ServicioVerificarRequisitosDelCargoPruebas : BaseDePrueba
 
         var rechazoUpdate = await ejecutor.EjecutarParaServicio<Guid>(
             Guid.CreateVersion7(),
-            "D4.CandadoUpdate",
+            "Gobierno.CandadoUpdate",
             "gob_verificacion_requisito",
             async (tx, token) =>
             {
@@ -417,7 +417,7 @@ public sealed class ServicioVerificarRequisitosDelCargoPruebas : BaseDePrueba
 
         var rechazoDelete = await ejecutor.EjecutarParaServicio<Guid>(
             Guid.CreateVersion7(),
-            "D4.CandadoDelete",
+            "Gobierno.CandadoDelete",
             "gob_verificacion_requisito",
             async (tx, token) =>
             {
@@ -629,7 +629,7 @@ public sealed class ServicioVerificarRequisitosDelCargoPruebas : BaseDePrueba
         var consultaInvalida = await InvocarGrpcAsync(
             grpc,
             nameof(GobiernoGrpc.ConsultarRequisitosDignatario),
-            CrearContrato("D4.ConsultarRequisitosDignatarioSolicitud", ("dignatario_id", "no-uuid")),
+            CrearContrato("Gobierno.ConsultarRequisitosDignatarioSolicitud", ("dignatario_id", "no-uuid")),
             contexto);
         Assert.False(LeerCampo<bool>(consultaInvalida, "exito"));
         Assert.Equal("E-GOB-DIGNATARIO", LeerCampo<string>(LeerCampo<IMessage>(consultaInvalida, "error"), "codigo"));
@@ -637,7 +637,7 @@ public sealed class ServicioVerificarRequisitosDelCargoPruebas : BaseDePrueba
         var consultaOk = await InvocarGrpcAsync(
             grpc,
             nameof(GobiernoGrpc.ConsultarRequisitosDignatario),
-            CrearContrato("D4.ConsultarRequisitosDignatarioSolicitud", ("dignatario_id", escenario.DignatarioVocalId.ToString("D"))),
+            CrearContrato("Gobierno.ConsultarRequisitosDignatarioSolicitud", ("dignatario_id", escenario.DignatarioVocalId.ToString("D"))),
             contexto);
         Assert.True(LeerCampo<bool>(consultaOk, "exito"));
         Assert.Equal("G1", LeerCampo<string>(consultaOk, "codigo_grupo"));
@@ -647,7 +647,7 @@ public sealed class ServicioVerificarRequisitosDelCargoPruebas : BaseDePrueba
         var bytes = "RESPALDO_GRPC_D4_2"u8.ToArray();
         var huella = Convert.ToHexStringLower(SHA256.HashData(bytes));
         var respaldoContrato = CrearContrato(
-            "D4.RespaldoRequisitoContrato",
+            "Gobierno.RespaldoRequisitoContrato",
             ("nombre_archivo", "respaldo-grpc.pdf"),
             ("contenido", ByteString.CopyFrom(bytes)),
             ("politica_retencion_id", IdPoliticaContableDigital.ToString("D")),
@@ -661,7 +661,7 @@ public sealed class ServicioVerificarRequisitosDelCargoPruebas : BaseDePrueba
             grpc,
             nameof(GobiernoGrpc.VerificarRequisito),
             CrearContrato(
-                "D4.VerificarRequisitoSolicitud",
+                "Gobierno.VerificarRequisitoSolicitud",
                 ("comando_id", CrearContrato("Comun.ComandoId", ("valor", comandoId.ToString("D")))),
                 ("dignatario_id", escenario.DignatarioVocalId.ToString("D")),
                 ("requisito_id", escenario.RequisitoVocalG1Id.ToString("D")),

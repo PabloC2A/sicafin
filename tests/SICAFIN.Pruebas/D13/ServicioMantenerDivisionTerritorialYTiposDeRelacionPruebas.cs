@@ -126,7 +126,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
         // 3. Verificar consulta gRPC filtrada y completa.
         var listadoCompleto = await InvocarListarAsync(
             grpc,
-            CrearContrato("D13.ListarDivisionTerritorialYTiposRelacionSolicitud", ("provincia_id", string.Empty), ("canton_id", string.Empty)),
+            CrearContrato("ControlAcceso.ListarDivisionTerritorialYTiposRelacionSolicitud", ("provincia_id", string.Empty), ("canton_id", string.Empty)),
             callContext);
         AssertExitoGrpc(listadoCompleto);
         Assert.Single(LeerLista(listadoCompleto, "provincias"));
@@ -136,7 +136,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
 
         var listadoFiltrado = await InvocarListarAsync(
             grpc,
-            CrearContrato("D13.ListarDivisionTerritorialYTiposRelacionSolicitud", ("provincia_id", "99"), ("canton_id", "1701")),
+            CrearContrato("ControlAcceso.ListarDivisionTerritorialYTiposRelacionSolicitud", ("provincia_id", "99"), ("canton_id", "1701")),
             callContext);
         AssertExitoGrpc(listadoFiltrado);
         Assert.Empty(LeerLista(listadoFiltrado, "cantones"));
@@ -355,7 +355,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
         {
             var respuesta = await ejecutor.EjecutarParaServicio<string>(
                 Guid.CreateVersion7(),
-                "D13.PruebaCandadoNoDelete",
+                "ControlAcceso.PruebaCandadoNoDelete",
                 caso.Tabla,
                 async (tx, token) =>
                 {
@@ -580,27 +580,27 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
 
     private static IMessage CrearSolicitudProvincia(Guid comandoId, string provinciaId, string nombre) =>
         CrearContrato(
-            "D13.MantenerDivisionTerritorialYTiposRelacionSolicitud",
+            "ControlAcceso.MantenerDivisionTerritorialYTiposRelacionSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", comandoId.ToString("D")))),
-            ("provincia", CrearContrato("D13.ProvinciaDatosContrato", ("provincia_id", provinciaId), ("nombre", nombre))));
+            ("provincia", CrearContrato("ControlAcceso.ProvinciaDatosContrato", ("provincia_id", provinciaId), ("nombre", nombre))));
 
     private static IMessage CrearSolicitudCanton(Guid comandoId, string cantonId, string provinciaId, string nombre) =>
         CrearContrato(
-            "D13.MantenerDivisionTerritorialYTiposRelacionSolicitud",
+            "ControlAcceso.MantenerDivisionTerritorialYTiposRelacionSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", comandoId.ToString("D")))),
-            ("canton", CrearContrato("D13.CantonDatosContrato", ("canton_id", cantonId), ("provincia_id", provinciaId), ("nombre", nombre))));
+            ("canton", CrearContrato("ControlAcceso.CantonDatosContrato", ("canton_id", cantonId), ("provincia_id", provinciaId), ("nombre", nombre))));
 
     private static IMessage CrearSolicitudParroquia(Guid comandoId, string parroquiaId, string cantonId, string nombre, int tipo) =>
         CrearContrato(
-            "D13.MantenerDivisionTerritorialYTiposRelacionSolicitud",
+            "ControlAcceso.MantenerDivisionTerritorialYTiposRelacionSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", comandoId.ToString("D")))),
-            ("parroquia", CrearContrato("D13.ParroquiaDatosContrato", ("parroquia_id", parroquiaId), ("canton_id", cantonId), ("nombre", nombre), ("tipo", tipo))));
+            ("parroquia", CrearContrato("ControlAcceso.ParroquiaDatosContrato", ("parroquia_id", parroquiaId), ("canton_id", cantonId), ("nombre", nombre), ("tipo", tipo))));
 
     private static IMessage CrearSolicitudTipoRelacion(Guid comandoId, string tipoRelacionId, string codigo, int gradoMaximo) =>
         CrearContrato(
-            "D13.MantenerDivisionTerritorialYTiposRelacionSolicitud",
+            "ControlAcceso.MantenerDivisionTerritorialYTiposRelacionSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", comandoId.ToString("D")))),
-            ("tipo_relacion", CrearContrato("D13.TipoRelacionDatosContrato", ("tipo_relacion_id", tipoRelacionId), ("codigo", codigo), ("grado_maximo", gradoMaximo))));
+            ("tipo_relacion", CrearContrato("ControlAcceso.TipoRelacionDatosContrato", ("tipo_relacion_id", tipoRelacionId), ("codigo", codigo), ("grado_maximo", gradoMaximo))));
 
     private static IMessage CrearContrato(string tipoRelativo, params (string Campo, object Valor)[] valores)
     {

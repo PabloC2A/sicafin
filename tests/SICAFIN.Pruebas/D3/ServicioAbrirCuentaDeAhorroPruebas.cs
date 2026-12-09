@@ -170,13 +170,13 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
         var sesion = await IniciarSesionAsync(servicioLogin, "secretario.ahorro", "Clave!Secretario#2026", ct);
         using (SesionActual.Establecer(sesion.UsuarioId, sesion.NombreUsuario, sesion.SesionUsuarioId, sesion.Roles))
         {
-            // Sin depósito inicial -> indica monto mínimo y refiere a CU-D1.2.
+            // Sin depósito inicial -> indica monto mínimo y solicita registro en ventanilla.
             var sinDeposito = await servicio.AbrirCuentaParaServicio(
                 new AbrirCuentaDeAhorroComando(Guid.CreateVersion7(), esc.SocioActivoId),
                 ct);
             Assert.True(sinDeposito.EsFallo);
             Assert.Equal("E-AHO-MONTO-MINIMO-APERTURA", sinDeposito.Error.Codigo);
-            Assert.Contains("CU-D1.2", sinDeposito.Error.Mensaje, StringComparison.Ordinal);
+            Assert.Contains("depósito inicial", sinDeposito.Error.Mensaje, StringComparison.Ordinal);
 
             // Depósito inferior al mínimo -> rechazado.
             var depositoMenor = await servicio.AbrirCuentaParaServicio(

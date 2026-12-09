@@ -433,15 +433,15 @@ public sealed class ServicioConfigurarCanalesDePagoPruebas : BaseDePrueba
         using (Establecer(escenario.Representante, ServicioConfigurarCanalesDePago.RolPermitido))
         {
             var reqConfigurar = CrearContrato(
-                "D12.ConfigurarCanalPagoSolicitud",
+                "Regulacion.ConfigurarCanalPagoSolicitud",
                 ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("codigo_canal", "ROL_PAGOS"),
                 ("producto_id", escenario.ProductoCreditoId.ToString("D")),
                 ("resolucion_id", escenario.ResolucionDirectivoId.ToString("D")));
             var listaOrden = LeerCampo<IList>(reqConfigurar, "orden_imputacion");
-            listaOrden.Add(CrearContrato("D12.PosicionImputacionDatos", ("componente", "MORA"), ("orden", 0)));
-            listaOrden.Add(CrearContrato("D12.PosicionImputacionDatos", ("componente", "INTERES"), ("orden", 1)));
-            listaOrden.Add(CrearContrato("D12.PosicionImputacionDatos", ("componente", "CAPITAL"), ("orden", 2)));
+            listaOrden.Add(CrearContrato("Regulacion.PosicionImputacionDatos", ("componente", "MORA"), ("orden", 0)));
+            listaOrden.Add(CrearContrato("Regulacion.PosicionImputacionDatos", ("componente", "INTERES"), ("orden", 1)));
+            listaOrden.Add(CrearContrato("Regulacion.PosicionImputacionDatos", ("componente", "CAPITAL"), ("orden", 2)));
 
             var metodoConfigurar = typeof(NormasYParametrosGrpc).GetMethod(nameof(NormasYParametrosGrpc.ConfigurarCanalPago))!;
             dynamic tareaConfigurar = metodoConfigurar.Invoke(grpc, [reqConfigurar, contexto])!;
@@ -451,7 +451,7 @@ public sealed class ServicioConfigurarCanalesDePagoPruebas : BaseDePrueba
             Assert.Equal("ROL_PAGOS", LeerCampo<string>(canalProto, "codigo"));
 
             var reqValidar = CrearContrato(
-                "D12.ValidarDescuentoRolPagosSolicitud",
+                "Regulacion.ValidarDescuentoRolPagosSolicitud",
                 ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("socio_id", escenario.SocioId.ToString("D")),
                 ("autorizacion_escrita_archivo_id", escenario.AutorizacionArchivoId.ToString("D")),
@@ -468,7 +468,7 @@ public sealed class ServicioConfigurarCanalesDePagoPruebas : BaseDePrueba
         using (Establecer(escenario.SocioUsuario, "CAJERO"))
         {
             var reqConsultar = CrearContrato(
-                "D12.ConsultarCanalesPagoSolicitud",
+                "Regulacion.ConsultarCanalesPagoSolicitud",
                 ("producto_id", escenario.ProductoCreditoId.ToString("D")));
             var metodoConsultar = typeof(NormasYParametrosGrpc).GetMethod(nameof(NormasYParametrosGrpc.ConsultarCanalesPago))!;
             dynamic tareaConsultar = metodoConsultar.Invoke(grpc, [reqConsultar, contexto])!;
@@ -498,7 +498,7 @@ public sealed class ServicioConfigurarCanalesDePagoPruebas : BaseDePrueba
 
         var rechazoOrden = await ejecutor.EjecutarParaServicio<Guid>(
             Guid.CreateVersion7(),
-            "D12.PruebaCandadoOrden",
+            "Regulacion.PruebaCandadoOrden",
             "cre_orden_imputacion",
             async (tx, token) =>
             {
@@ -518,7 +518,7 @@ public sealed class ServicioConfigurarCanalesDePagoPruebas : BaseDePrueba
 
         var rechazoCanal = await ejecutor.EjecutarParaServicio<Guid>(
             Guid.CreateVersion7(),
-            "D12.PruebaCandadoCanal",
+            "Regulacion.PruebaCandadoCanal",
             "cre_canal_pago",
             async (tx, token) =>
             {

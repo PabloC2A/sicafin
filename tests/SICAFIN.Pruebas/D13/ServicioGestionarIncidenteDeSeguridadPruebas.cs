@@ -54,7 +54,7 @@ public sealed class ServicioGestionarIncidenteDeSeguridadPruebas : BaseDePrueba
             grpc,
             "RegistrarIncidenteSeguridad",
             CrearContrato(
-                "D13.RegistrarIncidenteSeguridadSolicitud",
+                "ControlAcceso.RegistrarIncidenteSeguridadSolicitud",
                 ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("detectado_utc", "2026-12-04T10:00:00.000Z"),
                 ("fecha_conocimiento_utc", "2026-12-04T12:00:00.000Z"),
@@ -75,7 +75,7 @@ public sealed class ServicioGestionarIncidenteDeSeguridadPruebas : BaseDePrueba
             grpc,
             "RegistrarContencionIncidente",
             CrearContrato(
-                "D13.RegistrarContencionIncidenteSolicitud",
+                "ControlAcceso.RegistrarContencionIncidenteSolicitud",
                 ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("incidente_id", incidenteId),
                 ("medidas", "Bloqueo de puerto y análisis forense de bitácora.")),
@@ -95,7 +95,7 @@ public sealed class ServicioGestionarIncidenteDeSeguridadPruebas : BaseDePrueba
                 grpc,
                 "NotificarIncidenteSeguridad",
                 CrearContrato(
-                    "D13.NotificarIncidenteSeguridadSolicitud",
+                    "ControlAcceso.NotificarIncidenteSeguridadSolicitud",
                     ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("incidente_id", incidenteId),
                     ("destinatario", destinatario),
@@ -108,7 +108,7 @@ public sealed class ServicioGestionarIncidenteDeSeguridadPruebas : BaseDePrueba
             grpc,
             "CerrarIncidenteSeguridad",
             CrearContrato(
-                "D13.CerrarIncidenteSeguridadSolicitud",
+                "ControlAcceso.CerrarIncidenteSeguridadSolicitud",
                 ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("incidente_id", incidenteId),
                 ("medidas_correctivas", "Endurecimiento TLS, rotación de secretos y capacitación.")),
@@ -125,7 +125,7 @@ public sealed class ServicioGestionarIncidenteDeSeguridadPruebas : BaseDePrueba
         var respLista = await InvocarRpcAsync(
             grpc,
             "ListarIncidentesSeguridad",
-            CrearContrato("D13.ListarIncidentesSeguridadSolicitud", ("solo_datos_personales", true)),
+            CrearContrato("ControlAcceso.ListarIncidentesSeguridadSolicitud", ("solo_datos_personales", true)),
             callContext);
         AssertExitoGrpc(respLista);
         var lista = LeerLista(respLista, "incidentes");

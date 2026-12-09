@@ -203,7 +203,7 @@ public sealed class ServicioCerrarTurnoConArqueoPruebas : BaseDePrueba
         // Inserta directamente en tes_arqueo_caja para provocar el disparo real de los triggers SQLite.
         var rechazo = await ejecutor.EjecutarParaServicio<Guid>(
             Guid.CreateVersion7(),
-            "D1.PruebaDisparadorArqueo",
+            "CajaOperativa.PruebaDisparadorArqueo",
             "tes_arqueo_caja",
             async (tx, token) =>
             {
@@ -310,10 +310,10 @@ public sealed class ServicioCerrarTurnoConArqueoPruebas : BaseDePrueba
         var ct = TestContext.Current.CancellationToken;
 
         var adaptador = new VentanillaGrpc(CrearServicioAbrirTurno(), CrearServicio());
-        var solicitudArqueo = CrearContrato("D1.ArquearTurnoSolicitud",
+        var solicitudArqueo = CrearContrato("CajaOperativa.ArquearTurnoSolicitud",
             ("turno_id", datos.TurnoId.ToString("D")));
         var listaDetalles = (System.Collections.IList)solicitudArqueo.Descriptor.FindFieldByName("detalles").Accessor.GetValue(solicitudArqueo);
-        listaDetalles.Add(CrearContrato("D1.DetalleConteoContrato",
+        listaDetalles.Add(CrearContrato("CajaOperativa.DetalleConteoContrato",
             ("denominacion", CrearContrato("Comun.Dinero", ("centavos", 10_000L))),
             ("cantidad", 1)));
 

@@ -1291,14 +1291,14 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         var metodoFijarTasa = typeof(NormasYParametrosGrpc).GetMethod(nameof(NormasYParametrosGrpc.FijarTasaAhorro))!;
         var metodoConsultar = typeof(NormasYParametrosGrpc).GetMethod(nameof(NormasYParametrosGrpc.ConsultarProductosAhorro))!;
 
-        var solicitudInvalida = CrearContrato("D12.DefinirProductoAhorroSolicitud",
+        var solicitudInvalida = CrearContrato("Regulacion.DefinirProductoAhorroSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", "no-es-uuid"))),
             ("resolucion_id", ctx.ResolucionId.ToString("D")),
             ("vigente_desde", "2026-11-26"));
         var invalida = await InvocarGrpcAsync(grpc, metodoDefinir, solicitudInvalida, callCtx);
         Assert.Equal("E-AHO-SOLICITUD", LeerCampo<string>(LeerCampo<IMessage>(invalida, "error"), "codigo"));
 
-        var solicitudValida = CrearContrato("D12.DefinirProductoAhorroSolicitud",
+        var solicitudValida = CrearContrato("Regulacion.DefinirProductoAhorroSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("codigo", "AHO_GRPC"),
             ("nombre", "Ahorro gRPC"),
@@ -1309,7 +1309,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             ("tasa_nominal_anual_millonesimas", 40_000L),
             ("vigente_desde", "2026-11-26"),
             ("resolucion_id", ctx.ResolucionId.ToString("D")),
-            ("evaluacion_riesgo", CrearContrato("D12.EvaluacionRiesgoProductoDatos",
+            ("evaluacion_riesgo", CrearContrato("Regulacion.EvaluacionRiesgoProductoDatos",
                 ("riesgos_identificados", "Efectivo sin justificación"),
                 ("nivel_riesgo", "BAJO"),
                 ("controles", "Declaración origen lícito"),
@@ -1331,7 +1331,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             materia: "TASAS",
             numero: "RES-GRPC-TAS-01",
             texto: "Aprueba ajuste de tasa pasiva nominal anual del producto de ahorro gRPC.");
-        var resTasa = await InvocarGrpcAsync(grpc, metodoFijarTasa, CrearContrato("D12.FijarTasaAhorroSolicitud",
+        var resTasa = await InvocarGrpcAsync(grpc, metodoFijarTasa, CrearContrato("Regulacion.FijarTasaAhorroSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("producto_id", productoIdTexto),
             ("tasa_nominal_anual_millonesimas", 45_000L),
@@ -1349,7 +1349,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             materia: "REGLAMENTO",
             numero: "RES-GRPC-SUSP-02",
             texto: "Suspende expresamente la comercialización y operación del producto de ahorro gRPC.");
-        var resSuspender = await InvocarGrpcAsync(grpc, metodoSuspender, CrearContrato("D12.SuspenderProductoAhorroSolicitud",
+        var resSuspender = await InvocarGrpcAsync(grpc, metodoSuspender, CrearContrato("Regulacion.SuspenderProductoAhorroSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("producto_id", productoIdTexto),
             ("resolucion_id", resSuspensionId.ToString("D"))), callCtx);
@@ -1364,7 +1364,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             materia: "REGLAMENTO",
             numero: "RES-GRPC-REACT-03",
             texto: "Reactiva el producto de ahorro gRPC bajo las condiciones vigentes.");
-        var resActivar = await InvocarGrpcAsync(grpc, metodoActivar, CrearContrato("D12.ActivarProductoAhorroSolicitud",
+        var resActivar = await InvocarGrpcAsync(grpc, metodoActivar, CrearContrato("Regulacion.ActivarProductoAhorroSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("producto_id", productoIdTexto),
             ("resolucion_id", resReactivacionId.ToString("D"))), callCtx);
@@ -1372,7 +1372,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         Assert.Equal(resReactivacionId.ToString("D"), LeerCampo<string>(LeerCampo<IMessage>(resActivar, "producto"), "resolucion_id"));
 
         var listado = await InvocarGrpcAsync(grpc, metodoConsultar,
-            CrearContrato("D12.ConsultarProductosAhorroSolicitud", ("solo_activos", true)), callCtx);
+            CrearContrato("Regulacion.ConsultarProductosAhorroSolicitud", ("solo_activos", true)), callCtx);
         Assert.Null(LeerCampoOpcional<IMessage>(listado, "error"));
         Assert.Single(LeerCampo<IList>(listado, "productos"));
 
@@ -1384,7 +1384,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             materia: "REGLAMENTO",
             numero: "RES-GRPC-RET-04",
             texto: "Retira definitivamente el producto de ahorro gRPC de la oferta de la caja.");
-        var resRetirar = await InvocarGrpcAsync(grpc, metodoRetirar, CrearContrato("D12.RetirarProductoAhorroSolicitud",
+        var resRetirar = await InvocarGrpcAsync(grpc, metodoRetirar, CrearContrato("Regulacion.RetirarProductoAhorroSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("producto_id", productoIdTexto),
             ("resolucion_id", resRetiroId.ToString("D")),
@@ -1820,7 +1820,7 @@ public sealed class NormasYParametrosTlsPruebas : BaseDePrueba
             {
                 dynamic llamada = metodoConsultarPin.Invoke(
                     clientePinInvalido,
-                    [ServicioDefinirProductoDeAhorroPruebas.CrearContrato("D12.ConsultarProductosAhorroSolicitud", ("solo_activos", true)), null, DateTime.UtcNow.AddSeconds(15), ct])!;
+                    [ServicioDefinirProductoDeAhorroPruebas.CrearContrato("Regulacion.ConsultarProductosAhorroSolicitud", ("solo_activos", true)), null, DateTime.UtcNow.AddSeconds(15), ct])!;
                 await llamada.ResponseAsync;
             });
 
@@ -1836,7 +1836,7 @@ public sealed class NormasYParametrosTlsPruebas : BaseDePrueba
             {
                 dynamic llamada = metodoConsultarPin.Invoke(
                     cliente,
-                    [ServicioDefinirProductoDeAhorroPruebas.CrearContrato("D12.ConsultarProductosAhorroSolicitud", ("solo_activos", true)), null, DateTime.UtcNow.AddSeconds(15), ct])!;
+                    [ServicioDefinirProductoDeAhorroPruebas.CrearContrato("Regulacion.ConsultarProductosAhorroSolicitud", ("solo_activos", true)), null, DateTime.UtcNow.AddSeconds(15), ct])!;
                 await llamada.ResponseAsync;
             });
             Assert.Equal(StatusCode.Unauthenticated, sinSesionEx.StatusCode);
@@ -1855,7 +1855,7 @@ public sealed class NormasYParametrosTlsPruebas : BaseDePrueba
             canal.EstablecerSesion(sesionIniciada.TokenSesion);
 
             var reqDefinir = ServicioDefinirProductoDeAhorroPruebas.CrearContrato(
-                "D12.DefinirProductoAhorroSolicitud",
+                "Regulacion.DefinirProductoAhorroSolicitud",
                 ("comando_id", ServicioDefinirProductoDeAhorroPruebas.CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("codigo", "AHO_TLS"),
                 ("nombre", "Ahorro TLS real"),
@@ -1867,7 +1867,7 @@ public sealed class NormasYParametrosTlsPruebas : BaseDePrueba
                 ("vigente_desde", "2026-11-26"),
                 ("resolucion_id", resolucionId.ToString("D")),
                 ("evaluacion_riesgo", ServicioDefinirProductoDeAhorroPruebas.CrearContrato(
-                    "D12.EvaluacionRiesgoProductoDatos",
+                    "Regulacion.EvaluacionRiesgoProductoDatos",
                     ("riesgos_identificados", "Depositos fraccionados"),
                     ("nivel_riesgo", "BAJO"),
                     ("controles", "Monitoreo operativo"),
@@ -1885,7 +1885,7 @@ public sealed class NormasYParametrosTlsPruebas : BaseDePrueba
 
             dynamic callConsultar = metodoConsultarPin.Invoke(
                 cliente,
-                [ServicioDefinirProductoDeAhorroPruebas.CrearContrato("D12.ConsultarProductosAhorroSolicitud", ("solo_activos", true)), null, DateTime.UtcNow.AddSeconds(15), ct])!;
+                [ServicioDefinirProductoDeAhorroPruebas.CrearContrato("Regulacion.ConsultarProductosAhorroSolicitud", ("solo_activos", true)), null, DateTime.UtcNow.AddSeconds(15), ct])!;
             var respConsultar = (IMessage)await callConsultar.ResponseAsync;
             Assert.Null(ServicioDefinirProductoDeAhorroPruebas.LeerCampoOpcional<IMessage>(respConsultar, "error"));
             var productosList = ServicioDefinirProductoDeAhorroPruebas.LeerCampo<IList>(respConsultar, "productos");

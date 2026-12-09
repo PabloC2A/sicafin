@@ -369,7 +369,7 @@ public sealed class SocioPruebas
             ReglaSocioGarante.RechazarBaja);
         Assert.True(resDignatario.EsFallo);
         Assert.Equal("E-PER-DIGNATARIO-EN-FUNCIONES", resDignatario.Error.Codigo);
-        Assert.Contains("CU-D4.1", resDignatario.Error.Mensaje, StringComparison.Ordinal);
+        Assert.Contains("cese", resDignatario.Error.Mensaje, StringComparison.Ordinal);
 
         var resRechazar = socio.VerificarPrecondicionesBaja(
             esDignatarioEnFunciones: false,

@@ -124,7 +124,7 @@ public sealed class ConsultarUsuariosEscritorioPruebas
             {
                 Assert.True(AdmiteAlta);
                 return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
-                    "D13.CrearUsuarioRespuesta",
+                    "ControlAcceso.CrearUsuarioRespuesta",
                     ("exito", true),
                     ("usuario_id", IdCuentaCreada),
                     ("nombre_usuario", "beatriz"),
@@ -134,7 +134,7 @@ public sealed class ConsultarUsuariosEscritorioPruebas
             Assert.EndsWith("/ConsultarUsuarios", ruta, StringComparison.Ordinal);
             Assert.Equal("sesion-de-prueba", Assert.Single(request.Headers.GetValues("sicafin-sesion")));
             var cuerpo = await request.Content!.ReadAsByteArrayAsync(ct);
-            Solicitudes.Add(ContratosGrpcPrueba.LeerSolicitud("D13.ConsultarUsuariosSolicitud", cuerpo));
+            Solicitudes.Add(ContratosGrpcPrueba.LeerSolicitud("ControlAcceso.ConsultarUsuariosSolicitud", cuerpo));
             if (FallaSegundaConsulta && Solicitudes.Count == 2)
             {
                 throw new RpcException(new Status(StatusCode.Unavailable, "Sin conexión"));
@@ -146,11 +146,11 @@ public sealed class ConsultarUsuariosEscritorioPruebas
                 await LiberarRespuesta.Task.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
             }
 
-            var respuesta = ContratosGrpcPrueba.Crear("D13.ConsultarUsuariosRespuesta", ("exito", true));
+            var respuesta = ContratosGrpcPrueba.Crear("ControlAcceso.ConsultarUsuariosRespuesta", ("exito", true));
             for (var i = 0; i < 9; i++)
             {
                 var usuario = ContratosGrpcPrueba.Crear(
-                    "D13.UsuarioResumenContrato",
+                    "ControlAcceso.UsuarioResumenContrato",
                     ("usuario_id", Guid.CreateVersion7().ToString("D")),
                     ("nombre_usuario", $"ana{i}"),
                     ("nombre_persona", $"Ana {i}"),
@@ -158,7 +158,7 @@ public sealed class ConsultarUsuariosEscritorioPruebas
                 ContratosGrpcPrueba.Agregar(
                     usuario,
                     "roles",
-                    ContratosGrpcPrueba.Crear("D13.AsignacionRolUsuarioResumenContrato", ("nombre_rol", "Contador")));
+                    ContratosGrpcPrueba.Crear("ControlAcceso.AsignacionRolUsuarioResumenContrato", ("nombre_rol", "Contador")));
                 ContratosGrpcPrueba.Agregar(respuesta, "usuarios", usuario);
             }
 
@@ -169,7 +169,7 @@ public sealed class ConsultarUsuariosEscritorioPruebas
                     "usuarios",
                     0,
                     ContratosGrpcPrueba.Crear(
-                        "D13.UsuarioResumenContrato",
+                        "ControlAcceso.UsuarioResumenContrato",
                         ("usuario_id", IdCuentaCreada),
                         ("nombre_usuario", "beatriz"),
                         ("nombre_persona", "Ana Beatriz"),

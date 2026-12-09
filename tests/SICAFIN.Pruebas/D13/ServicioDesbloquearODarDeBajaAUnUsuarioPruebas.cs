@@ -957,7 +957,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
 
             // 1. Llamada sin encabezado sicafin-sesion debe ser rechazada por ValidadorSesion.
             var solicitudSinToken = MensajeContrato(
-                "D13.GestionarAccesoUsuarioSolicitud",
+                "ControlAcceso.GestionarAccesoUsuarioSolicitud",
                 ("comando_id", MensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("usuario_id", cajeroBloqueadoId.ToString("D")),
                 ("accion", 1));
@@ -966,7 +966,7 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
                 "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "GestionarAccesoUsuario",
                 solicitudSinToken,
-                "D13.GestionarAccesoUsuarioRespuesta",
+                "ControlAcceso.GestionarAccesoUsuarioRespuesta",
                 tokenSesion: null,
                 ct));
             Assert.Equal(StatusCode.Unauthenticated, exSinToken.StatusCode);
@@ -977,13 +977,13 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
                 "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "IniciarSesion",
                 MensajeContrato(
-                    "D13.IniciarSesionSolicitud",
+                    "ControlAcceso.IniciarSesionSolicitud",
                     ("comando_id", MensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("nombre_usuario", "admin.grpc"),
                     ("contrasenia", claveAdmin),
                     ("ip", "127.0.0.1"),
                     ("dispositivo", "caja-admin")),
-                "D13.IniciarSesionRespuesta",
+                "ControlAcceso.IniciarSesionRespuesta",
                 tokenSesion: null,
                 ct);
             Assert.True((bool)LeerCampo(loginAdmin, "exito"));
@@ -994,13 +994,13 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
                 "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "IniciarSesion",
                 MensajeContrato(
-                    "D13.IniciarSesionSolicitud",
+                    "ControlAcceso.IniciarSesionSolicitud",
                     ("comando_id", MensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("nombre_usuario", "cajero.grpc.act"),
                     ("contrasenia", claveCajero),
                     ("ip", "127.0.0.1"),
                     ("dispositivo", "caja-1")),
-                "D13.IniciarSesionRespuesta",
+                "ControlAcceso.IniciarSesionRespuesta",
                 tokenSesion: null,
                 ct);
             Assert.True((bool)LeerCampo(loginCajero, "exito"));
@@ -1011,13 +1011,13 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
                 "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "IniciarSesion",
                 MensajeContrato(
-                    "D13.IniciarSesionSolicitud",
+                    "ControlAcceso.IniciarSesionSolicitud",
                     ("comando_id", MensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("nombre_usuario", "cajero.grpc.bloq"),
                     ("contrasenia", claveCajero),
                     ("ip", "127.0.0.1"),
                     ("dispositivo", "caja-2")),
-                "D13.IniciarSesionRespuesta",
+                "ControlAcceso.IniciarSesionRespuesta",
                 tokenSesion: null,
                 ct);
             Assert.True((bool)LeerCampo(loginCajeroBloq, "exito"));
@@ -1040,11 +1040,11 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
                 "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "GestionarAccesoUsuario",
                 MensajeContrato(
-                    "D13.GestionarAccesoUsuarioSolicitud",
+                    "ControlAcceso.GestionarAccesoUsuarioSolicitud",
                     ("comando_id", MensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("usuario_id", cajeroBloqueadoId.ToString("D")),
                     ("accion", 1)),
-                "D13.GestionarAccesoUsuarioRespuesta",
+                "ControlAcceso.GestionarAccesoUsuarioRespuesta",
                 tokenAdmin,
                 ct);
             var respUsuarioInvalido = await InvocarUnaryAsync(
@@ -1052,11 +1052,11 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
                 "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "GestionarAccesoUsuario",
                 MensajeContrato(
-                    "D13.GestionarAccesoUsuarioSolicitud",
+                    "ControlAcceso.GestionarAccesoUsuarioSolicitud",
                     ("comando_id", MensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("usuario_id", ""),
                     ("accion", 1)),
-                "D13.GestionarAccesoUsuarioRespuesta",
+                "ControlAcceso.GestionarAccesoUsuarioRespuesta",
                 tokenAdmin,
                 ct);
             Assert.False((bool)LeerCampo(respUsuarioInvalido, "exito"));
@@ -1075,8 +1075,8 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
                 invocador,
                 "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "ObtenerConfiguracionInstitucional",
-                MensajeContrato("D13.ObtenerConfiguracionInstitucionalSolicitud"),
-                "D13.ObtenerConfiguracionInstitucionalRespuesta",
+                MensajeContrato("ControlAcceso.ObtenerConfiguracionInstitucionalSolicitud"),
+                "ControlAcceso.ObtenerConfiguracionInstitucionalRespuesta",
                 tokenCajeroBloqPrevio,
                 ct));
             Assert.Equal(StatusCode.Unauthenticated, exTokenDesbloqRevocado.StatusCode);
@@ -1086,13 +1086,13 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
                 "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "IniciarSesion",
                 MensajeContrato(
-                    "D13.IniciarSesionSolicitud",
+                    "ControlAcceso.IniciarSesionSolicitud",
                     ("comando_id", MensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("nombre_usuario", "cajero.grpc.bloq"),
                     ("contrasenia", claveCajero),
                     ("ip", "127.0.0.1"),
                     ("dispositivo", "caja-2-nuevo")),
-                "D13.IniciarSesionRespuesta",
+                "ControlAcceso.IniciarSesionRespuesta",
                 tokenSesion: null,
                 ct);
             Assert.True((bool)LeerCampo(reingresoBloq, "exito"));
@@ -1104,12 +1104,12 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
                 "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "GestionarAccesoUsuario",
                 MensajeContrato(
-                    "D13.GestionarAccesoUsuarioSolicitud",
+                    "ControlAcceso.GestionarAccesoUsuarioSolicitud",
                     ("comando_id", MensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("usuario_id", cajeroActivoId.ToString("D")),
                     ("accion", 2),
                     ("fecha_baja", "2026-11-26")),
-                "D13.GestionarAccesoUsuarioRespuesta",
+                "ControlAcceso.GestionarAccesoUsuarioRespuesta",
                 tokenAdmin,
                 ct);
             Assert.True((bool)LeerCampo(respBaja, "exito"));
@@ -1123,8 +1123,8 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
                 invocador,
                 "sicafin.control_acceso.v1.ServicioSeguridadYAdministracion",
                 "ObtenerConfiguracionInstitucional",
-                MensajeContrato("D13.ObtenerConfiguracionInstitucionalSolicitud"),
-                "D13.ObtenerConfiguracionInstitucionalRespuesta",
+                MensajeContrato("ControlAcceso.ObtenerConfiguracionInstitucionalSolicitud"),
+                "ControlAcceso.ObtenerConfiguracionInstitucionalRespuesta",
                 tokenCajero,
                 ct));
             Assert.Equal(StatusCode.Unauthenticated, exTokenRevocado.StatusCode);

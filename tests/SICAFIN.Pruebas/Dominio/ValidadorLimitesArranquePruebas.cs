@@ -49,7 +49,7 @@ public sealed class ValidadorLimitesArranquePruebas
         Assert.True(resultado.Valor.AlertaRepresentanteLegal);
         Assert.False(resultado.Valor.AlertaOficialCumplimiento);
         Assert.Null(evaluacion.CodigoError);
-        Assert.Contains("DEC-72", evaluacion.Mensaje, StringComparison.Ordinal);
+        Assert.Contains("régimen de arranque", evaluacion.Mensaje, StringComparison.Ordinal);
     }
 
     [Fact]

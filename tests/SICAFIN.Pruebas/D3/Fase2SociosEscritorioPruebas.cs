@@ -143,10 +143,10 @@ public sealed class Fase2SociosEscritorioPruebas
             if (ruta.EndsWith("/AdmitirSocio", StringComparison.Ordinal))
             {
                 return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
-                    "D3.AdmitirSocioRespuesta",
+                    "Socios.AdmitirSocioRespuesta",
                     ("exito", true),
                     ("socio", ContratosGrpcPrueba.Crear(
-                        "D3.SocioResumen",
+                        "Socios.SocioResumen",
                         ("socio_id", SocioId),
                         ("persona_id", PersonaId),
                         ("numero_socio", "SOC-001"),
@@ -156,10 +156,10 @@ public sealed class Fase2SociosEscritorioPruebas
             if (ruta.EndsWith("/DarDeBajaSocio", StringComparison.Ordinal))
             {
                 return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
-                    "D3.DarDeBajaSocioRespuesta",
+                    "Socios.DarDeBajaSocioRespuesta",
                     ("exito", true),
                     ("baja", ContratosGrpcPrueba.Crear(
-                        "D3.SocioBajaResumen",
+                        "Socios.SocioBajaResumen",
                         ("socio_id", SocioId),
                         ("numero_socio", "SOC-001"),
                         ("estado_anterior", "ACTIVO"),
@@ -170,10 +170,10 @@ public sealed class Fase2SociosEscritorioPruebas
             if (ruta.EndsWith("/LiquidarHaberes", StringComparison.Ordinal))
             {
                 return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
-                    "D3.LiquidarHaberesRespuesta",
+                    "Socios.LiquidarHaberesRespuesta",
                     ("exito", true),
                     ("liquidacion", ContratosGrpcPrueba.Crear(
-                        "D3.LiquidacionHaberesResumen",
+                        "Socios.LiquidacionHaberesResumen",
                         ("liquidacion_id", LiquidacionId),
                         ("socio_id", SocioId),
                         ("haberes_brutos_centavos", 50000L),
@@ -185,10 +185,10 @@ public sealed class Fase2SociosEscritorioPruebas
             if (ruta.EndsWith("/PagarLiquidacionHaberes", StringComparison.Ordinal))
             {
                 return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
-                    "D3.PagarLiquidacionHaberesRespuesta",
+                    "Socios.PagarLiquidacionHaberesRespuesta",
                     ("exito", true),
                     ("pago", ContratosGrpcPrueba.Crear(
-                        "D3.PagoLiquidacionHaberesResumen",
+                        "Socios.PagoLiquidacionHaberesResumen",
                         ("pendiente_doble_firma", true),
                         ("solicitud_aprobacion_id", SolicitudAprobacionId),
                         ("liquidacion_id", LiquidacionId)))));
@@ -196,13 +196,13 @@ public sealed class Fase2SociosEscritorioPruebas
 
             if (ruta.EndsWith("/AbrirCuentaDeAhorro", StringComparison.Ordinal))
             {
-                var sol = ContratosGrpcPrueba.LeerSolicitud("D3.AbrirCuentaDeAhorroSolicitud", payload);
+                var sol = ContratosGrpcPrueba.LeerSolicitud("Socios.AbrirCuentaDeAhorroSolicitud", payload);
                 UltimoDepositoInicialCentavos = ContratosGrpcPrueba.Campo<long>(sol, "deposito_inicial_centavos");
                 return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
-                    "D3.AbrirCuentaDeAhorroRespuesta",
+                    "Socios.AbrirCuentaDeAhorroRespuesta",
                     ("exito", true),
                     ("cuenta", ContratosGrpcPrueba.Crear(
-                        "D3.CuentaAhorroResumen",
+                        "Socios.CuentaAhorroResumen",
                         ("cuenta_ahorro_id", CuentaAhorroId),
                         ("socio_id", SocioId),
                         ("numero_cuenta", "AHO-0001"),
@@ -215,7 +215,7 @@ public sealed class Fase2SociosEscritorioPruebas
             {
                 ConsultasBloqueos++;
                 var resp = ContratosGrpcPrueba.Crear(
-                    "D3.ConsultarBloqueosCuentaRespuesta",
+                    "Socios.ConsultarBloqueosCuentaRespuesta",
                     ("exito", true),
                     ("cuenta_ahorro_id", CuentaAhorroId),
                     ("numero_cuenta", "AHO-0001"),
@@ -229,7 +229,7 @@ public sealed class Fase2SociosEscritorioPruebas
                         resp,
                         "bloqueos",
                         ContratosGrpcPrueba.Crear(
-                            "D3.BloqueoAhorroResumen",
+                            "Socios.BloqueoAhorroResumen",
                             ("bloqueo_id", Guid.CreateVersion7().ToString("D")),
                             ("tipo", "JUDICIAL"),
                             ("modalidad", "RETENCION_MONTO"),
@@ -247,10 +247,10 @@ public sealed class Fase2SociosEscritorioPruebas
                 || ruta.EndsWith("/RatificarOrdenUafe", StringComparison.Ordinal))
             {
                 return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
-                    "D3.OrdenJudicialRespuesta",
+                    "Socios.OrdenJudicialRespuesta",
                     ("exito", true),
                     ("bloqueo", ContratosGrpcPrueba.Crear(
-                        "D3.BloqueoAhorroResumen",
+                        "Socios.BloqueoAhorroResumen",
                         ("bloqueo_id", Guid.CreateVersion7().ToString("D")),
                         ("estado", "ACTUALIZADO"),
                         ("orden_numero", "ORD-2026-01"),
@@ -260,10 +260,10 @@ public sealed class Fase2SociosEscritorioPruebas
             if (ruta.EndsWith("/TrasladarFondosOrdenJudicial", StringComparison.Ordinal))
             {
                 return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
-                    "D3.TrasladarFondosOrdenJudicialRespuesta",
+                    "Socios.TrasladarFondosOrdenJudicialRespuesta",
                     ("exito", true),
                     ("traslado", ContratosGrpcPrueba.Crear(
-                        "D3.TrasladoFondosJudicialResumen",
+                        "Socios.TrasladoFondosJudicialResumen",
                         ("monto_trasladado_centavos", 1000L),
                         ("comprobante", "COMP-BCE-1"),
                         ("numero_asiento", "ASI-BCE-1")))));
@@ -272,21 +272,21 @@ public sealed class Fase2SociosEscritorioPruebas
             if (ruta.EndsWith("/BuscarPersona", StringComparison.Ordinal))
             {
                 return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
-                    "D3.BuscarPersonaRespuesta",
+                    "Socios.BuscarPersonaRespuesta",
                     ("exito", true),
                     ("encontrada", true),
                     ("persona", ContratosGrpcPrueba.Crear(
-                        "D3.PersonaResumen",
+                        "Socios.PersonaResumen",
                         ("persona_id", PersonaId),
                         ("nombres", "Ana"),
                         ("apellidos", "Pérez")))));
             }
 
             return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
-                "D3.RolEmpleadoOProveedorRespuesta",
+                "Socios.RolEmpleadoOProveedorRespuesta",
                 ("exito", true),
                 ("tipo_rol", "EMPLEADO"),
-                ("empleado", ContratosGrpcPrueba.Crear("D3.EmpleadoResumen", ("empleado_id", RolId)))));
+                ("empleado", ContratosGrpcPrueba.Crear("Socios.EmpleadoResumen", ("empleado_id", RolId)))));
         }
     }
 }

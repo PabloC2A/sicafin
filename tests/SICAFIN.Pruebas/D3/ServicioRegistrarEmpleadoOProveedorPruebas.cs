@@ -89,7 +89,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
             var datosEmp = respEmp.Datos!;
             Assert.Equal("EMPLEADO", datosEmp.TipoRol);
             Assert.True(datosEmp.PendienteDebidaDiligencia);
-            Assert.Contains("CU-D11.1", datosEmp.AvisoOficialCumplimiento, StringComparison.Ordinal);
+            Assert.Contains("debida diligencia", datosEmp.AvisoOficialCumplimiento, StringComparison.Ordinal);
             Assert.NotNull(datosEmp.Empleado);
             Assert.Null(datosEmp.Proveedor);
             Assert.Equal(esc.PersonaNaturalId, datosEmp.Empleado!.PersonaId);
@@ -132,7 +132,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
             var datosProv = respProv.Datos!;
             Assert.Equal("PROVEEDOR", datosProv.TipoRol);
             Assert.True(datosProv.PendienteDebidaDiligencia);
-            Assert.Contains("CU-D11.1", datosProv.AvisoOficialCumplimiento, StringComparison.Ordinal);
+            Assert.Contains("debida diligencia", datosProv.AvisoOficialCumplimiento, StringComparison.Ordinal);
             Assert.Null(datosProv.Empleado);
             Assert.NotNull(datosProv.Proveedor);
             Assert.Equal(esc.PersonaJuridicaId, datosProv.Proveedor!.PersonaId);

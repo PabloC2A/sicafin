@@ -152,15 +152,15 @@ public sealed class ConsultarGobiernoEscritorioPruebas
             var payload = await request.Content!.ReadAsByteArrayAsync(ct);
             if (request.RequestUri!.AbsolutePath.EndsWith("/ConsultarOrganos", StringComparison.Ordinal))
             {
-                ConsultasOrganos.Add(ContratosGrpcPrueba.LeerSolicitud("D4.ConsultarOrganosSolicitud", payload));
-                var resp = ContratosGrpcPrueba.Crear("D4.ConsultarOrganosRespuesta", ("exito", true));
+                ConsultasOrganos.Add(ContratosGrpcPrueba.LeerSolicitud("Gobierno.ConsultarOrganosSolicitud", payload));
+                var resp = ContratosGrpcPrueba.Crear("Gobierno.ConsultarOrganosRespuesta", ("exito", true));
                 for (var i = 0; i < 9; i++)
                 {
                     ContratosGrpcPrueba.Agregar(
                         resp,
                         "organos",
                         ContratosGrpcPrueba.Crear(
-                            "D4.OrganoRegistradoContrato",
+                            "Gobierno.OrganoRegistradoContrato",
                             ("organo_id", Guid.CreateVersion7().ToString("D")),
                             ("tipo", "TipoOrganoDirectivo"),
                             ("modalidad_asamblea", "ModalidadAsambleaSocios")));
@@ -170,13 +170,13 @@ public sealed class ConsultarGobiernoEscritorioPruebas
             }
 
             Assert.EndsWith("/ConsultarSesionesYResoluciones", request.RequestUri.AbsolutePath, StringComparison.Ordinal);
-            ConsultasSesiones.Add(ContratosGrpcPrueba.LeerSolicitud("D4.ConsultarSesionesYResolucionesSolicitud", payload));
+            ConsultasSesiones.Add(ContratosGrpcPrueba.LeerSolicitud("Gobierno.ConsultarSesionesYResolucionesSolicitud", payload));
             if (DenegarSegundaConsultaSesiones && ConsultasSesiones.Count == 2)
             {
                 throw new RpcException(new Status(StatusCode.PermissionDenied, "Consulta no autorizada"));
             }
 
-            var respSes = ContratosGrpcPrueba.Crear("D4.ConsultarSesionesYResolucionesRespuesta", ("exito", true));
+            var respSes = ContratosGrpcPrueba.Crear("Gobierno.ConsultarSesionesYResolucionesRespuesta", ("exito", true));
             for (var i = 0; i < 9; i++)
             {
                 var sesId = Guid.CreateVersion7().ToString("D");
@@ -184,7 +184,7 @@ public sealed class ConsultarGobiernoEscritorioPruebas
                     respSes,
                     "sesiones",
                     ContratosGrpcPrueba.Crear(
-                        "D4.SesionConsultaResumen",
+                        "Gobierno.SesionConsultaResumen",
                         ("sesion_id", sesId),
                         ("organo_id", Guid.CreateVersion7().ToString("D")),
                         ("tipo_organo", "TipoOrganoDirectivo"),
@@ -199,7 +199,7 @@ public sealed class ConsultarGobiernoEscritorioPruebas
                     respSes,
                     "resoluciones",
                     ContratosGrpcPrueba.Crear(
-                        "D4.ResolucionConsultaResumen",
+                        "Gobierno.ResolucionConsultaResumen",
                         ("resolucion_id", Guid.CreateVersion7().ToString("D")),
                         ("sesion_id", sesId),
                         ("tipo_organo", "TipoOrganoDirectivo"),

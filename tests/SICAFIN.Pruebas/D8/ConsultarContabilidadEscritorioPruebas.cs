@@ -61,15 +61,15 @@ public sealed class ConsultarContabilidadEscritorioPruebas
             var payload = await request.Content!.ReadAsByteArrayAsync(ct);
             if (request.RequestUri!.AbsolutePath.EndsWith("/ConsultarPlanCuentas", StringComparison.Ordinal))
             {
-                ConsultasPlan.Add(ContratosGrpcPrueba.LeerSolicitud("D8.ConsultarPlanCuentasSolicitud", payload));
-                var resp = ContratosGrpcPrueba.Crear("D8.ConsultarPlanCuentasRespuesta", ("exito", true));
+                ConsultasPlan.Add(ContratosGrpcPrueba.LeerSolicitud("Contabilidad.ConsultarPlanCuentasSolicitud", payload));
+                var resp = ContratosGrpcPrueba.Crear("Contabilidad.ConsultarPlanCuentasRespuesta", ("exito", true));
                 for (var i = 0; i < 11; i++)
                 {
                     ContratosGrpcPrueba.Agregar(
                         resp,
                         "cuentas",
                         ContratosGrpcPrueba.Crear(
-                            "D8.PlanCuentaResumen",
+                            "Contabilidad.PlanCuentaResumen",
                             ("cuenta_contable_id", Guid.CreateVersion7().ToString("D")),
                             ("codigo", $"1101{i:D2}"),
                             ("nombre", $"Cuenta {i}"),
@@ -84,15 +84,15 @@ public sealed class ConsultarContabilidadEscritorioPruebas
             }
 
             Assert.EndsWith("/ConsultarMatrizContable", request.RequestUri.AbsolutePath, StringComparison.Ordinal);
-            ConsultasMatriz.Add(ContratosGrpcPrueba.LeerSolicitud("D8.ConsultarMatrizContableSolicitud", payload));
-            var respMatriz = ContratosGrpcPrueba.Crear("D8.ConsultarMatrizContableRespuesta", ("exito", true));
+            ConsultasMatriz.Add(ContratosGrpcPrueba.LeerSolicitud("Contabilidad.ConsultarMatrizContableSolicitud", payload));
+            var respMatriz = ContratosGrpcPrueba.Crear("Contabilidad.ConsultarMatrizContableRespuesta", ("exito", true));
             for (var i = 0; i < 11; i++)
             {
                 ContratosGrpcPrueba.Agregar(
                     respMatriz,
                     "reglas",
                     ContratosGrpcPrueba.Crear(
-                        "D8.MatrizContableResumen",
+                        "Contabilidad.MatrizContableResumen",
                         ("matriz_id", Guid.CreateVersion7().ToString("D")),
                         ("tipo_codigo", $"TIPO_{i}"),
                         ("tipo_modulo", "AHO"),

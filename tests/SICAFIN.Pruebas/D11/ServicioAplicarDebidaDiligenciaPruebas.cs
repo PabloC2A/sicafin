@@ -510,7 +510,7 @@ public sealed class ServicioAplicarDebidaDiligenciaPruebas : BaseDePrueba
         var llamada = new ContextoGrpcPrueba(ct);
 
         var solIniciar = CrearContratoD11(
-            "D11.IniciarDiligenciaSolicitud",
+            "PrevencionLavado.IniciarDiligenciaSolicitud",
             ("comando_id", CrearContratoD11("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("persona_id", personaId.ToString("D")),
             ("disparador", "VINCULACION"));
@@ -524,7 +524,7 @@ public sealed class ServicioAplicarDebidaDiligenciaPruebas : BaseDePrueba
         Assert.Equal("2026-12-03", ServicioDefinirProductoDeAhorroPruebas.LeerCampo<string>(respIniciar, "fecha_limite_verificacion"));
 
         var form = CrearContratoD11(
-            "D11.DatosFormularioConozcaContrato",
+            "PrevencionLavado.DatosFormularioConozcaContrato",
             ("ciudad_inicio", "Quito"),
             ("fecha_inicio", "2026-11-26"),
             ("codigo_ciiu", "G4711"),
@@ -541,7 +541,7 @@ public sealed class ServicioAplicarDebidaDiligenciaPruebas : BaseDePrueba
             ("version_formato", "KYC-2026-V1"));
 
         var solConozca = CrearContratoD11(
-            "D11.RegistrarConozcaSolicitud",
+            "PrevencionLavado.RegistrarConozcaSolicitud",
             ("comando_id", CrearContratoD11("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("dd_id", ddId),
             ("formulario", form));
@@ -549,7 +549,7 @@ public sealed class ServicioAplicarDebidaDiligenciaPruebas : BaseDePrueba
         foreach (var factor in ObtenerFactoresSembrados(conexion))
         {
             listaCalif.Add(CrearContratoD11(
-                "D11.CalificacionFactorRiesgoEntrada",
+                "PrevencionLavado.CalificacionFactorRiesgoEntrada",
                 ("factor_id", factor.FactorId.ToString("D")),
                 ("probabilidad", CrearContratoD11("Comun.Tasa", ("millonesimas", 200_000L))),
                 ("impacto", CrearContratoD11("Comun.Tasa", ("millonesimas", 500_000L)))));

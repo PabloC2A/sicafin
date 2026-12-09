@@ -269,14 +269,14 @@ public sealed class ServicioRegistrarPersonaPruebas
 
     private sealed class Transporte(string rol, bool permiso) : HttpMessageHandler
     {
-        private readonly IMessage _persona = Crear("D3.PersonaResumen",
+        private readonly IMessage _persona = Crear("Socios.PersonaResumen",
             ("persona_id", Guid.CreateVersion7().ToString("D")), ("identificacion", "0901020305"),
             ("nombres", "Elena"), ("apellidos", "Socia"));
 
         private readonly List<IMessage> _contactos =
         [
-            Crear("D3.ContactoPersonaResumen", ("contacto_id", "anterior"), ("tipo", "EMAIL"), ("valor", "anterior@ejemplo.ec")),
-            Crear("D3.ContactoPersonaResumen", ("contacto_id", "intacto"), ("tipo", "CELULAR"), ("valor", "0990000000")),
+            Crear("Socios.ContactoPersonaResumen", ("contacto_id", "anterior"), ("tipo", "EMAIL"), ("valor", "anterior@ejemplo.ec")),
+            Crear("Socios.ContactoPersonaResumen", ("contacto_id", "intacto"), ("tipo", "CELULAR"), ("valor", "0990000000")),
         ];
 
         private string? _ultimoComando;
@@ -292,7 +292,7 @@ public sealed class ServicioRegistrarPersonaPruebas
             var metodo = request.RequestUri!.Segments[^1];
             if (metodo == "IniciarSesion")
             {
-                var acceso = Crear("D13.IniciarSesionRespuesta", ("exito", true),
+                var acceso = Crear("ControlAcceso.IniciarSesionRespuesta", ("exito", true),
                     ("sesion_usuario_id", Guid.CreateVersion7().ToString("D")), ("usuario_id", Guid.CreateVersion7().ToString("D")),
                     ("nombre_usuario", "secretario.prueba"), ("token_sesion", "sesion-sintetica"));
                 Leer<IList>(acceso, "roles").Add(rol);
@@ -305,7 +305,7 @@ public sealed class ServicioRegistrarPersonaPruebas
             }
 
             var datos = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
-            var prefijo = metodo == "ConsultarEstadoComando" ? "Comun.ConsultaEstadoComando" : $"D3.{metodo}";
+            var prefijo = metodo == "ConsultarEstadoComando" ? "Comun.ConsultaEstadoComando" : $"Socios.{metodo}";
             var solicitud = Crear(prefijo + "Solicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
             return metodo switch
             {
@@ -321,7 +321,7 @@ public sealed class ServicioRegistrarPersonaPruebas
         {
             Assert.Equal(_ultimoComando, Leer<string>(Leer<IMessage>(solicitud, "comando_id"), "valor"));
             return Crear("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", HabilitarConsultaDeEstado),
-                ("operacion", Altas.Count > 0 ? "D3.RegistrarPersona" : "D3.ActualizarContactosPersona"),
+                ("operacion", Altas.Count > 0 ? "Socios.RegistrarPersona" : "Socios.ActualizarContactosPersona"),
                 ("registro_id", Leer<string>(_persona, "persona_id")));
         }
 
@@ -331,14 +331,14 @@ public sealed class ServicioRegistrarPersonaPruebas
             _ultimoComando = Leer<string>(Leer<IMessage>(solicitud, "comando_id"), "valor");
             return EscenarioAlta switch
             {
-                "duplicado" => Crear("D3.RegistrarPersonaRespuesta", ("error", Crear("Comun.Error",
+                "duplicado" => Crear("Socios.RegistrarPersonaRespuesta", ("error", Crear("Comun.Error",
                     ("codigo", "E-PER-IDENTIFICACION-DUPLICADA"), ("mensaje", "Cédula ya registrada — verificar con el socio existente")))),
-                "documento" => Crear("D3.RegistrarPersonaRespuesta", ("error", Crear("Comun.Error",
+                "documento" => Crear("Socios.RegistrarPersonaRespuesta", ("error", Crear("Comun.Error",
                     ("codigo", "E-PER-IDENTIFICACION-INVALIDA"), ("mensaje", "Cédula inválida — verifique el número")))),
-                "juridica" => Crear("D3.RegistrarPersonaRespuesta", ("exito", true), ("persona", Crear(
-                    "D3.PersonaResumen", ("persona_id", Leer<string>(_persona, "persona_id")),
+                "juridica" => Crear("Socios.RegistrarPersonaRespuesta", ("exito", true), ("persona", Crear(
+                    "Socios.PersonaResumen", ("persona_id", Leer<string>(_persona, "persona_id")),
                     ("razon_social", Leer<string>(solicitud, "razon_social"))))),
-                _ => Crear("D3.RegistrarPersonaRespuesta", ("exito", true), ("persona", _persona)),
+                _ => Crear("Socios.RegistrarPersonaRespuesta", ("exito", true), ("persona", _persona)),
             };
         }
 
@@ -346,7 +346,7 @@ public sealed class ServicioRegistrarPersonaPruebas
         {
             Consultas++;
             Assert.Equal("C", Leer<string>(solicitud, "tipo_identificacion"));
-            var respuesta = Crear("D3.BuscarPersonaRespuesta", ("exito", true));
+            var respuesta = Crear("Socios.BuscarPersonaRespuesta", ("exito", true));
             if (Leer<string>(solicitud, "identificacion") == Leer<string>(_persona, "identificacion"))
             {
                 var contactos = Leer<IList>(_persona, "contactos");
@@ -368,7 +368,7 @@ public sealed class ServicioRegistrarPersonaPruebas
             var entrada = Assert.Single(Leer<IList>(solicitud, "contactos").Cast<IMessage>());
             var id = Leer<string>(entrada, "contacto_id");
             var contacto = id.Length == 0
-                ? Crear("D3.ContactoPersonaResumen", ("contacto_id", "nuevo"))
+                ? Crear("Socios.ContactoPersonaResumen", ("contacto_id", "nuevo"))
                 : _contactos.Single(c => Leer<string>(c, "contacto_id") == id);
             Asignar(contacto, "tipo", Leer<string>(entrada, "tipo"));
             Asignar(contacto, "valor", Leer<string>(entrada, "valor"));
@@ -378,7 +378,7 @@ public sealed class ServicioRegistrarPersonaPruebas
                 _contactos.Add(contacto);
             }
 
-            var respuesta = Crear("D3.ActualizarContactosPersonaRespuesta", ("exito", true));
+            var respuesta = Crear("Socios.ActualizarContactosPersonaRespuesta", ("exito", true));
             Leer<IList>(respuesta, "contactos").Add(contacto);
             return respuesta;
         }

@@ -304,7 +304,7 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
         {
             Assert.EndsWith("/IniciarSesion", request.RequestUri!.AbsolutePath, StringComparison.Ordinal);
             var resp = ContratosGrpcPrueba.Crear(
-                "D13.IniciarSesionRespuesta",
+                "ControlAcceso.IniciarSesionRespuesta",
                 ("exito", true),
                 ("sesion_usuario_id", Guid.CreateVersion7().ToString("D")),
                 ("usuario_id", Guid.CreateVersion7().ToString("D")),
@@ -336,21 +336,21 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
             if (metodo == "ConsultarCuentaTransferencia")
             {
                 var payload = await request.Content!.ReadAsByteArrayAsync(ct);
-                var consulta = ContratosGrpcPrueba.LeerSolicitud("D1.ConsultarCuentaTransferenciaSolicitud", payload);
+                var consulta = ContratosGrpcPrueba.LeerSolicitud("CajaOperativa.ConsultarCuentaTransferenciaSolicitud", payload);
                 esDestino = ContratosGrpcPrueba.Campo<string>(consulta, "numero_cuenta") == "AHO-0002";
             }
 
             IMessage resp = metodo switch
             {
                 "AdmitirSocio" => ContratosGrpcPrueba.Crear(
-                    "D3.AdmitirSocioRespuesta",
+                    "Socios.AdmitirSocioRespuesta",
                     ("exito", true),
-                    ("socio", ContratosGrpcPrueba.Crear("D3.SocioResumen", ("socio_id", SocioId), ("numero_socio", "SOC-001"), ("estado", "ACTIVO")))),
+                    ("socio", ContratosGrpcPrueba.Crear("Socios.SocioResumen", ("socio_id", SocioId), ("numero_socio", "SOC-001"), ("estado", "ACTIVO")))),
                 "AbrirCuentaDeAhorro" => ContratosGrpcPrueba.Crear(
-                    "D3.AbrirCuentaDeAhorroRespuesta",
+                    "Socios.AbrirCuentaDeAhorroRespuesta",
                     ("exito", true),
                     ("cuenta", ContratosGrpcPrueba.Crear(
-                        "D3.CuentaAhorroResumen",
+                        "Socios.CuentaAhorroResumen",
                         ("cuenta_ahorro_id", CuentaAhorroId),
                         ("socio_id", SocioId),
                         ("numero_cuenta", "AHO-0001"),
@@ -359,7 +359,7 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
                         ("fecha_apertura", "2026-12-07")))),
                 "ListarCajasYTiposTransaccion" => CrearCajas(),
                 "AbrirTurno" => ContratosGrpcPrueba.Crear(
-                    "D1.AbrirTurnoRespuesta",
+                    "CajaOperativa.AbrirTurnoRespuesta",
                     ("exito", true),
                     ("turno_id", TurnoId),
                     ("caja_id", CajaId),
@@ -367,7 +367,7 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
                     ("estado", "ABIERTO"),
                     ("saldo_sistema", Dinero(10000L))),
                 "ConsultarCuentaDeposito" => ContratosGrpcPrueba.Crear(
-                    "D1.ConsultarCuentaDepositoRespuesta",
+                    "CajaOperativa.ConsultarCuentaDepositoRespuesta",
                     ("exito", true),
                     ("cuenta_ahorro_id", CuentaAhorroId),
                     ("numero_cuenta", "AHO-0001"),
@@ -376,7 +376,7 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
                     ("estado_cuenta", "ACTIVA"),
                     ("saldo_disponible", Dinero(10000L))),
                 "DepositarAhorro" => ContratosGrpcPrueba.Crear(
-                    "D1.DepositarAhorroRespuesta",
+                    "CajaOperativa.DepositarAhorroRespuesta",
                     ("exito", true),
                     ("comprobante", "DEP-001"),
                     ("numero_asiento", "ASI-001"),
@@ -384,7 +384,7 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
                     ("numero_cuenta", "AHO-0001"),
                     ("saldo_resultante", Dinero(15000L))),
                 "ConsultarCuentaRetiro" or "ConsultarCuentaTransferencia" => ContratosGrpcPrueba.Crear(
-                    "D1.ConsultarCuentaRetiroRespuesta",
+                    "CajaOperativa.ConsultarCuentaRetiroRespuesta",
                     ("exito", true),
                     ("cuenta_ahorro_id", esDestino ? CuentaDestinoId : CuentaAhorroId),
                     ("numero_cuenta", esDestino ? "AHO-0002" : "AHO-0001"),
@@ -395,18 +395,18 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
                     ("monto_maximo_retirable", Dinero(15000L))),
                 "RetirarAhorro" => ResponderRetiro(),
                 "ConsultarSolicitud" => ContratosGrpcPrueba.Crear(
-                    "D2.ConsultarSolicitudAprobacionRespuesta",
+                    "Aprobaciones.ConsultarSolicitudAprobacionRespuesta",
                     ("solicitud", ContratosGrpcPrueba.Crear(
-                        "D2.SolicitudAprobacionContrato",
+                        "Aprobaciones.SolicitudAprobacionContrato",
                         ("solicitud_id", SolicitudAprobacionId),
-                        ("operacion", "D1.RetirarAhorro"),
+                        ("operacion", "CajaOperativa.RetirarAhorro"),
                         ("estado", "PENDIENTE"),
                         ("monto_centavos", 40000L),
                         ("solicitante", "cajero.1"),
                         ("fecha_solicitud_utc", "2026-12-07T15:00:00Z")))),
                 "ResolverSolicitud" => ResponderResolver(),
                 "TransferirEntreCuentas" => ContratosGrpcPrueba.Crear(
-                    "D1.TransferirEntreCuentasRespuesta",
+                    "CajaOperativa.TransferirEntreCuentasRespuesta",
                     ("exito", true),
                     ("comprobante", "TRF-001"),
                     ("numero_asiento", "ASI-TRF-1"),
@@ -414,7 +414,7 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
                     ("saldo_destino_resultante", Dinero(2500L))),
                 "ConsultarCreditoCobro" => CrearCreditoCobro(),
                 "CobrarCuotaCredito" => ContratosGrpcPrueba.Crear(
-                    "D1.CobrarCuotaCreditoRespuesta",
+                    "CajaOperativa.CobrarCuotaCreditoRespuesta",
                     ("exito", true),
                     ("comprobante", "COB-001"),
                     ("numero_asiento", "ASI-COB-1"),
@@ -423,14 +423,14 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
                     ("mora_imputada", Dinero(0L))),
                 "ConsultarCargosSocio" => CrearCargosSocio(),
                 "CobrarCargoSocio" => ContratosGrpcPrueba.Crear(
-                    "D1.CobrarCargoSocioRespuesta",
+                    "CajaOperativa.CobrarCargoSocioRespuesta",
                     ("exito", true),
                     ("comprobante", "CAR-001"),
                     ("numero_asiento", "ASI-CAR-1"),
                     ("saldo_pendiente_resultante", Dinero(0L)),
                     ("estado_cargo_resultante", "PAGADO")),
                 "MoverEfectivoConLaBoveda" => ContratosGrpcPrueba.Crear(
-                    "D1.MoverEfectivoConLaBovedaRespuesta",
+                    "CajaOperativa.MoverEfectivoConLaBovedaRespuesta",
                     ("exito", true),
                     ("sentido", "DOTACION"),
                     ("comprobante", "BOV-001"),
@@ -438,7 +438,7 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
                     ("saldo_turno_resultante", Dinero(30000L)),
                     ("limite_efectivo_caja", Dinero(500000L))),
                 "ArquearSorpresivo" => ContratosGrpcPrueba.Crear(
-                    "D2.ArquearSorpresivoRespuesta",
+                    "Aprobaciones.ArquearSorpresivoRespuesta",
                     ("exito", true),
                     ("caja_id", CajaId),
                     ("turno_id", TurnoId),
@@ -447,28 +447,28 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
                     ("diferencia", Dinero(0L)),
                     ("resultado", "CUADRADO")),
                 "CerrarArqueoSorpresivo" => ContratosGrpcPrueba.Crear(
-                    "D2.CerrarArqueoSorpresivoRespuesta",
+                    "Aprobaciones.CerrarArqueoSorpresivoRespuesta",
                     ("exito", true),
                     ("arqueo_id", Guid.CreateVersion7().ToString("D")),
                     ("estado_turno", "ABIERTO"),
                     ("resultado", "CUADRADO"),
                     ("diferencia", Dinero(0L))),
                 "RevertirTransaccion" => ContratosGrpcPrueba.Crear(
-                    "D2.RevertirTransaccionRespuesta",
+                    "Aprobaciones.RevertirTransaccionRespuesta",
                     ("exito", true),
                     ("comprobante_reverso", "REV-001"),
                     ("numero_asiento_reverso", "ASI-REV-1"),
                     ("tipo_compensacion", "EFECTIVO"),
                     ("valor", Dinero(2500L))),
                 "AnularDesembolso" => ContratosGrpcPrueba.Crear(
-                    "D2.AnularDesembolsoRespuesta",
+                    "Aprobaciones.AnularDesembolsoRespuesta",
                     ("exito", true),
                     ("comprobante_anulacion", "ANU-001"),
                     ("numero_asiento", "ASI-ANU-1"),
                     ("valor_neto_debitado", Dinero(10000L)),
                     ("estado_credito_resultante", "ANULADO")),
                 "ArquearTurno" => ContratosGrpcPrueba.Crear(
-                    "D1.ArquearTurnoRespuesta",
+                    "CajaOperativa.ArquearTurnoRespuesta",
                     ("exito", true),
                     ("turno_id", TurnoId),
                     ("total_sistema", Dinero(10000L)),
@@ -476,7 +476,7 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
                     ("diferencia", Dinero(0L)),
                     ("resultado", "CUADRADO")),
                 "CerrarTurnoConArqueo" => ContratosGrpcPrueba.Crear(
-                    "D1.CerrarTurnoConArqueoRespuesta",
+                    "CajaOperativa.CerrarTurnoConArqueoRespuesta",
                     ("exito", true),
                     ("estado_turno", "CERRADO"),
                     ("resultado", "CUADRADO"),
@@ -489,11 +489,11 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
 
         private IMessage CrearCajas()
         {
-            var resp = ContratosGrpcPrueba.Crear("D13.ListarCajasYTiposTransaccionRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("ControlAcceso.ListarCajasYTiposTransaccionRespuesta", ("exito", true));
             ContratosGrpcPrueba.Agregar(
                 resp,
                 "cajas",
-                ContratosGrpcPrueba.Crear("D13.CajaDatosContrato", ("caja_id", CajaId), ("limite_efectivo", Dinero(500000L))));
+                ContratosGrpcPrueba.Crear("ControlAcceso.CajaDatosContrato", ("caja_id", CajaId), ("limite_efectivo", Dinero(500000L))));
             return resp;
         }
 
@@ -502,14 +502,14 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
             if (!_retiroAutorizado)
             {
                 return ContratosGrpcPrueba.Crear(
-                    "D1.RetirarAhorroRespuesta",
+                    "CajaOperativa.RetirarAhorroRespuesta",
                     ("exito", true),
                     ("pendiente_doble_firma", true),
                     ("solicitud_aprobacion_id", SolicitudAprobacionId));
             }
 
             return ContratosGrpcPrueba.Crear(
-                "D1.RetirarAhorroRespuesta",
+                "CajaOperativa.RetirarAhorroRespuesta",
                 ("exito", true),
                 ("comprobante", "RET-001"),
                 ("numero_asiento", "ASI-RET-1"),
@@ -520,7 +520,7 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
         {
             _retiroAutorizado = true;
             return ContratosGrpcPrueba.Crear(
-                "D2.ResolverSolicitudAprobacionRespuesta",
+                "Aprobaciones.ResolverSolicitudAprobacionRespuesta",
                 ("solicitud_id", SolicitudAprobacionId),
                 ("estado", "APROBADA"),
                 ("fecha_resolucion_utc", "2026-12-07T15:05:00Z"));
@@ -529,7 +529,7 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
         private static IMessage CrearCreditoCobro()
         {
             var resp = ContratosGrpcPrueba.Crear(
-                "D1.ConsultarCreditoCobroRespuesta",
+                "CajaOperativa.ConsultarCreditoCobroRespuesta",
                 ("exito", true),
                 ("nombre_titular", "Socio Prueba"),
                 ("numero_operacion", "CRE-001"),
@@ -542,7 +542,7 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
                     resp,
                     "cuotas",
                     ContratosGrpcPrueba.Crear(
-                        "D1.CuotaPendienteCobroContrato",
+                        "CajaOperativa.CuotaPendienteCobroContrato",
                         ("cuota_id", Guid.CreateVersion7().ToString("D")),
                         ("numero", i),
                         ("vencimiento", $"2026-12-{Math.Min(i + 10, 28):D2}"),
@@ -559,7 +559,7 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
         private IMessage CrearCargosSocio()
         {
             var resp = ContratosGrpcPrueba.Crear(
-                "D1.ConsultarCargosSocioRespuesta",
+                "CajaOperativa.ConsultarCargosSocioRespuesta",
                 ("exito", true),
                 ("socio_id", SocioId),
                 ("numero_socio", "SOC-001"),
@@ -569,7 +569,7 @@ public sealed class Fase2VentanillaYSupervisionEscritorioPruebas
                 resp,
                 "cargos",
                 ContratosGrpcPrueba.Crear(
-                    "D1.CargoPendienteSocioContrato",
+                    "CajaOperativa.CargoPendienteSocioContrato",
                     ("cargo_socio_id", Guid.CreateVersion7().ToString("D")),
                     ("codigo_concepto", "MULTA_ASAMBLEA"),
                     ("fecha", "2026-12-01"),

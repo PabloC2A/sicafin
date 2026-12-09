@@ -264,7 +264,7 @@ public sealed class ActasArqueoEscritorioPruebas
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var sorpresivo = request.RequestUri!.AbsolutePath.EndsWith("/CerrarArqueoSorpresivo", StringComparison.Ordinal);
-            var tipo = sorpresivo ? "D2.CerrarArqueoSorpresivo" : "D1.CerrarTurnoConArqueo";
+            var tipo = sorpresivo ? "Aprobaciones.CerrarArqueoSorpresivo" : "CajaOperativa.CerrarTurnoConArqueo";
             Solicitudes.Add(ContratosGrpcPrueba.LeerSolicitud(tipo + "Solicitud", await request.Content!.ReadAsByteArrayAsync(cancellationToken)));
             return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(tipo + "Respuesta", ("exito", true)));
         }

@@ -1352,7 +1352,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             });
             var clienteAnonimo = canalSinSesion.Cliente<ClientePruebaGobierno>();
 
-            var reqSinSesion = CrearMensajeContrato("D4.RegistrarSesionSolicitud",
+            var reqSinSesion = CrearMensajeContrato("Gobierno.RegistrarSesionSolicitud",
                 ("comando_id", CrearMensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("organo_id", escenario.OrganoDirectivoId.ToString("D")),
                 ("clase", 1),
@@ -1377,7 +1377,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             var cliente = canalAutenticado.Cliente<ClientePruebaGobierno>();
 
             var respOrgano = await cliente.RegistrarOrganoAsync(
-                CrearMensajeContrato("D4.RegistrarOrganoSolicitud",
+                CrearMensajeContrato("Gobierno.RegistrarOrganoSolicitud",
                     ("comando_id", CrearMensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("tipo", 6),
                     ("es_unipersonal", false),
@@ -1393,7 +1393,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             var sesionIdTexto = LeerCampo<string>(sesionMsg, "sesion_id");
 
             var bytesActa = "Acta firmada enviada por gRPC TLS + SPKI"u8.ToArray();
-            var reqResolucion = CrearMensajeContrato("D4.AdoptarResolucionSolicitud",
+            var reqResolucion = CrearMensajeContrato("Gobierno.AdoptarResolucionSolicitud",
                 ("comando_id", CrearMensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("sesion_id", sesionIdTexto),
                 ("numero", "RES-GRPC-2026-01"),
@@ -1403,13 +1403,13 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 ("votos_contra", 1),
                 ("abstenciones", 0),
                 ("voto_secreto", false),
-                ("acta", CrearMensajeContrato("D4.ActaFirmadaContrato",
+                ("acta", CrearMensajeContrato("Gobierno.ActaFirmadaContrato",
                     ("nombre_archivo", "acta-grpc-01.pdf"),
                     ("clasificacion", 2),
                     ("contenido", ByteString.CopyFrom(bytesActa)),
                     ("politica_retencion_id", IdPoliticaContableDigital.ToString("D")))),
                 ("tipo_efecto", 1),
-                ("concepto_cargo", CrearMensajeContrato("D4.DatosConceptoCargoContrato",
+                ("concepto_cargo", CrearMensajeContrato("Gobierno.DatosConceptoCargoContrato",
                     ("codigo", "CARGO_GRPC_01"),
                     ("tipo_valor", 1),
                     ("valor", 1500L))));
@@ -1422,7 +1422,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             Assert.Single(Directory.GetFiles(rutaAlmacen));
 
             var respCondonacion = await cliente.AdoptarResolucionAsync(
-                CrearMensajeContrato("D4.AdoptarResolucionSolicitud",
+                CrearMensajeContrato("Gobierno.AdoptarResolucionSolicitud",
                     ("comando_id", CrearMensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("sesion_id", sesionIdTexto),
                     ("numero", "RES-GRPC-COND-02"),
@@ -1433,7 +1433,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     ("abstenciones", 0),
                     ("voto_secreto", false),
                     ("voto_dirimente_presidente", true),
-                    ("acta", CrearMensajeContrato("D4.ActaFirmadaContrato",
+                    ("acta", CrearMensajeContrato("Gobierno.ActaFirmadaContrato",
                         ("nombre_archivo", "acta-grpc-cond-02.pdf"),
                         ("clasificacion", 3),
                         ("contenido", ByteString.CopyFrom("Acta de condonación gRPC"u8.ToArray())),
@@ -1448,7 +1448,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             Assert.Equal(2, Directory.GetFiles(rutaAlmacen).Length);
 
             var respVotoSecretoRequerido = await cliente.AdoptarResolucionAsync(
-                CrearMensajeContrato("D4.AdoptarResolucionSolicitud",
+                CrearMensajeContrato("Gobierno.AdoptarResolucionSolicitud",
                     ("comando_id", CrearMensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("sesion_id", sesionIdTexto),
                     ("numero", "RES-GRPC-DIG-NOSEC"),
@@ -1458,7 +1458,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     ("votos_contra", 1),
                     ("abstenciones", 0),
                     ("voto_secreto", false),
-                    ("acta", CrearMensajeContrato("D4.ActaFirmadaContrato",
+                    ("acta", CrearMensajeContrato("Gobierno.ActaFirmadaContrato",
                         ("nombre_archivo", "acta-grpc-dig.pdf"),
                         ("clasificacion", 2),
                         ("contenido", ByteString.CopyFrom(bytesActa)),
@@ -1478,7 +1478,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             })
             {
                 var respFechaInvalida = await cliente.RegistrarSesionAsync(
-                    CrearMensajeContrato("D4.RegistrarSesionSolicitud",
+                    CrearMensajeContrato("Gobierno.RegistrarSesionSolicitud",
                         ("comando_id", CrearMensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                         ("organo_id", escenario.OrganoDirectivoId.ToString("D")),
                         ("clase", 1),
@@ -1494,7 +1494,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             }
 
             var respFechaFraccion = await cliente.RegistrarSesionAsync(
-                CrearMensajeContrato("D4.RegistrarSesionSolicitud",
+                CrearMensajeContrato("Gobierno.RegistrarSesionSolicitud",
                     ("comando_id", CrearMensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("organo_id", escenario.OrganoDirectivoId.ToString("D")),
                     ("clase", 2),
@@ -1508,7 +1508,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             Assert.True(LeerCampo<bool>(respFechaFraccion, "exito"), respFechaFraccion.ToString());
 
             var respTamanoCero = await cliente.AdoptarResolucionAsync(
-                CrearMensajeContrato("D4.AdoptarResolucionSolicitud",
+                CrearMensajeContrato("Gobierno.AdoptarResolucionSolicitud",
                     ("comando_id", CrearMensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("sesion_id", sesionIdTexto),
                     ("numero", "RES-ERR-TAM-0"),
@@ -1518,7 +1518,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     ("votos_contra", 0),
                     ("abstenciones", 0),
                     ("voto_secreto", false),
-                    ("acta", CrearMensajeContrato("D4.ActaFirmadaContrato",
+                    ("acta", CrearMensajeContrato("Gobierno.ActaFirmadaContrato",
                         ("nombre_archivo", "acta-tam-cero.pdf"),
                         ("clasificacion", 2),
                         ("contenido", ByteString.CopyFrom(bytesActa)),
@@ -1530,7 +1530,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             Assert.Equal("E-CMP-TAMANO-INCONSISTENTE", LeerCampo<string>(LeerCampo<IMessage>(respTamanoCero, "error"), "codigo"));
 
             var respTamanoNegativo = await cliente.AdoptarResolucionAsync(
-                CrearMensajeContrato("D4.AdoptarResolucionSolicitud",
+                CrearMensajeContrato("Gobierno.AdoptarResolucionSolicitud",
                     ("comando_id", CrearMensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("sesion_id", sesionIdTexto),
                     ("numero", "RES-ERR-TAM-NEG"),
@@ -1540,7 +1540,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     ("votos_contra", 0),
                     ("abstenciones", 0),
                     ("voto_secreto", false),
-                    ("acta", CrearMensajeContrato("D4.ActaFirmadaContrato",
+                    ("acta", CrearMensajeContrato("Gobierno.ActaFirmadaContrato",
                         ("nombre_archivo", "acta-tam-neg.pdf"),
                         ("clasificacion", 2),
                         ("contenido", ByteString.CopyFrom(bytesActa)),
@@ -1552,7 +1552,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             Assert.Equal("E-CMP-TAMANO-INCONSISTENTE", LeerCampo<string>(LeerCampo<IMessage>(respTamanoNegativo, "error"), "codigo"));
 
             var respPoliticaInvalida = await cliente.AdoptarResolucionAsync(
-                CrearMensajeContrato("D4.AdoptarResolucionSolicitud",
+                CrearMensajeContrato("Gobierno.AdoptarResolucionSolicitud",
                     ("comando_id", CrearMensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("sesion_id", sesionIdTexto),
                     ("numero", "RES-ERR-POL"),
@@ -1562,7 +1562,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     ("votos_contra", 0),
                     ("abstenciones", 0),
                     ("voto_secreto", false),
-                    ("acta", CrearMensajeContrato("D4.ActaFirmadaContrato",
+                    ("acta", CrearMensajeContrato("Gobierno.ActaFirmadaContrato",
                         ("nombre_archivo", "acta-pol-invalida.pdf"),
                         ("clasificacion", 2),
                         ("contenido", ByteString.CopyFrom(bytesActa)),
@@ -1573,7 +1573,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             Assert.Equal("E-CMP-POLITICA-RETENCION", LeerCampo<string>(LeerCampo<IMessage>(respPoliticaInvalida, "error"), "codigo"));
 
             var respConservarInvalido = await cliente.AdoptarResolucionAsync(
-                CrearMensajeContrato("D4.AdoptarResolucionSolicitud",
+                CrearMensajeContrato("Gobierno.AdoptarResolucionSolicitud",
                     ("comando_id", CrearMensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("sesion_id", sesionIdTexto),
                     ("numero", "RES-ERR-CONS"),
@@ -1583,7 +1583,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     ("votos_contra", 0),
                     ("abstenciones", 0),
                     ("voto_secreto", false),
-                    ("acta", CrearMensajeContrato("D4.ActaFirmadaContrato",
+                    ("acta", CrearMensajeContrato("Gobierno.ActaFirmadaContrato",
                         ("nombre_archivo", "acta-cons-invalida.pdf"),
                         ("clasificacion", 2),
                         ("contenido", ByteString.CopyFrom(bytesActa)),
@@ -1595,7 +1595,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             Assert.Equal("E-CMP-FECHA-INVALIDA", LeerCampo<string>(LeerCampo<IMessage>(respConservarInvalido, "error"), "codigo"));
 
             var respEfectoConceptoSinDatos = await cliente.AdoptarResolucionAsync(
-                CrearMensajeContrato("D4.AdoptarResolucionSolicitud",
+                CrearMensajeContrato("Gobierno.AdoptarResolucionSolicitud",
                     ("comando_id", CrearMensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("sesion_id", sesionIdTexto),
                     ("numero", "RES-ERR-EF-1"),
@@ -1605,7 +1605,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     ("votos_contra", 0),
                     ("abstenciones", 0),
                     ("voto_secreto", false),
-                    ("acta", CrearMensajeContrato("D4.ActaFirmadaContrato",
+                    ("acta", CrearMensajeContrato("Gobierno.ActaFirmadaContrato",
                         ("nombre_archivo", "acta-efecto-1.pdf"),
                         ("clasificacion", 2),
                         ("contenido", ByteString.CopyFrom(bytesActa)),
@@ -1616,7 +1616,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             Assert.Equal("E-GOB-EFECTO-INCONSISTENTE", LeerCampo<string>(LeerCampo<IMessage>(respEfectoConceptoSinDatos, "error"), "codigo"));
 
             var respEfectoCondonarSinCargo = await cliente.AdoptarResolucionAsync(
-                CrearMensajeContrato("D4.AdoptarResolucionSolicitud",
+                CrearMensajeContrato("Gobierno.AdoptarResolucionSolicitud",
                     ("comando_id", CrearMensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("sesion_id", sesionIdTexto),
                     ("numero", "RES-ERR-EF-2"),
@@ -1626,7 +1626,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     ("votos_contra", 0),
                     ("abstenciones", 0),
                     ("voto_secreto", false),
-                    ("acta", CrearMensajeContrato("D4.ActaFirmadaContrato",
+                    ("acta", CrearMensajeContrato("Gobierno.ActaFirmadaContrato",
                         ("nombre_archivo", "acta-efecto-2.pdf"),
                         ("clasificacion", 2),
                         ("contenido", ByteString.CopyFrom(bytesActa)),
@@ -1637,7 +1637,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
             Assert.Equal("E-GOB-EFECTO-INCONSISTENTE", LeerCampo<string>(LeerCampo<IMessage>(respEfectoCondonarSinCargo, "error"), "codigo"));
 
             var respEfectoNingunoConCargo = await cliente.AdoptarResolucionAsync(
-                CrearMensajeContrato("D4.AdoptarResolucionSolicitud",
+                CrearMensajeContrato("Gobierno.AdoptarResolucionSolicitud",
                     ("comando_id", CrearMensajeContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                     ("sesion_id", sesionIdTexto),
                     ("numero", "RES-ERR-EF-0"),
@@ -1647,7 +1647,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                     ("votos_contra", 0),
                     ("abstenciones", 0),
                     ("voto_secreto", false),
-                    ("acta", CrearMensajeContrato("D4.ActaFirmadaContrato",
+                    ("acta", CrearMensajeContrato("Gobierno.ActaFirmadaContrato",
                         ("nombre_archivo", "acta-efecto-0.pdf"),
                         ("clasificacion", 2),
                         ("contenido", ByteString.CopyFrom(bytesActa)),
@@ -2777,7 +2777,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 .AsyncUnaryCall(MetodoRegistrarOrgano, null, new CallOptions(cancellationToken: ct), solicitud.ToByteArray())
                 .ResponseAsync
                 .ConfigureAwait(false);
-            var plantilla = CrearMensajeContrato("D4.RegistrarOrganoRespuesta");
+            var plantilla = CrearMensajeContrato("Gobierno.RegistrarOrganoRespuesta");
             plantilla.MergeFrom(respuestaBytes);
             return plantilla;
         }
@@ -2788,7 +2788,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 .AsyncUnaryCall(MetodoRegistrarSesion, null, new CallOptions(cancellationToken: ct), solicitud.ToByteArray())
                 .ResponseAsync
                 .ConfigureAwait(false);
-            var plantilla = CrearMensajeContrato("D4.RegistrarSesionRespuesta");
+            var plantilla = CrearMensajeContrato("Gobierno.RegistrarSesionRespuesta");
             plantilla.MergeFrom(respuestaBytes);
             return plantilla;
         }
@@ -2799,7 +2799,7 @@ public sealed class ServicioRegistrarSesionYResolucionesPruebas : BaseDePrueba
                 .AsyncUnaryCall(MetodoAdoptarResolucion, null, new CallOptions(cancellationToken: ct), solicitud.ToByteArray())
                 .ResponseAsync
                 .ConfigureAwait(false);
-            var plantilla = CrearMensajeContrato("D4.AdoptarResolucionRespuesta");
+            var plantilla = CrearMensajeContrato("Gobierno.AdoptarResolucionRespuesta");
             plantilla.MergeFrom(respuestaBytes);
             return plantilla;
         }

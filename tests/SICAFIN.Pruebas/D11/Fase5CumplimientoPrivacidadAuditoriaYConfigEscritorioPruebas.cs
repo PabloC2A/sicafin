@@ -665,7 +665,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
         {
             Assert.EndsWith("/IniciarSesion", request.RequestUri!.AbsolutePath, StringComparison.Ordinal);
             var resp = ContratosGrpcPrueba.Crear(
-                "D13.IniciarSesionRespuesta",
+                "ControlAcceso.IniciarSesionRespuesta",
                 ("exito", true),
                 ("sesion_usuario_id", Guid.CreateVersion7().ToString("D")),
                 ("usuario_id", Guid.CreateVersion7().ToString("D")),
@@ -689,7 +689,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
             if (metodo == "IniciarSesion")
             {
                 var sesion = ContratosGrpcPrueba.Crear(
-                    "D13.IniciarSesionRespuesta",
+                    "ControlAcceso.IniciarSesionRespuesta",
                     ("exito", true),
                     ("sesion_usuario_id", Id),
                     ("usuario_id", Id),
@@ -747,40 +747,40 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
         {
             "ConsultarRequisitosDignatario" => CrearConsultarRequisitosDignatario(),
             "VerificarRequisito" => ContratosGrpcPrueba.Crear(
-                "D4.VerificarRequisitoRespuesta",
+                "Gobierno.VerificarRequisitoRespuesta",
                 ("exito", true),
                 ("verificacion", ContratosGrpcPrueba.Crear(
-                    "D4.VerificacionRequisitoContrato",
+                    "Gobierno.VerificacionRequisitoContrato",
                     ("verificacion_id", Id),
                     ("dignatario_id", Id),
                     ("requisito_id", Id)))),
             "PosesionarDignatario" => ContratosGrpcPrueba.Crear(
-                "D4.PosesionarDignatarioRespuesta",
+                "Gobierno.PosesionarDignatarioRespuesta",
                 ("exito", true),
                 ("dignatario", ContratosGrpcPrueba.Crear(
-                    "D4.DignatarioPosesionadoContrato",
+                    "Gobierno.DignatarioPosesionadoContrato",
                     ("dignatario_id", Id),
                     ("organo_id", Id),
                     ("fecha_posesion", "2026-01-15"),
                     ("fecha_limite_registro_seps", "2026-01-30")))),
             "CesarDignatario" => ContratosGrpcPrueba.Crear(
-                "D4.CesarDignatarioRespuesta",
+                "Gobierno.CesarDignatarioRespuesta",
                 ("exito", true),
                 ("dignatario", ContratosGrpcPrueba.Crear(
-                    "D4.DignatarioCesadoContrato",
+                    "Gobierno.DignatarioCesadoContrato",
                     ("dignatario_id", Id),
                     ("organo_id", Id),
                     ("fecha_cese", "2026-02-01")))),
             "MultarSocio" => CrearMultarSocio(),
             "IniciarDiligencia" => ContratosGrpcPrueba.Crear(
-                "D11.IniciarDiligenciaRespuesta",
+                "PrevencionLavado.IniciarDiligenciaRespuesta",
                 ("exito", true),
                 ("dd_id", Id),
                 ("contraparte_id", Id),
                 ("etapa", "INICIAL"),
                 ("resultado", "EN_PROCESO")),
             "RegistrarConozca" => ContratosGrpcPrueba.Crear(
-                "D11.RegistrarConozcaRespuesta",
+                "PrevencionLavado.RegistrarConozcaRespuesta",
                 ("exito", true),
                 ("formulario_id", Id),
                 ("perfil_riesgo_id", Id),
@@ -791,7 +791,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 ("etapa_diligencia", "COMPLETA"),
                 ("resultado_diligencia", "APROBADA")),
             "EvaluarControlEfectivo" => ContratosGrpcPrueba.Crear(
-                "D11.EvaluarControlEfectivoRespuesta",
+                "PrevencionLavado.EvaluarControlEfectivoRespuesta",
                 ("exito", true),
                 ("permitida", true),
                 ("alerta_lavado_id", Id),
@@ -799,7 +799,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 ("acumulado_mes_efectivo", Dinero(350000L)),
                 ("mensaje", "Control evaluado")),
             "RegistrarFormularioLicitud" => ContratosGrpcPrueba.Crear(
-                "D11.RegistrarFormularioLicitudRespuesta",
+                "PrevencionLavado.RegistrarFormularioLicitudRespuesta",
                 ("exito", true),
                 ("licitud_id", Id),
                 ("transaccion_id", Id),
@@ -809,7 +809,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 ("forma", "EFECTIVO")),
             "ConsultarAlertasLavado" => CrearConsultarAlertasLavado(),
             "RevisarAlerta" or "CerrarAlerta" => ContratosGrpcPrueba.Crear(
-                "D11.AnalizarAlertaRespuesta",
+                "PrevencionLavado.AnalizarAlertaRespuesta",
                 ("exito", true),
                 ("alerta_lavado_id", Id),
                 ("estado", metodo == "CerrarAlerta" ? "CERRADA" : "EN_REVISION"),
@@ -817,7 +817,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 ("decision", "REPORTAR"),
                 ("plazo_ros_dias_termino", 4)),
             "ReportarRos" or "RegistrarEnvioRos" => ContratosGrpcPrueba.Crear(
-                "D11.ReporteRosRespuesta",
+                "PrevencionLavado.ReporteRosRespuesta",
                 ("exito", true),
                 ("ros_id", Id),
                 ("alerta_lavado_id", Id),
@@ -833,7 +833,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
             "GenerarResu" or "RegistrarEnvioResu" => CrearReporteResu(),
             "ConsultarReportesResu" => CrearConsultarReportesResu(),
             "RegistrarOficialCumplimiento" => ContratosGrpcPrueba.Crear(
-                "D11.RegistrarOficialCumplimientoRespuesta",
+                "PrevencionLavado.RegistrarOficialCumplimientoRespuesta",
                 ("exito", true),
                 ("oficial_id", Id),
                 ("contraparte_id", Id),
@@ -842,13 +842,13 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 ("vigencia_hasta", "2028-01-10"),
                 ("meses_vigencia_aplicados", 24)),
             "PlanificarPrevencion" => ContratosGrpcPrueba.Crear(
-                "D11.PlanificarPrevencionRespuesta",
+                "PrevencionLavado.PlanificarPrevencionRespuesta",
                 ("exito", true),
                 ("plan_pla_id", Id),
                 ("anio", 2026),
                 ("fecha_proxima_revision_manual", "2027-01-10")),
             "CapacitarPrevencion" => ContratosGrpcPrueba.Crear(
-                "D11.CapacitarPrevencionRespuesta",
+                "PrevencionLavado.CapacitarPrevencionRespuesta",
                 ("exito", true),
                 ("capacitacion_id", Id),
                 ("plan_pla_id", Id),
@@ -857,10 +857,10 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 ("horas", 4)),
             "ConsultarPlanesPrevencion" => CrearConsultarPlanesPrevencion(),
             "RegistrarSolicitudDerecho" or "ResponderSolicitudDerecho" => ContratosGrpcPrueba.Crear(
-                $"D13.{metodo}Respuesta",
+                $"ControlAcceso.{metodo}Respuesta",
                 ("exito", true),
                 ("solicitud", ContratosGrpcPrueba.Crear(
-                    "D13.SolicitudDerechoDatosContrato",
+                    "ControlAcceso.SolicitudDerechoDatosContrato",
                     ("solicitud_derecho_id", Id),
                     ("socio_id", Id),
                     ("fecha_limite", "2026-01-30")))),
@@ -869,85 +869,85 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
             "RegistrarIncidenteSeguridad" or "RegistrarContencionIncidente"
                 or "MarcarRiesgoImprobableIncidente" or "NotificarIncidenteSeguridad"
                 or "CerrarIncidenteSeguridad" => ContratosGrpcPrueba.Crear(
-                $"D13.{metodo}Respuesta",
+                $"ControlAcceso.{metodo}Respuesta",
                 ("exito", true),
                 ("incidente", CrearIncidenteDatos())),
             "ListarIncidentesSeguridad" => CrearListarIncidentes(),
             "MantenerDivisionTerritorialYTiposRelacion" => ContratosGrpcPrueba.Crear(
-                "D13.MantenerDivisionTerritorialYTiposRelacionRespuesta",
+                "ControlAcceso.MantenerDivisionTerritorialYTiposRelacionRespuesta",
                 ("exito", true),
                 ("tabla", "reg_provincia"),
                 ("registro_id", "17")),
             "ListarDivisionTerritorialYTiposRelacion" => CrearListarDivisionTerritorial(),
             "RegistrarOActualizarAuditor" => ContratosGrpcPrueba.Crear(
-                "D14.RegistrarOActualizarAuditorRespuesta",
+                "AuditoriaInterna.RegistrarOActualizarAuditorRespuesta",
                 ("exito", true),
                 ("auditor", ContratosGrpcPrueba.Crear(
-                    "D14.AuditorRegistradoContrato",
+                    "AuditoriaInterna.AuditorRegistradoContrato",
                     ("auditor_id", Id),
                     ("persona_id", Id),
                     ("tipo", "INTERNO"),
                     ("registro_calificacion_seps", "SEPS-AUD-01")))),
             "AbrirAuditoria" => ContratosGrpcPrueba.Crear(
-                "D14.AbrirAuditoriaRespuesta",
+                "AuditoriaInterna.AbrirAuditoriaRespuesta",
                 ("exito", true),
                 ("auditoria", ContratosGrpcPrueba.Crear(
-                    "D14.AuditoriaAbiertaContrato",
+                    "AuditoriaInterna.AuditoriaAbiertaContrato",
                     ("auditoria_id", Id),
                     ("auditor_id", Id),
                     ("tipo_auditoria", "INTERNA"),
                     ("periodo_desde", "2026-01-01"),
                     ("periodo_hasta", "2026-06-30")))),
             "RegistrarHallazgo" => ContratosGrpcPrueba.Crear(
-                "D14.RegistrarHallazgoRespuesta",
+                "AuditoriaInterna.RegistrarHallazgoRespuesta",
                 ("exito", true),
                 ("hallazgo", ContratosGrpcPrueba.Crear(
-                    "D14.HallazgoRegistradoContrato",
+                    "AuditoriaInterna.HallazgoRegistradoContrato",
                     ("hallazgo_id", Id),
                     ("auditoria_id", Id),
                     ("titulo", "Control de arqueos"),
                     ("riesgo", "MEDIO")))),
             "EmitirInformeAuditoria" => ContratosGrpcPrueba.Crear(
-                "D14.EmitirInformeAuditoriaRespuesta",
+                "AuditoriaInterna.EmitirInformeAuditoriaRespuesta",
                 ("exito", true),
                 ("informe", ContratosGrpcPrueba.Crear(
-                    "D14.InformeAuditoriaEmitidoContrato",
+                    "AuditoriaInterna.InformeAuditoriaEmitidoContrato",
                     ("auditoria_id", Id),
                     ("periodo_desde", "2026-01-01"),
                     ("periodo_hasta", "2026-06-30"),
                     ("opinion", "Favorable con salvedades")))),
             "ConsultarAuditoria" => CrearConsultarAuditoria(),
             "ComprometerPlanAccion" => ContratosGrpcPrueba.Crear(
-                "D14.ComprometerPlanAccionRespuesta",
+                "AuditoriaInterna.ComprometerPlanAccionRespuesta",
                 ("exito", true),
                 ("plan", ContratosGrpcPrueba.Crear(
-                    "D14.PlanAccionComprometidoContrato",
+                    "AuditoriaInterna.PlanAccionComprometidoContrato",
                     ("plan_accion_id", Id),
                     ("hallazgo_id", Id),
                     ("fecha_compromiso", "2026-08-30"),
                     ("estado", "COMPROMETIDO")))),
             "RegistrarSeguimientoPlanAccion" => ContratosGrpcPrueba.Crear(
-                "D14.RegistrarSeguimientoPlanAccionRespuesta",
+                "AuditoriaInterna.RegistrarSeguimientoPlanAccionRespuesta",
                 ("exito", true),
                 ("seguimiento", ContratosGrpcPrueba.Crear(
-                    "D14.SeguimientoPlanAccionRegistradoContrato",
+                    "AuditoriaInterna.SeguimientoPlanAccionRegistradoContrato",
                     ("seguimiento_id", Id),
                     ("plan_accion_id", Id),
                     ("estado_plan", "EN_PROGRESO")))),
             "ConsultarPlanAccion" => ContratosGrpcPrueba.Crear(
-                "D14.ConsultarPlanAccionRespuesta",
+                "AuditoriaInterna.ConsultarPlanAccionRespuesta",
                 ("exito", true),
                 ("plan", ContratosGrpcPrueba.Crear(
-                    "D14.PlanAccionDetalleContrato",
+                    "AuditoriaInterna.PlanAccionDetalleContrato",
                     ("plan_accion_id", Id),
                     ("hallazgo_id", Id),
                     ("fecha_compromiso", "2026-08-30"),
                     ("estado", "COMPROMETIDO")))),
             "VerificarBitacoraYDocumentos" => ContratosGrpcPrueba.Crear(
-                "D14.VerificarBitacoraYDocumentosRespuesta",
+                "AuditoriaInterna.VerificarBitacoraYDocumentosRespuesta",
                 ("exito", true),
                 ("dictamen", ContratosGrpcPrueba.Crear(
-                    "D14.DictamenIntegridadAuditoriaContrato",
+                    "AuditoriaInterna.DictamenIntegridadAuditoriaContrato",
                     ("es_integro", true),
                     ("cadena_bitacora_integra", true),
                     ("vista_cadena_rota_vacia", true),
@@ -956,79 +956,79 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                     ("cantidad_eventos_verificados", 10L)))),
             "SeleccionarMuestraCartera" => CrearSeleccionarMuestraCartera(),
             "RevisarCartera" or "ConsultarRevisionCartera" => ContratosGrpcPrueba.Crear(
-                $"D14.{metodo}Respuesta",
+                $"AuditoriaInterna.{metodo}Respuesta",
                 ("exito", true),
                 ("revision", ContratosGrpcPrueba.Crear(
-                    "D14.RevisionCarteraContrato",
+                    "AuditoriaInterna.RevisionCarteraContrato",
                     ("revision_cartera_id", Id),
                     ("periodicidad", "TRIMESTRAL"),
                     ("fecha_corte", "2026-06-30"),
                     ("conclusiones", "Cartera conforme")))),
             "DefinirProductoCredito" or "ActivarProductoCredito"
                 or "SuspenderProductoCredito" or "RetirarProductoCredito" => ContratosGrpcPrueba.Crear(
-                "D12.ProductoCreditoRespuesta",
+                "Regulacion.ProductoCreditoRespuesta",
                 ("exito", true),
                 ("producto", CrearProductoCreditoDatos())),
             "ConsultarProductosCredito" => CrearConsultarProductosCredito(),
             "ConfigurarCanalPago" => ContratosGrpcPrueba.Crear(
-                "D12.ConfigurarCanalPagoRespuesta",
+                "Regulacion.ConfigurarCanalPagoRespuesta",
                 ("exito", true),
                 ("canal", ContratosGrpcPrueba.Crear(
-                    "D12.CanalPagoDatos",
+                    "Regulacion.CanalPagoDatos",
                     ("canal_id", Id),
                     ("codigo", "VENTANILLA"),
                     ("producto_id", Id)))),
             "ValidarDescuentoRolPagos" => ContratosGrpcPrueba.Crear(
-                "D12.ValidarDescuentoRolPagosRespuesta",
+                "Regulacion.ValidarDescuentoRolPagosRespuesta",
                 ("exito", true),
                 ("validacion", ContratosGrpcPrueba.Crear(
-                    "D12.ValidacionDescuentoRolPagosDatos",
+                    "Regulacion.ValidacionDescuentoRolPagosDatos",
                     ("canal_id", Id),
                     ("descuento_maximo_permitido_centavos", 50000L),
                     ("porcentaje_maximo_millonesimas", 50_000_000L),
                     ("fecha_evaluacion", "2026-01-15")))),
             "ConsultarCanalesPago" => CrearConsultarCanalesPago(),
             "VersionarParametroNormativo" => ContratosGrpcPrueba.Crear(
-                "D12.ParametroNormativoRespuesta",
+                "Regulacion.ParametroNormativoRespuesta",
                 ("exito", true),
                 ("parametro", ContratosGrpcPrueba.Crear(
-                    "D12.ParametroNormativoDatos",
+                    "Regulacion.ParametroNormativoDatos",
                     ("parametro_id", Id),
                     ("codigo", "TOPE_EFECTIVO"),
                     ("valor", 10000L),
                     ("unidad", "USD"),
                     ("vigente_desde", "2026-01-01")))),
             "FijarTasaMaximaSegmento" => ContratosGrpcPrueba.Crear(
-                "D12.TasaMaximaRespuesta",
+                "Regulacion.TasaMaximaRespuesta",
                 ("exito", true),
                 ("tasa_maxima", ContratosGrpcPrueba.Crear(
-                    "D12.TasaMaximaSegmentoDatos",
+                    "Regulacion.TasaMaximaSegmentoDatos",
                     ("tasa_maxima_id", Id),
                     ("codigo_segmento", "MICRO"),
                     ("tasa_efectiva_maxima_millonesimas", 185_000_000L),
                     ("vigente_desde", "2026-01-01")))),
             "RegistrarMedidaAlivio" => ContratosGrpcPrueba.Crear(
-                "D12.MedidaAlivioRespuesta",
+                "Regulacion.MedidaAlivioRespuesta",
                 ("exito", true),
                 ("medida", ContratosGrpcPrueba.Crear(
-                    "D12.MedidaAlivioDatos",
+                    "Regulacion.MedidaAlivioDatos",
                     ("medida_id", Id),
                     ("codigo_reporte", "ALIVIO-01"),
                     ("aplicable_desde", "2026-01-01"),
                     ("aplicable_hasta", "2026-06-30")))),
             "VersionarRequisitoCargo" => ContratosGrpcPrueba.Crear(
-                "D12.RequisitoCargoRespuesta",
+                "Regulacion.RequisitoCargoRespuesta",
                 ("exito", true),
                 ("requisito", ContratosGrpcPrueba.Crear(
-                    "D12.VersionRequisitoCargoDatos",
+                    "Regulacion.VersionRequisitoCargoDatos",
                     ("requisito_id", Id),
                     ("cargo", "VOCAL"),
                     ("vigente_desde", "2026-01-01")))),
             "RegistrarFeriado" or "CorregirFeriado" or "DarDeBajaFeriado" => ContratosGrpcPrueba.Crear(
-                "D12.FeriadoRespuesta",
+                "Regulacion.FeriadoRespuesta",
                 ("exito", true),
                 ("feriado", ContratosGrpcPrueba.Crear(
-                    "D12.FeriadoDatos",
+                    "Regulacion.FeriadoDatos",
                     ("feriado_id", Id),
                     ("fecha", "2026-08-10"),
                     ("nombre", "Primer Grito"),
@@ -1037,52 +1037,52 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
             "ConsultarParametrosNormativos" => CrearConsultarParametros(),
             "ConsultarCalendarioFeriados" => CrearConsultarFeriados(),
             "VersionarManualCredito" => ContratosGrpcPrueba.Crear(
-                "D12.VersionManualCreditoRespuesta",
+                "Regulacion.VersionManualCreditoRespuesta",
                 ("exito", true),
                 ("version_manual", ContratosGrpcPrueba.Crear(
-                    "D12.VersionManualCreditoDatos",
+                    "Regulacion.VersionManualCreditoDatos",
                     ("version_manual_id", Id),
                     ("version", 2),
                     ("vigente_desde", "2026-01-01")))),
             "ConsultarManualCredito" => ContratosGrpcPrueba.Crear(
-                "D12.ConsultarManualCreditoRespuesta",
+                "Regulacion.ConsultarManualCreditoRespuesta",
                 ("exito", true),
                 ("manual", ContratosGrpcPrueba.Crear(
-                    "D12.ManualCreditoDatos",
+                    "Regulacion.ManualCreditoDatos",
                     ("manual_id", Id),
                     ("tipo", "CREDITO")))),
             "FijarPoliticaRiesgoCumplimiento" => ContratosGrpcPrueba.Crear(
-                "D12.FijarPoliticaRiesgoCumplimientoRespuesta",
+                "Regulacion.FijarPoliticaRiesgoCumplimientoRespuesta",
                 ("exito", true),
                 ("politica", ContratosGrpcPrueba.Crear(
-                    "D12.PoliticaRiesgoCumplimientoDatos",
+                    "Regulacion.PoliticaRiesgoCumplimientoDatos",
                     ("tipo_elemento", "BANDA_CALIFICACION"),
                     ("banda_calificacion", ContratosGrpcPrueba.Crear(
-                        "D12.MatrizCalificacionDatos",
+                        "Regulacion.MatrizCalificacionDatos",
                         ("matriz_calificacion_id", Id),
                         ("categoria", "A1")))))),
             "ConsultarPoliticasRiesgoCumplimiento" => CrearConsultarPoliticas(),
             "RegistrarNormaYObligaciones" => ContratosGrpcPrueba.Crear(
-                "D12.RegistrarNormaYObligacionesRespuesta",
+                "Regulacion.RegistrarNormaYObligacionesRespuesta",
                 ("exito", true),
                 ("norma", ContratosGrpcPrueba.Crear(
-                    "D12.NormaDatos",
+                    "Regulacion.NormaDatos",
                     ("norma_id", Id),
                     ("numero", "SEPS-2026-01")))),
             "DerogarArticuloNorma" => ContratosGrpcPrueba.Crear(
-                "D12.DerogarArticuloNormaRespuesta",
+                "Regulacion.DerogarArticuloNormaRespuesta",
                 ("exito", true),
                 ("articulo", ContratosGrpcPrueba.Crear(
-                    "D12.ArticuloNormaDatos",
+                    "Regulacion.ArticuloNormaDatos",
                     ("articulo_id", Id),
                     ("numero", "Art. 1"),
                     ("estado_vigencia", "DEROGADO")))),
             "ConsultarNormasYObligaciones" => CrearConsultarNormas(),
             "GestionarAlertaCumplimiento" or "CerrarAlertaCumplimiento" => ContratosGrpcPrueba.Crear(
-                "D12.AlertaCumplimientoRespuesta",
+                "Regulacion.AlertaCumplimientoRespuesta",
                 ("exito", true),
                 ("alerta", ContratosGrpcPrueba.Crear(
-                    "D12.AlertaCumplimientoDatos",
+                    "Regulacion.AlertaCumplimientoDatos",
                     ("alerta_cumplimiento_id", Id),
                     ("codigo_regla", "REG-01"),
                     ("estado", metodo == "CerrarAlertaCumplimiento" ? "CERRADA" : "EN_GESTION")))),
@@ -1093,7 +1093,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
         private IMessage CrearConsultarRequisitosDignatario()
         {
             var resp = ContratosGrpcPrueba.Crear(
-                "D4.ConsultarRequisitosDignatarioRespuesta",
+                "Gobierno.ConsultarRequisitosDignatarioRespuesta",
                 ("exito", true),
                 ("dignatario_id", Id),
                 ("organo_id", Id),
@@ -1101,7 +1101,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 ("codigo_grupo", "G1"),
                 ("fecha_operativa", "2026-01-15"));
             ContratosGrpcPrueba.Agregar(resp, "requisitos_vigentes", ContratosGrpcPrueba.Crear(
-                "D4.RequisitoCargoContrato",
+                "Gobierno.RequisitoCargoContrato",
                 ("requisito_id", Id),
                 ("cargo_normativo", "PRESIDENTE"),
                 ("requisito", "Declaración patrimonial")));
@@ -1111,26 +1111,26 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
         private IMessage CrearMultarSocio()
         {
             var multa = ContratosGrpcPrueba.Crear(
-                "D4.MultaAplicadaContrato",
+                "Gobierno.MultaAplicadaContrato",
                 ("sesion_id", Id),
                 ("concepto_id", Id),
                 ("codigo_concepto", "MULTA-INAS"),
                 ("fecha", "2026-01-15"),
                 ("total_cargos_centavos", 1500L));
             ContratosGrpcPrueba.Agregar(multa, "cargos", ContratosGrpcPrueba.Crear(
-                "D4.CargoMultaGeneradoContrato",
+                "Gobierno.CargoMultaGeneradoContrato",
                 ("cargo_socio_id", Id),
                 ("socio_id", Id),
                 ("fecha", "2026-01-15"),
                 ("valor_centavos", 1500L)));
-            return ContratosGrpcPrueba.Crear("D4.MultarSocioRespuesta", ("exito", true), ("multa", multa));
+            return ContratosGrpcPrueba.Crear("Gobierno.MultarSocioRespuesta", ("exito", true), ("multa", multa));
         }
 
         private IMessage CrearConsultarAlertasLavado()
         {
-            var resp = ContratosGrpcPrueba.Crear("D11.ConsultarAlertasLavadoRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("PrevencionLavado.ConsultarAlertasLavadoRespuesta", ("exito", true));
             ContratosGrpcPrueba.Agregar(resp, "alertas", ContratosGrpcPrueba.Crear(
-                "D11.AlertaLavadoResumenContrato",
+                "PrevencionLavado.AlertaLavadoResumenContrato",
                 ("alerta_lavado_id", Id),
                 ("fecha", "2026-01-15"),
                 ("monto", Dinero(350000L)),
@@ -1140,9 +1140,9 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 
         private IMessage CrearConsultarReportesRos()
         {
-            var resp = ContratosGrpcPrueba.Crear("D11.ConsultarReportesRosRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("PrevencionLavado.ConsultarReportesRosRespuesta", ("exito", true));
             ContratosGrpcPrueba.Agregar(resp, "reportes", ContratosGrpcPrueba.Crear(
-                "D11.ReporteRosResumenContrato",
+                "PrevencionLavado.ReporteRosResumenContrato",
                 ("ros_id", Id),
                 ("fecha_conocimiento", "2026-01-15")));
             return resp;
@@ -1151,7 +1151,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
         private IMessage CrearReporteResu()
         {
             var resp = ContratosGrpcPrueba.Crear(
-                "D11.ReporteResuRespuesta",
+                "PrevencionLavado.ReporteResuRespuesta",
                 ("exito", true),
                 ("reporte_emitido_id", Id),
                 ("periodo_contable_id", Id),
@@ -1165,7 +1165,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 ("sha256_archivo", "resu-sha"),
                 ("contenido_archivo", "LINEA RESU"));
             ContratosGrpcPrueba.Agregar(resp, "lineas", ContratosGrpcPrueba.Crear(
-                "D11.LineaResuContrato",
+                "PrevencionLavado.LineaResuContrato",
                 ("linea", 1),
                 ("transaccion_id", Id),
                 ("socio_id", Id),
@@ -1176,9 +1176,9 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 
         private IMessage CrearConsultarReportesResu()
         {
-            var resp = ContratosGrpcPrueba.Crear("D11.ConsultarReportesResuRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("PrevencionLavado.ConsultarReportesResuRespuesta", ("exito", true));
             ContratosGrpcPrueba.Agregar(resp, "reportes", ContratosGrpcPrueba.Crear(
-                "D11.ReporteResuResumenContrato",
+                "PrevencionLavado.ReporteResuResumenContrato",
                 ("reporte_emitido_id", Id),
                 ("fecha_corte", "2026-01-31"),
                 ("version", 1),
@@ -1189,9 +1189,9 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 
         private IMessage CrearConsultarPlanesPrevencion()
         {
-            var resp = ContratosGrpcPrueba.Crear("D11.ConsultarPlanesPrevencionRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("PrevencionLavado.ConsultarPlanesPrevencionRespuesta", ("exito", true));
             ContratosGrpcPrueba.Agregar(resp, "planes", ContratosGrpcPrueba.Crear(
-                "D11.PlanPrevencionResumenContrato",
+                "PrevencionLavado.PlanPrevencionResumenContrato",
                 ("plan_pla_id", Id),
                 ("anio", 2026),
                 ("oficial_id", Id)));
@@ -1202,7 +1202,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
         {
             var datos = Encoding.UTF8.GetBytes("{\"socio\":\"prueba\"}");
             return ContratosGrpcPrueba.Crear(
-                "D13.ExportarDatosPortabilidadRespuesta",
+                "ControlAcceso.ExportarDatosPortabilidadRespuesta",
                 ("exito", true),
                 ("solicitud_derecho_id", Id),
                 ("socio_id", Id),
@@ -1215,9 +1215,9 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 
         private IMessage CrearListarSolicitudesDerechos()
         {
-            var resp = ContratosGrpcPrueba.Crear("D13.ListarSolicitudesDerechosRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("ControlAcceso.ListarSolicitudesDerechosRespuesta", ("exito", true));
             ContratosGrpcPrueba.Agregar(resp, "solicitudes", ContratosGrpcPrueba.Crear(
-                "D13.SolicitudDerechoDatosContrato",
+                "ControlAcceso.SolicitudDerechoDatosContrato",
                 ("solicitud_derecho_id", Id),
                 ("socio_id", Id),
                 ("fecha_limite", "2026-01-30")));
@@ -1226,7 +1226,7 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 
         private IMessage CrearIncidenteDatos() =>
             ContratosGrpcPrueba.Crear(
-                "D13.IncidenteSeguridadDatosContrato",
+                "ControlAcceso.IncidenteSeguridadDatosContrato",
                 ("incidente_id", Id),
                 ("detectado_utc", "2026-01-15T10:00:00Z"),
                 ("fecha_limite_autoridades", "2026-01-20T10:00:00Z"),
@@ -1235,16 +1235,16 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 
         private IMessage CrearListarIncidentes()
         {
-            var resp = ContratosGrpcPrueba.Crear("D13.ListarIncidentesSeguridadRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("ControlAcceso.ListarIncidentesSeguridadRespuesta", ("exito", true));
             ContratosGrpcPrueba.Agregar(resp, "incidentes", CrearIncidenteDatos());
             return resp;
         }
 
         private static IMessage CrearListarDivisionTerritorial()
         {
-            var resp = ContratosGrpcPrueba.Crear("D13.ListarDivisionTerritorialYTiposRelacionRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("ControlAcceso.ListarDivisionTerritorialYTiposRelacionRespuesta", ("exito", true));
             ContratosGrpcPrueba.Agregar(resp, "provincias", ContratosGrpcPrueba.Crear(
-                "D13.ProvinciaDatosContrato",
+                "ControlAcceso.ProvinciaDatosContrato",
                 ("provincia_id", "17"),
                 ("nombre", "Pichincha")));
             return resp;
@@ -1253,42 +1253,42 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
         private IMessage CrearConsultarAuditoria()
         {
             var detalle = ContratosGrpcPrueba.Crear(
-                "D14.AuditoriaDetalleContrato",
+                "AuditoriaInterna.AuditoriaDetalleContrato",
                 ("auditoria_id", Id),
                 ("auditor_id", Id),
                 ("tipo_auditoria", "INTERNA"),
                 ("periodo_desde", "2026-01-01"),
                 ("periodo_hasta", "2026-06-30"));
             ContratosGrpcPrueba.Agregar(detalle, "hallazgos", ContratosGrpcPrueba.Crear(
-                "D14.HallazgoAuditoriaContrato",
+                "AuditoriaInterna.HallazgoAuditoriaContrato",
                 ("hallazgo_id", Id),
                 ("titulo", "Control de arqueos"),
                 ("riesgo", "MEDIO")));
-            return ContratosGrpcPrueba.Crear("D14.ConsultarAuditoriaRespuesta", ("exito", true), ("auditoria", detalle));
+            return ContratosGrpcPrueba.Crear("AuditoriaInterna.ConsultarAuditoriaRespuesta", ("exito", true), ("auditoria", detalle));
         }
 
         private IMessage CrearSeleccionarMuestraCartera()
         {
             var muestra = ContratosGrpcPrueba.Crear(
-                "D14.MuestraCarteraContrato",
+                "AuditoriaInterna.MuestraCarteraContrato",
                 ("fecha_desde", "2026-01-01"),
                 ("fecha_hasta", "2026-06-30"),
                 ("total_creditos_periodo", 5),
                 ("morosidad_ampliada", 350000L),
                 ("cobertura_provisiones", 1_000_000L));
             ContratosGrpcPrueba.Agregar(muestra, "elementos", ContratosGrpcPrueba.Crear(
-                "D14.ElementoMuestraCarteraContrato",
+                "AuditoriaInterna.ElementoMuestraCarteraContrato",
                 ("expediente_credito_id", Id),
                 ("numero_operacion", "OP-001"),
                 ("saldo_capital", 250000L),
                 ("resultado_sugerido", "CONFORME"),
                 ("observaciones_sugeridas", "Sin novedad")));
-            return ContratosGrpcPrueba.Crear("D14.SeleccionarMuestraCarteraRespuesta", ("exito", true), ("muestra", muestra));
+            return ContratosGrpcPrueba.Crear("AuditoriaInterna.SeleccionarMuestraCarteraRespuesta", ("exito", true), ("muestra", muestra));
         }
 
         private IMessage CrearProductoCreditoDatos() =>
             ContratosGrpcPrueba.Crear(
-                "D12.ProductoCreditoDatos",
+                "Regulacion.ProductoCreditoDatos",
                 ("producto_id", Id),
                 ("codigo", "MICRO-01"),
                 ("nombre", "Microcrédito"),
@@ -1301,16 +1301,16 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 
         private IMessage CrearConsultarProductosCredito()
         {
-            var resp = ContratosGrpcPrueba.Crear("D12.ListadoProductosCreditoRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("Regulacion.ListadoProductosCreditoRespuesta", ("exito", true));
             ContratosGrpcPrueba.Agregar(resp, "productos", CrearProductoCreditoDatos());
             return resp;
         }
 
         private IMessage CrearConsultarCanalesPago()
         {
-            var resp = ContratosGrpcPrueba.Crear("D12.ConsultarCanalesPagoRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("Regulacion.ConsultarCanalesPagoRespuesta", ("exito", true));
             ContratosGrpcPrueba.Agregar(resp, "canales", ContratosGrpcPrueba.Crear(
-                "D12.CanalPagoPublicacionDatos",
+                "Regulacion.CanalPagoPublicacionDatos",
                 ("canal_id", Id),
                 ("codigo", "VENTANILLA")));
             return resp;
@@ -1318,9 +1318,9 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 
         private IMessage CrearConsultarParametros()
         {
-            var resp = ContratosGrpcPrueba.Crear("D12.ConsultarParametrosNormativosRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("Regulacion.ConsultarParametrosNormativosRespuesta", ("exito", true));
             ContratosGrpcPrueba.Agregar(resp, "parametros", ContratosGrpcPrueba.Crear(
-                "D12.ParametroNormativoDatos",
+                "Regulacion.ParametroNormativoDatos",
                 ("parametro_id", Id),
                 ("codigo", "TOPE_EFECTIVO"),
                 ("valor", 10000L),
@@ -1331,9 +1331,9 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 
         private IMessage CrearConsultarFeriados()
         {
-            var resp = ContratosGrpcPrueba.Crear("D12.ConsultarCalendarioFeriadosRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("Regulacion.ConsultarCalendarioFeriadosRespuesta", ("exito", true));
             ContratosGrpcPrueba.Agregar(resp, "feriados", ContratosGrpcPrueba.Crear(
-                "D12.FeriadoDatos",
+                "Regulacion.FeriadoDatos",
                 ("feriado_id", Id),
                 ("fecha", "2026-08-10"),
                 ("nombre", "Primer Grito"),
@@ -1343,9 +1343,9 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 
         private IMessage CrearConsultarPoliticas()
         {
-            var resp = ContratosGrpcPrueba.Crear("D12.ConsultarPoliticasRiesgoCumplimientoRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("Regulacion.ConsultarPoliticasRiesgoCumplimientoRespuesta", ("exito", true));
             ContratosGrpcPrueba.Agregar(resp, "bandas_calificacion", ContratosGrpcPrueba.Crear(
-                "D12.MatrizCalificacionDatos",
+                "Regulacion.MatrizCalificacionDatos",
                 ("matriz_calificacion_id", Id),
                 ("categoria", "A1")));
             return resp;
@@ -1353,14 +1353,14 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 
         private IMessage CrearConsultarNormas()
         {
-            var resp = ContratosGrpcPrueba.Crear("D12.ConsultarNormasYObligacionesRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("Regulacion.ConsultarNormasYObligacionesRespuesta", ("exito", true));
             ContratosGrpcPrueba.Agregar(resp, "normas", ContratosGrpcPrueba.Crear(
-                "D12.NormaDatos",
+                "Regulacion.NormaDatos",
                 ("norma_id", Id),
                 ("numero", "SEPS-2026-01"),
                 ("titulo", "Norma prueba")));
             ContratosGrpcPrueba.Agregar(resp, "articulos", ContratosGrpcPrueba.Crear(
-                "D12.ArticuloNormaDatos",
+                "Regulacion.ArticuloNormaDatos",
                 ("articulo_id", Id),
                 ("numero", "Art. 1"),
                 ("estado_vigencia", "VIGENTE")));
@@ -1369,9 +1369,9 @@ public sealed class Fase5CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 
         private IMessage CrearConsultarAlertasCumplimiento()
         {
-            var resp = ContratosGrpcPrueba.Crear("D12.ConsultarAlertasCumplimientoRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("Regulacion.ConsultarAlertasCumplimientoRespuesta", ("exito", true));
             ContratosGrpcPrueba.Agregar(resp, "alertas", ContratosGrpcPrueba.Crear(
-                "D12.AlertaCumplimientoDatos",
+                "Regulacion.AlertaCumplimientoDatos",
                 ("alerta_cumplimiento_id", Id),
                 ("codigo_regla", "REG-01"),
                 ("estado", "ABIERTA")));

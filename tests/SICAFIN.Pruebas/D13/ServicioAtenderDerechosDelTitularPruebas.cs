@@ -60,7 +60,7 @@ public sealed class ServicioAtenderDerechosDelTitularPruebas : BaseDePrueba
             grpc,
             "RegistrarSolicitudDerecho",
             CrearContrato(
-                "D13.RegistrarSolicitudDerechoSolicitud",
+                "ControlAcceso.RegistrarSolicitudDerechoSolicitud",
                 ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("socio_id", socio.SocioId.ToString("D")),
                 ("derecho", 1), // ACCESO
@@ -78,7 +78,7 @@ public sealed class ServicioAtenderDerechosDelTitularPruebas : BaseDePrueba
             grpc,
             "ResponderSolicitudDerecho",
             CrearContrato(
-                "D13.ResponderSolicitudDerechoSolicitud",
+                "ControlAcceso.ResponderSolicitudDerechoSolicitud",
                 ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("solicitud_derecho_id", solicitudId),
                 ("resultado", 1), // ATENDIDA
@@ -98,7 +98,7 @@ public sealed class ServicioAtenderDerechosDelTitularPruebas : BaseDePrueba
         var respLista = await InvocarRpcAsync(
             grpc,
             "ListarSolicitudesDerechos",
-            CrearContrato("D13.ListarSolicitudesDerechosSolicitud", ("socio_id", socio.SocioId.ToString("D"))),
+            CrearContrato("ControlAcceso.ListarSolicitudesDerechosSolicitud", ("socio_id", socio.SocioId.ToString("D"))),
             callContext);
         AssertExitoGrpc(respLista);
         var lista = LeerLista(respLista, "solicitudes");
@@ -308,7 +308,7 @@ public sealed class ServicioAtenderDerechosDelTitularPruebas : BaseDePrueba
             grpc,
             "RegistrarSolicitudDerecho",
             CrearContrato(
-                "D13.RegistrarSolicitudDerechoSolicitud",
+                "ControlAcceso.RegistrarSolicitudDerechoSolicitud",
                 ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("socio_id", titular.SocioId.ToString("D")),
                 ("derecho", 5), // PORTABILIDAD
@@ -322,7 +322,7 @@ public sealed class ServicioAtenderDerechosDelTitularPruebas : BaseDePrueba
             grpc,
             "ExportarDatosPortabilidad",
             CrearContrato(
-                "D13.ExportarDatosPortabilidadSolicitud",
+                "ControlAcceso.ExportarDatosPortabilidadSolicitud",
                 ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("solicitud_derecho_id", solicitudId),
                 ("formato", 2), // JSON

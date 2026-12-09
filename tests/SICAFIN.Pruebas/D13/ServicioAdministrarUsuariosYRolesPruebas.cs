@@ -185,13 +185,13 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
             var rolOficialId = Rol.OficialCumplimientoId.ToString("D");
 
             Task<IMessage> SeguridadAsync(string metodo, IMessage solicitud) =>
-                InvocarRpcAsync(canal, "D13.ServicioSeguridadYAdministracion", metodo, solicitud, ct);
+                InvocarRpcAsync(canal, "ControlAcceso.ServicioSeguridadYAdministracion", metodo, solicitud, ct);
 
             Task<IMessage> CrearRolConPermisoAsync(string nombre)
             {
-                var solicitud = Solicitud("D13.CrearRolSolicitud", ("nombre", nombre));
+                var solicitud = Solicitud("ControlAcceso.CrearRolSolicitud", ("nombre", nombre));
                 LeerCampo<IList>(solicitud, "permisos").Add(
-                    Contrato("D13.PermisoRolContrato", ("permiso", permiso)));
+                    Contrato("ControlAcceso.PermisoRolContrato", ("permiso", permiso)));
                 return SeguridadAsync("CrearRol", solicitud);
             }
 
@@ -207,31 +207,31 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
             {
                 // Bootstrap: person registration belongs to D3 and grants no access by itself.
                 var solicitud = Solicitud(
-                    "D13.CrearUsuarioSolicitud",
+                    "ControlAcceso.CrearUsuarioSolicitud",
                     ("persona_id", SembrarPersonaEnConexion(cn, cedula).ToString("D")),
                     ("nombre_usuario", nombre),
                     ("contrasenia_inicial", clave));
                 LeerCampo<IList>(solicitud, "roles").Add(
-                    Contrato("D13.AsignacionRolSolicitudItem", ("rol_id", rolId), ("desde", desde)));
+                    Contrato("ControlAcceso.AsignacionRolSolicitudItem", ("rol_id", rolId), ("desde", desde)));
                 return LeerCampo<string>(ExigirExito(await SeguridadAsync("CrearUsuario", solicitud)), "usuario_id");
             }
 
             async Task<IMessage> MantenerComoAsync(string nombre)
             {
                 var sesion = ExigirExito(await SeguridadAsync("IniciarSesion", Solicitud(
-                    "D13.IniciarSesionSolicitud",
+                    "ControlAcceso.IniciarSesionSolicitud",
                     ("nombre_usuario", nombre),
                     ("contrasenia", clave),
                     ("ip", "127.0.0.1"),
                     ("dispositivo", "QA"))));
                 canal.EstablecerSesion(LeerCampo<string>(sesion, "token_sesion"));
                 var lista = Contrato(
-                    "D11.DatosListaControl", ("fuente", "Lista consolidada ONU"), ("fecha_version", "2026-11-25"));
+                    "PrevencionLavado.DatosListaControl", ("fuente", "Lista consolidada ONU"), ("fecha_version", "2026-11-25"));
                 return await InvocarRpcAsync(
                     canal,
-                    "D11.ServicioPrevencionDeLavado",
+                    "PrevencionLavado.ServicioPrevencionDeLavado",
                     "MantenerElementoDeLavado",
-                    Solicitud("D11.MantenerElementoDeLavadoSolicitud", ("lista_control", lista)),
+                    Solicitud("PrevencionLavado.MantenerElementoDeLavadoSolicitud", ("lista_control", lista)),
                     ct);
             }
 
@@ -243,7 +243,7 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
 
             canal.EstablecerSesion(admin.TokenSesion);
             ExigirExito(await SeguridadAsync("AsignarRol", Solicitud(
-                "D13.AsignarRolSolicitud",
+                "ControlAcceso.AsignarRolSolicitud",
                 ("usuario_id", oficialId),
                 ("rol_id", complementoId),
                 ("desde", desde))));

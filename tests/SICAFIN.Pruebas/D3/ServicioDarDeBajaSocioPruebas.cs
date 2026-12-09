@@ -186,7 +186,7 @@ public sealed class ServicioDarDeBajaSocioPruebas : BaseDePrueba
 
             Assert.True(resp.EsFallo);
             Assert.Equal("E-PER-DIGNATARIO-EN-FUNCIONES", resp.Error.Codigo);
-            Assert.Contains("CU-D4.1", resp.Error.Mensaje, StringComparison.Ordinal);
+            Assert.Contains("cese", resp.Error.Mensaje, StringComparison.Ordinal);
         }
 
         Assert.Equal(1L, ContarFilas($"per_socio WHERE socio_id = '{escenario.SocioDignatarioVigenteId:D}' AND estado = 'ACTIVO'"));
@@ -230,7 +230,7 @@ public sealed class ServicioDarDeBajaSocioPruebas : BaseDePrueba
             Assert.Equal("E-PER-SOCIO-GARANTE-VIGENTE", resBloqueado.Error.Codigo);
             Assert.Contains("RECHAZAR_BAJA", resBloqueado.Error.Mensaje, StringComparison.Ordinal);
 
-            // 2. Cambiar política institucional a RETENER_AHORRO -> permite baja e informa retención en CU-D3.6.
+            // 2. Cambiar política institucional a RETENER_AHORRO -> permite baja e informa retención al liquidar haberes.
             ActualizarReglaSocioGarante(escenario.InstitucionId, "RETENER_AHORRO");
 
             var resRetener = await servicio.DarDeBajaParaServicio(
@@ -247,7 +247,7 @@ public sealed class ServicioDarDeBajaSocioPruebas : BaseDePrueba
             Assert.Equal(1, resRetener.Datos.CreditosGarantizadosVigentes);
             Assert.Equal("RETENER_AHORRO", resRetener.Datos.ReglaSocioGaranteAplicada);
             Assert.Contains("RETENER_AHORRO", resRetener.Datos.AvisoGarante, StringComparison.Ordinal);
-            Assert.Contains("CU-D3.6", resRetener.Datos.AvisoGarante, StringComparison.Ordinal);
+            Assert.Contains("liquidar sus haberes", resRetener.Datos.AvisoGarante, StringComparison.Ordinal);
         }
 
         VerificarCadenaBitacoraIntegra();

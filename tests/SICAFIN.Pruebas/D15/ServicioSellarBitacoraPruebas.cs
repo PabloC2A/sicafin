@@ -208,7 +208,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
         // 1. trg_aud_bitacora_auditoria__sello_unico -> E-AUD-009
         var rSelloUnico = await ejecutor.EjecutarParaServicio<int>(
             Guid.CreateVersion7(),
-            "D15.PruebaTriggerSelloUnico",
+            "ProcesosProgramados.PruebaTriggerSelloUnico",
             "aud_bitacora_auditoria",
             async (tx, token) =>
             {
@@ -224,7 +224,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
         // 2. trg_aud_bitacora_auditoria__cadena -> E-AUD-008
         var rCadena = await ejecutor.EjecutarParaServicio<int>(
             Guid.CreateVersion7(),
-            "D15.PruebaTriggerCadena",
+            "ProcesosProgramados.PruebaTriggerCadena",
             "aud_bitacora_auditoria",
             async (tx, token) =>
             {
@@ -265,7 +265,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
 
         var rConSesion = await ejecutor.EjecutarParaServicio<int>(
             Guid.CreateVersion7(),
-            "D15.PruebaTriggerConSesion",
+            "ProcesosProgramados.PruebaTriggerConSesion",
             "aud_bitacora_auditoria",
             async (tx, token) =>
             {
@@ -292,7 +292,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
         // 4. trg_aud_sello_bitacora__archivo_inmutable -> E-AUD-007
         var rArchivoInmutable = await ejecutor.EjecutarParaServicio<int>(
             Guid.CreateVersion7(),
-            "D15.PruebaTriggerArchivoInmutable",
+            "ProcesosProgramados.PruebaTriggerArchivoInmutable",
             "aud_sello_bitacora",
             async (tx, token) =>
             {
@@ -447,7 +447,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
 
         var cmdId = Guid.CreateVersion7().ToString("D");
         var solicitud = CrearContrato(
-            "D15.SellarBitacoraSolicitud",
+            "ProcesosProgramados.SellarBitacoraSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", cmdId))),
             ("fecha", FechaSemillaTexto));
 
@@ -469,7 +469,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
 
         // Fecha malformada -> E-AUD-SELLO-FECHA
         var solicitudFechaMala = CrearContrato(
-            "D15.SellarBitacoraSolicitud",
+            "ProcesosProgramados.SellarBitacoraSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("fecha", "04/12/2026"));
         dynamic tareaMala = metodoSellar.Invoke(grpc, [solicitudFechaMala, callCtx])!;
@@ -478,7 +478,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
         Assert.Equal("E-AUD-SELLO-FECHA", LeerCampo<string>(LeerCampo<IMessage>(respMala, "error"), "codigo"));
 
         // Consulta gRPC
-        var solConsulta = CrearContrato("D15.ConsultarSellosBitacoraSolicitud", ("fecha", FechaSemillaTexto));
+        var solConsulta = CrearContrato("ProcesosProgramados.ConsultarSellosBitacoraSolicitud", ("fecha", FechaSemillaTexto));
         dynamic tareaConsulta = metodoConsultar.Invoke(grpc, [solConsulta, callCtx])!;
         var respConsulta = (IMessage)await tareaConsulta;
         Assert.True(LeerCampo<bool>(respConsulta, "exito"));

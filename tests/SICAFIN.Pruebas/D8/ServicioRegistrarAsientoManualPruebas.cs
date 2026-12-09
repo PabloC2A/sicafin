@@ -346,7 +346,7 @@ public sealed class ServicioRegistrarAsientoManualPruebas : BaseDePrueba
             Assert.True(cuentaGrupo.EsFallo);
             Assert.Equal(CodigosError.Con014, cuentaGrupo.Error.Codigo);
 
-            // Sin documento soporte en cabecera ni referencia en partidas -> E-CON-SOPORTE-REQUERIDO (CON-05).
+            // Sin documento soporte en cabecera ni referencia en partidas -> E-CON-SOPORTE-REQUERIDO.
             var sinSoporte = await servicio.RegistrarAsiento(
                 new RegistrarAsientoManualComando(
                     Guid.CreateVersion7(),

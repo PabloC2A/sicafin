@@ -19,25 +19,25 @@ public sealed class CuentaContablePruebas
     }
 
     [Theory]
-    [InlineData("2302", "DEC-53")]
-    [InlineData("2.3.03.", "DEC-53")]
-    [InlineData("230401", "DEC-53")]
-    [InlineData("2690", "DEC-51")]
-    [InlineData("2903", "DEC-51")]
-    [InlineData("2990", "DEC-51")]
-    [InlineData("299090", "DEC-51")]
-    [InlineData("6", "DEC-57")]
-    [InlineData("64", "DEC-57")]
-    [InlineData("6.4.05.", "DEC-57")]
+    [InlineData("2302", "obligaciones propias")]
+    [InlineData("2.3.03.", "obligaciones propias")]
+    [InlineData("230401", "obligaciones propias")]
+    [InlineData("2690", "fondos de terceros")]
+    [InlineData("2903", "fondos de terceros")]
+    [InlineData("2990", "fondos de terceros")]
+    [InlineData("299090", "fondos de terceros")]
+    [InlineData("6", "6404")]
+    [InlineData("64", "6404")]
+    [InlineData("6.4.05.", "6404")]
     [Trait("Criterio", "SCRUM-37/CA-4")]
-    public void ValidarMovimiento_CuentaExcluida_IdentificaLaDecision(string codigo, string decision)
+    public void ValidarMovimiento_CuentaExcluida_IdentificaLaReglaContable(string codigo, string reglaEsperada)
     {
         var resultado = CuentaContable.ValidarMovimiento(codigo, tieneSubcuentas: false);
 
         Assert.True(resultado.EsFallo);
         Assert.Equal(TipoError.Funcional, resultado.Error.Tipo);
         Assert.Equal("E-CON-010", resultado.Error.Codigo);
-        Assert.Contains(decision, resultado.Error.Mensaje, StringComparison.Ordinal);
+        Assert.Contains(reglaEsperada, resultado.Error.Mensaje, StringComparison.Ordinal);
     }
 
     [Theory]

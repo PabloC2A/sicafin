@@ -402,7 +402,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
         }
 
         var datosSenal = Contrato(
-            "D11.DatosSenalAlerta",
+            "PrevencionLavado.DatosSenalAlerta",
             ("codigo", "PERFIL_INUSUAL"),
             ("descripcion", "Operación fuera del perfil"),
             ("tipologia", "Perfil transaccional"));
@@ -428,12 +428,12 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
         ServicioDefinirProductoDeAhorroPruebas.CrearContrato(nombre, valores);
 
     private static IMessage Lista(string fechaVersion) =>
-        Contrato("D11.DatosListaControl", ("fuente", "Lista consolidada ONU"), ("fecha_version", fechaVersion));
+        Contrato("PrevencionLavado.DatosListaControl", ("fuente", "Lista consolidada ONU"), ("fecha_version", fechaVersion));
 
     private static IMessage Factor(int dimension)
     {
         var factor = Contrato(
-            "D11.DatosFactorRiesgo",
+            "PrevencionLavado.DatosFactorRiesgo",
             ("descripcion", "Canal no presencial"),
             ("peso", Contrato("Comun.Tasa", ("millonesimas", 200_000L))),
             ("metodologia_version", 2));
@@ -445,7 +445,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
     private static IMessage Solicitud(string comandoId, string? campo = null, IMessage? elemento = null)
     {
         var solicitud = Contrato(
-            "D11.MantenerElementoDeLavadoSolicitud",
+            "PrevencionLavado.MantenerElementoDeLavadoSolicitud",
             ("comando_id", Contrato("Comun.ComandoId", ("valor", comandoId))));
         if (campo is not null)
         {

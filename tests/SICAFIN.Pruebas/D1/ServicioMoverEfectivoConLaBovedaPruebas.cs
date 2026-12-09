@@ -419,7 +419,7 @@ public sealed class ServicioMoverEfectivoConLaBovedaPruebas : BaseDePrueba
         var contexto = new ContextoGrpc(TestContext.Current.CancellationToken);
 
         var comandoId = Guid.CreateVersion7();
-        var solicitud = CrearContrato("D1.MoverEfectivoConLaBovedaSolicitud",
+        var solicitud = CrearContrato("CajaOperativa.MoverEfectivoConLaBovedaSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", comandoId.ToString("D")))),
             ("sentido", "DOTACION"),
             ("monto", CrearContrato("Comun.Dinero", ("centavos", 25_000L))),

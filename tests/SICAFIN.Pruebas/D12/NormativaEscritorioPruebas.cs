@@ -364,7 +364,7 @@ public sealed class NormativaEscritorioPruebas
         {
             if (request.RequestUri!.Segments[^1] == "IniciarSesion")
             {
-                var acceso = Mensaje("D13.IniciarSesionRespuesta", ("exito", true),
+                var acceso = Mensaje("ControlAcceso.IniciarSesionRespuesta", ("exito", true),
                     ("usuario_id", Guid.CreateVersion7().ToString("D")), ("sesion_usuario_id", Guid.CreateVersion7().ToString("D")),
                     ("nombre_usuario", "representante.prueba"), ("token_sesion", "sesion-sintetica"));
                 Repetido(acceso, "roles").Add(rol);
@@ -380,12 +380,12 @@ public sealed class NormativaEscritorioPruebas
             var datos = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
             if (request.RequestUri.AbsolutePath == "/sicafin.regulacion.v1.ServicioNormasYParametros/DefinirProductoAhorro")
             {
-                var alta = Mensaje("D12.DefinirProductoAhorroSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
+                var alta = Mensaje("Regulacion.DefinirProductoAhorroSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
                 Altas.Add(alta);
                 return PerderRespuestaAlta
-                    ? Grpc(Mensaje("D12.ProductoAhorroRespuesta"), "14")
-                    : Grpc(Mensaje("D12.ProductoAhorroRespuesta",
-                        ("producto", Mensaje("D12.ProductoAhorroDatos", ("producto_id", ProductoId),
+                    ? Grpc(Mensaje("Regulacion.ProductoAhorroRespuesta"), "14")
+                    : Grpc(Mensaje("Regulacion.ProductoAhorroRespuesta",
+                        ("producto", Mensaje("Regulacion.ProductoAhorroDatos", ("producto_id", ProductoId),
                             ("estado", "EN_EVALUACION"), ("nombre", Campo<string>(alta, "nombre"))))));
             }
             if (request.RequestUri.AbsolutePath == "/sicafin.comun.v1.ServicioComun/ConsultarEstadoComando")
@@ -422,13 +422,13 @@ public sealed class NormativaEscritorioPruebas
             var operacion = request.RequestUri.Segments[^1];
             if (operacion is "ActivarProductoAhorro" or "SuspenderProductoAhorro" or "RetirarProductoAhorro" or "FijarTasaAhorro")
             {
-                var cambio = Mensaje($"D12.{operacion}Solicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
+                var cambio = Mensaje($"Regulacion.{operacion}Solicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
                 Cambios.Add((operacion, cambio));
                 if (operacion == "FijarTasaAhorro")
                 {
                     return PerderRespuestaCambio
-                        ? Grpc(Mensaje("D12.TasaAhorroRespuesta"), "2")
-                        : Grpc(Mensaje("D12.TasaAhorroRespuesta", ("tasa", Mensaje("D12.TasaAhorroDatos",
+                        ? Grpc(Mensaje("Regulacion.TasaAhorroRespuesta"), "2")
+                        : Grpc(Mensaje("Regulacion.TasaAhorroRespuesta", ("tasa", Mensaje("Regulacion.TasaAhorroDatos",
                             ("tasa_id", TasaId), ("componente_id", ComponenteId),
                             ("tasa_nominal_anual_millonesimas", Campo<long>(cambio, "tasa_nominal_anual_millonesimas")),
                             ("vigente_desde", Campo<string>(cambio, "vigente_desde")), ("resolucion_id", Campo<string>(cambio, "resolucion_id"))))));
@@ -439,17 +439,17 @@ public sealed class NormativaEscritorioPruebas
                     "SuspenderProductoAhorro" => "SUSPENDIDO",
                     _ => "RETIRADO",
                 };
-                return Grpc(Mensaje("D12.ProductoAhorroRespuesta", ("producto", Mensaje("D12.ProductoAhorroDatos",
+                return Grpc(Mensaje("Regulacion.ProductoAhorroRespuesta", ("producto", Mensaje("Regulacion.ProductoAhorroDatos",
                     ("producto_id", ProductoId), ("estado", Estado), ("resolucion_id", Campo<string>(cambio, "resolucion_id")),
                     ("vigente_hasta", operacion == "RetirarProductoAhorro" ? Campo<string>(cambio, "vigente_hasta") : string.Empty)))));
             }
 
             Assert.Equal("/sicafin.regulacion.v1.ServicioNormasYParametros/ConsultarProductosAhorro", request.RequestUri.AbsolutePath);
-            var solicitud = Mensaje("D12.ConsultarProductosAhorroSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
+            var solicitud = Mensaje("Regulacion.ConsultarProductosAhorroSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
             var filtro = solicitud.Descriptor.FindFieldByName("solo_activos");
             Filtros.Add((bool)filtro.Accessor.GetValue(solicitud));
 
-            var respuesta = Mensaje("D12.ListadoProductosAhorroRespuesta");
+            var respuesta = Mensaje("Regulacion.ListadoProductosAhorroRespuesta");
             if (Salida == "vacio")
             {
                 return Grpc(respuesta);
@@ -462,16 +462,16 @@ public sealed class NormativaEscritorioPruebas
 
             if (Salida == "sesion")
             {
-                return Grpc(Mensaje("D12.ListadoProductosAhorroRespuesta", ("error",
+                return Grpc(Mensaje("Regulacion.ListadoProductosAhorroRespuesta", ("error",
                     Mensaje("Comun.Error", ("codigo", "E-SEG-SESION-VENCIDA"), ("mensaje", "La sesión caducó.")))));
             }
 
-            var componente = Mensaje("D12.ComponenteAhorroDatos", ("componente_id", ComponenteId), ("saldo_minimo_centavos", 501L));
-            Repetido(componente, "tasas").Add(Mensaje("D12.TasaAhorroDatos",
+            var componente = Mensaje("Regulacion.ComponenteAhorroDatos", ("componente_id", ComponenteId), ("saldo_minimo_centavos", 501L));
+            Repetido(componente, "tasas").Add(Mensaje("Regulacion.TasaAhorroDatos",
                 ("tasa_nominal_anual_millonesimas", 40_123L), ("vigente_desde", "2026-11-28"), ("vigente_hasta", "2026-12-31")));
             for (var i = 0; i < CantidadProductos; i++)
             {
-                Repetido(respuesta, "productos").Add(Mensaje("D12.ProductoAhorroDatos", ("codigo", "AHO-VISTA"),
+                Repetido(respuesta, "productos").Add(Mensaje("Regulacion.ProductoAhorroDatos", ("codigo", "AHO-VISTA"),
                     ("producto_id", i == 0 ? ProductoId : Guid.CreateVersion7().ToString("D")),
                     ("evaluacion_riesgo_id", EvaluacionExistente ? Guid.CreateVersion7().ToString("D") : string.Empty),
                     ("nombre", "Ahorro a la vista"), ("estado", Estado), ("monto_minimo_apertura_centavos", 1500L),

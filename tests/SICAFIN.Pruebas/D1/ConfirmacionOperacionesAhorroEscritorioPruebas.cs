@@ -188,16 +188,16 @@ public sealed class ConfirmacionOperacionesAhorroFase2Pruebas
             var bytes = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
             if (metodo.StartsWith("ConsultarCuenta", StringComparison.Ordinal))
             {
-                var consulta = ContratosGrpcPrueba.LeerSolicitud($"D1.{metodo}Solicitud", bytes);
+                var consulta = ContratosGrpcPrueba.LeerSolicitud($"CajaOperativa.{metodo}Solicitud", bytes);
                 var destino = ContratosGrpcPrueba.Campo<string>(consulta, "numero_cuenta") == "AHO-2";
                 return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
-                    metodo == "ConsultarCuentaDeposito" ? "D1.ConsultarCuentaDepositoRespuesta" : "D1.ConsultarCuentaRetiroRespuesta",
+                    metodo == "ConsultarCuentaDeposito" ? "CajaOperativa.ConsultarCuentaDepositoRespuesta" : "CajaOperativa.ConsultarCuentaRetiroRespuesta",
                     ("exito", true), ("cuenta_ahorro_id", destino ? DestinoId : OrigenId),
                     ("numero_cuenta", destino ? "AHO-2" : "AHO-1"), ("nombre_titular", destino ? "Titular destino" : "Titular origen"), ("estado_cuenta", "ACTIVA")));
             }
 
-            Escrituras.Add(ContratosGrpcPrueba.LeerSolicitud($"D1.{metodo}Solicitud", bytes));
-            return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear($"D1.{metodo}Respuesta", ("exito", true)));
+            Escrituras.Add(ContratosGrpcPrueba.LeerSolicitud($"CajaOperativa.{metodo}Solicitud", bytes));
+            return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear($"CajaOperativa.{metodo}Respuesta", ("exito", true)));
         }
     }
 }

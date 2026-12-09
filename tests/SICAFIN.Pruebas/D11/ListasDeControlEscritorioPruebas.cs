@@ -271,7 +271,7 @@ public sealed class ListasDeControlEscritorioPruebas
             var metodo = request.RequestUri!.Segments[^1];
             if (metodo == "IniciarSesion")
             {
-                var acceso = Mensaje("D13.IniciarSesionRespuesta", ("exito", true), ("token_sesion", "token-sintetico"),
+                var acceso = Mensaje("ControlAcceso.IniciarSesionRespuesta", ("exito", true), ("token_sesion", "token-sintetico"),
                     ("usuario_id", Guid.CreateVersion7().ToString("D")), ("sesion_usuario_id", Guid.CreateVersion7().ToString("D")));
                 ((IList)Campo(acceso, "roles")!).Add(rol);
                 if (permiso)
@@ -286,7 +286,7 @@ public sealed class ListasDeControlEscritorioPruebas
             var bytes = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
             if (metodo == "MantenerElementoDeLavado")
             {
-                var solicitud = Mensaje("D11.MantenerElementoDeLavadoSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
+                var solicitud = Mensaje("PrevencionLavado.MantenerElementoDeLavadoSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
                 _comando = (string)Campo((IMessage)Campo(solicitud, "comando_id")!, "valor")!;
                 Assert.Equal(7, Guid.Parse(_comando).Version);
                 if (Senal)
@@ -300,13 +300,13 @@ public sealed class ListasDeControlEscritorioPruebas
                     Altas++;
                     if (PerderSenal)
                     {
-                        return Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta"), "2");
+                        return Grpc(Mensaje("PrevencionLavado.MantenerElementoDeLavadoRespuesta"), "2");
                     }
 
                     return Duplicada
-                        ? Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta", ("error", Mensaje("Comun.Error",
+                        ? Grpc(Mensaje("PrevencionLavado.MantenerElementoDeLavadoRespuesta", ("error", Mensaje("Comun.Error",
                             ("codigo", "E-PLA-SENAL-DUPLICADA"), ("mensaje", "Ya existe una señal de alerta con ese código.")))))
-                        : Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta", ("exito", true), ("elemento_id", ListaId)));
+                        : Grpc(Mensaje("PrevencionLavado.MantenerElementoDeLavadoRespuesta", ("exito", true), ("elemento_id", ListaId)));
                 }
 
                 if (Factor)
@@ -320,8 +320,8 @@ public sealed class ListasDeControlEscritorioPruebas
                     Assert.Equal(999_999_999L, Campo(Assert.IsAssignableFrom<IMessage>(Campo(factor, "peso")), "millonesimas"));
                     Altas++;
                     return PerderFactor
-                        ? Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta"), "2")
-                        : Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta", ("exito", true), ("elemento_id", ListaId)));
+                        ? Grpc(Mensaje("PrevencionLavado.MantenerElementoDeLavadoRespuesta"), "2")
+                        : Grpc(Mensaje("PrevencionLavado.MantenerElementoDeLavadoRespuesta", ("exito", true), ("elemento_id", ListaId)));
                 }
                 Assert.Null(Campo(solicitud, "factor_riesgo"));
                 Assert.Null(Campo(solicitud, "senal_alerta"));
@@ -331,12 +331,12 @@ public sealed class ListasDeControlEscritorioPruebas
                 Altas++;
                 if (ComprobanteInvalido)
                 {
-                    return Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta", ("exito", true)));
+                    return Grpc(Mensaje("PrevencionLavado.MantenerElementoDeLavadoRespuesta", ("exito", true)));
                 }
 
                 return Directa
-                    ? Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta", ("exito", true), ("elemento_id", ListaId)))
-                    : Grpc(Mensaje("D11.MantenerElementoDeLavadoRespuesta"), "2");
+                    ? Grpc(Mensaje("PrevencionLavado.MantenerElementoDeLavadoRespuesta", ("exito", true), ("elemento_id", ListaId)))
+                    : Grpc(Mensaje("PrevencionLavado.MantenerElementoDeLavadoRespuesta"), "2");
             }
 
             Assert.Equal("ConsultarEstadoComando", metodo);
@@ -345,7 +345,7 @@ public sealed class ListasDeControlEscritorioPruebas
             Assert.Equal(_comando, Campo((IMessage)Campo(consulta, "comando_id")!, "valor"));
             var json = System.Text.Json.JsonSerializer.Serialize(new { elementoId = ListaId, huella = new string('a', 64) });
             return Grpc(Mensaje("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", Confirmar),
-                ("operacion", "D11.MantenerElementoDeLavado"), ("entidad_tabla", Tabla),
+                ("operacion", "PrevencionLavado.MantenerElementoDeLavado"), ("entidad_tabla", Tabla),
                 ("registro_id", ListaId), ("resultado_json", json)));
         }
     }

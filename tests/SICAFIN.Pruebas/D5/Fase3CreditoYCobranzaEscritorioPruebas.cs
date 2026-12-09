@@ -419,7 +419,7 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
         {
             Assert.EndsWith("/IniciarSesion", request.RequestUri!.AbsolutePath, StringComparison.Ordinal);
             var resp = ContratosGrpcPrueba.Crear(
-                "D13.IniciarSesionRespuesta",
+                "ControlAcceso.IniciarSesionRespuesta",
                 ("exito", true),
                 ("sesion_usuario_id", Guid.CreateVersion7().ToString("D")),
                 ("usuario_id", Guid.CreateVersion7().ToString("D")),
@@ -489,19 +489,19 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
                 "PresentarSolicitudCredito" => CrearPresentarSolicitud(),
                 "ConsultarExpediente" => CrearExpediente(),
                 "AdjuntarDocumento" => ContratosGrpcPrueba.Crear(
-                    "D5.AdjuntarDocumentoRespuesta",
+                    "Credito.AdjuntarDocumentoRespuesta",
                     ("exito", true),
                     ("documento", ContratosGrpcPrueba.Crear(
-                        "D5.DocumentoAdjuntadoContrato",
+                        "Credito.DocumentoAdjuntadoContrato",
                         ("documento_credito_id", Guid.CreateVersion7().ToString("D")),
                         ("expediente_credito_id", ExpedienteId),
                         ("solicitud_id", SolicitudId),
                         ("estado_expediente", "ESTADO_EXPEDIENTE_CREDITO_COMPLETO")))),
                 "AnalizarCapacidadPago" => ContratosGrpcPrueba.Crear(
-                    "D5.AnalizarCapacidadPagoRespuesta",
+                    "Credito.AnalizarCapacidadPagoRespuesta",
                     ("exito", true),
                     ("analisis", ContratosGrpcPrueba.Crear(
-                        "D5.AnalisisCapacidadPagoContrato",
+                        "Credito.AnalisisCapacidadPagoContrato",
                         ("solicitud_id", SolicitudId),
                         ("recomendacion", "RECOMENDACION_ANALISIS_APROBAR"),
                         ("estado_solicitud", "ESTADO_SOLICITUD_CREDITO_EN_ANALISIS"),
@@ -511,17 +511,17 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
                         ("sobreendeudado", false),
                         ("socio_vinculado", false)))),
                 "DesistirSolicitudCredito" => ContratosGrpcPrueba.Crear(
-                    "D5.DesistirSolicitudCreditoRespuesta",
+                    "Credito.DesistirSolicitudCreditoRespuesta",
                     ("exito", true),
                     ("solicitud", ContratosGrpcPrueba.Crear(
-                        "D5.SolicitudDesistidaContrato",
+                        "Credito.SolicitudDesistidaContrato",
                         ("solicitud_id", SolicitudId),
                         ("estado_solicitud", "ESTADO_SOLICITUD_CREDITO_DESISTIDA")))),
                 "PresentarSolicitudAComite" => ContratosGrpcPrueba.Crear(
-                    "D5.PresentarSolicitudAComiteRespuesta",
+                    "Credito.PresentarSolicitudAComiteRespuesta",
                     ("exito", true),
                     ("presentacion", ContratosGrpcPrueba.Crear(
-                        "D5.PresentacionComiteContrato",
+                        "Credito.PresentacionComiteContrato",
                         ("solicitud_id", SolicitudId),
                         ("tipo_organo", "COMITE_CREDITO"),
                         ("firmas_requeridas", 3),
@@ -530,10 +530,10 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
                         ("recomendacion_analisis", "RECOMENDACION_ANALISIS_APROBAR"),
                         ("expediente_completo", true)))),
                 "ResolverSolicitudEnComite" => ContratosGrpcPrueba.Crear(
-                    "D5.ResolverSolicitudEnComiteRespuesta",
+                    "Credito.ResolverSolicitudEnComiteRespuesta",
                     ("exito", true),
                     ("resolucion", ContratosGrpcPrueba.Crear(
-                        "D5.ResolucionSolicitudComiteContrato",
+                        "Credito.ResolucionSolicitudComiteContrato",
                         ("solicitud_id", SolicitudId),
                         ("sesion_id", Guid.CreateVersion7().ToString("D")),
                         ("numero_resolucion", "RES-2026-041"),
@@ -544,20 +544,20 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
                 "ConcederCredito" => CrearCreditoConcedido(),
                 "DesembolsarCredito" => CrearDesembolso(),
                 "AnularCreditoConcedido" => ContratosGrpcPrueba.Crear(
-                    "D5.AnularCreditoConcedidoRespuesta",
+                    "Credito.AnularCreditoConcedidoRespuesta",
                     ("exito", true),
                     ("credito", ContratosGrpcPrueba.Crear(
-                        "D5.CreditoAnuladoContrato",
+                        "Credito.CreditoAnuladoContrato",
                         ("credito_id", CreditoId),
                         ("numero_operacion", "OP-2026-0001"),
                         ("estado_credito", "ANULADO"),
                         ("bloqueos_liberados", 1),
                         ("monto_bloqueos_liberados_centavos", 25000L)))),
                 "RegistrarGarantiaReal" => ContratosGrpcPrueba.Crear(
-                    "D6.RegistrarGarantiaRealRespuesta",
+                    "Cobranza.RegistrarGarantiaRealRespuesta",
                     ("exito", true),
                     ("garantia", ContratosGrpcPrueba.Crear(
-                        "D6.GarantiaRealRegistradaContrato",
+                        "Cobranza.GarantiaRealRegistradaContrato",
                         ("credito_id", CreditoId),
                         ("garantia_id", GarantiaId),
                         ("tipo", "A12"),
@@ -569,10 +569,10 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
                         ("perito", "Ing. Perito Prueba"),
                         ("desde", "2026-12-01")))),
                 "RevaluarGarantiaReal" => ContratosGrpcPrueba.Crear(
-                    "D6.RevaluarGarantiaRealRespuesta",
+                    "Cobranza.RevaluarGarantiaRealRespuesta",
                     ("exito", true),
                     ("garantia", ContratosGrpcPrueba.Crear(
-                        "D6.GarantiaRealRevaluadaContrato",
+                        "Cobranza.GarantiaRealRevaluadaContrato",
                         ("garantia_id", GarantiaId),
                         ("tipo", "A12"),
                         ("numero_registro", "REG-HIP-101"),
@@ -582,10 +582,10 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
                         ("perito", "Ing. Perito Actualizado")))),
                 "RegistrarGaranteCredito" => CrearGarante(cuerpo),
                 "LiberarGarantiasCredito" => ContratosGrpcPrueba.Crear(
-                    "D6.LiberarGarantiasCreditoRespuesta",
+                    "Cobranza.LiberarGarantiasCreditoRespuesta",
                     ("exito", true),
                     ("liberacion", ContratosGrpcPrueba.Crear(
-                        "D6.GarantiasCreditoLiberadasContrato",
+                        "Cobranza.GarantiasCreditoLiberadasContrato",
                         ("credito_id", CreditoId),
                         ("garantias_reales_liberadas", 1),
                         ("bloqueos_garantes_liberados", 1),
@@ -594,10 +594,10 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
                 "ConsultarMora" => CrearMora(),
                 "RegistrarGestionCobranza" => CrearGestionCobranza(cuerpo),
                 "DiferirCredito" => ContratosGrpcPrueba.Crear(
-                    "D6.DiferirCreditoRespuesta",
+                    "Cobranza.DiferirCreditoRespuesta",
                     ("exito", true),
                     ("diferimiento", ContratosGrpcPrueba.Crear(
-                        "D6.DiferimientoCreditoAplicadoContrato",
+                        "Cobranza.DiferimientoCreditoAplicadoContrato",
                         ("credito_id", CreditoId),
                         ("periodo_gracia", "TOTAL"),
                         ("numero_periodos_gracia", 1),
@@ -605,10 +605,10 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
                         ("cuotas_diferidas", 2),
                         ("nueva_fecha_vencimiento", "2027-02-01")))),
                 "SimularPrecancelacion" => ContratosGrpcPrueba.Crear(
-                    "D6.SimularPrecancelacionRespuesta",
+                    "Cobranza.SimularPrecancelacionRespuesta",
                     ("exito", true),
                     ("simulacion", ContratosGrpcPrueba.Crear(
-                        "D6.SimulacionPrecancelacionContrato",
+                        "Cobranza.SimulacionPrecancelacionContrato",
                         ("credito_id", CreditoId),
                         ("numero_operacion", "OP-2026-0001"),
                         ("fecha_corte", "2026-12-01"),
@@ -634,19 +634,19 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
         private IMessage CrearPresentarSolicitud()
         {
             var sol = ContratosGrpcPrueba.Crear(
-                "D5.SolicitudCreditoRecibidaContrato",
+                "Credito.SolicitudCreditoRecibidaContrato",
                 ("solicitud_id", SolicitudId),
                 ("socio_id", SocioId),
                 ("estado_solicitud", "ESTADO_SOLICITUD_CREDITO_INGRESADA"),
                 ("estado_expediente", "ESTADO_EXPEDIENTE_CREDITO_INCOMPLETO"));
             ContratosGrpcPrueba.Agregar(sol, "documentos_por_entregar", ContratosGrpcPrueba.Crear(
-                "D5.RequisitoDocumentalContrato",
+                "Credito.RequisitoDocumentalContrato",
                 ("requisito_documental_id", Guid.CreateVersion7().ToString("D")),
                 ("documento", "Solicitud firmada"),
                 ("obligatorio", true),
                 ("aplica_garante", false)));
             return ContratosGrpcPrueba.Crear(
-                "D5.PresentarSolicitudCreditoRespuesta",
+                "Credito.PresentarSolicitudCreditoRespuesta",
                 ("exito", true),
                 ("solicitud", sol));
         }
@@ -654,19 +654,19 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
         private IMessage CrearExpediente()
         {
             var resp = ContratosGrpcPrueba.Crear(
-                "D5.ConsultarExpedienteRespuesta",
+                "Credito.ConsultarExpedienteRespuesta",
                 ("exito", true),
                 ("expediente_credito_id", ExpedienteId),
                 ("solicitud_id", SolicitudId),
                 ("estado", "ESTADO_EXPEDIENTE_CREDITO_INCOMPLETO"));
             ContratosGrpcPrueba.Agregar(resp, "documentos_faltantes", ContratosGrpcPrueba.Crear(
-                "D5.RequisitoDocumentalContrato",
+                "Credito.RequisitoDocumentalContrato",
                 ("requisito_documental_id", Guid.CreateVersion7().ToString("D")),
                 ("documento", "Solicitud firmada"),
                 ("obligatorio", true),
                 ("aplica_garante", false)));
             ContratosGrpcPrueba.Agregar(resp, "documentos_adjuntos", ContratosGrpcPrueba.Crear(
-                "D5.DocumentoExpedienteContrato",
+                "Credito.DocumentoExpedienteContrato",
                 ("documento_credito_id", Guid.CreateVersion7().ToString("D")),
                 ("requisito_documental_id", Guid.CreateVersion7().ToString("D")),
                 ("tipo_documento", "TIPO_DOCUMENTO_CREDITO_SOLICITUD"),
@@ -679,7 +679,7 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
         private IMessage CrearCreditoConcedido()
         {
             var credito = ContratosGrpcPrueba.Crear(
-                "D5.CreditoConcedidoContrato",
+                "Credito.CreditoConcedidoContrato",
                 ("credito_id", CreditoId),
                 ("solicitud_id", SolicitudId),
                 ("socio_id", SocioId),
@@ -693,7 +693,7 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
             for (var i = 1; i <= 12; i++)
             {
                 ContratosGrpcPrueba.Agregar(credito, "tabla_amortizacion", ContratosGrpcPrueba.Crear(
-                    "D5.CuotaCreditoContrato",
+                    "Credito.CuotaCreditoContrato",
                     ("cuota_id", Guid.CreateVersion7().ToString("D")),
                     ("numero", i),
                     ("vencimiento", $"2027-{i:D2}-01"),
@@ -705,7 +705,7 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
                     ("estado", "PENDIENTE")));
             }
 
-            return ContratosGrpcPrueba.Crear("D5.ConcederCreditoRespuesta", ("exito", true), ("credito", credito));
+            return ContratosGrpcPrueba.Crear("Credito.ConcederCreditoRespuesta", ("exito", true), ("credito", credito));
         }
 
         private IMessage CrearDesembolso()
@@ -714,19 +714,19 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
             {
                 _desembolsoAutorizado = true;
                 return ContratosGrpcPrueba.Crear(
-                    "D5.DesembolsarCreditoRespuesta",
+                    "Credito.DesembolsarCreditoRespuesta",
                     ("exito", true),
                     ("desembolso", ContratosGrpcPrueba.Crear(
-                        "D5.DesembolsoCreditoContrato",
+                        "Credito.DesembolsoCreditoContrato",
                         ("pendiente_doble_firma", true),
                         ("solicitud_aprobacion_id", SolicitudAprobacionId))));
             }
 
             return ContratosGrpcPrueba.Crear(
-                "D5.DesembolsarCreditoRespuesta",
+                "Credito.DesembolsarCreditoRespuesta",
                 ("exito", true),
                 ("desembolso", ContratosGrpcPrueba.Crear(
-                    "D5.DesembolsoCreditoContrato",
+                    "Credito.DesembolsoCreditoContrato",
                     ("pendiente_doble_firma", false),
                     ("comprobante", "COMP-DES-01"),
                     ("numero_asiento", "ASI-0041"),
@@ -737,14 +737,14 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
 
         private IMessage CrearGarante(byte[] cuerpo)
         {
-            var req = ContratosGrpcPrueba.LeerSolicitud("D6.RegistrarGaranteCreditoSolicitud", cuerpo);
+            var req = ContratosGrpcPrueba.LeerSolicitud("Cobranza.RegistrarGaranteCreditoSolicitud", cuerpo);
             var tasa = ContratosGrpcPrueba.Campo<IMessage>(req, "pct_bloqueo");
             UltimoPctBloqueoEnviado = ContratosGrpcPrueba.Campo<long>(tasa, "millonesimas");
             return ContratosGrpcPrueba.Crear(
-                "D6.RegistrarGaranteCreditoRespuesta",
+                "Cobranza.RegistrarGaranteCreditoRespuesta",
                 ("exito", true),
                 ("garante", ContratosGrpcPrueba.Crear(
-                    "D6.GaranteCreditoRegistradoContrato",
+                    "Cobranza.GaranteCreditoRegistradoContrato",
                     ("credito_id", CreditoId),
                     ("garante_id", Guid.CreateVersion7().ToString("D")),
                     ("socio_garante_id", Guid.CreateVersion7().ToString("D")),
@@ -759,14 +759,14 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
         private IMessage CrearMora()
         {
             var resp = ContratosGrpcPrueba.Crear(
-                "D6.ConsultarMoraRespuesta",
+                "Cobranza.ConsultarMoraRespuesta",
                 ("exito", true),
                 ("fecha_corte", "2026-12-01"),
                 ("dias_mora_judicial_vigente", 90));
             for (var i = 1; i <= 10; i++)
             {
                 ContratosGrpcPrueba.Agregar(resp, "creditos", ContratosGrpcPrueba.Crear(
-                    "D6.CreditoEnMoraContrato",
+                    "Cobranza.CreditoEnMoraContrato",
                     ("credito_id", i == 1 ? CreditoId : Guid.CreateVersion7().ToString("D")),
                     ("numero_operacion", i == 1 ? "OP-2026-0001" : $"OP-2026-00{i:D2}"),
                     ("socio_id", SocioId),
@@ -787,14 +787,14 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
 
         private IMessage CrearGestionCobranza(byte[] cuerpo)
         {
-            var req = ContratosGrpcPrueba.LeerSolicitud("D6.RegistrarGestionCobranzaSolicitud", cuerpo);
+            var req = ContratosGrpcPrueba.LeerSolicitud("Cobranza.RegistrarGestionCobranzaSolicitud", cuerpo);
             var cargo = ContratosGrpcPrueba.Campo<IMessage>(req, "cargo_notificacion");
             UltimoCargoCobranzaEnviado = ContratosGrpcPrueba.Campo<long>(cargo, "centavos");
             return ContratosGrpcPrueba.Crear(
-                "D6.RegistrarGestionCobranzaRespuesta",
+                "Cobranza.RegistrarGestionCobranzaRespuesta",
                 ("exito", true),
                 ("gestion", ContratosGrpcPrueba.Crear(
-                    "D6.GestionCobranzaRegistradaContrato",
+                    "Cobranza.GestionCobranzaRegistradaContrato",
                     ("gestion_id", Guid.CreateVersion7().ToString("D")),
                     ("credito_id", CreditoId),
                     ("etapa", "PREVENTIVA"),
@@ -810,10 +810,10 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
             {
                 _precancelacionAutorizada = true;
                 return ContratosGrpcPrueba.Crear(
-                    "D6.PrecancelarCreditoRespuesta",
+                    "Cobranza.PrecancelarCreditoRespuesta",
                     ("exito", true),
                     ("precancelacion", ContratosGrpcPrueba.Crear(
-                        "D6.PrecancelacionCreditoContrato",
+                        "Cobranza.PrecancelacionCreditoContrato",
                         ("pendiente_doble_firma", true),
                         ("solicitud_aprobacion_id", SolicitudAprobacionId),
                         ("credito_id", CreditoId),
@@ -821,10 +821,10 @@ public sealed class Fase3CreditoYCobranzaEscritorioPruebas
             }
 
             return ContratosGrpcPrueba.Crear(
-                "D6.PrecancelarCreditoRespuesta",
+                "Cobranza.PrecancelarCreditoRespuesta",
                 ("exito", true),
                 ("precancelacion", ContratosGrpcPrueba.Crear(
-                    "D6.PrecancelacionCreditoContrato",
+                    "Cobranza.PrecancelacionCreditoContrato",
                     ("pendiente_doble_firma", false),
                     ("comprobante", "COMP-PREC-01"),
                     ("numero_asiento", "ASI-0042"),

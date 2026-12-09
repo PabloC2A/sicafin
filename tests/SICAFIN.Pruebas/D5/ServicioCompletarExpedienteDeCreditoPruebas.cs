@@ -424,7 +424,7 @@ public sealed class ServicioCompletarExpedienteDeCreditoPruebas : BaseDePrueba
         var respConsulta = await InvocarGrpcAsync(
             grpc,
             nameof(CreditoGrpc.ConsultarExpediente),
-            CrearContrato("D5.ConsultarExpedienteSolicitud", ("solicitud_id", escenario.SolicitudId.ToString("D"))),
+            CrearContrato("Credito.ConsultarExpedienteSolicitud", ("solicitud_id", escenario.SolicitudId.ToString("D"))),
             contexto);
 
         Assert.True(LeerCampo<bool>(respConsulta, "exito"));
@@ -435,7 +435,7 @@ public sealed class ServicioCompletarExpedienteDeCreditoPruebas : BaseDePrueba
         var respUuidInvalido = await InvocarGrpcAsync(
             grpc,
             nameof(CreditoGrpc.ConsultarExpediente),
-            CrearContrato("D5.ConsultarExpedienteSolicitud", ("solicitud_id", "no-es-uuid")),
+            CrearContrato("Credito.ConsultarExpedienteSolicitud", ("solicitud_id", "no-es-uuid")),
             contexto);
         Assert.False(LeerCampo<bool>(respUuidInvalido, "exito"));
         Assert.Equal("E-CRE-SOLICITUD-ID", LeerCampo<string>(LeerCampo<IMessage>(respUuidInvalido, "error"), "codigo"));
@@ -444,9 +444,9 @@ public sealed class ServicioCompletarExpedienteDeCreditoPruebas : BaseDePrueba
         var bytes = "PAGARE_GRPC_D5_2_PDF"u8.ToArray();
         var huella = Convert.ToHexStringLower(SHA256.HashData(bytes));
         var archivoContrato = CrearContrato(
-            "D5.ArchivoDocumentoCreditoContrato",
+            "Credito.ArchivoDocumentoCreditoContrato",
             ("nombre_archivo", "pagare-grpc.pdf"),
-            ("clasificacion", ObtenerEnum("D5.ClasificacionDocumentoCreditoContrato", "ClasificacionDocumentoCreditoConfidencial")),
+            ("clasificacion", ObtenerEnum("Credito.ClasificacionDocumentoCreditoContrato", "ClasificacionDocumentoCreditoConfidencial")),
             ("contenido", ByteString.CopyFrom(bytes)),
             ("politica_retencion_id", IdPoliticaContableDigital.ToString("D")),
             ("huella_sha256_esperada", huella),
@@ -454,11 +454,11 @@ public sealed class ServicioCompletarExpedienteDeCreditoPruebas : BaseDePrueba
 
         var comandoId = Guid.CreateVersion7();
         var solAdjuntar = CrearContrato(
-            "D5.AdjuntarDocumentoSolicitud",
+            "Credito.AdjuntarDocumentoSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", comandoId.ToString("D")))),
             ("solicitud_id", escenario.SolicitudId.ToString("D")),
             ("requisito_documental_id", escenario.ReqPagareId.ToString("D")),
-            ("tipo_documento", ObtenerEnum("D5.TipoDocumentoCreditoContrato", "TipoDocumentoCreditoPagare")),
+            ("tipo_documento", ObtenerEnum("Credito.TipoDocumentoCreditoContrato", "TipoDocumentoCreditoPagare")),
             ("archivo", archivoContrato));
 
         var respAdj = await InvocarGrpcAsync(grpc, nameof(CreditoGrpc.AdjuntarDocumento), solAdjuntar, contexto);

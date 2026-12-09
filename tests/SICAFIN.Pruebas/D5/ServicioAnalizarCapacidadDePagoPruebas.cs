@@ -346,7 +346,7 @@ public sealed class ServicioAnalizarCapacidadDePagoPruebas : BaseDePrueba
         using (Establecer(escenario.OficialCredito))
         {
             var req = CrearContrato(
-                "D5.AnalizarCapacidadPagoSolicitud",
+                "Credito.AnalizarCapacidadPagoSolicitud",
                 ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("solicitud_id", escenario.SolicitudId.ToString("D")),
                 ("ingresos_centavos", 120_000L),
@@ -365,7 +365,7 @@ public sealed class ServicioAnalizarCapacidadDePagoPruebas : BaseDePrueba
             Assert.False(string.IsNullOrWhiteSpace(analisisIdTexto));
 
             var reqDesistir = CrearContrato(
-                "D5.DesistirSolicitudCreditoSolicitud",
+                "Credito.DesistirSolicitudCreditoSolicitud",
                 ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("solicitud_id", escenario.SolicitudId.ToString("D")),
                 ("motivo", "Desistimiento vía gRPC"));

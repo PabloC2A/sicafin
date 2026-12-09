@@ -323,7 +323,7 @@ public sealed class ResolucionEscritorioPruebas
             var metodo = request.RequestUri!.Segments[^1];
             if (metodo == "IniciarSesion")
             {
-                var sesion = Mensaje("D13.IniciarSesionRespuesta", ("exito", true), ("token_sesion", Token),
+                var sesion = Mensaje("ControlAcceso.IniciarSesionRespuesta", ("exito", true), ("token_sesion", Token),
                     ("usuario_id", Guid.CreateVersion7().ToString("D")), ("sesion_usuario_id", Guid.CreateVersion7().ToString("D")));
                 Campo<IList>(sesion, "roles").Add(rol);
                 if (auditor)
@@ -345,34 +345,34 @@ public sealed class ResolucionEscritorioPruebas
             var datos = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
             if (metodo == "AdoptarResolucion")
             {
-                var solicitud = Mensaje("D4.AdoptarResolucionSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
+                var solicitud = Mensaje("Gobierno.AdoptarResolucionSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
                 Altas.Add(solicitud);
                 TokensAltas.Add(token);
                 if (Escenario == "cambio" && Altas.Count == 1)
                 {
                     PrimerEnvio.TrySetResult();
                     await Continuar.Task;
-                    return Responder(Mensaje("D4.AdoptarResolucionRespuesta"), "14");
+                    return Responder(Mensaje("Gobierno.AdoptarResolucionRespuesta"), "14");
                 }
 
                 if (Escenario == "reintento" && Altas.Count == 1)
                 {
                     TrasPrimerEnvio?.Invoke();
-                    return Responder(Mensaje("D4.AdoptarResolucionRespuesta"), "14");
+                    return Responder(Mensaje("Gobierno.AdoptarResolucionRespuesta"), "14");
                 }
                 if (Escenario == "sin_quorum")
                 {
-                    return Responder(Mensaje("D4.AdoptarResolucionRespuesta", ("error", Mensaje("Comun.Error",
+                    return Responder(Mensaje("Gobierno.AdoptarResolucionRespuesta", ("error", Mensaje("Comun.Error",
                         ("codigo", "E-GOB-SIN-QUORUM"), ("mensaje", "No se pueden adoptar resoluciones en una sesión registrada sin quórum reglamentario.")))));
                 }
                 var acta = Campo<IMessage>(solicitud, "acta");
-                var recibo = Mensaje("D4.ResolucionAdoptadaContrato", ("resolucion_id", ResolucionId),
+                var recibo = Mensaje("Gobierno.ResolucionAdoptadaContrato", ("resolucion_id", ResolucionId),
                     ("archivo_id", Escenario == "sin_archivo" ? string.Empty : ArchivoId),
                     ("sesion_id", SesionId), ("numero", Campo<string>(solicitud, "numero")), ("materia", Campo<object>(solicitud, "materia")),
                     ("texto", Campo<string>(solicitud, "texto")), ("votos_favor", 3), ("votos_contra", 1),
                     ("huella_acta_sha256", Escenario == "huella_distinta" ? new string('0', 64) : Campo<string>(acta, "huella_sha256_esperada")),
                     ("tamano_acta_bytes", Campo<long>(acta, "tamano_bytes_declarado")));
-                return Responder(Mensaje("D4.AdoptarResolucionRespuesta", ("exito", true), ("resolucion", recibo)), Escenario == "perdida" ? "14" : "0");
+                return Responder(Mensaje("Gobierno.AdoptarResolucionRespuesta", ("exito", true), ("resolucion", recibo)), Escenario == "perdida" ? "14" : "0");
             }
 
             Assert.Equal("ConsultarEstadoComando", metodo);

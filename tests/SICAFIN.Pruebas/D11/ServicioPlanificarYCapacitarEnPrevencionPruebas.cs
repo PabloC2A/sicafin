@@ -502,7 +502,7 @@ public sealed class ServicioPlanificarYCapacitarEnPrevencionPruebas : BaseDePrue
         Assert.Equal(0L, conexion.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
 
     private static IMessage CrearContratoD11(string nombre, params (string Campo, object Valor)[] valores) =>
-        ServicioDefinirProductoDeAhorroPruebas.CrearContrato("D11." + nombre, valores);
+        ServicioDefinirProductoDeAhorroPruebas.CrearContrato("PrevencionLavado." + nombre, valores);
 
     private static IMessage CrearContratoComun(string nombre, params (string Campo, object Valor)[] valores) =>
         ServicioDefinirProductoDeAhorroPruebas.CrearContrato("Comun." + nombre, valores);

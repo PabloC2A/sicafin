@@ -273,7 +273,7 @@ public sealed class CajasEscritorioPruebas
             var metodo = request.RequestUri!.Segments[^1];
             if (metodo == "IniciarSesion")
             {
-                var sesion = Mensaje("D13.IniciarSesionRespuesta", ("exito", true), ("token_sesion", "sesion-ficticia"),
+                var sesion = Mensaje("ControlAcceso.IniciarSesionRespuesta", ("exito", true), ("token_sesion", "sesion-ficticia"),
                     ("usuario_id", Guid.CreateVersion7().ToString("D")), ("sesion_usuario_id", Guid.CreateVersion7().ToString("D")));
                 Campo<IList>(sesion, "roles").Add(rol);
                 if (dobleRol)
@@ -293,21 +293,21 @@ public sealed class CajasEscritorioPruebas
                 ConsultasOficina++;
                 if (SinOficina)
                 {
-                    return Responder(Mensaje("D13.ObtenerConfiguracionInstitucionalRespuesta", ("exito", true)));
+                    return Responder(Mensaje("ControlAcceso.ObtenerConfiguracionInstitucionalRespuesta", ("exito", true)));
                 }
 
-                return Responder(Mensaje("D13.ObtenerConfiguracionInstitucionalRespuesta",
-                    ("exito", true), ("configurada", true), ("oficina", Mensaje("D13.OficinaDatosContrato",
+                return Responder(Mensaje("ControlAcceso.ObtenerConfiguracionInstitucionalRespuesta",
+                    ("exito", true), ("configurada", true), ("oficina", Mensaje("ControlAcceso.OficinaDatosContrato",
                         ("oficina_id", OficinaId), ("codigo_seps", "PRUEBA"), ("direccion", "Dirección de prueba")))));
             }
 
             var datos = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
-            var contrato = Mensaje(metodo == "ConsultarEstadoComando" ? "Comun.ConsultaEstadoComandoSolicitud" : $"D13.{metodo}Solicitud");
+            var contrato = Mensaje(metodo == "ConsultarEstadoComando" ? "Comun.ConsultaEstadoComandoSolicitud" : $"ControlAcceso.{metodo}Solicitud");
             var solicitud = contrato.Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
             if (metodo == "ListarCajasYTiposTransaccion")
             {
                 ConsultasListar++;
-                var salida = Mensaje("D13.ListarCajasYTiposTransaccionRespuesta", ("exito", true));
+                var salida = Mensaje("ControlAcceso.ListarCajasYTiposTransaccionRespuesta", ("exito", true));
                 for (var i = 0; i < 9; i++)
                 {
                     Campo<IList>(salida, "cajas").Add(Caja(Guid.CreateVersion7().ToString("D"), 1, i * 100));
@@ -346,13 +346,13 @@ public sealed class CajasEscritorioPruebas
                     Assert.Equal(1234L, Campo<long>(Campo<IMessage>(entrada, "monto_doble_firma"), "centavos"));
                     var tipo = Tipo("DEPOSITO", 1, true, 1234);
                     tipo.Descriptor.FindFieldByName("tipo_id").Accessor.SetValue(tipo, id);
-                    var confirmacion = Mensaje("D13.ConfigurarCajasYTiposTransaccionRespuesta", ("exito", true));
+                    var confirmacion = Mensaje("ControlAcceso.ConfigurarCajasYTiposTransaccionRespuesta", ("exito", true));
                     Campo<IList>(confirmacion, "tipos_transaccion").Add(tipo);
                     return Responder(confirmacion);
                 }
                 var cajaId = Campo<string>(Assert.Single(Campo<IList>(solicitud, "cajas").Cast<IMessage>()), "caja_id");
                 _nueva = Caja(string.IsNullOrEmpty(cajaId) ? Guid.CreateVersion7().ToString("D") : cajaId, 2, 12_005);
-                var salida = Mensaje("D13.ConfigurarCajasYTiposTransaccionRespuesta", ("exito", true));
+                var salida = Mensaje("ControlAcceso.ConfigurarCajasYTiposTransaccionRespuesta", ("exito", true));
                 Campo<IList>(salida, "cajas").Add(_nueva);
                 return Responder(salida, PerderRespuesta ? "14" : "0");
             }
@@ -360,12 +360,12 @@ public sealed class CajasEscritorioPruebas
             Assert.Equal("ConsultarEstadoComando", metodo);
             Assert.Equal(Campo<IMessage>(Altas[0], "comando_id"), Campo<IMessage>(solicitud, "comando_id"));
             return Responder(Mensaje("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", Confirmar),
-                ("operacion", "D13.ConfigurarCajasYTiposTransaccion"), ("registro_id", Campo<string>(_nueva!, "caja_id"))));
+                ("operacion", "ControlAcceso.ConfigurarCajasYTiposTransaccion"), ("registro_id", Campo<string>(_nueva!, "caja_id"))));
         }
 
         private IMessage Caja(string id, int tipo, long centavos)
         {
-            var dato = Mensaje("D13.CajaDatosContrato", ("caja_id", id), ("oficina_id", OficinaId),
+            var dato = Mensaje("ControlAcceso.CajaDatosContrato", ("caja_id", id), ("oficina_id", OficinaId),
                 ("limite_efectivo", Mensaje("Comun.Dinero", ("centavos", centavos))));
             AsignarEnum(dato, "tipo", tipo);
             return dato;
@@ -373,7 +373,7 @@ public sealed class CajasEscritorioPruebas
 
         private static IMessage Tipo(string codigo, int naturaleza, bool permitido, long? monto)
         {
-            var dato = Mensaje("D13.TipoTransaccionDatosContrato", ("tipo_id", Guid.CreateVersion7().ToString("D")), ("codigo", codigo),
+            var dato = Mensaje("ControlAcceso.TipoTransaccionDatosContrato", ("tipo_id", Guid.CreateVersion7().ToString("D")), ("codigo", codigo),
                 ("permitida_norma", permitido), ("afecta_efectivo", permitido), ("requiere_doble_firma", monto.HasValue),
                 ("monto_doble_firma", Mensaje("Comun.Dinero", ("centavos", monto ?? 0))));
             AsignarEnum(dato, "modulo", 1);

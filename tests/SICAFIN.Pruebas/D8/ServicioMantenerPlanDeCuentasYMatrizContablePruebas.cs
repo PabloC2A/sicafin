@@ -629,7 +629,7 @@ public sealed class PlanCuentasEscritorioPruebas : BaseDePrueba
                     vm.Cuenta.CodigoPadre = string.Empty;
                     await vm.GuardarCuentaCommand.ExecuteAsync(null);
                     Assert.Empty(vm.RegistrosId);
-                    Assert.Contains("DEC-51", Assert.Single(vm.Errores).Mensaje, StringComparison.Ordinal);
+                    Assert.Contains("fondos de terceros", Assert.Single(vm.Errores).Mensaje, StringComparison.Ordinal);
 
                     vm.ResolucionCsvId = resolucionMixto.ToString("D");
                     using (var csv = new MemoryStream(Encoding.UTF8.GetBytes(cabecera + "1999,Cuenta previa al rechazo,1,,D,0,1,1,2026-11-27\n1401,Cuenta que rechaza el esquema,1,,D,0,1,0,2026-11-27\n2102,Otra cuenta que rechaza el esquema,1,,D,0,1,0,2026-11-27\n1998,Fecha inválida,1,,D,0,1,0,2026-02-30\n")))

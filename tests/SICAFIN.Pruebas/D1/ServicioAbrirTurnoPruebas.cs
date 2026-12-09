@@ -200,7 +200,7 @@ public sealed class ServicioAbrirTurnoPruebas : BaseDePrueba
 
         // Ejercita el candado real de almacenamiento sin pasar por el chequeo previo de disponibilidad.
         var rechazo = await ejecutor.EjecutarParaServicio<Guid>(
-            id, "D1.PruebaCandadoTurno", "tes_turno_caja",
+            id, "CajaOperativa.PruebaCandadoTurno", "tes_turno_caja",
             async (tx, token) =>
             {
                 var caja = Assert.IsType<Caja>(await new CajaRepositorio().ObtenerPorId(tx, cajaId, token));
@@ -250,7 +250,7 @@ public sealed class ServicioAbrirTurnoPruebas : BaseDePrueba
         var servicio = CrearServicio();
         using var sesion = Establecer(datos.Cajero);
         var id = Guid.CreateVersion7();
-        var solicitud = CrearContrato("D1.AbrirTurnoSolicitud",
+        var solicitud = CrearContrato("CajaOperativa.AbrirTurnoSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", id.ToString("D")))),
             ("caja_id", datos.CajaId.ToString("D")));
         var adaptador = new VentanillaGrpc(servicio);

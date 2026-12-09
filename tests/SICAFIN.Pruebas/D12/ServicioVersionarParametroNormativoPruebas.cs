@@ -538,7 +538,7 @@ public sealed class ServicioVersionarParametroNormativoPruebas : BaseDePrueba
 
         using var sesion = Establecer(actor, ServicioVersionarParametroNormativo.RolPermitido);
         var solicitud = CrearContrato(
-            "D12.VersionarParametroNormativoSolicitud",
+            "Regulacion.VersionarParametroNormativoSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("codigo", "TOPE_ACTIVOS"),
             ("valor", 42_000_000L),
@@ -555,7 +555,7 @@ public sealed class ServicioVersionarParametroNormativoPruebas : BaseDePrueba
         Assert.Equal(42_000_000L, LeerCampo<long>(parametroDatos, "valor"));
 
         var consultaSol = CrearContrato(
-            "D12.ConsultarCalendarioFeriadosSolicitud",
+            "Regulacion.ConsultarCalendarioFeriadosSolicitud",
             ("solo_vigentes", true),
             ("fecha_referencia", "2027-12-01"));
         var metodoCalendario = typeof(NormasYParametrosGrpc).GetMethod("ConsultarCalendarioFeriados")!;

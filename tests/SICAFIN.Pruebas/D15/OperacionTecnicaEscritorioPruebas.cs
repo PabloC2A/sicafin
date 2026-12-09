@@ -189,7 +189,7 @@ public sealed class OperacionTecnicaEscritorioPruebas
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             var resp = ContratosGrpcPrueba.Crear(
-                "D13.IniciarSesionRespuesta",
+                "ControlAcceso.IniciarSesionRespuesta",
                 ("exito", true),
                 ("sesion_usuario_id", Guid.CreateVersion7().ToString("D")),
                 ("usuario_id", Guid.CreateVersion7().ToString("D")),
@@ -214,7 +214,7 @@ public sealed class OperacionTecnicaEscritorioPruebas
             if (metodo == "IniciarSesion")
             {
                 var sesion = ContratosGrpcPrueba.Crear(
-                    "D13.IniciarSesionRespuesta",
+                    "ControlAcceso.IniciarSesionRespuesta",
                     ("exito", true),
                     ("sesion_usuario_id", Id),
                     ("usuario_id", Id),
@@ -239,10 +239,10 @@ public sealed class OperacionTecnicaEscritorioPruebas
             {
                 "ConsultarSellosBitacora" => CrearSellos(),
                 "SellarBitacora" => ContratosGrpcPrueba.Crear(
-                    "D15.SellarBitacoraRespuesta",
+                    "ProcesosProgramados.SellarBitacoraRespuesta",
                     ("exito", true),
                     ("sello", ContratosGrpcPrueba.Crear(
-                        "D15.SelloBitacoraDatos",
+                        "ProcesosProgramados.SelloBitacoraDatos",
                         ("sello_id", Id),
                         ("fecha", "2026-12-01"),
                         ("evento_desde", 1L),
@@ -250,53 +250,53 @@ public sealed class OperacionTecnicaEscritorioPruebas
                         ("cantidad_eventos", 50),
                         ("hash_raiz", "abc123")))),
                 "DevengarInteresDiario" => ContratosGrpcPrueba.Crear(
-                    "D15.DevengarInteresDiarioRespuesta",
+                    "ProcesosProgramados.DevengarInteresDiarioRespuesta",
                     ("exito", true),
                     ("resultado", ContratosGrpcPrueba.Crear(
-                        "D15.DevengarInteresDiarioDatos",
+                        "ProcesosProgramados.DevengarInteresDiarioDatos",
                         ("fecha", "2026-12-01"),
                         ("cuentas_evaluadas", 10),
                         ("devengos_registrados", 10)))),
                 "CapitalizarIntereses" => ContratosGrpcPrueba.Crear(
-                    "D15.CapitalizarInteresesRespuesta",
+                    "ProcesosProgramados.CapitalizarInteresesRespuesta",
                     ("exito", true),
                     ("resultado", ContratosGrpcPrueba.Crear(
-                        "D15.CapitalizarInteresesDatos",
+                        "ProcesosProgramados.CapitalizarInteresesDatos",
                         ("periodo", "2026-12"),
                         ("fecha_cierre_mes", "2026-12-31"),
                         ("cuentas_capitalizadas", 10),
                         ("total_interes_capitalizado_centavos", 2500L)))),
                 "GenerarMoraYDebitarCuotas" => ContratosGrpcPrueba.Crear(
-                    "D15.GenerarMoraYDebitarCuotasRespuesta",
+                    "ProcesosProgramados.GenerarMoraYDebitarCuotasRespuesta",
                     ("exito", true),
                     ("resultado", ContratosGrpcPrueba.Crear(
-                        "D15.GenerarMoraYDebitarCuotasDatos",
+                        "ProcesosProgramados.GenerarMoraYDebitarCuotasDatos",
                         ("fecha_corte", "2026-12-01"),
                         ("cuotas_vencidas_procesadas", 2),
                         ("mora_generada_delta_centavos", 300L),
                         ("cuotas_debitadas", 1),
                         ("total_debitado_centavos", 5000L)))),
                 "MarcarCuentasInactivas" => ContratosGrpcPrueba.Crear(
-                    "D15.MarcarCuentasInactivasRespuesta",
+                    "ProcesosProgramados.MarcarCuentasInactivasRespuesta",
                     ("exito", true),
                     ("resultado", ContratosGrpcPrueba.Crear(
-                        "D15.MarcarCuentasInactivasDatos",
+                        "ProcesosProgramados.MarcarCuentasInactivasDatos",
                         ("fecha_corte", "2026-12-01"),
                         ("meses_inactividad_vigentes", 12),
                         ("cuentas_evaluadas", 10),
                         ("cuentas_inactivadas", 1)))),
                 "ReclasificarGrupoDeLaCaja" => ContratosGrpcPrueba.Crear(
-                    "D15.ReclasificarGrupoDeLaCajaRespuesta",
+                    "ProcesosProgramados.ReclasificarGrupoDeLaCajaRespuesta",
                     ("exito", true),
                     ("resultado", ContratosGrpcPrueba.Crear(
-                        "D15.ReclasificacionGrupoDatos",
+                        "ProcesosProgramados.ReclasificacionGrupoDatos",
                         ("fecha_corte", "2026-12-31"),
                         ("codigo_grupo", "G1"),
                         ("activos_totales_centavos", 15_000_000L),
                         ("tope_activos_vigente_centavos", 100_000_000L)))),
                 "EvaluarReglasDeCumplimiento" => CrearEvaluaciones(),
                 "ActualizarVersionYMigrarBase" => ContratosGrpcPrueba.Crear(
-                    "D16.ActualizarVersionYMigrarBaseRespuesta",
+                    "OperacionTecnica.ActualizarVersionYMigrarBaseRespuesta",
                     ("exito", true),
                     ("version_anterior", 4),
                     ("version_aplicada", 4),
@@ -310,9 +310,9 @@ public sealed class OperacionTecnicaEscritorioPruebas
 
         private IMessage CrearSellos()
         {
-            var resp = ContratosGrpcPrueba.Crear("D15.ConsultarSellosBitacoraRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("ProcesosProgramados.ConsultarSellosBitacoraRespuesta", ("exito", true));
             ContratosGrpcPrueba.Agregar(resp, "sellos", ContratosGrpcPrueba.Crear(
-                "D15.SelloBitacoraDatos",
+                "ProcesosProgramados.SelloBitacoraDatos",
                 ("sello_id", Id),
                 ("fecha", "2026-12-01"),
                 ("evento_desde", 1L),
@@ -325,19 +325,19 @@ public sealed class OperacionTecnicaEscritorioPruebas
         private IMessage CrearEvaluaciones()
         {
             var resultado = ContratosGrpcPrueba.Crear(
-                "D15.EvaluarReglasDeCumplimientoDatos",
+                "ProcesosProgramados.EvaluarReglasDeCumplimientoDatos",
                 ("fecha_corte", "2026-12-31"),
                 ("reglas_evaluadas", 1),
                 ("reglas_cumplidas", 1));
             ContratosGrpcPrueba.Agregar(resultado, "detalle", ContratosGrpcPrueba.Crear(
-                "D15.EvaluacionReglaResultadoDatos",
+                "ProcesosProgramados.EvaluacionReglaResultadoDatos",
                 ("evaluacion_id", Id),
                 ("regla_id", Id),
                 ("codigo_regla", "REG_CAP"),
                 ("valor_medido", 12L),
                 ("valor_limite", 10L),
                 ("resultado", "CUMPLE")));
-            return ContratosGrpcPrueba.Crear("D15.EvaluarReglasDeCumplimientoRespuesta", ("exito", true), ("resultado", resultado));
+            return ContratosGrpcPrueba.Crear("ProcesosProgramados.EvaluarReglasDeCumplimientoRespuesta", ("exito", true), ("resultado", resultado));
         }
     }
 }

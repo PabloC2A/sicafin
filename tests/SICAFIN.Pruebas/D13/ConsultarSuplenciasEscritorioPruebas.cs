@@ -79,9 +79,9 @@ public sealed class ConsultarSuplenciasEscritorioPruebas
 
             if (request.RequestUri!.AbsolutePath.EndsWith("/RegistrarSuplencia", StringComparison.Ordinal) && AdmiteAlta)
             {
-                var sol = ContratosGrpcPrueba.LeerSolicitud("D13.RegistrarSuplenciaSolicitud", bytes);
+                var sol = ContratosGrpcPrueba.LeerSolicitud("ControlAcceso.RegistrarSuplenciaSolicitud", bytes);
                 return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
-                    "D13.RegistrarSuplenciaRespuesta",
+                    "ControlAcceso.RegistrarSuplenciaRespuesta",
                     ("exito", true),
                     ("suplencia_rol_id", Guid.CreateVersion7().ToString("D")),
                     ("desde", ContratosGrpcPrueba.Campo<string>(sol, "desde")),
@@ -91,12 +91,12 @@ public sealed class ConsultarSuplenciasEscritorioPruebas
             }
 
             Assert.EndsWith("/ConsultarSuplencias", request.RequestUri.AbsolutePath, StringComparison.Ordinal);
-            Consultas.Add(ContratosGrpcPrueba.LeerSolicitud("D13.ConsultarSuplenciasSolicitud", bytes));
+            Consultas.Add(ContratosGrpcPrueba.LeerSolicitud("ControlAcceso.ConsultarSuplenciasSolicitud", bytes));
 
             if (DenegarSiguienteConsulta)
             {
                 return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
-                    "D13.ConsultarSuplenciasRespuesta",
+                    "ControlAcceso.ConsultarSuplenciasRespuesta",
                     ("exito", false),
                     ("error", ContratosGrpcPrueba.Crear(
                         "Comun.Error",
@@ -104,14 +104,14 @@ public sealed class ConsultarSuplenciasEscritorioPruebas
                         ("mensaje", "Usuario sin autorización.")))));
             }
 
-            var respuesta = ContratosGrpcPrueba.Crear("D13.ConsultarSuplenciasRespuesta", ("exito", true));
+            var respuesta = ContratosGrpcPrueba.Crear("ControlAcceso.ConsultarSuplenciasRespuesta", ("exito", true));
             for (var i = 0; i < 9; i++)
             {
                 ContratosGrpcPrueba.Agregar(
                     respuesta,
                     "suplencias",
                     ContratosGrpcPrueba.Crear(
-                        "D13.SuplenciaResumenContrato",
+                        "ControlAcceso.SuplenciaResumenContrato",
                         ("suplencia_rol_id", Guid.CreateVersion7().ToString("D")),
                         ("nombre_usuario_suplente", $"rep.legal.{i}"),
                         ("desde", "2026-12-01"),

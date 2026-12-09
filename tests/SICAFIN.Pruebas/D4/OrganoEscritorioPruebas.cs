@@ -249,7 +249,7 @@ public sealed class OrganoEscritorioPruebas
             var metodo = request.RequestUri!.Segments[^1];
             if (metodo == "IniciarSesion")
             {
-                var sesion = Mensaje("D13.IniciarSesionRespuesta", ("exito", true), ("token_sesion", "sesion-sintetica"),
+                var sesion = Mensaje("ControlAcceso.IniciarSesionRespuesta", ("exito", true), ("token_sesion", "sesion-sintetica"),
                     ("usuario_id", Guid.CreateVersion7().ToString("D")), ("sesion_usuario_id", Guid.CreateVersion7().ToString("D")));
                 Campo<IList>(sesion, "roles").Add(rol);
                 if (auditor)
@@ -268,24 +268,24 @@ public sealed class OrganoEscritorioPruebas
             if (metodo == "RegistrarOrgano")
             {
                 Assert.Equal("/sicafin.gobierno.v1.ServicioGobierno/RegistrarOrgano", request.RequestUri.AbsolutePath);
-                var solicitud = Mensaje("D4.RegistrarOrganoSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
+                var solicitud = Mensaje("Gobierno.RegistrarOrganoSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
                 Altas.Add(solicitud);
                 if (Escenario == "fecha")
                 {
-                    return Responder(Mensaje("D4.RegistrarOrganoRespuesta", ("error", Mensaje("Comun.Error",
+                    return Responder(Mensaje("Gobierno.RegistrarOrganoRespuesta", ("error", Mensaje("Comun.Error",
                         ("codigo", "E-OP-FECHA-NO-ABIERTA"),
                         ("mensaje", "No existe una fecha operativa abierta para registrar actuaciones de gobierno.")))));
                 }
-                var organo = Mensaje("D4.OrganoRegistradoContrato", ("organo_id", Escenario == "incompleto" ? string.Empty : OrganoId),
+                var organo = Mensaje("Gobierno.OrganoRegistradoContrato", ("organo_id", Escenario == "incompleto" ? string.Empty : OrganoId),
                     ("tipo", Campo<object>(solicitud, "tipo")), ("modalidad_asamblea", Campo<object>(solicitud, "modalidad_asamblea")),
                     ("es_unipersonal", Campo<bool>(solicitud, "es_unipersonal")));
-                return Responder(Mensaje("D4.RegistrarOrganoRespuesta", ("exito", true), ("organo", organo)), Escenario == "perdido" ? "14" : "0");
+                return Responder(Mensaje("Gobierno.RegistrarOrganoRespuesta", ("exito", true), ("organo", organo)), Escenario == "perdido" ? "14" : "0");
             }
 
             if (metodo == "RegistrarSesion")
             {
                 Assert.Equal("/sicafin.gobierno.v1.ServicioGobierno/RegistrarSesion", request.RequestUri.AbsolutePath);
-                var solicitud = Mensaje("D4.RegistrarSesionSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
+                var solicitud = Mensaje("Gobierno.RegistrarSesionSolicitud").Descriptor.Parser.ParseFrom(datos, 5, datos.Length - 5);
                 Sesiones.Add(solicitud);
                 string FechaRespuesta(string campo)
                 {
@@ -293,13 +293,13 @@ public sealed class OrganoEscritorioPruebas
                     return fecha.Length == 0 ? string.Empty : DateTimeOffset.Parse(fecha, CultureInfo.InvariantCulture)
                         .ToString("O", CultureInfo.InvariantCulture);
                 }
-                var sesion = Mensaje("D4.SesionRegistradaContrato", ("sesion_id", SesionId),
+                var sesion = Mensaje("Gobierno.SesionRegistradaContrato", ("sesion_id", SesionId),
                     ("organo_id", Campo<string>(solicitud, "organo_id")), ("clase", Campo<object>(solicitud, "clase")),
                     ("modalidad", Campo<object>(solicitud, "modalidad")), ("inicio_utc", FechaRespuesta("inicio_utc")),
                     ("fin_utc", FechaRespuesta("fin_utc")), ("socios_habilitados", Campo<int>(solicitud, "socios_habilitados")),
                     ("presentes", Campo<int>(solicitud, "presentes")), ("convocatoria_numero", Campo<int>(solicitud, "convocatoria_numero")),
                     ("quorum", Escenario != "sin_quorum"));
-                return Responder(Mensaje("D4.RegistrarSesionRespuesta", ("exito", true), ("sesion", sesion)), Escenario == "perdida" ? "14" : "0");
+                return Responder(Mensaje("Gobierno.RegistrarSesionRespuesta", ("exito", true), ("sesion", sesion)), Escenario == "perdida" ? "14" : "0");
             }
 
             Assert.Equal("ConsultarEstadoComando", metodo);

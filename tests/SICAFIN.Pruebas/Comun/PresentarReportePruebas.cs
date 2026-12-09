@@ -493,7 +493,7 @@ public sealed class PresentarReportePruebas : BaseDePrueba
     {
         var cmdId = ServicioDefinirProductoDeAhorroPruebas.CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")));
         dynamic req = ServicioDefinirProductoDeAhorroPruebas.CrearContrato(
-            "D13.IniciarSesionSolicitud",
+            "ControlAcceso.IniciarSesionSolicitud",
             ("comando_id", cmdId),
             ("nombre_usuario", usuario),
             ("contrasenia", clave),

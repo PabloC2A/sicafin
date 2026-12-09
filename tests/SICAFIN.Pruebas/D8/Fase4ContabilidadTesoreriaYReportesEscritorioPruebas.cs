@@ -744,7 +744,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
         {
             Assert.EndsWith("/IniciarSesion", request.RequestUri!.AbsolutePath, StringComparison.Ordinal);
             var resp = ContratosGrpcPrueba.Crear(
-                "D13.IniciarSesionRespuesta",
+                "ControlAcceso.IniciarSesionRespuesta",
                 ("exito", true),
                 ("sesion_usuario_id", Guid.CreateVersion7().ToString("D")),
                 ("usuario_id", Guid.CreateVersion7().ToString("D")),
@@ -789,7 +789,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
             {
                 "RegistrarAsientoManual" or "AprobarAsientoManual" or "RechazarAsientoManual" =>
                     ContratosGrpcPrueba.Crear(
-                        "D8.AsientoManualRespuesta",
+                        "Contabilidad.AsientoManualRespuesta",
                         ("exito", true),
                         ("asiento_id", AsientoId),
                         ("numero", "ASI-2026-0001"),
@@ -802,7 +802,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                         ("total_haber", Dinero(10000L))),
                 "CorregirAsiento" or "AprobarReversoAsiento" =>
                     ContratosGrpcPrueba.Crear(
-                        "D8.CorreccionAsientoRespuesta",
+                        "Contabilidad.CorreccionAsientoRespuesta",
                         ("exito", true),
                         ("accion", "REVERSO"),
                         ("asiento_original_id", AsientoId),
@@ -815,7 +815,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                         ("total_haber", Dinero(10000L))),
                 "CuadrarAuxiliares" => CrearCuadre(),
                 "CerrarPeriodoContable" => ContratosGrpcPrueba.Crear(
-                    "D8.CerrarPeriodoContableRespuesta",
+                    "Contabilidad.CerrarPeriodoContableRespuesta",
                     ("exito", true),
                     ("periodo_contable_id", PeriodoId),
                     ("ejercicio_id", EjercicioId),
@@ -828,7 +828,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                     ("siguiente_mes", 12),
                     ("huella_respaldo_sha256", "sha256-periodo")),
                 "CerrarEjercicio" => ContratosGrpcPrueba.Crear(
-                    "D8.PropuestaCierreEjercicioRespuesta",
+                    "Contabilidad.PropuestaCierreEjercicioRespuesta",
                     ("exito", true),
                     ("ejercicio_id", EjercicioId),
                     ("anio", 2026),
@@ -839,7 +839,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                     ("monto_distribuible", Dinero(400000L)),
                     ("base_reparto", "OPERACIONES")),
                 "AprobarCierreEjercicio" => ContratosGrpcPrueba.Crear(
-                    "D8.AprobarCierreEjercicioRespuesta",
+                    "Contabilidad.AprobarCierreEjercicioRespuesta",
                     ("exito", true),
                     ("cierre_id", Guid.CreateVersion7().ToString("D")),
                     ("ejercicio_id", EjercicioId),
@@ -851,7 +851,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                     ("siguiente_primer_periodo_id", PeriodoId),
                     ("huella_respaldo_sha256", "sha256-ejercicio")),
                 "LiquidarRolDePagos" or "AprobarRolDePagos" => ContratosGrpcPrueba.Crear(
-                    "D8.RolDePagosRespuesta",
+                    "Contabilidad.RolDePagosRespuesta",
                     ("exito", true),
                     ("rol_pagos_id", RolPagosId),
                     ("periodo_contable_id", PeriodoId),
@@ -863,7 +863,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                     ("total_descuentos", Dinero(20000L)),
                     ("neto_a_pagar", Dinero(180000L))),
                 "RegistrarPresupuesto" or "ReformarPresupuesto" => ContratosGrpcPrueba.Crear(
-                    "D8.PresupuestoRespuesta",
+                    "Contabilidad.PresupuestoRespuesta",
                     ("exito", true),
                     ("ejercicio_id", EjercicioId),
                     ("anio", 2026),
@@ -872,19 +872,19 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                 "ConsultarEjecucionPresupuesto" => CrearEjecucionPresupuesto(),
                 "RegistrarNotaDebitoOCredito" => CrearNota(),
                 "RegistrarOActualizarEntidadSfn" => ContratosGrpcPrueba.Crear(
-                    "D9.RegistrarOActualizarEntidadSfnRespuesta",
+                    "Tesoreria.RegistrarOActualizarEntidadSfnRespuesta",
                     ("exito", true),
                     ("entidad", ContratosGrpcPrueba.Crear(
-                        "D9.EntidadSfnContrato",
+                        "Tesoreria.EntidadSfnContrato",
                         ("entidad_sfn_id", EntidadSfnId),
                         ("persona_id", SocioId),
                         ("tipo", "BANCO"),
                         ("codigo_entidad", "BCO-01")))),
                 "RegistrarCuentaInstitucional" => ContratosGrpcPrueba.Crear(
-                    "D9.RegistrarCuentaInstitucionalRespuesta",
+                    "Tesoreria.RegistrarCuentaInstitucionalRespuesta",
                     ("exito", true),
                     ("cuenta", ContratosGrpcPrueba.Crear(
-                        "D9.CuentaInstitucionalContrato",
+                        "Tesoreria.CuentaInstitucionalContrato",
                         ("cuenta_inst_id", CuentaInstId),
                         ("entidad_sfn_id", EntidadSfnId),
                         ("numero", "2100456789"),
@@ -892,31 +892,31 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                         ("firmas_autorizadas", "Gerencia y Contabilidad"),
                         ("cuenta_contable_id", CuentaContableId)))),
                 "RegistrarMovimientosBancarios" => ContratosGrpcPrueba.Crear(
-                    "D9.RegistrarMovimientosBancariosRespuesta",
+                    "Tesoreria.RegistrarMovimientosBancariosRespuesta",
                     ("exito", true),
                     ("lote", ContratosGrpcPrueba.Crear(
-                        "D9.MovimientosBancariosRegistradosContrato",
+                        "Tesoreria.MovimientosBancariosRegistradosContrato",
                         ("cuenta_inst_id", CuentaInstId),
                         ("entidad_sfn_id", EntidadSfnId)))),
                 "ConciliarCuentaBancaria" => ContratosGrpcPrueba.Crear(
-                    "D9.ConciliarCuentaBancariaRespuesta",
+                    "Tesoreria.ConciliarCuentaBancariaRespuesta",
                     ("exito", true),
                     ("conciliacion", CrearConciliacionContrato())),
                 "ConsultarConciliacionBancaria" => ContratosGrpcPrueba.Crear(
-                    "D9.ConsultarConciliacionBancariaRespuesta",
+                    "Tesoreria.ConsultarConciliacionBancariaRespuesta",
                     ("exito", true),
                     ("conciliacion", CrearConciliacionContrato())),
                 "RegistrarInversion" => ContratosGrpcPrueba.Crear(
-                    "D9.RegistrarInversionRespuesta",
+                    "Tesoreria.RegistrarInversionRespuesta",
                     ("exito", true),
                     ("inversion", CrearInversionContrato())),
                 "ConsultarInversion" => ContratosGrpcPrueba.Crear(
-                    "D9.ConsultarInversionRespuesta",
+                    "Tesoreria.ConsultarInversionRespuesta",
                     ("exito", true),
                     ("inversion", CrearInversionContrato())),
                 "RegistrarOrdenPago" => CrearOrdenPago(),
                 "RegistrarOrdenIngreso" => ContratosGrpcPrueba.Crear(
-                    "D9.RegistrarOrdenIngresoRespuesta",
+                    "Tesoreria.RegistrarOrdenIngresoRespuesta",
                     ("exito", true),
                     ("pendiente_doble_firma", false),
                     ("comprobante", "COMP-OI-01"),
@@ -925,10 +925,10 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                     ("saldo_sistema_turno_resultante", Dinero(515000L))),
                 "CalificarCartera" => CrearCalificarCartera(),
                 "CalificarOtroActivo" => ContratosGrpcPrueba.Crear(
-                    "D7.CalificarOtroActivoRespuesta",
+                    "RiesgoCrediticio.CalificarOtroActivoRespuesta",
                     ("exito", true),
                     ("calificacion", ContratosGrpcPrueba.Crear(
-                        "D7.CalificacionOtroActivoContrato",
+                        "RiesgoCrediticio.CalificacionOtroActivoContrato",
                         ("calificacion_activo_id", Guid.CreateVersion7().ToString("D")),
                         ("periodo_contable_id", PeriodoId),
                         ("tipo_activo", "INVERSION"),
@@ -937,20 +937,20 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                         ("provision_constituida", Dinero(1000L))))),
                 "ElaborarInformeCalificacion" or "ConsultarInformeCalificacion" or "AprobarInformeCalificacion" or "PresentarInformeCalificacion" =>
                     ContratosGrpcPrueba.Crear(
-                        "D7.InformeCalificacionRespuesta",
+                        "RiesgoCrediticio.InformeCalificacionRespuesta",
                         ("exito", true),
                         ("informe", ContratosGrpcPrueba.Crear(
-                            "D7.InformeCalificacionContrato",
+                            "RiesgoCrediticio.InformeCalificacionContrato",
                             ("informe_calificacion_id", InformeCalificacionId),
                             ("periodo_contable_id", PeriodoId),
                             ("fecha_corte", "2026-12-01"),
                             ("estado", metodo == "PresentarInformeCalificacion" ? "PRESENTADO" : "APROBADO"),
                             ("total_ajuste_requerido", Dinero(0L))))),
                 "CastigarCredito" => ContratosGrpcPrueba.Crear(
-                    "D7.CastigarCreditoRespuesta",
+                    "RiesgoCrediticio.CastigarCreditoRespuesta",
                     ("exito", true),
                     ("castigo", ContratosGrpcPrueba.Crear(
-                        "D7.CastigoCreditoContrato",
+                        "RiesgoCrediticio.CastigoCreditoContrato",
                         ("castigo_id", Guid.CreateVersion7().ToString("D")),
                         ("credito_id", CreditoId),
                         ("numero_operacion", "OP-2026-0001"),
@@ -966,16 +966,16 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                 "ExportarReporte" => CrearFragmentoStreaming(),
                 "EmitirEstadoFinanciero" or "FirmarEstadoFinanciero" or "ReemplazarEstadoFinanciero" =>
                     ContratosGrpcPrueba.Crear(
-                        "D10.EstadoFinancieroEmitidoRespuesta",
+                        "Reportes.EstadoFinancieroEmitidoRespuesta",
                         ("exito", true),
                         ("estado_financiero", CrearEstadoFinancieroDatos())),
                 "EmitirJuegoEstadosFinancieros" => CrearJuegoEstados(),
                 "ListarEstructurasReporte" => CrearListarEstructuras(),
                 "ConfigurarEstructuraReporte" => ContratosGrpcPrueba.Crear(
-                    "D10.ConfigurarEstructuraReporteRespuesta",
+                    "Reportes.ConfigurarEstructuraReporteRespuesta",
                     ("exito", true),
                     ("estructura", ContratosGrpcPrueba.Crear(
-                        "D10.EstructuraReporteDatos",
+                        "Reportes.EstructuraReporteDatos",
                         ("estructura_id", Guid.CreateVersion7().ToString("D")),
                         ("codigo", "C01"),
                         ("version_manual", "2.0"),
@@ -983,10 +983,10 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                         ("cantidad_campos", 1),
                         ("cantidad_reglas_cuadre", 1)))),
                 "PrepararEstructura" => ContratosGrpcPrueba.Crear(
-                    "D10.PrepararEstructuraRespuesta",
+                    "Reportes.PrepararEstructuraRespuesta",
                     ("exito", true),
                     ("resultado", ContratosGrpcPrueba.Crear(
-                        "D10.EstructuraPreparadaDatos",
+                        "Reportes.EstructuraPreparadaDatos",
                         ("reporte_emitido_id", ReporteEmitidoId),
                         ("codigo_estructura", "C01"),
                         ("version_manual", "2.0"),
@@ -998,10 +998,10 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                         ("contenido_base64", Convert.ToBase64String("<C01 />"u8.ToArray())),
                         ("huella_sha256", "huella-c01")))),
                 "RegistrarEnvioEstructura" or "RegistrarAcuseEstructura" => ContratosGrpcPrueba.Crear(
-                    "D10.EnvioEstructuraRespuesta",
+                    "Reportes.EnvioEstructuraRespuesta",
                     ("exito", true),
                     ("resultado", ContratosGrpcPrueba.Crear(
-                        "D10.EnvioEstructuraDatos",
+                        "Reportes.EnvioEstructuraDatos",
                         ("reporte_emitido_id", ReporteEmitidoId),
                         ("codigo_estructura", "C01"),
                         ("estado_emision", metodo == "RegistrarAcuseEstructura" ? "ACEPTADO" : "ENVIADO"),
@@ -1016,7 +1016,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
         private IMessage CrearCuadre()
         {
             var resp = ContratosGrpcPrueba.Crear(
-                "D8.CuadrarAuxiliaresRespuesta",
+                "Contabilidad.CuadrarAuxiliaresRespuesta",
                 ("exito", true),
                 ("fecha_corte", "2026-12-01"),
                 ("periodo_contable_id", PeriodoId),
@@ -1025,7 +1025,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
             for (var i = 1; i <= 10; i++)
             {
                 ContratosGrpcPrueba.Agregar(resp, "partidas", ContratosGrpcPrueba.Crear(
-                    "D8.DiferenciaCuadreAuxiliarResumen",
+                    "Contabilidad.DiferenciaCuadreAuxiliarResumen",
                     ("auxiliar", $"AUX-{i:D2}"),
                     ("codigo_cuenta", $"11010{i}"),
                     ("nombre_cuenta", $"Cuenta Auxiliar {i}"),
@@ -1042,7 +1042,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
         private IMessage CrearEjecucionPresupuesto()
         {
             var resp = ContratosGrpcPrueba.Crear(
-                "D8.EjecucionPresupuestoRespuesta",
+                "Contabilidad.EjecucionPresupuestoRespuesta",
                 ("exito", true),
                 ("ejercicio_id", EjercicioId),
                 ("anio", 2026),
@@ -1051,7 +1051,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                 ("total_variacion", Dinero(90000L)),
                 ("porcentaje_ejecucion_total_millonesimas", 500000L));
             ContratosGrpcPrueba.Agregar(resp, "partidas", ContratosGrpcPrueba.Crear(
-                "D8.EjecucionPartidaPresupuestoResumen",
+                "Contabilidad.EjecucionPartidaPresupuestoResumen",
                 ("cuenta_contable_id", CuentaContableId),
                 ("codigo_cuenta", "510101"),
                 ("nombre_cuenta", "Gastos administrativos"),
@@ -1069,7 +1069,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
             {
                 _notaAutorizada = true;
                 return ContratosGrpcPrueba.Crear(
-                    "D8.RegistrarNotaDebitoOCreditoRespuesta",
+                    "Contabilidad.RegistrarNotaDebitoOCreditoRespuesta",
                     ("exito", true),
                     ("pendiente_doble_firma", true),
                     ("solicitud_aprobacion_id", SolicitudAprobacionId),
@@ -1077,7 +1077,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
             }
 
             return ContratosGrpcPrueba.Crear(
-                "D8.RegistrarNotaDebitoOCreditoRespuesta",
+                "Contabilidad.RegistrarNotaDebitoOCreditoRespuesta",
                 ("exito", true),
                 ("pendiente_doble_firma", false),
                 ("comprobante", "COMP-NOTA-01"),
@@ -1093,7 +1093,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
 
         private IMessage CrearConciliacionContrato() =>
             ContratosGrpcPrueba.Crear(
-                "D9.ConciliacionBancariaContrato",
+                "Tesoreria.ConciliacionBancariaContrato",
                 ("conciliacion_id", ConciliacionId),
                 ("cuenta_inst_id", CuentaInstId),
                 ("periodo", "2026-12"),
@@ -1105,7 +1105,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
         private IMessage CrearInversionContrato()
         {
             var inv = ContratosGrpcPrueba.Crear(
-                "D9.InversionContrato",
+                "Tesoreria.InversionContrato",
                 ("inversion_id", InversionId),
                 ("entidad_sfn_id", EntidadSfnId),
                 ("codigo_entidad", "BCO-01"),
@@ -1118,7 +1118,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
             for (var i = 1; i <= 12; i++)
             {
                 ContratosGrpcPrueba.Agregar(inv, "cronograma", ContratosGrpcPrueba.Crear(
-                    "D9.CuotaCronogramaInversionContrato",
+                    "Tesoreria.CuotaCronogramaInversionContrato",
                     ("numero_cuota", i),
                     ("fecha_pago", $"2027-{i:D2}-01"),
                     ("dias_periodo", 30),
@@ -1134,14 +1134,14 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
             {
                 _ordenPagoAutorizada = true;
                 return ContratosGrpcPrueba.Crear(
-                    "D9.RegistrarOrdenPagoRespuesta",
+                    "Tesoreria.RegistrarOrdenPagoRespuesta",
                     ("exito", true),
                     ("pendiente_doble_firma", true),
                     ("solicitud_aprobacion_id", SolicitudAprobacionId));
             }
 
             return ContratosGrpcPrueba.Crear(
-                "D9.RegistrarOrdenPagoRespuesta",
+                "Tesoreria.RegistrarOrdenPagoRespuesta",
                 ("exito", true),
                 ("pendiente_doble_firma", false),
                 ("comprobante", "COMP-OP-01"),
@@ -1153,7 +1153,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
         private IMessage CrearCalificarCartera()
         {
             var cal = ContratosGrpcPrueba.Crear(
-                "D7.CalificacionCarteraContrato",
+                "RiesgoCrediticio.CalificacionCarteraContrato",
                 ("fecha_corte", "2026-12-01"),
                 ("periodo_contable_id", PeriodoId),
                 ("total_creditos_calificados", 15),
@@ -1163,7 +1163,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                 ("asiento_id", AsientoId),
                 ("numero_asiento", "ASI-CAL-01"));
             ContratosGrpcPrueba.Agregar(cal, "resumen_por_categoria", ContratosGrpcPrueba.Crear(
-                "D7.ResumenCategoriaCarteraContrato",
+                "RiesgoCrediticio.ResumenCategoriaCarteraContrato",
                 ("categoria", "A1"),
                 ("cantidad_creditos", 15),
                 ("saldo_total", Dinero(1200000L)),
@@ -1171,23 +1171,23 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
                 ("provision_requerida", Dinero(25000L)),
                 ("provision_constituida", Dinero(25000L))));
             return ContratosGrpcPrueba.Crear(
-                "D7.CalificarCarteraRespuesta",
+                "RiesgoCrediticio.CalificarCarteraRespuesta",
                 ("exito", true),
                 ("calificacion", cal));
         }
 
         private static IMessage CrearReporteBasicoD10(byte[] cuerpo)
         {
-            var req = ContratosGrpcPrueba.LeerSolicitud("D10.ConsultarReporteContableBasicoSolicitud", cuerpo);
+            var req = ContratosGrpcPrueba.LeerSolicitud("Reportes.ConsultarReporteContableBasicoSolicitud", cuerpo);
             var formato = ContratosGrpcPrueba.Campo<string>(req, "formato_exportacion");
-            var tabla = ContratosGrpcPrueba.Crear("D10.TablaReporteTabular", ("titulo", "Balance General"), ("fecha_corte", "2026-12-01"));
-            ContratosGrpcPrueba.Agregar(tabla, "columnas", ContratosGrpcPrueba.Crear("D10.ColumnaReporteTabular", ("nombre", "cuenta"), ("etiqueta", "Cuenta")));
-            var fila = ContratosGrpcPrueba.Crear("D10.FilaReporteTabular");
-            ContratosGrpcPrueba.Agregar(fila, "celdas", ContratosGrpcPrueba.Crear("D10.CeldaReporteTabular", ("columna", "cuenta"), ("valor", "1101 Caja")));
+            var tabla = ContratosGrpcPrueba.Crear("Reportes.TablaReporteTabular", ("titulo", "Balance General"), ("fecha_corte", "2026-12-01"));
+            ContratosGrpcPrueba.Agregar(tabla, "columnas", ContratosGrpcPrueba.Crear("Reportes.ColumnaReporteTabular", ("nombre", "cuenta"), ("etiqueta", "Cuenta")));
+            var fila = ContratosGrpcPrueba.Crear("Reportes.FilaReporteTabular");
+            ContratosGrpcPrueba.Agregar(fila, "celdas", ContratosGrpcPrueba.Crear("Reportes.CeldaReporteTabular", ("columna", "cuenta"), ("valor", "1101 Caja")));
             ContratosGrpcPrueba.Agregar(tabla, "filas", fila);
 
             var resp = ContratosGrpcPrueba.Crear(
-                "D10.ConsultarReporteContableBasicoRespuesta",
+                "Reportes.ConsultarReporteContableBasicoRespuesta",
                 ("exito", true),
                 ("cuadra", true),
                 ("tabla", tabla));
@@ -1201,11 +1201,11 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
 
         private static IMessage CrearOtroReporteD10(byte[] cuerpo)
         {
-            var req = ContratosGrpcPrueba.LeerSolicitud("D10.ConsultarOtroReporteContableSolicitud", cuerpo);
+            var req = ContratosGrpcPrueba.LeerSolicitud("Reportes.ConsultarOtroReporteContableSolicitud", cuerpo);
             var formato = ContratosGrpcPrueba.Campo<string>(req, "formato_exportacion");
-            var tabla = ContratosGrpcPrueba.Crear("D10.TablaReporteTabular", ("titulo", "Diario General"), ("fecha_corte", "2026-12-01"));
+            var tabla = ContratosGrpcPrueba.Crear("Reportes.TablaReporteTabular", ("titulo", "Diario General"), ("fecha_corte", "2026-12-01"));
             var resp = ContratosGrpcPrueba.Crear(
-                "D10.ConsultarOtroReporteContableRespuesta",
+                "Reportes.ConsultarOtroReporteContableRespuesta",
                 ("exito", true),
                 ("tabla", tabla));
             if (formato == "EXCEL")
@@ -1245,7 +1245,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
 
         private IMessage CrearEstadoFinancieroDatos() =>
             ContratosGrpcPrueba.Crear(
-                "D10.EstadoFinancieroEmitidoDatos",
+                "Reportes.EstadoFinancieroEmitidoDatos",
                 ("reporte_emitido_id", ReporteEmitidoId),
                 ("periodo_contable_id", PeriodoId),
                 ("fecha_corte", "2026-12-01"),
@@ -1257,7 +1257,7 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
         private IMessage CrearJuegoEstados()
         {
             var resp = ContratosGrpcPrueba.Crear(
-                "D10.EmitirJuegoEstadosFinancierosRespuesta",
+                "Reportes.EmitirJuegoEstadosFinancierosRespuesta",
                 ("exito", true),
                 ("periodo_contable_id", PeriodoId),
                 ("fecha_corte", "2026-12-01"));
@@ -1267,9 +1267,9 @@ public sealed class Fase4ContabilidadTesoreriaYReportesEscritorioPruebas
 
         private static IMessage CrearListarEstructuras()
         {
-            var resp = ContratosGrpcPrueba.Crear("D10.ListarEstructurasReporteRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("Reportes.ListarEstructurasReporteRespuesta", ("exito", true));
             ContratosGrpcPrueba.Agregar(resp, "estructuras", ContratosGrpcPrueba.Crear(
-                "D10.EstructuraReporteDatos",
+                "Reportes.EstructuraReporteDatos",
                 ("estructura_id", Guid.CreateVersion7().ToString("D")),
                 ("codigo", "C01"),
                 ("version_manual", "2.0"),
@@ -1291,7 +1291,7 @@ internal static class ExtensionesContratosPruebaFase4
     public static void BuscarYAsignarArchivoD10(IMessage respuesta, string nombre, string tipo, byte[] contenido)
     {
         var arch = ContratosGrpcPrueba.Crear(
-            "D10.ArchivoExportadoReporte",
+            "Reportes.ArchivoExportadoReporte",
             ("nombre_archivo", nombre),
             ("tipo_contenido", tipo),
             ("contenido", ByteString.CopyFrom(contenido)),

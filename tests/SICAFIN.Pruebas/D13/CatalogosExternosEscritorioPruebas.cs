@@ -382,7 +382,7 @@ public sealed class CatalogosExternosEscritorioPruebas
         {
             if (request.RequestUri!.Segments[^1] == "IniciarSesion")
             {
-                var acceso = Mensaje("D13.IniciarSesionRespuesta", ("exito", true),
+                var acceso = Mensaje("ControlAcceso.IniciarSesionRespuesta", ("exito", true),
                     ("usuario_id", Guid.CreateVersion7().ToString("D")), ("sesion_usuario_id", Guid.CreateVersion7().ToString("D")),
                     ("nombre_usuario", "admin.prueba"), ("token_sesion", "sesion-sintetica"));
                 ((IList)Campo(acceso, "roles")).Add(rol);
@@ -414,11 +414,11 @@ public sealed class CatalogosExternosEscritorioPruebas
             Assert.Equal("/sicafin.control_acceso.v1.ServicioSeguridadYAdministracion/ListarCatalogosExternos", request.RequestUri.AbsolutePath);
             Assert.Equal("sesion-sintetica", Assert.Single(request.Headers.GetValues("sicafin-sesion")));
             var bytes = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
-            var solicitud = Mensaje("D13.ListarCatalogosExternosSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
+            var solicitud = Mensaje("ControlAcceso.ListarCatalogosExternosSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
             Filtros.Add((string)Campo(solicitud, "ente_codigo"));
             Assert.False((bool)Campo(solicitud, "incluir_valores"));
 
-            var respuesta = Mensaje("D13.ListarCatalogosExternosRespuesta", ("exito", true));
+            var respuesta = Mensaje("ControlAcceso.ListarCatalogosExternosRespuesta", ("exito", true));
             if (Salida == "red")
             {
                 return Grpc(respuesta, "14");
@@ -426,20 +426,20 @@ public sealed class CatalogosExternosEscritorioPruebas
 
             if (Salida == "sesion")
             {
-                return Grpc(Mensaje("D13.ListarCatalogosExternosRespuesta", ("error",
+                return Grpc(Mensaje("ControlAcceso.ListarCatalogosExternosRespuesta", ("error",
                     Mensaje("Comun.Error", ("codigo", "E-SEG-SESION-VENCIDA"), ("mensaje", "La sesión caducó.")))));
             }
 
             if (Salida != "vacio")
             {
-                ((IList)Campo(respuesta, "catalogos")).Add(Mensaje("D13.CatalogoExternoDatosContrato",
+                ((IList)Campo(respuesta, "catalogos")).Add(Mensaje("ControlAcceso.CatalogoExternoDatosContrato",
                     ("ente_codigo", "SEPS"), ("ente_nombre", "Superintendencia de Economía Popular y Solidaria"),
                     ("numero", "018"), ("nombre", "Destinos de crédito"), ("version_fuente", "2026.11"),
                     ("vigente_desde", "2026-11-28")));
 
                 for (var fila = 2; fila <= 9; fila++)
                 {
-                    ((IList)Campo(respuesta, "catalogos")).Add(Mensaje("D13.CatalogoExternoDatosContrato",
+                    ((IList)Campo(respuesta, "catalogos")).Add(Mensaje("ControlAcceso.CatalogoExternoDatosContrato",
                         ("ente_codigo", "SEPS"), ("numero", $"{fila}"), ("nombre", $"Catálogo de prueba {fila}")));
                 }
             }
@@ -454,19 +454,19 @@ public sealed class CatalogosExternosEscritorioPruebas
             if (metodo == "RegistrarTablaReferencia")
             {
                 EscriturasReferencia++;
-                Referencia = Mensaje("D13.RegistrarTablaReferenciaSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
+                Referencia = Mensaje("ControlAcceso.RegistrarTablaReferenciaSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
                 var id = (string)Campo((IMessage)Campo(Referencia, "comando_id"), "valor");
                 Assert.True(Guid.TryParseExact(id, "D", out var comando) && comando.Version == 7);
                 if (RecuperarReferencia)
                 {
-                    return Grpc(Mensaje("D13.RegistrarTablaReferenciaRespuesta"), "2");
+                    return Grpc(Mensaje("ControlAcceso.RegistrarTablaReferenciaRespuesta"), "2");
                 }
 
-                var respuesta = Mensaje("D13.RegistrarTablaReferenciaRespuesta", ("exito", true),
+                var respuesta = Mensaje("ControlAcceso.RegistrarTablaReferenciaRespuesta", ("exito", true),
                     ("tipo_tabla", Campo(Referencia, "tipo_tabla")));
                 if (Campo(Referencia, "politica_retencion") is IMessage politica)
                 {
-                    var datos = Mensaje("D13.PoliticaRetencionDatosContrato", ("politica_retencion_id", PoliticaId),
+                    var datos = Mensaje("ControlAcceso.PoliticaRetencionDatosContrato", ("politica_retencion_id", PoliticaId),
                         ("tipo_registro", Campo(politica, "tipo_registro")), ("soporte", Campo(politica, "soporte")),
                         ("evento_inicio", Campo(politica, "evento_inicio")), ("anios", Campo(politica, "anios")),
                         ("articulo_id", Campo(politica, "articulo_id")));
@@ -503,7 +503,7 @@ public sealed class CatalogosExternosEscritorioPruebas
                 },
             });
             return Grpc(Mensaje("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", ConfirmarRecibo),
-                ("operacion", "D13.RegistrarTablaReferencia"),
+                ("operacion", "ControlAcceso.RegistrarTablaReferencia"),
                 ("registro_id", IdReferenciaIncorrecto ? "1" : retencion is null ? "0" : PoliticaId),
                 ("entidad_tabla", retencion is null ? "reg_jerarquia_normativa" : "aud_politica_retencion"), ("resultado_json", json)));
         }
@@ -512,7 +512,7 @@ public sealed class CatalogosExternosEscritorioPruebas
         {
             Assert.Equal("sesion-sintetica", Assert.Single(request.Headers.GetValues("sicafin-sesion")));
             var bytes = await request.Content!.ReadAsByteArrayAsync(ct);
-            var tipo = metodo == "CargarCatalogoExterno" ? "D13.CargarCatalogoExternoSolicitud" : "Comun.ConsultaEstadoComandoSolicitud";
+            var tipo = metodo == "CargarCatalogoExterno" ? "ControlAcceso.CargarCatalogoExternoSolicitud" : "Comun.ConsultaEstadoComandoSolicitud";
             var solicitud = Mensaje(tipo).Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
             var id = (string)Campo((IMessage)Campo(solicitud, "comando_id"), "valor");
             Assert.True(Guid.TryParseExact(id, "D", out var comando) && comando.Version == 7);
@@ -520,7 +520,7 @@ public sealed class CatalogosExternosEscritorioPruebas
             {
                 Assert.Equal(_comandoCarga, id);
                 return Grpc(Mensaje("Comun.ConsultaEstadoComandoRespuesta", ("encontrado", ConfirmarRecibo),
-                    ("operacion", "D13.CargarCatalogoExterno"), ("registro_id", "catalogo-confirmado")));
+                    ("operacion", "ControlAcceso.CargarCatalogoExterno"), ("registro_id", "catalogo-confirmado")));
             }
 
             Escrituras++;
@@ -535,10 +535,10 @@ public sealed class CatalogosExternosEscritorioPruebas
             Assert.Equal("2026-11-29", Campo(solicitud, "fecha_verificacion"));
             return EscenarioCarga switch
             {
-                "perdida" => Grpc(Mensaje("D13.CargarCatalogoExternoRespuesta"), "14"),
-                "rechazo" => Grpc(Mensaje("D13.CargarCatalogoExternoRespuesta", ("error",
+                "perdida" => Grpc(Mensaje("ControlAcceso.CargarCatalogoExternoRespuesta"), "14"),
+                "rechazo" => Grpc(Mensaje("ControlAcceso.CargarCatalogoExternoRespuesta", ("error",
                     Mensaje("Comun.Error", ("codigo", "E-CMP-HOM-NO-ENCONTRADA"), ("mensaje", "La traducción no pudo verificarse."))))),
-                _ => Grpc(Mensaje("D13.CargarCatalogoExternoRespuesta", ("exito", true), ("codigo_verificado", "001"))),
+                _ => Grpc(Mensaje("ControlAcceso.CargarCatalogoExternoRespuesta", ("exito", true), ("codigo_verificado", "001"))),
             };
         }
 
@@ -547,14 +547,14 @@ public sealed class CatalogosExternosEscritorioPruebas
             Assert.Equal("/sicafin.control_acceso.v1.ServicioSeguridadYAdministracion/TraducirCodigoExterno", request.RequestUri!.AbsolutePath);
             Assert.Equal("sesion-sintetica", Assert.Single(request.Headers.GetValues("sicafin-sesion")));
             var bytes = await request.Content!.ReadAsByteArrayAsync(ct);
-            var solicitud = Mensaje("D13.TraducirCodigoExternoSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
+            var solicitud = Mensaje("ControlAcceso.TraducirCodigoExternoSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
             Assert.Equal("DESTINOS", Campo(solicitud, "lista_interna"));
             Assert.Equal("P", Campo(solicitud, "valor_interno"));
             Assert.Equal("SEPS", Campo(solicitud, "ente_codigo"));
             Assert.Equal("018", Campo(solicitud, "catalogo_numero"));
             var fecha = (string)Campo(solicitud, "fecha_hecho");
             FechasTraduccion.Add(fecha);
-            const string tipo = "D13.TraducirCodigoExternoRespuesta";
+            const string tipo = "ControlAcceso.TraducirCodigoExternoRespuesta";
             return Salida switch
             {
                 "red" => Grpc(Mensaje(tipo), "14"),

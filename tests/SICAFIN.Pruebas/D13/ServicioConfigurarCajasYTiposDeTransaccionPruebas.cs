@@ -190,7 +190,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                 // Consulta vía gRPC ListarCajasYTiposTransaccion con y sin filtro normativo / de oficina.
                 var listadoCompleto = await ListarCajasAsync(
                     invocador,
-                    MensajeContrato("D13.ListarCajasYTiposTransaccionSolicitud", ("oficina_id", oficinaId), ("solo_permitidos_norma", false)),
+                    MensajeContrato("ControlAcceso.ListarCajasYTiposTransaccionSolicitud", ("oficina_id", oficinaId), ("solo_permitidos_norma", false)),
                     tokenAdmin,
                     ct);
                 AssertExito(listadoCompleto);
@@ -206,7 +206,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
 
                 var listadoSoloPermitidos = await ListarCajasAsync(
                     invocador,
-                    MensajeContrato("D13.ListarCajasYTiposTransaccionSolicitud", ("oficina_id", oficinaId), ("solo_permitidos_norma", true)),
+                    MensajeContrato("ControlAcceso.ListarCajasYTiposTransaccionSolicitud", ("oficina_id", oficinaId), ("solo_permitidos_norma", true)),
                     tokenAdmin,
                     ct);
                 AssertExito(listadoSoloPermitidos);
@@ -218,7 +218,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
 
                 var listadoOtraOficina = await ListarCajasAsync(
                     invocador,
-                    MensajeContrato("D13.ListarCajasYTiposTransaccionSolicitud", ("oficina_id", Guid.CreateVersion7().ToString("D")), ("solo_permitidos_norma", false)),
+                    MensajeContrato("ControlAcceso.ListarCajasYTiposTransaccionSolicitud", ("oficina_id", Guid.CreateVersion7().ToString("D")), ("solo_permitidos_norma", false)),
                     tokenAdmin,
                     ct);
                 AssertExito(listadoOtraOficina);
@@ -625,7 +625,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                     []);
 
                 var consultaValida = MensajeContrato(
-                    "D13.ListarCajasYTiposTransaccionSolicitud",
+                    "ControlAcceso.ListarCajasYTiposTransaccionSolicitud",
                     ("oficina_id", oficinaId),
                     ("solo_permitidos_norma", true));
 
@@ -876,7 +876,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
         CancellationToken ct)
     {
         var solicitud = MensajeContrato(
-            "D13.IniciarSesionSolicitud",
+            "ControlAcceso.IniciarSesionSolicitud",
             ("comando_id", NuevoComandoId()),
             ("nombre_usuario", nombreUsuario),
             ("contrasenia", contrasenia),
@@ -886,7 +886,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
             invocador,
             "IniciarSesion",
             solicitud,
-            "D13.IniciarSesionRespuesta",
+            "ControlAcceso.IniciarSesionRespuesta",
             tokenSesion: null,
             ct);
         AssertExito(respuesta);
@@ -903,7 +903,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
         CancellationToken ct)
     {
         var institucion = MensajeContrato(
-            "D13.InstitucionDatosContrato",
+            "ControlAcceso.InstitucionDatosContrato",
             ("ruc", "1190001233001"),
             ("denominacion", "Caja de Ahorro Productores de Loja"),
             ("tipo_entidad", TipoEntidadAhorro),
@@ -922,20 +922,20 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
             ("exige_aprobacion_asiento", true),
             ("exige_testigo_arqueo", true));
         var oficina = MensajeContrato(
-            "D13.OficinaDatosContrato",
+            "ControlAcceso.OficinaDatosContrato",
             ("parroquia_id", "110150"),
             ("codigo_seps", "OF-LOJA-MATRIZ"),
             ("direccion", "Calle Bernardo Valdivieso 08-45 y José Antonio Eguiguren"),
             ("referencia", "A dos cuadras del Parque Central"),
             ("exhibe_autorizacion", true));
         var vinculo = MensajeContrato(
-            "D13.VinculoComunDatosContrato",
+            "ControlAcceso.VinculoComunDatosContrato",
             ("tipo", TipoVinculoGremio),
             ("entidad_referencia", "Gremio Agrícola del Cantón Loja"),
             ("documento_legal", "ACTA-CONSTITUCION-001"),
             ("vigente_desde", "2026-01-20"));
         var solicitud = MensajeContrato(
-            "D13.ConfigurarInstitucionSolicitud",
+            "ControlAcceso.ConfigurarInstitucionSolicitud",
             ("comando_id", NuevoComandoId()),
             ("institucion", institucion),
             ("oficina", oficina),
@@ -945,7 +945,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
             invocador,
             "ConfigurarInstitucion",
             solicitud,
-            "D13.ConfigurarInstitucionRespuesta",
+            "ControlAcceso.ConfigurarInstitucionRespuesta",
             tokenAdmin,
             ct);
         AssertExito(respuesta);
@@ -965,7 +965,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
             invocador,
             "ConfigurarCajasYTiposTransaccion",
             solicitud,
-            "D13.ConfigurarCajasYTiposTransaccionRespuesta",
+            "ControlAcceso.ConfigurarCajasYTiposTransaccionRespuesta",
             tokenSesion,
             ct);
 
@@ -978,7 +978,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
             invocador,
             "ListarCajasYTiposTransaccion",
             solicitud,
-            "D13.ListarCajasYTiposTransaccionRespuesta",
+            "ControlAcceso.ListarCajasYTiposTransaccionRespuesta",
             tokenSesion,
             ct);
 
@@ -988,7 +988,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
         IReadOnlyList<IMessage> tiposTransaccion)
     {
         var solicitud = MensajeContrato(
-            "D13.ConfigurarCajasYTiposTransaccionSolicitud",
+            "ControlAcceso.ConfigurarCajasYTiposTransaccionSolicitud",
             ("comando_id", comandoId));
         AgregarLista(solicitud, "cajas", cajas);
         AgregarLista(solicitud, "tipos_transaccion", tiposTransaccion);
@@ -1001,7 +1001,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
         int tipo,
         long limiteEfectivoCentavos) =>
         MensajeContrato(
-            "D13.CajaEntradaContrato",
+            "ControlAcceso.CajaEntradaContrato",
             ("caja_id", cajaId),
             ("oficina_id", oficinaId),
             ("tipo", tipo),
@@ -1017,7 +1017,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
         bool requiereDobleFirma,
         long montoDobleFirmaCentavos) =>
         MensajeContrato(
-            "D13.TipoTransaccionEntradaContrato",
+            "ControlAcceso.TipoTransaccionEntradaContrato",
             ("tipo_id", tipoId),
             ("codigo", codigo),
             ("modulo", modulo),

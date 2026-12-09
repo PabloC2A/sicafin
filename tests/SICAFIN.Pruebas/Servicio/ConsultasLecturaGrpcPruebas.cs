@@ -69,12 +69,12 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         using (SesionActual.Establecer(cajeroId, "cajero.d8", Guid.CreateVersion7(), ["CAJERO"]))
         {
             var planDenegado = await InvocarGrpcAsync(
-                grpc, nameof(ContabilidadYCierreGrpc.ConsultarPlanCuentas), Contrato("D8.ConsultarPlanCuentasSolicitud"), contexto);
+                grpc, nameof(ContabilidadYCierreGrpc.ConsultarPlanCuentas), Contrato("Contabilidad.ConsultarPlanCuentasSolicitud"), contexto);
             Assert.False(Leer<bool>(planDenegado, "exito"));
             Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(planDenegado, "error")!, "codigo"));
 
             var matrizDenegada = await InvocarGrpcAsync(
-                grpc, nameof(ContabilidadYCierreGrpc.ConsultarMatrizContable), Contrato("D8.ConsultarMatrizContableSolicitud"), contexto);
+                grpc, nameof(ContabilidadYCierreGrpc.ConsultarMatrizContable), Contrato("Contabilidad.ConsultarMatrizContableSolicitud"), contexto);
             Assert.False(Leer<bool>(matrizDenegada, "exito"));
             Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(matrizDenegada, "error")!, "codigo"));
         }
@@ -86,7 +86,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
             grpc,
             nameof(ContabilidadYCierreGrpc.ConsultarPlanCuentas),
             Contrato(
-                "D8.ConsultarPlanCuentasSolicitud",
+                "Contabilidad.ConsultarPlanCuentasSolicitud",
                 ("filtro_texto", "Efectivo"),
                 ("solo_vigentes", true),
                 ("solo_movimiento", true)),
@@ -103,7 +103,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         var respMatriz = await InvocarGrpcAsync(
             grpc,
             nameof(ContabilidadYCierreGrpc.ConsultarMatrizContable),
-            Contrato("D8.ConsultarMatrizContableSolicitud", ("filtro_texto", "110105")),
+            Contrato("Contabilidad.ConsultarMatrizContableSolicitud", ("filtro_texto", "110105")),
             contexto);
 
         Assert.True(Leer<bool>(respMatriz, "exito"));
@@ -116,7 +116,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         var respTipos = await InvocarGrpcAsync(
             grpc,
             nameof(ContabilidadYCierreGrpc.ConsultarMatrizContable),
-            Contrato("D8.ConsultarMatrizContableSolicitud", ("modulo", "AHO")),
+            Contrato("Contabilidad.ConsultarMatrizContableSolicitud", ("modulo", "AHO")),
             contexto);
 
         Assert.True(Leer<bool>(respTipos, "exito"));
@@ -127,7 +127,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         var errorModulo = await InvocarGrpcAsync(
             grpc,
             nameof(ContabilidadYCierreGrpc.ConsultarMatrizContable),
-            Contrato("D8.ConsultarMatrizContableSolicitud", ("modulo", "INVALIDO")),
+            Contrato("Contabilidad.ConsultarMatrizContableSolicitud", ("modulo", "INVALIDO")),
             contexto);
         Assert.False(Leer<bool>(errorModulo, "exito"));
         Assert.Equal("E-CON-SOLICITUD", Leer<string>(LeerOpcional(errorModulo, "error")!, "codigo"));
@@ -205,12 +205,12 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         using (SesionActual.Establecer(cajeroId, "cajero.d4", Guid.CreateVersion7(), ["CAJERO"]))
         {
             var orgDenegado = await InvocarGrpcAsync(
-                grpc, nameof(GobiernoGrpc.ConsultarOrganos), Contrato("D4.ConsultarOrganosSolicitud"), contexto);
+                grpc, nameof(GobiernoGrpc.ConsultarOrganos), Contrato("Gobierno.ConsultarOrganosSolicitud"), contexto);
             Assert.False(Leer<bool>(orgDenegado, "exito"));
             Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(orgDenegado, "error")!, "codigo"));
 
             var sesDenegado = await InvocarGrpcAsync(
-                grpc, nameof(GobiernoGrpc.ConsultarSesionesYResoluciones), Contrato("D4.ConsultarSesionesYResolucionesSolicitud"), contexto);
+                grpc, nameof(GobiernoGrpc.ConsultarSesionesYResoluciones), Contrato("Gobierno.ConsultarSesionesYResolucionesSolicitud"), contexto);
             Assert.False(Leer<bool>(sesDenegado, "exito"));
             Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(sesDenegado, "error")!, "codigo"));
         }
@@ -218,7 +218,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         var repLegalId = CrearUsuarioConRol(conexion, "REPRESENTANTE_LEGAL");
         using var sesionRepLegal = SesionActual.Establecer(repLegalId, "replegal.d4", Guid.CreateVersion7(), ["REPRESENTANTE_LEGAL"]);
 
-        var solOrganos = Contrato("D4.ConsultarOrganosSolicitud");
+        var solOrganos = Contrato("Gobierno.ConsultarOrganosSolicitud");
         EstablecerEnum(solOrganos, "tipo", 2);
         var respOrganos = await InvocarGrpcAsync(
             grpc,
@@ -235,7 +235,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
             grpc,
             nameof(GobiernoGrpc.ConsultarSesionesYResoluciones),
             Contrato(
-                "D4.ConsultarSesionesYResolucionesSolicitud",
+                "Gobierno.ConsultarSesionesYResolucionesSolicitud",
                 ("organo_id", organoDirectivoId),
                 ("solo_con_quorum", true),
                 ("fecha_desde", "2026-11-26"),
@@ -259,7 +259,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         var errorOrgano = await InvocarGrpcAsync(
             grpc,
             nameof(GobiernoGrpc.ConsultarSesionesYResoluciones),
-            Contrato("D4.ConsultarSesionesYResolucionesSolicitud", ("organo_id", "uuid-invalido")),
+            Contrato("Gobierno.ConsultarSesionesYResolucionesSolicitud", ("organo_id", "uuid-invalido")),
             contexto);
         Assert.False(Leer<bool>(errorOrgano, "exito"));
         Assert.Equal("E-GOB-ORGANO-REQUERIDO", Leer<string>(LeerOpcional(errorOrgano, "error")!, "codigo"));
@@ -295,7 +295,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         using (SesionActual.Establecer(cajeroId, "cajero.d11", Guid.CreateVersion7(), ["CAJERO"]))
         {
             var plaDenegado = await InvocarGrpcAsync(
-                grpc, nameof(PrevencionDeLavadoGrpc.ConsultarElementosDeLavado), Contrato("D11.ConsultarElementosDeLavadoSolicitud"), contexto);
+                grpc, nameof(PrevencionDeLavadoGrpc.ConsultarElementosDeLavado), Contrato("PrevencionLavado.ConsultarElementosDeLavadoSolicitud"), contexto);
             Assert.False(Leer<bool>(plaDenegado, "exito"));
             Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(plaDenegado, "error")!, "codigo"));
         }
@@ -306,7 +306,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         var respTodos = await InvocarGrpcAsync(
             grpc,
             nameof(PrevencionDeLavadoGrpc.ConsultarElementosDeLavado),
-            Contrato("D11.ConsultarElementosDeLavadoSolicitud"),
+            Contrato("PrevencionLavado.ConsultarElementosDeLavadoSolicitud"),
             contexto);
 
         Assert.True(Leer<bool>(respTodos, "exito"));
@@ -320,7 +320,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
                 && Leer<long>(LeerOpcional(f, "peso")!, "millonesimas") == 350_000L);
         Assert.True(Lista(respTodos, "senales_alerta").Length >= 3);
 
-        var solFiltrada = Contrato("D11.ConsultarElementosDeLavadoSolicitud", ("fecha_version_desde", "2026-11-20"));
+        var solFiltrada = Contrato("PrevencionLavado.ConsultarElementosDeLavadoSolicitud", ("fecha_version_desde", "2026-11-20"));
         EstablecerEnum(solFiltrada, "dimension", 4);
         var respFiltrado = await InvocarGrpcAsync(
             grpc,
@@ -335,7 +335,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         var respErrorFecha = await InvocarGrpcAsync(
             grpc,
             nameof(PrevencionDeLavadoGrpc.ConsultarElementosDeLavado),
-            Contrato("D11.ConsultarElementosDeLavadoSolicitud", ("fecha_version_desde", "20/11/2026")),
+            Contrato("PrevencionLavado.ConsultarElementosDeLavadoSolicitud", ("fecha_version_desde", "20/11/2026")),
             contexto);
         Assert.False(Leer<bool>(respErrorFecha, "exito"));
         Assert.Equal("E-PLA-LISTA-VERSION", Leer<string>(LeerOpcional(respErrorFecha, "error")!, "codigo"));
@@ -440,7 +440,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         var contexto = CrearContextoGrpc(ct, alcance.ServiceProvider);
 
         var solicitudUsuarios = Contrato(
-            "D13.ConsultarUsuariosSolicitud",
+            "ControlAcceso.ConsultarUsuariosSolicitud",
             ("filtro_texto", "lucia"),
             ("estado", "ACTIVO"),
             ("solo_vigentes", true));
@@ -451,7 +451,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         Assert.Empty(Lista(denegado, "usuarios"));
         Assert.Equal("E-SEG-PERMISO-DENEGADO", Leer<string>(LeerOpcional(denegado, "error")!, "codigo"));
 
-        var solicitudRoles = Contrato("D13.ConsultarRolesSolicitud", ("filtro_texto", "AUXILIAR_CUMPLIMIENTO"));
+        var solicitudRoles = Contrato("ControlAcceso.ConsultarRolesSolicitud", ("filtro_texto", "AUXILIAR_CUMPLIMIENTO"));
         var rolesDenegados = await InvocarGrpcAsync(
             grpc, nameof(SeguridadYAdministracionGrpc.ConsultarRoles), solicitudRoles, contexto);
         Assert.False(Leer<bool>(rolesDenegados, "exito"));
@@ -463,7 +463,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
             var suplenciasDenegadas = await InvocarGrpcAsync(
                 grpc,
                 nameof(SeguridadYAdministracionGrpc.ConsultarSuplencias),
-                Contrato("D13.ConsultarSuplenciasSolicitud"),
+                Contrato("ControlAcceso.ConsultarSuplenciasSolicitud"),
                 contexto);
             Assert.False(Leer<bool>(suplenciasDenegadas, "exito"));
             Assert.Empty(Lista(suplenciasDenegadas, "suplencias"));
@@ -511,7 +511,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
             grpc,
             nameof(SeguridadYAdministracionGrpc.ConsultarSuplencias),
             Contrato(
-                "D13.ConsultarSuplenciasSolicitud",
+                "ControlAcceso.ConsultarSuplenciasSolicitud",
                 ("usuario_suplente_id", usuarioId),
                 ("solo_vigentes", true)),
             contexto);
@@ -527,7 +527,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         var errorUsuario = await InvocarGrpcAsync(
             grpc,
             nameof(SeguridadYAdministracionGrpc.ConsultarSuplencias),
-            Contrato("D13.ConsultarSuplenciasSolicitud", ("usuario_suplente_id", "no-uuid")),
+            Contrato("ControlAcceso.ConsultarSuplenciasSolicitud", ("usuario_suplente_id", "no-uuid")),
             contexto);
         Assert.False(Leer<bool>(errorUsuario, "exito"));
         Assert.Equal("E-AUD-017", Leer<string>(LeerOpcional(errorUsuario, "error")!, "codigo"));
@@ -548,11 +548,11 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
 
         var contexto = CrearContextoGrpc(ct);
 
-        var r8a = await InvocarGrpcAsync(d8, nameof(ContabilidadYCierreGrpc.ConsultarPlanCuentas), Contrato("D8.ConsultarPlanCuentasSolicitud"), contexto);
-        var r8b = await InvocarGrpcAsync(d8, nameof(ContabilidadYCierreGrpc.ConsultarMatrizContable), Contrato("D8.ConsultarMatrizContableSolicitud"), contexto);
-        var r4a = await InvocarGrpcAsync(d4, nameof(GobiernoGrpc.ConsultarOrganos), Contrato("D4.ConsultarOrganosSolicitud"), contexto);
-        var r4b = await InvocarGrpcAsync(d4, nameof(GobiernoGrpc.ConsultarSesionesYResoluciones), Contrato("D4.ConsultarSesionesYResolucionesSolicitud"), contexto);
-        var r11 = await InvocarGrpcAsync(d11, nameof(PrevencionDeLavadoGrpc.ConsultarElementosDeLavado), Contrato("D11.ConsultarElementosDeLavadoSolicitud"), contexto);
+        var r8a = await InvocarGrpcAsync(d8, nameof(ContabilidadYCierreGrpc.ConsultarPlanCuentas), Contrato("Contabilidad.ConsultarPlanCuentasSolicitud"), contexto);
+        var r8b = await InvocarGrpcAsync(d8, nameof(ContabilidadYCierreGrpc.ConsultarMatrizContable), Contrato("Contabilidad.ConsultarMatrizContableSolicitud"), contexto);
+        var r4a = await InvocarGrpcAsync(d4, nameof(GobiernoGrpc.ConsultarOrganos), Contrato("Gobierno.ConsultarOrganosSolicitud"), contexto);
+        var r4b = await InvocarGrpcAsync(d4, nameof(GobiernoGrpc.ConsultarSesionesYResoluciones), Contrato("Gobierno.ConsultarSesionesYResolucionesSolicitud"), contexto);
+        var r11 = await InvocarGrpcAsync(d11, nameof(PrevencionDeLavadoGrpc.ConsultarElementosDeLavado), Contrato("PrevencionLavado.ConsultarElementosDeLavadoSolicitud"), contexto);
 
         Assert.True(Leer<bool>(r8a, "exito"));
         Assert.Empty(Lista(r8a, "cuentas"));

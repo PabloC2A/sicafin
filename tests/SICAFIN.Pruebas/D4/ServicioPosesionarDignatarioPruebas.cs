@@ -499,7 +499,7 @@ public sealed class ServicioPosesionarDignatarioPruebas : BaseDePrueba
         var reqVocalG1 = ObtenerRequisitoId("G1", "VOCAL");
         var rechazoCargo = await ejecutor.EjecutarParaServicio<Guid>(
             Guid.CreateVersion7(),
-            "D4.CandadoCargoD41",
+            "Gobierno.CandadoCargoD41",
             "gob_verificacion_requisito",
             async (tx, token) =>
             {
@@ -541,7 +541,7 @@ public sealed class ServicioPosesionarDignatarioPruebas : BaseDePrueba
         var contraparteId = Guid.CreateVersion7();
         var altaPrimerOc = await ejecutor.EjecutarParaServicio<Guid>(
             Guid.CreateVersion7(),
-            "D4.CandadoPrimerOc",
+            "Gobierno.CandadoPrimerOc",
             "pla_oficial_cumplimiento",
             async (tx, token) =>
             {
@@ -571,7 +571,7 @@ public sealed class ServicioPosesionarDignatarioPruebas : BaseDePrueba
 
         var rechazoSegundoOcSinSeparar = await ejecutor.EjecutarParaServicio<Guid>(
             Guid.CreateVersion7(),
-            "D4.CandadoSegundoOc",
+            "Gobierno.CandadoSegundoOc",
             "pla_oficial_cumplimiento",
             async (tx, token) =>
             {
@@ -707,7 +707,7 @@ public sealed class ServicioPosesionarDignatarioPruebas : BaseDePrueba
         using var sesion = Establecer(escenario.Secretario);
 
         var solPosesion = CrearContrato(
-            "D4.PosesionarDignatarioSolicitud",
+            "Gobierno.PosesionarDignatarioSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("organo_id", escenario.OrganoGobiernoId.ToString("D")),
             ("socio_id", escenario.SocioPrincipalId.ToString("D")),
@@ -722,7 +722,7 @@ public sealed class ServicioPosesionarDignatarioPruebas : BaseDePrueba
         Assert.False(string.IsNullOrWhiteSpace(dignatarioId));
 
         var solCese = CrearContrato(
-            "D4.CesarDignatarioSolicitud",
+            "Gobierno.CesarDignatarioSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
             ("organo_id", escenario.OrganoGobiernoId.ToString("D")),
             ("dignatario_id", dignatarioId),

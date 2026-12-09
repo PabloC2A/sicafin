@@ -55,16 +55,16 @@ public sealed class ConsultarPrevencionEscritorioPruebas
         {
             Assert.EndsWith("/ConsultarElementosDeLavado", request.RequestUri!.AbsolutePath, StringComparison.Ordinal);
             var payload = await request.Content!.ReadAsByteArrayAsync(ct);
-            Solicitudes.Add(ContratosGrpcPrueba.LeerSolicitud("D11.ConsultarElementosDeLavadoSolicitud", payload));
+            Solicitudes.Add(ContratosGrpcPrueba.LeerSolicitud("PrevencionLavado.ConsultarElementosDeLavadoSolicitud", payload));
 
-            var resp = ContratosGrpcPrueba.Crear("D11.ConsultarElementosDeLavadoRespuesta", ("exito", true));
+            var resp = ContratosGrpcPrueba.Crear("PrevencionLavado.ConsultarElementosDeLavadoRespuesta", ("exito", true));
             for (var i = 0; i < 9; i++)
             {
                 ContratosGrpcPrueba.Agregar(
                     resp,
                     "listas_control",
                     ContratosGrpcPrueba.Crear(
-                        "D11.ListaControlResumen",
+                        "PrevencionLavado.ListaControlResumen",
                         ("lista_id", Guid.CreateVersion7().ToString("D")),
                         ("fuente", $"ONU-{i}"),
                         ("fecha_version", "2026-12-01")));
@@ -72,7 +72,7 @@ public sealed class ConsultarPrevencionEscritorioPruebas
                     resp,
                     "factores_riesgo",
                     ContratosGrpcPrueba.Crear(
-                        "D11.FactorRiesgoResumen",
+                        "PrevencionLavado.FactorRiesgoResumen",
                         ("factor_id", Guid.CreateVersion7().ToString("D")),
                         ("dimension", "DimensionFactorRiesgoContraparte"),
                         ("descripcion", $"Factor {i}"),
@@ -82,7 +82,7 @@ public sealed class ConsultarPrevencionEscritorioPruebas
                     resp,
                     "senales_alerta",
                     ContratosGrpcPrueba.Crear(
-                        "D11.SenalAlertaResumen",
+                        "PrevencionLavado.SenalAlertaResumen",
                         ("senal_id", Guid.CreateVersion7().ToString("D")),
                         ("codigo", $"SEN-{i}"),
                         ("descripcion", $"Descripción {i}"),

@@ -253,7 +253,7 @@ public sealed class ServicioActualizarVersionYMigrarLaBasePruebas : BaseDePrueba
 
             // Login como administrador (única sesión activa)
             dynamic reqLogin = ServicioDefinirProductoDeAhorroPruebas.CrearContrato(
-                "D13.IniciarSesionSolicitud",
+                "ControlAcceso.IniciarSesionSolicitud",
                 ("comando_id", ServicioDefinirProductoDeAhorroPruebas.CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
                 ("nombre_usuario", "admin.host.mig"),
                 ("contrasenia", "AdminMigra#2026"),
@@ -273,7 +273,7 @@ public sealed class ServicioActualizarVersionYMigrarLaBasePruebas : BaseDePrueba
 
             // CA-1 + CA-5: migrar de v3 -> v4 desde el host real
             dynamic reqMigrar = ServicioDefinirProductoDeAhorroPruebas.CrearContrato(
-                "D16.ActualizarVersionYMigrarBaseSolicitud",
+                "OperacionTecnica.ActualizarVersionYMigrarBaseSolicitud",
                 ("comando_id", comandoId),
                 ("version_objetivo", 4));
             dynamic resp = await d16.ActualizarVersionYMigrarBaseAsync(reqMigrar, headersAdmin, DateTime.UtcNow.AddSeconds(30), ct).ResponseAsync;

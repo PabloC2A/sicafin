@@ -429,7 +429,7 @@ public sealed class ServicioRecibirSolicitudDeCreditoPruebas : BaseDePrueba
 
         var comandoId = Guid.CreateVersion7();
         var solicitud = CrearContrato(
-            "D5.PresentarSolicitudCreditoSolicitud",
+            "Credito.PresentarSolicitudCreditoSolicitud",
             ("comando_id", CrearContrato("Comun.ComandoId", ("valor", comandoId.ToString("D")))),
             ("socio_id", escenario.SocioId.ToString("D")),
             ("producto_id", escenario.ProductoActivoId.ToString("D")),
