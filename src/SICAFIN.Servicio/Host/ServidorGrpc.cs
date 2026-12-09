@@ -280,13 +280,28 @@ public static partial class ServidorGrpc
 
         using var almacen = new X509Store(StoreName.My, ubicacion);
         almacen.Open(OpenFlags.ReadOnly);
-        var encontrados = almacen.Certificates.Find(X509FindType.FindByThumbprint, huella.Trim(), validOnly: false);
-        var elegido = encontrados.FirstOrDefault(c => c.HasPrivateKey);
-        foreach (var otro in encontrados)
+        var todos = almacen.Certificates;
+        X509Certificate2? elegido = null;
+        try
         {
-            if (!ReferenceEquals(otro, elegido))
+            var encontrados = todos.Find(X509FindType.FindByThumbprint, huella.Trim(), validOnly: false);
+            elegido = encontrados.FirstOrDefault(c => c.HasPrivateKey);
+            foreach (var otro in encontrados)
             {
-                otro.Dispose();
+                if (!ReferenceEquals(otro, elegido))
+                {
+                    otro.Dispose();
+                }
+            }
+        }
+        finally
+        {
+            foreach (var cert in todos)
+            {
+                if (!ReferenceEquals(cert, elegido))
+                {
+                    cert.Dispose();
+                }
             }
         }
 

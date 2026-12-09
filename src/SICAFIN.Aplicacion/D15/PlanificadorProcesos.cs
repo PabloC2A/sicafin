@@ -31,6 +31,9 @@ public sealed class PlanificadorProcesos(
     ISesion sesion,
     TimeProvider reloj)
 {
+    private static Error ErrorProcesoEnCurso =>
+        Error.Funcional("E-PROCESO-EN-CURSO", "El proceso ya se está ejecutando para la fecha indicada.");
+
     /// <summary>
     /// Ejecuta un lote de elementos con idempotencia por día, verificación de respaldo y aislamiento de fallos por registro.
     /// </summary>
@@ -63,6 +66,11 @@ public sealed class PlanificadorProcesos(
                 usuarioSistemaId,
                 reloj.GetUtcNow(),
                 ct).ConfigureAwait(false);
+            if (ejecucion.EnCursoPorOtraEjecucion)
+            {
+                return ErrorProcesoEnCurso;
+            }
+
             var conf = await txReclamo.Confirmar(ct).ConfigureAwait(false);
             if (conf.EsFallo)
             {
@@ -85,19 +93,24 @@ public sealed class PlanificadorProcesos(
                 []);
         }
 
+        return await EjecutarReclamo(ejecucion.EjecucionId,
+            () => ProcesarLote(ejecucion, elementos, obtenerClave, procesarElemento, ejecutarRespaldoPrevio, ct)).ConfigureAwait(false);
+    }
+
+    private async Task<Resultado<ResultadoEjecucionProceso>> ProcesarLote<TElemento>(
+        EjecucionProcesoReclamada ejecucion,
+        IReadOnlyList<TElemento> elementos,
+        Func<TElemento, string> obtenerClave,
+        Func<TElemento, CancellationToken, Task<Resultado>> procesarElemento,
+        Func<CancellationToken, Task<Resultado>>? ejecutarRespaldoPrevio,
+        CancellationToken ct)
+    {
         var respaldoOk = ejecucion.RespaldoVerificado;
         if (!respaldoOk && ejecutarRespaldoPrevio is not null)
         {
             var respRes = await ejecutarRespaldoPrevio(ct).ConfigureAwait(false);
             if (respRes.EsFallo)
             {
-                await FinalizarInternoAsync(
-                    ejecucion.EjecucionId,
-                    "FALLIDO",
-                    0,
-                    0,
-                    $"Respaldo previo fallido: {respRes.Error.Mensaje}",
-                    ct).ConfigureAwait(false);
                 return respRes.Error;
             }
 
@@ -207,6 +220,11 @@ public sealed class PlanificadorProcesos(
                 usuarioSistemaId,
                 reloj.GetUtcNow(),
                 ct).ConfigureAwait(false);
+            if (ejecucion.EnCursoPorOtraEjecucion)
+            {
+                return ErrorProcesoEnCurso;
+            }
+
             if (!ejecucion.YaCompletada)
             {
                 var marcada = await registro.MarcarFechaOperativaEnCierre(txIni, fechaNegocio, ejecucion.EjecucionId, ct)
@@ -242,10 +260,21 @@ public sealed class PlanificadorProcesos(
                 []);
         }
 
+        return await EjecutarReclamo(ejecucion.EjecucionId,
+            () => ProcesarCierre(ejecucion, usuarioSistemaId, ejecutarRespaldoPrevio, ejecutarProcesosCierre, ct)).ConfigureAwait(false);
+    }
+
+    private async Task<Resultado<ResultadoEjecucionProceso>> ProcesarCierre(
+        EjecucionProcesoReclamada ejecucion,
+        Guid usuarioSistemaId,
+        Func<CancellationToken, Task<Resultado>> ejecutarRespaldoPrevio,
+        Func<CancellationToken, Task<Resultado>> ejecutarProcesosCierre,
+        CancellationToken ct)
+    {
+        var fechaNegocio = ejecucion.FechaNegocio;
         var respRes = await ejecutarRespaldoPrevio(ct).ConfigureAwait(false);
         if (respRes.EsFallo)
         {
-            await FinalizarInternoAsync(ejecucion.EjecucionId, "FALLIDO", 0, 1, respRes.Error.Mensaje, ct).ConfigureAwait(false);
             return respRes.Error;
         }
 
@@ -262,7 +291,6 @@ public sealed class PlanificadorProcesos(
         var procRes = await ejecutarProcesosCierre(ct).ConfigureAwait(false);
         if (procRes.EsFallo)
         {
-            await FinalizarInternoAsync(ejecucion.EjecucionId, "FALLIDO", 0, 1, procRes.Error.Mensaje, ct).ConfigureAwait(false);
             return procRes.Error;
         }
 
@@ -294,7 +322,7 @@ public sealed class PlanificadorProcesos(
 
         return new ResultadoEjecucionProceso(
             ejecucion.EjecucionId,
-            codigoCierre,
+            ejecucion.ProcesoCodigo,
             fechaNegocio,
             "COMPLETADO",
             YaEstabaCompletada: false,
@@ -305,17 +333,39 @@ public sealed class PlanificadorProcesos(
             []);
     }
 
-    private async Task FinalizarInternoAsync(
+    private async Task<Resultado<ResultadoEjecucionProceso>> EjecutarReclamo(
         Guid ejecucionId,
-        string estado,
-        int procesados,
-        int fallidos,
-        string resumen,
-        CancellationToken ct)
+        Func<Task<Resultado<ResultadoEjecucionProceso>>> ejecutar)
     {
-        await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
-        await registro.FinalizarEjecucion(tx, ejecucionId, estado, procesados, fallidos, resumen, reloj.GetUtcNow(), ct)
-            .ConfigureAwait(false);
-        await tx.Confirmar(ct).ConfigureAwait(false);
+        var finalizado = false;
+        Resultado<ResultadoEjecucionProceso> resultado;
+        Error? errorRegistro = null;
+        var detalle = "Se interrumpió la ejecución del proceso.";
+        try
+        {
+            resultado = await ejecutar().ConfigureAwait(false);
+            finalizado = resultado.EsExito;
+            if (!finalizado)
+            {
+                detalle = resultado.Error.Mensaje;
+            }
+        }
+        finally
+        {
+            if (!finalizado)
+            {
+                // La cancelación del trabajo no debe cancelar el registro de su finalización.
+                await using var tx = await unidadDeTrabajo.Iniciar(CancellationToken.None).ConfigureAwait(false);
+                await registro.FinalizarEjecucion(tx, ejecucionId, "FALLIDO", 0, 1, detalle, reloj.GetUtcNow(), CancellationToken.None)
+                    .ConfigureAwait(false);
+                var confirmado = await tx.Confirmar(CancellationToken.None).ConfigureAwait(false);
+                if (confirmado.EsFallo)
+                {
+                    errorRegistro = confirmado.Error;
+                }
+            }
+        }
+
+        return errorRegistro is null ? resultado : errorRegistro;
     }
 }

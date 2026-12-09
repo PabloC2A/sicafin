@@ -90,7 +90,8 @@ public sealed class ServicioCerrarEjercicioYAbrirElSiguiente(
     ISesionUsuarioRepositorio sesiones,
     ISesion sesion,
     TimeProvider reloj,
-    IRespaldoBase respaldoBase)
+    IRespaldoBase respaldoBase,
+    DirectorioRespaldos? directorioRespaldos = null)
 {
     /// <summary>Permiso requerido para simular y aprobar el cierre anual de ejercicio.</summary>
     public const string PermisoCerrarEjercicio = "d8.cerrar_ejercicio_y_abrir_el_siguiente";
@@ -196,6 +197,13 @@ public sealed class ServicioCerrarEjercicioYAbrirElSiguiente(
             return Task.FromResult(RespuestaAplicacion.Fallo<AprobarCierreEjercicioDto>(
                 "E-SEG-SESION",
                 "Debe iniciar sesión para aprobar el cierre del ejercicio contable."));
+        }
+
+        if (!string.IsNullOrWhiteSpace(comando.DirectorioRespaldo))
+        {
+            return Task.FromResult(RespuestaAplicacion.Fallo<AprobarCierreEjercicioDto>(
+                "E-OPE-RESPALDO-RUTA",
+                "El directorio de respaldos se configura en el servidor."));
         }
 
         return ejecutor.EjecutarParaServicio(new EstrategiaAprobarCierre(this, comando, actorId), ct);
@@ -415,7 +423,7 @@ public sealed class ServicioCerrarEjercicioYAbrirElSiguiente(
         }
 
         var ahoraUtc = reloj.GetUtcNow().ToUniversalTime();
-        var rutaRespaldoDestino = ConstruirRutaRespaldo(comando.DirectorioRespaldo, ejercicio.Anio, ahoraUtc);
+        var rutaRespaldoDestino = ConstruirRutaRespaldo(directorioRespaldos, ejercicio.Anio, ahoraUtc);
         var respaldo = await respaldoBase.GenerarCopia(rutaRespaldoDestino, ct).ConfigureAwait(false);
         if (respaldo.EsFallo)
         {
@@ -544,16 +552,11 @@ public sealed class ServicioCerrarEjercicioYAbrirElSiguiente(
     }
 
     private static string ConstruirRutaRespaldo(
-        string? directorioExplicito,
+        DirectorioRespaldos? directorioRespaldos,
         int anio,
         DateTimeOffset ahoraUtc)
     {
-        var directorio = string.IsNullOrWhiteSpace(directorioExplicito)
-            ? Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "SICAFIN",
-                "Respaldos")
-            : directorioExplicito.Trim();
+        var directorio = (directorioRespaldos ?? new DirectorioRespaldos()).Ruta;
 
         var nombreArchivo = string.Format(
             CultureInfo.InvariantCulture,

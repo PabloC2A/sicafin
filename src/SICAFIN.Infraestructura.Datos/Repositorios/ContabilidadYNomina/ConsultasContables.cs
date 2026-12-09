@@ -13,6 +13,22 @@ public sealed class ConsultasContables : IConsultasContables
 {
     private const string NombreArchivoSql = "06_consultas_reportes_basicos.sql";
 
+    private const string ClaveBalanceGeneral = "BALANCE_GENERAL";
+    private const string ClaveResultadoBalance = "BALANCE_GENERAL · resultado";
+    private const string ClaveEstadoResultados = "ESTADO_RESULTADOS";
+    private const string ClaveResultadoEjercicio = "ESTADO_RESULTADOS · resultado";
+    private const string ClaveBalanceComprobacion = "BALANCE_COMPROBACION";
+    private const string ClaveSaldoInicialMayor = "MAYOR_GENERAL · saldo inicial";
+    private const string ClaveMovimientosMayor = "MAYOR_GENERAL · movimientos";
+    private const string ClaveFlujoEfectivo = "FLUJO_EFECTIVO";
+    private const string ClavePreliminar = "PRELIMINAR";
+
+    private static readonly string[] ClavesRequeridas =
+    [
+        ClaveBalanceGeneral, ClaveResultadoBalance, ClaveEstadoResultados, ClaveResultadoEjercicio,
+        ClaveBalanceComprobacion, ClaveSaldoInicialMayor, ClaveMovimientosMayor, ClaveFlujoEfectivo, ClavePreliminar,
+    ];
+
     private static readonly IReadOnlyList<ColumnaReporte> ColumnasCuentasSaldo =
     [
         new("codigo", "Código"),
@@ -92,7 +108,8 @@ public sealed class ConsultasContables : IConsultasContables
     ];
 
     private readonly ConsultaSql _consultas;
-    private readonly string? _rutaArchivoSql;
+    private static readonly Lazy<IReadOnlyDictionary<string, string>> ConsultasPublicadas =
+        new(() => CargarConsultas(Path.Combine(AppContext.BaseDirectory, NombreArchivoSql)));
     private readonly TimeProvider _reloj;
     private readonly Lazy<IReadOnlyDictionary<string, string>> _consultasBasicas;
 
@@ -104,9 +121,10 @@ public sealed class ConsultasContables : IConsultasContables
     {
         ArgumentNullException.ThrowIfNull(consultas);
         _consultas = consultas;
-        _rutaArchivoSql = rutaArchivoSql;
         _reloj = reloj ?? TimeProvider.System;
-        _consultasBasicas = new Lazy<IReadOnlyDictionary<string, string>>(CargarSqlBasicos);
+        _consultasBasicas = rutaArchivoSql is null
+            ? ConsultasPublicadas
+            : new(() => CargarConsultas(rutaArchivoSql));
     }
 
     /// <inheritdoc />
@@ -120,8 +138,8 @@ public sealed class ConsultasContables : IConsultasContables
             return errorNivel;
         }
 
-        if (!TryObtenerSql("BALANCE_GENERAL", out var sqlBalance, out var errorSql)
-            || !TryObtenerSql("BALANCE_GENERAL · resultado", out var sqlResultado, out errorSql))
+        if (!TryObtenerSql(ClaveBalanceGeneral, out var sqlBalance, out var errorSql)
+            || !TryObtenerSql(ClaveResultadoBalance, out var sqlResultado, out errorSql))
         {
             return errorSql!;
         }
@@ -170,8 +188,8 @@ public sealed class ConsultasContables : IConsultasContables
             return errorNivel;
         }
 
-        if (!TryObtenerSql("ESTADO_RESULTADOS", out var sqlEstado, out var errorSql)
-            || !TryObtenerSql("ESTADO_RESULTADOS · resultado", out var sqlResultado, out errorSql))
+        if (!TryObtenerSql(ClaveEstadoResultados, out var sqlEstado, out var errorSql)
+            || !TryObtenerSql(ClaveResultadoEjercicio, out var sqlResultado, out errorSql))
         {
             return errorSql!;
         }
@@ -220,7 +238,7 @@ public sealed class ConsultasContables : IConsultasContables
             return errorNivel;
         }
 
-        if (!TryObtenerSql("BALANCE_COMPROBACION", out var sql, out var errorSql))
+        if (!TryObtenerSql(ClaveBalanceComprobacion, out var sql, out var errorSql))
         {
             return errorSql!;
         }
@@ -264,8 +282,8 @@ public sealed class ConsultasContables : IConsultasContables
             return Error.Funcional("E-REP-CUENTA", "El identificador de la cuenta contable no es válido.");
         }
 
-        if (!TryObtenerSql("MAYOR_GENERAL · saldo inicial", out var sqlInicial, out var errorSql)
-            || !TryObtenerSql("MAYOR_GENERAL · movimientos", out var sqlMovimientos, out errorSql))
+        if (!TryObtenerSql(ClaveSaldoInicialMayor, out var sqlInicial, out var errorSql)
+            || !TryObtenerSql(ClaveMovimientosMayor, out var sqlMovimientos, out errorSql))
         {
             return errorSql!;
         }
@@ -451,7 +469,7 @@ public sealed class ConsultasContables : IConsultasContables
     /// <inheritdoc />
     public async Task<Resultado<TablaReporte>> FlujoEfectivo(DateOnly corte, CancellationToken ct = default)
     {
-        if (!TryObtenerSql("FLUJO_EFECTIVO", out var sql, out var errorSql))
+        if (!TryObtenerSql(ClaveFlujoEfectivo, out var sql, out var errorSql))
         {
             return errorSql!;
         }
@@ -588,7 +606,7 @@ public sealed class ConsultasContables : IConsultasContables
 
     private async Task<bool> ConsultarEsPreliminar(DateOnly corte, CancellationToken ct)
     {
-        if (!TryObtenerSql("PRELIMINAR", out var sql, out _))
+        if (!TryObtenerSql(ClavePreliminar, out var sql, out _))
         {
             return true;
         }
@@ -624,45 +642,21 @@ public sealed class ConsultasContables : IConsultasContables
         }
     }
 
-    private IReadOnlyDictionary<string, string> CargarSqlBasicos()
+    /// <summary>Comprueba las consultas del paquete antes de aceptar solicitudes.</summary>
+    public static void ValidarConsultasPublicadas() => _ = ConsultasPublicadas.Value;
+
+    private static IReadOnlyDictionary<string, string> CargarConsultas(string ruta)
     {
-        var ruta = ResolverRutaArchivoSql(_rutaArchivoSql);
-        return ConsultaSql.CargarConsultasReportesBasicos(ruta);
-    }
-
-    private static string ResolverRutaArchivoSql(string? rutaExplicita)
-    {
-        if (!string.IsNullOrWhiteSpace(rutaExplicita))
+        var consultas = ConsultaSql.CargarConsultasReportesBasicos(ruta);
+        foreach (var clave in ClavesRequeridas)
         {
-            return File.Exists(rutaExplicita)
-                ? rutaExplicita
-                : throw new FileNotFoundException($"No se encontró '{rutaExplicita}'.", rutaExplicita);
-        }
-
-        foreach (var raizInicial in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
-        {
-            if (string.IsNullOrWhiteSpace(raizInicial))
+            if (!consultas.ContainsKey(clave))
             {
-                continue;
-            }
-
-            for (var carpeta = new DirectoryInfo(raizInicial); carpeta is not null; carpeta = carpeta.Parent)
-            {
-                var candidato = Path.Combine(carpeta.FullName, "database", "sqlite", NombreArchivoSql);
-                if (File.Exists(candidato))
-                {
-                    return candidato;
-                }
-
-                var candidatoDirecto = Path.Combine(carpeta.FullName, NombreArchivoSql);
-                if (File.Exists(candidatoDirecto))
-                {
-                    return candidatoDirecto;
-                }
+                throw new InvalidDataException($"Falta la consulta contable '{clave}' en {NombreArchivoSql}.");
             }
         }
 
-        throw new FileNotFoundException($"No se pudo localizar '{NombreArchivoSql}' en el árbol del proyecto.", NombreArchivoSql);
+        return consultas;
     }
 
     private static Error? ValidarNivel(int? nivel) =>

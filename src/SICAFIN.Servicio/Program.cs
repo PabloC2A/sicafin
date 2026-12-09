@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Infraestructura.Datos.Repositorios.ContabilidadYNomina;
 using SICAFIN.Servicio.Host;
 
 namespace SICAFIN.Servicio;
@@ -48,6 +49,7 @@ public static class Program
         });
 
         ValidarPuntosDeConexion(builder.Configuration);
+        ConsultasContables.ValidarConsultasPublicadas();
 
         builder.Host.UseWindowsService(opciones => opciones.ServiceName = NombreServicio);
         WebApplication? aplicacion = null;
@@ -76,12 +78,18 @@ public static class Program
         }
         catch
         {
-            if (aplicacion is not null)
+            try
             {
-                aplicacion.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                if (aplicacion is not null)
+                {
+                    aplicacion.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                }
+            }
+            finally
+            {
+                certificadosTls?.Dispose();
             }
 
-            certificadosTls?.Dispose();
             throw;
         }
     }

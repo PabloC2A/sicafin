@@ -52,7 +52,8 @@ public sealed class ServicioCerrarPeriodoContable(
     ISesion sesion,
     TimeProvider reloj,
     IRespaldoBase respaldoBase,
-    GeneradorAsientos? generadorAsientos = null)
+    GeneradorAsientos? generadorAsientos = null,
+    DirectorioRespaldos? directorioRespaldos = null)
 {
     /// <summary>Permiso requerido para ejecutar el cierre de periodo contable.</summary>
     public const string PermisoCerrarPeriodoContable = "d8.cerrar_periodo_contable";
@@ -75,6 +76,13 @@ public sealed class ServicioCerrarPeriodoContable(
             return Task.FromResult(RespuestaAplicacion.Fallo<CierrePeriodoContableDto>(
                 "E-SEG-SESION",
                 "Debe iniciar sesión para cerrar un periodo contable."));
+        }
+
+        if (!string.IsNullOrWhiteSpace(comando.DirectorioRespaldo))
+        {
+            return Task.FromResult(RespuestaAplicacion.Fallo<CierrePeriodoContableDto>(
+                "E-OPE-RESPALDO-RUTA",
+                "El directorio de respaldos se configura en el servidor."));
         }
 
         return ejecutor.EjecutarParaServicio(new EstrategiaCerrarPeriodo(this, comando, actorId), ct);
@@ -174,7 +182,7 @@ public sealed class ServicioCerrarPeriodoContable(
         }
 
         // CA-3 / RNF-12: respaldo cifrado automático antes de congelar y cerrar.
-        var rutaRespaldoDestino = ConstruirRutaRespaldo(comando.DirectorioRespaldo, periodo, ahoraUtc);
+        var rutaRespaldoDestino = ConstruirRutaRespaldo(directorioRespaldos, periodo, ahoraUtc);
         var respaldo = await respaldoBase.GenerarCopia(rutaRespaldoDestino, ct).ConfigureAwait(false);
         if (respaldo.EsFallo)
         {
@@ -245,16 +253,11 @@ public sealed class ServicioCerrarPeriodoContable(
     }
 
     private static string ConstruirRutaRespaldo(
-        string? directorioExplicito,
+        DirectorioRespaldos? directorioRespaldos,
         PeriodoContable periodo,
         DateTimeOffset ahoraUtc)
     {
-        var directorio = string.IsNullOrWhiteSpace(directorioExplicito)
-            ? Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "SICAFIN",
-                "Respaldos")
-            : directorioExplicito.Trim();
+        var directorio = (directorioRespaldos ?? new DirectorioRespaldos()).Ruta;
 
         var nombreArchivo = string.Format(
             CultureInfo.InvariantCulture,

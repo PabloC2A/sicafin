@@ -12,7 +12,8 @@ public sealed record EjecucionProcesoReclamada(
     int RegistrosProcesados,
     int RegistrosFallidos,
     bool RespaldoVerificado,
-    bool YaCompletada);
+    bool YaCompletada,
+    bool EnCursoPorOtraEjecucion = false);
 
 /// <summary>Puerto de persistencia para <c>aud_ejecucion_proceso</c> y <c>reg_fecha_operativa</c> (<c>SCRUM-86</c>).</summary>
 public interface IRegistroEjecuciones

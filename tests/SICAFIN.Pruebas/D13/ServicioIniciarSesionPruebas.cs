@@ -66,6 +66,31 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
         public IReadOnlyList<string> Permisos => ["d13.administrar_usuarios"];
     }
 
+    [Theory]
+    [InlineData(51, 8)]
+    [InlineData(8, 257)]
+    [Trait("Criterio", "SCRUM-31/CA-1")]
+    public async Task IniciarSesion_RechazaCredencialesQueSuperanElLimiteDeAlta(int longitudNombre, int longitudClave)
+    {
+        var servicio = CrearServicioIniciarSesion(TimeProvider.System, 5);
+        var resultado = await servicio.IniciarSesion(new IniciarSesionComando(Guid.CreateVersion7(), new string('a', longitudNombre), new string('a', longitudClave), "", "estacion"), TestContext.Current.CancellationToken);
+        Assert.True(resultado.EsFallo);
+        Assert.Equal("E-SEG-CREDENCIALES", resultado.Error.Codigo);
+    }
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-31/CA-1")]
+    public async Task IniciarSesion_UsuarioInexistente_VerificaUnHashFicticio()
+    {
+        var traza = new List<string>();
+        var fabrica = CrearFabricaSinCifrado();
+        var reloj = TimeProvider.System;
+        var servicio = new ServicioIniciarSesion(new UnidadDeTrabajo(fabrica, new TraductorErroresRespaldo(), reloj), new UsuarioRepositorio(new ConsultaSql(fabrica)), new SesionUsuarioRepositorio(), new DerivadorEspia(new DerivadorClaves(), traza), new SesionActual(), reloj);
+        var resultado = await servicio.IniciarSesion(new IniciarSesionComando(Guid.CreateVersion7(), "usuario.inexistente", "clave-ejemplo", "127.0.0.1", "estacion"), TestContext.Current.CancellationToken);
+        Assert.True(resultado.EsFallo);
+        Assert.Equal("E-SEG-CREDENCIALES", resultado.Error.Codigo);
+        Assert.Single(traza);
+    }
     [Fact]
     [Trait("Criterio", "SCRUM-31/CA-1")]
     public async Task IniciarSesion_UsuarioActivoPorGrpcAnonimo_EmiteToken256BitsGuardaHuellaYAtribuyeBitacora()

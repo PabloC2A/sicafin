@@ -28,6 +28,28 @@ public sealed class ServicioCerrarPeriodoContablePruebas : BaseDePrueba
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
 
     [Fact]
+    public void DirectorioRespaldos_RechazaRutasDeRedYRelativas()
+    {
+        Assert.Throws<ArgumentException>(() => new DirectorioRespaldos(@"\\servidor\compartido"));
+        Assert.Throws<ArgumentException>(() => new DirectorioRespaldos("respaldos"));
+    }
+    [Fact]
+    public async Task CerrarPeriodo_RechazaDirectorioIndicadoPorCliente()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var conexion = AbrirConexion();
+        var ctx = await PrepararEscenarioAsync(conexion, mes: 11, ct);
+        var respaldo = new RespaldoDePrueba();
+        var servicio = CrearServicio(new RelojFijo(InstanteCierre), respaldo);
+        using var sesion = SesionActual.Establecer(ctx.Contador.UsuarioId, "contador.cierre", ctx.Contador.SesionId, ["CONTADOR"]);
+
+        var respuesta = await servicio.CerrarPeriodo(new CerrarPeriodoContableComando(Guid.CreateVersion7(), ctx.PeriodoId, @"\\servidor\carpeta"), ct);
+
+        Assert.True(respuesta.EsFallo);
+        Assert.Equal("E-OPE-RESPALDO-RUTA", respuesta.Error.Codigo);
+        Assert.Equal(0, respaldo.Invocaciones);
+    }
+    [Fact]
     [Trait("Criterio", "SCRUM-57/CA-1")]
     [Trait("Criterio", "SCRUM-57/CA-3")]
     [Trait("Criterio", "SCRUM-57/CA-5")]
@@ -42,8 +64,8 @@ public sealed class ServicioCerrarPeriodoContablePruebas : BaseDePrueba
         var carpetaRespaldos = Path.Combine(Path.GetDirectoryName(RutaBase)!, "respaldos_scrum57_ca1");
         var relojFijo = new RelojFijo(InstanteCierre);
         var respaldoStub = new RespaldoDePrueba(crearArchivoEnDisco: true);
-        var servicio = CrearServicio(relojFijo, respaldoStub);
-        var comando = new CerrarPeriodoContableComando(Guid.CreateVersion7(), ctx.PeriodoId, carpetaRespaldos);
+        var servicio = CrearServicio(relojFijo, respaldoStub, directorioRespaldos: carpetaRespaldos);
+        var comando = new CerrarPeriodoContableComando(Guid.CreateVersion7(), ctx.PeriodoId);
 
         CierrePeriodoContableDto primero;
         CierrePeriodoContableDto repetido;
@@ -334,7 +356,8 @@ public sealed class ServicioCerrarPeriodoContablePruebas : BaseDePrueba
     private ServicioCerrarPeriodoContable CrearServicio(
         TimeProvider reloj,
         IRespaldoBase respaldoBase,
-        IPeriodoContableRepositorio? periodosOverride = null)
+        IPeriodoContableRepositorio? periodosOverride = null,
+        string? directorioRespaldos = null)
     {
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(CrearFabrica(), traductor, reloj);
@@ -350,7 +373,8 @@ public sealed class ServicioCerrarPeriodoContablePruebas : BaseDePrueba
             new SesionUsuarioRepositorio(),
             new SesionActual(),
             reloj,
-            respaldoBase);
+            respaldoBase,
+            directorioRespaldos: new DirectorioRespaldos(directorioRespaldos));
     }
 
     private static async Task<EscenarioPrueba> PrepararEscenarioAsync(

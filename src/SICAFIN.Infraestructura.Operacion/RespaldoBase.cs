@@ -82,11 +82,11 @@ public sealed class RespaldoBase : IRespaldoBase
             return Error.Funcional("E-OPE-RESPALDO-RUTA", "No se pudo determinar el directorio del respaldo.");
         }
 
-        Directory.CreateDirectory(carpetaDestino);
         var rutaTemporal = Path.Combine(carpetaDestino, $".{Path.GetFileName(destinoCompleto)}.{Guid.CreateVersion7():N}.tmp");
 
         try
         {
+            Directory.CreateDirectory(carpetaDestino);
             using (var origen = _fabrica.AbrirAdministracionTecnica())
             using (var conexionDestino = _fabrica.AbrirDestinoRespaldoCifrado(rutaTemporal))
             {
@@ -137,9 +137,9 @@ public sealed class RespaldoBase : IRespaldoBase
         {
             return Error.Tecnico("E-OPE-RESPALDO-MOTOR", $"No se pudo generar el respaldo cifrado (SQLite Error {error.SqliteErrorCode}).");
         }
-        catch (IOException error)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            return Error.Tecnico("E-OPE-RESPALDO-IO", $"No se pudo escribir el archivo de respaldo: {error.Message}");
+            return Error.Tecnico("E-OPE-RESPALDO-IO", "No se pudo escribir el archivo de respaldo.");
         }
         finally
         {
@@ -689,7 +689,7 @@ public sealed class RespaldoBase : IRespaldoBase
                 File.Delete(ruta);
             }
         }
-        catch (IOException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             // Limpieza auxiliar de temporales.
         }

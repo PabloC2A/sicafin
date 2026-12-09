@@ -60,6 +60,7 @@ public sealed class ModuloContabilidadYCierre : IModuloServicio
         servicios.AddScoped<ServicioRegistrarAsientoManual>();
         servicios.AddScoped<ServicioCorregirAsiento>();
         servicios.AddScoped<ServicioCuadrarAuxiliaresConLaContabilidad>();
+        servicios.AddSingleton(new DirectorioRespaldos(configuracion["Datos:DirectorioRespaldos"]));
         servicios.AddScoped<ServicioCerrarPeriodoContable>();
         servicios.AddScoped<ServicioCerrarEjercicioYAbrirElSiguiente>();
         servicios.AddScoped<ServicioLiquidarRolDePagos>();

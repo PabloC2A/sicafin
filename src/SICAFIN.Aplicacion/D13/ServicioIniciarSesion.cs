@@ -58,6 +58,10 @@ public sealed class ServicioIniciarSesion
 {
     private const string OperacionIdempotencia = "D13.IniciarSesion";
     private const string EntidadTablaIdempotencia = "aud_sesion_usuario";
+    private const int LongitudMaximaNombreUsuario = 50;
+    private const int LongitudMaximaContrasenia = 256;
+    private const string HashFicticioPhc =
+        "$argon2id$v=19$m=65536,t=3,p=4$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
     private readonly IUnidadDeTrabajo _unidadDeTrabajo;
     private readonly IUsuarioRepositorio _usuarios;
@@ -129,7 +133,10 @@ public sealed class ServicioIniciarSesion
                 "El identificador del comando es obligatorio.");
         }
 
-        if (string.IsNullOrWhiteSpace(comando.NombreUsuario) || string.IsNullOrEmpty(comando.Contrasenia))
+        if (string.IsNullOrWhiteSpace(comando.NombreUsuario)
+            || string.IsNullOrEmpty(comando.Contrasenia)
+            || comando.NombreUsuario.Trim().Length > LongitudMaximaNombreUsuario
+            || comando.Contrasenia.Length > LongitudMaximaContrasenia)
         {
             return Error.Funcional(
                 "E-SEG-CREDENCIALES",
@@ -167,6 +174,7 @@ public sealed class ServicioIniciarSesion
             var usuarioPrevio = await _usuarios.ObtenerPorNombreUsuario(comando.NombreUsuario, ct).ConfigureAwait(false);
             if (usuarioPrevio is null)
             {
+                _ = _derivadorClaves.Verificar(comando.Contrasenia, HashFicticioPhc);
                 return Error.Funcional(
                     "E-SEG-CREDENCIALES",
                     "El usuario o la contraseña ingresados no son válidos.");

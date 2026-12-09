@@ -153,6 +153,47 @@ public sealed class PlanificadorProcesosPruebas : BaseDePrueba
         Assert.True(cronometro.Elapsed < TimeSpan.FromMinutes(5), $"Duración excedida: {cronometro.Elapsed}");
     }
 
+    [Fact]
+    public async Task ReclamoConcurrente_NoProcesaDosVecesLaMismaFecha()
+    {
+        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+        using var sesion = new SesionActual().AmbitoSistema();
+        var planificador = CrearPlanificador();
+        var fecha = new DateOnly(2026, 11, 26);
+        var veces = 0;
+        var primero = await planificador.EjecutarLote<string>("DEVENGO_INTERES", fecha, ["cuenta"], x => x,
+            async (_, token) =>
+            {
+                var segundo = await planificador.EjecutarLote<string>("DEVENGO_INTERES", fecha, ["cuenta"], x => x,
+                    (_, _) => { veces++; return Task.FromResult(Resultado.Exito()); }, ct: token);
+                Assert.True(segundo.EsFallo);
+                Assert.Equal("E-PROCESO-EN-CURSO", segundo.Error.Codigo);
+                return Resultado.Exito();
+            }, ct: TestContext.Current.CancellationToken);
+        Assert.True(primero.EsExito);
+        Assert.Empty(primero.Valor.Errores);
+        Assert.Equal(0, veces);
+    }
+
+    [Fact]
+    public async Task CancelacionDeRespaldo_DejaElLoteReintentable()
+    {
+        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+        using var sesion = new SesionActual().AmbitoSistema();
+        var planificador = CrearPlanificador();
+        var fecha = new DateOnly(2026, 11, 26);
+        var ct = TestContext.Current.CancellationToken;
+        await Assert.ThrowsAsync<OperationCanceledException>(() => planificador.EjecutarLote<string>(
+            "DEVENGO_INTERES", fecha, [], x => x, (_, _) => Task.FromResult(Resultado.Exito()),
+            _ => throw new OperationCanceledException(), ct));
+        using var cn = AbrirConexion();
+        Assert.Equal("FALLIDO", await cn.QuerySingleAsync<string>("SELECT estado FROM aud_ejecucion_proceso WHERE proceso_codigo = 'DEVENGO_INTERES';"));
+        var siguiente = await planificador.EjecutarLote<string>("DEVENGO_INTERES", fecha, [], x => x,
+            (_, _) => Task.FromResult(Resultado.Exito()), ct: ct);
+        Assert.True(siguiente.EsExito);
+        Assert.Equal(1, siguiente.Valor.Reintentos);
+    }
+
     private PlanificadorProcesos CrearPlanificador()
     {
         var fabrica = new FabricaConexiones(

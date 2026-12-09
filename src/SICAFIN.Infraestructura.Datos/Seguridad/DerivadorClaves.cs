@@ -13,10 +13,14 @@ namespace SICAFIN.Infraestructura.Datos.Seguridad;
 public sealed class DerivadorClaves : IDerivadorClaves
 {
     private const int MemoriaKib = 65536;
+    private const int MemoriaMinimaKib = 19_456;
+    private const int MemoriaMaximaKib = 262_144;
     private const int Iteraciones = 3;
     private const int Paralelismo = 4;
     private const int TamanoSalBytes = 16;
     private const int TamanoHashBytes = 32;
+    private static readonly int MaxConcurrenciaKdf = Math.Clamp(Environment.ProcessorCount, 2, 4);
+    private static readonly SemaphoreSlim ConcurrenciaKdf = new(MaxConcurrenciaKdf, MaxConcurrenciaKdf);
 
     /// <inheritdoc />
     public string Derivar(string contrasenia)
@@ -59,6 +63,7 @@ public sealed class DerivadorClaves : IDerivadorClaves
         int longitudSalida)
     {
         var secreto = Encoding.UTF8.GetBytes(contrasenia);
+        ConcurrenciaKdf.Wait();
         try
         {
             using var argon2 = new Argon2id(secreto)
@@ -72,6 +77,7 @@ public sealed class DerivadorClaves : IDerivadorClaves
         }
         finally
         {
+            ConcurrenciaKdf.Release();
             CryptographicOperations.ZeroMemory(secreto);
         }
     }
@@ -111,7 +117,7 @@ public sealed class DerivadorClaves : IDerivadorClaves
             return false;
         }
 
-        if (memoriaKib is < 8 or > 1_048_576
+        if (memoriaKib is < MemoriaMinimaKib or > MemoriaMaximaKib
             || iteraciones is < 1 or > 64
             || paralelismo is < 1 or > 64)
         {

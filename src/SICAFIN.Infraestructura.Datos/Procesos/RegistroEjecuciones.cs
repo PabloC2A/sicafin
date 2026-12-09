@@ -52,7 +52,7 @@ public sealed class RegistroEjecuciones : IRegistroEjecuciones
 
         if (existente is not null)
         {
-            if (string.Equals(existente.Estado, "COMPLETADO", StringComparison.Ordinal))
+            if (existente.Estado is "COMPLETADO" or "EN_PROGRESO")
             {
                 return new EjecucionProcesoReclamada(
                     existente.EjecucionId,
@@ -65,7 +65,8 @@ public sealed class RegistroEjecuciones : IRegistroEjecuciones
                     existente.RegistrosProcesados,
                     existente.RegistrosFallidos,
                     existente.RespaldoVerificado != 0,
-                    YaCompletada: true);
+                    YaCompletada: existente.Estado == "COMPLETADO",
+                    EnCursoPorOtraEjecucion: existente.Estado == "EN_PROGRESO");
             }
 
             var nuevosReintentos = existente.Reintentos + 1;

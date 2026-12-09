@@ -25,6 +25,21 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
     private static readonly Guid SesionInstalacion = Guid.Parse("01920000-0000-7000-8000-000000000001");
 
     [Fact]
+    public async Task GenerarCopia_CuandoNoPuedeCrearDirectorio_DevuelveErrorTecnico()
+    {
+        var clave = ClaveAleatoria();
+        var fabrica = Fabrica(CrearCopiaCifrada("origen-directorio.db", clave), clave);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+        var archivo = Path.Combine(CarpetaTemporal, "archivo-existente");
+        await File.WriteAllTextAsync(archivo, "ocupado", TestContext.Current.CancellationToken);
+
+        var resultado = await new RespaldoBase(fabrica, TimeProvider.System).GenerarCopia(Path.Combine(archivo, "respaldo.db"), TestContext.Current.CancellationToken);
+
+        Assert.True(resultado.EsFallo);
+        Assert.Equal("E-OPE-RESPALDO-IO", resultado.Error.Codigo);
+        Assert.False(File.Exists(Path.Combine(archivo, "respaldo.db")));
+    }
+    [Fact]
     [Trait("Criterio", "SCRUM-87/CA-1")]
     public async Task RespaldoYRestauracionEnOtraPc_ConservaDatosIntegridadYBitacora()
     {
