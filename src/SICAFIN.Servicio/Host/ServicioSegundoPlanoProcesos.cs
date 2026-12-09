@@ -1,17 +1,8 @@
 ﻿using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.ProcesosProgramados;
 using SICAFIN.Aplicacion.Puertos;
 
 namespace SICAFIN.Servicio.Host;
-
-/// <summary>
-/// Puerto de orquestación del ciclo diario de procesos programados invocado por
-/// <see cref="ServicioSegundoPlanoProcesos"/> bajo identidad de <c>sistema</c>.
-/// </summary>
-public interface IOrquestadorCicloProcesosProgramados
-{
-    /// <summary>Ejecuta los procesos programados pendientes para la fecha operativa indicada.</summary>
-    Task EjecutarCicloAsync(DateOnly fechaOperativa, CancellationToken ct = default);
-}
 
 /// <summary>
 /// Servicio en segundo plano que dispara periódicamente la evaluación de procesos programados

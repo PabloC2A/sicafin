@@ -1,23 +1,28 @@
-using Microsoft.Extensions.Logging;
-using SICAFIN.Aplicacion.ProcesosProgramados;
 using SICAFIN.Dominio.Comun;
-using SICAFIN.Servicio.Host;
 
-namespace SICAFIN.Servicio.Modulos.ProcesosProgramados;
+namespace SICAFIN.Aplicacion.ProcesosProgramados;
+
+/// <summary>
+/// Puerto de orquestación del ciclo diario de procesos programados invocado bajo identidad de <c>sistema</c>.
+/// </summary>
+public interface IOrquestadorCicloProcesosProgramados
+{
+    /// <summary>Ejecuta los procesos programados pendientes para la fecha operativa indicada.</summary>
+    Task EjecutarCicloAsync(DateOnly fechaOperativa, CancellationToken ct = default);
+}
 
 /// <summary>
 /// Orquestador concreto del ciclo diario de procesos programados (COB) sobre la fecha operativa abierta
 /// (<c>reg_fecha_operativa</c>), ejecutando los lotes en orden determinista bajo idempotencia diaria
 /// de <see cref="PlanificadorProcesos"/> sin cerrar ni avanzar la fecha de forma autónoma (<c>DEC-43</c>).
 /// </summary>
-public sealed partial class OrquestadorCicloProcesosProgramados(
+public sealed class OrquestadorCicloProcesosProgramados(
     PlanificadorProcesos planificador,
     ServicioDevengarInteresDiario devengoInteres,
     ServicioGenerarMoraYDebitarCuotasVencidas moraYDebito,
     ServicioMarcarCuentasInactivas cuentasInactivas,
     ServicioEvaluarReglasDeCumplimiento reglasCumplimiento,
-    ServicioCapitalizarIntereses capitalizarIntereses,
-    ILogger<OrquestadorCicloProcesosProgramados> logger) : IOrquestadorCicloProcesosProgramados
+    ServicioCapitalizarIntereses capitalizarIntereses) : IOrquestadorCicloProcesosProgramados
 {
     private const string ProcesoDevengoDiario = "COB_DEVENGO_INTERES_DIARIO";
     private const string ProcesoMoraYDebito = "COB_MORA_Y_DEBITO_CUOTAS";
@@ -87,18 +92,13 @@ public sealed partial class OrquestadorCicloProcesosProgramados(
 
         foreach (var (codigo, accion) in pasos)
         {
-            var ejecucion = await planificador.EjecutarLote(
+            _ = await planificador.EjecutarLote(
                 codigo,
                 fechaOperativa,
                 [codigo],
                 static k => k,
                 (_, token) => accion(token),
                 ct: ct).ConfigureAwait(false);
-
-            if (ejecucion.EsFallo)
-            {
-                LogPasoFallido(logger, codigo, fechaOperativa, ejecucion.Error.Codigo);
-            }
         }
     }
 
@@ -106,14 +106,4 @@ public sealed partial class OrquestadorCicloProcesosProgramados(
         esFallo
             ? Error.Funcional(codigo ?? "E-COB-PASO", mensaje ?? "Falló la ejecución de un paso programado.")
             : Resultado.Exito();
-
-    [LoggerMessage(
-        EventId = 6012,
-        Level = LogLevel.Warning,
-        Message = "Paso programado {Proceso} para {FechaOperativa} finalizó con código {CodigoError}.")]
-    private static partial void LogPasoFallido(
-        ILogger logger,
-        string proceso,
-        DateOnly fechaOperativa,
-        string codigoError);
 }
