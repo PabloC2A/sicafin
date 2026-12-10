@@ -14,6 +14,8 @@ param(
 
     [switch]$IncluirEscritorio,
 
+    [switch]$ExigirInstalador,
+
     [string]$RutaIscc
 )
 
@@ -49,6 +51,9 @@ if ($hashPublicado -ne $hashOrigen) {
     throw "Desfase de integridad en $sqlNombre publicado."
 }
 
+if (-not (Test-Path -LiteralPath (Join-Path $dirSrv 'AVISOS_TERCEROS.txt'))) {
+    throw "Falta AVISOS_TERCEROS.txt en la publicación de SICAFIN.Servicio."
+}
 Copy-Item -LiteralPath (Join-Path $raiz 'docs\LICENCIAS_TERCEROS.md') -Destination $dirSrv -Force
 
 if ($IncluirEscritorio) {
@@ -57,6 +62,9 @@ if ($IncluirEscritorio) {
     & dotnet publish (Join-Path $raiz 'src\SICAFIN.Escritorio\SICAFIN.Escritorio.csproj') `
         -c Release -r win-x64 --self-contained true @meta -o $dirEsc
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    if (-not (Test-Path -LiteralPath (Join-Path $dirEsc 'AVISOS_TERCEROS.txt'))) {
+        throw "Falta AVISOS_TERCEROS.txt en la publicación de SICAFIN.Escritorio."
+    }
     Copy-Item -LiteralPath (Join-Path $raiz 'docs\LICENCIAS_TERCEROS.md') -Destination $dirEsc -Force
 }
 
@@ -65,7 +73,8 @@ if ([string]::IsNullOrWhiteSpace($iscc)) {
     $candidatos = @(
         (Get-Command 'ISCC.exe' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -ErrorAction SilentlyContinue),
         "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-        "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+        "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+        "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
     )
     $iscc = $candidatos | Where-Object { -not [string]::IsNullOrWhiteSpace($_) -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
 }
@@ -80,6 +89,8 @@ if ($iscc) {
         "/DIncluirEscritorio=$flagEsc" `
         (Join-Path $raiz 'installer\sicafin.iss')
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+} elseif ($ExigirInstalador) {
+    throw "No se encontró ISCC.exe (Inno Setup 6) para compilar installer\sicafin.iss."
 } else {
     Write-Warning "ISCC.exe (Inno Setup 6) no detectado en el equipo; se publicaron los binarios en $dist sin generar el .exe instalador."
 }

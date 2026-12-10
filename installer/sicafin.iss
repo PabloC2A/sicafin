@@ -23,7 +23,7 @@
 
 #define AppName "SICAFIN"
 #define AppPublisher "SICAFIN · Cajas de Ahorro y Comunales del Ecuador"
-#define ServiceName "SICAFINServicio"
+#define ServiceName "SICAFIN"
 
 [Setup]
 AppId={{8F9C3F71-4B8E-4A31-9B10-51CAF1400001}
@@ -93,21 +93,47 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\Escritorio\SICAFIN.Escritorio
 #if IncluirEscritorio == "1"
 Name: "desktopicon"; Description: "Crear acceso directo en el escritorio"; GroupDescription: "Accesos directos:"; Components: escritorio
 #endif
-Name: "firewall"; Description: "Abrir puerto TCP 5443 en el Firewall de Windows (perfil Privado LAN)"; GroupDescription: "Red LAN:"; Components: servidor
+Name: "firewall"; Description: "Abrir puerto TCP 5443 en el Firewall de Windows (subred local LAN)"; GroupDescription: "Red LAN:"; Components: servidor
+
+[Registry]
+; Registrar origen de eventos Windows para SICAFIN.Servicio bajo cuenta de mínimo privilegio
+Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Services\EventLog\Application\{#ServiceName}"; ValueType: expandsz; ValueName: "EventMessageFile"; ValueData: "%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\EventLogMessages.dll"; Components: servidor; Flags: uninsdeletekey
+Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Services\EventLog\Application\{#ServiceName}"; ValueType: dword; ValueName: "TypesSupported"; ValueData: "7"; Components: servidor
 
 [Run]
-; Registrar servicio Windows SICAFIN con recuperación automática ante fallos
-Filename: "{sys}\sc.exe"; Parameters: "stop {#ServiceName}"; Components: servidor; Flags: runhidden; StatusMsg: "Deteniendo servicio anterior si existe..."
-Filename: "{sys}\sc.exe"; Parameters: "delete {#ServiceName}"; Components: servidor; Flags: runhidden
-Filename: "{sys}\sc.exe"; Parameters: "create {#ServiceName} binPath= ""\""{app}\Servicio\SICAFIN.Servicio.exe\"""" start= delayed-auto DisplayName= ""SICAFIN Servicio Financiero"""; Components: servidor; Flags: runhidden; StatusMsg: "Registrando servicio Windows SICAFIN..."
+; Registrar o actualizar servicio Windows SICAFIN preservando la cuenta dedicada (sicafin-srv) en actualizaciones
+Filename: "{sys}\sc.exe"; Parameters: "create {#ServiceName} binPath= ""\""{app}\Servicio\SICAFIN.Servicio.exe\"""" start= delayed-auto DisplayName= ""SICAFIN Servicio Financiero"""; Components: servidor; Check: not ServicioExiste; Flags: runhidden; StatusMsg: "Registrando servicio Windows SICAFIN..."
+Filename: "{sys}\sc.exe"; Parameters: "config {#ServiceName} binPath= ""\""{app}\Servicio\SICAFIN.Servicio.exe\"""" start= delayed-auto DisplayName= ""SICAFIN Servicio Financiero"""; Components: servidor; Check: ServicioExiste; Flags: runhidden; StatusMsg: "Actualizando ruta del servicio Windows SICAFIN..."
 Filename: "{sys}\sc.exe"; Parameters: "description {#ServiceName} ""Servicio central gRPC/TLS y motor SQLite3MC cifrado de SICAFIN."""; Components: servidor; Flags: runhidden
 Filename: "{sys}\sc.exe"; Parameters: "failure {#ServiceName} reset= 86400 actions= restart/5000/restart/15000/restart/30000"; Components: servidor; Flags: runhidden
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""SICAFIN gRPC TLS 5443"" dir=in action=allow protocol=TCP localport=5443 profile=private"; Components: servidor; Tasks: firewall; Flags: runhidden; StatusMsg: "Configurando regla de firewall LAN..."
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""SICAFIN gRPC TLS 5443"""; Components: servidor; Tasks: firewall; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""SICAFIN gRPC TLS 5443"" dir=in action=allow protocol=TCP localport=5443 remoteip=localsubnet program=""{app}\Servicio\SICAFIN.Servicio.exe"" profile=private,domain"; Components: servidor; Tasks: firewall; Flags: runhidden; StatusMsg: "Configurando regla de firewall LAN..."
 
 [UninstallRun]
 Filename: "{sys}\sc.exe"; Parameters: "stop {#ServiceName}"; Components: servidor; Flags: runhidden
 Filename: "{sys}\sc.exe"; Parameters: "delete {#ServiceName}"; Components: servidor; Flags: runhidden
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""SICAFIN gRPC TLS 5443"""; Components: servidor; Flags: runhidden
 
+[Code]
+function ServicioExiste: Boolean;
+var
+  codigoSalida: Integer;
+begin
+  Result := Exec(ExpandConstant('{sys}\sc.exe'), 'query {#ServiceName}', '', SW_HIDE, ewWaitUntilTerminated, codigoSalida)
+    and (codigoSalida = 0);
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  codigoSalida: Integer;
+begin
+  Result := '';
+  if WizardIsComponentSelected('servidor') and ServicioExiste then
+  begin
+    Exec(ExpandConstant('{sys}\sc.exe'), 'stop {#ServiceName}', '', SW_HIDE, ewWaitUntilTerminated, codigoSalida);
+    Sleep(1500);
+  end;
+end;
+
 [Messages]
-FinishedLabel=La instalación de [name] ha finalizado.%n%nRecuerde: la base de datos y los respaldos cifrados se conservan en %ProgramData%\SICAFIN y requieren inicialización del certificado TLS de la CA interna y custodia DPAPI antes de iniciar el servicio.
+FinishedLabel=La instalación de [name] ha finalizado.%n%nRecuerde: la base de datos y los respaldos cifrados se conservan en %ProgramData%\SICAFIN. Antes de iniciar el servicio Windows {#ServiceName}, asígnele la cuenta dedicada sicafin-srv e inicialice el certificado TLS de la CA interna y la custodia DPAPI.
