@@ -30,7 +30,7 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="14">
-                <TextBlock Text="1. Socio solicitante *" Classes="encabezado-tarjeta" />
+                <TextBlock Text="1. Socio solicitante *" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <Grid ColumnDefinitions="140,*,Auto" ColumnSpacing="10">
                   <ComboBox ItemsSource="{Binding TiposIdentificacionBusqueda}"
                             SelectedItem="{Binding TipoIdentificacionBusqueda}"
@@ -62,8 +62,8 @@
                 <TextBlock Text="{Binding AvisoBusquedaSocio}" Classes="texto-secundario" TextWrapping="Wrap"
                            IsVisible="{Binding AvisoBusquedaSocio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <StackPanel Spacing="4">
-                  <TextBlock Text="UUID del socio solicitante *" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding SocioId}" PlaceholderText="00000000-0000-7000-8000-000000000000" />
+                  <TextBlock Text="Identificador del socio solicitante *" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding SocioId}" PlaceholderText="00000000-0000-7000-8000-000000000000"  AutomationProperties.Name="Identificador del socio solicitante"/>
                 </StackPanel>
               </StackPanel>
             </Border>
@@ -71,7 +71,7 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="14">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                  <TextBlock Text="2. Línea de crédito, monto y plazo *" Classes="encabezado-tarjeta" VerticalAlignment="Center" />
+                  <TextBlock Text="2. Línea de crédito, monto y plazo *" Classes="encabezado-tarjeta" VerticalAlignment="Center"  AutomationProperties.HeadingLevel="2"/>
                   <Button Grid.Column="1" Classes="boton-secundario" Content="Cargar productos vigentes"
                           Command="{Binding CargarProductosCatalogoCommand}" />
                 </Grid>
@@ -80,7 +80,7 @@
                   <ComboBox ItemsSource="{Binding ProductosDisponibles}"
                             SelectedItem="{Binding ProductoSeleccionadoCatalogo}"
                             HorizontalAlignment="Stretch"
-                            PlaceholderText="Seleccione un producto para llenar condiciones">
+                            PlaceholderText="Seleccione un producto para llenar condiciones" AutomationProperties.Name="Línea de crédito (catálogo activo)">
                     <ComboBox.ItemTemplate>
                       <DataTemplate x:DataType="serv:OpcionProductoCreditoCatalogo">
                         <TextBlock Text="{Binding Etiqueta}" TextWrapping="Wrap" />
@@ -100,16 +100,16 @@
                            IsVisible="{Binding AvisoCatalogoProductos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del producto de crédito *" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ProductoId}" PlaceholderText="00000000-0000-7000-8000-000000000000" />
+                    <TextBlock Text="Identificador del producto de crédito *" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ProductoId}" PlaceholderText="00000000-0000-7000-8000-000000000000"  AutomationProperties.Name="Identificador del producto de crédito"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Monto solicitado (USD) *" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding MontoTexto}" PlaceholderText="0.00" />
+                    <TextBox Text="{Binding MontoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto solicitado (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Plazo (meses) *" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PlazoMesesTexto}" PlaceholderText="12" />
+                    <TextBox Text="{Binding PlazoMesesTexto}" PlaceholderText="12"  AutomationProperties.Name="Plazo (meses)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
               </StackPanel>
@@ -117,34 +117,34 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="14">
-                <TextBlock Text="3. Capacidad de pago, destino y respaldo *" Classes="encabezado-tarjeta" />
+                <TextBlock Text="3. Capacidad de pago, destino y respaldo *" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Capacidad de pago declarada (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CapacidadPagoTexto}" PlaceholderText="0.00" />
+                    <TextBox Text="{Binding CapacidadPagoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Capacidad de pago declarada (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Cantidad de garantes propuestos" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CantidadGarantesTexto}" PlaceholderText="0" />
+                    <TextBox Text="{Binding CantidadGarantesTexto}" PlaceholderText="0"  AutomationProperties.Name="Cantidad de garantes propuestos"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Spacing="4">
                   <TextBlock Text="Destino del crédito *" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding Destino}" MaxLength="300" PlaceholderText="Capital de trabajo, vivienda, consumo..." />
+                  <TextBox Text="{Binding Destino}" MaxLength="300" PlaceholderText="Capital de trabajo, vivienda, consumo..."  AutomationProperties.Name="Destino del crédito"/>
                 </StackPanel>
                 <Expander Header="Condiciones opcionales del expediente" HorizontalAlignment="Stretch">
                   <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12" Margin="0,8,0,0">
                     <StackPanel Spacing="4">
                       <TextBlock Text="Ubicación física del expediente (opcional)" Classes="etiqueta-campo" />
-                      <TextBox Text="{Binding UbicacionFisica}" MaxLength="120" />
+                      <TextBox Text="{Binding UbicacionFisica}" MaxLength="120"  AutomationProperties.Name="Ubicación física del expediente (opcional)"/>
                     </StackPanel>
                     <StackPanel Spacing="4">
                       <TextBlock Text="Antigüedad mínima exigida en meses (opcional)" Classes="etiqueta-campo" />
-                      <TextBox Text="{Binding AntiguedadMinimaMesesTexto}" />
+                      <TextBox Text="{Binding AntiguedadMinimaMesesTexto}"  AutomationProperties.Name="Antigüedad mínima exigida en meses (opcional)"/>
                     </StackPanel>
                     <StackPanel Spacing="4">
                       <TextBlock Text="Máximo créditos simultáneos (opcional)" Classes="etiqueta-campo" />
-                      <TextBox Text="{Binding MaxCreditosSimultaneosTexto}" />
+                      <TextBox Text="{Binding MaxCreditosSimultaneosTexto}"  AutomationProperties.Name="Máximo créditos simultáneos (opcional)"/>
                     </StackPanel>
                   </diseno:GrillaCamposAdaptativa>
                 </Expander>
@@ -167,7 +167,7 @@
                                  ComandoLimpiar="{Binding LimpiarExpedienteCommand}" />
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Estado del expediente y requisitos faltantes" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Estado del expediente y requisitos faltantes" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <SelectableTextBlock Text="{Binding ResumenExpediente}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenExpediente, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="640" IsVisible="{Binding !PaginadorFaltantes.Vacio}">
@@ -201,7 +201,7 @@
                   </tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
 
-                <TextBlock Text="Documentos adjuntos" Classes="encabezado-tarjeta" IsVisible="{Binding !PaginadorAdjuntos.Vacio}" />
+                <TextBlock Text="Documentos adjuntos" Classes="encabezado-tarjeta" IsVisible="{Binding !PaginadorAdjuntos.Vacio}"  AutomationProperties.HeadingLevel="2"/>
                 <tablas:TablaEstandar AnchoMinimoContenido="680" IsVisible="{Binding !PaginadorAdjuntos.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="130,*,110,100" ColumnSpacing="10">
@@ -248,27 +248,27 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Adjuntar documento habilitante" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Adjuntar documento habilitante" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del requisito documental" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding RequisitoDocumentalId}" />
+                    <TextBlock Text="Identificador del requisito documental" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding RequisitoDocumentalId}"  AutomationProperties.Name="Identificador del requisito documental"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Tipo de documento" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding TiposDocumento}" SelectedItem="{Binding TipoDocumento}"
                               HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSolicitudCreditoViewModel+OpcionTipoDocumentoD5}" />
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSolicitudCreditoViewModel+OpcionTipoDocumentoD5}"  AutomationProperties.Name="Tipo de documento"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Clasificación" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding ClasificacionesDocumento}" SelectedItem="{Binding ClasificacionDocumento}"
                               HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSolicitudCreditoViewModel+OpcionClasificacionD5}" />
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSolicitudCreditoViewModel+OpcionClasificacionD5}"  AutomationProperties.Name="Clasificación"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID política de retención documental" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PoliticaRetencionId}" />
+                    <TextBlock Text="Identificador política de retención documental" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PoliticaRetencionId}"  AutomationProperties.Name="Identificador política de retención documental"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Conservar hasta (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
@@ -290,43 +290,43 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Análisis de capacidad de pago y 5C" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Análisis de capacidad de pago y 5C" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de la solicitud" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SolicitudAnalisisId}" />
+                    <TextBlock Text="Identificador de la solicitud" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SolicitudAnalisisId}"  AutomationProperties.Name="Identificador de la solicitud"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Ingresos mensuales (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding IngresosTexto}" PlaceholderText="0.00" />
+                    <TextBox Text="{Binding IngresosTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Ingresos mensuales (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Gastos mensuales (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding GastosTexto}" PlaceholderText="0.00" />
+                    <TextBox Text="{Binding GastosTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Gastos mensuales (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Deudas mensuales vigentes (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DeudasMensualesTexto}" PlaceholderText="0.00" />
+                    <TextBox Text="{Binding DeudasMensualesTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Deudas mensuales vigentes (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Puntaje Carácter (0-100)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PuntajeCaracterTexto}" MaxLength="3" />
+                    <TextBox Text="{Binding PuntajeCaracterTexto}" MaxLength="3"  AutomationProperties.Name="Puntaje Carácter (0-100)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Puntaje Capacidad (0-100)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PuntajeCapacidadTexto}" MaxLength="3" />
+                    <TextBox Text="{Binding PuntajeCapacidadTexto}" MaxLength="3"  AutomationProperties.Name="Puntaje Capacidad (0-100)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Puntaje Capital (0-100)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PuntajeCapitalTexto}" MaxLength="3" />
+                    <TextBox Text="{Binding PuntajeCapitalTexto}" MaxLength="3"  AutomationProperties.Name="Puntaje Capital (0-100)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Puntaje Colateral (0-100)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PuntajeColateralTexto}" MaxLength="3" />
+                    <TextBox Text="{Binding PuntajeColateralTexto}" MaxLength="3"  AutomationProperties.Name="Puntaje Colateral (0-100)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Puntaje Condiciones (0-100)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PuntajeCondicionesTexto}" MaxLength="3" />
+                    <TextBox Text="{Binding PuntajeCondicionesTexto}" MaxLength="3"  AutomationProperties.Name="Puntaje Condiciones (0-100)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
 
@@ -335,31 +335,31 @@
                                                IsVisible="{Binding IncluirConsultaBuro}">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Nombre del buró" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BuroNombre}" />
+                    <TextBox Text="{Binding BuroNombre}"  AutomationProperties.Name="Nombre del buró"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha y hora UTC (terminada en Z)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BuroFechaUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}" PlaceholderText="DD/MM/AAAA HH:mm:ssZ" />
+                    <TextBlock Text="Fecha y hora de recepción" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding BuroFechaUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}" PlaceholderText="DD/MM/AAAA HH:mm:ssZ"  AutomationProperties.Name="Fecha y hora de recepción"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Puntaje en buró" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BuroPuntajeTexto}" />
+                    <TextBox Text="{Binding BuroPuntajeTexto}"  AutomationProperties.Name="Puntaje en buró"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Deuda en sistema financiero (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BuroDeudaSistemaTexto}" PlaceholderText="0.00" />
+                    <TextBox Text="{Binding BuroDeudaSistemaTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Deuda en sistema financiero (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Máximo días de mora" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BuroMaxDiasMoraTexto}" />
+                    <TextBox Text="{Binding BuroMaxDiasMoraTexto}"  AutomationProperties.Name="Máximo días de mora"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de consentimiento de datos (buró)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BuroConsentimientoId}" />
+                    <TextBlock Text="Identificador de consentimiento de datos (buró)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding BuroConsentimientoId}"  AutomationProperties.Name="Identificador de consentimiento de datos (buró)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID archivo de respaldo (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BuroArchivoId}" />
+                    <TextBlock Text="Identificador archivo de respaldo (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding BuroArchivoId}"  AutomationProperties.Name="Identificador archivo de respaldo (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
 
@@ -374,8 +374,8 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Desistir solicitud de crédito" Classes="encabezado-tarjeta" />
-                <TextBox Text="{Binding MotivoDesistimiento}" MaxLength="400" PlaceholderText="Motivo del desistimiento del socio" />
+                <TextBlock Text="Desistir solicitud de crédito" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBox Text="{Binding MotivoDesistimiento}" MaxLength="400" PlaceholderText="Motivo del desistimiento del socio"  AutomationProperties.Name="Desistir solicitud de crédito"/>
                 <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Registrar desistimiento"
                         Command="{Binding DesistirSolicitudCommand}" />
               </StackPanel>

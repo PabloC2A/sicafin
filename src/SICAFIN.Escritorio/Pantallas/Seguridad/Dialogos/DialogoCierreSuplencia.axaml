@@ -16,9 +16,9 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <StackPanel Spacing="6">
-          <TextBlock Text="UUID de la suplencia" Classes="etiqueta-campo" />
+          <TextBlock Text="Identificador de la suplencia" Classes="etiqueta-campo" />
           <TextBox x:Name="CampoSuplenciaId" Text="{Binding SuplenciaId}" MaxLength="36"
-                   AutomationProperties.Name="UUID de la suplencia" />
+                   AutomationProperties.Name="Identificador de la suplencia" />
           <TextBlock Text="Si selecciona una fila antes de abrir el diálogo, el identificador se completa automáticamente."
                      Classes="texto-secundario" TextWrapping="Wrap" />
         </StackPanel>

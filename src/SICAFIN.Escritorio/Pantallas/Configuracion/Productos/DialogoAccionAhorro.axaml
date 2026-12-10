@@ -27,9 +27,9 @@
                      TextWrapping="Wrap" />
         </Border>
         <StackPanel Spacing="4">
-          <TextBlock Text="UUID de la resolución aprobada *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+          <TextBlock Text="Identificador de la resolución aprobada *" Classes="etiqueta-campo" TextWrapping="Wrap" />
           <TextBox x:Name="ResolucionAccionAhorro" Text="{Binding ResolucionCambio, Mode=TwoWay}" MaxLength="36"
-                   AutomationProperties.Name="UUID de resolución aprobada" />
+                   AutomationProperties.Name="Identificador de resolución aprobada" />
         </StackPanel>
         <StackPanel IsVisible="{Binding EsRetiro}" Spacing="4">
           <CheckBox x:Name="IndicarFechaRetiroAhorro" Content="Indicar fecha de fin de vigencia"
@@ -51,7 +51,7 @@
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
         <StackPanel Spacing="10" IsVisible="{Binding MostrarDrawerActivacion}">
-          <TextBlock Text="Evaluación de riesgos" Classes="encabezado-tarjeta" />
+          <TextBlock Text="Evaluación de riesgos" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
           <StackPanel Spacing="4">
             <TextBlock Text="Riesgos identificados *" Classes="etiqueta-campo" />
             <TextBox x:Name="RiesgosAhorro" Text="{Binding RiesgosEvaluacion, Mode=TwoWay}" AcceptsReturn="True"
@@ -76,9 +76,9 @@
                      MinHeight="68" TextWrapping="Wrap" AutomationProperties.Name="Controles de riesgo" />
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="UUID de la resolución de evaluación (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <TextBlock Text="Identificador de la resolución de evaluación (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <TextBox Text="{Binding ResolucionEvaluacion, Mode=TwoWay}" MaxLength="36"
-                     AutomationProperties.Name="UUID de la resolución de evaluación" />
+                     AutomationProperties.Name="Identificador de la resolución de evaluación" />
             <TextBlock Text="Si lo deja vacío, el servicio usa la resolución de activación." Classes="ayuda-campo" TextWrapping="Wrap" />
           </StackPanel>
         </StackPanel>

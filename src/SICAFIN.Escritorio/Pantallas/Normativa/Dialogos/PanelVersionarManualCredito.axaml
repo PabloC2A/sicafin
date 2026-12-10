@@ -18,7 +18,7 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
         <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-          <form:CampoTexto Etiqueta="UUID resolución aprobatoria *" Texto="{Binding Pantalla.ResolucionAprobacionId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="Identificador resolución aprobatoria *" Texto="{Binding Pantalla.ResolucionAprobacionId}" LongitudMaxima="36" />
           <StackPanel Spacing="4">
             <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
@@ -34,10 +34,10 @@
             <form:CampoFecha SelectedDate="{Binding Pantalla.FechaEnvioSeps, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                              AutomationProperties.Name="Fecha envío SEPS" />
           </StackPanel>
-          <form:CampoTexto Etiqueta="UUID archivo existente (si no adjunta)" Texto="{Binding Pantalla.ArchivoId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="Identificador archivo existente (si no adjunta)" Texto="{Binding Pantalla.ArchivoId}" LongitudMaxima="36" />
           <StackPanel Spacing="4">
             <TextBlock Text="Clasificación del archivo adjunto" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.ClasificacionesArchivo}" SelectedItem="{Binding Pantalla.ClasificacionArchivo}" HorizontalAlignment="Stretch" />
+            <ComboBox ItemsSource="{Binding Pantalla.ClasificacionesArchivo}" SelectedItem="{Binding Pantalla.ClasificacionArchivo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Clasificación del archivo adjunto"/>
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
         <WrapPanel ItemSpacing="8" LineSpacing="6">

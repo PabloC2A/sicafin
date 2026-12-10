@@ -37,7 +37,7 @@
             <Border Classes="tarjeta"
                     IsVisible="{Binding ResumenRos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Último expediente ROS generado" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Último expediente ROS generado" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <SelectableTextBlock Text="{Binding ResumenRos}" TextWrapping="Wrap" />
                 <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Guardar expediente local"
                         Command="{Binding GuardarExpedienteCommand}"
@@ -46,7 +46,7 @@
             </Border>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Reportes ROS registrados" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Reportes ROS registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaEstadoEnvioRos" Text="Estado de envío" Classes="etiqueta-campo" />
@@ -66,15 +66,15 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Registrar constancia manual de envío a UAFE" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Registrar constancia manual de envío a UAFE" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="UUID del ROS *" Texto="{Binding RosId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador del ROS *" Texto="{Binding RosId}" LongitudMaxima="36" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de envío (DD/MM/AAAA) *" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding FechaEnvio, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de envío" />
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Número comprobante UAFE *" Texto="{Binding NumeroUafe}" />
-                  <form:CampoTexto Etiqueta="UUID sesión comité (opcional)" Texto="{Binding EnvioSesionComiteId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador sesión comité (opcional)" Texto="{Binding EnvioSesionComiteId}" LongitudMaxima="36" />
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar constancia de envío"
                         Command="{Binding SolicitarEnvioRosCommand}" />

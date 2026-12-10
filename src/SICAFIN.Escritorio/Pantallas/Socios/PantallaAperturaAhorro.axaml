@@ -38,7 +38,7 @@
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Cuentas abiertas en esta sesión" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Cuentas abiertas en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorCuentas.Vacio}">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="150,240,120,120,*" ColumnSpacing="12">

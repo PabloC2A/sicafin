@@ -10,7 +10,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PanelRolesUsuario"
              x:DataType="pan:PantallaUsuariosViewModel">
   <dialogos:DialogoFormulario Titulo="Asignar o retirar un rol"
-                              Subtitulo="Seleccione una cuenta o ingrese el UUID de usuario y el del rol."
+                              Subtitulo="Seleccione una cuenta o ingrese el identificador de usuario y el del rol."
                               MostrarBotonAceptar="False"
                               ComandoCancelar="{Binding CerrarPanelRolesCommand}"
                               MensajeError="{Binding MensajeErrorActual}"
@@ -26,17 +26,17 @@
                                          ColumnSpacing="16"
                                          RowSpacing="12">
             <StackPanel Spacing="4">
-              <TextBlock Text="UUID de usuario" Classes="etiqueta-campo" />
+              <TextBlock Text="Identificador de usuario" Classes="etiqueta-campo" />
               <TextBox x:Name="CampoUsuarioId"
                        Text="{Binding UsuarioId, Mode=TwoWay}"
-                       AutomationProperties.Name="UUID de usuario" />
+                       AutomationProperties.Name="Identificador de usuario" />
             </StackPanel>
 
             <StackPanel Spacing="4">
-              <TextBlock Text="UUID de rol" Classes="etiqueta-campo" />
+              <TextBlock Text="Identificador de rol" Classes="etiqueta-campo" />
               <TextBox x:Name="CampoRolId"
                        Text="{Binding RolId, Mode=TwoWay}"
-                       AutomationProperties.Name="UUID de rol" />
+                       AutomationProperties.Name="Identificador de rol" />
             </StackPanel>
 
             <StackPanel Spacing="4">

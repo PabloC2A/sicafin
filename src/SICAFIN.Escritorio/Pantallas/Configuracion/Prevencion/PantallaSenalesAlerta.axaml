@@ -18,7 +18,7 @@
                            ComandoLimpiar="{Binding LimpiarBusquedaElementosCommand}" />
       <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
         <StackPanel Spacing="12">
-          <TextBlock Text="Señales de alerta registradas" Classes="encabezado-tarjeta" />
+          <TextBlock Text="Señales de alerta registradas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
           <tablas:TablaEstandar x:Name="TablaSenalesAlerta" AnchoMinimoContenido="860"
                                 IsVisible="{Binding !PaginadorSenales.Vacio}">
             <tablas:TablaEstandar.Encabezado>
@@ -62,7 +62,7 @@
       </Border>
       <Border Classes="tarjeta">
         <StackPanel Spacing="16">
-          <TextBlock Text="Datos de la señal" Classes="encabezado-tarjeta" />
+          <TextBlock Text="Datos de la señal" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
           <TextBlock Text="Registrar una definición no genera alertas ni inicia una revisión de personas."
                      Classes="texto-secundario" TextWrapping="Wrap" />
           <StackPanel Spacing="12" IsEnabled="{Binding PuedeEditar}">

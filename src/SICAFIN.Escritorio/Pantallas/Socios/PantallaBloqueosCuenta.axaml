@@ -29,7 +29,7 @@
                              ComandoLimpiar="{Binding LimpiarBloqueosCommand}" />
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Bloqueos consultados" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Bloqueos consultados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <Border Classes="resumen-operacion"
                     IsVisible="{Binding ResumenCuenta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
               <SelectableTextBlock Text="{Binding ResumenCuenta}" TextWrapping="Wrap" />
@@ -81,19 +81,19 @@
 
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Acciones sobre bloqueo seleccionado" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Acciones sobre bloqueo seleccionado" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID del bloqueo seleccionado" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding BloqueoId}" MaxLength="36" />
+                <TextBlock Text="Identificador del bloqueo seleccionado" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding BloqueoId}" MaxLength="36"  AutomationProperties.Name="Identificador del bloqueo seleccionado"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Número de oficio (levantar / ratificar / BCE)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding NumeroActuacion}" />
+                <TextBox Text="{Binding NumeroActuacion}"  AutomationProperties.Name="Número de oficio (levantar / ratificar / BCE)"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID de política de retención documental" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding PoliticaRetencionId}" MaxLength="36" />
+                <TextBlock Text="Identificador de política de retención documental" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding PoliticaRetencionId}" MaxLength="36"  AutomationProperties.Name="Identificador de política de retención documental"/>
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <StackPanel Orientation="Horizontal" Spacing="12">

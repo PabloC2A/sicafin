@@ -32,7 +32,7 @@
                                  ComandoLimpiar="{Binding LimpiarCreditoCommand}" />
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Cuotas pendientes de cobro" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Cuotas pendientes de cobro" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <SelectableTextBlock Text="{Binding ResumenCredito}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenCredito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorCuotas.Vacio}">
@@ -78,31 +78,31 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Registrar cobro de cuota" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Registrar cobro de cuota" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Monto recibido (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding MontoCuotaTexto}" PlaceholderText="0.00" />
+                    <TextBox Text="{Binding MontoCuotaTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto recibido (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del turno abierto" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TurnoCuotaId}" />
+                    <TextBlock Text="Identificador del turno abierto" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TurnoCuotaId}"  AutomationProperties.Name="Identificador del turno abierto"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Código de canal" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CanalCodigo}" />
+                    <TextBox Text="{Binding CanalCodigo}"  AutomationProperties.Name="Código de canal"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DocumentoCuota}" />
+                    <TextBox Text="{Binding DocumentoCuota}"  AutomationProperties.Name="Documento soporte"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SolicitudAprobacionCuotaId}" />
+                    <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SolicitudAprobacionCuotaId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID supervisor aprobador (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AprobadoPorCuota}" />
+                    <TextBlock Text="Identificador supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AprobadoPorCuota}"  AutomationProperties.Name="Identificador supervisor aprobador (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cobrar cuota"
@@ -122,7 +122,7 @@
                                  ComandoLimpiar="{Binding LimpiarCargosSocioCommand}" />
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Cargos pendientes del socio" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Cargos pendientes del socio" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <SelectableTextBlock Text="{Binding ResumenSocioCargos}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenSocioCargos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="720" IsVisible="{Binding !PaginadorCargos.Vacio}">
@@ -167,31 +167,31 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Registrar cobro de cargo" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Registrar cobro de cargo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del cargo seleccionado" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CargoSocioId}" />
+                    <TextBlock Text="Identificador del cargo seleccionado" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CargoSocioId}"  AutomationProperties.Name="Identificador del cargo seleccionado"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Monto a cobrar (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding MontoCargoTexto}" PlaceholderText="0.00" />
+                    <TextBox Text="{Binding MontoCargoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto a cobrar (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del turno abierto" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TurnoCargoId}" />
+                    <TextBlock Text="Identificador del turno abierto" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TurnoCargoId}"  AutomationProperties.Name="Identificador del turno abierto"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DocumentoCargo}" />
+                    <TextBox Text="{Binding DocumentoCargo}"  AutomationProperties.Name="Documento soporte"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SolicitudAprobacionCargoId}" />
+                    <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SolicitudAprobacionCargoId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID supervisor aprobador (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AprobadoPorCargo}" />
+                    <TextBlock Text="Identificador supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AprobadoPorCargo}"  AutomationProperties.Name="Identificador supervisor aprobador (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cobrar cargo"

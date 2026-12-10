@@ -30,7 +30,7 @@
             </Border>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Abrir turno de caja" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Abrir turno de caja" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="4" ColumnSpacing="12">
                   <TextBlock x:Name="EtiquetaCaja" Text="Caja" Classes="etiqueta-campo" />
                   <ComboBox Grid.Row="1" ItemsSource="{Binding CajasDisponibles}" SelectedItem="{Binding CajaSeleccionada}"
@@ -42,7 +42,7 @@
                 </Grid>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="640" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock x:Name="EtiquetaCajaId" Text="UUID de la caja" Classes="etiqueta-campo" />
+                    <TextBlock x:Name="EtiquetaCajaId" Text="Identificador de la caja" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding CajaId}" PlaceholderText="00000000-0000-7000-8000-000000000000"
                              AutomationProperties.LabeledBy="{Binding #EtiquetaCajaId}" />
                   </StackPanel>
@@ -65,9 +65,9 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Conteo físico por denominación" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Conteo físico por denominación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <StackPanel Spacing="4">
-                  <TextBlock x:Name="EtiquetaTurno" Text="UUID del turno (vacío usa el turno abierto del cajero)" Classes="etiqueta-campo" />
+                  <TextBlock x:Name="EtiquetaTurno" Text="Identificador del turno (vacío usa el turno abierto del cajero)" Classes="etiqueta-campo" />
                   <TextBox Text="{Binding TurnoCierreId}" AutomationProperties.LabeledBy="{Binding #EtiquetaTurno}" />
                 </StackPanel>
                 <tablas:TablaEstandar AnchoMinimoContenido="560">
@@ -109,14 +109,14 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Cierre definitivo con acta firmada" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Cierre definitivo con acta firmada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock x:Name="EtiquetaTestigo" Text="UUID del testigo (opcional / requerido si existe diferencia)" Classes="etiqueta-campo" />
+                    <TextBlock x:Name="EtiquetaTestigo" Text="Identificador del testigo (opcional / requerido si existe diferencia)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding TestigoId}" AutomationProperties.LabeledBy="{Binding #EtiquetaTestigo}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock x:Name="EtiquetaPoliticaRetencion" Text="UUID política de retención del acta" Classes="etiqueta-campo" />
+                    <TextBlock x:Name="EtiquetaPoliticaRetencion" Text="Identificador política de retención del acta" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding PoliticaRetencionId}" AutomationProperties.LabeledBy="{Binding #EtiquetaPoliticaRetencion}" />
                   </StackPanel>
                   <StackPanel Spacing="4">

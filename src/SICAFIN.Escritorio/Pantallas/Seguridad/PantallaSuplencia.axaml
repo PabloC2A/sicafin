@@ -52,7 +52,7 @@
                        Classes="encabezado-tarjeta"
                        VerticalAlignment="Center"
                        TextWrapping="Wrap"
-                       Margin="0,0,12,0" />
+                       Margin="0,0,12,0"  AutomationProperties.HeadingLevel="2"/>
           </DockPanel>
           <TextBlock Text="Consulte hasta 500 registros en el servidor y seleccione una fila para cerrarla o revocarla."
                      Classes="texto-secundario"
@@ -132,7 +132,7 @@
               <TextBlock Grid.Column="0"
                          Text="Registrar suplencia propia"
                          Classes="encabezado-tarjeta"
-                         VerticalAlignment="Center" />
+                         VerticalAlignment="Center"  AutomationProperties.HeadingLevel="2"/>
               <prim:InsigniaEstado Grid.Column="1" Texto="Registro propio" Tipo="activa" />
             </Grid>
 
@@ -169,11 +169,11 @@
             </StackPanel>
 
             <StackPanel Spacing="4">
-              <TextBlock Text="UUID de la resolución (opcional)" Classes="etiqueta-campo" />
+              <TextBlock Text="Identificador de la resolución (opcional)" Classes="etiqueta-campo" />
               <TextBox x:Name="CampoResolucion"
                        Text="{Binding ResolucionId}"
                        MaxLength="36"
-                       AutomationProperties.Name="UUID de la resolución" />
+                       AutomationProperties.Name="Identificador de la resolución" />
             </StackPanel>
 
             <Button x:Name="BotonRegistrarSuplencia"

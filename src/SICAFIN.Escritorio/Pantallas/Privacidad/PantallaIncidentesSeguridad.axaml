@@ -36,11 +36,11 @@
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Consultar incidentes" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Consultar incidentes" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Alcance" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding FiltrosDatosPersonales}" SelectedItem="{Binding FiltroTipoDatos}" HorizontalAlignment="Stretch" />
+                    <ComboBox ItemsSource="{Binding FiltrosDatosPersonales}" SelectedItem="{Binding FiltroTipoDatos}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Alcance"/>
                   </StackPanel>
                   <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Listar incidentes"
                           Command="{Binding ListarIncidentesCommand}" />
@@ -55,15 +55,15 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Incidente seleccionado y contención" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Incidente seleccionado y contención" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <SelectableTextBlock Text="{Binding ResumenIncidente}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenIncidente, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="UUID del incidente *" Texto="{Binding IncidenteId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Fecha conocimiento UTC (opcional)" Texto="{Binding FechaConocimientoContencionUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}" Marcador="DD/MM/AAAA HH:mm:ssZ" />
+                  <form:CampoTexto Etiqueta="Identificador del incidente *" Texto="{Binding IncidenteId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Fecha y hora de conocimiento (opcional)" Texto="{Binding FechaConocimientoContencionUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}" Marcador="DD/MM/AAAA HH:mm:ssZ" />
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Medidas de contención" Texto="{Binding MedidasContencion}" Multilinea="True" />
-                <form:CampoTexto Etiqueta="UUID archivos evidencia" Texto="{Binding EvidenciasContencionTexto}" />
+                <form:CampoTexto Etiqueta="Identificador archivos evidencia" Texto="{Binding EvidenciasContencionTexto}" />
                 <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Actualizar contención"
                         Command="{Binding RegistrarContencionCommand}" />
               </StackPanel>
@@ -71,7 +71,7 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Excepción de riesgo improbable y constancia de notificación" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Excepción de riesgo improbable y constancia de notificación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <form:CampoTexto Etiqueta="Justificación de riesgo improbable" Texto="{Binding JustificacionRiesgo}" Multilinea="True" />
                 <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Marcar riesgo improbable"
                         Command="{Binding MarcarRiesgoImprobableCommand}" />
@@ -79,9 +79,9 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Destinatario de notificación" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding Destinatarios}" SelectedItem="{Binding Destinatario}" HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Destinatario de notificación"/>
                   </StackPanel>
-                  <form:CampoTexto Etiqueta="Fecha notificación UTC" Texto="{Binding FechaNotificacionUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}" Marcador="DD/MM/AAAA HH:mm:ssZ" />
+                  <form:CampoTexto Etiqueta="Fecha y hora de notificación" Texto="{Binding FechaNotificacionUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}" Marcador="DD/MM/AAAA HH:mm:ssZ" />
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Documentar notificación manual"
                         Command="{Binding NotificarIncidenteCommand}" />
@@ -90,9 +90,9 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Cierre definitivo del incidente" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Cierre definitivo del incidente" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <form:CampoTexto Etiqueta="Medidas correctivas de cierre" Texto="{Binding MedidasCorrectivasCierre}" Multilinea="True" />
-                <form:CampoTexto Etiqueta="UUID evidencias de cierre" Texto="{Binding EvidenciasCierreTexto}" />
+                <form:CampoTexto Etiqueta="Identificador evidencias de cierre" Texto="{Binding EvidenciasCierreTexto}" />
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cerrar incidente"
                         Command="{Binding SolicitarCierreCommand}" />
               </StackPanel>

@@ -34,15 +34,15 @@
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Filtros de consulta" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Filtros de consulta" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Tipo de activo" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding TiposActivo}" SelectedItem="{Binding FiltroTipoActivo}" HorizontalAlignment="Stretch" />
+                <ComboBox ItemsSource="{Binding TiposActivo}" SelectedItem="{Binding FiltroTipoActivo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de activo"/>
               </StackPanel>
-              <form:CampoTexto Etiqueta="UUID segmento (opcional)" Texto="{Binding FiltroSegmentoId}" LongitudMaxima="36" />
-              <form:CampoTexto Etiqueta="UUID matriz (opcional)" Texto="{Binding FiltroMatrizId}" LongitudMaxima="36" />
-              <form:CampoTexto Etiqueta="UUID grupo caja (opcional)" Texto="{Binding FiltroGrupoId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="Identificador segmento (opcional)" Texto="{Binding FiltroSegmentoId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="Identificador matriz (opcional)" Texto="{Binding FiltroMatrizId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="Identificador grupo caja (opcional)" Texto="{Binding FiltroGrupoId}" LongitudMaxima="36" />
               <StackPanel Spacing="4">
                 <TextBlock Text="Fecha referencia (DD/MM/AAAA)" Classes="etiqueta-campo" />
                 <form:CampoFecha SelectedDate="{Binding FechaReferencia, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha referencia" />
@@ -55,19 +55,19 @@
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Bandas de calificación" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Bandas de calificación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaTexto DataContext="{Binding TablaBandas}" />
           </StackPanel>
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Políticas de provisión" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Políticas de provisión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaTexto DataContext="{Binding TablaProvisiones}" />
           </StackPanel>
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Reglas de cumplimiento" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Reglas de cumplimiento" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaTexto DataContext="{Binding TablaReglas}" />
           </StackPanel>
         </Border>

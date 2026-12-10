@@ -37,7 +37,7 @@
             <Border Classes="tarjeta"
                     IsVisible="{Binding ResumenResu, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Última emisión RESU generada" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Última emisión RESU generada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <SelectableTextBlock Text="{Binding ResumenResu}" TextWrapping="Wrap" />
                 <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Guardar archivo local"
                         Command="{Binding GuardarArchivoResuCommand}"
@@ -47,7 +47,7 @@
             </Border>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Emisiones RESU registradas" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Emisiones RESU registradas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaEstadoEmisionResu" Text="Estado de la emisión" Classes="etiqueta-campo" />
@@ -67,15 +67,15 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Registrar constancia manual de envío RESU" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Registrar constancia manual de envío RESU" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="UUID de emisión RESU *" Texto="{Binding ReporteEmitidoId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador de emisión RESU *" Texto="{Binding ReporteEmitidoId}" LongitudMaxima="36" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de envío (DD/MM/AAAA) *" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding FechaEnvio, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de envío" />
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Acuse de recibo *" Texto="{Binding AcuseRecibo}" />
-                  <form:CampoTexto Etiqueta="UUID archivo de acuse (opcional)" Texto="{Binding AcuseArchivoId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador archivo de acuse (opcional)" Texto="{Binding AcuseArchivoId}" LongitudMaxima="36" />
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Reportado como rechazado por el portal externo" IsChecked="{Binding Rechazado}" />
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar constancia de envío"

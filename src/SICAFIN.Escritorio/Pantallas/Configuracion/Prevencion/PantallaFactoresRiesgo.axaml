@@ -18,7 +18,7 @@
                            ComandoLimpiar="{Binding LimpiarBusquedaElementosCommand}" />
       <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
         <StackPanel Spacing="12">
-          <TextBlock Text="Factores de riesgo registrados" Classes="encabezado-tarjeta" />
+          <TextBlock Text="Factores de riesgo registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
           <tablas:TablaEstandar x:Name="TablaFactoresRiesgo" AnchoMinimoContenido="860"
                                 IsVisible="{Binding !PaginadorFactores.Vacio}">
             <tablas:TablaEstandar.Encabezado>
@@ -64,7 +64,7 @@
       </Border>
       <Border Classes="tarjeta">
         <StackPanel Spacing="16">
-          <TextBlock Text="Datos del factor" Classes="encabezado-tarjeta" />
+          <TextBlock Text="Datos del factor" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
           <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="200" ColumnSpacing="16" RowSpacing="12"
                                          IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="4">

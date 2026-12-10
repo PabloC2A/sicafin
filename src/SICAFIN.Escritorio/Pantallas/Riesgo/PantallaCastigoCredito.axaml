@@ -22,36 +22,36 @@
     </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Ingrese el UUID del crédito en categoría E y el UUID de la resolución aprobada. Esta pantalla no lista los créditos elegibles."
+          <TextBlock Text="Ingrese el identificador del crédito en categoría E y el identificador de la resolución aprobada. Esta pantalla no lista los créditos elegibles."
                      TextWrapping="Wrap" />
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Ejecutar castigo de crédito" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Ejecutar castigo de crédito" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID del crédito" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding CreditoId}" />
+                <TextBlock Text="Identificador del crédito" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding CreditoId}"  AutomationProperties.Name="Identificador del crédito"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID de resolución" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding ResolucionId}" />
+                <TextBlock Text="Identificador de resolución" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding ResolucionId}"  AutomationProperties.Name="Identificador de resolución"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding SolicitudAprobacionId}" />
+                <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding SolicitudAprobacionId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID aprobador (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding AprobadoPor}" />
+                <TextBlock Text="Identificador aprobador (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding AprobadoPor}"  AutomationProperties.Name="Identificador aprobador (opcional)"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Documento soporte (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding DocumentoSoporte}" />
+                <TextBox Text="{Binding DocumentoSoporte}"  AutomationProperties.Name="Documento soporte (opcional)"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Glosa contable (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding Glosa}" />
+                <TextBox Text="{Binding Glosa}"  AutomationProperties.Name="Glosa contable (opcional)"/>
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <CheckBox Content="Castigo por incobrabilidad declarada" IsChecked="{Binding PorIncobrabilidad}" />

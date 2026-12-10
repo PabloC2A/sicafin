@@ -26,12 +26,12 @@
         <TabItem Header="Doble firma" IsVisible="{Binding PuedeDobleFirma}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
-              <TextBlock Text="Consulte la solicitud por su UUID. Esta pantalla no lista las solicitudes pendientes."
+              <TextBlock Text="Consulte la solicitud por su identificador. Esta pantalla no lista las solicitudes pendientes."
                          TextWrapping="Wrap" />
             </Border>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Consultar y resolver solicitud" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Consultar y resolver solicitud" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <form:CampoBusqueda TextoBusqueda="{Binding SolicitudId, Mode=TwoWay}" LongitudMaxima="36"
                                     MarcadorPosicion="UUID de la solicitud de doble firma"
                                     AutomationProperties.Name="Consultar solicitud de doble firma"
@@ -39,7 +39,7 @@
                 <SelectableTextBlock Text="{Binding ResumenSolicitud}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenSolicitud, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <TextBox Text="{Binding MotivoRechazo}" MaxLength="400"
-                         PlaceholderText="Motivo de rechazo (obligatorio solo si rechaza)" />
+                         PlaceholderText="Motivo de rechazo (obligatorio solo si rechaza)"  AutomationProperties.Name="Consultar y resolver solicitud"/>
                 <StackPanel Orientation="Horizontal" Spacing="12">
                   <Button Classes="boton-primario" Content="Aprobar solicitud" Command="{Binding AprobarSolicitudCommand}" />
                   <Button Classes="boton-secundario" Content="Rechazar solicitud" Command="{Binding RechazarSolicitudCommand}" />
@@ -55,15 +55,15 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Conteo físico sorpresivo (el turno permanece abierto)" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Conteo físico sorpresivo (el turno permanece abierto)" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de caja" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CajaSorpresivoId}" />
+                    <TextBlock Text="Identificador de caja" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CajaSorpresivoId}"  AutomationProperties.Name="Identificador de caja"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de turno abierto" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TurnoSorpresivoId}" />
+                    <TextBlock Text="Identificador de turno abierto" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TurnoSorpresivoId}"  AutomationProperties.Name="Identificador de turno abierto"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <tablas:TablaEstandar AnchoMinimoContenido="560">
@@ -103,20 +103,20 @@
 
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del testigo (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TestigoSorpresivoId}" />
+                    <TextBlock Text="Identificador del testigo (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TestigoSorpresivoId}"  AutomationProperties.Name="Identificador del testigo (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID política de retención documental" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PoliticaRetencionId}" />
+                    <TextBlock Text="Identificador política de retención documental" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PoliticaRetencionId}"  AutomationProperties.Name="Identificador política de retención documental"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Clasificación del acta" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding ClasificacionesActa}" SelectedItem="{Binding ClasificacionActa}"
-                              HorizontalAlignment="Stretch" />
+                              HorizontalAlignment="Stretch"  AutomationProperties.Name="Clasificación del acta"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding JustificacionSorpresivo}" MaxLength="400" PlaceholderText="Justificación" />
+                <TextBox Text="{Binding JustificacionSorpresivo}" MaxLength="400" PlaceholderText="Justificación"  AutomationProperties.Name="Conteo físico sorpresivo (el turno permanece abierto)"/>
                 <StackPanel Orientation="Horizontal" Spacing="12">
                   <Button Classes="boton-secundario" Content="Adjuntar acta sorpresiva"
                           Command="{Binding ElegirActaSorpresivaCommand}" />
@@ -132,31 +132,31 @@
         <TabItem Header="Reversos y anulación" IsVisible="{Binding PuedeVerReversosOAnulacion}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
-              <TextBlock Text="Ingrese el UUID de la transacción original o del crédito, según la operación. Esta pantalla no lista transacciones por turno."
+              <TextBlock Text="Ingrese el identificador de la transacción original o del crédito, según la operación. Esta pantalla no lista transacciones por turno."
                          TextWrapping="Wrap" />
             </Border>
             <Border Classes="tarjeta" IsVisible="{Binding PuedeRevertir}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Revertir transacción vigente" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Revertir transacción vigente" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de transacción original" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TransaccionOriginalId}" />
+                    <TextBlock Text="Identificador de transacción original" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TransaccionOriginalId}"  AutomationProperties.Name="Identificador de transacción original"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de turno (si involucra efectivo)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TurnoReversoId}" />
+                    <TextBlock Text="Identificador de turno (si involucra efectivo)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TurnoReversoId}"  AutomationProperties.Name="Identificador de turno (si involucra efectivo)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SolicitudReversoId}" />
+                    <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SolicitudReversoId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID cargo de socio a restaurar (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CargoSocioReversoId}" />
+                    <TextBlock Text="Identificador cargo de socio a restaurar (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CargoSocioReversoId}"  AutomationProperties.Name="Identificador cargo de socio a restaurar (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding MotivoReverso}" MaxLength="400" PlaceholderText="Motivo del reverso" />
+                <TextBox Text="{Binding MotivoReverso}" MaxLength="400" PlaceholderText="Motivo del reverso"  AutomationProperties.Name="Revertir transacción vigente"/>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Revertir transacción"
                         Command="{Binding RevertirTransaccionCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenReverso}" TextWrapping="Wrap"
@@ -166,18 +166,18 @@
 
             <Border Classes="tarjeta" IsVisible="{Binding PuedeAnularDesembolso}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Anular desembolso vigente sin pagos" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Anular desembolso vigente sin pagos" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del crédito" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CreditoAnularId}" />
+                    <TextBlock Text="Identificador del crédito" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CreditoAnularId}"  AutomationProperties.Name="Identificador del crédito"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SolicitudAnulacionId}" />
+                    <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SolicitudAnulacionId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding MotivoAnulacion}" MaxLength="400" PlaceholderText="Motivo de anulación del desembolso" />
+                <TextBox Text="{Binding MotivoAnulacion}" MaxLength="400" PlaceholderText="Motivo de anulación del desembolso"  AutomationProperties.Name="Anular desembolso vigente sin pagos"/>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Anular desembolso"
                         Command="{Binding AnularDesembolsoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenAnulacion}" TextWrapping="Wrap"

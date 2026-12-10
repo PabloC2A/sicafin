@@ -24,22 +24,22 @@
     </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Ingrese el UUID del período contable para liquidar. Para aprobar, use el UUID del rol liquidado."
+          <TextBlock Text="Ingrese el identificador del período contable para liquidar. Para aprobar, use el identificador del rol liquidado."
                      TextWrapping="Wrap" />
         </Border>
 
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Liquidar rol de pagos" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Liquidar rol de pagos" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <StackPanel Spacing="4">
-              <TextBlock Text="UUID del período contable" Classes="etiqueta-campo" />
-              <TextBox Text="{Binding PeriodoNominaId}" />
+              <TextBlock Text="Identificador del período contable" Classes="etiqueta-campo" />
+              <TextBox Text="{Binding PeriodoNominaId}"  AutomationProperties.Name="Identificador del período contable"/>
             </StackPanel>
-            <TextBlock Text="Ajustes manuales por concepto (opcional)" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Ajustes manuales por concepto (opcional)" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
-              <TextBox Text="{Binding EmpleadoAjusteId}" PlaceholderText="UUID empleado" />
-              <TextBox Text="{Binding ConceptoAjusteId}" PlaceholderText="UUID concepto nómina" />
-              <TextBox Text="{Binding ValorAjusteTexto}" PlaceholderText="Valor (USD)" />
+              <TextBox Text="{Binding EmpleadoAjusteId}" PlaceholderText="Identificador empleado"  AutomationProperties.Name="Identificador empleado"/>
+              <TextBox Text="{Binding ConceptoAjusteId}" PlaceholderText="Identificador concepto nómina"  AutomationProperties.Name="Identificador concepto nómina"/>
+              <TextBox Text="{Binding ValorAjusteTexto}" PlaceholderText="Valor (USD)"  AutomationProperties.Name="Valor (USD)"/>
             </diseno:GrillaCamposAdaptativa>
             <StackPanel Orientation="Horizontal" Spacing="10">
               <Button Classes="boton-secundario" Content="Agregar ajuste" Command="{Binding AgregarAjusteNominaCommand}" />
@@ -69,7 +69,7 @@
 
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Detalle del rol liquidado" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Detalle del rol liquidado" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaEstandar AnchoMinimoContenido="700" IsVisible="{Binding !PaginadorDetalles.Vacio}">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="220,130,130,110,*" ColumnSpacing="8">
@@ -109,23 +109,23 @@
 
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Aprobar rol de pagos" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Aprobar rol de pagos" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID del rol de pagos" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding RolPagosAprobarId}" />
+                <TextBlock Text="Identificador del rol de pagos" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding RolPagosAprobarId}"  AutomationProperties.Name="Identificador del rol de pagos"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID solicitud doble firma (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding SolicitudAprobacionRolId}" />
+                <TextBlock Text="Identificador solicitud doble firma (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding SolicitudAprobacionRolId}"  AutomationProperties.Name="Identificador solicitud doble firma (opcional)"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID tipo de transacción (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding TipoTransaccionRolId}" />
+                <TextBlock Text="Identificador tipo de transacción (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding TipoTransaccionRolId}"  AutomationProperties.Name="Identificador tipo de transacción (opcional)"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Glosa contable (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding GlosaRol}" />
+                <TextBox Text="{Binding GlosaRol}"  AutomationProperties.Name="Glosa contable (opcional)"/>
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Aprobar rol de pagos"

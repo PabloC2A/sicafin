@@ -24,14 +24,14 @@
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Parámetros de verificación" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Parámetros de verificación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
               <form:CampoTexto Etiqueta="Evento desde (opcional)" Texto="{Binding EventoDesdeTexto}" />
               <form:CampoTexto Etiqueta="Evento hasta (opcional)" Texto="{Binding EventoHastaTexto}" />
               <form:CampoTexto Etiqueta="Tamaño muestra documentos (opcional)" Texto="{Binding TamanoMuestraTexto}" />
             </diseno:GrillaCamposAdaptativa>
-            <form:CampoTexto Etiqueta="UUID de archivos específicos (opcional)" Texto="{Binding ArchivoIdsTexto}"
-                             Ayuda="Separe varios UUID por coma o salto de línea." />
+            <form:CampoTexto Etiqueta="Identificador de archivos específicos (opcional)" Texto="{Binding ArchivoIdsTexto}"
+                             Ayuda="Separe varios identificador por coma o salto de línea." />
             <CheckBox Content="Verificar sellos criptográficos" IsChecked="{Binding VerificarSellos}" />
             <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Ejecutar verificación"
                     Command="{Binding VerificarIntegridadCommand}" />
@@ -42,21 +42,21 @@
 
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Sellos verificados" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Sellos verificados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaTexto DataContext="{Binding TablaSellos}" />
           </StackPanel>
         </Border>
 
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Documentos verificados" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Documentos verificados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaTexto DataContext="{Binding TablaDocumentos}" />
           </StackPanel>
         </Border>
 
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Inconsistencias de cadena" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Inconsistencias de cadena" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaTexto DataContext="{Binding TablaInconsistencias}" />
           </StackPanel>
         </Border>

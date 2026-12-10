@@ -29,7 +29,7 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Calificar y provisionar cartera al corte" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Calificar y provisionar cartera al corte" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
@@ -37,7 +37,7 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Glosa contable (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding GlosaCartera}" />
+                    <TextBox Text="{Binding GlosaCartera}"  AutomationProperties.Name="Glosa contable (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Calificar cartera"
@@ -89,7 +89,7 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Calificar otros activos de riesgo" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Calificar otros activos de riesgo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
@@ -97,48 +97,48 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Tipo de activo" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposOtroActivo}" SelectedItem="{Binding TipoActivo}" HorizontalAlignment="Stretch" />
+                    <ComboBox ItemsSource="{Binding TiposOtroActivo}" SelectedItem="{Binding TipoActivo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de activo"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de cuenta contable" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CuentaActivoId}" />
+                    <TextBlock Text="Identificador de cuenta contable" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CuentaActivoId}"  AutomationProperties.Name="Identificador de cuenta contable"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Saldo (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SaldoActivoTexto}" PlaceholderText="0.00" />
+                    <TextBox Text="{Binding SaldoActivoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Saldo (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Días de mora" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DiasMoraActivoTexto}" />
+                    <TextBox Text="{Binding DiasMoraActivoTexto}"  AutomationProperties.Name="Días de mora"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha exigibilidad (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding FechaExigibilidadActivo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de exigibilidad" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID inversión (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding InversionActivoId}" />
+                    <TextBlock Text="Identificador inversión (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding InversionActivoId}"  AutomationProperties.Name="Identificador inversión (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID dación en pago (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DacionActivoId}" />
+                    <TextBlock Text="Identificador dación en pago (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding DacionActivoId}"  AutomationProperties.Name="Identificador dación en pago (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Referencia" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ReferenciaActivo}" />
+                    <TextBox Text="{Binding ReferenciaActivo}"  AutomationProperties.Name="Referencia"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Categoría cualitativa (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CategoriaCualitativa}" />
+                    <TextBox Text="{Binding CategoriaCualitativa}"  AutomationProperties.Name="Categoría cualitativa (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Provisión manual (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ProvisionManualTexto}" PlaceholderText="0.00" IsEnabled="{Binding TieneProvisionManual}" />
+                    <TextBox Text="{Binding ProvisionManualTexto}" PlaceholderText="0.00" IsEnabled="{Binding TieneProvisionManual}"  AutomationProperties.Name="Provisión manual (USD)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Activo exento de provisión" IsChecked="{Binding ExentoActivo}" />
                 <CheckBox Content="Usar provisión constituida manual" IsChecked="{Binding TieneProvisionManual}" />
-                <TextBox Text="{Binding FundamentoActivo}" PlaceholderText="Fundamento técnico / normativo" />
+                <TextBox Text="{Binding FundamentoActivo}" PlaceholderText="Fundamento técnico / normativo"  AutomationProperties.Name="Calificar otros activos de riesgo"/>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Calificar otro activo"
                         Command="{Binding CalificarOtroActivoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenOtroActivo}" TextWrapping="Wrap"
@@ -152,7 +152,7 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Elaborar y consultar informe de calificación" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Elaborar y consultar informe de calificación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
@@ -160,7 +160,7 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Glosa asiento de ajuste (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding GlosaAjusteInforme}" />
+                    <TextBox Text="{Binding GlosaAjusteInforme}"  AutomationProperties.Name="Glosa asiento de ajuste (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Generar asiento de ajuste automáticamente" IsChecked="{Binding GenerarAsientoAjuste}" />
@@ -219,34 +219,34 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Aprobar y presentar informe ante SEPS" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Aprobar y presentar informe ante SEPS" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID representante firmante" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding FirmadoRepresentanteId}" />
+                    <TextBlock Text="Identificador representante firmante" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding FirmadoRepresentanteId}"  AutomationProperties.Name="Identificador representante firmante"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID resolución directivo" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ResolucionDirectivoId}" />
+                    <TextBlock Text="Identificador resolución directivo" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ResolucionDirectivoId}"  AutomationProperties.Name="Identificador resolución directivo"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID resolución control" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ResolucionControlId}" />
+                    <TextBlock Text="Identificador resolución control" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ResolucionControlId}"  AutomationProperties.Name="Identificador resolución control"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID archivo adjunto" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ArchivoInformeId}" />
+                    <TextBlock Text="Identificador archivo adjunto" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ArchivoInformeId}"  AutomationProperties.Name="Identificador archivo adjunto"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID asiento ajuste (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AsientoInformeId}" />
+                    <TextBlock Text="Identificador asiento ajuste (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AsientoInformeId}"  AutomationProperties.Name="Identificador asiento ajuste (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha presentación (DD/MM/AAAA)" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding FechaPresentacionInforme, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de presentación" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding RecomendacionesInforme}" PlaceholderText="Recomendaciones del informe" />
+                <TextBox Text="{Binding RecomendacionesInforme}" PlaceholderText="Recomendaciones del informe"  AutomationProperties.Name="Aprobar y presentar informe ante SEPS"/>
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Button Classes="boton-primario" Content="Aprobar informe" Command="{Binding AprobarInformeCommand}" />
                   <Button Classes="boton-secundario" Content="Presentar ante SEPS" Command="{Binding PresentarInformeCommand}" />

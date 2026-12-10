@@ -22,7 +22,7 @@
       </diseno:EncabezadoPagina>
       <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
         <StackPanel Spacing="8">
-          <TextBlock Text="Filtrar por ente" Classes="encabezado-tarjeta" />
+          <TextBlock Text="Filtrar por ente" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
           <TextBlock Text="Deje el código vacío para ver todos los catálogos."
                      Classes="texto-secundario" TextWrapping="Wrap" />
           <DockPanel LastChildFill="True">
@@ -43,7 +43,7 @@
                         MostrarAccion="False" IsVisible="{Binding !Catalogos.Count}" />
       <Border Classes="tarjeta" IsVisible="{Binding Catalogos.Count}">
         <StackPanel Spacing="12">
-          <TextBlock Text="Catálogos registrados" Classes="encabezado-tarjeta" />
+          <TextBlock Text="Catálogos registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
           <tablas:TablaEstandar AnchoMinimoContenido="700">
             <tablas:TablaEstandar.Encabezado>
               <Grid ColumnDefinitions="*,*,90,100,140" ColumnSpacing="12">

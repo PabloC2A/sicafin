@@ -42,7 +42,7 @@
             <StackPanel Spacing="16" IsVisible="{Binding !MostrarAltaPersona}">
               <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
                 <StackPanel Spacing="8">
-                  <TextBlock Text="Buscar persona registrada" Classes="encabezado-tarjeta" />
+                  <TextBlock Text="Buscar persona registrada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                   <diseno:GrillaCamposAdaptativa AnchoColapso="640" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                     <StackPanel Spacing="6">
                       <TextBlock Text="Tipo de identificación" Classes="etiqueta-campo" />
@@ -69,13 +69,13 @@
               <Border Classes="tarjeta" IsVisible="{Binding HayPersona}" IsEnabled="{Binding PuedeEditar}">
                 <StackPanel Spacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="{Binding NombrePersona}" Classes="encabezado-tarjeta" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding NombrePersona}" Classes="encabezado-tarjeta" TextWrapping="Wrap"  AutomationProperties.HeadingLevel="2"/>
                     <TextBlock Text="{Binding Persona.Identificacion, StringFormat='Identificación: {0}'}" Classes="texto-secundario" />
                   </StackPanel>
                   <Border Height="1" Background="{DynamicResource ColorBorde}" Margin="0,4" />
                   <diseno:GrillaCamposAdaptativa AnchoColapso="880" ColumnasMaximas="2" ColumnSpacing="24" RowSpacing="16">
                     <StackPanel Spacing="10">
-                      <TextBlock Text="Contactos" Classes="encabezado-tarjeta" />
+                      <TextBlock Text="Contactos" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                       <TextBlock Text="Seleccione un contacto para corregirlo o agregue uno nuevo." Classes="texto-secundario" TextWrapping="Wrap" />
                       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <ComboBox ItemsSource="{Binding Persona.Contactos}" SelectedItem="{Binding ContactoSeleccionado}"
@@ -95,7 +95,7 @@
                       </Grid>
                     </StackPanel>
                     <StackPanel Spacing="10">
-                      <TextBlock Text="Datos del contacto" Classes="encabezado-tarjeta" />
+                      <TextBlock Text="Datos del contacto" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
                         <ComboBox ItemsSource="{Binding TiposContacto}" SelectedItem="{Binding TipoContacto}"
                                   PlaceholderText="Tipo de contacto" AutomationProperties.Name="Tipo de contacto"
@@ -116,40 +116,40 @@
         <TabItem Header="Admisión de socio" IsVisible="{Binding PuedeAdmitirSocio}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
-              <TextBlock Text="Ingrese el UUID de la persona que desea admitir. Si tiene acceso a Ficha y contactos, puede buscarla allí para cargarlo."
+              <TextBlock Text="Ingrese el identificador de la persona que desea admitir. Si tiene acceso a Ficha y contactos, puede buscarla allí para cargarlo."
                          TextWrapping="Wrap" />
             </Border>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Registrar admisión de socio" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Registrar admisión de socio" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de la persona" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AdmisionPersonaId}" PlaceholderText="00000000-0000-7000-8000-000000000000" />
+                    <TextBlock Text="Identificador de la persona" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AdmisionPersonaId}" PlaceholderText="00000000-0000-7000-8000-000000000000"  AutomationProperties.Name="Identificador de la persona"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de solicitud (DD/MM/AAAA)" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding AdmisionFechaSolicitud, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de solicitud de admisión" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del tipo de vínculo común" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AdmisionVinculoId}" />
+                    <TextBlock Text="Identificador del tipo de vínculo común" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AdmisionVinculoId}"  AutomationProperties.Name="Identificador del tipo de vínculo común"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de política de retención documental" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AdmisionPoliticaRetencionId}" />
+                    <TextBlock Text="Identificador de política de retención documental" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AdmisionPoliticaRetencionId}"  AutomationProperties.Name="Identificador de política de retención documental"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de resolución de aprobación (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AdmisionResolucionId}" />
+                    <TextBlock Text="Identificador de resolución de aprobación (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AdmisionResolucionId}"  AutomationProperties.Name="Identificador de resolución de aprobación (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de dignatario certificador (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AdmisionDignatarioId}" />
+                    <TextBlock Text="Identificador de dignatario certificador (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AdmisionDignatarioId}"  AutomationProperties.Name="Identificador de dignatario certificador (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <TextBox Text="{Binding AdmisionDescripcionEvidencia}" MaxLength="300"
-                         PlaceholderText="Descripción de la evidencia del vínculo común" />
+                         PlaceholderText="Descripción de la evidencia del vínculo común"  AutomationProperties.Name="Registrar admisión de socio"/>
                 <CheckBox Content="Socio fundador" IsChecked="{Binding AdmisionEsFundador}" />
                 <StackPanel Orientation="Horizontal" Spacing="12">
                   <Button Classes="boton-secundario" Content="Adjuntar solicitud firmada"
@@ -171,37 +171,37 @@
         <TabItem Header="Baja de socio" IsVisible="{Binding PuedeDarDeBajaSocio}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
-              <TextBlock Text="Si el socio fue admitido en esta sesión, su UUID queda precargado automáticamente."
+              <TextBlock Text="Si el socio fue admitido en esta sesión, su identificador queda precargado automáticamente."
                          TextWrapping="Wrap" />
             </Border>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Registrar baja de socio" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Registrar baja de socio" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del socio" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BajaSocioId}" />
+                    <TextBlock Text="Identificador del socio" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding BajaSocioId}"  AutomationProperties.Name="Identificador del socio"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Causa de salida" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding CausasBaja}" SelectedItem="{Binding BajaCausa}"
                               HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}" />
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}"  AutomationProperties.Name="Causa de salida"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de solicitud (DD/MM/AAAA)" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding BajaFechaSolicitud, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de solicitud de baja" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de resolución (requerido en exclusión)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BajaResolucionId}" />
+                    <TextBlock Text="Identificador de resolución (requerido en exclusión)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding BajaResolucionId}"  AutomationProperties.Name="Identificador de resolución (requerido en exclusión)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID política documental (si adjunta respaldo)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BajaPoliticaRetencionId}" />
+                    <TextBlock Text="Identificador política documental (si adjunta respaldo)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding BajaPoliticaRetencionId}"  AutomationProperties.Name="Identificador política documental (si adjunta respaldo)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding BajaMotivoSalida}" MaxLength="400" PlaceholderText="Motivo de salida" />
+                <TextBox Text="{Binding BajaMotivoSalida}" MaxLength="400" PlaceholderText="Motivo de salida"  AutomationProperties.Name="Registrar baja de socio"/>
                 <StackPanel Orientation="Horizontal" Spacing="12">
                   <Button Classes="boton-secundario" Content="Adjuntar respaldo (opcional)"
                           Command="{Binding ElegirRespaldoBajaCommand}" />
@@ -219,20 +219,20 @@
         <TabItem Header="Liquidación y pago" IsVisible="{Binding PuedeVerLiquidacion}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
-              <TextBlock Text="Esta pantalla no lista las liquidaciones pendientes. Para registrar un pago, use el UUID que se genera al calcular la liquidación."
+              <TextBlock Text="Esta pantalla no lista las liquidaciones pendientes. Para registrar un pago, use el identificador que se genera al calcular la liquidación."
                          TextWrapping="Wrap" />
             </Border>
             <Border Classes="tarjeta" IsVisible="{Binding PuedeLiquidarHaberes}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Calcular liquidación de haberes" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Calcular liquidación de haberes" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del socio dado de baja" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding LiquidacionSocioId}" />
+                    <TextBlock Text="Identificador del socio dado de baja" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding LiquidacionSocioId}"  AutomationProperties.Name="Identificador del socio dado de baja"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Plazo estatutario en días (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PlazoDiasEstatutoTexto}" />
+                    <TextBox Text="{Binding PlazoDiasEstatutoTexto}"  AutomationProperties.Name="Plazo estatutario en días (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Calcular liquidación"
@@ -244,41 +244,41 @@
 
             <Border Classes="tarjeta" IsVisible="{Binding PuedePagarLiquidacion}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Pagar liquidación de haberes" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Pagar liquidación de haberes" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de liquidación" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PagoLiquidacionId}" />
+                    <TextBlock Text="Identificador de liquidación" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PagoLiquidacionId}"  AutomationProperties.Name="Identificador de liquidación"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Medio de pago" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding MediosPagoLiquidacion}" SelectedItem="{Binding PagoMedio}"
                               HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}" />
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}"  AutomationProperties.Name="Medio de pago"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de turno de caja (requerido en efectivo)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PagoTurnoId}" />
+                    <TextBlock Text="Identificador de turno de caja (requerido en efectivo)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PagoTurnoId}"  AutomationProperties.Name="Identificador de turno de caja (requerido en efectivo)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Documento soporte / referencia" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PagoDocumentoSoporte}" />
+                    <TextBox Text="{Binding PagoDocumentoSoporte}"  AutomationProperties.Name="Documento soporte / referencia"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de solicitud de doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PagoSolicitudAprobacionId}" />
+                    <TextBlock Text="Identificador de solicitud de doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PagoSolicitudAprobacionId}"  AutomationProperties.Name="Identificador de solicitud de doble firma aprobada (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del aprobador (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PagoAprobadoPor}" />
+                    <TextBlock Text="Identificador del aprobador (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PagoAprobadoPor}"  AutomationProperties.Name="Identificador del aprobador (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Beneficiario final (licitud, si aplica)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PagoBeneficiarioFinal}" />
+                    <TextBox Text="{Binding PagoBeneficiarioFinal}"  AutomationProperties.Name="Beneficiario final (licitud, si aplica)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Origen de fondos (licitud, si aplica)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PagoOrigenFondos}" />
+                    <TextBox Text="{Binding PagoOrigenFondos}"  AutomationProperties.Name="Origen de fondos (licitud, si aplica)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Pagar liquidación"

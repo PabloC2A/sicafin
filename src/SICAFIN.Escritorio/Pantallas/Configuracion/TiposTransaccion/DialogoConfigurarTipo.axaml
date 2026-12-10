@@ -10,7 +10,7 @@
                          ComandoCancelar="{Binding CancelarEdicionCommand}" MostrarBotonAceptar="False">
     <dia:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding PuedeEditar}">
-        <TextBlock Text="{Binding TipoEdicion.Codigo}" Classes="encabezado-tarjeta" />
+        <TextBlock Text="{Binding TipoEdicion.Codigo}" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
         <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="180" ColumnSpacing="12" RowSpacing="10">
           <StackPanel Spacing="4">
             <TextBlock Text="Módulo" Classes="etiqueta-campo" />

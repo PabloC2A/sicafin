@@ -46,7 +46,7 @@
         </diseno:GrillaCamposAdaptativa>
 
         <diseno:GrillaCamposAdaptativa IsVisible="{Binding Pantalla.EsTipoRelacion}" AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-          <form:CampoTexto Etiqueta="UUID existente (vacío = nuevo)" Texto="{Binding Pantalla.TipoRelacionId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="Identificador existente (vacío = nuevo)" Texto="{Binding Pantalla.TipoRelacionId}" LongitudMaxima="36" />
           <form:CampoTexto Etiqueta="Código de relación *" Texto="{Binding Pantalla.TipoRelacionCodigo}" />
           <form:CampoTexto Etiqueta="Grado máximo (0-10) *" Texto="{Binding Pantalla.GradoMaximoTexto}" />
         </diseno:GrillaCamposAdaptativa>

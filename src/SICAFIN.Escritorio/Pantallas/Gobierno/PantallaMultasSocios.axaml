@@ -19,7 +19,7 @@
       </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
     <Border Classes="banner-informativo">
-      <TextBlock Text="El servidor todavía no expone un listado general de conceptos de cargo; ingrese el UUID del concepto autorizado en resolución."
+      <TextBlock Text="El servidor todavía no expone un listado general de conceptos de cargo; ingrese el identificador del concepto autorizado en resolución."
                  TextWrapping="Wrap" />
     </Border>
     <Border Classes="resumen-operacion"
@@ -29,19 +29,19 @@
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Datos de la multa estatutaria" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Datos de la multa estatutaria" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-              <form:CampoTexto Etiqueta="UUID de la sesión *" Texto="{Binding SesionId}" LongitudMaxima="36" />
-              <form:CampoTexto Etiqueta="UUID del concepto de cargo *" Texto="{Binding ConceptoId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="Identificador de la sesión *" Texto="{Binding SesionId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="Identificador del concepto de cargo *" Texto="{Binding ConceptoId}" LongitudMaxima="36" />
               <StackPanel Spacing="4">
                 <TextBlock Text="Causal estatutaria *" Classes="etiqueta-campo" />
                 <ComboBox ItemsSource="{Binding Causales}" SelectedItem="{Binding Causal}" HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Causal estatutaria"/>
               </StackPanel>
               <form:CampoTexto Etiqueta="Monto base (USD, opcional)" Texto="{Binding MontoBaseTexto}" Marcador="0.00" />
             </diseno:GrillaCamposAdaptativa>
-            <form:CampoTexto Etiqueta="UUID de socio(s) *" Texto="{Binding SociosIdsTexto}" Multilinea="True"
-                             Ayuda="Separe varios UUID por coma o salto de línea." />
+            <form:CampoTexto Etiqueta="Identificador de socio(s) *" Texto="{Binding SociosIdsTexto}" Multilinea="True"
+                             Ayuda="Separe varios identificador por coma o salto de línea." />
             <form:CampoTexto Etiqueta="Observación" Texto="{Binding Observacion}" Multilinea="True" LongitudMaxima="500" />
             <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Aplicar multas"
                     Command="{Binding SolicitarMultaCommand}" />
@@ -49,7 +49,7 @@
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Cargos generados" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Cargos generados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <SelectableTextBlock Text="{Binding ResumenMulta}" TextWrapping="Wrap"
                                  IsVisible="{Binding ResumenMulta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <tablas:TablaTexto DataContext="{Binding TablaCargos}" />

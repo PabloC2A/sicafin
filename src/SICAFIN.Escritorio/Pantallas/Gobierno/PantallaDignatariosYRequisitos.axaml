@@ -24,7 +24,7 @@
       </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
       <Border Classes="banner-informativo">
-        <TextBlock Text="El servidor consulta requisitos por UUID de dignatario; todavía no ofrece un listado general de dignatarios."
+        <TextBlock Text="El servidor consulta requisitos por identificador de dignatario; todavía no ofrece un listado general de dignatarios."
                    TextWrapping="Wrap" />
       </Border>
       <Border Classes="resumen-operacion"
@@ -40,7 +40,7 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Consultar requisitos por dignatario" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Consultar requisitos por dignatario" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <form:CampoBusqueda TextoBusqueda="{Binding DignatarioConsultaId, Mode=TwoWay}" LongitudMaxima="36"
                                     MarcadorPosicion="UUID del dignatario"
                                     MostrarBotonLimpiar="False"
@@ -57,16 +57,16 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Verificación documental de requisito de cargo" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Verificación documental de requisito de cargo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="UUID del dignatario *" Texto="{Binding VerifDignatarioId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="UUID del requisito *" Texto="{Binding RequisitoId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador del dignatario *" Texto="{Binding VerifDignatarioId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador del requisito *" Texto="{Binding RequisitoId}" LongitudMaxima="36" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Clasificación del respaldo" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding Clasificaciones}" SelectedItem="{Binding Clasificacion}" HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Clasificación del respaldo"/>
                   </StackPanel>
-                  <form:CampoTexto Etiqueta="UUID de política de retención" Texto="{Binding PoliticaRetencionId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador de política de retención" Texto="{Binding PoliticaRetencionId}" LongitudMaxima="36" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Conservar hasta (DD/MM/AAAA)" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding ConservarHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Conservar hasta" />
@@ -92,10 +92,10 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Cese de funciones del dignatario" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Cese de funciones del dignatario" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="UUID del órgano *" Texto="{Binding CeseOrganoId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="UUID del dignatario *" Texto="{Binding CeseDignatarioId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador del órgano *" Texto="{Binding CeseOrganoId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador del dignatario *" Texto="{Binding CeseDignatarioId}" LongitudMaxima="36" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de cese (DD/MM/AAAA) *" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding FechaCese, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de cese" />
@@ -103,19 +103,19 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Motivo del cese *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding Motivos}" SelectedItem="{Binding Motivo}" HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Motivo del cese"/>
                   </StackPanel>
-                  <form:CampoTexto Etiqueta="UUID informe de fin (opcional)" Texto="{Binding ArchivoInformeFinId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador informe de fin (opcional)" Texto="{Binding ArchivoInformeFinId}" LongitudMaxima="36" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Aviso salida SEPS (DD/MM/AAAA)" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding FechaAvisoSeps, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Aviso salida SEPS" />
                   </StackPanel>
-                  <form:CampoTexto Etiqueta="UUID aviso salida SEPS" Texto="{Binding ArchivoAvisoSepsId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador aviso salida SEPS" Texto="{Binding ArchivoAvisoSepsId}" LongitudMaxima="36" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Aviso salida UAFE (DD/MM/AAAA)" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding FechaAvisoUafe, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Aviso salida UAFE" />
                   </StackPanel>
-                  <form:CampoTexto Etiqueta="UUID aviso salida UAFE" Texto="{Binding ArchivoAvisoUafeId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador aviso salida UAFE" Texto="{Binding ArchivoAvisoUafeId}" LongitudMaxima="36" />
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar cese"
                         Command="{Binding SolicitarCeseCommand}" />

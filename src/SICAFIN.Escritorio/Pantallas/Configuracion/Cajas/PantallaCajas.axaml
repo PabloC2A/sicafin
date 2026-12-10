@@ -31,7 +31,7 @@
       <StackPanel Spacing="16">
         <Border Classes="tarjeta" IsVisible="{Binding Oficina, Converter={x:Static ObjectConverters.IsNotNull}}">
           <StackPanel Spacing="6">
-            <TextBlock Text="Oficina institucional" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Oficina institucional" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <TextBlock Text="{Binding Oficina.CodigoSeps, StringFormat='Código SEPS: {0}'}" Classes="texto-secundario"
                        TextWrapping="Wrap" IsVisible="{Binding Oficina.CodigoSeps, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <TextBlock Text="{Binding Oficina.Direccion}" TextWrapping="Wrap" />
@@ -39,7 +39,7 @@
         </Border>
         <Border Classes="tarjeta" IsVisible="{Binding MostrarFormulario}" IsEnabled="{Binding PuedeEditar}">
           <StackPanel Spacing="12">
-            <TextBlock Text="{Binding TituloFormulario}" Classes="encabezado-tarjeta" />
+            <TextBlock Text="{Binding TituloFormulario}" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <TextBlock Text="La caja se asocia a la oficina institucional que se muestra arriba."
                        Classes="texto-secundario" TextWrapping="Wrap" />
             <diseno:GrillaCamposAdaptativa AnchoColapso="580" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
@@ -69,7 +69,7 @@
           </Border>
           <Border Classes="tarjeta" IsVisible="{Binding PaginadorCajas.HayResultados}">
             <StackPanel Spacing="12">
-              <TextBlock Text="Cajas y fondos registrados" Classes="encabezado-tarjeta" />
+              <TextBlock Text="Cajas y fondos registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
               <tablas:TablaEstandar AnchoMinimoContenido="700">
                 <tablas:TablaEstandar.Encabezado>
                   <Grid ColumnDefinitions="2*,*,*,160,100" ColumnSpacing="12">

@@ -32,7 +32,7 @@
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Sellos registrados en bitácora" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Sellos registrados en bitácora" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <form:CampoBusqueda TextoBusqueda="{Binding FiltroFechaSellos, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" LongitudMaxima="10"
                                     MarcadorPosicion="Fecha DD/MM/AAAA (vacío = todos)"
                                     MostrarBotonLimpiar="False"
@@ -43,7 +43,7 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Emitir sello criptográfico" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Emitir sello criptográfico" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
@@ -51,7 +51,7 @@
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Evento desde (opcional)" Texto="{Binding SelloEventoDesdeTexto}" />
                   <form:CampoTexto Etiqueta="Evento hasta (opcional)" Texto="{Binding SelloEventoHastaTexto}" />
-                  <form:CampoTexto Etiqueta="UUID política retención (opcional)" Texto="{Binding SelloPoliticaId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador política retención (opcional)" Texto="{Binding SelloPoliticaId}" LongitudMaxima="36" />
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Sellar bitácora"
                         Command="{Binding SolicitarSelladoCommand}" />
@@ -69,7 +69,7 @@
 
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeDevengarInteres}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Devengar interés diario de ahorro" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Devengar interés diario de ahorro" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <StackPanel Spacing="4">
                   <TextBlock Text="Fecha de devengo (DD/MM/AAAA) *" Classes="etiqueta-campo" />
                   <form:CampoFecha SelectedDate="{Binding DevengoFecha, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de devengo" />
@@ -81,7 +81,7 @@
 
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeCapitalizarIntereses}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Capitalizar intereses de ahorro" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Capitalizar intereses de ahorro" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <StackPanel Spacing="4">
                   <TextBlock Text="Fecha de cierre de mes (DD/MM/AAAA) *" Classes="etiqueta-campo" />
                   <form:CampoFecha SelectedDate="{Binding CapitalizacionFecha, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de cierre de mes" />
@@ -93,13 +93,13 @@
 
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeGenerarMora}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Generar mora y debitar cuotas vencidas" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Generar mora y debitar cuotas vencidas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <StackPanel Spacing="4">
                   <TextBlock Text="Fecha de corte (DD/MM/AAAA) *" Classes="etiqueta-campo" />
                   <form:CampoFecha SelectedDate="{Binding MoraFechaCorte, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de corte" />
                 </StackPanel>
-                <form:CampoTexto Etiqueta="UUID de créditos con débito autorizado (opcional)" Texto="{Binding CreditosDebitoAutorizadoTexto}" Multilinea="True"
-                                 Ayuda="Separe varios UUID por coma o salto de línea." />
+                <form:CampoTexto Etiqueta="Identificador de créditos con débito autorizado (opcional)" Texto="{Binding CreditosDebitoAutorizadoTexto}" Multilinea="True"
+                                 Ayuda="Separe varios identificador por coma o salto de línea." />
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Ejecutar mora y débitos"
                         Command="{Binding SolicitarMoraYDebitoCommand}" />
               </StackPanel>
@@ -114,7 +114,7 @@
 
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeMarcarInactivas}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Marcar cuentas de ahorro inactivas" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Marcar cuentas de ahorro inactivas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <StackPanel Spacing="4">
                   <TextBlock Text="Fecha de corte (DD/MM/AAAA) *" Classes="etiqueta-campo" />
                   <form:CampoFecha SelectedDate="{Binding InactivasFechaCorte, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de corte" />
@@ -126,14 +126,14 @@
 
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeReclasificarGrupo}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Reclasificar grupo normativo de la caja" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Reclasificar grupo normativo de la caja" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de corte (DD/MM/AAAA) *" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding GrupoFechaCorte, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de corte" />
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Activos totales (USD, opcional)" Texto="{Binding ActivosTotalesTexto}" />
-                  <form:CampoTexto Etiqueta="UUID asiento cierre (opcional)" Texto="{Binding AsientoCierreId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador asiento cierre (opcional)" Texto="{Binding AsientoCierreId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="Segmento SFPS (opcional)" Texto="{Binding SegmentoSfps}" />
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Reclasificar grupo"
@@ -143,7 +143,7 @@
 
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeEvaluarReglas}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Evaluar reglas de cumplimiento" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Evaluar reglas de cumplimiento" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de corte (DD/MM/AAAA) *" Classes="etiqueta-campo" />
@@ -151,9 +151,9 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Momento *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding MomentosCumplimiento}" SelectedItem="{Binding ReglasMomento}" HorizontalAlignment="Stretch" />
+                    <ComboBox ItemsSource="{Binding MomentosCumplimiento}" SelectedItem="{Binding ReglasMomento}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Momento"/>
                   </StackPanel>
-                  <form:CampoTexto Etiqueta="UUID responsable alerta (opcional)" Texto="{Binding ResponsableAlertaId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador responsable alerta (opcional)" Texto="{Binding ResponsableAlertaId}" LongitudMaxima="36" />
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Valores medidos (opcional)" Texto="{Binding ValoresMedidosTexto}" Multilinea="True"
                                  Ayuda="Una línea por indicador: CODIGO_REGLA=12345" />
@@ -169,7 +169,7 @@
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Actualizar versión y migrar base de datos" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Actualizar versión y migrar base de datos" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <Border Classes="banner-informativo">
                   <TextBlock Text="Genere un respaldo cifrado antes de ejecutar cualquier migración de esquema SQLite."
                              TextWrapping="Wrap" />

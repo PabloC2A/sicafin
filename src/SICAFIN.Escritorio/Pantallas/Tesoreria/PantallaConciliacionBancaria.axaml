@@ -29,10 +29,10 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Registrar movimientos del extracto bancario" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Registrar movimientos del extracto bancario" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="UUID de cuenta bancaria institucional" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding CuentaInstMovimientosId}" />
+                  <TextBlock Text="Identificador de cuenta bancaria institucional" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding CuentaInstMovimientosId}"  AutomationProperties.Name="Identificador de cuenta bancaria institucional"/>
                 </StackPanel>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
                   <StackPanel Spacing="4">
@@ -50,7 +50,7 @@
                     <TextBox Text="{Binding ReferenciaMovimiento}" AutomationProperties.LabeledBy="{Binding #EtiquetaReferenciaMovimiento}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock x:Name="EtiquetaTransaccionMovimiento" Text="UUID de la transacción (opcional)" Classes="etiqueta-campo" />
+                    <TextBlock x:Name="EtiquetaTransaccionMovimiento" Text="Identificador de la transacción (opcional)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding TransaccionMovimientoId}" AutomationProperties.LabeledBy="{Binding #EtiquetaTransaccionMovimiento}" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
@@ -87,19 +87,19 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Ejecutar conciliación bancaria mensual" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Ejecutar conciliación bancaria mensual" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de cuenta institucional" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CuentaInstConciliacionId}" />
+                    <TextBlock Text="Identificador de cuenta institucional" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CuentaInstConciliacionId}"  AutomationProperties.Name="Identificador de cuenta institucional"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Período (YYYY-MM)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PeriodoConciliacion}" MaxLength="7" PlaceholderText="2026-12" />
+                    <TextBox Text="{Binding PeriodoConciliacion}" MaxLength="7" PlaceholderText="2026-12"  AutomationProperties.Name="Período (YYYY-MM)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Saldo estado de cuenta (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SaldoEstadoCuentaTexto}" PlaceholderText="0.00" />
+                    <TextBox Text="{Binding SaldoEstadoCuentaTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Saldo estado de cuenta (USD)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Conciliar cuenta bancaria"
@@ -109,7 +109,7 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Consultar conciliación bancaria por UUID" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Consultar conciliación bancaria por identificador" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <form:CampoBusqueda TextoBusqueda="{Binding ConciliacionConsultaId, Mode=TwoWay}" LongitudMaxima="36"
                                     MarcadorPosicion="UUID de la conciliación bancaria"
                                     MostrarBotonLimpiar="False"

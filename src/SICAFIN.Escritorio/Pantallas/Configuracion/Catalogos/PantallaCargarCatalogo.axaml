@@ -15,7 +15,7 @@
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Datos del catálogo" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Datos del catálogo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <TextBlock Text="Use el manual técnico del ente. Los valores y las homologaciones se guardan juntos si la verificación pasa."
                        TextWrapping="Wrap" />
             <TextBlock Text="Si el ente, el número y la versión ya existen, se agregan filas; no se reemplazan el nombre ni la vigencia inicial."
@@ -53,7 +53,7 @@
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Valores y homologaciones" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Valores y homologaciones" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <TextBlock Text="Pegue filas sin encabezado, con columnas separadas por tabulaciones. Use fechas AAAA-MM-DD."
                        TextWrapping="Wrap" />
             <StackPanel>
@@ -70,7 +70,7 @@
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Verificación previa" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Verificación previa" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <TextBlock Text="Indique qué traducción se debe comprobar antes de guardar."
                        Classes="texto-secundario" TextWrapping="Wrap" />
             <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2"

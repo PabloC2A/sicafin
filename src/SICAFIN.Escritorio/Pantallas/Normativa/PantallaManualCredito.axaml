@@ -30,7 +30,7 @@
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Consultar manual de crédito" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Consultar manual de crédito" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <StackPanel Spacing="4">
               <TextBlock x:Name="EtiquetaFechaReferencia" Text="Fecha de referencia (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
               <form:CampoBusqueda TextoBusqueda="{Binding FechaReferencia, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" LongitudMaxima="10"
@@ -44,19 +44,19 @@
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Niveles de aprobación" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Niveles de aprobación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaTexto DataContext="{Binding TablaNiveles}" />
           </StackPanel>
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Requisitos documentales" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Requisitos documentales" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaTexto DataContext="{Binding TablaRequisitos}" />
           </StackPanel>
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Historial de versiones" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Historial de versiones" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaTexto DataContext="{Binding TablaHistorial}" />
           </StackPanel>
         </Border>

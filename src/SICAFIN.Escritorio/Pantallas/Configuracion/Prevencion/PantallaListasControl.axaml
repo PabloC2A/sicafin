@@ -20,7 +20,7 @@
                            ComandoLimpiar="{Binding LimpiarBusquedaElementosCommand}" />
       <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
         <StackPanel Spacing="12">
-          <TextBlock Text="Listas de control registradas" Classes="encabezado-tarjeta" />
+          <TextBlock Text="Listas de control registradas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
           <tablas:TablaEstandar x:Name="TablaListasControl" AnchoMinimoContenido="720"
                                 IsVisible="{Binding !PaginadorListas.Vacio}">
             <tablas:TablaEstandar.Encabezado>
@@ -64,7 +64,7 @@
       </Border>
       <Border Classes="tarjeta">
         <StackPanel Spacing="16">
-          <TextBlock Text="Datos de la versión" Classes="encabezado-tarjeta" />
+          <TextBlock Text="Datos de la versión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
           <TextBlock Text="Este registro no descarga el contenido de la lista ni ejecuta controles."
                      Classes="texto-secundario" TextWrapping="Wrap" />
           <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12"

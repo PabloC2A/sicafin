@@ -19,7 +19,7 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Use los identificadores UUID que emite SICAFIN para la persona, el usuario y los roles."
+          <TextBlock Text="Use los identificadores identificador que emite SICAFIN para la persona, el usuario y los roles."
                      Classes="banner-informativo-texto" />
         </Border>
 
@@ -29,10 +29,10 @@
                                        ColumnSpacing="14"
                                        RowSpacing="16">
           <StackPanel Spacing="6">
-            <TextBlock Text="UUID de persona existente *" Classes="etiqueta-campo" />
+            <TextBlock Text="Identificador de persona existente *" Classes="etiqueta-campo" />
             <TextBox x:Name="CampoPersonaId"
                      Text="{Binding PersonaId, Mode=TwoWay}"
-                     AutomationProperties.Name="UUID de persona existente" />
+                     AutomationProperties.Name="Identificador de persona existente" />
           </StackPanel>
 
           <StackPanel Spacing="6">
@@ -67,7 +67,7 @@
 
         <StackPanel Spacing="6">
           <TextBlock Text="Roles iniciales y vigencia *" Classes="etiqueta-campo" />
-          <TextBlock Text="Uno por línea: UUID;aaaa-MM-dd;aaaa-MM-dd. Deje vacía la fecha final si no aplica."
+          <TextBlock Text="Uno por línea: identificador;aaaa-MM-dd;aaaa-MM-dd. Deje vacía la fecha final si no aplica."
                      Classes="ayuda-campo" />
           <TextBox x:Name="CampoRolesIniciales"
                    Text="{Binding RolesInicialesTexto, Mode=TwoWay}"

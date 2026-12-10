@@ -50,16 +50,16 @@
 
         <diseno:GrillaCamposAdaptativa AnchoColapso="540" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
-            <TextBlock Text="UUID del socio activo *" Classes="etiqueta-campo" />
-            <TextBox Text="{Binding Pantalla.SocioId}" PlaceholderText="00000000-0000-7000-8000-000000000000" />
+            <TextBlock Text="Identificador del socio activo *" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding Pantalla.SocioId}" PlaceholderText="00000000-0000-7000-8000-000000000000"  AutomationProperties.Name="Identificador del socio activo"/>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
-            <TextBox Text="{Binding Pantalla.DocumentoSoporte}" MaxLength="120" PlaceholderText="Solicitud o papeleta" />
+            <TextBox Text="{Binding Pantalla.DocumentoSoporte}" MaxLength="120" PlaceholderText="Solicitud o papeleta"  AutomationProperties.Name="Documento soporte"/>
           </StackPanel>
           <StackPanel Spacing="6">
             <TextBlock Text="Depósito inicial en USD (opcional)" Classes="etiqueta-campo" />
-            <TextBox Text="{Binding Pantalla.DepositoInicialTexto}" PlaceholderText="0.00" />
+            <TextBox Text="{Binding Pantalla.DepositoInicialTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Depósito inicial en USD (opcional)"/>
             <WrapPanel ItemSpacing="6" LineSpacing="6">
               <Button Classes="boton-secundario" Content="$ 10" Command="{Binding Pantalla.FijarDepositoInicialCommand}" CommandParameter="10" />
               <Button Classes="boton-secundario" Content="$ 20" Command="{Binding Pantalla.FijarDepositoInicialCommand}" CommandParameter="20" />
@@ -68,8 +68,8 @@
             </WrapPanel>
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="UUID de turno de caja (si hay depósito inicial)" Classes="etiqueta-campo" />
-            <TextBox Text="{Binding Pantalla.TurnoId}" />
+            <TextBlock Text="Identificador de turno de caja (si hay depósito inicial)" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding Pantalla.TurnoId}"  AutomationProperties.Name="Identificador de turno de caja (si hay depósito inicial)"/>
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
 

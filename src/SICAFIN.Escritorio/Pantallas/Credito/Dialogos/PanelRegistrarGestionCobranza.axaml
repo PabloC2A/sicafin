@@ -18,18 +18,18 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
         <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-          <form:CampoTexto Etiqueta="UUID del crédito *" Texto="{Binding Pantalla.CreditoGestionId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="Identificador del crédito *" Texto="{Binding Pantalla.CreditoGestionId}" LongitudMaxima="36" />
           <StackPanel Spacing="4">
             <TextBlock Text="Etapa de cobranza" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.EtapasCobranza}" SelectedItem="{Binding Pantalla.EtapaCobranza}" HorizontalAlignment="Stretch" />
+            <ComboBox ItemsSource="{Binding Pantalla.EtapasCobranza}" SelectedItem="{Binding Pantalla.EtapaCobranza}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Etapa de cobranza"/>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Medio utilizado" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.MediosCobranza}" SelectedItem="{Binding Pantalla.MedioCobranza}" HorizontalAlignment="Stretch" />
+            <ComboBox ItemsSource="{Binding Pantalla.MediosCobranza}" SelectedItem="{Binding Pantalla.MedioCobranza}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Medio utilizado"/>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Resultado" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.ResultadosCobranza}" SelectedItem="{Binding Pantalla.ResultadoCobranza}" HorizontalAlignment="Stretch" />
+            <ComboBox ItemsSource="{Binding Pantalla.ResultadosCobranza}" SelectedItem="{Binding Pantalla.ResultadoCobranza}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Resultado"/>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Fecha compromiso de pago (DD/MM/AAAA)" Classes="etiqueta-campo" />
@@ -38,7 +38,7 @@
           </StackPanel>
           <form:CampoTexto Etiqueta="Número de juicio (etapa judicial)" Texto="{Binding Pantalla.NumeroJuicio}" />
           <form:CampoTexto Etiqueta="Abogado patrocinador (etapa judicial)" Texto="{Binding Pantalla.AbogadoPatrocinador}" />
-          <form:CampoTexto Etiqueta="UUID archivo de respaldo (opcional)" Texto="{Binding Pantalla.ArchivoRespaldoGestionId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="Identificador archivo de respaldo (opcional)" Texto="{Binding Pantalla.ArchivoRespaldoGestionId}" LongitudMaxima="36" />
         </diseno:GrillaCamposAdaptativa>
         <CheckBox Content="Corresponde a prórroga o justificación documentada" IsChecked="{Binding Pantalla.EsProrrogaOJustificacion}" />
       </StackPanel>

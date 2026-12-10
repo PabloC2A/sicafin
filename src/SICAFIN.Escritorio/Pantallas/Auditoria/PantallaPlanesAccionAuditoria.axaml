@@ -26,7 +26,7 @@
       </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
       <Border Classes="banner-informativo">
-        <TextBlock Text="El servidor consulta planes de acción por UUID; ingrese el identificador del hallazgo o del plan para operar."
+        <TextBlock Text="El servidor consulta planes de acción por identificador; ingrese el identificador del hallazgo o del plan para operar."
                    TextWrapping="Wrap" />
       </Border>
       <Border Classes="resumen-operacion"
@@ -36,7 +36,7 @@
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Consultar plan por UUID" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Consultar plan por identificador" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <form:CampoBusqueda TextoBusqueda="{Binding ConsultaPlanId, Mode=TwoWay}" LongitudMaxima="36"
                                 MarcadorPosicion="UUID del plan de acción"
                                 MostrarBotonLimpiar="False"

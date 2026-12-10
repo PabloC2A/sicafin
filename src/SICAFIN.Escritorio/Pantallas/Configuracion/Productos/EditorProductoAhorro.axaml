@@ -24,7 +24,7 @@
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Identificación y aprobación" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Identificación y aprobación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="190" ColumnSpacing="14" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Código *" Classes="etiqueta-campo" />
@@ -42,9 +42,9 @@
                                  SelectedDate="{Binding VigenciaProducto, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" />
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID de la resolución aprobada *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                <TextBlock Text="Identificador de la resolución aprobada *" Classes="etiqueta-campo" TextWrapping="Wrap" />
                 <TextBox x:Name="ResolucionProductoAhorro" Text="{Binding ResolucionProducto, Mode=TwoWay}" MaxLength="36"
-                         AutomationProperties.Name="UUID de la resolución aprobada" />
+                         AutomationProperties.Name="Identificador de la resolución aprobada" />
                 <TextBlock Text="Use el identificador de la resolución de aprobación del producto."
                            Classes="ayuda-campo" TextWrapping="Wrap" />
               </StackPanel>
@@ -53,7 +53,7 @@
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Condiciones y tasa inicial" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Condiciones y tasa inicial" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="190" ColumnSpacing="14" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Monto de apertura (USD) *" Classes="etiqueta-campo" TextWrapping="Wrap" />

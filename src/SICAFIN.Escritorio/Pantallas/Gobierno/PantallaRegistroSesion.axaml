@@ -29,7 +29,7 @@
         </diseno:BarraFiltros>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Sesiones registradas" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Sesiones registradas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaEstandar x:Name="TablaSesiones" AnchoMinimoContenido="960"
                                   IsVisible="{Binding !PaginadorSesiones.Vacio}">
               <tablas:TablaEstandar.Encabezado>
@@ -38,7 +38,7 @@
                   <TextBlock Grid.Column="1" Text="ÓRGANO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="2" Text="CLASE" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="3" Text="MODALIDAD" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="4" Text="INICIO (UTC)" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="4" Text="INICIO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="5" Text="ASISTENCIA" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="6" Text="QUÓRUM" Classes="encabezado-lista-entidad" />
                 </Grid>
@@ -90,20 +90,20 @@
             <DockPanel LastChildFill="True">
               <Button DockPanel.Dock="Right" Classes="boton-secundario" Content="Cargar órganos"
                       Command="{Binding CargarOrganosCommand}" />
-              <TextBlock Text="Órgano y convocatoria" Classes="encabezado-tarjeta" VerticalAlignment="Center" />
+              <TextBlock Text="Órgano y convocatoria" Classes="encabezado-tarjeta" VerticalAlignment="Center"  AutomationProperties.HeadingLevel="2"/>
             </DockPanel>
             <StackPanel Spacing="4">
               <TextBlock Text="Órgano registrado (lista)" Classes="etiqueta-campo" />
               <ComboBox x:Name="SelectorOrganosRegistrados" ItemsSource="{Binding OrganosDisponibles}"
                         SelectedItem="{Binding OrganoSeleccionado, Mode=TwoWay}"
                         PlaceholderText="Cargue y seleccione un órgano…" HorizontalAlignment="Stretch"
-                        DisplayMemberBinding="{Binding Descripcion, x:DataType=pan:OpcionOrganoConsultado}" />
+                        DisplayMemberBinding="{Binding Descripcion, x:DataType=pan:OpcionOrganoConsultado}"  AutomationProperties.Name="Órgano registrado (lista)"/>
             </StackPanel>
             <StackPanel Spacing="4">
               <TextBlock Text="Identificador del órgano registrado *" Classes="etiqueta-campo" />
               <TextBox x:Name="OrganoSesion" Text="{Binding OrganoId, Mode=TwoWay}" MaxLength="36"
                        AutomationProperties.Name="Identificador del órgano registrado" />
-              <TextBlock Text="Seleccione un órgano de la lista o ingrese su UUID manualmente." Classes="ayuda-campo" TextWrapping="Wrap" />
+              <TextBlock Text="Seleccione un órgano de la lista o ingrese su identificador manualmente." Classes="ayuda-campo" TextWrapping="Wrap" />
             </StackPanel>
             <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
@@ -129,8 +129,8 @@
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Fecha y hora de la sesión" Classes="encabezado-tarjeta" />
-            <TextBlock Text="Seleccione el desfase de las horas que está ingresando. SICAFIN las envía al servidor en UTC."
+            <TextBlock Text="Fecha y hora de la sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <TextBlock Text="Seleccione el desfase de las horas que está ingresando. SICAFIN normaliza las horas según el desfase horario indicado."
                        Classes="texto-secundario" TextWrapping="Wrap" />
             <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
@@ -168,7 +168,7 @@
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Conteo de asistentes" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Conteo de asistentes" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <TextBlock Text="Ingrese los totales previamente verificados. Este registro no incluye la nómina de asistentes ni el acta."
                        Classes="texto-secundario" TextWrapping="Wrap" />
             <diseno:GrillaCamposAdaptativa AnchoColapso="590" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">

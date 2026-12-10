@@ -25,7 +25,7 @@
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Consultar división territorial" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Consultar división territorial" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
               <form:CampoTexto Etiqueta="Código provincia (opcional)" Texto="{Binding FiltroProvinciaId}" />
               <form:CampoTexto Etiqueta="Código cantón (opcional)" Texto="{Binding FiltroCantonId}" />
@@ -38,25 +38,25 @@
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Provincias" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Provincias" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaTexto DataContext="{Binding TablaProvincias}" />
           </StackPanel>
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Cantones" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Cantones" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaTexto DataContext="{Binding TablaCantones}" />
           </StackPanel>
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Parroquias" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Parroquias" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaTexto DataContext="{Binding TablaParroquias}" />
           </StackPanel>
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Tipos de relación" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Tipos de relación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaTexto DataContext="{Binding TablaTiposRelacion}" />
           </StackPanel>
         </Border>

@@ -13,7 +13,7 @@
                                Subtitulo="Consulte qué código externo corresponde en la fecha del hecho, sin modificar el catálogo." />
       <Border Classes="tarjeta">
         <StackPanel IsEnabled="{Binding PuedeEditar}" Spacing="12">
-          <TextBlock Text="Datos de la consulta" Classes="encabezado-tarjeta" />
+          <TextBlock Text="Datos de la consulta" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
           <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2"
                                          ColumnSpacing="12" RowSpacing="8">
             <StackPanel>
@@ -47,7 +47,7 @@
                            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       <Border Classes="tarjeta" IsVisible="{Binding Resultado, Converter={x:Static ObjectConverters.IsNotNull}}">
         <StackPanel Spacing="8">
-          <TextBlock Text="Código externo" Classes="encabezado-tarjeta" />
+          <TextBlock Text="Código externo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
           <SelectableTextBlock Text="{Binding Resultado.CodigoExterno}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
           <TextBlock Text="{Binding Resultado.Descripcion}" TextWrapping="Wrap" />
           <TextBlock Text="{Binding Resultado.CatalogoNumero, StringFormat='Catálogo {0}'}" TextWrapping="Wrap" />

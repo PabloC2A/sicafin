@@ -18,10 +18,10 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
         <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-          <form:CampoTexto Etiqueta="UUID ente regulador *" Texto="{Binding Pantalla.EnteId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="Identificador ente regulador *" Texto="{Binding Pantalla.EnteId}" LongitudMaxima="36" />
           <form:CampoTexto Etiqueta="Nivel jerárquico (1-10) *" Texto="{Binding Pantalla.NivelJerarquicoTexto}" />
           <form:CampoTexto Etiqueta="Tipo de norma *" Texto="{Binding Pantalla.TipoNorma}" />
-          <form:CampoTexto Etiqueta="UUID norma superior (opcional)" Texto="{Binding Pantalla.NormaSuperiorId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="Identificador norma superior (opcional)" Texto="{Binding Pantalla.NormaSuperiorId}" LongitudMaxima="36" />
           <form:CampoTexto Etiqueta="Ubicación codificación" Texto="{Binding Pantalla.UbicacionCodificacion}" />
           <form:CampoTexto Etiqueta="Número *" Texto="{Binding Pantalla.NumeroNorma}" />
           <form:CampoTexto Etiqueta="Título *" Texto="{Binding Pantalla.TituloNorma}" />

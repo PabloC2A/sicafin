@@ -22,46 +22,46 @@
     </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Ingrese el UUID de la bóveda que desea usar. Si deja el campo vacío, se busca la bóveda predeterminada de la oficina."
+          <TextBlock Text="Ingrese el identificador de la bóveda que desea usar. Si deja el campo vacío, se busca la bóveda predeterminada de la oficina."
                      TextWrapping="Wrap" />
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Datos del movimiento" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Datos del movimiento" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Sentido del movimiento" Classes="etiqueta-campo" />
                 <ComboBox ItemsSource="{Binding Sentidos}" SelectedItem="{Binding Sentido}"
                           HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaMovimientosBovedaViewModel+OpcionSentidoBoveda}" />
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaMovimientosBovedaViewModel+OpcionSentidoBoveda}"  AutomationProperties.Name="Sentido del movimiento"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Monto en USD" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding MontoTexto}" PlaceholderText="0.00" />
+                <TextBox Text="{Binding MontoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto en USD"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID del turno abierto" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding TurnoId}" />
+                <TextBlock Text="Identificador del turno abierto" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding TurnoId}"  AutomationProperties.Name="Identificador del turno abierto"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID de bóveda (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding BovedaId}" />
+                <TextBlock Text="Identificador de bóveda (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding BovedaId}"  AutomationProperties.Name="Identificador de bóveda (opcional)"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Código de tipo de transacción (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding CodigoTipoTransaccion}" />
+                <TextBox Text="{Binding CodigoTipoTransaccion}"  AutomationProperties.Name="Código de tipo de transacción (opcional)"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding DocumentoSoporte}" />
+                <TextBox Text="{Binding DocumentoSoporte}"  AutomationProperties.Name="Documento soporte"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding SolicitudAprobacionId}" />
+                <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding SolicitudAprobacionId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID supervisor aprobador (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding AprobadoPor}" />
+                <TextBlock Text="Identificador supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding AprobadoPor}"  AutomationProperties.Name="Identificador supervisor aprobador (opcional)"/>
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar movimiento con bóveda"

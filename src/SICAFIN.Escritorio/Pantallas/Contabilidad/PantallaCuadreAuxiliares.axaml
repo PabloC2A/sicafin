@@ -27,15 +27,15 @@
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Parámetros de cuadre" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Parámetros de cuadre" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
                 <form:CampoFecha SelectedDate="{Binding FechaCorte, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de corte" />
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID del período contable (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding PeriodoContableId}" />
+                <TextBlock Text="Identificador del período contable (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding PeriodoContableId}"  AutomationProperties.Name="Identificador del período contable (opcional)"/>
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <StackPanel Orientation="Horizontal" Spacing="10">
@@ -49,7 +49,7 @@
 
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Detalle de partidas y diferencias" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Detalle de partidas y diferencias" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaEstandar AnchoMinimoContenido="800" IsVisible="{Binding !PaginadorPartidas.Vacio}">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="130,90,*,110,110,110,70" ColumnSpacing="8">

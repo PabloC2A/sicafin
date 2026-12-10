@@ -22,7 +22,7 @@
           <form:CampoTexto Etiqueta="Nombre *" Texto="{Binding Pantalla.Nombre}" />
           <StackPanel Spacing="4">
             <TextBlock Text="Método de amortización *" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.MetodosAmortizacion}" SelectedItem="{Binding Pantalla.Metodo}" HorizontalAlignment="Stretch" />
+            <ComboBox ItemsSource="{Binding Pantalla.MetodosAmortizacion}" SelectedItem="{Binding Pantalla.Metodo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Método de amortización"/>
           </StackPanel>
           <form:CampoTexto Etiqueta="Tasa nominal anual (%) *" Texto="{Binding Pantalla.TasaNominalTexto}" Marcador="14.50" />
           <form:CampoTexto Etiqueta="Monto mínimo (USD) *" Texto="{Binding Pantalla.MontoMinimoTexto}" Marcador="100.00" />
@@ -35,8 +35,8 @@
             <form:CampoFecha SelectedDate="{Binding Pantalla.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                              AutomationProperties.Name="Vigente desde" />
           </StackPanel>
-          <form:CampoTexto Etiqueta="UUID de resolución *" Texto="{Binding Pantalla.ResolucionId}" LongitudMaxima="36" />
-          <form:CampoTexto Etiqueta="UUID segmento existente" Texto="{Binding Pantalla.SegmentoId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="Identificador de resolución *" Texto="{Binding Pantalla.ResolucionId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="Identificador segmento existente" Texto="{Binding Pantalla.SegmentoId}" LongitudMaxima="36" />
         </diseno:GrillaCamposAdaptativa>
 
         <CheckBox Content="Crear segmento nuevo en este mismo paso" IsChecked="{Binding Pantalla.UsarNuevoSegmento}" />
@@ -45,7 +45,7 @@
             <form:CampoTexto Etiqueta="Código segmento *" Texto="{Binding Pantalla.NuevoSegmentoCodigo}" />
             <form:CampoTexto Etiqueta="Nombre segmento *" Texto="{Binding Pantalla.NuevoSegmentoNombre}" />
             <form:CampoTexto Etiqueta="Tasa efectiva máxima (%)" Texto="{Binding Pantalla.NuevoSegmentoTasaMaxTexto}" />
-            <form:CampoTexto Etiqueta="UUID norma respaldo *" Texto="{Binding Pantalla.NuevoSegmentoNormaId}" LongitudMaxima="36" />
+            <form:CampoTexto Etiqueta="Identificador norma respaldo *" Texto="{Binding Pantalla.NuevoSegmentoNormaId}" LongitudMaxima="36" />
             <StackPanel Spacing="4">
               <TextBlock Text="Segmento vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
               <form:CampoFecha SelectedDate="{Binding Pantalla.NuevoSegmentoDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
@@ -65,7 +65,7 @@
             <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Nivel de riesgo" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding Pantalla.NivelesRiesgo}" SelectedItem="{Binding Pantalla.NivelRiesgo}" HorizontalAlignment="Stretch" />
+                <ComboBox ItemsSource="{Binding Pantalla.NivelesRiesgo}" SelectedItem="{Binding Pantalla.NivelRiesgo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Nivel de riesgo"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Fecha evaluación (DD/MM/AAAA)" Classes="etiqueta-campo" />

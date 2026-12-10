@@ -19,7 +19,7 @@
       </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
       <Border Classes="banner-informativo">
-        <TextBlock Text="El servidor todavía no expone listados generales de diligencias, contrapartes ni formularios de licitud; ingrese los UUID o precargue los de esta sesión."
+        <TextBlock Text="El servidor todavía no expone listados generales de diligencias, contrapartes ni formularios de licitud; ingrese los identificadores o precargue los de esta sesión."
                    TextWrapping="Wrap" />
       </Border>
       <Border Classes="resumen-operacion"
@@ -31,24 +31,24 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Inicio de debida diligencia" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Inicio de debida diligencia" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="UUID de persona *" Texto="{Binding PersonaId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador de persona *" Texto="{Binding PersonaId}" LongitudMaxima="36" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Rol de contraparte *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding RolesContraparte}" SelectedItem="{Binding RolContraparte}" HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Rol de contraparte"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Tipo de diligencia *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding TiposDiligencia}" SelectedItem="{Binding TipoDiligencia}" HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Tipo de diligencia"/>
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Disparador" Texto="{Binding Disparador}" />
                   <form:CampoTexto Etiqueta="Días prórroga UAFE" Texto="{Binding DiasProrrogaTexto}" />
                   <form:CampoTexto Etiqueta="Frecuencia actualización (meses)" Texto="{Binding FrecuenciaMesesTexto}" />
-                  <form:CampoTexto Etiqueta="UUID lista control (opcional)" Texto="{Binding ListaId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="UUID archivo consulta lista (opcional)" Texto="{Binding ArchivoListaId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador lista control (opcional)" Texto="{Binding ListaId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador archivo consulta lista (opcional)" Texto="{Binding ArchivoListaId}" LongitudMaxima="36" />
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Medidas aplicadas" Texto="{Binding Medidas}" Multilinea="True" />
                 <WrapPanel>
@@ -68,9 +68,9 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Formulario Conozca a su socio y matriz de riesgo" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Formulario Conozca a su socio y matriz de riesgo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="UUID de diligencia *" Texto="{Binding DdId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador de diligencia *" Texto="{Binding DdId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="Ciudad de inicio *" Texto="{Binding CiudadInicio}" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de inicio (DD/MM/AAAA) *" Classes="etiqueta-campo" />
@@ -86,7 +86,7 @@
                   <form:CampoTexto Etiqueta="Beneficiario final" Texto="{Binding BeneficiarioFinal}" />
                   <form:CampoTexto Etiqueta="Versión de formato" Texto="{Binding VersionFormato}" />
                   <form:CampoTexto Etiqueta="Versión metodológica" Texto="{Binding MetodologiaVersionTexto}" />
-                  <form:CampoTexto Etiqueta="UUID archivo Conozca (opcional)" Texto="{Binding ArchivoConozcaId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador archivo Conozca (opcional)" Texto="{Binding ArchivoConozcaId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="Cónyuge o conviviente (opcional)" Texto="{Binding ConyugeNombres}" />
                   <form:CampoTexto Etiqueta="Identificación cónyuge" Texto="{Binding ConyugeIdentificacion}" />
                 </diseno:GrillaCamposAdaptativa>
@@ -99,12 +99,12 @@
                 </WrapPanel>
                 <Border Classes="tarjeta" IsVisible="{Binding EsPep}">
                   <StackPanel Spacing="12">
-                    <TextBlock Text="Declaración PEP" Classes="encabezado-tarjeta" />
+                    <TextBlock Text="Declaración PEP" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                     <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                       <StackPanel Spacing="4">
                         <TextBlock Text="Categoría PEP *" Classes="etiqueta-campo" />
                         <ComboBox ItemsSource="{Binding CategoriasPep}" SelectedItem="{Binding CategoriaPep}" HorizontalAlignment="Stretch"
-                                  DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+                                  DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Categoría PEP"/>
                       </StackPanel>
                       <form:CampoTexto Etiqueta="Cargo público" Texto="{Binding PepCargo}" />
                       <form:CampoTexto Etiqueta="Institución" Texto="{Binding PepInstitucion}" />
@@ -136,14 +136,14 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Evaluar control de efectivo" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Evaluar control de efectivo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="UUID socio (opcional)" Texto="{Binding EvalSocioId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="UUID persona (opcional)" Texto="{Binding EvalPersonaId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="UUID tipo transacción" Texto="{Binding EvalTipoTransaccionId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador socio (opcional)" Texto="{Binding EvalSocioId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador persona (opcional)" Texto="{Binding EvalPersonaId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador tipo transacción" Texto="{Binding EvalTipoTransaccionId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="Código tipo transacción" Texto="{Binding EvalCodigoTipoTx}" />
                   <form:CampoTexto Etiqueta="Monto de operación (USD) *" Texto="{Binding EvalMontoTexto}" Marcador="0.00" />
-                  <form:CampoTexto Etiqueta="UUID cuenta de ahorro" Texto="{Binding EvalCuentaAhorroId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador cuenta de ahorro" Texto="{Binding EvalCuentaAhorroId}" LongitudMaxima="36" />
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Descripción de operación" Texto="{Binding EvalDescripcion}" />
                 <CheckBox Content="Evaluar también tope RESU" IsChecked="{Binding EvaluarTopeResu}" />
@@ -156,19 +156,19 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Registrar formulario de licitud de fondos" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Registrar formulario de licitud de fondos" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="UUID de transacción *" Texto="{Binding LicitudTransaccionId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="UUID de contraparte *" Texto="{Binding LicitudContraparteId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador de transacción *" Texto="{Binding LicitudTransaccionId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador de contraparte *" Texto="{Binding LicitudContraparteId}" LongitudMaxima="36" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Forma *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding FormasLicitud}" SelectedItem="{Binding FormaLicitud}" HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Forma"/>
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Beneficiario final" Texto="{Binding LicitudBeneficiarioFinal}" />
                   <form:CampoTexto Etiqueta="Origen de fondos" Texto="{Binding LicitudOrigenFondos}" />
                   <form:CampoTexto Etiqueta="Destino de fondos" Texto="{Binding LicitudDestinoFondos}" />
-                  <form:CampoTexto Etiqueta="UUID de archivo respaldo" Texto="{Binding LicitudArchivoId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador de archivo respaldo" Texto="{Binding LicitudArchivoId}" LongitudMaxima="36" />
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar formulario de licitud"
                         Command="{Binding RegistrarFormularioLicitudCommand}" />

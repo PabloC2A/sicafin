@@ -25,7 +25,7 @@
       <StackPanel Spacing="16">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Filtrar catálogo" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Filtrar catálogo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Código de transacción" Classes="etiqueta-campo" />
@@ -48,7 +48,7 @@
         </prim:EstadoVacio>
         <Border Classes="tarjeta" IsVisible="{Binding PaginadorTipos.HayResultados}">
           <StackPanel Spacing="12">
-            <TextBlock Text="Tipos registrados" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Tipos registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaEstandar AnchoMinimoContenido="880">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="2*,85,110,100,130,165,115" ColumnSpacing="12">

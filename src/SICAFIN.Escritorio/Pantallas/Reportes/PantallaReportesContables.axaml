@@ -29,11 +29,11 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Balance general, resultados, comprobación y mayor" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Balance general, resultados, comprobación y mayor" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Tipo de reporte" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposBasicos}" SelectedItem="{Binding TipoBasico}" HorizontalAlignment="Stretch" />
+                    <ComboBox ItemsSource="{Binding TiposBasicos}" SelectedItem="{Binding TipoBasico}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de reporte"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
@@ -45,11 +45,11 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Nivel de detalle (1-9, opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NivelDetalleBasicoTexto}" />
+                    <TextBox Text="{Binding NivelDetalleBasicoTexto}"  AutomationProperties.Name="Nivel de detalle (1-9, opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID cuenta contable (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CuentaBasicoId}" />
+                    <TextBlock Text="Identificador cuenta contable (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CuentaBasicoId}"  AutomationProperties.Name="Identificador cuenta contable (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Orientation="Horizontal" Spacing="10">
@@ -98,11 +98,11 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Diario general, saldos, flujo de efectivo, presupuesto y plan de cuentas" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Diario general, saldos, flujo de efectivo, presupuesto y plan de cuentas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Tipo de reporte" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposOtros}" SelectedItem="{Binding TipoOtro}" HorizontalAlignment="Stretch" />
+                    <ComboBox ItemsSource="{Binding TiposOtros}" SelectedItem="{Binding TipoOtro}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de reporte"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha desde (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
@@ -114,11 +114,11 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Grupos contables (separados por coma)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding GruposContablesTexto}" PlaceholderText="1,2,3" />
+                    <TextBox Text="{Binding GruposContablesTexto}" PlaceholderText="1,2,3"  AutomationProperties.Name="Grupos contables (separados por coma)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del ejercicio (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding EjercicioOtroId}" />
+                    <TextBlock Text="Identificador del ejercicio (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding EjercicioOtroId}"  AutomationProperties.Name="Identificador del ejercicio (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Orientation="Horizontal" Spacing="10">
@@ -167,12 +167,12 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Consultar y exportar a PDF o Excel" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Consultar y exportar a PDF o Excel" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Reporte" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding TiposStreaming}" SelectedItem="{Binding TipoStreaming}" HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaReportesContablesViewModel+OpcionTipoReporteStreaming}" />
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaReportesContablesViewModel+OpcionTipoReporteStreaming}"  AutomationProperties.Name="Reporte"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
@@ -184,11 +184,11 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Nivel (1-9, opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NivelStreamingTexto}" />
+                    <TextBox Text="{Binding NivelStreamingTexto}"  AutomationProperties.Name="Nivel (1-9, opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID cuenta contable (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CuentaStreamingId}" />
+                    <TextBlock Text="Identificador cuenta contable (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CuentaStreamingId}"  AutomationProperties.Name="Identificador cuenta contable (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Orientation="Horizontal" Spacing="10">

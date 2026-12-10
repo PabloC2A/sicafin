@@ -32,7 +32,7 @@
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Planes de prevención registrados" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Planes de prevención registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="Año (vacío = todos)" Texto="{Binding FiltroAnioTexto}" LongitudMaxima="4" />
                   <form:CampoTexto Etiqueta="Límite" Texto="{Binding LimiteTexto}" LongitudMaxima="4" />
@@ -49,19 +49,19 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Registrar oficial de cumplimiento" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Registrar oficial de cumplimiento" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="UUID contraparte (opcional)" Texto="{Binding ContraparteId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="UUID persona (opcional)" Texto="{Binding PersonaId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador contraparte (opcional)" Texto="{Binding ContraparteId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador persona (opcional)" Texto="{Binding PersonaId}" LongitudMaxima="36" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Modalidad *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding Modalidades}" SelectedItem="{Binding Modalidad}" HorizontalAlignment="Stretch" />
+                    <ComboBox ItemsSource="{Binding Modalidades}" SelectedItem="{Binding Modalidad}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Modalidad"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Calidad *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding Calidades}" SelectedItem="{Binding Calidad}" HorizontalAlignment="Stretch" />
+                    <ComboBox ItemsSource="{Binding Calidades}" SelectedItem="{Binding Calidad}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Calidad"/>
                   </StackPanel>
-                  <form:CampoTexto Etiqueta="UUID resolución designación *" Texto="{Binding ResolucionDesignacionId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador resolución designación *" Texto="{Binding ResolucionDesignacionId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="Número calificación SEPS" Texto="{Binding NumeroCalificacionSeps}" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha calificación (DD/MM/AAAA) *" Classes="etiqueta-campo" />
@@ -92,11 +92,11 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Planificar año de prevención" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Planificar año de prevención" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="Año *" Texto="{Binding AnioPlanTexto}" LongitudMaxima="4" />
-                  <form:CampoTexto Etiqueta="UUID resolución aprobatoria *" Texto="{Binding ResolucionAprobacionId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="UUID archivo informe anual (opcional)" Texto="{Binding ArchivoInformeAnualId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador resolución aprobatoria *" Texto="{Binding ResolucionAprobacionId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador archivo informe anual (opcional)" Texto="{Binding ArchivoInformeAnualId}" LongitudMaxima="36" />
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Registrar también un oficial nuevo usando los datos de la pestaña anterior"
                           IsChecked="{Binding IncluirOficialEnPlan}" />
@@ -113,9 +113,9 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Registrar capacitación en prevención" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Registrar capacitación en prevención" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="UUID del plan PLA *" Texto="{Binding CapPlanId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador del plan PLA *" Texto="{Binding CapPlanId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="Tema *" Texto="{Binding Tema}" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha (DD/MM/AAAA) *" Classes="etiqueta-campo" />

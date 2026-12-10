@@ -17,14 +17,14 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
         <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-          <form:CampoTexto Etiqueta="UUID del socio *" Texto="{Binding Pantalla.SocioId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="Identificador del socio *" Texto="{Binding Pantalla.SocioId}" LongitudMaxima="36" />
           <StackPanel Spacing="4">
             <TextBlock x:Name="EtiquetaDerechoSolicitado" Text="Derecho solicitado *" Classes="etiqueta-campo" />
             <ComboBox ItemsSource="{Binding Pantalla.Derechos}" SelectedItem="{Binding Pantalla.Derecho}" HorizontalAlignment="Stretch"
                       AutomationProperties.LabeledBy="{Binding #EtiquetaDerechoSolicitado}"
                       DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
           </StackPanel>
-          <form:CampoTexto Etiqueta="Fecha/hora recepción UTC (opcional)"
+          <form:CampoTexto Etiqueta="Fecha y hora de recepción (opcional)"
                            Texto="{Binding Pantalla.RecibidaUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}"
                            Marcador="DD/MM/AAAA HH:mm:ssZ" />
         </diseno:GrillaCamposAdaptativa>

@@ -13,7 +13,7 @@
     </Border>
     <Border Classes="tarjeta">
       <StackPanel Spacing="12">
-        <TextBlock Text="Identificación y datos de la persona" Classes="encabezado-tarjeta" />
+        <TextBlock Text="Identificación y datos de la persona" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
         <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="230" ColumnSpacing="16" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de persona *" Classes="etiqueta-campo" />
@@ -85,7 +85,7 @@
     </Border>
     <Border Classes="tarjeta">
       <StackPanel Spacing="12">
-        <TextBlock Text="Actividad e ingresos" Classes="encabezado-tarjeta" />
+        <TextBlock Text="Actividad e ingresos" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
         <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="230" ColumnSpacing="16" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Ocupación o actividad del sujeto *" Classes="etiqueta-campo" TextWrapping="Wrap" />
@@ -125,7 +125,7 @@
     </Border>
     <Border Classes="tarjeta">
       <StackPanel Spacing="12">
-        <TextBlock Text="Dirección vigente" Classes="encabezado-tarjeta" />
+        <TextBlock Text="Dirección vigente" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
         <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="230" ColumnSpacing="16" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de dirección *" Classes="etiqueta-campo" />
@@ -163,7 +163,7 @@
     </Border>
     <Border Classes="tarjeta">
       <StackPanel Spacing="12">
-        <TextBlock Text="Contacto inicial (opcional)" Classes="encabezado-tarjeta" />
+        <TextBlock Text="Contacto inicial (opcional)" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
         <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="230" ColumnSpacing="16" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de contacto" Classes="etiqueta-campo" />

@@ -18,10 +18,10 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
         <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-          <form:CampoTexto Etiqueta="Detectado UTC *"
+          <form:CampoTexto Etiqueta="Fecha y hora de detección *"
                            Texto="{Binding Pantalla.DetectadoUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}"
                            Marcador="DD/MM/AAAA HH:mm:ssZ" />
-          <form:CampoTexto Etiqueta="Fecha conocimiento UTC (opcional)"
+          <form:CampoTexto Etiqueta="Fecha y hora de conocimiento (opcional)"
                            Texto="{Binding Pantalla.ConocimientoUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}"
                            Marcador="DD/MM/AAAA HH:mm:ssZ" />
           <StackPanel Spacing="4">
@@ -34,8 +34,8 @@
         </diseno:GrillaCamposAdaptativa>
         <CheckBox Content="Afecta datos personales" IsChecked="{Binding Pantalla.AfectaDatosPersonales}" />
         <form:CampoTexto Etiqueta="Medidas iniciales *" Texto="{Binding Pantalla.MedidasIniciales}" Multilinea="True" />
-        <form:CampoTexto Etiqueta="UUID archivos evidencia (opcional)" Texto="{Binding Pantalla.EvidenciasInicialesTexto}"
-                         Ayuda="Separe varios UUID por coma o salto de línea." />
+        <form:CampoTexto Etiqueta="Identificador archivos evidencia (opcional)" Texto="{Binding Pantalla.EvidenciasInicialesTexto}"
+                         Ayuda="Separe varios identificador por coma o salto de línea." />
       </StackPanel>
     </dialogos:DialogoFormulario.ContenidoFormulario>
   </dialogos:DialogoFormulario>

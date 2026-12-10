@@ -37,7 +37,7 @@
                   Padding="24"
                   IsVisible="{Binding MostrarFormulario}">
             <StackPanel Spacing="12">
-              <TextBlock Text="Crear nuevo rol" Classes="encabezado-tarjeta" />
+              <TextBlock Text="Crear nuevo rol" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
 
               <StackPanel Spacing="6">
                 <TextBlock Text="Nombre del rol *" Classes="etiqueta-campo" />
@@ -50,7 +50,7 @@
 
               <StackPanel Spacing="6">
                 <TextBlock Text="Roles incompatibles (opcional)" Classes="etiqueta-campo" />
-                <TextBlock Text="Escriba el identificador UUID de cada rol incompatible, uno por línea."
+                <TextBlock Text="Escriba el identificador identificador de cada rol incompatible, uno por línea."
                            Classes="ayuda-campo" />
                 <TextBox x:Name="CampoIncompatibles"
                          Text="{Binding IncompatiblesTexto, Mode=TwoWay}"
@@ -66,7 +66,7 @@
                   Padding="20"
                   IsVisible="{Binding !MostrarFormulario}">
             <StackPanel Spacing="8">
-              <TextBlock Text="Perfiles registrados" Classes="encabezado-tarjeta" />
+              <TextBlock Text="Perfiles registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
               <TextBlock Text="El servidor devuelve hasta 500 perfiles. Use el nombre para acotar la consulta."
                          Classes="texto-secundario"
                          TextWrapping="Wrap" />
@@ -129,12 +129,12 @@
             <StackPanel Spacing="12">
               <TextBlock Text="Permisos del nuevo rol"
                          Classes="encabezado-tarjeta"
-                         IsVisible="{Binding MostrarFormulario}" />
+                         IsVisible="{Binding MostrarFormulario}"  AutomationProperties.HeadingLevel="2"/>
               <TextBlock Text="{Binding RolSeleccionado.Nombre, TargetNullValue='Detalle del rol', FallbackValue='Detalle del rol'}"
                          Classes="encabezado-tarjeta"
                          IsVisible="{Binding !MostrarFormulario}"
                          TextTrimming="CharacterEllipsis"
-                         ToolTip.Tip="{Binding RolSeleccionado.Nombre}" />
+                         ToolTip.Tip="{Binding RolSeleccionado.Nombre}"  AutomationProperties.HeadingLevel="2"/>
 
               <StackPanel Spacing="4" IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <TextBlock Text="Identificador del rol" Classes="etiqueta-campo" />

@@ -69,9 +69,9 @@
             </StackPanel>
           </diseno:GrillaCamposAdaptativa>
           <StackPanel Spacing="4">
-            <TextBlock Text="UUID del artículo normativo *" Classes="etiqueta-campo" />
+            <TextBlock Text="Identificador del artículo normativo *" Classes="etiqueta-campo" />
             <TextBox x:Name="ArticuloReferencia" MaxLength="36" Text="{Binding ArticuloReferencia, Mode=TwoWay}"
-                     AutomationProperties.Name="UUID del artículo normativo" />
+                     AutomationProperties.Name="Identificador del artículo normativo" />
             <TextBlock Text="Ingrese el identificador de un artículo ya registrado. No se consulta un catálogo externo."
                        Classes="ayuda-campo" TextWrapping="Wrap" />
           </StackPanel>

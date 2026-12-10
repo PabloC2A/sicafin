@@ -42,7 +42,7 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Garantías registradas en esta sesión" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Garantías registradas en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorGarantias.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="200,70,110,110,110,*" ColumnSpacing="8">
@@ -88,11 +88,11 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Revaluar garantía real" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Revaluar garantía real" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de la garantía real" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding GarantiaRevaluoId}" />
+                    <TextBlock Text="Identificador de la garantía real" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding GarantiaRevaluoId}"  AutomationProperties.Name="Identificador de la garantía real"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Nueva fecha de avalúo (DD/MM/AAAA)" Classes="etiqueta-campo" />
@@ -100,15 +100,15 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Nuevo valor de avalúo (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NuevoValorAvaluoTexto}" PlaceholderText="0.00" />
+                    <TextBox Text="{Binding NuevoValorAvaluoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Nuevo valor de avalúo (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Nuevo valor de realización (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NuevoValorRealizacionTexto}" PlaceholderText="0.00" />
+                    <TextBox Text="{Binding NuevoValorRealizacionTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Nuevo valor de realización (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Nuevo perito valuador" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NuevoPerito}" />
+                    <TextBox Text="{Binding NuevoPerito}"  AutomationProperties.Name="Nuevo perito valuador"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Revaluar garantía"
@@ -129,19 +129,19 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Registrar garante solidario y bloqueo de ahorro" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Registrar garante solidario y bloqueo de ahorro" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del crédito" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CreditoGaranteId}" />
+                    <TextBlock Text="Identificador del crédito" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CreditoGaranteId}"  AutomationProperties.Name="Identificador del crédito"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del socio garante" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SocioGaranteId}" />
+                    <TextBlock Text="Identificador del socio garante" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SocioGaranteId}"  AutomationProperties.Name="Identificador del socio garante"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Porcentaje de bloqueo (%)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PctBloqueoTexto}" PlaceholderText="10.00" />
+                    <TextBox Text="{Binding PctBloqueoTexto}" PlaceholderText="10.00"  AutomationProperties.Name="Porcentaje de bloqueo (%)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar garante y bloquear ahorro"
@@ -153,7 +153,7 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Garantes registrados en esta sesión" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Garantes registrados en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorGarantes.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="200,200,100,120,*" ColumnSpacing="8">
@@ -193,10 +193,10 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Liberar garantías y bloqueos de crédito cancelado" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Liberar garantías y bloqueos de crédito cancelado" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="UUID del crédito cancelado" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding CreditoLiberacionId}" />
+                  <TextBlock Text="Identificador del crédito cancelado" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding CreditoLiberacionId}"  AutomationProperties.Name="Identificador del crédito cancelado"/>
                 </StackPanel>
                 <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Liberar garantías del crédito"
                         Command="{Binding LiberarGarantiasCreditoCommand}" />

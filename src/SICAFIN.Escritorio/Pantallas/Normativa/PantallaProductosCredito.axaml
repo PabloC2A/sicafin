@@ -32,7 +32,7 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Catálogo de productos de crédito" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Catálogo de productos de crédito" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <WrapPanel>
                   <CheckBox Content="Solo activos" IsChecked="{Binding SoloActivos}" Margin="0,0,16,0" />
                   <Button Classes="boton-secundario" Content="Consultar productos" Command="{Binding ConsultarProductosCommand}" />
@@ -47,11 +47,11 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Evaluación de riesgo (SEPS-2025-0174)" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Evaluación de riesgo (SEPS-2025-0174)" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Nivel de riesgo" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding NivelesRiesgo}" SelectedItem="{Binding NivelRiesgo}" HorizontalAlignment="Stretch" />
+                    <ComboBox ItemsSource="{Binding NivelesRiesgo}" SelectedItem="{Binding NivelRiesgo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Nivel de riesgo"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha evaluación (DD/MM/AAAA)" Classes="etiqueta-campo" />
@@ -65,10 +65,10 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Activar, suspender o retirar producto" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Activar, suspender o retirar producto" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="UUID del producto *" Texto="{Binding ProductoGestionId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="UUID de resolución *" Texto="{Binding GestionResolucionId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador del producto *" Texto="{Binding ProductoGestionId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador de resolución *" Texto="{Binding GestionResolucionId}" LongitudMaxima="36" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Vigente hasta retiro (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding FechaRetiro, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente hasta retiro" />
