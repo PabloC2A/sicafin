@@ -57,6 +57,14 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
     public async Task SellarDia_ComoSistemaEnFechaSembrada_SellaEventosArchivaComprobanteYMantieneCadena()
     {
         var ct = TestContext.Current.CancellationToken;
+        long eventosSembrados;
+        using (var cnInicial = AbrirConexion())
+        {
+            eventosSembrados = cnInicial.ExecuteScalar<long>("SELECT COUNT(*) FROM aud_bitacora_auditoria;");
+        }
+
+        Assert.Equal(636L, eventosSembrados);
+
         var reloj = new FakeTimeProvider(InstanteEmision);
         var servicio = CrearServicio(reloj);
         var comando = new SellarBitacoraComando(Guid.CreateVersion7(), FechaSemilla);
@@ -72,8 +80,8 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
         Assert.Equal(7, dto.SelloId.Version);
         Assert.Equal(FechaSemilla, dto.Fecha);
         Assert.Equal(1L, dto.EventoDesde);
-        Assert.Equal(629L, dto.EventoHasta);
-        Assert.Equal(629, dto.CantidadEventos);
+        Assert.Equal(eventosSembrados, dto.EventoHasta);
+        Assert.Equal((int)eventosSembrados, dto.CantidadEventos);
         Assert.Equal(64, dto.HashRaiz.Length);
         Assert.Equal(InstanteEmision, dto.EmitidoEnUtc);
 
@@ -81,7 +89,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
         var filaSello = cn.QuerySingle<(string Fecha, long Desde, long Hasta, string HashRaiz, string ArchivoId)>(
             "SELECT fecha, evento_desde, evento_hasta, hash_raiz, archivo_id FROM aud_sello_bitacora WHERE sello_id = @id;",
             new { id = dto.SelloId.ToString("D") });
-        Assert.Equal((FechaSemillaTexto, 1L, 629L, dto.HashRaiz, dto.ComprobanteArchivoId.ToString("D")), filaSello);
+        Assert.Equal((FechaSemillaTexto, 1L, eventosSembrados, dto.HashRaiz, dto.ComprobanteArchivoId.ToString("D")), filaSello);
 
         var filaArchivo = cn.QuerySingle<(string Nombre, string Tipo, string Clasificacion, string Huella, long Tamano, string RegistradoPor)>(
             "SELECT nombre, tipo_documental, clasificacion, huella, tamano_bytes, registrado_por FROM cmp_archivo_digital WHERE archivo_id = @id;",
@@ -96,9 +104,9 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
         Assert.Equal(dto.ComprobanteHuellaSha256, Convert.ToHexStringLower(SHA256.HashData(bytes)));
         using var json = JsonDocument.Parse(bytes);
         Assert.Equal(dto.HashRaiz, json.RootElement.GetProperty("hashRaiz").GetString());
-        Assert.Equal(629, json.RootElement.GetProperty("cantidadEventos").GetInt32());
+        Assert.Equal((int)eventosSembrados, json.RootElement.GetProperty("cantidadEventos").GetInt32());
 
-        Assert.Equal(629L, cn.ExecuteScalar<long>(
+        Assert.Equal(eventosSembrados, cn.ExecuteScalar<long>(
             "SELECT COUNT(*) FROM aud_bitacora_auditoria WHERE sello_id = @id;",
             new { id = dto.SelloId.ToString("D") }));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));

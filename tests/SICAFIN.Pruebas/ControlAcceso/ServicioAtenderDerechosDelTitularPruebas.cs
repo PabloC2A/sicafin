@@ -381,7 +381,7 @@ public sealed class ServicioAtenderDerechosDelTitularPruebas : BaseDePrueba
     {
         var ct = TestContext.Current.CancellationToken;
         using var cn = AbrirConexion();
-        var adminSinPermiso = SembrarUsuario(cn, RolAdminId, "admin.sinperm", "1710011012", concederPermiso: false);
+        var adminSinRolVigente = SembrarUsuario(cn, RolAdminId, "admin.sinperm", "1710011012", concederPermiso: false, rolHasta: "2026-01-02");
         var auditor = SembrarUsuario(cn, RolAuditorId, "auditor.lopdp", "1710011013", concederPermiso: true);
         var socio = SembrarSocioCompleto(cn, "1710011015", "Juan", "Pérez", "SOC-001107");
 
@@ -396,7 +396,7 @@ public sealed class ServicioAtenderDerechosDelTitularPruebas : BaseDePrueba
             Assert.Equal("E-SEG-SESION", sinSesion.Error!.Codigo);
         }
 
-        using (EstablecerSesion(adminSinPermiso, "ADMINISTRADOR_SISTEMA"))
+        using (EstablecerSesion(adminSinRolVigente, "ADMINISTRADOR_SISTEMA"))
         {
             var denegado = await servicio.RegistrarSolicitud(
                 new RegistrarSolicitudDerechoComando(Guid.CreateVersion7(), socio.SocioId, "ACCESO"),
@@ -525,7 +525,8 @@ public sealed class ServicioAtenderDerechosDelTitularPruebas : BaseDePrueba
         string rolId,
         string nombreUsuario,
         string cedula,
-        bool concederPermiso)
+        bool concederPermiso,
+        string? rolHasta = null)
     {
         var personaId = Guid.CreateVersion7();
         var usuarioId = Guid.CreateVersion7();
@@ -547,8 +548,8 @@ public sealed class ServicioAtenderDerechosDelTitularPruebas : BaseDePrueba
             ) VALUES (
                 @usuarioId, @personaId, @nombreUsuario, '$argon2id$v=19$m=1,t=1,p=1$c2FsdA$aGFzaA', 0, 'ACTIVO', '2026-01-01'
             );
-            INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, asignado_por)
-            VALUES (@usuarioId, @rolId, '2026-01-01', @sistema);
+            INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
+            VALUES (@usuarioId, @rolId, '2026-01-01', @rolHasta, @sistema);
             INSERT INTO aud_sesion_usuario (sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado, huella_token)
             VALUES (@sesionId, @usuarioId, @instante, '127.0.0.1', 'QA LOPDP', 'EXITO', @huella);
             """,
@@ -559,6 +560,7 @@ public sealed class ServicioAtenderDerechosDelTitularPruebas : BaseDePrueba
                 usuarioId = usuarioId.ToString("D"),
                 nombreUsuario,
                 rolId,
+                rolHasta,
                 sistema = SesionActual.UsuarioSistemaId.ToString("D"),
                 sesionId = sesionId.ToString("D"),
                 instante = Instante,

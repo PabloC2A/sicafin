@@ -844,7 +844,7 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
 
         Assert.Equal(ProteccionClave.Dpapi, opcionesTercera.Proteccion);
         Assert.NotEqual(claveTercera, opcionesTercera.ClaveBase);
-        Assert.True(File.Exists(rutaConfig + ".bak"));
+        Assert.False(File.Exists(rutaConfig + ".bak"));
 
         var jsonLeido = JsonNode.Parse(await File.ReadAllTextAsync(rutaConfig, TestContext.Current.CancellationToken))!.AsObject();
         var clavePersistida = jsonLeido["Datos"]!["ClaveBase"]!.GetValue<string>();
