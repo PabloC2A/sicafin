@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Gobierno;
@@ -96,7 +96,7 @@ public sealed partial class PantallaAdoptarResolucionViewModel(CanalServicio can
         if (!Guid.TryParseExact(SesionId?.Trim(), "D", out var sesion) || sesion == Guid.Empty ||
             numero is not { Length: > 0 and <= 200 } || Materia is not { } materia || texto is not { Length: > 0 and <= 2000 })
         {
-            return Avisar("Ingrese el UUID de la sesión, el número, la materia y el texto de la resolución.");
+            return Avisar("Ingrese el código de la sesión, el número, la materia y el texto de la resolución.");
         }
 
         if (!LeerConteo(VotosFavor, out var favor) || !LeerConteo(VotosContra, out var contra) ||
@@ -114,7 +114,7 @@ public sealed partial class PantallaAdoptarResolucionViewModel(CanalServicio can
         if (_acta is not { } archivo || !ConfirmaActaFirmada || Clasificacion is not { } clasificacion ||
             !Guid.TryParseExact(PoliticaId?.Trim(), "D", out var politica) || politica == Guid.Empty)
         {
-            return Avisar("Adjunte el acta firmada, confirme que corresponde a la sesión e indique su clasificación y el UUID de la política de retención.");
+            return Avisar("Adjunte el acta firmada, confirme que corresponde a la sesión e indique su clasificación y el código de la política de retención.");
         }
 
         return new AdoptarResolucionSolicitud

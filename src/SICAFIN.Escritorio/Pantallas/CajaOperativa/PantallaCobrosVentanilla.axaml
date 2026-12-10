@@ -27,7 +27,7 @@
         <TabItem Header="Cuotas de crédito" IsVisible="{Binding PuedeCobrarCuota}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <diseno:BarraFiltros TextoBusqueda="{Binding BusquedaCredito, Mode=TwoWay}"
-                                 MarcadorBusqueda="Número de operación o UUID del crédito"
+                                 MarcadorBusqueda="Número o código de operación del crédito"
                                  ComandoBuscar="{Binding BuscarCreditoCommand}"
                                  ComandoLimpiar="{Binding LimpiarCreditoCommand}" />
             <Border Classes="tarjeta">
@@ -71,7 +71,7 @@
                   </tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
                 <prim:EstadoVacio Icono="Creditos" Titulo="Consulte una operación de crédito"
-                                  Mensaje="Ingrese el número de operación o UUID del crédito para ver el detalle de cuotas."
+                                  Mensaje="Ingrese el número o código de operación del crédito para ver el detalle de cuotas."
                                   MostrarAccion="False" IsVisible="{Binding PaginadorCuotas.Vacio}" />
               </StackPanel>
             </Border>
@@ -117,7 +117,7 @@
         <TabItem Header="Cargos del socio" IsVisible="{Binding PuedeCobrarCargo}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <diseno:BarraFiltros TextoBusqueda="{Binding BusquedaSocioCargos, Mode=TwoWay}"
-                                 MarcadorBusqueda="Cédula, código SOC- o UUID del socio"
+                                 MarcadorBusqueda="Cédula o código del socio"
                                  ComandoBuscar="{Binding BuscarCargosSocioCommand}"
                                  ComandoLimpiar="{Binding LimpiarCargosSocioCommand}" />
             <Border Classes="tarjeta">
@@ -160,7 +160,7 @@
                   </tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
                 <prim:EstadoVacio Icono="Personas" Titulo="Consulte los cargos de un socio"
-                                  Mensaje="Busque por cédula, número de socio o UUID para seleccionar un cargo pendiente."
+                                  Mensaje="Busque por cédula o código de socio para seleccionar un cargo pendiente."
                                   MostrarAccion="False" IsVisible="{Binding PaginadorCargos.Vacio}" />
               </StackPanel>
             </Border>

@@ -671,7 +671,7 @@ public sealed class CanalServicio : IDisposable
         if (string.IsNullOrWhiteSpace(opciones.HuellaSpkiCaSha256))
         {
             throw new InvalidOperationException(
-                "Debe configurar OpcionesCanalServicio.HuellaSpkiCaSha256 para habilitar el pinning TLS obligatorio (ADR-032).");
+                "Debe configurar OpcionesCanalServicio.HuellaSpkiCaSha256 para habilitar el pinning TLS obligatorio.");
         }
 
         if (opciones.CertificadoCaInterna is not null)

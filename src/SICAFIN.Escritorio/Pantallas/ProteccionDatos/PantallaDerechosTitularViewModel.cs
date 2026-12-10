@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.ControlAcceso;
@@ -166,7 +166,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
             || !FormatosOperativos.TryParseUuid(SocioId, out var socio)
             || !FormatosOperativos.TryParseUtcIso(RecibidaUtc, opcional: true, out var recibida))
         {
-            AvisarError("Verifique identificador del socio, derecho solicitado y fecha/hora UTC opcional.");
+            AvisarError("Verifique código del socio, derecho solicitado y fecha y hora opcionales.");
             return;
         }
 
@@ -209,7 +209,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
             || string.IsNullOrWhiteSpace(Motivo)
             || !FormatosOperativos.TryParseUtcIso(RespondidaUtc, opcional: true, out var respondida))
         {
-            AvisarError("Verifique identificador de solicitud, resultado, motivo y fecha/hora UTC opcional.");
+            AvisarError("Verifique código de solicitud, resultado, motivo y fecha y hora opcionales.");
             return;
         }
 

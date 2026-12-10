@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
@@ -152,7 +152,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
             || !FormatosOperativos.TryParseUuidLista(EvidenciasInicialesTexto, opcional: true, out var evidencias)
             || string.IsNullOrWhiteSpace(MedidasIniciales))
         {
-            AvisarError("Verifique fecha UTC de detección, tipo, titulares afectados, medidas iniciales y identificador de evidencias.");
+            AvisarError("Verifique fecha de detección, tipo, titulares afectados, medidas iniciales y código de evidencias.");
             return;
         }
 
@@ -265,7 +265,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
             || !FormatosOperativos.TryParseUuid(IncidenteId, out var incidente)
             || !FormatosOperativos.TryParseUtcIso(FechaNotificacionUtc, opcional: false, out var fecha))
         {
-            AvisarError("Verifique identificador de incidente, destinatario y fecha/hora UTC de notificación.");
+            AvisarError("Verifique código de incidente, destinatario y fecha y hora de notificación.");
             return;
         }
 

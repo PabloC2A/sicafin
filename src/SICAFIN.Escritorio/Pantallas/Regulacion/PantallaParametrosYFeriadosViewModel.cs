@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Regulacion;
@@ -427,7 +427,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             r =>
             {
                 FeriadoAnteriorId = BajaFeriadoId = r.Feriado.FeriadoId;
-                ResumenOperacion = $"Feriado {r.Feriado.Nombre} ({FechaVisible.Formatear(r.Feriado.Fecha)}) registrado con UUID {r.Feriado.FeriadoId}.";
+                ResumenOperacion = $"Feriado {r.Feriado.Nombre} ({FechaVisible.Formatear(r.Feriado.Fecha)}) registrado con código {r.Feriado.FeriadoId}.";
                 AvisarExito("Feriado registrado.");
             },
             ct);
@@ -476,7 +476,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             r =>
             {
                 FeriadoAnteriorId = BajaFeriadoId = r.Feriado.FeriadoId;
-                ResumenOperacion = $"Feriado corregido: {r.Feriado.Nombre} ({FechaVisible.Formatear(r.Feriado.Fecha)}) · UUID {r.Feriado.FeriadoId}.";
+                ResumenOperacion = $"Feriado corregido: {r.Feriado.Nombre} ({FechaVisible.Formatear(r.Feriado.Fecha)}) · código {r.Feriado.FeriadoId}.";
                 AvisarExito("Feriado corregido.");
             },
             ct);

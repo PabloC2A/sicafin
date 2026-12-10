@@ -38,7 +38,7 @@
         <TabItem Header="Mora y cobranza" IsVisible="{Binding PuedeVerCobranza}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <diseno:BarraFiltros TextoBusqueda="{Binding FiltroCreditoMoraId, Mode=TwoWay}"
-                                 MarcadorBusqueda="UUID del crédito (vacío para toda la cartera en mora)"
+                                 MarcadorBusqueda="Código del crédito (vacío para toda la cartera en mora)"
                                  ComandoBuscar="{Binding ConsultarMoraCommand}"
                                  ComandoLimpiar="{Binding LimpiarMoraCommand}" />
 
@@ -144,7 +144,7 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Simular precancelación (sin penalidad)" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <form:CampoBusqueda TextoBusqueda="{Binding CreditoPrecancelacion, Mode=TwoWay}" LongitudMaxima="36"
-                                    MarcadorPosicion="UUID del crédito"
+                                    MarcadorPosicion="Código del crédito"
                                     MostrarBotonLimpiar="False"
                                     AutomationProperties.Name="Simular precancelación"
                                     ComandoBuscar="{Binding SimularPrecancelacionCommand}" />

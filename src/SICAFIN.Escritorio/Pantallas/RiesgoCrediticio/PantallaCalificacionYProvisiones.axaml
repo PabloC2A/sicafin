@@ -168,7 +168,7 @@
                         Command="{Binding ElaborarInformeCommand}" />
 
                 <form:CampoBusqueda TextoBusqueda="{Binding InformeId, Mode=TwoWay}" LongitudMaxima="36"
-                                    MarcadorPosicion="UUID del informe de calificación"
+                                    MarcadorPosicion="Código del informe de calificación"
                                     MostrarBotonLimpiar="False"
                                     AutomationProperties.Name="Consultar informe de calificación"
                                     ComandoBuscar="{Binding ConsultarInformeCommand}" />

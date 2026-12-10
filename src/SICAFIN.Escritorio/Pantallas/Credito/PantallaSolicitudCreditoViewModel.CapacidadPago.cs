@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Credito;
@@ -58,7 +58,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel
                 || !FormatosOperativos.TryParseUuidOpcional(BuroConsentimientoId, out var consentimientoId)
                 || !FormatosOperativos.TryParseUuidOpcional(BuroArchivoId, out var archivoBuroId))
             {
-                PublicarAviso(TipoNotificacion.Error, "Complete los datos del buró con fecha y hora UTC (DD/MM/AAAA HH:mm:ssZ) y identificadores opcionales válidos.");
+                PublicarAviso(TipoNotificacion.Error, "Complete los datos del buró con fecha y hora (DD/MM/AAAA HH:mm) y códigos opcionales válidos.");
                 return Task.CompletedTask;
             }
 

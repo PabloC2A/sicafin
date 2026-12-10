@@ -91,7 +91,7 @@
                   </tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
                 <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin entidades en esta sesión"
-                                  Mensaje="Registre una entidad del SFN para utilizar su UUID en cuentas o inversiones."
+                                  Mensaje="Registre una entidad financiera para utilizar su código en cuentas o inversiones."
                                   MostrarAccion="False" IsVisible="{Binding PaginadorEntidades.Vacio}" />
               </StackPanel>
             </Border>
@@ -167,7 +167,7 @@
                   </tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
                 <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin cuentas en esta sesión"
-                                  Mensaje="Registre una cuenta institucional para usar su UUID en movimientos y conciliación bancaria."
+                                  Mensaje="Registre una cuenta institucional para usar su código en movimientos y conciliación bancaria."
                                   MostrarAccion="False" IsVisible="{Binding PaginadorCuentas.Vacio}" />
               </StackPanel>
             </Border>

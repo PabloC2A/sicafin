@@ -27,7 +27,7 @@
           <StackPanel Spacing="12">
             <TextBlock Text="Canales configurados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <form:CampoBusqueda TextoBusqueda="{Binding FiltroProductoId, Mode=TwoWay}" LongitudMaxima="36"
-                                MarcadorPosicion="UUID de producto (vacío = todos)"
+                                MarcadorPosicion="Código de producto (vacío = todos)"
                                 MostrarBotonLimpiar="False"
                                 ComandoBuscar="{Binding ConsultarCanalesCommand}" />
             <tablas:TablaTexto DataContext="{Binding TablaCanales}" />

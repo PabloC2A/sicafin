@@ -24,7 +24,7 @@
       </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <diseno:BarraFiltros TextoBusqueda="{Binding BusquedaCuenta, Mode=TwoWay}"
-                             MarcadorBusqueda="Número de cuenta o UUID de cuenta de ahorro"
+                             MarcadorBusqueda="Número o código de cuenta de ahorro"
                              ComandoBuscar="{Binding BuscarBloqueosCommand}"
                              ComandoLimpiar="{Binding LimpiarBloqueosCommand}" />
         <Border Classes="tarjeta">

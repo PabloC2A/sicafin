@@ -162,7 +162,7 @@
         <TabItem Header="Expediente documental" IsVisible="{Binding PuedeCompletarExpediente}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <diseno:BarraFiltros TextoBusqueda="{Binding SolicitudExpedienteId, Mode=TwoWay}"
-                                 MarcadorBusqueda="UUID de la solicitud de crédito"
+                                 MarcadorBusqueda="Código de la solicitud de crédito"
                                  ComandoBuscar="{Binding ConsultarExpedienteCommand}"
                                  ComandoLimpiar="{Binding LimpiarExpedienteCommand}" />
             <Border Classes="tarjeta">

@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
@@ -175,7 +175,7 @@ public sealed partial class PantallaEstructurasReporteViewModel
         if (fechaEnvio.Length > 0 && (!fechaEnvio.EndsWith('Z')
             || !DateTimeOffset.TryParse(fechaEnvio, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _)))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese la fecha y hora de envío UTC en formato DD/MM/AAAA HH:mm:ssZ.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese la fecha y hora de envío en formato DD/MM/AAAA HH:mm.");
             return;
         }
 

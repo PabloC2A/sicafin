@@ -111,7 +111,7 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar conciliación bancaria por identificador" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <form:CampoBusqueda TextoBusqueda="{Binding ConciliacionConsultaId, Mode=TwoWay}" LongitudMaxima="36"
-                                    MarcadorPosicion="UUID de la conciliación bancaria"
+                                    MarcadorPosicion="Código de la conciliación bancaria"
                                     MostrarBotonLimpiar="False"
                                     AutomationProperties.Name="Consultar conciliación bancaria"
                                     ComandoBuscar="{Binding ConsultarConciliacionBancariaCommand}" />

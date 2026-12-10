@@ -28,7 +28,7 @@
               <StackPanel Spacing="14">
                 <TextBlock Text="Depósito de ahorro en efectivo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <form:CampoBusqueda x:Name="BusquedaCuentaDeposito" TextoBusqueda="{Binding CuentaDeposito}"
-                                    MarcadorPosicion="Número de cuenta o UUID"
+                                    MarcadorPosicion="Número o código de cuenta"
                                     AutomationProperties.Name="Número de cuenta o identificador"
                                     ComandoBuscar="{Binding ConsultarCuentaDepositoCommand}" />
                 <Border Classes="resumen-operacion"
@@ -88,7 +88,7 @@
               <StackPanel Spacing="14">
                 <TextBlock Text="Retiro de ahorro en efectivo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <form:CampoBusqueda x:Name="BusquedaCuentaRetiro" TextoBusqueda="{Binding CuentaRetiro}"
-                                    MarcadorPosicion="Número de cuenta o UUID"
+                                    MarcadorPosicion="Número o código de cuenta"
                                     AutomationProperties.Name="Número de cuenta o identificador"
                                     ComandoBuscar="{Binding ConsultarCuentaRetiroCommand}" />
                 <Border Classes="resumen-operacion"
@@ -160,7 +160,7 @@
               <StackPanel Spacing="14">
                 <TextBlock Text="Transferencia entre cuentas de ahorro" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <form:CampoBusqueda x:Name="BusquedaCuentaOrigen" TextoBusqueda="{Binding CuentaOrigen}"
-                                    MarcadorPosicion="Cuenta origen (número o UUID)"
+                                    MarcadorPosicion="Cuenta origen (número o código)"
                                     AutomationProperties.Name="Cuenta origen (número o identificador)"
                                     ComandoBuscar="{Binding ConsultarOrigenTransferenciaCommand}" />
                 <Border Classes="resumen-operacion"
@@ -168,7 +168,7 @@
                   <SelectableTextBlock Text="{Binding ResumenCuentaOrigen}" TextWrapping="Wrap" />
                 </Border>
                 <form:CampoBusqueda x:Name="BusquedaCuentaDestino" TextoBusqueda="{Binding CuentaDestino}"
-                                    MarcadorPosicion="Cuenta destino (número o UUID)"
+                                    MarcadorPosicion="Cuenta destino (número o código)"
                                     AutomationProperties.Name="Cuenta destino (número o identificador)"
                                     ComandoBuscar="{Binding ConsultarDestinoTransferenciaCommand}" />
                 <Border Classes="resumen-operacion"

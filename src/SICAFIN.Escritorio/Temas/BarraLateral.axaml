@@ -1,6 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Alcance local de BarraLateral: estilos migrados de la barra lateral institucional (ADR-037). -->
+  <!-- Alcance local de BarraLateral: estilos de la barra lateral institucional. -->
   <Style Selector="TextBlock.barra-lateral-marca-titulo">
     <Setter Property="FontSize" Value="{DynamicResource TamanoTituloSeccion}" />
     <Setter Property="FontWeight" Value="Bold" />

@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
@@ -101,7 +101,7 @@ public sealed partial class PantallaNormativaViewModel
         if (VigenciaProducto is not { } vigencia ||
             !Guid.TryParseExact(ResolucionProducto?.Trim(), "D", out var resolucion) || resolucion == Guid.Empty)
         {
-            return Avisar("Ingrese la fecha de vigencia y el UUID de la resolución aprobada.");
+            return Avisar("Ingrese la fecha de vigencia y el código de la resolución aprobada.");
         }
 
         var solicitud = new DefinirProductoAhorroSolicitud

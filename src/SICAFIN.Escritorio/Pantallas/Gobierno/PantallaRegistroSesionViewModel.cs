@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
@@ -101,7 +101,7 @@ public sealed partial class PantallaRegistroSesionViewModel(CanalServicio canal)
         if (!Guid.TryParseExact(OrganoId?.Trim(), "D", out var organoId) || organoId == Guid.Empty ||
             Clase is not { } clase || Modalidad is not { } modalidad || Convocatoria is not { } convocatoria)
         {
-            return Avisar("Ingrese el UUID del órgano registrado y seleccione la clase, la modalidad y la convocatoria.");
+            return Avisar("Ingrese el código del órgano registrado y seleccione la clase, la modalidad y la convocatoria.");
         }
 
         if (!int.TryParse(Habilitados?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var habilitados) || habilitados < 1 ||
