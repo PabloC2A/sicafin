@@ -1,12 +1,25 @@
 ; ============================================================================
-; SICAFIN · Instalador Oficial Windows x64 (Inno Setup 6.x)
-; Datos locales protegidos en %ProgramData%\SICAFIN, transporte TLS LAN y avisos legales
-; Compilación: ISCC.exe /DAppVersion=1.0.0 /DDirServicio=..\dist\servicio-win-x64
-;                       /DDirEscritorio=..\dist\escritorio-win-x64 installer\sicafin.iss
+; SICAFIN · Instalador Oficial Windows x64 (Inno Setup 6.4+)
+; Principios: Separation of Application and Data, Least Privilege,
+; Upgrade-Safe Design, Clean Install / Clean Uninstall, Reversible Changes,
+; Traceability y Fail Fast.
+;
+; Compilación:
+;   ISCC.exe /DAppVersion=1.0.0-rc.2 /DAppVersionNumerica=1.0.0.0
+;            /DAppCommit=<sha> /DDirServicio=..\dist\servicio-win-x64
+;            /DDirEscritorio=..\dist\escritorio-win-x64 installer\sicafin.iss
 ; ============================================================================
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0-rc.1"
+  #define AppVersion "1.0.0-rc.2"
+#endif
+
+#ifndef AppVersionNumerica
+  #define AppVersionNumerica "1.0.0.0"
+#endif
+
+#ifndef AppCommit
+  #define AppCommit "local"
 #endif
 
 #ifndef DirServicio
@@ -24,6 +37,8 @@
 #define AppName "SICAFIN"
 #define AppPublisher "SICAFIN · Cajas de Ahorro y Comunales del Ecuador"
 #define ServiceName "SICAFIN"
+#define ServiceAccount "sicafin-srv"
+#define FirewallRuleName "SICAFIN gRPC TLS 5443"
 
 [Setup]
 AppId={{8F9C3F71-4B8E-4A31-9B10-51CAF1400001}
@@ -31,6 +46,14 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher={#AppPublisher}
+AppComments=Commit origen: {#AppCommit}
+VersionInfoVersion={#AppVersionNumerica}
+VersionInfoTextVersion={#AppVersion}
+VersionInfoProductName={#AppName}
+VersionInfoProductVersion={#AppVersionNumerica}
+VersionInfoProductTextVersion={#AppVersion}
+VersionInfoCompany={#AppPublisher}
+VersionInfoDescription=Instalador oficial {#AppName} {#AppVersion} ({#AppCommit})
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 ArchitecturesAllowed=x64compatible
@@ -43,9 +66,16 @@ SolidCompression=yes
 WizardStyle=modern
 DisableProgramGroupPage=yes
 UninstallDisplayName={#AppName} {#AppVersion}
+#if IncluirEscritorio == "1"
+UninstallDisplayIcon={app}\Escritorio\SICAFIN.Escritorio.exe
+#else
+UninstallDisplayIcon={app}\Servicio\SICAFIN.Servicio.exe
+#endif
 SetupIconFile=..\src\SICAFIN.Escritorio\Assets\Conexion\SicafinIcono.ico
 CloseApplications=yes
+CloseApplicationsFilter=*.exe,*.dll
 RestartApplications=no
+SetupLogging=yes
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
@@ -64,23 +94,46 @@ Name: "servidor"; Description: "Servicio Windows SICAFIN (gRPC/TLS 5443 + SQLite
 Name: "escritorio"; Description: "Aplicación de Escritorio SICAFIN (Avalonia)"; Types: completa escritorio personalizada
 #endif
 
+; ============================================================================
+; Clean Upgrade: elimina binarios obsoletos SOLO en Program Files ({app}).
+; La configuración heredada se migra antes en PrepareToInstall.
+; Nunca toca %ProgramData%\SICAFIN.
+; ============================================================================
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\Servicio"; Components: servidor
+#if IncluirEscritorio == "1"
+Type: filesandordirs; Name: "{app}\Escritorio"; Components: escritorio
+#endif
+
+; ============================================================================
+; Separation of Application and Data:
+; Todas las carpetas de datos/configuración en %ProgramData%\SICAFIN llevan
+; uninsneveruninstall y reciben ACLs estrictas con icacls /inheritance:r
+; usando SIDs universales en CurStepChanged(ssPostInstall).
+; ============================================================================
 [Dirs]
-Name: "{commonappdata}\{#AppName}"; Permissions: admins-full system-full
-Name: "{commonappdata}\{#AppName}\datos"; Components: servidor; Permissions: admins-full system-full
-Name: "{commonappdata}\{#AppName}\respaldos"; Components: servidor; Permissions: admins-full system-full
-Name: "{commonappdata}\{#AppName}\logs"; Components: servidor; Permissions: admins-full system-full
+Name: "{commonappdata}\{#AppName}"; Flags: uninsneveruninstall
+Name: "{commonappdata}\{#AppName}\datos"; Components: servidor; Flags: uninsneveruninstall
+Name: "{commonappdata}\{#AppName}\respaldos"; Components: servidor; Flags: uninsneveruninstall
+Name: "{commonappdata}\{#AppName}\logs"; Components: servidor; Flags: uninsneveruninstall
+Name: "{commonappdata}\{#AppName}\configuracion"; Flags: uninsneveruninstall
+Name: "{commonappdata}\{#AppName}\configuracion\servicio"; Components: servidor; Flags: uninsneveruninstall
+#if IncluirEscritorio == "1"
+Name: "{commonappdata}\{#AppName}\configuracion\escritorio"; Components: escritorio; Flags: uninsneveruninstall
+#endif
+Name: "{commonappdata}\{#AppName}\certificados"; Flags: uninsneveruninstall
 
 [Files]
-; --- Servicio Windows (nunca sobrescribe appsettings.Production.json existente) ---
-Source: "{#DirServicio}\*"; DestDir: "{app}\Servicio"; Components: servidor; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,appsettings.Production.json"
+; --- Binarios inmutables del Servicio Windows (Program Files) ---
+Source: "{#DirServicio}\*"; DestDir: "{app}\Servicio"; Components: servidor; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,appsettings.Production.json,launchSettings.json"
 Source: "..\docs\LICENCIAS_TERCEROS.md"; DestDir: "{app}"; Flags: ignoreversion
 
-; --- Base inicial solo si no existe una base operativa previa ---
-Source: "..\database\sqlite\caja-inicial.db"; DestDir: "{commonappdata}\{#AppName}\datos"; DestName: "caja-semilla.db"; Components: servidor; Flags: onlyifdoesntexist uninsneveruninstall
+; --- Semilla SQLite solo en instalación limpia (nunca si caja.db ya existe) ---
+Source: "..\database\sqlite\caja-inicial.db"; DestDir: "{commonappdata}\{#AppName}\datos"; DestName: "caja-semilla.db"; Components: servidor; Check: not BaseOperativaExiste; Flags: onlyifdoesntexist uninsneveruninstall
 
 #if IncluirEscritorio == "1"
-; --- Aplicación de Escritorio ---
-Source: "{#DirEscritorio}\*"; DestDir: "{app}\Escritorio"; Components: escritorio; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb"
+; --- Binarios inmutables de Escritorio (Program Files) ---
+Source: "{#DirEscritorio}\*"; DestDir: "{app}\Escritorio"; Components: escritorio; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,launchSettings.json"
 #endif
 
 [Icons]
@@ -96,25 +149,75 @@ Name: "desktopicon"; Description: "Crear acceso directo en el escritorio"; Group
 Name: "firewall"; Description: "Abrir puerto TCP 5443 en el Firewall de Windows (subred local LAN)"; GroupDescription: "Red LAN:"; Components: servidor
 
 [Registry]
-; Registrar origen de eventos Windows para SICAFIN.Servicio bajo cuenta de mínimo privilegio
+; Origen de eventos Windows para SICAFIN.Servicio bajo cuenta dedicada de mínimo privilegio
 Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Services\EventLog\Application\{#ServiceName}"; ValueType: expandsz; ValueName: "EventMessageFile"; ValueData: "%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\EventLogMessages.dll"; Components: servidor; Flags: uninsdeletekey
 Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Services\EventLog\Application\{#ServiceName}"; ValueType: dword; ValueName: "TypesSupported"; ValueData: "7"; Components: servidor
 
 [Run]
-; Registrar o actualizar servicio Windows SICAFIN preservando la cuenta dedicada (sicafin-srv) en actualizaciones
+; Registrar o actualizar servicio Windows SICAFIN preservando la cuenta dedicada (sicafin-srv)
 Filename: "{sys}\sc.exe"; Parameters: "create {#ServiceName} binPath= ""\""{app}\Servicio\SICAFIN.Servicio.exe\"""" start= delayed-auto DisplayName= ""SICAFIN Servicio Financiero"""; Components: servidor; Check: not ServicioExiste; Flags: runhidden; StatusMsg: "Registrando servicio Windows SICAFIN..."
 Filename: "{sys}\sc.exe"; Parameters: "config {#ServiceName} binPath= ""\""{app}\Servicio\SICAFIN.Servicio.exe\"""" start= delayed-auto DisplayName= ""SICAFIN Servicio Financiero"""; Components: servidor; Check: ServicioExiste; Flags: runhidden; StatusMsg: "Actualizando ruta del servicio Windows SICAFIN..."
 Filename: "{sys}\sc.exe"; Parameters: "description {#ServiceName} ""Servicio central gRPC/TLS y motor SQLite3MC cifrado de SICAFIN."""; Components: servidor; Flags: runhidden
 Filename: "{sys}\sc.exe"; Parameters: "failure {#ServiceName} reset= 86400 actions= restart/5000/restart/15000/restart/30000"; Components: servidor; Flags: runhidden
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""SICAFIN gRPC TLS 5443"""; Components: servidor; Tasks: firewall; Flags: runhidden
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""SICAFIN gRPC TLS 5443"" dir=in action=allow protocol=TCP localport=5443 remoteip=localsubnet program=""{app}\Servicio\SICAFIN.Servicio.exe"" profile=private,domain"; Components: servidor; Tasks: firewall; Flags: runhidden; StatusMsg: "Configurando regla de firewall LAN..."
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""{#FirewallRuleName}"""; Components: servidor; Tasks: firewall; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{#FirewallRuleName}"" dir=in action=allow protocol=TCP localport=5443 remoteip=localsubnet program=""{app}\Servicio\SICAFIN.Servicio.exe"" profile=private,domain"; Components: servidor; Tasks: firewall; Flags: runhidden; StatusMsg: "Configurando regla de firewall LAN..."
 
 [UninstallRun]
-Filename: "{sys}\sc.exe"; Parameters: "stop {#ServiceName}"; Components: servidor; Flags: runhidden
-Filename: "{sys}\sc.exe"; Parameters: "delete {#ServiceName}"; Components: servidor; Flags: runhidden
-Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""SICAFIN gRPC TLS 5443"""; Components: servidor; Flags: runhidden
+; La detención verificada del servicio ocurre en CurUninstallStepChanged(usUninstall) antes de eliminarlo
+Filename: "{sys}\sc.exe"; Parameters: "delete {#ServiceName}"; RunOnceId: "EliminarServicioSICAFIN"; Components: servidor; Check: ServicioExiste; Flags: runhidden
+Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""{#FirewallRuleName}"""; RunOnceId: "EliminarFirewallSICAFIN"; Components: servidor; Flags: runhidden
 
 [Code]
+var
+  ServicioEstabaActivo: Boolean;
+  RutaUltimoRespaldoPrevio: String;
+
+function DirDatosComunes: String;
+begin
+  Result := ExpandConstant('{commonappdata}\{#AppName}');
+end;
+
+function RutaBaseOperativa: String;
+begin
+  Result := DirDatosComunes + '\datos\caja.db';
+end;
+
+function RutaConfigServicio: String;
+begin
+  Result := DirDatosComunes + '\configuracion\servicio\servicio.json';
+end;
+
+function RutaConfigEscritorio: String;
+begin
+  Result := DirDatosComunes + '\configuracion\escritorio\escritorio.json';
+end;
+
+function BaseOperativaExiste: Boolean;
+begin
+  Result := FileExists(RutaBaseOperativa);
+end;
+
+function DetectarVersionInstalada(const DirApp: String): String;
+var
+  versionDetectada: String;
+begin
+  Result := '';
+  if FileExists(DirApp + '\Servicio\SICAFIN.Servicio.exe') then
+  begin
+    if GetVersionNumbersString(DirApp + '\Servicio\SICAFIN.Servicio.exe', versionDetectada) then
+    begin
+      Result := versionDetectada;
+      Exit;
+    end;
+  end;
+
+  if FileExists(DirApp + '\Escritorio\SICAFIN.Escritorio.exe') then
+  begin
+    if GetVersionNumbersString(DirApp + '\Escritorio\SICAFIN.Escritorio.exe', versionDetectada) then
+      Result := versionDetectada;
+  end;
+end;
+
 function ServicioExiste: Boolean;
 var
   codigoSalida: Integer;
@@ -123,17 +226,293 @@ begin
     and (codigoSalida = 0);
 end;
 
-function PrepareToInstall(var NeedsRestart: Boolean): String;
+function ServicioTieneEstado(const TokenEstado: String): Boolean;
+var
+  codigoSalida: Integer;
+  comando: String;
+begin
+  comando := '/C ""' + ExpandConstant('{sys}\sc.exe') + '" query {#ServiceName} | "' +
+    ExpandConstant('{sys}\findstr.exe') + '" /C:"' + TokenEstado + '" >nul"';
+  Result := Exec(ExpandConstant('{cmd}'), comando, '', SW_HIDE, ewWaitUntilTerminated, codigoSalida)
+    and (codigoSalida = 0);
+end;
+
+function CuentaLocalExiste(const NombreCuenta: String): Boolean;
 var
   codigoSalida: Integer;
 begin
+  Result := Exec(ExpandConstant('{sys}\net.exe'), 'user "' + NombreCuenta + '"', '', SW_HIDE, ewWaitUntilTerminated, codigoSalida)
+    and (codigoSalida = 0);
+end;
+
+function DetenerServicioConEspera(const TimeoutSegundos: Integer): Boolean;
+var
+  codigoSalida: Integer;
+  intentos: Integer;
+  maxIntentos: Integer;
+begin
+  if not ServicioExiste then
+  begin
+    Result := True;
+    Exit;
+  end;
+
+  if ServicioTieneEstado('STOPPED') then
+  begin
+    Result := True;
+    Exit;
+  end;
+
+  Exec(ExpandConstant('{sys}\sc.exe'), 'stop {#ServiceName}', '', SW_HIDE, ewWaitUntilTerminated, codigoSalida);
+  maxIntentos := TimeoutSegundos * 2;
+  for intentos := 1 to maxIntentos do
+  begin
+    Sleep(500);
+    if ServicioTieneEstado('STOPPED') then
+    begin
+      Result := True;
+      Exit;
+    end;
+  end;
+
+  Result := False;
+end;
+
+procedure MigrarArchivoSiNoExiste(const Origen, Destino: String);
+begin
+  if FileExists(Origen) and (not FileExists(Destino)) then
+  begin
+    ForceDirectories(ExtractFileDir(Destino));
+    if CopyFile(Origen, Destino, False) then
+      Log('Configuración heredada migrada desde ' + Origen + ' hacia ' + Destino);
+  end;
+end;
+
+function CrearRespaldoPrevioActualizacion(const DirApp: String; var CarpetaRespaldo: String): Boolean;
+var
+  marcaTiempo: String;
+  origenWal: String;
+  origenShm: String;
+  configHeredada: String;
+begin
+  Result := True;
+  CarpetaRespaldo := '';
+  if not BaseOperativaExiste then
+    Exit;
+
+  marcaTiempo := GetDateTimeString('yyyymmdd-hhnnss', #0, #0);
+  CarpetaRespaldo := DirDatosComunes + '\respaldos\pre-actualizacion-{#AppVersion}-' + marcaTiempo;
+  if not ForceDirectories(CarpetaRespaldo) then
+  begin
+    Log('ERROR: No se pudo crear la carpeta de respaldo previo: ' + CarpetaRespaldo);
+    Result := False;
+    Exit;
+  end;
+
+  if not CopyFile(RutaBaseOperativa, CarpetaRespaldo + '\caja.db', False) then
+  begin
+    Log('ERROR: No se pudo respaldar caja.db en ' + CarpetaRespaldo);
+    Result := False;
+    Exit;
+  end;
+
+  origenWal := RutaBaseOperativa + '-wal';
+  if FileExists(origenWal) then
+    CopyFile(origenWal, CarpetaRespaldo + '\caja.db-wal', False);
+
+  origenShm := RutaBaseOperativa + '-shm';
+  if FileExists(origenShm) then
+    CopyFile(origenShm, CarpetaRespaldo + '\caja.db-shm', False);
+
+  if FileExists(RutaConfigServicio) then
+    CopyFile(RutaConfigServicio, CarpetaRespaldo + '\servicio.json', False);
+
+  configHeredada := DirApp + '\Servicio\appsettings.Production.json';
+  if FileExists(configHeredada) then
+    CopyFile(configHeredada, CarpetaRespaldo + '\appsettings.Production.json.heredado', False);
+
+  Log('Respaldo preventivo previo a actualización creado en: ' + CarpetaRespaldo);
+end;
+
+function EjecutarIcacls(const Argumentos: String): Boolean;
+var
+  codigoSalida: Integer;
+begin
+  Result := Exec(ExpandConstant('{sys}\icacls.exe'), Argumentos, '', SW_HIDE, ewWaitUntilTerminated, codigoSalida)
+    and (codigoSalida = 0);
+  if not Result then
+    Log('ADVERTENCIA: icacls devolvió código ' + IntToStr(codigoSalida) + ' para: ' + Argumentos);
+end;
+
+procedure EndurecerCarpetaRestringida(const Ruta: String; const CuentaServicioActiva: Boolean);
+var
+  args: String;
+begin
+  if not DirExists(Ruta) then
+    Exit;
+
+  args := '"' + Ruta + '" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"';
+  if CuentaServicioActiva then
+    args := args + ' "{#ServiceAccount}:(OI)(CI)M"';
+  EjecutarIcacls(args);
+end;
+
+procedure EndurecerCarpetaLecturaClientes(const Ruta: String);
+begin
+  if not DirExists(Ruta) then
+    Exit;
+
+  EjecutarIcacls('"' + Ruta + '" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX"');
+end;
+
+procedure EndurecerCarpetaRaizTraversal(const Ruta: String);
+begin
+  if not DirExists(Ruta) then
+    Exit;
+
+  EjecutarIcacls('"' + Ruta + '" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-545:RX"');
+end;
+
+procedure AplicarPermisosNtfs;
+var
+  cuentaExiste: Boolean;
+begin
+  cuentaExiste := CuentaLocalExiste('{#ServiceAccount}');
+
+  EndurecerCarpetaRaizTraversal(DirDatosComunes);
+  EndurecerCarpetaRaizTraversal(DirDatosComunes + '\configuracion');
+  EndurecerCarpetaLecturaClientes(DirDatosComunes + '\certificados');
+  EndurecerCarpetaLecturaClientes(DirDatosComunes + '\configuracion\escritorio');
+
+  if WizardIsComponentSelected('servidor') then
+  begin
+    EndurecerCarpetaRestringida(DirDatosComunes + '\datos', cuentaExiste);
+    EndurecerCarpetaRestringida(DirDatosComunes + '\respaldos', cuentaExiste);
+    EndurecerCarpetaRestringida(DirDatosComunes + '\logs', cuentaExiste);
+    EndurecerCarpetaRestringida(DirDatosComunes + '\configuracion\servicio', cuentaExiste);
+  end;
+end;
+
+function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo,
+  MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
+var
+  dirApp: String;
+  versionPrevia: String;
+  estadoDatos: String;
+  estadoBase: String;
+  estadoConfigSrv: String;
+  estadoConfigEsc: String;
+  bloque: String;
+begin
+  dirApp := WizardDirValue;
+  versionPrevia := DetectarVersionInstalada(dirApp);
+
+  if DirExists(DirDatosComunes) then
+    estadoDatos := 'Detectada (se conservará intacta)'
+  else
+    estadoDatos := 'No existe (se creará con ACLs restrictivas)';
+
+  if BaseOperativaExiste then
+    estadoBase := 'DETECTADA (' + RutaBaseOperativa + ') — se preservará con respaldo preventivo automático'
+  else
+    estadoBase := 'No existe — se instalará caja-semilla.db para inicialización cifrada';
+
+  if FileExists(RutaConfigServicio) then
+    estadoConfigSrv := 'Detectada en ProgramData (se conservará)'
+  else if FileExists(dirApp + '\Servicio\appsettings.Production.json') then
+    estadoConfigSrv := 'Detectada versión heredada en Program Files (se migrará a ProgramData)'
+  else
+    estadoConfigSrv := 'Pendiente de aprovisionar tras instalar';
+
+  if FileExists(RutaConfigEscritorio) then
+    estadoConfigEsc := 'Detectada en ProgramData (se conservará)'
+  else if FileExists(dirApp + '\Escritorio\escritorio.json') then
+    estadoConfigEsc := 'Detectada versión heredada en Program Files (se migrará a ProgramData)'
+  else
+    estadoConfigEsc := 'Pendiente de aprovisionar tras instalar';
+
+  bloque := 'Verificación previa del entorno SICAFIN:' + NewLine;
+  if versionPrevia <> '' then
+    bloque := bloque + Space + 'Modo: Actualización desde v' + versionPrevia + ' hacia v{#AppVersion}' + NewLine
+  else
+    bloque := bloque + Space + 'Modo: Instalación limpia v{#AppVersion}' + NewLine;
+
+  bloque := bloque + Space + 'Carpeta de datos: ' + DirDatosComunes + ' — ' + estadoDatos + NewLine;
+  if WizardIsComponentSelected('servidor') then
+  begin
+    bloque := bloque + Space + 'Base de datos: ' + estadoBase + NewLine;
+    bloque := bloque + Space + 'Configuración servicio: ' + estadoConfigSrv + NewLine;
+  end;
+#if IncluirEscritorio == "1"
+  if WizardIsComponentSelected('escritorio') then
+    bloque := bloque + Space + 'Configuración escritorio: ' + estadoConfigEsc + NewLine;
+#endif
+
+  Result := bloque + NewLine + MemoDirInfo + NewLine + NewLine + MemoTypeInfo + NewLine + NewLine + MemoComponentsInfo;
+  if MemoTasksInfo <> '' then
+    Result := Result + NewLine + NewLine + MemoTasksInfo;
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  dirApp: String;
+begin
   Result := '';
+  ServicioEstabaActivo := False;
+  RutaUltimoRespaldoPrevio := '';
+  dirApp := WizardDirValue;
+
   if WizardIsComponentSelected('servidor') and ServicioExiste then
   begin
-    Exec(ExpandConstant('{sys}\sc.exe'), 'stop {#ServiceName}', '', SW_HIDE, ewWaitUntilTerminated, codigoSalida);
-    Sleep(1500);
+    ServicioEstabaActivo := ServicioTieneEstado('RUNNING');
+    if not DetenerServicioConEspera(30) then
+    begin
+      Result := 'No se pudo detener el servicio Windows {#ServiceName} dentro de 30 segundos. ' +
+        'Detenga el servicio manualmente (sc stop {#ServiceName}) y vuelva a ejecutar el instalador.';
+      Exit;
+    end;
+  end;
+
+  if WizardIsComponentSelected('servidor') then
+  begin
+    MigrarArchivoSiNoExiste(dirApp + '\Servicio\appsettings.Production.json', RutaConfigServicio);
+    if not CrearRespaldoPrevioActualizacion(dirApp, RutaUltimoRespaldoPrevio) then
+    begin
+      Result := 'No se pudo crear el respaldo preventivo de la base de datos en ' + DirDatosComunes +
+        '\respaldos antes de actualizar. La instalación se canceló sin modificar archivos.';
+      Exit;
+    end;
+  end;
+
+#if IncluirEscritorio == "1"
+  if WizardIsComponentSelected('escritorio') then
+    MigrarArchivoSiNoExiste(dirApp + '\Escritorio\escritorio.json', RutaConfigEscritorio);
+#endif
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  codigoSalida: Integer;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    AplicarPermisosNtfs;
+    if WizardIsComponentSelected('servidor') and ServicioEstabaActivo and ServicioExiste then
+    begin
+      Log('Reiniciando servicio {#ServiceName} tras actualización...');
+      Exec(ExpandConstant('{sys}\sc.exe'), 'start {#ServiceName}', '', SW_HIDE, ewWaitUntilTerminated, codigoSalida);
+    end;
+  end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    if ServicioExiste then
+      DetenerServicioConEspera(30);
   end;
 end;
 
 [Messages]
-FinishedLabel=La instalación de [name] ha finalizado.%n%nRecuerde: la base de datos y los respaldos cifrados se conservan en %ProgramData%\SICAFIN. Antes de iniciar el servicio Windows {#ServiceName}, asígnele la cuenta dedicada sicafin-srv e inicialice el certificado TLS de la CA interna y la custodia DPAPI.
+FinishedLabel=La instalación de [name] ha finalizado.%n%nBinarios inmutables: [app]%nDatos, configuración y respaldos (preservados en actualizaciones y desinstalaciones): %%ProgramData%%\SICAFIN%n%nEn instalaciones nuevas del servidor, asigne la cuenta dedicada sicafin-srv, inicialice la base cifrada con SICAFIN.Servicio --inicializar-base y configure %%ProgramData%%\SICAFIN\configuracion\servicio\servicio.json antes de iniciar el servicio {#ServiceName}.
