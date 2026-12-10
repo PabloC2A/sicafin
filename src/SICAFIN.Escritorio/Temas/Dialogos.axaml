@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Estilos institucionales de diálogos, alertas y confirmaciones (migrados de SICAFIN.Desktop). -->
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:material="using:Material.Icons.Avalonia">
+  <!-- Estilos institucionales de diálogos, alertas, notificaciones y confirmaciones. -->
   <Style Selector="Border.superficie-dialogo">
     <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
@@ -90,5 +91,49 @@
 
   <Style Selector="StackPanel.acciones-formulario.acciones-formulario-derecha">
     <Setter Property="HorizontalAlignment" Value="Right" />
+  </Style>
+
+  <Style Selector="Border.notificacion-flotante.informacion">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieInfo}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorInfo}" />
+  </Style>
+  <Style Selector="Border.notificacion-flotante.informacion TextBlock.notificacion-acento">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoInfo}" />
+  </Style>
+  <Style Selector="Border.notificacion-flotante.informacion material|MaterialIcon.notificacion-acento">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoInfo}" />
+  </Style>
+
+  <Style Selector="Border.notificacion-flotante.exito">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieExito}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorExito}" />
+  </Style>
+  <Style Selector="Border.notificacion-flotante.exito TextBlock.notificacion-acento">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoExito}" />
+  </Style>
+  <Style Selector="Border.notificacion-flotante.exito material|MaterialIcon.notificacion-acento">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoExito}" />
+  </Style>
+
+  <Style Selector="Border.notificacion-flotante.advertencia">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAdvertencia}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorAdvertencia}" />
+  </Style>
+  <Style Selector="Border.notificacion-flotante.advertencia TextBlock.notificacion-acento">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoAdvertencia}" />
+  </Style>
+  <Style Selector="Border.notificacion-flotante.advertencia material|MaterialIcon.notificacion-acento">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoAdvertencia}" />
+  </Style>
+
+  <Style Selector="Border.notificacion-flotante.error">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieError}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeError}" />
+  </Style>
+  <Style Selector="Border.notificacion-flotante.error TextBlock.notificacion-acento">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoError}" />
+  </Style>
+  <Style Selector="Border.notificacion-flotante.error material|MaterialIcon.notificacion-acento">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoError}" />
   </Style>
 </Styles>

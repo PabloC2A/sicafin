@@ -22,8 +22,25 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Severidad visual activa de la notificación flotante.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IconoNotificacion))]
+    [NotifyPropertyChangedFor(
+        nameof(IconoNotificacion),
+        nameof(EsNotificacionExito),
+        nameof(EsNotificacionError),
+        nameof(EsNotificacionAdvertencia),
+        nameof(EsNotificacionInformacion))]
     public partial TipoNotificacion TipoNotificacionActual { get; private set; } = TipoNotificacion.Informacion;
+
+    /// <summary>Indica si la notificación activa es de éxito.</summary>
+    public bool EsNotificacionExito => TipoNotificacionActual == TipoNotificacion.Exito;
+
+    /// <summary>Indica si la notificación activa es de error.</summary>
+    public bool EsNotificacionError => TipoNotificacionActual == TipoNotificacion.Error;
+
+    /// <summary>Indica si la notificación activa es de advertencia.</summary>
+    public bool EsNotificacionAdvertencia => TipoNotificacionActual == TipoNotificacion.Advertencia;
+
+    /// <summary>Indica si la notificación activa es informativa.</summary>
+    public bool EsNotificacionInformacion => TipoNotificacionActual == TipoNotificacion.Informacion;
 
     /// <summary>Indica si debe mostrarse la tarjeta flotante de notificación.</summary>
     public bool HayNotificacionAbierta => !string.IsNullOrWhiteSpace(MensajeNotificacion);

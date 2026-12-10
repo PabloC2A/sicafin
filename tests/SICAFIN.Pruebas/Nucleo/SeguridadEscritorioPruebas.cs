@@ -572,7 +572,7 @@ public sealed class SeguridadEscritorioPruebas
     {
         await SesionAvalonia.Ejecutar(() =>
         {
-            using var superficie = new SuperficieModal();
+            var superficie = new SuperficieModal();
             superficie.Configurar(lateral: false, new Size(1280, 800), anchoDialogo: 640);
             Assert.Equal(HorizontalAlignment.Center, superficie.HorizontalAlignment);
             Assert.Equal(640, superficie.Width);
@@ -599,6 +599,7 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.True(Assert.IsType<Border>(dialogo.FindControl<Border>("AlertaError")).IsVisible);
                 Assert.True(Assert.IsType<StackPanel>(dialogo.FindControl<StackPanel>("FilaOcupado")).IsVisible);
                 Assert.False(Assert.IsType<Button>(dialogo.FindControl<Button>("BotonCancelar")).IsEnabled);
+                Assert.False(Assert.IsType<ContentControl>(dialogo.FindControl<ContentControl>("ContenedorAccionesAdicionales")).IsEnabled);
             }
             finally
             {

@@ -285,7 +285,13 @@ public sealed partial class DialogoFormulario : UserControl
         ActualizarEstadoVisual();
     }
 
-    private void ComandoCambio(object? sender, PropertyChangedEventArgs e) => ActualizarEstadoVisual();
+    private void ComandoCambio(object? sender, PropertyChangedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(IAsyncRelayCommand.IsRunning))
+        {
+            ActualizarEstadoVisual();
+        }
+    }
 
     private void ActualizarEstadoVisual()
     {
@@ -314,6 +320,11 @@ public sealed partial class DialogoFormulario : UserControl
         if (this.FindControl<ContentControl>("CuerpoFormulario") is { } cuerpo)
         {
             cuerpo.IsEnabled = !procesando;
+        }
+
+        if (this.FindControl<ContentControl>("ContenedorAccionesAdicionales") is { } extra)
+        {
+            extra.IsEnabled = !procesando;
         }
 
         if (this.FindControl<Button>("BotonAceptar") is { } aceptar)

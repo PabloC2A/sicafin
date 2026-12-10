@@ -138,8 +138,13 @@
       </dialogos:SuperficieModal>
     </dialogos:CapaDialogo>
 
-    <!-- Notificación flotante con cierre automático. -->
+    <!-- Notificación flotante reactiva al tema con cierre automático. -->
     <Border x:Name="NotificacionFlotante"
+            Classes="notificacion-flotante"
+            Classes.exito="{Binding EsNotificacionExito}"
+            Classes.error="{Binding EsNotificacionError}"
+            Classes.advertencia="{Binding EsNotificacionAdvertencia}"
+            Classes.informacion="{Binding EsNotificacionInformacion}"
             ZIndex="1200"
             AutomationProperties.Name="{Binding TituloNotificacion}"
             AutomationProperties.HelpText="{Binding MensajeNotificacion}"
@@ -149,23 +154,21 @@
             Margin="16,96,16,0"
             MaxWidth="480"
             Padding="20"
-            Background="{Binding TipoNotificacionActual, Converter={x:Static conv:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Superficie}"
-            BorderBrush="{Binding TipoNotificacionActual, Converter={x:Static conv:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Borde}"
             BorderThickness="1"
             CornerRadius="10"
             BoxShadow="{DynamicResource SombraTarjeta}"
             IsVisible="{Binding HayNotificacionAbierta}">
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
         <material:MaterialIcon Grid.Column="0"
+                               Classes="notificacion-acento"
                                Kind="{Binding IconoNotificacion}"
                                Width="24"
                                Height="24"
-                               Foreground="{Binding TipoNotificacionActual, Converter={x:Static conv:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Acento}"
                                VerticalAlignment="Top" />
         <StackPanel Grid.Column="1" Spacing="4">
-          <TextBlock Text="{Binding TituloNotificacion}"
-                     FontWeight="SemiBold"
-                     Foreground="{Binding TipoNotificacionActual, Converter={x:Static conv:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Acento}" />
+          <TextBlock Classes="notificacion-acento"
+                     Text="{Binding TituloNotificacion}"
+                     FontWeight="SemiBold" />
           <SelectableTextBlock Text="{Binding MensajeNotificacion}"
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource ColorTextoPrimario}" />

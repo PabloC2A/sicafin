@@ -10,6 +10,8 @@ namespace SICAFIN.Escritorio.Controles.Dialogos;
 /// <summary>Velo compartido para presentar una superficie centrada o lateral sobre la ventana.</summary>
 public sealed class CapaDialogo : Grid
 {
+    private IInputElement? _focoPrevio;
+
     /// <summary>Propiedad que selecciona la posición lateral.</summary>
     public static readonly StyledProperty<bool> LateralProperty =
         AvaloniaProperty.Register<CapaDialogo, bool>(nameof(Lateral));
@@ -51,14 +53,14 @@ public sealed class CapaDialogo : Grid
     }
 
     /// <inheritdoc />
-    protected override Size MeasureOverride(Size constraint)
+    protected override Size ArrangeOverride(Size arrangeSize)
     {
         if (Children is [SuperficieModal superficie])
         {
-            superficie.Configurar(Lateral, constraint, AnchoPreferido, superficie.Child);
+            superficie.Configurar(Lateral, arrangeSize, AnchoPreferido, superficie.Child);
         }
 
-        return base.MeasureOverride(constraint);
+        return base.ArrangeOverride(arrangeSize);
     }
 
     /// <inheritdoc />
@@ -69,19 +71,55 @@ public sealed class CapaDialogo : Grid
         {
             if (IsVisible)
             {
+                _focoPrevio = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
                 Dispatcher.UIThread.Post(() =>
                 {
-                    if (IsEffectivelyVisible)
+                    if (!IsEffectivelyVisible)
+                    {
+                        return;
+                    }
+
+                    var primeroEnfocable = this.GetVisualDescendants()
+                        .OfType<InputElement>()
+                        .FirstOrDefault(e => e.Focusable && e.IsEffectivelyEnabled && e.IsEffectivelyVisible);
+                    if (primeroEnfocable is not null)
+                    {
+                        primeroEnfocable.Focus();
+                    }
+                    else
                     {
                         Focus();
                     }
                 }, DispatcherPriority.Loaded);
             }
-            else if (Children is [SuperficieModal superficie])
+            else
             {
-                superficie.ReiniciarPresentacion();
+                if (Children is [SuperficieModal superficie])
+                {
+                    superficie.ReiniciarPresentacion();
+                }
+
+                var previo = _focoPrevio;
+                _focoPrevio = null;
+                if (previo is Control controlPrevio && controlPrevio.IsEffectivelyVisible && controlPrevio.IsEffectivelyEnabled)
+                {
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        if (controlPrevio.IsEffectivelyVisible && controlPrevio.IsEffectivelyEnabled)
+                        {
+                            controlPrevio.Focus();
+                        }
+                    }, DispatcherPriority.Loaded);
+                }
             }
         }
+    }
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _focoPrevio = null;
+        base.OnDetachedFromVisualTree(e);
     }
 
     /// <inheritdoc />

@@ -5,11 +5,11 @@
   <Border Classes="superficie-tabla"
           ClipToBounds="True">
     <Grid RowDefinitions="*,Auto">
-      <!-- Encabezado y filas comparten ancho y desplazamiento horizontal; el pie queda fijo. -->
+      <!-- Encabezado fijo y filas virtualizadas compartiendo ancho horizontal; el pie queda fijo. -->
       <ScrollViewer x:Name="VisorTabla"
                     HorizontalScrollBarVisibility="Auto"
-                    VerticalScrollBarVisibility="Auto">
-        <Grid RowDefinitions="Auto,Auto"
+                    VerticalScrollBarVisibility="Disabled">
+        <Grid RowDefinitions="Auto,*"
               Width="{Binding #Raiz.AnchoContenido}"
               MinWidth="{Binding #Raiz.AnchoMinimoContenido}">
           <Border Grid.Row="0" Classes="encabezado-tabla-estandar">

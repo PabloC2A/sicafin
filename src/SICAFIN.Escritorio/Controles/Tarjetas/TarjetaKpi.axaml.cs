@@ -100,11 +100,6 @@ public sealed partial class TarjetaKpi : UserControl
         InitializeComponent();
         ActualizarAcento();
         ActualizarTendencia();
-        ActualThemeVariantChanged += (_, _) =>
-        {
-            ActualizarAcento();
-            ActualizarTendencia();
-        };
     }
 
     /// <inheritdoc />

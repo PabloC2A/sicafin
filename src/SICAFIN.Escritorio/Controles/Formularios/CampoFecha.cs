@@ -1,4 +1,5 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -43,6 +44,20 @@ public sealed class CampoFecha : CalendarDatePicker
             _entrada.AddHandler(TextInputEvent, AlIngresarTexto, RoutingStrategies.Tunnel);
             _entrada.AddHandler(KeyDownEvent, AlPulsarTecla, RoutingStrategies.Tunnel);
         }
+    }
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_entrada is not null)
+        {
+            _entrada.TextChanged -= AlCambiarTexto;
+            _entrada.RemoveHandler(TextInputEvent, AlIngresarTexto);
+            _entrada.RemoveHandler(KeyDownEvent, AlPulsarTecla);
+            _entrada = null;
+        }
+
+        base.OnDetachedFromVisualTree(e);
     }
 
     private static void AlIngresarTexto(object? sender, TextInputEventArgs e)
