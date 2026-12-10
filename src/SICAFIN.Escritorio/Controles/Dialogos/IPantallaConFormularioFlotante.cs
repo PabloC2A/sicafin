@@ -4,7 +4,7 @@ namespace SICAFIN.Escritorio.Controles.Dialogos;
 
 /// <summary>
 /// Contrato uniforme para pantallas que abren formularios de creación o edición en modal centrado o panel lateral sobre la carcasa.
-/// </summary>
+///</summary>
 public interface IPantallaConFormularioFlotante
 {
     /// <summary>Indica si el velo modal o panel lateral de la pantalla está visible.</summary>

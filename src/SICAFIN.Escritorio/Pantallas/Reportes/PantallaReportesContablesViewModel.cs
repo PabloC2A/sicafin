@@ -13,10 +13,10 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Fila tabular formateada para presentación paginada de reportes D10 y Comun.</summary>
+/// <summary>Fila tabular formateada para presentación paginada de reportes contables.</summary>
 public sealed record FilaReporteTabular(int Numero, string Contenido);
 
-/// <summary>Consulta y exportación PDF/Excel de reportes contables básicos, otros reportes y flujo SHA-256 (D10 + Comun).</summary>
+/// <summary>Consulta y exportación PDF/Excel de reportes contables básicos, otros reportes y flujo SHA-256.</summary>
 public sealed partial class PantallaReportesContablesViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -68,7 +68,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     [ObservableProperty] public partial bool PuedeOtros { get; private set; } = true;
     [ObservableProperty] public partial bool PuedeStreaming { get; private set; } = true;
 
-    // --- Tab 0: Básicos D10 ---
+    // --- Pestaña 0: Reportes contables básicos ---
     [ObservableProperty] public partial string TipoBasico { get; set; } = "BALANCE_GENERAL";
     [ObservableProperty] public partial string FechaCorteBasico { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaDesdeBasico { get; set; } = string.Empty;
@@ -76,7 +76,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     [ObservableProperty] public partial string CuentaBasicoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenBasico { get; private set; } = string.Empty;
 
-    // --- Tab 1: Otros D10 ---
+    // --- Pestaña 1: Otros reportes contables ---
     [ObservableProperty] public partial string TipoOtro { get; set; } = "DIARIO_GENERAL";
     [ObservableProperty] public partial string FechaDesdeOtro { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaCorteOtro { get; set; } = string.Empty;
@@ -156,7 +156,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaDesdeBasico, out var fechaDesde)
             || !FormatosOperativos.TryParseUuidOpcional(CuentaBasicoId, out var cuentaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique fecha de corte (DD/MM/AAAA), fecha desde opcional y UUID de cuenta.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique fecha de corte (DD/MM/AAAA), fecha desde opcional y identificador de cuenta.");
             return;
         }
 
@@ -240,7 +240,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaCorteOtro, out var fechaCorte)
             || !FormatosOperativos.TryParseUuidOpcional(ejTexto, out var ejercicioId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique fechas opcionales (DD/MM/AAAA) y UUID de ejercicio.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique fechas opcionales (DD/MM/AAAA) y identificador de ejercicio.");
             return;
         }
 
@@ -400,7 +400,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaDesdeStreaming, out var fechaDesde)
             || !FormatosOperativos.TryParseUuidOpcional(CuentaStreamingId, out var cuentaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique fechas opcionales (DD/MM/AAAA) y UUID de cuenta.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique fechas opcionales (DD/MM/AAAA) y identificador de cuenta.");
             return false;
         }
 

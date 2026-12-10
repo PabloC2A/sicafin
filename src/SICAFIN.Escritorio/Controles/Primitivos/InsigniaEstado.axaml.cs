@@ -6,7 +6,7 @@ namespace SICAFIN.Escritorio.Controles.Primitivos;
 /// <summary>
 /// Insignia semántica reutilizable que asigna el estilo visual institucional definido en
 /// <c>Temas/Insignias.axaml</c> según <see cref="Tipo"/>.
-/// </summary>
+///</summary>
 public sealed partial class InsigniaEstado : UserControl
 {
     /// <summary>Propiedad de texto visible dentro de la insignia.</summary>

@@ -11,7 +11,6 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaAdoptarResolucionViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
     private const string Operacion = "ADOPTAR_RESOLUCION";
-    private const string Tabla = "gob_resolucion_organo";
 
     /// <inheritdoc />
     public string Titulo => "Adoptar resolución";

@@ -10,7 +10,7 @@ namespace SICAFIN.Escritorio.Controles.Formularios;
 /// <summary>
 /// Caja de búsqueda reutilizable con botón de consulta explícita, limpieza de texto y soporte
 /// de ejecución mediante la tecla <see cref="Key.Enter"/>.
-/// </summary>
+///</summary>
 public sealed partial class CampoBusqueda : UserControl
 {
     /// <summary>Propiedad del texto de búsqueda capturado.</summary>

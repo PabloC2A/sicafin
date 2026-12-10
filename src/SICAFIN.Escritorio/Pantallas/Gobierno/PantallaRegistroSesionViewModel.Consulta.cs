@@ -73,7 +73,8 @@ public sealed partial class PantallaRegistroSesionViewModel
                 OrganosDisponibles.Clear();
                 foreach (var organo in respuesta.Organos)
                 {
-                    var etiqueta = $"{EtiquetasGobierno.TextoTipoOrgano(organo.Tipo)} · {EtiquetasGobierno.TextoModalidadAsamblea(organo.ModalidadAsamblea)} ({organo.OrganoId[..8]})";
+                    var prefijo = organo.OrganoId.Length > 8 ? organo.OrganoId[..8] : organo.OrganoId;
+                    var etiqueta = $"{EtiquetasGobierno.TextoTipoOrgano(organo.Tipo)} · {EtiquetasGobierno.TextoModalidadAsamblea(organo.ModalidadAsamblea)} ({prefijo})";
                     OrganosDisponibles.Add(new OpcionOrganoConsultado(organo.OrganoId, etiqueta));
                 }
             },

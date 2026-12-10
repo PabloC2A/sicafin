@@ -205,7 +205,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         if (!Id(PersonaId, out var persona) || string.IsNullOrWhiteSpace(NombreUsuario)
             || string.IsNullOrEmpty(ContraseniaInicial) || !Fecha(FechaAlta, out var alta))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la persona, nombre, clave inicial y fecha de alta válida (aaaa-MM-dd).");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la persona, nombre, clave inicial y fecha de alta válida (aaaa-MM-dd).");
             return;
         }
 
@@ -222,7 +222,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
             var partes = linea.Split(';', StringSplitOptions.TrimEntries);
             if (partes.Length != 3 || !Id(partes[0], out var rol) || !ids.Add(rol) || !Vigencia(partes[1], partes[2], out var desde, out var hasta))
             {
-                PublicarAviso(TipoNotificacion.Error, "Ingrese cada rol una sola vez como UUID;aaaa-MM-dd;aaaa-MM-dd. La fecha final puede quedar vacía y debe ser posterior o igual al inicio.");
+                PublicarAviso(TipoNotificacion.Error, "Ingrese cada rol una sola vez como identificador;aaaa-MM-dd;aaaa-MM-dd. La fecha final puede quedar vacía y debe ser posterior o igual al inicio.");
                 return;
             }
 
@@ -288,7 +288,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
 
         if (!Id(UsuarioId, out var usuario) || !Id(RolId, out var rol) || !Vigencia(Desde, Hasta, out var desde, out var hasta))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese los UUID de usuario y rol y una vigencia válida (aaaa-MM-dd). La fecha final es opcional.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese los identificadores de usuario y rol y una vigencia válida (aaaa-MM-dd). La fecha final es opcional.");
             return;
         }
 
@@ -321,7 +321,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
 
         if (!Id(UsuarioId, out var usuario) || !Id(RolId, out var rol) || !Fecha(FechaRetiro, out var fecha))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese los UUID de usuario y rol y una fecha de retiro válida (aaaa-MM-dd).");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese los identificadores de usuario y rol y una fecha de retiro válida (aaaa-MM-dd).");
             return;
         }
 
@@ -359,7 +359,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
 
         if (!Id(UsuarioAccesoId, out var usuario))
         {
-            PublicarAviso(TipoNotificacion.Error, "Seleccione una cuenta o ingrese un UUID de usuario válido.");
+            PublicarAviso(TipoNotificacion.Error, "Seleccione una cuenta o ingrese un identificador de usuario válido.");
             return;
         }
 

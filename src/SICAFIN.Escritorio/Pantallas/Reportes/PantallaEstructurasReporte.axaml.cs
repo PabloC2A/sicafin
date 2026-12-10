@@ -2,7 +2,7 @@
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Vista de configuración, generación y registro de envío manual de estructuras reglamentarias (D10).</summary>
+/// <summary>Vista de configuración, generación y registro de envío manual de estructuras reglamentarias.</summary>
 public sealed partial class PantallaEstructurasReporte : UserControl
 {
     public PantallaEstructurasReporte()

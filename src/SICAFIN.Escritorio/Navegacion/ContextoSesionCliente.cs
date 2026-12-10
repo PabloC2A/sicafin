@@ -5,7 +5,7 @@ namespace SICAFIN.Escritorio.Navegacion;
 /// <summary>
 /// Instantánea inmutable de los roles y permisos de la sesión autenticada utilizada para evaluar
 /// visibilidad y capacidades de cada pantalla sin acoplar la carcasa a cada módulo concreto.
-/// </summary>
+///</summary>
 public sealed class ContextoSesionCliente
 {
     /// <summary>Inicializa el contexto de autorización a partir del resultado del inicio de sesión.</summary>

@@ -18,7 +18,7 @@ public sealed record FilaNotaContableTabla(
     string SaldoResultante,
     string FechaContable);
 
-/// <summary>Registro de notas de débito y crédito sobre cuentas de ahorro (D8 / CU-D8.9).</summary>
+/// <summary>Registro de notas de débito y crédito sobre cuentas de ahorro.</summary>
 public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio canal)
     : PantallaConConfirmacionViewModel(canal), IPantalla
 {
@@ -83,14 +83,14 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
             || !FormatosOperativos.TryParseUuidOpcional(solAprobTexto, out var solAprobId)
             || !FormatosOperativos.TryParseUuidOpcional(AprobadoPor, out var aprobadoPor))
         {
-            PublicarAviso(TipoNotificacion.Error, "Uno de los UUIDs ingresados es inválido.");
+            PublicarAviso(TipoNotificacion.Error, "Uno de los identificadores ingresados es inválido.");
             return;
         }
 
         var numero = NumeroCuenta.Trim();
         if (cuentaId.Length == 0 && numero.Length == 0)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la cuenta de ahorro o su número de cuenta.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la cuenta de ahorro o su número de cuenta.");
             return;
         }
 

@@ -8,7 +8,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Debida diligencia, formulario Conozca a su socio y control de lavado en efectivo (D11).</summary>
+/// <summary>Debida diligencia, formulario Conozca a su socio y control de lavado en efectivo.</summary>
 public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServicio canal)
     : PantallaOperativaViewModel(canal), IPantalla
 {
@@ -141,7 +141,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
             || !FormatosOperativos.TryParseEntero(DiasProrrogaTexto, 0, 365, out var prorroga)
             || !FormatosOperativos.TryParseEntero(FrecuenciaMesesTexto, 1, 120, out var frecuencia))
         {
-            AvisarError("Verifique UUID de persona, rol, tipo de diligencia, prórroga y frecuencia de actualización.");
+            AvisarError("Verifique identificador de persona, rol, tipo de diligencia, prórroga y frecuencia de actualización.");
             return;
         }
 
@@ -161,7 +161,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
             if (!FormatosOperativos.TryParseUuid(ListaId, out var lista)
                 || !FormatosOperativos.TryParseUuidOpcional(ArchivoListaId, out var archivoLista))
             {
-                AvisarError("Verifique los UUID de lista de control y archivo de respaldo.");
+                AvisarError("Verifique los identificadores de lista de control y archivo de respaldo.");
                 return;
             }
 
@@ -210,7 +210,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
             || !FormatosOperativos.TryParseUuidOpcional(ArchivoConozcaId, out var archivoId)
             || !FormatosOperativos.TryParseEntero(MetodologiaVersionTexto, 1, 100, out var metodologia))
         {
-            AvisarError("Verifique UUID de diligencia, fecha (DD/MM/AAAA), montos financieros y versión metodológica.");
+            AvisarError("Verifique identificador de diligencia, fecha (DD/MM/AAAA), montos financieros y versión metodológica.");
             return;
         }
 
@@ -342,7 +342,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
             || !FormatosOperativos.TryParseUuidOpcional(EvalCuentaAhorroId, out var cuenta)
             || !FormatosOperativos.TryParseCentavos(EvalMontoTexto, out var monto))
         {
-            AvisarError("Verifique los UUID opcionales y el monto de operación en dólares.");
+            AvisarError("Verifique los identificadores opcionales y el monto de operación en dólares.");
             return;
         }
 
@@ -392,7 +392,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
             || !FormatosOperativos.TryParseUuid(LicitudContraparteId, out var contraparte)
             || !FormatosOperativos.TryParseUuidOpcional(LicitudArchivoId, out var archivo))
         {
-            AvisarError("Verifique UUID de transacción, UUID de contraparte y forma del formulario de licitud.");
+            AvisarError("Verifique identificador de transacción, identificador de contraparte y forma del formulario de licitud.");
             return;
         }
 

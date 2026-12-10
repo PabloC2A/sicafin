@@ -25,11 +25,14 @@ public sealed record FilaSuplenciaTabla(
 /// <summary>Registro y cierre de la suplencia del oficial de cumplimiento.</summary>
 public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
-    // Identificadores estables de los roles institucionales que exige RegistrarSuplencia.
-    private const string RepresentanteLegalId = "4c87f77b-deed-55a2-ac01-f70f80e03581";
-    private const string OficialCumplimientoId = "3907235b-8e5f-5c1a-9303-cf24aa7c4dbd";
+    private const string CodigoRolRepresentanteLegal = "REPRESENTANTE_LEGAL";
+    private const string CodigoRolOficialCumplimiento = "OFICIAL_CUMPLIMIENTO";
+    private const string RespaldoRolRepresentanteLegalId = "4c87f77b-deed-55a2-ac01-f70f80e03581";
+    private const string RespaldoRolOficialCumplimientoId = "3907235b-8e5f-5c1a-9303-cf24aa7c4dbd";
 
     private readonly List<FilaSuplenciaTabla> _suplenciasSesion = [];
+    private string? _rolTitularId;
+    private string? _rolSuplidoId;
 
     /// <inheritdoc />
     public string Titulo => "Suplencia de cumplimiento";
@@ -129,6 +132,8 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
         PuedeCerrar = false;
         MostrarCierre = false;
         SuplenciaSeleccionada = null;
+        _rolTitularId = null;
+        _rolSuplidoId = null;
         _suplenciasSesion.Clear();
         PaginadorSuplencias.RefrescarFuente(_suplenciasSesion);
     }
@@ -160,18 +165,18 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     }
 
     [RelayCommand]
-    private Task RegistrarAsync(CancellationToken ct)
+    private async Task RegistrarAsync(CancellationToken ct)
     {
         if (!PuedeRegistrar || UsuarioActualId is not { } usuario)
         {
             PublicarAviso(TipoNotificacion.Error, "Inicie sesión como representante legal para registrar su suplencia.");
-            return Task.CompletedTask;
+            return;
         }
 
         if (Desde is not { } desde || Hasta is not { } hasta || hasta.Date < desde.Date || string.IsNullOrWhiteSpace(Motivo))
         {
             PublicarAviso(TipoNotificacion.Error, "Ingrese el motivo y un período con fecha de fin igual o posterior al inicio.");
-            return Task.CompletedTask;
+            return;
         }
 
         var resolucion = ResolucionId.Trim();
@@ -179,26 +184,27 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
         {
             if (!Guid.TryParseExact(resolucion, "D", out var id) || id == Guid.Empty)
             {
-                PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la resolución o deje el campo vacío.");
-                return Task.CompletedTask;
+                PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la resolución o deje el campo vacío.");
+                return;
             }
 
             resolucion = id.ToString("D");
         }
 
+        var (rolTitularId, rolSuplidoId) = await ResolverRolesSuplenciaAsync(ct);
         var motivoRegistrado = Motivo.Trim();
         var solicitud = new RegistrarSuplenciaSolicitud
         {
             UsuarioSuplenteId = usuario.ToString("D"),
-            RolTitularId = RepresentanteLegalId,
-            RolSuplidoId = OficialCumplimientoId,
+            RolTitularId = rolTitularId,
+            RolSuplidoId = rolSuplidoId,
             ResolucionOrganoControlId = resolucion,
             Desde = FechaIso(desde),
             Hasta = FechaIso(hasta),
             Motivo = motivoRegistrado,
         };
 
-        return EjecutarYReconsultarAsync(
+        await EjecutarYReconsultarAsync(
             "D13.RegistrarSuplencia",
             async (id, token) =>
             {
@@ -224,6 +230,41 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
             ct);
     }
 
+    private async Task<(string RolTitularId, string RolSuplidoId)> ResolverRolesSuplenciaAsync(CancellationToken ct)
+    {
+        if (!string.IsNullOrEmpty(_rolTitularId) && !string.IsNullOrEmpty(_rolSuplidoId))
+        {
+            return (_rolTitularId, _rolSuplidoId);
+        }
+
+        try
+        {
+            using var llamada = Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
+                .ConsultarRolesAsync(
+                    new ConsultarRolesSolicitud(),
+                    deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(10)),
+                    cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            if (respuesta.Exito)
+            {
+                var titular = respuesta.Roles.FirstOrDefault(r => string.Equals(r.Nombre, CodigoRolRepresentanteLegal, StringComparison.Ordinal))?.RolId;
+                var suplido = respuesta.Roles.FirstOrDefault(r => string.Equals(r.Nombre, CodigoRolOficialCumplimiento, StringComparison.Ordinal))?.RolId;
+                if (!string.IsNullOrWhiteSpace(titular) && !string.IsNullOrWhiteSpace(suplido))
+                {
+                    _rolTitularId = titular;
+                    _rolSuplidoId = suplido;
+                    return (titular, suplido);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is Grpc.Core.RpcException or OperationCanceledException or ObjectDisposedException)
+        {
+            // Respaldo con los identificadores canónicos semilla cuando la consulta de roles no está disponible.
+        }
+
+        return (RespaldoRolRepresentanteLegalId, RespaldoRolOficialCumplimientoId);
+    }
+
     [RelayCommand]
     private Task CerrarAsync(CancellationToken ct)
     {
@@ -236,7 +277,7 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
         if (!Guid.TryParseExact(SuplenciaId.Trim(), "D", out var suplenciaId) || suplenciaId == Guid.Empty
             || FechaCierre is not { } fecha)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la suplencia y seleccione la fecha de cierre.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la suplencia y seleccione la fecha de cierre.");
             return Task.CompletedTask;
         }
 

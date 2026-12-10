@@ -1,6 +1,5 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Gobierno;
@@ -11,8 +10,6 @@ namespace SICAFIN.Escritorio.Pantallas;
 
 public sealed partial class PantallaAdoptarResolucionViewModel
 {
-    private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
-
     private static DatosComprobacion EvidenciaEsperada(AdoptarResolucionSolicitud solicitud, string materia) =>
         new(Guid.ParseExact(solicitud.SesionId, "D"), solicitud.Numero, materia, HuellaTexto(solicitud.Texto),
             solicitud.VotosFavor, solicitud.VotosContra, solicitud.Abstenciones, solicitud.VotoSecreto, solicitud.VotoDirimentePresidente,
@@ -63,37 +60,26 @@ public sealed partial class PantallaAdoptarResolucionViewModel
 
     private async Task<RespuestaCaptura?> RecuperarAsync(DatosComprobacion esperado, Guid id, CancellationToken ct)
     {
-        var cliente = Canal.Cliente<ServicioComun.ServicioComunClient>();
-        using var llamada = cliente.ConsultarEstadoComandoAsync(
-            new ConsultaEstadoComandoSolicitud { ComandoId = new ComandoId { Valor = id.ToString("D") } },
-            deadline: Plazo(), cancellationToken: ct);
-        var estado = await llamada.ResponseAsync.ConfigureAwait(false);
-        if (!estado.Encontrado || estado.Error is not null || estado.Operacion != Operacion || estado.EntidadTabla != Tabla ||
-            !EsUuid(estado.RegistroId, out var idResolucion))
+        var verificado = await VerificadorComprobanteComando.ConsultarComprobanteAsync<ResolucionPersistida>(
+            Canal, id, Operacion, EntidadComando.ResolucionOrgano, TimeSpan.FromSeconds(15), ct).ConfigureAwait(false);
+        if (verificado is not { } resultado || !EsUuid(resultado.Estado.RegistroId, out var idResolucion))
         {
             return null;
         }
 
-        try
-        {
-            var registro = JsonSerializer.Deserialize<ResolucionPersistida>(estado.ResultadoJson, OpcionesJson);
-            if (registro is not { TipoEfecto: 0, ConceptoCargoId: null, CargoSocioCondonadoId: null } ||
-                registro.ResolucionId != idResolucion || registro.ArchivoId == Guid.Empty ||
-                registro.SesionId != esperado.SesionId || registro.Numero != esperado.Numero || registro.Materia != esperado.Materia
-                || HuellaTexto(registro.Texto) != esperado.HuellaTexto || registro.VotosFavor != esperado.Favor
-                || registro.VotosContra != esperado.Contra || registro.Abstenciones != esperado.Abstenciones
-                || registro.VotoSecreto != esperado.Secreto || registro.VotoDirimentePresidente != esperado.Dirimente
-                || registro.HuellaActaSha256 != esperado.HuellaActa || registro.TamanoActaBytes != esperado.Tamano)
-            {
-                return null;
-            }
-
-            return new RespuestaCaptura(new Comprobante(idResolucion, registro.ArchivoId, esperado.HuellaActa), null);
-        }
-        catch (JsonException)
+        var registro = resultado.Recibo;
+        if (registro is not { TipoEfecto: 0, ConceptoCargoId: null, CargoSocioCondonadoId: null } ||
+            registro.ResolucionId != idResolucion || registro.ArchivoId == Guid.Empty ||
+            registro.SesionId != esperado.SesionId || registro.Numero != esperado.Numero || registro.Materia != esperado.Materia
+            || HuellaTexto(registro.Texto) != esperado.HuellaTexto || registro.VotosFavor != esperado.Favor
+            || registro.VotosContra != esperado.Contra || registro.Abstenciones != esperado.Abstenciones
+            || registro.VotoSecreto != esperado.Secreto || registro.VotoDirimentePresidente != esperado.Dirimente
+            || registro.HuellaActaSha256 != esperado.HuellaActa || registro.TamanoActaBytes != esperado.Tamano)
         {
             return null;
         }
+
+        return new RespuestaCaptura(new Comprobante(idResolucion, registro.ArchivoId, esperado.HuellaActa), null);
     }
 
     private void ProcesarResultado(ResultadoComandoEscritura<RespuestaCaptura> resultado)

@@ -53,7 +53,7 @@ public sealed partial class PantallaSociosViewModel
 
     // --- Admisión ---
     [ObservableProperty] public partial string AdmisionPersonaId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string AdmisionFechaSolicitud { get; set; } = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] public partial string AdmisionFechaSolicitud { get; set; } = DateOnly.FromDateTime(canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     [ObservableProperty] public partial string AdmisionVinculoId { get; set; } = string.Empty;
     [ObservableProperty] public partial bool AdmisionEsFundador { get; set; }
     [ObservableProperty] public partial string AdmisionResolucionId { get; set; } = string.Empty;
@@ -67,7 +67,7 @@ public sealed partial class PantallaSociosViewModel
     // --- Baja ---
     [ObservableProperty] public partial string BajaSocioId { get; set; } = string.Empty;
     [ObservableProperty] public partial Opcion? BajaCausa { get; set; }
-    [ObservableProperty] public partial string BajaFechaSolicitud { get; set; } = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] public partial string BajaFechaSolicitud { get; set; } = DateOnly.FromDateTime(canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     [ObservableProperty] public partial string BajaMotivoSalida { get; set; } = string.Empty;
     [ObservableProperty] public partial string BajaResolucionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string BajaPoliticaRetencionId { get; set; } = string.Empty;
@@ -229,7 +229,7 @@ public sealed partial class PantallaSociosViewModel
             || !FormatosOperativos.TryParseUuidOpcional(AdmisionDignatarioId, out var dignatarioId)
             || !DateOnly.TryParseExact(AdmisionFechaSolicitud.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fechaSol))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique los UUID de persona, vínculo, política y la fecha DD/MM/AAAA de solicitud.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique los identificadores de persona, vínculo, política y la fecha DD/MM/AAAA de solicitud.");
             return Task.CompletedTask;
         }
 
@@ -248,12 +248,12 @@ public sealed partial class PantallaSociosViewModel
             DescripcionEvidencia = AdmisionDescripcionEvidencia.Trim(),
             FechaSolicitud = fechaSol.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             EsFundador = AdmisionEsFundador,
-            Solicitud = FormatosOperativos.CrearArchivoRespaldoD3(
+            Solicitud = FormatosOperativos.CrearArchivoRespaldo(
                 archivoSol, "SOLICITUD_ADMISION", "INTERNA", politicaId.ToString("D")),
         };
         if (_archivoEvidenciaAdmision is { } archivoEv)
         {
-            solicitud.Evidencia = FormatosOperativos.CrearArchivoRespaldoD3(
+            solicitud.Evidencia = FormatosOperativos.CrearArchivoRespaldo(
                 archivoEv, "EVIDENCIA_VINCULO", "INTERNA", politicaId.ToString("D"));
         }
 
@@ -297,7 +297,7 @@ public sealed partial class PantallaSociosViewModel
             || string.IsNullOrWhiteSpace(BajaMotivoSalida)
             || !FormatosOperativos.TryParseUuidOpcional(BajaResolucionId, out var resolucionId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID del socio, causa, fecha DD/MM/AAAA y motivo de salida.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador del socio, causa, fecha DD/MM/AAAA y motivo de salida.");
             return Task.CompletedTask;
         }
 
@@ -314,11 +314,11 @@ public sealed partial class PantallaSociosViewModel
         {
             if (!FormatosOperativos.TryParseUuid(BajaPoliticaRetencionId, out var politicaBajaId))
             {
-                PublicarAviso(TipoNotificacion.Error, "Indique el UUID de la política de retención del respaldo.");
+                PublicarAviso(TipoNotificacion.Error, "Indique el identificador de la política de retención del respaldo.");
                 return Task.CompletedTask;
             }
 
-            solicitud.DocumentoRespaldo = FormatosOperativos.CrearArchivoRespaldoD3(
+            solicitud.DocumentoRespaldo = FormatosOperativos.CrearArchivoRespaldo(
                 archivoRespaldo, "RESPALDO_BAJA_SOCIO", "CONFIDENCIAL", politicaBajaId.ToString("D"));
         }
 
@@ -357,7 +357,7 @@ public sealed partial class PantallaSociosViewModel
         var socioTexto = string.IsNullOrWhiteSpace(LiquidacionSocioId) ? Canal.Operativo.UltimoSocioId : LiquidacionSocioId;
         if (!FormatosOperativos.TryParseUuid(socioTexto, out var socioId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido del socio para liquidar haberes.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del socio para liquidar haberes.");
             return Task.CompletedTask;
         }
 
@@ -412,7 +412,7 @@ public sealed partial class PantallaSociosViewModel
             || !FormatosOperativos.TryParseUuidOpcional(PagoSolicitudAprobacionId, out var solicitudAprobacionId)
             || !FormatosOperativos.TryParseUuidOpcional(PagoAprobadoPor, out var aprobadoPor))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique el UUID de liquidación, medio de pago y UUIDs opcionales.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique el identificador de liquidación, medio de pago y identificadores opcionales.");
             return Task.CompletedTask;
         }
 
@@ -429,7 +429,7 @@ public sealed partial class PantallaSociosViewModel
         {
             if (!FormatosOperativos.TryParseUuidOpcional(PagoArchivoLicitudId, out var archivoLicitudId))
             {
-                PublicarAviso(TipoNotificacion.Error, "El identificador del archivo de licitud debe ser un UUID válido.");
+                PublicarAviso(TipoNotificacion.Error, "El identificador del archivo de licitud debe ser un identificador válido.");
                 return Task.CompletedTask;
             }
 
@@ -480,11 +480,11 @@ public sealed partial class PantallaSociosViewModel
         AdmisionPersonaId = AdmisionVinculoId = AdmisionResolucionId = AdmisionDignatarioId =
             AdmisionDescripcionEvidencia = AdmisionPoliticaRetencionId = ResumenSocioAdmitido = string.Empty;
         AdmisionEsFundador = false;
-        AdmisionFechaSolicitud = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        AdmisionFechaSolicitud = DateOnly.FromDateTime(Canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         BajaSocioId = BajaMotivoSalida = BajaResolucionId = BajaPoliticaRetencionId = ResumenBajaSocio = string.Empty;
         BajaCausa = null;
-        BajaFechaSolicitud = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        BajaFechaSolicitud = DateOnly.FromDateTime(Canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         LiquidacionSocioId = PlazoDiasEstatutoTexto = ResumenLiquidacion = string.Empty;
         PagoLiquidacionId = PagoTurnoId = PagoDocumentoSoporte = PagoSolicitudAprobacionId = PagoAprobadoPor =

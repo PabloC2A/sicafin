@@ -10,7 +10,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Estructura reglamentaria listada por el catálogo D10.</summary>
+/// <summary>Estructura reglamentaria listada por el catálogo reglamentario.</summary>
 public sealed record FilaEstructuraCatalogoTabla(
     string EstructuraId,
     string Codigo,
@@ -54,7 +54,7 @@ public sealed record FilaResultadoCuadreTabla(
     string Diferencia,
     string Resultado);
 
-/// <summary>Configuración, listado, preparación con archivo descargable y envío manual de estructuras (D10).</summary>
+/// <summary>Configuración, listado, preparación con archivo descargable y envío manual de estructuras.</summary>
 public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -262,7 +262,7 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
             || string.IsNullOrWhiteSpace(OrigenCampo)
             || !FormatosOperativos.TryParseUuidOpcional(CatalogoCampoId, out var catalogoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Complete orden, nombre, dominio, longitud, origen y UUID opcional de catálogo.");
+            PublicarAviso(TipoNotificacion.Error, "Complete orden, nombre, dominio, longitud, origen y identificador opcional de catálogo.");
             return;
         }
 
@@ -295,7 +295,7 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
             || !FormatosOperativos.TryParseUuidOpcional(CuentaReglaId, out var cuentaId)
             || !FormatosOperativos.TryParseCentavos(ToleranciaReglaTexto, out var toleranciaCentavos, permitirCero: true))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese descripción de la regla, tolerancia válida en USD y UUID opcional de cuenta.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese descripción de la regla, tolerancia válida en USD y identificador opcional de cuenta.");
             return;
         }
 
@@ -338,7 +338,7 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
             || !FormatosOperativos.TryParseUuidOpcional(CerrarEstructuraAnteriorId, out var cerrarId)
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaCierreAnterior, out var fechaCierre))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique ente, código, versión, patrón, aplicabilidad, fechas y UUIDs opcionales.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique ente, código, versión, patrón, aplicabilidad, fechas y identificadores opcionales.");
             return;
         }
 
@@ -434,7 +434,7 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
             || string.IsNullOrWhiteSpace(CodigoEstructuraPreparar)
             || !FormatosOperativos.TryParseUuidOpcional(ReemplazaEmisionId, out var reemplazaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID del período contable, código de estructura y UUID opcional de reemplazo.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador del período contable, código de estructura y identificador opcional de reemplazo.");
             return;
         }
 
@@ -551,7 +551,7 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
         var repTexto = string.IsNullOrWhiteSpace(ReporteEnvioId) ? Canal.Operativo.UltimoReporteEmitidoId : ReporteEnvioId;
         if (!FormatosOperativos.TryParseUuid(repTexto, out var reporteId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido de reporte emitido.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido de reporte emitido.");
             return;
         }
 
@@ -601,7 +601,7 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
             || string.IsNullOrWhiteSpace(AcuseRecibo)
             || !FormatosOperativos.TryParseUuidOpcional(AcuseArchivoId, out var archivoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID del reporte emitido, número de acuse y UUID opcional del archivo.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador del reporte emitido, número de acuse y identificador opcional del archivo.");
             return;
         }
 

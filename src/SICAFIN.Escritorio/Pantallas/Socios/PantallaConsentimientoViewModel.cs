@@ -304,7 +304,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
         {
             if (!TryUuid(PoliticaRetencionId, out var politica))
             {
-                PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la política de retención correspondiente al respaldo.");
+                PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la política de retención correspondiente al respaldo.");
                 return;
             }
 
@@ -510,7 +510,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
             return true;
         }
 
-        PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la persona registrada.");
+        PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la persona registrada.");
         return false;
     }
 

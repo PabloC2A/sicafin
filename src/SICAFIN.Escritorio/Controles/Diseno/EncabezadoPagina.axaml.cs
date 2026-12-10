@@ -13,7 +13,7 @@ namespace SICAFIN.Escritorio.Controles.Diseno;
 /// <summary>
 /// Encabezado de página adaptable con ruta de navegación, barra de acento, subtítulo y
 /// acciones primaria y secundaria desacopladas de cualquier gestor de navegación concreto.
-/// </summary>
+///</summary>
 public sealed partial class EncabezadoPagina : UserControl
 {
     /// <summary>Propiedad del título visible de la página.</summary>

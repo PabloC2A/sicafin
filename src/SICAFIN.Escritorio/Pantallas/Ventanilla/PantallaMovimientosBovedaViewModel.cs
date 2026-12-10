@@ -7,7 +7,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Movimientos de efectivo entre caja de ventanilla y bóveda (CU-D1.6 / SCRUM-49).</summary>
+/// <summary>Movimientos de efectivo entre caja de ventanilla y bóveda.</summary>
 public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -68,7 +68,7 @@ public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio can
             || !FormatosOperativos.TryParseUuidOpcional(SolicitudAprobacionId, out var solAprobId)
             || !FormatosOperativos.TryParseUuidOpcional(AprobadoPor, out var aprobadoPor))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique el monto positivo y los UUIDs opcionales de turno, bóveda o aprobación.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique el monto positivo y los identificadores opcionales de turno, bóveda o aprobación.");
             return Task.CompletedTask;
         }
 

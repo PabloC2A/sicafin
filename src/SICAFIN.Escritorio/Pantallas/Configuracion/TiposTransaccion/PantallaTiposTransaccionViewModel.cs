@@ -9,7 +9,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Consulta el catálogo cerrado de tipos de transacción y su configuración vigente (SCRUM-35).</summary>
+/// <summary>Consulta el catálogo cerrado de tipos de transacción y su configuración vigente.</summary>
 public sealed partial class PantallaTiposTransaccionViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
     private static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-EC");

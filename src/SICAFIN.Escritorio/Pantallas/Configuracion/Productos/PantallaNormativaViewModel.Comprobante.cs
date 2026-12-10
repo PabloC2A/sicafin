@@ -1,5 +1,4 @@
 ﻿using System.Globalization;
-using System.Text.Json;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Regulacion;
@@ -10,8 +9,6 @@ namespace SICAFIN.Escritorio.Pantallas;
 
 public sealed partial class PantallaNormativaViewModel
 {
-    private static readonly JsonSerializerOptions OpcionesComprobante = new(JsonSerializerDefaults.Web);
-
     private Func<Guid, CancellationToken, Task<RespuestaCambio>> CrearEnvioCambio(
         CapturaCambio captura, EvaluacionRiesgoProductoDatos? evaluacion)
     {
@@ -92,28 +89,18 @@ public sealed partial class PantallaNormativaViewModel
 
     private async Task<RespuestaCambio?> RecuperarCambioAsync(CapturaCambio captura, Guid id, CancellationToken ct)
     {
-        using var llamada = Canal.Cliente<ServicioComun.ServicioComunClient>().ConsultarEstadoComandoAsync(
-            new ConsultaEstadoComandoSolicitud { ComandoId = new ComandoId { Valor = id.ToString("D") } },
-            deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: ct);
-        var estado = await llamada.ResponseAsync.ConfigureAwait(false);
+        var (estado, coincide) = await VerificadorComprobanteComando.ConsultarEstadoAsync(
+            Canal, id, captura.Operacion, captura.Entidad, TimeSpan.FromSeconds(15), ct).ConfigureAwait(false);
         var registro = Uuid(estado.RegistroId);
-        if (!estado.Encontrado || estado.Error is not null || estado.Operacion != captura.Operacion ||
-            estado.EntidadTabla != captura.Tabla || registro == Guid.Empty)
+        if (!estado.Encontrado || !coincide || registro == Guid.Empty)
         {
             return null;
         }
 
-        try
-        {
-            ComprobanteCambio? comprobante = captura.Accion == AccionProductoAhorro.FijarTasa
-                ? JsonSerializer.Deserialize<RegistroD12<ComprobanteTasa>>(estado.ResultadoJson, OpcionesComprobante)?.Respuesta
-                : JsonSerializer.Deserialize<RegistroD12<ComprobanteProducto>>(estado.ResultadoJson, OpcionesComprobante)?.Respuesta;
-            return comprobante?.Registro == registro ? Validar(captura, comprobante) : null;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
+        ComprobanteCambio? comprobante = captura.Accion == AccionProductoAhorro.FijarTasa
+            ? VerificadorComprobanteComando.IntentarDeserializar<SobreComprobante<ComprobanteTasa>>(estado.ResultadoJson)?.Respuesta
+            : VerificadorComprobanteComando.IntentarDeserializar<SobreComprobante<ComprobanteProducto>>(estado.ResultadoJson)?.Respuesta;
+        return comprobante?.Registro == registro ? Validar(captura, comprobante) : null;
     }
 
     private static RespuestaCambio? Validar(CapturaCambio captura, ComprobanteCambio? comprobante) => comprobante switch
@@ -171,7 +158,7 @@ public sealed partial class PantallaNormativaViewModel
             AccionProductoAhorro.Retirar => "RetirarProductoAhorro",
             _ => "FijarTasaAhorro",
         };
-        public string Tabla => Accion == AccionProductoAhorro.FijarTasa ? "aho_tasa_ahorro" : "cmp_producto_financiero";
+        public EntidadComando Entidad => Accion == AccionProductoAhorro.FijarTasa ? EntidadComando.TasaAhorro : EntidadComando.ProductoAhorro;
         public string EstadoEsperado => Accion switch
         {
             AccionProductoAhorro.Activar => "ACTIVO",
@@ -198,6 +185,5 @@ public sealed partial class PantallaNormativaViewModel
 
     private sealed record RespuestaCambio(Guid? Confirmado, Error? Error);
 
-    // D12 persiste la respuesta dentro del sobre de idempotencia, no como un DTO raíz.
-    private sealed record RegistroD12<T>(T? Respuesta) where T : ComprobanteCambio;
+    private sealed record SobreComprobante<T>(T? Respuesta) where T : ComprobanteCambio;
 }

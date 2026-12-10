@@ -20,7 +20,7 @@ public sealed record FilaCuentaAhorroAbierta(
     string SaldoDisponible,
     string FechaApertura);
 
-/// <summary>Apertura de cuentas de ahorro a la vista para socios activos (SCRUM-42 / CU-D3.4).</summary>
+/// <summary>Apertura de cuentas de ahorro a la vista para socios activos.</summary>
 public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -72,7 +72,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
                 : string.IsNullOrWhiteSpace(SocioId) ? "Titular sin seleccionar" : SocioId.Trim();
             var deposito = FormatosOperativos.TryParseCentavos(DepositoInicialTexto, out var centavos, permitirCero: true)
                 ? FormatosOperativos.FormatearDolares(centavos)
-                : "$ 0,00";
+                : FormatosOperativos.FormatearDolares(0);
             var caja = string.IsNullOrWhiteSpace(TurnoId) ? "Sin turno indicado" : $"Turno {TurnoId.Trim()}";
             return $"Titular: {titular} · Depósito inicial: {deposito} · {caja}";
         }
@@ -165,7 +165,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
         if (!FormatosOperativos.TryParseUuid(socioTexto, out var socio)
             || !FormatosOperativos.TryParseUuidOpcional(turnoTexto, out var turnoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido del socio y, si aplica, del turno de caja.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del socio y, si aplica, del turno de caja.");
             return Task.CompletedTask;
         }
 

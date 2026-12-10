@@ -5,7 +5,7 @@ namespace SICAFIN.Escritorio.Servicios;
 /// <summary>
 /// Puerto de despacho al hilo de interfaz de usuario que permite desacoplar los ViewModels del
 /// bucle gráfico de Avalonia y ejecutar pruebas de lógica en paralelo.
-/// </summary>
+///</summary>
 internal interface IDespachadorUi
 {
     /// <summary>Ejecuta la acción en el hilo de interfaz o de forma directa según la implementación.</summary>

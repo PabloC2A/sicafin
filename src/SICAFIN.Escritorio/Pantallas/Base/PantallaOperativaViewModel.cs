@@ -9,7 +9,7 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>
 /// Base de las pantallas operativas de consulta y captura con confirmación, adjuntos y guardado local.
 /// Reutiliza el canal, la idempotencia y las consultas de <see cref="PantallaEscrituraViewModel"/>.
-/// </summary>
+///</summary>
 public abstract class PantallaOperativaViewModel(CanalServicio canal) : PantallaConConfirmacionViewModel(canal)
 {
     /// <summary>Límite de tamaño de un adjunto digital.</summary>

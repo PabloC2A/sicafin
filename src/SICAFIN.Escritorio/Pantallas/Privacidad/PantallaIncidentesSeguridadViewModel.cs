@@ -10,7 +10,7 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario lateral para registrar un incidente de seguridad LOPDP.</summary>
 public sealed record FormularioRegistrarIncidente(PantallaIncidentesSeguridadViewModel Pantalla);
 
-/// <summary>Gestión de incidentes de seguridad y vulneraciones de datos personales (D13 / CU-D13.8).</summary>
+/// <summary>Gestión de incidentes de seguridad y vulneraciones de datos personales.</summary>
 public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOperativaViewModel, IPantalla
 {
     /// <inheritdoc />
@@ -60,7 +60,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
         OpcionContrato.De(DestinatarioIncidenteContrato.DestinatarioIncidenteEncargado, "Aviso desde encargado"),
     ];
 
-    public TablaTextoViewModel TablaIncidentes { get; } = new("INCIDENTE", "TIPO", "DETECTADO UTC", "DATOS PERS.", "TITULARES");
+    public TablaTextoViewModel TablaIncidentes { get; } = new("INCIDENTE", "TIPO", "DETECTADO", "DATOS PERS.", "TITULARES");
 
     [ObservableProperty] public partial string FiltroTipoDatos { get; set; } = "Todos";
 
@@ -119,8 +119,8 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
             {
                 TablaIncidentes.Cargar(r.Incidentes.Select(i => new FilaTexto(
                     i.IncidenteId,
-                    i.Tipo.ToString(),
-                    i.DetectadoUtc,
+                    OpcionContrato.EtiquetaDe(TiposIncidente, i.Tipo),
+                    FechaVisible.Formatear(i.DetectadoUtc),
                     i.AfectaDatosPersonales ? "Sí" : "No",
                     i.TitularesAfectados.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     i.IncidenteId)));
@@ -152,7 +152,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
             || !FormatosOperativos.TryParseUuidLista(EvidenciasInicialesTexto, opcional: true, out var evidencias)
             || string.IsNullOrWhiteSpace(MedidasIniciales))
         {
-            AvisarError("Verifique fecha UTC de detección, tipo, titulares afectados, medidas iniciales y UUID de evidencias.");
+            AvisarError("Verifique fecha UTC de detección, tipo, titulares afectados, medidas iniciales y identificador de evidencias.");
             return;
         }
 
@@ -196,7 +196,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
             || !FormatosOperativos.TryParseUtcIso(FechaConocimientoContencionUtc, opcional: true, out var conocimiento)
             || !FormatosOperativos.TryParseUuidLista(EvidenciasContencionTexto, opcional: true, out var evidencias))
         {
-            AvisarError("Verifique UUID de incidente, medidas de contención y evidencias opcionales.");
+            AvisarError("Verifique identificador de incidente, medidas de contención y evidencias opcionales.");
             return;
         }
 
@@ -231,7 +231,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
         if (!FormatosOperativos.TryParseUuid(IncidenteId, out var incidente)
             || string.IsNullOrWhiteSpace(JustificacionRiesgo))
         {
-            AvisarError("Ingrese UUID de incidente y la justificación de riesgo improbable.");
+            AvisarError("Ingrese identificador de incidente y la justificación de riesgo improbable.");
             return;
         }
 
@@ -265,7 +265,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
             || !FormatosOperativos.TryParseUuid(IncidenteId, out var incidente)
             || !FormatosOperativos.TryParseUtcIso(FechaNotificacionUtc, opcional: false, out var fecha))
         {
-            AvisarError("Verifique UUID de incidente, destinatario y fecha/hora UTC de notificación.");
+            AvisarError("Verifique identificador de incidente, destinatario y fecha/hora UTC de notificación.");
             return;
         }
 
@@ -300,7 +300,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
             || string.IsNullOrWhiteSpace(MedidasCorrectivasCierre)
             || !FormatosOperativos.TryParseUuidLista(EvidenciasCierreTexto, opcional: true, out var evidencias))
         {
-            AvisarError("Verifique UUID de incidente, medidas correctivas de cierre y evidencias opcionales.");
+            AvisarError("Verifique identificador de incidente, medidas correctivas de cierre y evidencias opcionales.");
             return;
         }
 

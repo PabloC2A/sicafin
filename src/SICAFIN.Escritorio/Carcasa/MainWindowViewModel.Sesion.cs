@@ -43,7 +43,7 @@ public sealed partial class MainWindowViewModel
     /// <summary>
     /// Retorna inmediatamente al inicio de sesión cuando el servicio responde <c>E-SEG-SESION</c> o
     /// <c>E-SEG-SESION-VENCIDA</c>.
-    /// </summary>
+    ///</summary>
     public void ManejarErrorSesion(string? codigoError)
     {
         if (!string.Equals(codigoError, "E-SEG-SESION", StringComparison.Ordinal)

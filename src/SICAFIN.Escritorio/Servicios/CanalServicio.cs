@@ -17,7 +17,7 @@ namespace SICAFIN.Escritorio.Servicios;
 /// <summary>
 /// Canal gRPC único del cliente de escritorio con fijación de certificado (SPKI), límites &gt;= 32 MB,
 /// encabezado <c>sicafin-sesion</c> y protocolo de reintento acotado ante resultado incierto.
-/// </summary>
+///</summary>
 public sealed class CanalServicio : IDisposable
 {
     /// <summary>Nombre del encabezado gRPC que porta el token opaco de sesión.</summary>
@@ -180,7 +180,7 @@ public sealed class CanalServicio : IDisposable
     /// <summary>
     /// Se dispara cuando el servidor rechaza cualquier llamada gRPC por sesión inválida o vencida
     /// (<c>E-SEG-SESION</c> / <c>E-SEG-SESION-VENCIDA</c>).
-    /// </summary>
+    ///</summary>
     public event Action<string>? SesionExpirada;
 
     /// <summary>Contexto operativo volátil de la sesión actual (turno, último socio/cuenta/liquidación).</summary>
@@ -281,8 +281,8 @@ public sealed class CanalServicio : IDisposable
     /// Ejecuta un comando de escritura con <paramref name="comandoId"/> fijo, reintentando como
     /// máximo 3 veces únicamente ante errores transitorios de transporte (<c>Unavailable</c>,
     /// <c>DeadlineExceeded</c>). Si persiste la incertidumbre, activa «verificación pendiente»,
-    /// consulta el resultado original y bloquea nuevas capturas hasta conocerlo (CA-13).
-    /// </summary>
+    /// consulta el resultado original y bloquea nuevas capturas hasta conocerlo.
+    ///</summary>
     public async Task<ResultadoComandoEscritura<T>> EjecutarComandoEscritura<T>(
         Guid comandoId,
         Func<Guid, CancellationToken, Task<T>> enviar,
@@ -378,7 +378,7 @@ public sealed class CanalServicio : IDisposable
                     continue;
                 }
 
-                // Solo es rechazo funcional si el servidor devolvió el trailer estable 'codigo-error' (CA-13).
+                // Solo es rechazo funcional si el servidor devolvió el trailer estable 'codigo-error'.
                 if (falloPrevioAlEnvio is null
                     && ex is RpcException rechazo
                     && !EsResultadoInciertoSinReintento(rechazo.StatusCode)
@@ -424,7 +424,7 @@ public sealed class CanalServicio : IDisposable
     /// <summary>
     /// Consulta nuevamente el estado del comando pendiente y rehabilita la captura solo cuando el
     /// servidor responde de forma concluyente.
-    /// </summary>
+    ///</summary>
     public async Task<ResultadoComandoEscritura<T>> VerificarComandoPendiente<T>(
         Func<Guid, CancellationToken, Task<T?>> consultarResultadoOriginal,
         CancellationToken ct = default)
@@ -456,8 +456,8 @@ public sealed class CanalServicio : IDisposable
     /// <summary>
     /// Valida el certificado del servidor exigiendo cero errores de cadena/SAN en TLS y pinning
     /// SPKI contra el certificado presentado o su cadena validada hacia la CA interna privada
-    /// (ADR-032).
-    /// </summary>
+    ///.
+    ///</summary>
     public static bool ValidarPinningSpki(
         X509Certificate2? certificado,
         X509Chain? cadena,

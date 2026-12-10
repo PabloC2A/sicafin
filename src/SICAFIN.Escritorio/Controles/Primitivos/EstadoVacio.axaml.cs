@@ -6,7 +6,7 @@ namespace SICAFIN.Escritorio.Controles.Primitivos;
 
 /// <summary>
 /// Tarjeta informativa para listados o vistas sin registros disponibles, con acción primaria opcional.
-/// </summary>
+///</summary>
 public sealed partial class EstadoVacio : UserControl
 {
     /// <summary>Propiedad de icono vectorial mostrado en la cabecera.</summary>

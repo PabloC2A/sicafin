@@ -6,7 +6,7 @@ namespace SICAFIN.Escritorio.Presentacion.Paginacion;
 
 /// <summary>
 /// Paginador local reutilizable (máximo 8 filas por página por defecto).
-/// </summary>
+///</summary>
 /// <typeparam name="T">Tipo de cada fila mostrada en la tabla.</typeparam>
 public sealed partial class PaginadorLista<T> : ObservableObject, IPaginable
 {

@@ -7,7 +7,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Depósitos, retiros y transferencias entre cuentas de ahorro desde ventanilla (CU-D1.2, CU-D1.3 y CU-D1.9).</summary>
+/// <summary>Depósitos, retiros y transferencias entre cuentas de ahorro desde ventanilla.</summary>
 public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio canal)
     : PantallaConConfirmacionViewModel(canal), IPantalla
 {
@@ -185,7 +185,7 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
         var entrada = ResolverCuenta(CuentaDeposito);
         if (entrada.Length == 0)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el número o UUID de la cuenta para consultar.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el número o identificador de la cuenta para consultar.");
             return Task.CompletedTask;
         }
 
@@ -241,7 +241,7 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
         if (!FormatosOperativos.TryParseCentavos(MontoDepositoTexto, out var montoCentavos)
             || !FormatosOperativos.TryParseUuidOpcional(turnoTexto, out var turnoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Indique cuenta, monto positivo y un UUID válido de turno (si aplica).");
+            PublicarAviso(TipoNotificacion.Error, "Indique cuenta, monto positivo y un identificador válido de turno (si aplica).");
             return Task.CompletedTask;
         }
 
@@ -298,7 +298,7 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
         var entrada = ResolverCuenta(CuentaRetiro);
         if (entrada.Length == 0)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el número o UUID de la cuenta para consultar disponibilidad de retiro.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el número o identificador de la cuenta para consultar disponibilidad de retiro.");
             return Task.CompletedTask;
         }
 
@@ -356,7 +356,7 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
             || !FormatosOperativos.TryParseUuidOpcional(AprobadoPorRetiro, out var aprobadoPor)
             || !FormatosOperativos.TryParseUuidOpcional(ArchivoLicitudRetiroId, out var archivoLicitudId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique la cuenta, el monto positivo de retiro y los UUID opcionales.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique la cuenta, el monto positivo de retiro y los identificadores opcionales.");
             return Task.CompletedTask;
         }
 
@@ -442,7 +442,7 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
         limpiar();
         if (entrada.Length == 0)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el número o UUID de la cuenta.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el número o identificador de la cuenta.");
             return Task.CompletedTask;
         }
 

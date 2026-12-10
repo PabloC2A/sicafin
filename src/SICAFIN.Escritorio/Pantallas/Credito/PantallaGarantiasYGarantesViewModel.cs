@@ -35,7 +35,7 @@ public sealed record FilaGaranteRegistradoTabla(
     string EstadoBloqueo,
     string BloqueoId);
 
-/// <summary>Gestión de garantías reales, revalúos, garantes solidarios y liberación al cancelar crédito (CU-D6 / SCRUM-71).</summary>
+/// <summary>Gestión de garantías reales, revalúos, garantes solidarios y liberación al cancelar crédito.</summary>
 public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio canal)
     : PantallaConConfirmacionViewModel(canal), IPantalla
 {
@@ -144,19 +144,19 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
         var credTexto = string.IsNullOrWhiteSpace(CreditoGarantiaId) ? Canal.Operativo.UltimoCreditoId : CreditoGarantiaId;
         if (!FormatosOperativos.TryParseUuid(credTexto, out var creditoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido del crédito.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del crédito.");
             return;
         }
 
         if (!FormatosOperativos.TryParseUuid(PersonaPropietariaId, out var propietariaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido de la persona propietaria de la garantía.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido de la persona propietaria de la garantía.");
             return;
         }
 
         if (!FormatosOperativos.TryParseUuidOpcional(GarantiaExistenteId, out var garantiaExistente))
         {
-            PublicarAviso(TipoNotificacion.Error, "El UUID de garantía existente es inválido.");
+            PublicarAviso(TipoNotificacion.Error, "El identificador de garantía existente es inválido.");
             return;
         }
 
@@ -247,7 +247,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
         var garTexto = string.IsNullOrWhiteSpace(GarantiaRevaluoId) ? Canal.Operativo.UltimaGarantiaId : GarantiaRevaluoId;
         if (!FormatosOperativos.TryParseUuid(garTexto, out var garantiaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la garantía real a revaluar.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la garantía real a revaluar.");
             return;
         }
 
@@ -324,7 +324,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
         if (!FormatosOperativos.TryParseUuid(credTexto, out var creditoId)
             || !FormatosOperativos.TryParseUuid(SocioGaranteId, out var socioGaranteId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUIDs válidos para el crédito y el socio garante.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese identificadores válidos para el crédito y el socio garante.");
             return;
         }
 
@@ -385,7 +385,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
             : CreditoLiberacionId;
         if (!FormatosOperativos.TryParseUuid(credTexto, out var creditoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido del crédito cancelado.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del crédito cancelado.");
             return;
         }
 

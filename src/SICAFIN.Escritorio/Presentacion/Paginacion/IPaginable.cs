@@ -5,7 +5,7 @@ namespace SICAFIN.Escritorio.Presentacion.Paginacion;
 
 /// <summary>
 /// Contrato que consume <c>PaginacionControl</c> para enlazar listas paginadas de forma compilada.
-/// </summary>
+///</summary>
 public interface IPaginable : INotifyPropertyChanged
 {
     /// <summary>Número de página activa (base 1).</summary>

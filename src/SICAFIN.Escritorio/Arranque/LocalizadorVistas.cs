@@ -10,7 +10,7 @@ namespace SICAFIN.Escritorio;
 /// <summary>
 /// Localizador central de vistas por convención (<c>*ViewModel</c> → <c>*</c>) y mapa explícito
 /// para formularios flotantes, evitando registrar decenas de <c>DataTemplate</c> manuales.
-/// </summary>
+///</summary>
 public sealed class LocalizadorVistas : IDataTemplate
 {
     private static readonly ConcurrentDictionary<Type, Func<Control>?> FabricasPorConvencion = new();

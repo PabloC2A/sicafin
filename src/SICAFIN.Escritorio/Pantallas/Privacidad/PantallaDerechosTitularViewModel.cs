@@ -11,7 +11,7 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario modal para registrar una solicitud de derechos LOPDP.</summary>
 public sealed record FormularioDerechoTitular(PantallaDerechosTitularViewModel Pantalla);
 
-/// <summary>Atención de derechos del titular LOPDP y exportación estructurada de portabilidad (D13 / CU-D13.7).</summary>
+/// <summary>Atención de derechos del titular LOPDP y exportación estructurada de portabilidad.</summary>
 public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativaViewModel, IPantalla
 {
     private string _nombreExportado = "portabilidad.json";
@@ -121,7 +121,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     {
         if (!FormatosOperativos.TryParseUuidOpcional(FiltroSocioId, out var socio))
         {
-            AvisarError("El UUID de socio del filtro no es válido.");
+            AvisarError("El identificador de socio del filtro no es válido.");
             return Task.CompletedTask;
         }
 
@@ -137,9 +137,9 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
                 TablaSolicitudes.Cargar(r.Solicitudes.Select(s => new FilaTexto(
                     s.SolicitudDerechoId,
                     s.SocioId,
-                    s.Derecho.ToString(),
+                    OpcionContrato.EtiquetaDe(Derechos, s.Derecho),
                     FechaVisible.Formatear(s.FechaLimite),
-                    s.Resultado.ToString(),
+                    OpcionContrato.EtiquetaDe(Resultados, s.Resultado, "Pendiente"),
                     s.SolicitudDerechoId)));
                 if (r.Solicitudes.FirstOrDefault() is { } primera && string.IsNullOrWhiteSpace(SolicitudDerechoId))
                 {
@@ -166,7 +166,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
             || !FormatosOperativos.TryParseUuid(SocioId, out var socio)
             || !FormatosOperativos.TryParseUtcIso(RecibidaUtc, opcional: true, out var recibida))
         {
-            AvisarError("Verifique UUID del socio, derecho solicitado y fecha/hora UTC opcional.");
+            AvisarError("Verifique identificador del socio, derecho solicitado y fecha/hora UTC opcional.");
             return;
         }
 
@@ -209,7 +209,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
             || string.IsNullOrWhiteSpace(Motivo)
             || !FormatosOperativos.TryParseUtcIso(RespondidaUtc, opcional: true, out var respondida))
         {
-            AvisarError("Verifique UUID de solicitud, resultado, motivo y fecha/hora UTC opcional.");
+            AvisarError("Verifique identificador de solicitud, resultado, motivo y fecha/hora UTC opcional.");
             return;
         }
 
@@ -253,7 +253,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
         if (FormatoExportacion is not { } formato
             || !FormatosOperativos.TryParseUuid(ExpSolicitudDerechoId, out var solId))
         {
-            AvisarError("Verifique UUID de solicitud de portabilidad y formato.");
+            AvisarError("Verifique identificador de solicitud de portabilidad y formato.");
             return;
         }
 

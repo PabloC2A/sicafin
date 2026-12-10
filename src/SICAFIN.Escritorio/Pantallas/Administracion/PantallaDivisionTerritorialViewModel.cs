@@ -10,7 +10,7 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario lateral para mantener la división territorial INEC o tipos de relación.</summary>
 public sealed record FormularioDivisionTerritorial(PantallaDivisionTerritorialViewModel Pantalla);
 
-/// <summary>Mantenimiento de división territorial INEC y tipos de relación entre personas (D13 / CU-D13.6).</summary>
+/// <summary>Mantenimiento de división territorial INEC y tipos de relación entre personas.</summary>
 public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOperativaViewModel, IPantalla
 {
     public PantallaDivisionTerritorialViewModel(CanalServicio canal) : base(canal)
@@ -122,7 +122,13 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
             {
                 TablaProvincias.Cargar(r.Provincias.Select(p => new FilaTexto(p.ProvinciaId, p.Nombre, string.Empty, string.Empty, string.Empty, p.ProvinciaId)));
                 TablaCantones.Cargar(r.Cantones.Select(c => new FilaTexto(c.CantonId, c.ProvinciaId, c.Nombre, string.Empty, string.Empty, c.CantonId)));
-                TablaParroquias.Cargar(r.Parroquias.Select(p => new FilaTexto(p.ParroquiaId, p.CantonId, p.Nombre, p.Tipo.ToString(), string.Empty, p.ParroquiaId)));
+                TablaParroquias.Cargar(r.Parroquias.Select(p => new FilaTexto(
+                    p.ParroquiaId,
+                    p.CantonId,
+                    p.Nombre,
+                    OpcionContrato.EtiquetaDe(TiposParroquia, p.Tipo),
+                    string.Empty,
+                    p.ParroquiaId)));
                 TablaTiposRelacion.Cargar(r.TiposRelacion.Select(t => new FilaTexto(
                     t.TipoRelacionId,
                     t.Codigo,
@@ -199,7 +205,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
                 || string.IsNullOrWhiteSpace(TipoRelacionCodigo)
                 || !FormatosOperativos.TryParseEntero(GradoMaximoTexto, 0, 10, out var grado))
             {
-                AvisarError("Indique código de tipo de relación, grado máximo (0-10) y UUID opcional si actualiza.");
+                AvisarError("Indique código de tipo de relación, grado máximo (0-10) y identificador opcional si actualiza.");
                 return;
             }
 

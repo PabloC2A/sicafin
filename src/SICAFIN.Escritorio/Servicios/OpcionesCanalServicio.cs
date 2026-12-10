@@ -64,7 +64,7 @@ public sealed class OpcionesCanalServicio
     /// Carga y valida la configuración del canal gRPC desde <c>escritorio.json</c> junto al
     /// ejecutable (o desde <paramref name="rutaArchivo"/>) exigiendo URL HTTPS, certificado de
     /// autoridad certificadora existente y huella SPKI SHA-256 de 64 caracteres hexadecimales.
-    /// </summary>
+    ///</summary>
     public static OpcionesCanalServicio CargarDesdeArchivo(string? rutaArchivo = null)
     {
         var ruta = string.IsNullOrWhiteSpace(rutaArchivo)

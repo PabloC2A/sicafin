@@ -10,8 +10,8 @@ namespace SICAFIN.Escritorio.Controles.Primitivos;
 
 /// <summary>
 /// Registro de geometrías vectoriales 24×24 para <see cref="IconoSicafin"/>; garantiza renderizado
-/// consistente en Windows 10/11 y en pruebas sin pantalla (<c>DEC-88</c>).
-/// </summary>
+/// consistente en Windows 10/11 y en pruebas sin pantalla.
+///</summary>
 public static class IconosSicafin
 {
     private static readonly FrozenDictionary<IconoSicafin, string> Rutas =

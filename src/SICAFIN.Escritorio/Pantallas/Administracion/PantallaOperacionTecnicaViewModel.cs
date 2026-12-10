@@ -9,7 +9,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Procesos programados institucionales (D15) y migración controlada de base (D16) exclusivos para administración.</summary>
+/// <summary>Procesos programados institucionales y migración controlada de base exclusivos para administración.</summary>
 public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio canal)
     : PantallaOperativaViewModel(canal), IPantalla
 {
@@ -54,7 +54,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
     [ObservableProperty] public partial bool PuedeGenerarMora { get; private set; }
     [ObservableProperty] public partial bool PuedeMigrarBase { get; private set; }
 
-    // Tab 0: Bitácora (D15.7)
+    // Tab 0: Bitácora
     [ObservableProperty] public partial string FiltroFechaSellos { get; set; } = string.Empty;
     [ObservableProperty] public partial string SelloFecha { get; set; } = string.Empty;
     [ObservableProperty] public partial string SelloEventoDesdeTexto { get; set; } = string.Empty;
@@ -62,14 +62,14 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
     [ObservableProperty] public partial string SelloPoliticaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenSello { get; private set; } = string.Empty;
 
-    // Tab 1: Procesos financieros (D15.1, D15.2, D15.3)
+    // Tab 1: Procesos financieros
     [ObservableProperty] public partial string DevengoFecha { get; set; } = string.Empty;
     [ObservableProperty] public partial string CapitalizacionFecha { get; set; } = string.Empty;
     [ObservableProperty] public partial string MoraFechaCorte { get; set; } = string.Empty;
     [ObservableProperty] public partial string CreditosDebitoAutorizadoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenFinanciero { get; private set; } = string.Empty;
 
-    // Tab 2: Cuentas, grupo y cumplimiento (D15.8, D15.5, D15.6)
+    // Tab 2: Cuentas, grupo y cumplimiento
     [ObservableProperty] public partial string InactivasFechaCorte { get; set; } = string.Empty;
     [ObservableProperty] public partial string GrupoFechaCorte { get; set; } = string.Empty;
     [ObservableProperty] public partial string ActivosTotalesTexto { get; set; } = string.Empty;
@@ -81,7 +81,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
     [ObservableProperty] public partial string ValoresMedidosTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCumplimiento { get; private set; } = string.Empty;
 
-    // Tab 3: Migración de esquema (D16.2)
+    // Tab 3: Migración de esquema
     [ObservableProperty] public partial string VersionObjetivoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenMigracion { get; private set; } = string.Empty;
 
@@ -173,7 +173,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
         if (!FormatosOperativos.TryParseFechaIsoOpcional(SelloFecha, out var fecha)
             || !FormatosOperativos.TryParseUuidOpcional(SelloPoliticaId, out var politica))
         {
-            AvisarError("Verifique fecha (DD/MM/AAAA) y UUID opcional de política de retención.");
+            AvisarError("Verifique fecha (DD/MM/AAAA) y identificador opcional de política de retención.");
             return;
         }
 
@@ -306,7 +306,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
         if (!FormatosOperativos.TryParseFechaIso(MoraFechaCorte, out var fecha)
             || !FormatosOperativos.TryParseUuidLista(CreditosDebitoAutorizadoTexto, opcional: true, out var creditos))
         {
-            AvisarError("Verifique fecha de corte (DD/MM/AAAA) y UUID opcionales de créditos con débito autorizado.");
+            AvisarError("Verifique fecha de corte (DD/MM/AAAA) y identificador opcionales de créditos con débito autorizado.");
             return;
         }
 
@@ -381,7 +381,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
         if (!FormatosOperativos.TryParseFechaIso(GrupoFechaCorte, out var fecha)
             || !FormatosOperativos.TryParseUuidOpcional(AsientoCierreId, out var asiento))
         {
-            AvisarError("Verifique fecha de corte (DD/MM/AAAA) y UUID opcional del asiento de cierre.");
+            AvisarError("Verifique fecha de corte (DD/MM/AAAA) y identificador opcional del asiento de cierre.");
             return;
         }
 
@@ -435,7 +435,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
             || !FormatosOperativos.TryParseUuidOpcional(ResponsableAlertaId, out var responsable)
             || !TryParsearValoresMedidos(ValoresMedidosTexto, out var valores))
         {
-            AvisarError("Verifique fecha de corte (DD/MM/AAAA), UUID opcional de responsable y valores medidos (codigo=entero).");
+            AvisarError("Verifique fecha de corte (DD/MM/AAAA), identificador opcional de responsable y valores medidos (codigo=entero).");
             return;
         }
 

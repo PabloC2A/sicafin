@@ -9,7 +9,7 @@ namespace SICAFIN.Escritorio;
 /// <summary>
 /// Estado de la ventana principal: menú del catálogo, pantalla activa y estado de captura; sin
 /// lógica de negocio.
-/// </summary>
+///</summary>
 public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 {
     private readonly CanalServicio? _canal;

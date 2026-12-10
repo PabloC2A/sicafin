@@ -6,7 +6,7 @@ namespace SICAFIN.Escritorio.Controles.Diseno;
 
 /// <summary>
 /// Campos en dos columnas que se apilan automáticamente cuando el espacio disponible es reducido.
-/// </summary>
+///</summary>
 public sealed class GrillaCamposAdaptativa : Grid
 {
     private readonly HashSet<Control> _observados = [];

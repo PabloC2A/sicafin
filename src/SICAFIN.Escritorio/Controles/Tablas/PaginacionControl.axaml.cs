@@ -5,7 +5,7 @@ namespace SICAFIN.Escritorio.Controles.Tablas;
 
 /// <summary>
 /// Barra de paginación reutilizable conectada a <c>IPaginable</c> (migrada 1:1 de <c>PaginationControl</c>).
-/// </summary>
+///</summary>
 public sealed partial class PaginacionControl : UserControl
 {
     /// <summary>Propiedad adjunta que marca el botón correspondiente a la página activa.</summary>

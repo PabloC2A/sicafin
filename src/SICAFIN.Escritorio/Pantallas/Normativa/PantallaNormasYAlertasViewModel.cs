@@ -11,7 +11,7 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario lateral para registrar normas y obligaciones normativas.</summary>
 public sealed record FormularioRegistrarNorma(PantallaNormasYAlertasViewModel Pantalla);
 
-/// <summary>Registro de normas, derogación de artículos y gestión de alertas de cumplimiento (D12 / CU-D12.7 y CU-D12.8).</summary>
+/// <summary>Registro de normas, derogación de artículos y gestión de alertas de cumplimiento.</summary>
 public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaViewModel, IPantalla
 {
     public PantallaNormasYAlertasViewModel(CanalServicio canal) : base(canal)
@@ -130,7 +130,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
             || !FormatosOperativos.TryParseUuidOpcional(FiltroNormaId, out var norma)
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaReferenciaNormas, out var fecha))
         {
-            AvisarError("Verifique UUID opcionales de ente/norma y la fecha de referencia (DD/MM/AAAA).");
+            AvisarError("Verifique identificador opcionales de ente/norma y la fecha de referencia (DD/MM/AAAA).");
             return Task.CompletedTask;
         }
 
@@ -270,7 +270,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
             || !FormatosOperativos.TryParseFechaIso(FechaDerogacion, out var fecha)
             || !FormatosOperativos.TryParseUuidOpcional(DerogarNormaId, out var normaDerogatoria))
         {
-            AvisarError("Verifique UUID del artículo, fecha de derogación (DD/MM/AAAA) y norma derogatoria opcional.");
+            AvisarError("Verifique identificador del artículo, fecha de derogación (DD/MM/AAAA) y norma derogatoria opcional.");
             return;
         }
 
@@ -308,7 +308,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
             || !FormatosOperativos.TryParseUuidOpcional(FiltroReglaAlertaId, out var regla)
             || !FormatosOperativos.TryParseEntero(LimiteAlertasTexto, 1, 500, out var limite))
         {
-            AvisarError("Verifique UUID opcionales de responsable/regla y el límite (1-500).");
+            AvisarError("Verifique identificador opcionales de responsable/regla y el límite (1-500).");
             return Task.CompletedTask;
         }
 
@@ -360,7 +360,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
             || string.IsNullOrWhiteSpace(AccionCorrectiva)
             || !FormatosOperativos.TryParseUuidOpcional(EvidenciaArchivoId, out var evidencia))
         {
-            AvisarError("Verifique UUID de alerta, UUID de responsable y acción correctiva.");
+            AvisarError("Verifique identificador de alerta, identificador de responsable y acción correctiva.");
             return;
         }
 
@@ -401,7 +401,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
             || string.IsNullOrWhiteSpace(JustificacionCierre)
             || !FormatosOperativos.TryParseUuidOpcional(EvidenciaArchivoId, out var evidencia))
         {
-            AvisarError("Verifique UUID de alerta y justificación de cierre.");
+            AvisarError("Verifique identificador de alerta y justificación de cierre.");
             return;
         }
 

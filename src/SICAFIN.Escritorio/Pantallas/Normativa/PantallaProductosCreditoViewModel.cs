@@ -9,7 +9,7 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario lateral para definir un producto de crédito.</summary>
 public sealed record FormularioDefinirProductoCredito(PantallaProductosCreditoViewModel Pantalla);
 
-/// <summary>Definición y ciclo de vida de productos de crédito y segmentos (D12 / CU-D12.1).</summary>
+/// <summary>Definición y ciclo de vida de productos de crédito y segmentos.</summary>
 public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativaViewModel, IPantalla
 {
     private readonly Dictionary<string, string> _segmentosPorProducto = new(StringComparer.Ordinal);
@@ -188,7 +188,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
             || !FormatosOperativos.TryParseFechaIso(VigenteDesde, out var desde)
             || !FormatosOperativos.TryParseUuid(ResolucionId, out var resolucion))
         {
-            AvisarError("Verifique código, nombre, tasa, montos, plazo, fecha vigente (DD/MM/AAAA) y UUID de resolución.");
+            AvisarError("Verifique código, nombre, tasa, montos, plazo, fecha vigente (DD/MM/AAAA) y identificador de resolución.");
             return;
         }
 
@@ -216,7 +216,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
                 || !FormatosOperativos.TryParseUuid(NuevoSegmentoNormaId, out var normaSeg)
                 || !FormatosOperativos.TryParseFechaIso(NuevoSegmentoDesde, out var segDesde))
             {
-                AvisarError("Verifique código, nombre, UUID de norma y fecha de inicio del nuevo segmento.");
+                AvisarError("Verifique código, nombre, identificador de norma y fecha de inicio del nuevo segmento.");
                 return;
             }
 
@@ -244,7 +244,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
         {
             if (!FormatosOperativos.TryParseUuid(SegmentoId, out var seg))
             {
-                AvisarError("Ingrese el UUID del segmento de crédito o marque crear nuevo segmento.");
+                AvisarError("Ingrese el identificador del segmento de crédito o marque crear nuevo segmento.");
                 return;
             }
 
@@ -298,7 +298,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
         if (!FormatosOperativos.TryParseUuid(ProductoGestionId, out var prod)
             || !FormatosOperativos.TryParseUuid(GestionResolucionId, out var res))
         {
-            AvisarError("Verifique UUID del producto y UUID de la resolución.");
+            AvisarError("Verifique identificador del producto y identificador de la resolución.");
             return;
         }
 
@@ -341,7 +341,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
         if (!FormatosOperativos.TryParseUuid(ProductoGestionId, out var prod)
             || !FormatosOperativos.TryParseUuid(GestionResolucionId, out var res))
         {
-            AvisarError("Verifique UUID del producto y UUID de la resolución.");
+            AvisarError("Verifique identificador del producto y identificador de la resolución.");
             return;
         }
 
@@ -379,7 +379,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
             || !FormatosOperativos.TryParseUuid(GestionResolucionId, out var res)
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaRetiro, out var hasta))
         {
-            AvisarError("Verifique UUID del producto, resolución y fecha opcional de retiro (DD/MM/AAAA).");
+            AvisarError("Verifique identificador del producto, resolución y fecha opcional de retiro (DD/MM/AAAA).");
             return;
         }
 

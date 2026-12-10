@@ -8,7 +8,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Consulta los catálogos publicados por los entes reguladores (SCRUM-36).</summary>
+/// <summary>Consulta los catálogos publicados por los entes reguladores.</summary>
 public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
     /// <inheritdoc />

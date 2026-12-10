@@ -7,7 +7,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Castigo contable y financiero de créditos provisionados al 100 % (D7 / CU-D7.4).</summary>
+/// <summary>Castigo contable y financiero de créditos provisionados al 100 %.</summary>
 public sealed partial class PantallaCastigoCreditoViewModel(CanalServicio canal)
     : PantallaConConfirmacionViewModel(canal), IPantalla
 {
@@ -62,7 +62,7 @@ public sealed partial class PantallaCastigoCreditoViewModel(CanalServicio canal)
             || !FormatosOperativos.TryParseUuidOpcional(solTexto, out var solAprobId)
             || !FormatosOperativos.TryParseUuidOpcional(AprobadoPor, out var aprobadoPor))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID válido del crédito, resolución del órgano y UUIDs opcionales.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador válido del crédito, resolución del órgano y identificadores opcionales.");
             return;
         }
 

@@ -1,6 +1,5 @@
 ﻿using System.Buffers;
 using System.Globalization;
-using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Google.Protobuf;
@@ -119,7 +118,6 @@ public sealed partial class FormularioConceptoContable : ObservableObject
 public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraViewModel, IPantalla
 {
     private const int MaximoCsv = 2 * 1024 * 1024;
-    private static readonly JsonSerializerOptions OpcionesResultado = new(JsonSerializerDefaults.Web);
     private readonly CanalServicio _canal;
     private ArchivosPlanCuentasAvalonia? _archivos;
     private byte[]? _csv;
@@ -275,7 +273,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
             UsadaPorCaja = Cuenta.UsadaPorCaja,
             VigenteDesde = FechaIso(Cuenta.VigenteDesde),
         };
-        return RegistrarAsync("MantenerCuentaContable", "con_plan_cuenta", new MantenerContabilidadSolicitud { Cuenta = datos, ResolucionId = Cuenta.ResolucionId ?? string.Empty }, null, ct);
+        return RegistrarAsync("MantenerCuentaContable", EntidadComando.PlanCuentas, new MantenerContabilidadSolicitud { Cuenta = datos, ResolucionId = Cuenta.ResolucionId ?? string.Empty }, null, ct);
     }
     [RelayCommand]
     private Task GuardarMatrizAsync(CancellationToken ct)
@@ -295,7 +293,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
             CuentaHaberId = Matriz.CuentaHaberId ?? string.Empty,
             VigenteDesde = FechaIso(Matriz.VigenteDesde),
         };
-        return RegistrarAsync("MantenerMatrizContable", "con_matriz_contable", new MantenerContabilidadSolicitud { Matriz = datos }, null, ct);
+        return RegistrarAsync("MantenerMatrizContable", EntidadComando.MatrizContable, new MantenerContabilidadSolicitud { Matriz = datos }, null, ct);
     }
     [RelayCommand]
     private Task GuardarConceptoAsync(CancellationToken ct)
@@ -324,7 +322,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
             }
             datos.PorcentajeMillonesimas = porcentaje;
         }
-        return RegistrarAsync("MantenerConceptoNomina", "con_concepto_nomina", new MantenerContabilidadSolicitud { Concepto = datos }, null, ct);
+        return RegistrarAsync("MantenerConceptoNomina", EntidadComando.ConceptoNomina, new MantenerContabilidadSolicitud { Concepto = datos }, null, ct);
     }
     [RelayCommand]
     private Task ImportarAsync(CancellationToken ct)
@@ -338,10 +336,10 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
             PublicarAviso(TipoNotificacion.Error, "Seleccione un archivo CSV.");
             return Task.CompletedTask;
         }
-        return RegistrarAsync("CargarPlanCuentas", "con_plan_cuenta", null,
+        return RegistrarAsync("CargarPlanCuentas", EntidadComando.PlanCuentas, null,
             new CargarPlanCuentasSolicitud { ResolucionId = ResolucionCsvId ?? string.Empty, CsvUtf8 = ByteString.CopyFrom(_csv) }, ct);
     }
-    private Task RegistrarAsync(string operacion, string tabla, MantenerContabilidadSolicitud? mantener, CargarPlanCuentasSolicitud? cargar, CancellationToken ct)
+    private Task RegistrarAsync(string operacion, EntidadComando entidad, MantenerContabilidadSolicitud? mantener, CargarPlanCuentasSolicitud? cargar, CancellationToken ct)
     {
         Captura? captura = null;
         Errores = [];
@@ -350,8 +348,8 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         _planModificadoPendienteReconsulta = false;
         return EjecutarYReconsultarContabilidadAsync(
             operacion,
-            tabla,
-            (id, token) => EnviarAsync(captura = new Captura(id, operacion, tabla, mantener, cargar), token),
+            entidad,
+            (id, token) => EnviarAsync(captura = new Captura(id, operacion, entidad, mantener, cargar), token),
             (id, reenviar, token) => ConsultarAsync(captura!, reenviar, token),
             ct);
     }
@@ -372,10 +370,9 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     }
     private async Task<ContabilidadRespuesta?> ConsultarAsync(Captura c, bool reenviar, CancellationToken ct)
     {
-        var cliente = _canal.Cliente<ServicioComun.ServicioComunClient>();
-        using var llamada = cliente.ConsultarEstadoComandoAsync(new ConsultaEstadoComandoSolicitud { ComandoId = new ComandoId { Valor = c.Id.ToString("D") } }, deadline: Plazo(30), cancellationToken: ct);
-        var estado = await llamada.ResponseAsync.ConfigureAwait(false);
-        if (estado.Error is not null || (estado.Encontrado && (estado.Operacion != c.Operacion || estado.EntidadTabla != c.Tabla)))
+        var (estado, coincide) = await VerificadorComprobanteComando.ConsultarEstadoAsync(
+            _canal, c.Id, c.Operacion, c.Entidad, TimeSpan.FromSeconds(30), ct).ConfigureAwait(false);
+        if (!coincide)
         {
             return null;
         }
@@ -384,7 +381,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
             return confirmado;
         }
 
-        // Sin un resultado confirmado, el usuario puede reenviar el mismo UUID y los mismos datos.
+        // Sin un resultado confirmado, el usuario puede reenviar el mismo identificador y los mismos datos.
         return reenviar ? await EnviarAsync(c, ct).ConfigureAwait(false) : null;
     }
     private static ContabilidadRespuesta? RecuperarResultado(ConsultaEstadoComandoRespuesta estado)
@@ -394,15 +391,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
             return null;
         }
 
-        ResultadoConfirmado? registro;
-        try
-        {
-            registro = JsonSerializer.Deserialize<ResultadoConfirmado>(estado.ResultadoJson, OpcionesResultado);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
+        var registro = VerificadorComprobanteComando.IntentarDeserializar<ResultadoConfirmado>(estado.ResultadoJson);
 
         if (registro?.RegistrosId is not { Length: > 0 } ids || ids[0] != primerId || ids.Contains(Guid.Empty))
         {
@@ -568,6 +557,6 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
 
     private sealed record AprobacionConfirmada(Guid ResolucionId, Guid ActaId, DateOnly Fecha);
 
-    private sealed record Captura(Guid Id, string Operacion, string Tabla,
+    private sealed record Captura(Guid Id, string Operacion, EntidadComando Entidad,
         MantenerContabilidadSolicitud? Mantener, CargarPlanCuentasSolicitud? Cargar);
 }

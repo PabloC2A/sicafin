@@ -8,7 +8,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Verificación criptográfica de bitácora, sellos y documentos digitales (D14 / CU-D14.4).</summary>
+/// <summary>Verificación criptográfica de bitácora, sellos y documentos digitales.</summary>
 public sealed partial class PantallaIntegridadAuditoriaViewModel(CanalServicio canal)
     : PantallaOperativaViewModel(canal), IPantalla
 {
@@ -42,7 +42,7 @@ public sealed partial class PantallaIntegridadAuditoriaViewModel(CanalServicio c
     {
         if (!FormatosOperativos.TryParseUuidLista(ArchivoIdsTexto, opcional: true, out var archivos))
         {
-            AvisarError("Uno o más UUID de archivo no son válidos.");
+            AvisarError("Uno o más identificador de archivo no son válidos.");
             return Task.CompletedTask;
         }
 

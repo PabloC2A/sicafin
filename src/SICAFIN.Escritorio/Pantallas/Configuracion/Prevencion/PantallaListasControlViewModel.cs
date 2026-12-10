@@ -11,14 +11,14 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Fila de lista de control consultada desde el servidor.</summary>
 public sealed record FilaListaControlTabla(string ListaId, string Fuente, string FechaVersion);
 
-/// <summary>Registra y consulta fuentes y versiones de listas de control (SCRUM-89).</summary>
-public sealed partial class PantallaListasControlViewModel(CanalServicio canal) : PantallaRegistroD11ViewModel(canal), IPantalla
+/// <summary>Registra y consulta fuentes y versiones de listas de control.</summary>
+public sealed partial class PantallaListasControlViewModel(CanalServicio canal) : PantallaCatalogoPrevencionViewModel(canal), IPantalla
 {
     private readonly List<FilaListaControlTabla> _listasEnTabla = [];
 
     public string Titulo => "Listas de control";
     public string Modulo => "Prevención de lavado";
-    protected override string Tabla => "pla_lista_control";
+    protected override EntidadComando EntidadComprobante => EntidadComando.ListaControl;
     protected override string Entidad => "el registro de la lista";
     protected override string DetalleComprobanteInvalido => "El servicio no devolvió un comprobante válido de la lista.";
     protected override string MensajeConfirmado(Guid id) => $"Versión registrada. Identificador de la lista: {id:D}.";
@@ -50,8 +50,8 @@ public sealed partial class PantallaListasControlViewModel(CanalServicio canal) 
         }, ct);
     }
 
-    protected override Task EjecutarBusquedaD11Async(string filtro, string? mensajeConfirmacionPrevio, CancellationToken ct) =>
-        ConsultarElementosD11Async(
+    protected override Task EjecutarBusquedaElementosAsync(string filtro, string? mensajeConfirmacionPrevio, CancellationToken ct) =>
+        ConsultarElementosPrevencionAsync(
             filtro,
             DimensionFactorRiesgoContrato.DimensionFactorRiesgoNoEspecificada,
             respuesta =>

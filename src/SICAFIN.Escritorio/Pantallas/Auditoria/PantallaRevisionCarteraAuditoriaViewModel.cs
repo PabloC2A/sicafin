@@ -9,7 +9,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Muestreo priorizado, dictamen y consulta de revisiones de cartera (D14 / CU-D14.3).</summary>
+/// <summary>Muestreo priorizado, dictamen y consulta de revisiones de cartera.</summary>
 public sealed partial class PantallaRevisionCarteraAuditoriaViewModel(CanalServicio canal)
     : PantallaOperativaViewModel(canal), IPantalla
 {
@@ -181,7 +181,7 @@ public sealed partial class PantallaRevisionCarteraAuditoriaViewModel(CanalServi
     {
         if (!FormatosOperativos.TryParseUuid(ConsultaRevisionId, out var revisionId))
         {
-            AvisarError("Ingrese el UUID de la revisión de cartera.");
+            AvisarError("Ingrese el identificador de la revisión de cartera.");
             return Task.CompletedTask;
         }
 

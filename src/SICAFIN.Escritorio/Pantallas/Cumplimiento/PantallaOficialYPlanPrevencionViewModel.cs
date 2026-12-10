@@ -8,13 +8,14 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Registro de oficial de cumplimiento, planificación anual y capacitaciones PLA (D11 / CU-D11.5).</summary>
+/// <summary>Registro de oficial de cumplimiento, planificación anual y capacitaciones de prevención de lavado.</summary>
 public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOperativaViewModel, IPantalla
 {
     /// <inheritdoc />
     protected override bool PermiteLecturaAuditor => true;
     public PantallaOficialYPlanPrevencionViewModel(CanalServicio canal) : base(canal)
     {
+        AnioPlanTexto = Canal.Reloj.GetLocalNow().Year.ToString(CultureInfo.InvariantCulture);
         TablaPlanes.FilaSeleccionada += fila =>
         {
             if (fila.Id is { Length: > 0 } id)
@@ -64,7 +65,7 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
     [ObservableProperty] public partial string ResumenOficial { get; private set; } = string.Empty;
 
     // Plan anual
-    [ObservableProperty] public partial string AnioPlanTexto { get; set; } = "2026";
+    [ObservableProperty] public partial string AnioPlanTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResolucionAprobacionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ArchivoInformeAnualId { get; set; } = string.Empty;
     [ObservableProperty] public partial bool IncluirOficialEnPlan { get; set; }
@@ -143,7 +144,7 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaImpedimentos, out var fechaImp)
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaSeparacionAnterior, out var fechaSep))
         {
-            AvisarError("Verifique resolución de designación, fecha de calificación (DD/MM/AAAA), horas PLA y UUID opcionales.");
+            AvisarError("Verifique resolución de designación, fecha de calificación (DD/MM/AAAA), horas PLA y identificador opcionales.");
             return false;
         }
 
@@ -203,7 +204,7 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             || !FormatosOperativos.TryParseUuid(ResolucionAprobacionId, out var resolucion)
             || !FormatosOperativos.TryParseUuidOpcional(ArchivoInformeAnualId, out var informe))
         {
-            AvisarError("Verifique año del plan y UUID de resolución aprobatoria.");
+            AvisarError("Verifique año del plan y identificador de resolución aprobatoria.");
             return;
         }
 
@@ -255,7 +256,7 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             || !FormatosOperativos.TryParseEntero(HorasCapacitacionTexto, 1, 500, out var horas)
             || !TryParsearAsistentes(AsistentesTexto, out var asistentes))
         {
-            AvisarError("Verifique UUID del plan, tema, fecha (DD/MM/AAAA), horas y asistentes (contraparte_uuid|SI/NO).");
+            AvisarError("Verifique identificador del plan, tema, fecha (DD/MM/AAAA), horas y asistentes (contraparte_uuid|SI/NO).");
             return;
         }
 
@@ -333,7 +334,7 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             FechaCapacitacion = AsistentesTexto = ResumenCapacitacion = string.Empty;
         LimiteTexto = "50";
         HorasPlaTexto = "20";
-        AnioPlanTexto = "2026";
+        AnioPlanTexto = Canal.Reloj.GetLocalNow().Year.ToString(CultureInfo.InvariantCulture);
         HorasCapacitacionTexto = "4";
         Modalidad = "INTERNO";
         Calidad = "TITULAR";

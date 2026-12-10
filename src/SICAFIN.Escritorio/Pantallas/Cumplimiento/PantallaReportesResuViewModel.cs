@@ -11,7 +11,7 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario modal para generar un reporte RESU local por período contable.</summary>
 public sealed record FormularioGenerarResu(PantallaReportesResuViewModel Pantalla);
 
-/// <summary>Generación local de RESU / NO RESU y constancia manual de envío (D11 / CU-D11.4).</summary>
+/// <summary>Generación local de RESU / NO RESU y constancia manual de envío.</summary>
 public sealed partial class PantallaReportesResuViewModel : PantallaOperativaViewModel, IPantalla
 {
     /// <inheritdoc />
@@ -124,7 +124,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
         if (!FormatosOperativos.TryParseUuid(PeriodoContableId, out var periodo)
             || !FormatosOperativos.TryParseUuidOpcional(ReemplazaEmisionId, out var reemplaza))
         {
-            AvisarError("Verifique el UUID del período contable y el UUID opcional de reemplazo.");
+            AvisarError("Verifique el identificador del período contable y el identificador opcional de reemplazo.");
             return;
         }
 
@@ -174,7 +174,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
             || string.IsNullOrWhiteSpace(AcuseRecibo)
             || !FormatosOperativos.TryParseUuidOpcional(AcuseArchivoId, out var archivoId))
         {
-            AvisarError("Verifique UUID de emisión, fecha de envío (DD/MM/AAAA) y acuse de recibo.");
+            AvisarError("Verifique identificador de emisión, fecha de envío (DD/MM/AAAA) y acuse de recibo.");
             return;
         }
 

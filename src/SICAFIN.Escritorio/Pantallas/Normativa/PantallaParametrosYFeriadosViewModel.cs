@@ -8,7 +8,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Parámetros normativos, tasas máximas, alivio financiero, requisitos de cargo y feriados (D12 / CU-D12.5).</summary>
+/// <summary>Parámetros normativos, tasas máximas, alivio financiero, requisitos de cargo y feriados.</summary>
 public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOperativaViewModel, IPantalla
 {
     /// <inheritdoc />
@@ -162,7 +162,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             || !FormatosOperativos.TryParseUuid(ArticuloParametroId, out var articulo)
             || !FormatosOperativos.TryParseUuidOpcional(ParametroSuperiorId, out var superior))
         {
-            AvisarError("Verifique código, valor entero, unidad, fecha vigente (DD/MM/AAAA) y UUID de artículo.");
+            AvisarError("Verifique código, valor entero, unidad, fecha vigente (DD/MM/AAAA) y identificador de artículo.");
             return;
         }
 
@@ -208,7 +208,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             || !FormatosOperativos.TryParseUuid(TasaMaxNormaId, out var norma)
             || !FormatosOperativos.TryParseUuidOpcional(TasaMaxArticuloId, out var articulo))
         {
-            AvisarError("Verifique UUID segmento, tasa (%), fecha (DD/MM/AAAA) y UUID norma.");
+            AvisarError("Verifique identificador segmento, tasa (%), fecha (DD/MM/AAAA) y identificador norma.");
             return;
         }
 
@@ -251,7 +251,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             || !FormatosOperativos.TryParseFechaIso(AlivioHasta, out var hasta)
             || !FormatosOperativos.TryParseFechaIso(AlivioReportarHasta, out var reportarHasta))
         {
-            AvisarError("Verifique UUID de norma, código de reporte y fechas de la medida de alivio (DD/MM/AAAA).");
+            AvisarError("Verifique identificador de norma, código de reporte y fechas de la medida de alivio (DD/MM/AAAA).");
             return;
         }
 
@@ -313,7 +313,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             || !FormatosOperativos.TryParseFechaIso(ReqDesde, out var desde)
             || !FormatosOperativos.TryParseUuid(ReqArticuloId, out var articulo))
         {
-            AvisarError("Verifique UUID de grupo, cargo, requisito, fecha (DD/MM/AAAA) y UUID de artículo.");
+            AvisarError("Verifique identificador de grupo, cargo, requisito, fecha (DD/MM/AAAA) y identificador de artículo.");
             return;
         }
 
@@ -449,7 +449,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             || !FormatosOperativos.TryParseUuidOpcional(FeriadoNormaId, out var norma)
             || !FormatosOperativos.TryParseFechaIso(FechaCierreAnterior, out var cierre))
         {
-            AvisarError("Verifique UUID del feriado anterior, fecha de cierre anterior y nuevos datos (DD/MM/AAAA).");
+            AvisarError("Verifique identificador del feriado anterior, fecha de cierre anterior y nuevos datos (DD/MM/AAAA).");
             return;
         }
 
@@ -493,7 +493,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
         if (!FormatosOperativos.TryParseUuid(BajaFeriadoId, out var feriado)
             || !FormatosOperativos.TryParseFechaIso(BajaFeriadoHasta, out var hasta))
         {
-            AvisarError("Verifique UUID del feriado y fecha de baja (DD/MM/AAAA).");
+            AvisarError("Verifique identificador del feriado y fecha de baja (DD/MM/AAAA).");
             return;
         }
 

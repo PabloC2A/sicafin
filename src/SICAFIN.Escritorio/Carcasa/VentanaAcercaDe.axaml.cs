@@ -3,7 +3,7 @@ using Avalonia.Interactivity;
 
 namespace SICAFIN.Escritorio;
 
-/// <summary>Diálogo «Acerca de SICAFIN» con las licencias de terceros (U-00 CA-10).</summary>
+/// <summary>Diálogo «Acerca de SICAFIN» con las licencias de terceros.</summary>
 public sealed partial class VentanaAcercaDe : Window
 {
     /// <summary>Crea el diálogo enlazado a los avisos incrustados.</summary>

@@ -7,7 +7,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Configuración de canales de pago, orden de imputación y validación de descuento en rol (D12 / CU-D12.3).</summary>
+/// <summary>Configuración de canales de pago, orden de imputación y validación de descuento en rol.</summary>
 public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
     : PantallaOperativaViewModel(canal), IPantalla
 {
@@ -60,7 +60,7 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
     {
         if (!FormatosOperativos.TryParseUuidOpcional(FiltroProductoId, out var producto))
         {
-            AvisarError("El UUID de producto del filtro no es válido.");
+            AvisarError("El identificador de producto del filtro no es válido.");
             return Task.CompletedTask;
         }
 
@@ -99,7 +99,7 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
             || !FormatosOperativos.TryParseUuid(ProductoId, out var producto)
             || !FormatosOperativos.TryParseUuid(ResolucionId, out var resolucion))
         {
-            AvisarError("Verifique código del canal, UUID del producto y UUID de la resolución.");
+            AvisarError("Verifique código del canal, identificador del producto y identificador de la resolución.");
             return;
         }
 
@@ -156,7 +156,7 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
             || !FormatosOperativos.TryParseCentavos(RemuneracionTexto, out var remuneracion)
             || !FormatosOperativos.TryParseCentavos(DescuentoSolicitadoTexto, out var descuento))
         {
-            AvisarError("Verifique UUID del socio, UUID del archivo de autorización escrita, remuneración y descuento solicitado.");
+            AvisarError("Verifique identificador del socio, identificador del archivo de autorización escrita, remuneración y descuento solicitado.");
             return;
         }
 

@@ -29,7 +29,7 @@ public sealed record FilaCreditoMoraTabla(
     string ElegibleEtapaJudicial,
     string FechaVencimientoMasAntigua);
 
-/// <summary>Consulta de cartera en mora, gestión de cobranza, diferimiento extraordinario y precancelación (CU-D6.1 y CU-D6.2).</summary>
+/// <summary>Consulta de cartera en mora, gestión de cobranza, diferimiento extraordinario y precancelación.</summary>
 public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServicio canal)
     : PantallaConConfirmacionViewModel(canal), IPantalla
 {
@@ -244,7 +244,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     {
         if (!FormatosOperativos.TryParseUuidOpcional(FiltroCreditoMoraId, out var creditoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "El UUID del crédito a filtrar es inválido.");
+            PublicarAviso(TipoNotificacion.Error, "El identificador del crédito a filtrar es inválido.");
             return;
         }
 
@@ -314,13 +314,13 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
         var credTexto = string.IsNullOrWhiteSpace(CreditoGestionId) ? Canal.Operativo.UltimoCreditoId : CreditoGestionId;
         if (!FormatosOperativos.TryParseUuid(credTexto, out var creditoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Seleccione o ingrese un UUID válido del crédito en mora.");
+            PublicarAviso(TipoNotificacion.Error, "Seleccione o ingrese un identificador válido del crédito en mora.");
             return;
         }
 
         if (!FormatosOperativos.TryParseUuidOpcional(ArchivoRespaldoGestionId, out var archivoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "El UUID del archivo de respaldo es inválido.");
+            PublicarAviso(TipoNotificacion.Error, "El identificador del archivo de respaldo es inválido.");
             return;
         }
 
@@ -391,13 +391,13 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
             || !FormatosOperativos.TryParseUuid(MedidaDiferimientoId, out var medidaId)
             || !FormatosOperativos.TryParseUuid(ResolucionDiferimientoId, out var resolucionId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUIDs válidos para crédito, medida de alivio y resolución del órgano.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese identificadores válidos para crédito, medida de alivio y resolución del órgano.");
             return;
         }
 
         if (!FormatosOperativos.TryParseUuidOpcional(ArchivoEvidenciaDiferimientoId, out var archivoEvidenciaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "El UUID del archivo de evidencia es inválido.");
+            PublicarAviso(TipoNotificacion.Error, "El identificador del archivo de evidencia es inválido.");
             return;
         }
 
@@ -533,7 +533,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
             || !FormatosOperativos.TryParseUuidOpcional(AprobadoPorPrecancelacion, out var aprobadoPor)
             || !FormatosOperativos.TryParseUuidOpcional(ArchivoLicitudId, out var archivoLicitudId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Uno de los UUID opcionales (turno, doble firma, aprobador o archivo de licitud) es inválido.");
+            PublicarAviso(TipoNotificacion.Error, "Uno de los identificadores opcionales (turno, doble firma, aprobador o archivo de licitud) es inválido.");
             return;
         }
 
@@ -632,13 +632,13 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
 
         if (!FormatosOperativos.TryParseUuidOpcional(CreditoPrecancelacion, out creditoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "El UUID del crédito para precancelar es inválido.");
+            PublicarAviso(TipoNotificacion.Error, "El identificador del crédito para precancelar es inválido.");
             return false;
         }
 
         if (creditoId.Length == 0 && numeroOperacion.Length == 0)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID del crédito o el número de operación.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador del crédito o el número de operación.");
             return false;
         }
 

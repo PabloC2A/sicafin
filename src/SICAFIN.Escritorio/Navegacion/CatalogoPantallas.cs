@@ -6,7 +6,7 @@ namespace SICAFIN.Escritorio.Navegacion;
 /// <summary>
 /// Descubre por reflexión los ViewModels que implementan <see cref="IPantalla"/> y los construye
 /// inyectando <see cref="CanalServicio"/>.
-/// </summary>
+///</summary>
 public sealed class CatalogoPantallas
 {
     private readonly IReadOnlyList<IPantalla> _pantallas;

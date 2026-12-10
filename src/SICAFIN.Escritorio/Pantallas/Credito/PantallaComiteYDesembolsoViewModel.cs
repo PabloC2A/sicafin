@@ -34,7 +34,7 @@ public sealed record FilaCuotaAmortizacionTabla(
     string SaldoCapitalDespues,
     string Estado);
 
-/// <summary>Comité de crédito, concesión con tabla de amortización, desembolso y anulación (CU-D5.4, CU-D5.5 y CU-D5.6).</summary>
+/// <summary>Comité de crédito, concesión con tabla de amortización, desembolso y anulación.</summary>
 public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio canal)
     : PantallaConConfirmacionViewModel(canal), IPantalla
 {
@@ -210,7 +210,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
             : SolicitudComiteId;
         if (!FormatosOperativos.TryParseUuid(texto, out var solicitudId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido de solicitud para presentar al comité.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido de solicitud para presentar al comité.");
             return Task.CompletedTask;
         }
 
@@ -249,7 +249,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
     {
         if (!FormatosOperativos.TryParseUuid(DignatarioVotoId, out var dignatario) || DecisionVotoActual is not { } decision)
         {
-            PublicarAviso(TipoNotificacion.Error, "Indique el UUID del dignatario y su decisión.");
+            PublicarAviso(TipoNotificacion.Error, "Indique el identificador del dignatario y su decisión.");
             return;
         }
 
@@ -347,7 +347,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
         if (!FormatosOperativos.TryParseUuid(SocioGarantePropuestoId, out var socioId)
             || !FormatosOperativos.TryParsePorcentajeMillonesimas(PctBloqueoGaranteTexto, out var millonesimas, permitirCero: true))
         {
-            PublicarAviso(TipoNotificacion.Error, "Indique el UUID del socio garante y un porcentaje de bloqueo válido.");
+            PublicarAviso(TipoNotificacion.Error, "Indique el identificador del socio garante y un porcentaje de bloqueo válido.");
             return;
         }
 
@@ -385,7 +385,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
             || !FormatosOperativos.TryParseUuidOpcional(ArchivoPagareId, out var archivoPagareId)
             || !FormatosOperativos.TryParseCentavos(CargosInicialesTexto, out var cargosCentavos, permitirCero: true))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique solicitud, método de amortización, pagaré, custodio y UUID de parroquia.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique solicitud, método de amortización, pagaré, custodio y identificador de parroquia.");
             return Task.CompletedTask;
         }
 
@@ -483,7 +483,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
             || !FormatosOperativos.TryParseUuidOpcional(SolicitudAprobacionDesembolsoId, out var solAprobId)
             || !FormatosOperativos.TryParseUuidOpcional(AprobadoPorDesembolso, out var aprobadoPor))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique UUID de crédito, canal de desembolso, montos no negativos y UUIDs opcionales.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique identificador de crédito, canal de desembolso, montos no negativos y identificadores opcionales.");
             return;
         }
 
@@ -506,7 +506,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
         {
             if (!FormatosOperativos.TryParseUuidOpcional(ArchivoLicitudId, out var archivoLicId))
             {
-                PublicarAviso(TipoNotificacion.Error, "El UUID del archivo de licitud no es válido.");
+                PublicarAviso(TipoNotificacion.Error, "El identificador del archivo de licitud no es válido.");
                 return;
             }
 
@@ -572,7 +572,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
         var credTexto = string.IsNullOrWhiteSpace(CreditoDesembolsoId) ? Canal.Operativo.UltimoCreditoId : CreditoDesembolsoId;
         if (!FormatosOperativos.TryParseUuid(credTexto, out var creditoId) || string.IsNullOrWhiteSpace(MotivoAnulacion))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID del crédito concedido y el motivo de anulación.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador del crédito concedido y el motivo de anulación.");
             return;
         }
 

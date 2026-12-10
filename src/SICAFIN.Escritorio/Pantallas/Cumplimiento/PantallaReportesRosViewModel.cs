@@ -12,7 +12,7 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario lateral para generar un expediente ROS local.</summary>
 public sealed record FormularioGenerarRos(PantallaReportesRosViewModel Pantalla);
 
-/// <summary>Generación local del expediente ROS y registro de constancia manual ante la UAFE (D11 / CU-D11.3).</summary>
+/// <summary>Generación local del expediente ROS y registro de constancia manual ante la UAFE.</summary>
 public sealed partial class PantallaReportesRosViewModel : PantallaOperativaViewModel, IPantalla
 {
     /// <inheritdoc />
@@ -136,7 +136,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
             || !FormatosOperativos.TryParseUuidOpcional(ContraparteId, out var contraparte)
             || !FormatosOperativos.TryParseUuidOpcional(SenalId, out var senal))
         {
-            AvisarError("Verifique los UUID opcionales y la fecha de conocimiento (DD/MM/AAAA).");
+            AvisarError("Verifique los identificadores opcionales y la fecha de conocimiento (DD/MM/AAAA).");
             return;
         }
 
@@ -196,7 +196,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
             || string.IsNullOrWhiteSpace(NumeroUafe)
             || !FormatosOperativos.TryParseUuidOpcional(EnvioSesionComiteId, out var sesion))
         {
-            AvisarError("Verifique UUID de ROS, fecha de envío (DD/MM/AAAA) y número UAFE.");
+            AvisarError("Verifique identificador de ROS, fecha de envío (DD/MM/AAAA) y número UAFE.");
             return;
         }
 

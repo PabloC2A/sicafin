@@ -1,5 +1,4 @@
 ﻿using System.Globalization;
-using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
@@ -15,7 +14,6 @@ public sealed partial class PantallaCatalogosExternosViewModel
     private const string OperacionReferencia = "D13.RegistrarTablaReferencia";
     private const string TipoJerarquia = "JERARQUIA_NORMATIVA";
     private const string TipoPolitica = "POLITICA_RETENCION";
-    private static readonly JsonSerializerOptions OpcionesReferencia = new(JsonSerializerDefaults.Web);
 
     public IReadOnlyList<OpcionReferencia> TiposReferencia { get; } =
         [new(TipoJerarquia, "Jerarquía normativa"), new(TipoPolitica, "Política de retención documental")];
@@ -93,7 +91,7 @@ public sealed partial class PantallaCatalogosExternosViewModel
         PublicarAviso(TipoNotificacion.Error, MostrarJerarquia
             ? "Ingrese un nivel entero no negativo, un nombre y un ejemplo."
             : MostrarPolitica
-                ? "Complete el registro, el soporte, el evento de inicio, el plazo en años y el UUID del artículo."
+                ? "Complete el registro, el soporte, el evento de inicio, el plazo en años y el identificador del artículo."
                 : "Seleccione qué tabla de referencia desea registrar.");
         return null;
     }
@@ -158,26 +156,18 @@ public sealed partial class PantallaCatalogosExternosViewModel
 
     private async Task<RespuestaReferencia?> RecuperarReferenciaAsync(DatosReferencia captura, Guid id, CancellationToken ct)
     {
-        using var llamada = Canal.Cliente<ServicioComun.ServicioComunClient>().ConsultarEstadoComandoAsync(
-            new ConsultaEstadoComandoSolicitud { ComandoId = new ComandoId { Valor = id.ToString("D") } },
-            deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: ct);
-        var estado = await llamada.ResponseAsync.ConfigureAwait(false);
-        if (!estado.Encontrado || estado.Error is not null || estado.Operacion != OperacionReferencia ||
-            estado.EntidadTabla != (captura.Jerarquia is not null ? "reg_jerarquia_normativa" : "aud_politica_retencion"))
+        var entidad = captura.Jerarquia is not null ? EntidadComando.JerarquiaNormativa : EntidadComando.PoliticaRetencion;
+        var verificado = await VerificadorComprobanteComando.ConsultarComprobanteAsync<SobreReferencia>(
+            Canal, id, OperacionReferencia, entidad, TimeSpan.FromSeconds(15), ct).ConfigureAwait(false);
+        if (verificado is not { } resultado)
         {
             return null;
         }
 
-        try
-        {
-            var persistido = JsonSerializer.Deserialize<SobreReferencia>(estado.ResultadoJson, OpcionesReferencia)?.Respuesta;
-            return ValidarReferencia(captura, persistido) is { } registro && registro == estado.RegistroId
-                ? new RespuestaReferencia(registro, null) : null;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
+        var persistido = resultado.Recibo?.Respuesta;
+        return ValidarReferencia(captura, persistido) is { } registro && registro == resultado.Estado.RegistroId
+            ? new RespuestaReferencia(registro, null)
+            : null;
     }
 
     private static DatosReferencia MapearReferencia(string tipo, RegistrarTablaReferenciaRespuesta respuesta) =>

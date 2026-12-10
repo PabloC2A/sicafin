@@ -7,7 +7,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Imposición de multas estatutarias a socios desde una sesión aprobada (D4 / CU-D4.4).</summary>
+/// <summary>Imposición de multas estatutarias a socios desde una sesión aprobada.</summary>
 public sealed partial class PantallaMultasSociosViewModel(CanalServicio canal) : PantallaOperativaViewModel(canal), IPantalla
 {
     private static readonly char[] SeparadoresSocios = [',', ';', '\r', '\n', ' '];
@@ -64,14 +64,14 @@ public sealed partial class PantallaMultasSociosViewModel(CanalServicio canal) :
             || !FormatosOperativos.TryParseUuid(SesionId, out var sesion)
             || !FormatosOperativos.TryParseUuid(ConceptoId, out var concepto))
         {
-            AvisarError("Verifique el UUID de la sesión, el UUID del concepto de cargo y la causal de multa.");
+            AvisarError("Verifique el identificador de la sesión, el identificador del concepto de cargo y la causal de multa.");
             return;
         }
 
         var socios = ParsearSocios(SociosIdsTexto);
         if (socios is null || socios.Count == 0)
         {
-            AvisarError("Ingrese al menos un UUID válido de socio (separados por coma o salto de línea).");
+            AvisarError("Ingrese al menos un identificador válido de socio (separados por coma o salto de línea).");
             return;
         }
 

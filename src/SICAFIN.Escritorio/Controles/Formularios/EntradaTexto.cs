@@ -7,13 +7,13 @@ namespace SICAFIN.Escritorio.Controles.Formularios;
 
 /// <summary>
 /// Propiedades adjuntas para proteger entradas sensibles y restringir campos numéricos a dígitos.
-/// </summary>
+///</summary>
 public static class EntradaTexto
 {
     /// <summary>
     /// Propiedad adjunta que bloquea copiar y cortar en campos sensibles, permitiendo pegar
     /// para habilitar gestores de contraseñas.
-    /// </summary>
+    ///</summary>
     public static readonly AttachedProperty<bool> BloquearPortapapelesProperty =
         AvaloniaProperty.RegisterAttached<TextBox, bool>("BloquearPortapapeles", typeof(EntradaTexto));
 

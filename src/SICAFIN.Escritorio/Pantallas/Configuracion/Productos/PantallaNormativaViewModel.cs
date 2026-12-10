@@ -10,7 +10,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Consulta y mantiene productos de ahorro (SCRUM-38).</summary>
+/// <summary>Consulta y mantiene productos de ahorro.</summary>
 public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
     private static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-EC");

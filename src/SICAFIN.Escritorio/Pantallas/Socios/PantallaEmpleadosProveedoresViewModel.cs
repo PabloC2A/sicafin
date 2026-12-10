@@ -8,7 +8,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Registro y desvinculación/cambio de estado de empleados y proveedores (SCRUM-109 / CU-D3.7).</summary>
+/// <summary>Registro, desvinculación y cambio de estado de empleados y proveedores.</summary>
 public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -48,14 +48,14 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
     [ObservableProperty] public partial string Cargo { get; set; } = string.Empty;
     [ObservableProperty] public partial string SueldoMensualTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial bool AfiliadoIess { get; set; }
-    [ObservableProperty] public partial string FechaIngreso { get; set; } = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] public partial string FechaIngreso { get; set; } = DateOnly.FromDateTime(canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     [ObservableProperty] public partial string BienOServicio { get; set; } = string.Empty;
     [ObservableProperty] public partial bool EsFondeador { get; set; }
     [ObservableProperty] public partial string ResumenRolRegistrado { get; private set; } = string.Empty;
 
     [ObservableProperty] public partial OpcionTexto? TipoRolTerminacion { get; set; }
     [ObservableProperty] public partial string RolIdTerminacion { get; set; } = string.Empty;
-    [ObservableProperty] public partial string FechaSalida { get; set; } = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] public partial string FechaSalida { get; set; } = DateOnly.FromDateTime(canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     [ObservableProperty] public partial OpcionTexto? NuevoEstadoProveedor { get; set; }
 
     [RelayCommand]
@@ -105,7 +105,7 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
     {
         if (!PuedeEditar || !FormatosOperativos.TryParseUuid(PersonaId, out var personaId) || TipoRolRegistro is not { } tipo)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la persona y seleccione el tipo de rol.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la persona y seleccione el tipo de rol.");
             return Task.CompletedTask;
         }
 
@@ -168,7 +168,7 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
     {
         if (!PuedeEditar || TipoRolTerminacion is not { } tipo || !FormatosOperativos.TryParseUuid(RolIdTerminacion, out var rolId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Indique el tipo de rol y el UUID del empleado o proveedor.");
+            PublicarAviso(TipoNotificacion.Error, "Indique el tipo de rol y el identificador del empleado o proveedor.");
             return Task.CompletedTask;
         }
 
@@ -224,7 +224,7 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
         IdentificacionBusqueda = PersonaEncontradaResumen = PersonaId = Cargo = SueldoMensualTexto =
             BienOServicio = ResumenRolRegistrado = RolIdTerminacion = string.Empty;
         AfiliadoIess = EsFondeador = false;
-        FechaIngreso = FechaSalida = DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        FechaIngreso = FechaSalida = DateOnly.FromDateTime(Canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
     public sealed record OpcionTexto(string Codigo, string Etiqueta);

@@ -7,7 +7,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Planificación, registro de auditor, hallazgos e informe de auditoría interna (D14 / CU-D14.1).</summary>
+/// <summary>Planificación, registro de auditor, hallazgos e informe de auditoría interna.</summary>
 public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOperativaViewModel, IPantalla
 {
     public PantallaAuditoriasYHallazgosViewModel(CanalServicio canal) : base(canal)
@@ -96,7 +96,7 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
     {
         if (!FormatosOperativos.TryParseUuid(ConsultaAuditoriaId, out var auditoria))
         {
-            AvisarError("Ingrese el UUID de la auditoría a consultar.");
+            AvisarError("Ingrese el identificador de la auditoría a consultar.");
             return Task.CompletedTask;
         }
 
@@ -144,7 +144,7 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
         if (!FormatosOperativos.TryParseUuid(AuditorPersonaId, out var persona)
             || !FormatosOperativos.TryParseUuidOpcional(AuditorId, out var auditorId))
         {
-            AvisarError("Verifique UUID de persona y UUID opcional de auditor.");
+            AvisarError("Verifique identificador de persona y identificador opcional de auditor.");
             return;
         }
 
@@ -189,7 +189,7 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
             || !FormatosOperativos.TryParseUuidOpcional(PlanControlId, out var plan)
             || !FormatosOperativos.TryParseUuidOpcional(ResolucionId, out var resolucion))
         {
-            AvisarError("Verifique fechas del período (DD/MM/AAAA) y UUID opcionales de auditor, plan o resolución.");
+            AvisarError("Verifique fechas del período (DD/MM/AAAA) y identificador opcionales de auditor, plan o resolución.");
             return;
         }
 
@@ -263,7 +263,7 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
             || !FormatosOperativos.TryParseUuidOpcional(HallazgoArticuloId, out var articulo)
             || !FormatosOperativos.TryParseUuidOpcional(HallazgoEvidenciaArchivoId, out var evidencia))
         {
-            AvisarError("Verifique UUID de auditoría, título, condición y UUID opcionales de artículo/evidencia.");
+            AvisarError("Verifique identificador de auditoría, título, condición y identificador opcionales de artículo/evidencia.");
             return;
         }
 
@@ -309,7 +309,7 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
             || string.IsNullOrWhiteSpace(InformeOpinion)
             || !FormatosOperativos.TryParseUuidOpcional(InformeArchivoId, out var archivo))
         {
-            AvisarError("Verifique UUID de auditoría, opinión final y fecha opcional (DD/MM/AAAA).");
+            AvisarError("Verifique identificador de auditoría, opinión final y fecha opcional (DD/MM/AAAA).");
             return;
         }
 

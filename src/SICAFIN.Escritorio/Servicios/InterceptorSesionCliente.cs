@@ -7,7 +7,7 @@ namespace SICAFIN.Escritorio.Servicios;
 /// Interceptor gRPC de cliente que adjunta el encabezado <c>sicafin-sesion</c> sin mutar los
 /// metadatos del llamador y notifica de forma transversal cualquier rechazo por sesión vencida o
 /// revocada.
-/// </summary>
+///</summary>
 internal sealed class InterceptorSesionCliente(
     Func<string?> obtenerToken,
     Action<string> notificarSesionExpirada) : Interceptor

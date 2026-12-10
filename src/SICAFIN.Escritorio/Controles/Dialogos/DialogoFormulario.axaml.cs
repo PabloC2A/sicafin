@@ -9,7 +9,7 @@ namespace SICAFIN.Escritorio.Controles.Dialogos;
 /// <summary>
 /// Contenedor estándar de diálogos y formularios modales de SICAFIN.
 /// Soporta variante estándar o panel lateral (<c>formulario-lateral</c>).
-/// </summary>
+///</summary>
 public sealed partial class DialogoFormulario : UserControl
 {
     /// <summary>Propiedad del título del diálogo.</summary>

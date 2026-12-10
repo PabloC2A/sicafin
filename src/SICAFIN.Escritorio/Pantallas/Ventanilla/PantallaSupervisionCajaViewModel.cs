@@ -8,7 +8,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Supervisión de caja: doble firma, arqueo sorpresivo, reversos y anulación de desembolso (D2).</summary>
+/// <summary>Supervisión de caja: doble firma, arqueo sorpresivo, reversos y anulación de desembolso.</summary>
 public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -133,7 +133,7 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
         var entrada = string.IsNullOrWhiteSpace(SolicitudId) ? Canal.Operativo.UltimaSolicitudAprobacionId : SolicitudId;
         if (!FormatosOperativos.TryParseUuid(entrada, out var solId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la solicitud de doble firma a consultar.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la solicitud de doble firma a consultar.");
             return Task.CompletedTask;
         }
 
@@ -176,7 +176,7 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
     {
         if (!PuedeEditar || !PuedeDobleFirma || !FormatosOperativos.TryParseUuid(SolicitudId, out var solId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido de solicitud de aprobación.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido de solicitud de aprobación.");
             return Task.CompletedTask;
         }
 
@@ -231,7 +231,7 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
             || !FormatosOperativos.TryParseUuidOpcional(TurnoSorpresivoId, out var turnoId)
             || (cajaId.Length == 0 && turnoId.Length == 0))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la caja o del turno abierto para ejecutar el arqueo sorpresivo.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la caja o del turno abierto para ejecutar el arqueo sorpresivo.");
             return Task.CompletedTask;
         }
 
@@ -309,7 +309,7 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
             || !FormatosOperativos.TryParseUuid(PoliticaRetencionId, out var politicaId)
             || (cajaId.Length == 0 && turnoId.Length == 0))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique los UUID de caja/turno, política de retención y testigo.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique los identificadores de caja/turno, política de retención y testigo.");
             return Task.CompletedTask;
         }
 
@@ -369,7 +369,7 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
             || !FormatosOperativos.TryParseUuidOpcional(SolicitudReversoId, out var solId)
             || !FormatosOperativos.TryParseUuidOpcional(CargoSocioReversoId, out var cargoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la transacción original, motivo del reverso y UUIDs opcionales válidos.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la transacción original, motivo del reverso y identificadores opcionales válidos.");
             return Task.CompletedTask;
         }
 
@@ -413,7 +413,7 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
             || string.IsNullOrWhiteSpace(MotivoAnulacion)
             || !FormatosOperativos.TryParseUuidOpcional(SolicitudAnulacionId, out var solId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID del crédito, motivo de anulación y UUID opcional de solicitud.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador del crédito, motivo de anulación y identificador opcional de solicitud.");
             return Task.CompletedTask;
         }
 

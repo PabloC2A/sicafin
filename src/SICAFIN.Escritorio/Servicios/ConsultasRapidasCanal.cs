@@ -39,7 +39,7 @@ public sealed record OpcionProductoCreditoCatalogo(
 /// <summary>
 /// Consultas auxiliares no bloqueantes compartidas entre pantallas operativas (socios y productos vigentes).
 /// Degrada con seguridad cuando el perfil del usuario no tiene permiso de consulta transversal.
-/// </summary>
+///</summary>
 internal static class ConsultasRapidasCanal
 {
     public static readonly IReadOnlyList<string> TiposIdentificacionBusqueda = ["Cédula", "RUC", "Pasaporte", "Refugiado"];

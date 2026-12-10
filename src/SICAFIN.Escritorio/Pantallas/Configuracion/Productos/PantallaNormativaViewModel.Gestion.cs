@@ -96,7 +96,7 @@ public sealed partial class PantallaNormativaViewModel
     {
         if (!Guid.TryParseExact(ResolucionCambio?.Trim(), "D", out var resolucion) || resolucion == Guid.Empty)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la resolución aprobada.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la resolución aprobada.");
             return null;
         }
 
@@ -126,7 +126,7 @@ public sealed partial class PantallaNormativaViewModel
                     (!Guid.TryParseExact(ResolucionEvaluacion.Trim(), "D", out resolucionEvaluacion) || resolucionEvaluacion == Guid.Empty)))
             {
                 PublicarAviso(TipoNotificacion.Error,
-                    "Complete los riesgos, nivel, controles y fecha de evaluación. Si indica una resolución propia, ingrese su UUID.");
+                    "Complete los riesgos, nivel, controles y fecha de evaluación. Si indica una resolución propia, ingrese su identificador.");
                 return null;
             }
 

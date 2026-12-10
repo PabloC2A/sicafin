@@ -72,7 +72,7 @@
               <ComboBox x:Name="DimensionFactor" ItemsSource="{Binding Dimensiones}" SelectedItem="{Binding Dimension, Mode=TwoWay}"
                         AutomationProperties.Name="Dimensión del factor" HorizontalAlignment="Stretch">
                 <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="pan:DimensionD11"><TextBlock Text="{Binding Etiqueta}" /></DataTemplate>
+                  <DataTemplate x:DataType="pan:OpcionDimensionRiesgo"><TextBlock Text="{Binding Etiqueta}" /></DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
             </StackPanel>

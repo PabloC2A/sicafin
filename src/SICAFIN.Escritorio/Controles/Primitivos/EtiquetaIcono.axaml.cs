@@ -9,7 +9,7 @@ namespace SICAFIN.Escritorio.Controles.Primitivos;
 
 /// <summary>
 /// Contenido combinado de icono Material y texto para botones y encabezados institucionales.
-/// </summary>
+///</summary>
 public sealed partial class EtiquetaIcono : UserControl
 {
     /// <summary>Propiedad del icono Material mostrado.</summary>

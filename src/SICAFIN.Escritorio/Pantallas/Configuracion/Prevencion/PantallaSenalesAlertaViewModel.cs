@@ -11,13 +11,13 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed record FilaSenalAlertaTabla(string SenalId, string Codigo, string Descripcion, string Tipologia);
 
 /// <summary>Registra y consulta definiciones de señales de alerta de cumplimiento.</summary>
-public sealed partial class PantallaSenalesAlertaViewModel(CanalServicio canal) : PantallaRegistroD11ViewModel(canal), IPantalla
+public sealed partial class PantallaSenalesAlertaViewModel(CanalServicio canal) : PantallaCatalogoPrevencionViewModel(canal), IPantalla
 {
     private readonly List<FilaSenalAlertaTabla> _senalesEnTabla = [];
 
     public string Titulo => "Señales de alerta";
     public string Modulo => "Prevención de lavado";
-    protected override string Tabla => "pla_senal_alerta";
+    protected override EntidadComando EntidadComprobante => EntidadComando.SenalAlerta;
     protected override string Entidad => "el registro de la señal";
     protected override string MensajeConfirmado(Guid id) => $"Señal registrada. Identificador: {id:D}.";
 
@@ -50,8 +50,8 @@ public sealed partial class PantallaSenalesAlertaViewModel(CanalServicio canal) 
         }, ct);
     }
 
-    protected override Task EjecutarBusquedaD11Async(string filtro, string? mensajeConfirmacionPrevio, CancellationToken ct) =>
-        ConsultarElementosD11Async(
+    protected override Task EjecutarBusquedaElementosAsync(string filtro, string? mensajeConfirmacionPrevio, CancellationToken ct) =>
+        ConsultarElementosPrevencionAsync(
             filtro,
             DimensionFactorRiesgoContrato.DimensionFactorRiesgoNoEspecificada,
             respuesta =>

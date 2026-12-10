@@ -9,7 +9,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Consulta una homologación de código vigente en la fecha del hecho (SCRUM-36).</summary>
+/// <summary>Consulta una homologación de código vigente en la fecha del hecho.</summary>
 public sealed partial class PantallaConsultarTraduccionViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
     /// <inheritdoc />

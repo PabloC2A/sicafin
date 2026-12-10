@@ -30,7 +30,7 @@ public sealed record FilaCargoSocioTabla(
     long SaldoPendienteCentavos,
     string Estado);
 
-/// <summary>Cobro de cuotas de crédito y cargos aprobados de socios desde ventanilla (CU-D1.4 y CU-D1.5).</summary>
+/// <summary>Cobro de cuotas de crédito y cargos aprobados de socios desde ventanilla.</summary>
 public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -123,7 +123,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
         var entrada = BusquedaCredito.Trim();
         if (entrada.Length == 0)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el número de operación o UUID del crédito.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el número de operación o identificador del crédito.");
             return Task.CompletedTask;
         }
 
@@ -204,7 +204,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
             || !FormatosOperativos.TryParseUuidOpcional(SolicitudAprobacionCuotaId, out var solAprobId)
             || !FormatosOperativos.TryParseUuidOpcional(AprobadoPorCuota, out var aprobadoPor))
         {
-            PublicarAviso(TipoNotificacion.Error, "Indique el crédito, un monto positivo válido y UUIDs válidos opcionales.");
+            PublicarAviso(TipoNotificacion.Error, "Indique el crédito, un monto positivo válido y identificadores válidos opcionales.");
             return;
         }
 
@@ -267,7 +267,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
         var entrada = BusquedaSocioCargos.Trim();
         if (entrada.Length == 0)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese la identificación, número o UUID del socio.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese la identificación, número o identificador del socio.");
             return Task.CompletedTask;
         }
 
@@ -358,7 +358,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
             || !FormatosOperativos.TryParseUuidOpcional(SolicitudAprobacionCargoId, out var solAprobId)
             || !FormatosOperativos.TryParseUuidOpcional(AprobadoPorCargo, out var aprobadoPor))
         {
-            PublicarAviso(TipoNotificacion.Error, "Seleccione o ingrese el UUID del cargo, un monto positivo y UUIDs opcionales válidos.");
+            PublicarAviso(TipoNotificacion.Error, "Seleccione o ingrese el identificador del cargo, un monto positivo y identificadores opcionales válidos.");
             return;
         }
 

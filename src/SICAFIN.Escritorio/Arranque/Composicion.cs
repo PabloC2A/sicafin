@@ -10,7 +10,7 @@ namespace SICAFIN.Escritorio;
 
 /// <summary>
 /// Raíz de composición manual del cliente de escritorio sin contenedor de dependencias.
-/// </summary>
+///</summary>
 public sealed class Composicion : IDisposable
 {
     private readonly bool _aparienciaPropia;

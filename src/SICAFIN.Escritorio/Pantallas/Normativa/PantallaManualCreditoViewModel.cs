@@ -11,7 +11,7 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario lateral para versionar el manual de crédito.</summary>
 public sealed record FormularioVersionarManualCredito(PantallaManualCreditoViewModel Pantalla);
 
-/// <summary>Consulta y versionamiento del manual de crédito institucional (D12 / CU-D12.4).</summary>
+/// <summary>Consulta y versionamiento del manual de crédito institucional.</summary>
 public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     : PantallaOperativaViewModel(canal), IPantalla
 {
@@ -156,7 +156,7 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
 
         if (string.IsNullOrEmpty(archivoId) && _archivo is null)
         {
-            AvisarError("Indique el UUID del archivo existente o adjunte el archivo del manual.");
+            AvisarError("Indique el identificador del archivo existente o adjunte el archivo del manual.");
             return;
         }
 

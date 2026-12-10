@@ -1,5 +1,4 @@
-﻿using System.Text.Json;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
@@ -9,15 +8,14 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Captura común de registros D11 con confirmación asociada a la tabla de cada pantalla.</summary>
-public abstract partial class PantallaRegistroD11ViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal)
+/// <summary>Base común para el mantenimiento de catálogos de prevención de lavado con verificación de comprobante.</summary>
+public abstract partial class PantallaCatalogoPrevencionViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal)
 {
     private const string Operacion = "D11.MantenerElementoDeLavado";
-    private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
 
     public IReadOnlyList<string> Permisos { get; } = ["d11.mantener_listas_factores_y_senales_de_alerta"];
     internal override string RolRequerido => "OFICIAL_CUMPLIMIENTO";
-    protected abstract string Tabla { get; }
+    protected abstract EntidadComando EntidadComprobante { get; }
     protected abstract string Entidad { get; }
     protected virtual string DetalleComprobanteInvalido => "El servicio no devolvió un comprobante válido.";
     protected abstract string MensajeConfirmado(Guid id);
@@ -30,7 +28,7 @@ public abstract partial class PantallaRegistroD11ViewModel(CanalServicio canal) 
 
     [RelayCommand]
     private Task BuscarElementosAsync(CancellationToken ct) =>
-        EjecutarBusquedaD11Async(BusquedaElementos.Trim(), null, ct);
+        EjecutarBusquedaElementosAsync(BusquedaElementos.Trim(), null, ct);
 
     [RelayCommand]
     private Task LimpiarBusquedaElementosAsync(CancellationToken ct)
@@ -41,16 +39,16 @@ public abstract partial class PantallaRegistroD11ViewModel(CanalServicio canal) 
         }
 
         BusquedaElementos = string.Empty;
-        return EjecutarBusquedaD11Async(string.Empty, null, ct);
+        return EjecutarBusquedaElementosAsync(string.Empty, null, ct);
     }
 
-    protected abstract Task EjecutarBusquedaD11Async(string filtro, string? mensajeConfirmacionPrevio, CancellationToken ct);
+    protected abstract Task EjecutarBusquedaElementosAsync(string filtro, string? mensajeConfirmacionPrevio, CancellationToken ct);
 
     protected virtual void LimpiarElementosConsultados()
     {
     }
 
-    protected Task ConsultarElementosD11Async(
+    protected Task ConsultarElementosPrevencionAsync(
         string filtro,
         DimensionFactorRiesgoContrato dimension,
         Action<ConsultarElementosDeLavadoRespuesta> alRecibir,
@@ -100,7 +98,7 @@ public abstract partial class PantallaRegistroD11ViewModel(CanalServicio canal) 
         if (ElementosConsultados && TipoMensaje == TipoNotificacion.Exito
             && generacion == GeneracionConsultaActual && !ct.IsCancellationRequested)
         {
-            await EjecutarBusquedaD11Async(FiltroElementosAplicado, Mensaje, ct);
+            await EjecutarBusquedaElementosAsync(FiltroElementosAplicado, Mensaje, ct);
         }
     }
 
@@ -145,26 +143,20 @@ public abstract partial class PantallaRegistroD11ViewModel(CanalServicio canal) 
 
     private async Task<Respuesta?> RecuperarAsync(Guid id, CancellationToken ct)
     {
-        using var llamada = Canal.Cliente<ServicioComun.ServicioComunClient>().ConsultarEstadoComandoAsync(
-            new ConsultaEstadoComandoSolicitud { ComandoId = new ComandoId { Valor = id.ToString("D") } },
-            deadline: Plazo(), cancellationToken: ct);
-        var estado = await llamada.ResponseAsync.ConfigureAwait(false);
-        if (!estado.Encontrado || estado.Error is not null || estado.Operacion != Operacion || estado.EntidadTabla != Tabla
-            || !Guid.TryParseExact(estado.RegistroId, "D", out var lista) || lista.Version != 7)
+        var verificado = await VerificadorComprobanteComando.ConsultarComprobanteAsync<Comprobante>(
+            Canal, id, Operacion, EntidadComprobante, TimeSpan.FromSeconds(15), ct).ConfigureAwait(false);
+        if (verificado is not { } resultado
+            || !Guid.TryParseExact(resultado.Estado.RegistroId, "D", out var lista)
+            || lista.Version != 7)
         {
             return null;
         }
 
-        try
-        {
-            var recibo = JsonSerializer.Deserialize<Comprobante>(estado.ResultadoJson, OpcionesJson);
-            return recibo is { Huella.Length: 64 } && recibo.ElementoId == lista && recibo.Huella.All(Uri.IsHexDigit)
-                ? new Respuesta(lista, null) : null;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
+        return resultado.Recibo is { Huella.Length: 64 } recibo
+            && recibo.ElementoId == lista
+            && recibo.Huella.All(Uri.IsHexDigit)
+            ? new Respuesta(lista, null)
+            : null;
     }
 
     private Task MostrarResultadoAsync(ResultadoComandoEscritura<Respuesta> resultado, CancellationToken ct)
@@ -187,6 +179,7 @@ public abstract partial class PantallaRegistroD11ViewModel(CanalServicio canal) 
                 ? $"No se pudo confirmar {Entidad}." : mensaje, codigo);
             NotificarErrorSesion(codigo);
         }
+
         return Task.CompletedTask;
     }
 

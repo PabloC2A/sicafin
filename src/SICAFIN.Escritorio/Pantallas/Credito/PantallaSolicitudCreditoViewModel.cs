@@ -26,7 +26,7 @@ public sealed record FilaRequisitoFaltanteTabla(
     string Obligatorio,
     string AplicaGarante);
 
-/// <summary>Presentación de solicitud, expediente documental, análisis 5C y desistimiento (CU-D5.1, CU-D5.2 y CU-D5.3).</summary>
+/// <summary>Presentación de solicitud, expediente documental, análisis 5C y desistimiento.</summary>
 public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -305,7 +305,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
             || !FormatosOperativos.TryParseCentavos(CapacidadPagoTexto, out var capacidadCentavos, permitirCero: true)
             || !FormatosOperativos.TryParseEntero(CantidadGarantesTexto, 0, 50, out var cantidadGarantes))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique UUID de socio y producto, monto, plazo, destino, capacidad de pago y cantidad de garantes.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique identificador de socio y producto, monto, plazo, destino, capacidad de pago y cantidad de garantes.");
             return Task.CompletedTask;
         }
 
@@ -378,7 +378,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
             : SolicitudExpedienteId;
         if (!FormatosOperativos.TryParseUuid(texto, out var solId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido de solicitud de crédito para consultar el expediente.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido de solicitud de crédito para consultar el expediente.");
             return Task.CompletedTask;
         }
 
@@ -475,7 +475,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
             || ClasificacionDocumento is not { } clasificacion
             || !FormatosOperativos.TryParseUuid(PoliticaRetencionId, out var politicaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Indique UUID de solicitud, requisito, tipo, clasificación y política de retención.");
+            PublicarAviso(TipoNotificacion.Error, "Indique identificador de solicitud, requisito, tipo, clasificación y política de retención.");
             return;
         }
 
@@ -502,7 +502,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
             SolicitudId = solicitudId.ToString("D"),
             RequisitoDocumentalId = requisitoId.ToString("D"),
             TipoDocumento = tipo.Valor,
-            Archivo = FormatosOperativos.CrearArchivoDocumentoD5(archivo, clasificacion.Valor, politicaId.ToString("D"), conservar),
+            Archivo = FormatosOperativos.CrearArchivoDocumentoCredito(archivo, clasificacion.Valor, politicaId.ToString("D"), conservar),
         };
 
         var generacion = GeneracionConsultaActual;
@@ -547,7 +547,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
             || !FormatosOperativos.TryParseEntero(PuntajeColateralTexto, 0, 100, out var pColateral)
             || !FormatosOperativos.TryParseEntero(PuntajeCondicionesTexto, 0, 100, out var pCondiciones))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique UUID de solicitud, ingresos/gastos/deudas en USD y puntajes 5C de 0 a 100.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique identificador de solicitud, ingresos/gastos/deudas en USD y puntajes 5C de 0 a 100.");
             return Task.CompletedTask;
         }
 
@@ -575,7 +575,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
                 || !FormatosOperativos.TryParseUuidOpcional(BuroConsentimientoId, out var consentimientoId)
                 || !FormatosOperativos.TryParseUuidOpcional(BuroArchivoId, out var archivoBuroId))
             {
-                PublicarAviso(TipoNotificacion.Error, "Complete los datos del buró con fecha y hora UTC (DD/MM/AAAA HH:mm:ssZ) y UUIDs opcionales válidos.");
+                PublicarAviso(TipoNotificacion.Error, "Complete los datos del buró con fecha y hora UTC (DD/MM/AAAA HH:mm:ssZ) y identificadores opcionales válidos.");
                 return Task.CompletedTask;
             }
 
@@ -627,7 +627,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
             : SolicitudAnalisisId;
         if (!FormatosOperativos.TryParseUuid(solTexto, out var solicitudId) || string.IsNullOrWhiteSpace(MotivoDesistimiento))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la solicitud y el motivo del desistimiento.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la solicitud y el motivo del desistimiento.");
             return Task.CompletedTask;
         }
 

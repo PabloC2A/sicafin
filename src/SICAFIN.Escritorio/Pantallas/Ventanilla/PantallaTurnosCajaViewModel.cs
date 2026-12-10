@@ -10,10 +10,10 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Opción seleccionable de caja consultada desde D13.</summary>
+/// <summary>Opción seleccionable de caja consultada.</summary>
 public sealed record OpcionCajaVentanilla(string CajaId, string Descripcion);
 
-/// <summary>Apertura, previsualización de arqueo y cierre definitivo de turno en ventanilla (CU-D1.1 y CU-D1.7).</summary>
+/// <summary>Apertura, previsualización de arqueo y cierre definitivo de turno en ventanilla.</summary>
 public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -128,7 +128,7 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
             },
             () => CajasDisponibles.Clear(),
             () => CajasDisponibles.Count > 0,
-            "No se pudieron consultar las cajas (puede ingresar el UUID manualmente si no posee permiso D13).",
+            "No se pudieron consultar las cajas (puede ingresar el identificador manualmente si no posee permiso de configuración de cajas).",
             ct);
 
     [RelayCommand]
@@ -142,7 +142,7 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
         if (!FormatosOperativos.TryParseUuid(CajaId, out var cajaUuid)
             || !FormatosOperativos.TryParseCentavos(SaldoInicialTexto, out var saldoCentavos, permitirCero: true))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la caja y un saldo inicial válido (>= 0).");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la caja y un saldo inicial válido (>= 0).");
             return Task.CompletedTask;
         }
 
@@ -190,7 +190,7 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
         var turnoTexto = string.IsNullOrWhiteSpace(TurnoCierreId) ? Canal.Operativo.TurnoActivoId : TurnoCierreId;
         if (!FormatosOperativos.TryParseUuidOpcional(turnoTexto, out var turnoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "El UUID del turno debe tener formato estándar o quedar vacío para usar el turno abierto del cajero.");
+            PublicarAviso(TipoNotificacion.Error, "El identificador del turno debe tener formato estándar o quedar vacío para usar el turno abierto del cajero.");
             return Task.CompletedTask;
         }
 
@@ -268,7 +268,7 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
             || !FormatosOperativos.TryParseUuidOpcional(TestigoId, out var testigoId)
             || !FormatosOperativos.TryParseUuid(PoliticaRetencionId, out var politicaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique el UUID de política de retención y los UUID opcionales de turno y testigo.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique el identificador de política de retención y los identificadores opcionales de turno y testigo.");
             return Task.CompletedTask;
         }
 

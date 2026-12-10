@@ -13,7 +13,7 @@ public sealed record FormularioComprometerPlan(PantallaPlanesAccionAuditoriaView
 /// <summary>Formulario modal para registrar seguimiento de un plan de acción.</summary>
 public sealed record FormularioSeguimientoPlan(PantallaPlanesAccionAuditoriaViewModel Pantalla);
 
-/// <summary>Compromiso y seguimiento de planes de acción sobre hallazgos de auditoría (D14 / CU-D14.2).</summary>
+/// <summary>Compromiso y seguimiento de planes de acción sobre hallazgos de auditoría.</summary>
 public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio canal)
     : PantallaOperativaViewModel(canal), IPantalla
 {
@@ -78,7 +78,7 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
     {
         if (!FormatosOperativos.TryParseUuid(ConsultaPlanId, out var plan))
         {
-            AvisarError("Ingrese el UUID del plan de acción.");
+            AvisarError("Ingrese el identificador del plan de acción.");
             return Task.CompletedTask;
         }
 
@@ -122,7 +122,7 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
             || !FormatosOperativos.TryParseUuid(ResponsableId, out var responsable)
             || !FormatosOperativos.TryParseFechaIso(FechaCompromiso, out var compromiso))
         {
-            AvisarError("Verifique UUID de hallazgo, acción comprometida, UUID del responsable y fecha compromiso (DD/MM/AAAA).");
+            AvisarError("Verifique identificador de hallazgo, acción comprometida, identificador del responsable y fecha compromiso (DD/MM/AAAA).");
             return;
         }
 
@@ -166,7 +166,7 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
             || string.IsNullOrWhiteSpace(Avance)
             || !FormatosOperativos.TryParseUuidOpcional(EvidenciaArchivoId, out var evidencia))
         {
-            AvisarError("Verifique UUID del plan, fecha (DD/MM/AAAA), avance y evidencia opcional.");
+            AvisarError("Verifique identificador del plan, fecha (DD/MM/AAAA), avance y evidencia opcional.");
             return;
         }
 

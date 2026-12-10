@@ -11,7 +11,7 @@ namespace SICAFIN.Escritorio.Controles.Tarjetas;
 /// <summary>
 /// Tarjeta de indicador operativo (KPI) con barra lateral de acento, icono vectorial, valor
 /// tabular en texto y etiqueta semántica de tendencia sin aritmética financiera en cliente.
-/// </summary>
+///</summary>
 public sealed partial class TarjetaKpi : UserControl
 {
     /// <summary>Propiedad del icono vectorial mostrado junto a la etiqueta.</summary>

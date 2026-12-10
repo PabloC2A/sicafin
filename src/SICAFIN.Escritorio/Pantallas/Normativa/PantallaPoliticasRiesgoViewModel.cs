@@ -10,7 +10,7 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario lateral para fijar políticas de riesgo o cumplimiento.</summary>
 public sealed record FormularioFijarPoliticaRiesgo(PantallaPoliticasRiesgoViewModel Pantalla);
 
-/// <summary>Bandas de calificación, políticas de provisión y reglas de cumplimiento normativo (D12 / CU-D12.6).</summary>
+/// <summary>Bandas de calificación, políticas de provisión y reglas de cumplimiento normativo.</summary>
 public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativaViewModel, IPantalla
 {
     public PantallaPoliticasRiesgoViewModel(CanalServicio canal) : base(canal)
@@ -128,7 +128,7 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
             || !FormatosOperativos.TryParseUuidOpcional(FiltroGrupoId, out var grp)
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaReferencia, out var fecha))
         {
-            AvisarError("Verifique UUID opcionales de filtro y la fecha de referencia (DD/MM/AAAA).");
+            AvisarError("Verifique identificador opcionales de filtro y la fecha de referencia (DD/MM/AAAA).");
             return Task.CompletedTask;
         }
 
@@ -192,7 +192,7 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
 
         if (!FormatosOperativos.TryParseUuid(ResolucionId, out var resolucion))
         {
-            AvisarError("Ingrese el UUID de la resolución que aprueba la política.");
+            AvisarError("Ingrese el identificador de la resolución que aprueba la política.");
             return;
         }
 
@@ -257,7 +257,7 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
                 || !FormatosOperativos.TryParsePorcentajeMillonesimas(ProvPctTexto, out var pct)
                 || !FormatosOperativos.TryParseFechaIso(ProvDesde, out var desde))
             {
-                AvisarError("Verifique UUID de banda de calificación, porcentaje de provisión y fecha (DD/MM/AAAA).");
+                AvisarError("Verifique identificador de banda de calificación, porcentaje de provisión y fecha (DD/MM/AAAA).");
                 return;
             }
 

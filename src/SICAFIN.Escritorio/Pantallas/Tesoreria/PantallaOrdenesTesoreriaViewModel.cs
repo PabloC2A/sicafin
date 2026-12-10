@@ -7,7 +7,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Órdenes de pago y de ingreso en ventanilla con doble firma y licitud (D9 / CU-D9.5 y CU-D9.6).</summary>
+/// <summary>Órdenes de pago y de ingreso en ventanilla con doble firma y licitud.</summary>
 public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio canal)
     : PantallaConConfirmacionViewModel(canal), IPantalla
 {
@@ -120,7 +120,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
             || !FormatosOperativos.TryParseCentavos(MontoPagoTexto, out var monto)
             || string.IsNullOrWhiteSpace(ConceptoPago))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique UUID de turno, monto positivo, concepto y UUIDs opcionales.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique identificador de turno, monto positivo, concepto y identificadores opcionales.");
             return;
         }
 
@@ -197,7 +197,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
             || !FormatosOperativos.TryParseCentavos(MontoIngresoTexto, out var monto)
             || string.IsNullOrWhiteSpace(ConceptoIngreso))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique UUID de turno, monto positivo, concepto y UUIDs opcionales.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique identificador de turno, monto positivo, concepto y identificadores opcionales.");
             return;
         }
 

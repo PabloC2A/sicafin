@@ -28,7 +28,7 @@ public sealed partial class PantallaAdoptarResolucionViewModel
         }
         if (!Guid.TryParseExact(SesionId?.Trim(), "D", out var sesion) || sesion == Guid.Empty)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la sesión antes de elegir el acta.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la sesión antes de elegir el acta.");
             return;
         }
 

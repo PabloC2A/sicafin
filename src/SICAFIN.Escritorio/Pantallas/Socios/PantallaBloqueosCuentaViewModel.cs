@@ -23,7 +23,7 @@ public sealed record FilaBloqueoTabla(
     string NumeroOrden,
     string Aviso);
 
-/// <summary>Consulta y gestión de órdenes judiciales y retenciones UAFE sobre cuentas de ahorro (SCRUM-144 / CU-D3.8).</summary>
+/// <summary>Consulta y gestión de órdenes judiciales y retenciones UAFE sobre cuentas de ahorro.</summary>
 public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -65,7 +65,7 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
     [ObservableProperty] public partial string MontoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string OrdenNumero { get; set; } = string.Empty;
     [ObservableProperty] public partial string OrdenAutoridad { get; set; } = string.Empty;
-    [ObservableProperty] public partial string OrdenRecibidaUtc { get; set; } = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+    [ObservableProperty] public partial string OrdenRecibidaUtc { get; set; } = canal.Reloj.GetUtcNow().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
     [ObservableProperty] public partial string BloqueoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string NumeroActuacion { get; set; } = string.Empty;
     [ObservableProperty] public partial string PoliticaRetencionId { get; set; } = string.Empty;
@@ -125,7 +125,7 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
             : BusquedaCuenta.Trim();
         if (entrada.Length == 0)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID o número de la cuenta de ahorro a consultar.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador o número de la cuenta de ahorro a consultar.");
             return Task.CompletedTask;
         }
 
@@ -231,7 +231,7 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
         }
         else
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID o número de cuenta afectada.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador o número de cuenta afectada.");
             return;
         }
 
@@ -265,7 +265,7 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
     {
         if (!PuedeEditar || !FormatosOperativos.TryParseUuid(BloqueoId, out var bloqueo) || string.IsNullOrWhiteSpace(NumeroActuacion))
         {
-            PublicarAviso(TipoNotificacion.Error, "Seleccione o ingrese el UUID del bloqueo y el número de oficio.");
+            PublicarAviso(TipoNotificacion.Error, "Seleccione o ingrese el identificador del bloqueo y el número de oficio.");
             return Task.CompletedTask;
         }
 
@@ -299,7 +299,7 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
     {
         if (!PuedeEditar || !FormatosOperativos.TryParseUuid(BloqueoId, out var bloqueo) || string.IsNullOrWhiteSpace(NumeroActuacion))
         {
-            PublicarAviso(TipoNotificacion.Error, "Seleccione el UUID del bloqueo UAFE y el número de ratificación judicial.");
+            PublicarAviso(TipoNotificacion.Error, "Seleccione el identificador del bloqueo UAFE y el número de ratificación judicial.");
             return Task.CompletedTask;
         }
 
@@ -344,7 +344,7 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
     {
         if (!PuedeEditar || !FormatosOperativos.TryParseUuid(BloqueoId, out var bloqueo) || string.IsNullOrWhiteSpace(NumeroActuacion))
         {
-            PublicarAviso(TipoNotificacion.Error, "Seleccione el UUID del bloqueo y el número de orden de traslado BCE.");
+            PublicarAviso(TipoNotificacion.Error, "Seleccione el identificador del bloqueo y el número de orden de traslado BCE.");
             return;
         }
 
@@ -435,11 +435,11 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
 
         if (!FormatosOperativos.TryParseUuid(PoliticaRetencionId, out var politicaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Indique el UUID de la política de retención documental del oficio.");
+            PublicarAviso(TipoNotificacion.Error, "Indique el identificador de la política de retención documental del oficio.");
             return false;
         }
 
-        oficio = FormatosOperativos.CrearArchivoRespaldoD3(archivo, "OFICIO_JUDICIAL", "CONFIDENCIAL", politicaId.ToString("D"));
+        oficio = FormatosOperativos.CrearArchivoRespaldo(archivo, "OFICIO_JUDICIAL", "CONFIDENCIAL", politicaId.ToString("D"));
         return true;
     }
 
@@ -461,7 +461,7 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
     {
         BusquedaCuenta = ResumenCuenta = CuentaDestino = MontoTexto = OrdenNumero = OrdenAutoridad =
             BloqueoId = NumeroActuacion = PoliticaRetencionId = NombreOficio = string.Empty;
-        OrdenRecibidaUtc = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+        OrdenRecibidaUtc = Canal.Reloj.GetUtcNow().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
         TipoMedida = null;
         _oficio = null;
         BloqueoSeleccionado = null;

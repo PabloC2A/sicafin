@@ -8,7 +8,7 @@ namespace SICAFIN.Escritorio.Controles.Dialogos;
 
 /// <summary>
 /// Superficie reutilizable para diálogos centrados o paneles laterales dentro de un velo modal.
-/// </summary>
+///</summary>
 public sealed class SuperficieModal : Border
 {
     private object? _presentacion;

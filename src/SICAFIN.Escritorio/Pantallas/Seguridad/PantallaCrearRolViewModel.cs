@@ -133,7 +133,7 @@ public sealed partial class PantallaCrearRolViewModel(CanalServicio canal) : Pan
         {
             if (!Guid.TryParseExact(linea, "D", out var id) || id == Guid.Empty || !ids.Add(id))
             {
-                PublicarAviso(TipoNotificacion.Error, "Ingrese cada identificador de rol incompatible una sola vez en formato UUID.");
+                PublicarAviso(TipoNotificacion.Error, "Ingrese cada identificador de rol incompatible una sola vez en formato identificador.");
                 return Task.CompletedTask;
             }
 

@@ -19,9 +19,9 @@ public sealed record ResultadoInicioSesionCliente(
     IReadOnlyList<string> Permisos);
 
 /// <summary>
-/// Pantalla de inicio de sesión para el módulo D13 Seguridad y administración
-/// (<c>CU-D13.1</c> / <c>SCRUM-31</c>). Nunca retiene la contraseña ni el token después del envío.
-/// </summary>
+/// Pantalla de inicio de sesión Seguridad y administración
+///. Nunca retiene la contraseña ni el token después del envío.
+///</summary>
 public sealed partial class PantallaAdministracionViewModel : ObservableObject, IPantalla
 {
     private readonly CanalServicio _canal;

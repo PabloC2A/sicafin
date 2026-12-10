@@ -13,7 +13,6 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaTiposTransaccionViewModel
 {
     private const string Operacion = "D13.ConfigurarCajasYTiposTransaccion";
-    private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
     public IReadOnlyList<string> ModulosEdicion { get; } = ["AHO", "CRE", "PER", "TES", "CON"];
     public IReadOnlyList<string> NaturalezasEdicion { get; } = ["Ingreso", "Egreso"];
 
@@ -126,26 +125,17 @@ public sealed partial class PantallaTiposTransaccionViewModel
 
     private async Task<Respuesta?> RecuperarAsync(Datos captura, Guid id, CancellationToken ct)
     {
-        using var llamada = Canal.Cliente<ServicioComun.ServicioComunClient>().ConsultarEstadoComandoAsync(
-            new ConsultaEstadoComandoSolicitud { ComandoId = new ComandoId { Valor = id.ToString("D") } },
-            deadline: Plazo(), cancellationToken: ct);
-        var estado = await llamada.ResponseAsync.ConfigureAwait(false);
-        if (!estado.Encontrado || estado.Error is not null || estado.Operacion != Operacion ||
-            estado.EntidadTabla != "tes_tipo_transaccion" || estado.RegistroId != captura.TipoId.ToString("D"))
+        var verificado = await VerificadorComprobanteComando.ConsultarComprobanteAsync<Sobre>(
+            Canal, id, Operacion, EntidadComando.TipoTransaccion, TimeSpan.FromSeconds(15), ct).ConfigureAwait(false);
+        if (verificado is not { } resultado || resultado.Estado.RegistroId != captura.TipoId.ToString("D"))
         {
             return null;
         }
 
-        try
-        {
-            var registro = JsonSerializer.Deserialize<Sobre>(estado.ResultadoJson, OpcionesJson)?.Respuesta;
-            return registro is { Cajas.Length: 0, TiposTransaccion: [var tipo] } && tipo == captura
-                ? new Respuesta(captura, null) : null;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
+        var registro = resultado.Recibo?.Respuesta;
+        return registro is { Cajas.Length: 0, TiposTransaccion: [var tipo] } && tipo == captura
+            ? new Respuesta(captura, null)
+            : null;
     }
 
     private Task ProcesarAsync(ResultadoComandoEscritura<Respuesta> resultado, CancellationToken ct)

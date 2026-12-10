@@ -43,7 +43,7 @@ public enum GrupoAdministracion
 /// <summary>
 /// Metadatos declarativos de una pantalla del escritorio: ubicación en menús, sección, orden, icono,
 /// acceso rápido opcional y regla de autorización de acceso.
-/// </summary>
+///</summary>
 public sealed record DescriptorPantalla(
     Type TipoPantalla,
     ModuloMenuSuperior ModuloMenu,

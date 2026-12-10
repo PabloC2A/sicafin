@@ -8,7 +8,7 @@ namespace SICAFIN.Escritorio.Navegacion;
 /// Fuente única de verdad (SSOT) de la arquitectura de navegación y acceso de las pantallas del escritorio:
 /// ubicación en barra superior, subgrupo administrativo, sección de portada, orden, icono, accesos rápidos
 /// y regla de autorización por sesión.
-/// </summary>
+///</summary>
 public static class RegistroDescriptoresPantallas
 {
     private static readonly DescriptorPantalla[] Lista =

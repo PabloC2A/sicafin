@@ -9,8 +9,6 @@ namespace SICAFIN.Escritorio.Pantallas;
 
 public sealed partial class PantallaCajasViewModel
 {
-    private static readonly JsonSerializerOptions OpcionesEdicion = new(JsonSerializerDefaults.Web);
-
     private Task GuardarEdicionAsync(FilaCaja fila, OficinaDatosContrato oficina, TipoCajaContrato tipo, long centavos, CancellationToken ct)
     {
         var tipoTexto = tipo switch
@@ -64,26 +62,17 @@ public sealed partial class PantallaCajasViewModel
 
     private async Task<RespuestaEdicion?> RecuperarEdicionAsync(DatosCaja captura, Guid id, CancellationToken ct)
     {
-        using var llamada = Canal.Cliente<ServicioComun.ServicioComunClient>().ConsultarEstadoComandoAsync(
-            new ConsultaEstadoComandoSolicitud { ComandoId = new ComandoId { Valor = id.ToString("D") } },
-            deadline: Plazo(), cancellationToken: ct);
-        var estado = await llamada.ResponseAsync.ConfigureAwait(false);
-        if (!estado.Encontrado || estado.Error is not null || estado.Operacion != OperacionRegistrarCaja ||
-            estado.EntidadTabla != "tes_caja" || estado.RegistroId != captura.CajaId)
+        var verificado = await VerificadorComprobanteComando.ConsultarComprobanteAsync<SobreCaja>(
+            Canal, id, OperacionRegistrarCaja, EntidadComando.Caja, TimeSpan.FromSeconds(15), ct).ConfigureAwait(false);
+        if (verificado is not { } resultado || resultado.Estado.RegistroId != captura.CajaId)
         {
             return null;
         }
 
-        try
-        {
-            var recibo = JsonSerializer.Deserialize<SobreCaja>(estado.ResultadoJson, OpcionesEdicion)?.Respuesta;
-            return recibo is { TiposTransaccion.Length: 0, Cajas: [var caja] } && caja == captura
-                ? new RespuestaEdicion(captura, null) : null;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
+        var recibo = resultado.Recibo?.Respuesta;
+        return recibo is { TiposTransaccion.Length: 0, Cajas: [var caja] } && caja == captura
+            ? new RespuestaEdicion(captura, null)
+            : null;
     }
 
     private Task ProcesarEdicionAsync(ResultadoComandoEscritura<RespuestaEdicion> resultado,

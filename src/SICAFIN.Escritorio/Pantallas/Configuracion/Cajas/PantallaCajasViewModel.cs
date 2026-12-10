@@ -11,7 +11,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Consulta y registra cajas de la oficina institucional (SCRUM-35).</summary>
+/// <summary>Consulta y registra cajas de la oficina institucional.</summary>
 public sealed partial class PantallaCajasViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
     private const string OperacionRegistrarCaja = "D13.ConfigurarCajasYTiposTransaccion";

@@ -29,7 +29,7 @@ public sealed record FilaAsientoSesionTabla(
     string TotalDebe,
     string TotalHaber);
 
-/// <summary>Registro contable manual, aprobación/rechazo y reverso de asientos (D8).</summary>
+/// <summary>Registro contable manual, aprobación/rechazo y reverso de asientos.</summary>
 public sealed partial class PantallaAsientosContablesViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -148,7 +148,7 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
             || !FormatosOperativos.TryParseCentavos(DebeLineaTexto, out var debe, permitirCero: true)
             || !FormatosOperativos.TryParseCentavos(HaberLineaTexto, out var haber, permitirCero: true))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID válido de cuenta contable, montos no negativos y UUID opcional de socio.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador válido de cuenta contable, montos no negativos y identificador opcional de socio.");
             return;
         }
 
@@ -196,7 +196,7 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
             || !FormatosOperativos.TryParseFechaIso(FechaAsiento, out var fecha)
             || string.IsNullOrWhiteSpace(GlosaAsiento))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID del período contable, fecha (DD/MM/AAAA) y glosa del asiento.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador del período contable, fecha (DD/MM/AAAA) y glosa del asiento.");
             return;
         }
 
@@ -265,7 +265,7 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
         if (!FormatosOperativos.TryParseUuid(asTexto, out var asientoId)
             || !FormatosOperativos.TryParseUuidOpcional(ArqueoRevisionId, out var arqueoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido del asiento manual (y de arqueo si aplica).");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del asiento manual (y de arqueo si aplica).");
             return;
         }
 
@@ -307,7 +307,7 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
         var asTexto = string.IsNullOrWhiteSpace(AsientoRevisionId) ? Canal.Operativo.UltimoAsientoId : AsientoRevisionId;
         if (!FormatosOperativos.TryParseUuid(asTexto, out var asientoId) || string.IsNullOrWhiteSpace(MotivoRechazo))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID del asiento y el motivo de rechazo.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador del asiento y el motivo de rechazo.");
             return;
         }
 
@@ -350,7 +350,7 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaReverso, out var fechaReverso)
             || !FormatosOperativos.TryParseUuidOpcional(PeriodoReversoId, out var periodoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID válido del asiento, motivo del reverso y fecha/período opcionales válidos.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador válido del asiento, motivo del reverso y fecha/período opcionales válidos.");
             return;
         }
 
@@ -395,7 +395,7 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
         var asTexto = string.IsNullOrWhiteSpace(AsientoReversoId) ? Canal.Operativo.UltimoAsientoId : AsientoReversoId;
         if (!FormatosOperativos.TryParseUuid(asTexto, out var asientoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido del asiento de reverso.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del asiento de reverso.");
             return;
         }
 

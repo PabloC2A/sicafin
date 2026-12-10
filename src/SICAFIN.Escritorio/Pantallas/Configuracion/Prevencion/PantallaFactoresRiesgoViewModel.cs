@@ -12,21 +12,21 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Fila de factor de riesgo consultado desde el servidor.</summary>
 public sealed record FilaFactorRiesgoTabla(string FactorId, string Dimension, string Descripcion, long PesoMillonesimas, int Version);
 
-/// <summary>Registra y consulta factores de riesgo de cumplimiento (SCRUM-89).</summary>
-public sealed partial class PantallaFactoresRiesgoViewModel(CanalServicio canal) : PantallaRegistroD11ViewModel(canal), IPantalla
+/// <summary>Registra y consulta factores de riesgo de cumplimiento.</summary>
+public sealed partial class PantallaFactoresRiesgoViewModel(CanalServicio canal) : PantallaCatalogoPrevencionViewModel(canal), IPantalla
 {
     private readonly List<FilaFactorRiesgoTabla> _factoresEnTabla = [];
 
     public string Titulo => "Factores de riesgo";
     public string Modulo => "Prevención de lavado";
-    protected override string Tabla => "pla_factor_riesgo";
+    protected override EntidadComando EntidadComprobante => EntidadComando.FactorRiesgo;
     protected override string Entidad => "el factor";
     protected override string MensajeConfirmado(Guid id) => $"Factor registrado. Identificador: {id:D}.";
 
     /// <summary>Paginador de factores de riesgo consultados (8 filas por hoja).</summary>
     public PaginadorLista<FilaFactorRiesgoTabla> PaginadorFactores { get; } = new(8);
 
-    public IReadOnlyList<DimensionD11> Dimensiones { get; } =
+    public IReadOnlyList<OpcionDimensionRiesgo> Dimensiones { get; } =
     [
         new(DimensionFactorRiesgoContrato.DimensionFactorRiesgoContraparte, "Contraparte"),
         new(DimensionFactorRiesgoContrato.DimensionFactorRiesgoProducto, "Producto"),
@@ -34,7 +34,7 @@ public sealed partial class PantallaFactoresRiesgoViewModel(CanalServicio canal)
         new(DimensionFactorRiesgoContrato.DimensionFactorRiesgoGeografia, "Geografía"),
     ];
 
-    [ObservableProperty] public partial DimensionD11? Dimension { get; set; }
+    [ObservableProperty] public partial OpcionDimensionRiesgo? Dimension { get; set; }
     [ObservableProperty] public partial string? Descripcion { get; set; }
     [ObservableProperty] public partial string? Peso { get; set; }
     [ObservableProperty] public partial string? VersionMetodologia { get; set; }
@@ -69,8 +69,8 @@ public sealed partial class PantallaFactoresRiesgoViewModel(CanalServicio canal)
         }, ct);
     }
 
-    protected override Task EjecutarBusquedaD11Async(string filtro, string? mensajeConfirmacionPrevio, CancellationToken ct) =>
-        ConsultarElementosD11Async(
+    protected override Task EjecutarBusquedaElementosAsync(string filtro, string? mensajeConfirmacionPrevio, CancellationToken ct) =>
+        ConsultarElementosPrevencionAsync(
             filtro,
             Dimension?.Valor ?? DimensionFactorRiesgoContrato.DimensionFactorRiesgoNoEspecificada,
             respuesta =>
@@ -121,4 +121,4 @@ public sealed partial class PantallaFactoresRiesgoViewModel(CanalServicio canal)
     }
 }
 
-public sealed record DimensionD11(DimensionFactorRiesgoContrato Valor, string Etiqueta);
+public sealed record OpcionDimensionRiesgo(DimensionFactorRiesgoContrato Valor, string Etiqueta);

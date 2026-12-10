@@ -24,7 +24,7 @@ public sealed record FilaDetalleRolPagosTabla(
     string Base,
     string Valor);
 
-/// <summary>Liquidación y aprobación contable del rol de pagos (D8).</summary>
+/// <summary>Liquidación y aprobación contable del rol de pagos.</summary>
 public sealed partial class PantallaNominaViewModel(CanalServicio canal)
     : PantallaConConfirmacionViewModel(canal), IPantalla
 {
@@ -83,7 +83,7 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
             || !FormatosOperativos.TryParseUuid(ConceptoAjusteId, out var conceptoId)
             || !FormatosOperativos.TryParseCentavos(ValorAjusteTexto, out var centavos))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID de empleado, UUID de concepto y monto positivo en USD.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador de empleado, identificador de concepto y monto positivo en USD.");
             return;
         }
 
@@ -116,7 +116,7 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
         var perTexto = string.IsNullOrWhiteSpace(PeriodoNominaId) ? Canal.Operativo.UltimoPeriodoContableId : PeriodoNominaId;
         if (!FormatosOperativos.TryParseUuid(perTexto, out var periodoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido del período contable.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del período contable.");
             return;
         }
 
@@ -168,7 +168,7 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
             || !FormatosOperativos.TryParseUuidOpcional(solAprobTexto, out var solAprobId)
             || !FormatosOperativos.TryParseUuidOpcional(TipoTransaccionRolId, out var tipoTxId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido del rol de pagos y UUIDs opcionales válidos.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del rol de pagos y identificadores opcionales válidos.");
             return;
         }
 

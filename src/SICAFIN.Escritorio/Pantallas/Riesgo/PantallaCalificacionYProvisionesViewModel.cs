@@ -29,7 +29,7 @@ public sealed record FilaLineaInformeRiesgoTabla(
     string ProvisionConstituida,
     string AjusteRequerido);
 
-/// <summary>Calificación y provisión de cartera, otros activos e informes trimestrales (D7).</summary>
+/// <summary>Calificación y provisión de cartera, otros activos e informes trimestrales.</summary>
 public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -213,7 +213,7 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
             || !FormatosOperativos.TryParseUuidOpcional(DacionActivoId, out var dacionId)
             || !FormatosOperativos.TryParseCentavos(ProvisionManualTexto, out var provisionManualCentavos, permitirCero: true))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique fecha de corte, cuenta contable, saldo positivo, días de mora y UUIDs opcionales.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique fecha de corte, cuenta contable, saldo positivo, días de mora y identificadores opcionales.");
             return;
         }
 
@@ -300,7 +300,7 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
         var infTexto = string.IsNullOrWhiteSpace(InformeId) ? Canal.Operativo.UltimoInformeCalificacionId : InformeId;
         if (!FormatosOperativos.TryParseUuid(infTexto, out var informeId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido del informe de calificación.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del informe de calificación.");
             return;
         }
 
@@ -340,7 +340,7 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
             || !FormatosOperativos.TryParseUuid(ArchivoInformeId, out var archivoId)
             || !FormatosOperativos.TryParseUuidOpcional(AsientoInformeId, out var asientoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Complete UUID de informe, representante, resoluciones directivo/control y archivo.");
+            PublicarAviso(TipoNotificacion.Error, "Complete identificador de informe, representante, resoluciones directivo/control y archivo.");
             return;
         }
 
@@ -381,7 +381,7 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
         if (!FormatosOperativos.TryParseUuid(infTexto, out var informeId)
             || !FormatosOperativos.TryParseFechaIso(FechaPresentacionInforme, out var fechaPresentacion))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID del informe y fecha de presentación (DD/MM/AAAA).");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador del informe y fecha de presentación (DD/MM/AAAA).");
             return;
         }
 

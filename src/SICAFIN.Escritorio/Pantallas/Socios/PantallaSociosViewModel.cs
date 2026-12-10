@@ -8,7 +8,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Registra personas, consulta sus fichas y actualiza sus contactos (SCRUM-39).</summary>
+/// <summary>Registra personas, consulta sus fichas y actualiza sus contactos.</summary>
 public sealed partial class PantallaSociosViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
     private Busca? _busquedaActual;

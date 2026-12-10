@@ -7,7 +7,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Consulta, revisión y cierre de alertas de lavado de activos (D11 / CU-D11.2).</summary>
+/// <summary>Consulta, revisión y cierre de alertas de lavado de activos.</summary>
 public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaViewModel, IPantalla
 {
     /// <inheritdoc />
@@ -105,7 +105,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
 
         if (!FormatosOperativos.TryParseUuid(AlertaLavadoId, out var alerta) || string.IsNullOrWhiteSpace(Analisis))
         {
-            AvisarError("Ingrese el UUID de la alerta y el análisis de revisión.");
+            AvisarError("Ingrese el identificador de la alerta y el análisis de revisión.");
             return;
         }
 
@@ -144,7 +144,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
             || DecisionCierre is not { Valor: > 0 } decision
             || string.IsNullOrWhiteSpace(Analisis))
         {
-            AvisarError("Ingrese UUID de alerta, decisión distinta de vacía y análisis de cierre.");
+            AvisarError("Ingrese identificador de alerta, decisión distinta de vacía y análisis de cierre.");
             return;
         }
 

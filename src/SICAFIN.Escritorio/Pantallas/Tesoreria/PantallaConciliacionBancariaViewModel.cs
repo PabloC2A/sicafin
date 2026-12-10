@@ -28,7 +28,7 @@ public sealed record FilaPartidaConciliatoriaTabla(
     string Categoria,
     string Descripcion);
 
-/// <summary>Registro de movimientos bancarios y conciliación bancaria mensual (D9).</summary>
+/// <summary>Registro de movimientos bancarios y conciliación bancaria mensual.</summary>
 public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -92,7 +92,7 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
             || !FormatosOperativos.TryParseUuidOpcional(TransaccionMovimientoId, out var txId)
             || string.IsNullOrWhiteSpace(ReferenciaMovimiento))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese fecha (DD/MM/AAAA), monto positivo en USD, referencia y UUID de transacción opcional válido.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese fecha (DD/MM/AAAA), monto positivo en USD, referencia y identificador de transacción opcional válido.");
             return;
         }
 
@@ -129,7 +129,7 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
             : CuentaInstMovimientosId;
         if (!FormatosOperativos.TryParseUuid(cuentaTexto, out var cuentaInstId) || MovimientosEntrada.Count == 0)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID válido de cuenta institucional y al menos un movimiento bancario.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador válido de cuenta institucional y al menos un movimiento bancario.");
             return;
         }
 
@@ -183,7 +183,7 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
             || !DateOnly.TryParseExact(periodoTexto + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)
             || !FormatosOperativos.TryParseCentavos(SaldoEstadoCuentaTexto, out var saldoCentavos, permitirCero: true))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID de cuenta institucional, período YYYY-MM y saldo del estado de cuenta en USD.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador de cuenta institucional, período YYYY-MM y saldo del estado de cuenta en USD.");
             return;
         }
 
@@ -216,7 +216,7 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
             : ConciliacionConsultaId;
         if (!FormatosOperativos.TryParseUuid(concTexto, out var conciliacionId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido de conciliación bancaria.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido de conciliación bancaria.");
             return;
         }
 
