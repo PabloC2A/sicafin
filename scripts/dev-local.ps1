@@ -1,11 +1,17 @@
 ﻿<#
 .SYNOPSIS
-    Arranca SICAFIN.Servicio en modo de desarrollo local aislado (Windows).
+    Prepara y arranca SICAFIN.Servicio en desarrollo local aislado (Windows) y genera escritorio.json.
 .DESCRIPTION
-    Prepara una copia aislada de database/sqlite/caja-inicial.db en %LOCALAPPDATA%\SICAFIN\dev\caja.db
-    (sin mutar jamas la base versionada del repositorio), asegura un certificado TLS autofirmado de
-    desarrollo en Cert:\CurrentUser\My con SAN localhost/127.0.0.1 y ejecuta SICAFIN.Servicio
-    en https://127.0.0.1:<Puerto> con HTTP/2.
+    1) Crea o reutiliza una CA local de desarrollo (SICAFIN Dev Local CA) y un certificado TLS de
+       servidor con SAN DNS=localhost e IP=127.0.0.1 en Cert:\CurrentUser\My.
+    2) Exporta el certificado público de la CA a %LOCALAPPDATA%\SICAFIN\dev\sicafin-dev-ca.cer y
+       calcula su huella SPKI SHA-256 mediante SICAFIN.Servicio.
+    3) Protege con DPAPI CurrentUser una clave local en %LOCALAPPDATA%\SICAFIN\dev\clave-dev.dpapi e
+       inicializa %LOCALAPPDATA%\SICAFIN\dev\caja.db cifrada con SQLite3MC desde database\sqlite\caja-inicial.db
+       (sin mutar jamás la base versionada del repositorio).
+    4) Escribe escritorio.json (en %LOCALAPPDATA%\SICAFIN\dev y en las salidas bin\Debug y bin\Release
+       de SICAFIN.Escritorio) para que el cliente de escritorio conecte de inmediato por gRPC TLS + SPKI.
+    5) Ejecuta SICAFIN.Servicio en https://127.0.0.1:<Puerto> con HTTP/2.
 #>
 [CmdletBinding()]
 param(
@@ -14,11 +20,112 @@ param(
 
     [switch]$ReiniciarBase,
 
+    [switch]$RenovarCertificados,
+
     [switch]$SoloPreparar
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+function Test-CertificadoTieneSanDnsEIp {
+    param([Parameter(Mandatory = $true)][System.Security.Cryptography.X509Certificates.X509Certificate2]$Certificado)
+
+    $ext = $Certificado.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.17' } | Select-Object -First 1
+    if ($null -eq $ext) {
+        return $false
+    }
+
+    $datos = $ext.RawData
+    if ($null -eq $datos -or $datos.Length -lt 4 -or $datos[0] -ne 0x30) {
+        return $false
+    }
+
+    # Recorre la secuencia ASN.1 DER de GeneralNames: 0x82 = dNSName, 0x87 = iPAddress.
+    $idx = 1
+    $lenByte = $datos[$idx]
+    $idx++
+    if (($lenByte -band 0x80) -ne 0) {
+        $idx += ($lenByte -band 0x7F)
+    }
+
+    $tieneDns = $false
+    $tieneIp = $false
+    while ($idx -lt $datos.Length) {
+        $tag = $datos[$idx]
+        $idx++
+        if ($idx -ge $datos.Length) { break }
+        $l = $datos[$idx]
+        $idx++
+        if (($l -band 0x80) -ne 0) {
+            $numBytes = $l -band 0x7F
+            $l = 0
+            for ($k = 0; $k -lt $numBytes -and $idx -lt $datos.Length; $k++) {
+                $l = ($l -shl 8) -bor $datos[$idx]
+                $idx++
+            }
+        }
+        if ($tag -eq 0x82 -and $l -gt 0) { $tieneDns = $true }
+        if ($tag -eq 0x87 -and $l -gt 0) { $tieneIp = $true }
+        $idx += $l
+    }
+
+    return ($tieneDns -and $tieneIp)
+}
+
+function Test-CabeceraTextoPlanoSqlite {
+    param([Parameter(Mandatory = $true)][string]$Ruta)
+
+    if (-not (Test-Path -LiteralPath $Ruta)) {
+        return $false
+    }
+
+    $firma = [System.Text.Encoding]::ASCII.GetBytes("SQLite format 3`0")
+    $fs = [System.IO.File]::OpenRead($Ruta)
+    try {
+        if ($fs.Length -lt $firma.Length) {
+            return $false
+        }
+        $buf = New-Object byte[] $firma.Length
+        [void]$fs.Read($buf, 0, $buf.Length)
+        for ($i = 0; $i -lt $firma.Length; $i++) {
+            if ($buf[$i] -ne $firma[$i]) { return $false }
+        }
+        return $true
+    }
+    finally {
+        $fs.Dispose()
+    }
+}
+
+function Protect-TextoDpapiCurrentUser {
+    param(
+        [Parameter(Mandatory = $true)][string]$Texto,
+        [Parameter(Mandatory = $true)][string]$DirBinServicio
+    )
+
+    if ($null -eq ([type]::GetType('System.Security.Cryptography.ProtectedData, System.Security'))) {
+        try {
+            Add-Type -AssemblyName System.Security -ErrorAction Stop
+        }
+        catch {
+            $dll = Join-Path $DirBinServicio 'System.Security.Cryptography.ProtectedData.dll'
+            if (Test-Path -LiteralPath $dll) {
+                Add-Type -Path $dll
+            }
+            else {
+                throw "No se pudo cargar ProtectedData para custodiar la clave local con DPAPI."
+            }
+        }
+    }
+
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes($Texto)
+    $protegida = [System.Security.Cryptography.ProtectedData]::Protect(
+        $bytes,
+        $null,
+        [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
+    return [Convert]::ToBase64String($protegida)
+}
 
 $raizRepo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $baseSemilla = Join-Path $raizRepo 'database\sqlite\caja-inicial.db'
@@ -26,53 +133,156 @@ if (-not (Test-Path -LiteralPath $baseSemilla)) {
     throw "No se encontró la base semilla en $baseSemilla."
 }
 
+$proyectoServicio = Join-Path $raizRepo 'src\SICAFIN.Servicio\SICAFIN.Servicio.csproj'
+$dirBinServicio = Join-Path $raizRepo 'src\SICAFIN.Servicio\bin\Debug\net10.0'
+$exeServicio = Join-Path $dirBinServicio 'SICAFIN.Servicio.exe'
+
+Write-Host '[dev-local] Compilando SICAFIN.Servicio (Debug)...' -ForegroundColor Cyan
+& dotnet build $proyectoServicio --configuration Debug --nologo -v minimal
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
 $dirDev = Join-Path $env:LOCALAPPDATA 'SICAFIN\dev'
 $rutaBaseDev = Join-Path $dirDev 'caja.db'
+$rutaClaveDpapi = Join-Path $dirDev 'clave-dev.dpapi'
+$rutaCaPublica = Join-Path $dirDev 'sicafin-dev-ca.cer'
 New-Item -ItemType Directory -Force -Path $dirDev | Out-Null
 
-if ($ReiniciarBase -or -not (Test-Path -LiteralPath $rutaBaseDev)) {
-    Copy-Item -LiteralPath $baseSemilla -Destination $rutaBaseDev -Force
-    Write-Host "[dev-local] Base de desarrollo preparada en: $rutaBaseDev" -ForegroundColor Cyan
+# 1. CA interna local de desarrollo + certificado servidor con SAN DNS=localhost e IP=127.0.0.1
+$nombreCa = 'SICAFIN Dev Local CA'
+$nombreHoja = 'SICAFIN Dev Local'
+
+$certCa = $null
+$certHoja = $null
+if (-not $RenovarCertificados) {
+    $certCa = Get-ChildItem -Path 'Cert:\CurrentUser\My' |
+        Where-Object { $_.FriendlyName -eq $nombreCa -and $_.HasPrivateKey -and $_.NotAfter -gt (Get-Date).AddDays(7) } |
+        Sort-Object NotAfter -Descending |
+        Select-Object -First 1
+
+    if ($null -ne $certCa) {
+        $certHoja = Get-ChildItem -Path 'Cert:\CurrentUser\My' |
+            Where-Object {
+                $_.FriendlyName -eq $nombreHoja -and
+                $_.HasPrivateKey -and
+                $_.NotAfter -gt (Get-Date).AddDays(7) -and
+                $_.Issuer -eq $certCa.Subject -and
+                (Test-CertificadoTieneSanDnsEIp -Certificado $_)
+            } |
+            Sort-Object NotAfter -Descending |
+            Select-Object -First 1
+    }
 }
 
-$nombreCert = 'SICAFIN Dev Local'
-$cert = Get-ChildItem -Path 'Cert:\CurrentUser\My' |
-    Where-Object { $_.FriendlyName -eq $nombreCert -and $_.HasPrivateKey -and $_.NotAfter -gt (Get-Date).AddDays(7) } |
-    Sort-Object NotAfter -Descending |
-    Select-Object -First 1
-
-if ($null -eq $cert) {
-    $cert = New-SelfSignedCertificate `
-        -Subject 'CN=localhost' `
-        -DnsName 'localhost', '127.0.0.1' `
-        -FriendlyName $nombreCert `
+if ($null -eq $certCa -or $null -eq $certHoja) {
+    $certCa = New-SelfSignedCertificate `
+        -Subject 'CN=SICAFIN CA Desarrollo Local' `
+        -FriendlyName $nombreCa `
         -CertStoreLocation 'Cert:\CurrentUser\My' `
         -KeyAlgorithm RSA `
         -KeyLength 2048 `
         -HashAlgorithm SHA256 `
+        -KeyUsage CertSign, CRLSign, DigitalSignature `
+        -KeyExportPolicy NonExportable `
+        -NotAfter (Get-Date).AddYears(2) `
+        -TextExtension @('2.5.29.19={critical}{text}ca=true&pathlength=0')
+
+    $certHoja = New-SelfSignedCertificate `
+        -Subject 'CN=localhost' `
+        -FriendlyName $nombreHoja `
+        -Signer $certCa `
+        -CertStoreLocation 'Cert:\CurrentUser\My' `
+        -KeyAlgorithm RSA `
+        -KeyLength 2048 `
+        -HashAlgorithm SHA256 `
+        -KeyUsage DigitalSignature, KeyEncipherment `
         -NotAfter (Get-Date).AddYears(1) `
-        -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.1')
-    Write-Host "[dev-local] Certificado TLS de desarrollo creado en Cert:\CurrentUser\My ($($cert.Thumbprint))" -ForegroundColor Cyan
+        -TextExtension @(
+            '2.5.29.37={text}1.3.6.1.5.5.7.3.1',
+            '2.5.29.17={text}dns=localhost&ipaddress=127.0.0.1'
+        )
+
+    Write-Host "[dev-local] Cadena TLS de desarrollo creada (CA: $($certCa.Thumbprint) | Hoja: $($certHoja.Thumbprint))" -ForegroundColor Cyan
+}
+
+[System.IO.File]::WriteAllBytes($rutaCaPublica, $certCa.RawData)
+
+$huellaSpki = (& $exeServicio --huella-spki "--Certificado=$rutaCaPublica" | Select-Object -Last 1).Trim()
+if ($LASTEXITCODE -ne 0 -or $huellaSpki.Length -ne 64) {
+    throw "No se pudo calcular la huella SPKI SHA-256 del certificado CA local."
+}
+
+# 2. Clave local de desarrollo custodiada con DPAPI CurrentUser + base cifrada SQLite3MC
+if ($ReiniciarBase -or -not (Test-Path -LiteralPath $rutaClaveDpapi)) {
+    $bytesClave = New-Object byte[] 32
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($bytesClave) } finally { $rng.Dispose() }
+    $claveHex = [System.BitConverter]::ToString($bytesClave).Replace('-', '').ToLowerInvariant()
+    $claveProtegida = Protect-TextoDpapiCurrentUser -Texto $claveHex -DirBinServicio $dirBinServicio
+    [System.IO.File]::WriteAllText($rutaClaveDpapi, $claveProtegida, [System.Text.UTF8Encoding]::new($false))
+}
+$claveBaseDpapi = (Get-Content -LiteralPath $rutaClaveDpapi -Raw -Encoding UTF8).Trim()
+
+$necesitaCifrar = $ReiniciarBase -or (-not (Test-Path -LiteralPath $rutaBaseDev)) -or (Test-CabeceraTextoPlanoSqlite -Ruta $rutaBaseDev)
+if ($necesitaCifrar) {
+    foreach ($sufijo in @('', '-wal', '-shm', '.sicafin.lease')) {
+        $objetivo = "$rutaBaseDev$sufijo"
+        if (Test-Path -LiteralPath $objetivo) {
+            Remove-Item -LiteralPath $objetivo -Force
+        }
+    }
+
+    & $exeServicio --inicializar-base `
+        "--Semilla=$baseSemilla" `
+        "--Datos:RutaBase=$rutaBaseDev" `
+        "--Datos:ClaveBase=$claveBaseDpapi" `
+        '--Datos:Proteccion=Dpapi'
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    Write-Host "[dev-local] Base cifrada SQLite3MC lista en: $rutaBaseDev" -ForegroundColor Cyan
+}
+
+# 3. Generar escritorio.json para desarrollo local (cliente Avalonia en Rider / dotnet run)
+$configEscritorio = [ordered]@{
+    DireccionServidor        = "https://127.0.0.1:$Puerto"
+    RutaCertificadoCaInterna = $rutaCaPublica
+    HuellaSpkiCaSha256       = $huellaSpki
+} | ConvertTo-Json -Depth 2
+
+$destinosEscritorio = @(
+    (Join-Path $dirDev 'escritorio.json'),
+    (Join-Path $raizRepo 'src\SICAFIN.Escritorio\bin\Debug\net10.0\escritorio.json')
+)
+$dirReleaseEsc = Join-Path $raizRepo 'src\SICAFIN.Escritorio\bin\Release\net10.0'
+if (Test-Path -LiteralPath $dirReleaseEsc) {
+    $destinosEscritorio += (Join-Path $dirReleaseEsc 'escritorio.json')
+}
+
+$utf8SinBom = [System.Text.UTF8Encoding]::new($false)
+foreach ($destinoJson in $destinosEscritorio) {
+    $dirPadre = Split-Path -Parent $destinoJson
+    New-Item -ItemType Directory -Force -Path $dirPadre | Out-Null
+    [System.IO.File]::WriteAllText($destinoJson, $configEscritorio + "`n", $utf8SinBom)
+}
+
+Write-Host "[dev-local] Endpoint gRPC TLS: https://127.0.0.1:$Puerto" -ForegroundColor Green
+Write-Host "[dev-local] Base cifrada:      $rutaBaseDev" -ForegroundColor Green
+Write-Host "[dev-local] Huella TLS hoja:   $($certHoja.Thumbprint)" -ForegroundColor Green
+Write-Host "[dev-local] Huella SPKI CA:    $huellaSpki" -ForegroundColor Green
+Write-Host "[dev-local] escritorio.json:   $(Join-Path $raizRepo 'src\SICAFIN.Escritorio\bin\Debug\net10.0\escritorio.json')" -ForegroundColor Green
+
+if ($SoloPreparar) {
+    exit 0
 }
 
 $argumentos = @(
     '--environment=Development'
     "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:$Puerto"
     '--Kestrel:Endpoints:GrpcTls:Protocols=Http2'
-    "--Servidor:Certificado:HuellaAlmacen=$($cert.Thumbprint)"
+    "--Servidor:Certificado:HuellaAlmacen=$($certHoja.Thumbprint)"
     '--Servidor:Certificado:UbicacionAlmacen=CurrentUser'
     "--Datos:RutaBase=$rutaBaseDev"
-    '--Datos:Proteccion=Ninguna'
+    "--Datos:ClaveBase=$claveBaseDpapi"
+    '--Datos:Proteccion=Dpapi'
 )
 
-Write-Host "[dev-local] Endpoint gRPC TLS: https://127.0.0.1:$Puerto" -ForegroundColor Green
-Write-Host "[dev-local] Base local:        $rutaBaseDev" -ForegroundColor Green
-Write-Host "[dev-local] Huella TLS:        $($cert.Thumbprint)" -ForegroundColor Green
-
-if ($SoloPreparar) {
-    exit 0
-}
-
-$proyectoServicio = Join-Path $raizRepo 'src\SICAFIN.Servicio\SICAFIN.Servicio.csproj'
-& dotnet run --project $proyectoServicio -- @argumentos
+& dotnet run --no-build --project $proyectoServicio -- @argumentos
 exit $LASTEXITCODE

@@ -256,6 +256,101 @@ public sealed partial class FabricaConexiones
     }
 
     /// <summary>
+    /// Inicializa una base cifrada SQLite3MC (<c>sqlcipher</c> <c>legacy=4</c>) en
+    /// <see cref="OpcionesConexion.RutaBase"/> a partir de una base semilla en texto plano.
+    /// Nunca sobrescribe un archivo destino existente.
+    /// </summary>
+    public static void InicializarBaseCifradaDesdeSemilla(string rutaSemilla, OpcionesConexion opcionesDestino)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(rutaSemilla);
+        ArgumentNullException.ThrowIfNull(opcionesDestino);
+        if (opcionesDestino.SinCifradoParaPruebas)
+        {
+            throw new ErrorConexion("No se permite inicializar una base operativa sin cifrado.");
+        }
+
+        var origen = Path.GetFullPath(rutaSemilla);
+        if (!File.Exists(origen))
+        {
+            throw new ErrorConexion("No se encontró la base semilla especificada para inicializar la base cifrada.");
+        }
+
+        if (!VerificacionArranque.CabeceraEsTextoPlano(origen))
+        {
+            throw new ErrorConexion("La base semilla indicada no es un archivo SQLite sin cifrar válido.");
+        }
+
+        var destino = Path.GetFullPath(opcionesDestino.RutaBase);
+        if (File.Exists(destino))
+        {
+            throw new ErrorConexion("La base de datos destino ya existe; no se sobrescribe una base operativa.");
+        }
+
+        var clave = new FabricaConexiones(opcionesDestino, static () => null).ClaveEnClaro();
+        var carpeta = Path.GetDirectoryName(destino);
+        if (!string.IsNullOrEmpty(carpeta))
+        {
+            Directory.CreateDirectory(carpeta);
+        }
+
+        var rutaTemporal = Path.Combine(
+            carpeta ?? ".",
+            $".{Path.GetFileName(destino)}.{Guid.CreateVersion7():N}.tmp");
+
+        try
+        {
+            File.Copy(origen, rutaTemporal, overwrite: false);
+            using (var conexion = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = rutaTemporal,
+                Mode = SqliteOpenMode.ReadWrite,
+                Pooling = false,
+            }.ToString()))
+            {
+                conexion.Open();
+                using var comando = conexion.CreateCommand();
+                comando.CommandText = $"PRAGMA cipher = 'sqlcipher'; PRAGMA legacy = 4; PRAGMA rekey = {Literal(clave)};";
+                comando.ExecuteNonQuery();
+            }
+
+            if (VerificacionArranque.CabeceraEsTextoPlano(rutaTemporal))
+            {
+                throw new ErrorConexion("La base inicializada quedó sin cifrar tras aplicar PRAGMA rekey.");
+            }
+
+            var opcionesTemporal = new OpcionesConexion
+            {
+                RutaBase = rutaTemporal,
+                ClaveBase = clave,
+                Proteccion = ProteccionClave.Ninguna,
+                VersionEsquemaEsperada = opcionesDestino.VersionEsquemaEsperada,
+            };
+            var arranque = new FabricaConexiones(opcionesTemporal, static () => null).VerificarArranque();
+            if (arranque.Estado != EstadoArranque.Operativo)
+            {
+                throw new ErrorConexion(
+                    "La base cifrada inicializada no superó la verificación de arranque: " + string.Join(" | ", arranque.Fallas));
+            }
+
+            File.Move(rutaTemporal, destino, overwrite: false);
+        }
+        catch
+        {
+            IntentarEliminarArchivo(rutaTemporal);
+            IntentarEliminarArchivo(rutaTemporal + "-wal");
+            IntentarEliminarArchivo(rutaTemporal + "-shm");
+            IntentarEliminarArchivo(rutaTemporal + ".sicafin.lease");
+            throw;
+        }
+        finally
+        {
+            IntentarEliminarArchivo(rutaTemporal + "-wal");
+            IntentarEliminarArchivo(rutaTemporal + "-shm");
+            IntentarEliminarArchivo(rutaTemporal + ".sicafin.lease");
+        }
+    }
+
+    /// <summary>
     /// Rota la clave de cifrado y actualiza atómicamente <c>Datos:ClaveBase</c> protegida
     /// con DPAPI en un archivo JSON de configuración mediante archivo temporal y copia <c>.bak</c>,
     /// revirtiendo la clave y la configuración si falla la persistencia.

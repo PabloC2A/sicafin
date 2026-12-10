@@ -15,10 +15,16 @@ public static class Program
     public const string NombreServicio = "SICAFIN";
 
     /// <summary>Punto de entrada del ejecutable.</summary>
-    public static async Task Main(string[] args)
+    public static async Task<int> Main(string[] args)
     {
+        if (HerramientasConsola.IntentarEjecutar(args, out var codigoSalida))
+        {
+            return codigoSalida;
+        }
+
         await using var aplicacion = CrearAplicacion(args);
         await aplicacion.RunAsync().ConfigureAwait(false);
+        return 0;
     }
 
     /// <summary>
