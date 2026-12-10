@@ -317,13 +317,9 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
     }
 
     private IEnumerable<DetalleConteoContrato> ConstruirDetallesConteo() =>
-        Denominaciones
-            .Where(static d => d.Cantidad > 0)
-            .Select(static d => new DetalleConteoContrato
-            {
-                Denominacion = new Dinero { Centavos = d.DenominacionCentavos },
-                Cantidad = d.Cantidad,
-            });
+        FilaDenominacionArqueo.ConstruirDetalles(
+            Denominaciones,
+            static (dinero, cantidad) => new DetalleConteoContrato { Denominacion = dinero, Cantidad = cantidad });
 
     protected override void AlCambiarUsuario()
     {
@@ -346,9 +342,6 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
         SaldoInicialTexto = "0.00";
         ClasificacionActa = "CONFIDENCIAL";
         _acta = null;
-        foreach (var fila in Denominaciones)
-        {
-            fila.CantidadTexto = "0";
-        }
+        FilaDenominacionArqueo.Reiniciar(Denominaciones);
     }
 }

@@ -444,13 +444,9 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
     }
 
     private IEnumerable<DetalleConteoSorpresivoContrato> ConstruirDetallesSorpresivo() =>
-        Denominaciones
-            .Where(static d => d.Cantidad > 0)
-            .Select(static d => new DetalleConteoSorpresivoContrato
-            {
-                Denominacion = new Dinero { Centavos = d.DenominacionCentavos },
-                Cantidad = d.Cantidad,
-            });
+        FilaDenominacionArqueo.ConstruirDetalles(
+            Denominaciones,
+            static (dinero, cantidad) => new DetalleConteoSorpresivoContrato { Denominacion = dinero, Cantidad = cantidad });
 
     protected override void AlCambiarUsuario()
     {
@@ -472,10 +468,7 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
             PoliticaRetencionId = NombreActaSorpresiva = ResumenArqueoSorpresivo = string.Empty;
         ClasificacionActa = "CONFIDENCIAL";
         _actaSorpresiva = null;
-        foreach (var fila in Denominaciones)
-        {
-            fila.CantidadTexto = "0";
-        }
+        FilaDenominacionArqueo.Reiniciar(Denominaciones);
 
         TransaccionOriginalId = MotivoReverso = TurnoReversoId = SolicitudReversoId = CargoSocioReversoId = ResumenReverso = string.Empty;
         CreditoAnularId = MotivoAnulacion = SolicitudAnulacionId = ResumenAnulacion = string.Empty;

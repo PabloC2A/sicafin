@@ -258,13 +258,13 @@
                     <TextBlock Text="Tipo de documento" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding TiposDocumento}" SelectedItem="{Binding TipoDocumento}"
                               HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSolicitudCreditoViewModel+OpcionTipoDocumentoD5}"  AutomationProperties.Name="Tipo de documento"/>
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSolicitudCreditoViewModel+OpcionTipoDocumentoCredito}"  AutomationProperties.Name="Tipo de documento"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Clasificación" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding ClasificacionesDocumento}" SelectedItem="{Binding ClasificacionDocumento}"
                               HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSolicitudCreditoViewModel+OpcionClasificacionD5}"  AutomationProperties.Name="Clasificación"/>
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSolicitudCreditoViewModel+OpcionClasificacionDocumentoCredito}"  AutomationProperties.Name="Clasificación"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Identificador política de retención documental" Classes="etiqueta-campo" />

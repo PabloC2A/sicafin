@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.Frozen;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Navegacion;
@@ -182,6 +183,14 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
             LimpiarConsulta);
     }
 
+    private static readonly FrozenDictionary<string, IEstrategiaPoliticaRiesgo> EstrategiasPolitica =
+        new Dictionary<string, IEstrategiaPoliticaRiesgo>(StringComparer.Ordinal)
+        {
+            ["BANDA_CALIFICACION"] = new EstrategiaBandaCalificacion(),
+            ["POLITICA_PROVISION"] = new EstrategiaPoliticaProvision(),
+            ["REGLA_CUMPLIMIENTO"] = new EstrategiaReglaCumplimiento(),
+        }.ToFrozenDictionary(StringComparer.Ordinal);
+
     [RelayCommand]
     private async Task FijarPoliticaAsync(CancellationToken ct)
     {
@@ -203,96 +212,11 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
             CerrarVersionAnterior = CerrarVersionAnterior,
         };
 
-        if (EsBanda)
+        var estrategia = EstrategiasPolitica.GetValueOrDefault(TipoElemento) ?? EstrategiasPolitica["REGLA_CUMPLIMIENTO"];
+        if (estrategia.Aplicar(this, resStr, solicitud) is { } errorValidacion)
         {
-            if (!FormatosOperativos.TryParseUuid(BandaArticuloId, out var art)
-                || !FormatosOperativos.TryParseUuidOpcional(BandaSegmentoId, out var seg)
-                || string.IsNullOrWhiteSpace(BandaCategoria)
-                || !FormatosOperativos.TryParsePorcentajeMillonesimas(BandaPctMinTexto, out var pctMin, permitirCero: true)
-                || !FormatosOperativos.TryParsePorcentajeMillonesimas(BandaPctMaxTexto, out var pctMax, permitirCero: true)
-                || !FormatosOperativos.TryParseFechaIso(BandaDesde, out var desde))
-            {
-                AvisarError("Verifique artículo, categoría, porcentajes y vigencia (DD/MM/AAAA) de la banda.");
-                return;
-            }
-
-            var banda = new MatrizCalificacionDatos
-            {
-                ArticuloId = art.ToString("D"),
-                TipoActivo = BandaTipoActivo,
-                SegmentoId = seg,
-                Categoria = BandaCategoria.Trim(),
-                Metodo = BandaMetodo,
-                PctMinimo = pctMin,
-                PctMaximo = pctMax,
-                VigenteDesde = desde,
-            };
-            if (!string.IsNullOrWhiteSpace(BandaDiasDesdeTexto))
-            {
-                if (!FormatosOperativos.TryParseEntero(BandaDiasDesdeTexto, 0, 10_000, out var dd))
-                {
-                    AvisarError("Días desde debe ser un entero no negativo.");
-                    return;
-                }
-
-                banda.DiasDesde = dd;
-            }
-
-            if (!string.IsNullOrWhiteSpace(BandaDiasHastaTexto))
-            {
-                if (!FormatosOperativos.TryParseEntero(BandaDiasHastaTexto, 0, 10_000, out var dh))
-                {
-                    AvisarError("Días hasta debe ser un entero no negativo.");
-                    return;
-                }
-
-                banda.DiasHasta = dh;
-            }
-
-            solicitud.BandaCalificacion = banda;
-        }
-        else if (EsProvision)
-        {
-            if (!FormatosOperativos.TryParseUuid(ProvMatrizId, out var matriz)
-                || !FormatosOperativos.TryParsePorcentajeMillonesimas(ProvPctTexto, out var pct)
-                || !FormatosOperativos.TryParseFechaIso(ProvDesde, out var desde))
-            {
-                AvisarError("Verifique identificador de banda de calificación, porcentaje de provisión y fecha (DD/MM/AAAA).");
-                return;
-            }
-
-            solicitud.PoliticaProvision = new PoliticaProvisionDatos
-            {
-                MatrizCalificacionId = matriz.ToString("D"),
-                PctProvision = pct,
-                ResolucionId = resStr,
-                VigenteDesde = desde,
-            };
-        }
-        else
-        {
-            if (!FormatosOperativos.TryParseUuid(ReglaArticuloId, out var art)
-                || !FormatosOperativos.TryParseUuidOpcional(ReglaParametroId, out var param)
-                || !FormatosOperativos.TryParseUuidOpcional(ReglaGrupoId, out var grp)
-                || string.IsNullOrWhiteSpace(ReglaCodigo)
-                || string.IsNullOrWhiteSpace(ReglaDescripcion))
-            {
-                AvisarError("Verifique artículo, código y descripción de la regla de cumplimiento.");
-                return;
-            }
-
-            solicitud.ReglaCumplimiento = new ReglaCumplimientoDatos
-            {
-                ArticuloId = art.ToString("D"),
-                ParametroId = param,
-                GrupoId = grp,
-                Codigo = ReglaCodigo.Trim(),
-                Descripcion = ReglaDescripcion.Trim(),
-                TipoControl = ReglaTipoControl,
-                Momento = ReglaMomento,
-                Expresion = ReglaExpresion.Trim(),
-                Severidad = ReglaSeveridad,
-            };
+            AvisarError(errorValidacion);
+            return;
         }
 
         await EscribirAsync(
@@ -316,6 +240,113 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
                 AvisarExito("Política de riesgo o cumplimiento fijada.");
             },
             ct);
+    }
+
+    private interface IEstrategiaPoliticaRiesgo
+    {
+        string? Aplicar(PantallaPoliticasRiesgoViewModel modelo, string resolucionId, FijarPoliticaRiesgoCumplimientoSolicitud solicitud);
+    }
+
+    private sealed class EstrategiaBandaCalificacion : IEstrategiaPoliticaRiesgo
+    {
+        public string? Aplicar(PantallaPoliticasRiesgoViewModel modelo, string resolucionId, FijarPoliticaRiesgoCumplimientoSolicitud solicitud)
+        {
+            if (!FormatosOperativos.TryParseUuid(modelo.BandaArticuloId, out var art)
+                || !FormatosOperativos.TryParseUuidOpcional(modelo.BandaSegmentoId, out var seg)
+                || string.IsNullOrWhiteSpace(modelo.BandaCategoria)
+                || !FormatosOperativos.TryParsePorcentajeMillonesimas(modelo.BandaPctMinTexto, out var pctMin, permitirCero: true)
+                || !FormatosOperativos.TryParsePorcentajeMillonesimas(modelo.BandaPctMaxTexto, out var pctMax, permitirCero: true)
+                || !FormatosOperativos.TryParseFechaIso(modelo.BandaDesde, out var desde))
+            {
+                return "Verifique artículo, categoría, porcentajes y vigencia (DD/MM/AAAA) de la banda.";
+            }
+
+            var banda = new MatrizCalificacionDatos
+            {
+                ArticuloId = art.ToString("D"),
+                TipoActivo = modelo.BandaTipoActivo,
+                SegmentoId = seg,
+                Categoria = modelo.BandaCategoria.Trim(),
+                Metodo = modelo.BandaMetodo,
+                PctMinimo = pctMin,
+                PctMaximo = pctMax,
+                VigenteDesde = desde,
+            };
+
+            if (!string.IsNullOrWhiteSpace(modelo.BandaDiasDesdeTexto))
+            {
+                if (!FormatosOperativos.TryParseEntero(modelo.BandaDiasDesdeTexto, 0, 10_000, out var dd))
+                {
+                    return "Días desde debe ser un entero no negativo.";
+                }
+
+                banda.DiasDesde = dd;
+            }
+
+            if (!string.IsNullOrWhiteSpace(modelo.BandaDiasHastaTexto))
+            {
+                if (!FormatosOperativos.TryParseEntero(modelo.BandaDiasHastaTexto, 0, 10_000, out var dh))
+                {
+                    return "Días hasta debe ser un entero no negativo.";
+                }
+
+                banda.DiasHasta = dh;
+            }
+
+            solicitud.BandaCalificacion = banda;
+            return null;
+        }
+    }
+
+    private sealed class EstrategiaPoliticaProvision : IEstrategiaPoliticaRiesgo
+    {
+        public string? Aplicar(PantallaPoliticasRiesgoViewModel modelo, string resolucionId, FijarPoliticaRiesgoCumplimientoSolicitud solicitud)
+        {
+            if (!FormatosOperativos.TryParseUuid(modelo.ProvMatrizId, out var matriz)
+                || !FormatosOperativos.TryParsePorcentajeMillonesimas(modelo.ProvPctTexto, out var pct)
+                || !FormatosOperativos.TryParseFechaIso(modelo.ProvDesde, out var desde))
+            {
+                return "Verifique identificador de banda de calificación, porcentaje de provisión y fecha (DD/MM/AAAA).";
+            }
+
+            solicitud.PoliticaProvision = new PoliticaProvisionDatos
+            {
+                MatrizCalificacionId = matriz.ToString("D"),
+                PctProvision = pct,
+                ResolucionId = resolucionId,
+                VigenteDesde = desde,
+            };
+            return null;
+        }
+    }
+
+    private sealed class EstrategiaReglaCumplimiento : IEstrategiaPoliticaRiesgo
+    {
+        public string? Aplicar(PantallaPoliticasRiesgoViewModel modelo, string resolucionId, FijarPoliticaRiesgoCumplimientoSolicitud solicitud)
+        {
+            if (!FormatosOperativos.TryParseUuid(modelo.ReglaArticuloId, out var art)
+                || !FormatosOperativos.TryParseUuidOpcional(modelo.ReglaParametroId, out var param)
+                || !FormatosOperativos.TryParseUuidOpcional(modelo.ReglaGrupoId, out var grp)
+                || string.IsNullOrWhiteSpace(modelo.ReglaCodigo)
+                || string.IsNullOrWhiteSpace(modelo.ReglaDescripcion))
+            {
+                return "Verifique artículo, código y descripción de la regla de cumplimiento.";
+            }
+
+            solicitud.ReglaCumplimiento = new ReglaCumplimientoDatos
+            {
+                ArticuloId = art.ToString("D"),
+                ParametroId = param,
+                GrupoId = grp,
+                Codigo = modelo.ReglaCodigo.Trim(),
+                Descripcion = modelo.ReglaDescripcion.Trim(),
+                TipoControl = modelo.ReglaTipoControl,
+                Momento = modelo.ReglaMomento,
+                Expresion = modelo.ReglaExpresion.Trim(),
+                Severidad = modelo.ReglaSeveridad,
+            };
+            return null;
+        }
     }
 
     private void LimpiarConsulta()

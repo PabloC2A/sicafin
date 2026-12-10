@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Collections.Frozen;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.ControlAcceso;
@@ -142,6 +143,15 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
             ct,
             LimpiarConsulta);
 
+    private static readonly FrozenDictionary<string, IEstrategiaElementoTerritorial> EstrategiasElemento =
+        new Dictionary<string, IEstrategiaElementoTerritorial>(StringComparer.Ordinal)
+        {
+            ["PROVINCIA"] = new EstrategiaProvincia(),
+            ["CANTON"] = new EstrategiaCanton(),
+            ["PARROQUIA"] = new EstrategiaParroquia(),
+            ["TIPO_RELACION"] = new EstrategiaTipoRelacion(),
+        }.ToFrozenDictionary(StringComparer.Ordinal);
+
     [RelayCommand]
     private async Task GuardarElementoAsync(CancellationToken ct)
     {
@@ -151,70 +161,11 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
         }
 
         var solicitud = new MantenerDivisionTerritorialYTiposRelacionSolicitud();
-        if (EsProvincia)
+        var estrategia = EstrategiasElemento.GetValueOrDefault(TipoElemento) ?? EstrategiasElemento["TIPO_RELACION"];
+        if (estrategia.Aplicar(this, solicitud) is { } errorValidacion)
         {
-            if (string.IsNullOrWhiteSpace(ProvinciaId) || string.IsNullOrWhiteSpace(ProvinciaNombre))
-            {
-                AvisarError("Indique el código INEC y el nombre de la provincia.");
-                return;
-            }
-
-            solicitud.Provincia = new ProvinciaDatosContrato
-            {
-                ProvinciaId = ProvinciaId.Trim(),
-                Nombre = ProvinciaNombre.Trim(),
-            };
-        }
-        else if (EsCanton)
-        {
-            if (string.IsNullOrWhiteSpace(CantonId) || string.IsNullOrWhiteSpace(CantonProvinciaId) || string.IsNullOrWhiteSpace(CantonNombre))
-            {
-                AvisarError("Indique código de cantón, código de provincia y nombre.");
-                return;
-            }
-
-            solicitud.Canton = new CantonDatosContrato
-            {
-                CantonId = CantonId.Trim(),
-                ProvinciaId = CantonProvinciaId.Trim(),
-                Nombre = CantonNombre.Trim(),
-            };
-        }
-        else if (EsParroquia)
-        {
-            if (TipoParroquia is not { } tipo
-                || string.IsNullOrWhiteSpace(ParroquiaId)
-                || string.IsNullOrWhiteSpace(ParroquiaCantonId)
-                || string.IsNullOrWhiteSpace(ParroquiaNombre))
-            {
-                AvisarError("Indique código de parroquia, código de cantón, nombre y tipo urbana/rural.");
-                return;
-            }
-
-            solicitud.Parroquia = new ParroquiaDatosContrato
-            {
-                ParroquiaId = ParroquiaId.Trim(),
-                CantonId = ParroquiaCantonId.Trim(),
-                Nombre = ParroquiaNombre.Trim(),
-                Tipo = tipo.Como<TipoParroquiaContrato>(),
-            };
-        }
-        else
-        {
-            if (!FormatosOperativos.TryParseUuidOpcional(TipoRelacionId, out var relId)
-                || string.IsNullOrWhiteSpace(TipoRelacionCodigo)
-                || !FormatosOperativos.TryParseEntero(GradoMaximoTexto, 0, 10, out var grado))
-            {
-                AvisarError("Indique código de tipo de relación, grado máximo (0-10) y identificador opcional si actualiza.");
-                return;
-            }
-
-            solicitud.TipoRelacion = new TipoRelacionDatosContrato
-            {
-                TipoRelacionId = relId,
-                Codigo = TipoRelacionCodigo.Trim(),
-                GradoMaximo = grado,
-            };
+            AvisarError(errorValidacion);
+            return;
         }
 
         await EscribirAsync(
@@ -232,6 +183,94 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
                 AvisarExito("Registro territorial o de relación guardado.");
             },
             ct);
+    }
+
+    private interface IEstrategiaElementoTerritorial
+    {
+        string? Aplicar(PantallaDivisionTerritorialViewModel modelo, MantenerDivisionTerritorialYTiposRelacionSolicitud solicitud);
+    }
+
+    private sealed class EstrategiaProvincia : IEstrategiaElementoTerritorial
+    {
+        public string? Aplicar(PantallaDivisionTerritorialViewModel modelo, MantenerDivisionTerritorialYTiposRelacionSolicitud solicitud)
+        {
+            if (string.IsNullOrWhiteSpace(modelo.ProvinciaId) || string.IsNullOrWhiteSpace(modelo.ProvinciaNombre))
+            {
+                return "Indique el código INEC y el nombre de la provincia.";
+            }
+
+            solicitud.Provincia = new ProvinciaDatosContrato
+            {
+                ProvinciaId = modelo.ProvinciaId.Trim(),
+                Nombre = modelo.ProvinciaNombre.Trim(),
+            };
+            return null;
+        }
+    }
+
+    private sealed class EstrategiaCanton : IEstrategiaElementoTerritorial
+    {
+        public string? Aplicar(PantallaDivisionTerritorialViewModel modelo, MantenerDivisionTerritorialYTiposRelacionSolicitud solicitud)
+        {
+            if (string.IsNullOrWhiteSpace(modelo.CantonId)
+                || string.IsNullOrWhiteSpace(modelo.CantonProvinciaId)
+                || string.IsNullOrWhiteSpace(modelo.CantonNombre))
+            {
+                return "Indique código de cantón, código de provincia y nombre.";
+            }
+
+            solicitud.Canton = new CantonDatosContrato
+            {
+                CantonId = modelo.CantonId.Trim(),
+                ProvinciaId = modelo.CantonProvinciaId.Trim(),
+                Nombre = modelo.CantonNombre.Trim(),
+            };
+            return null;
+        }
+    }
+
+    private sealed class EstrategiaParroquia : IEstrategiaElementoTerritorial
+    {
+        public string? Aplicar(PantallaDivisionTerritorialViewModel modelo, MantenerDivisionTerritorialYTiposRelacionSolicitud solicitud)
+        {
+            if (modelo.TipoParroquia is not { } tipo
+                || string.IsNullOrWhiteSpace(modelo.ParroquiaId)
+                || string.IsNullOrWhiteSpace(modelo.ParroquiaCantonId)
+                || string.IsNullOrWhiteSpace(modelo.ParroquiaNombre))
+            {
+                return "Indique código de parroquia, código de cantón, nombre y tipo urbana/rural.";
+            }
+
+            solicitud.Parroquia = new ParroquiaDatosContrato
+            {
+                ParroquiaId = modelo.ParroquiaId.Trim(),
+                CantonId = modelo.ParroquiaCantonId.Trim(),
+                Nombre = modelo.ParroquiaNombre.Trim(),
+                Tipo = tipo.Como<TipoParroquiaContrato>(),
+            };
+            return null;
+        }
+    }
+
+    private sealed class EstrategiaTipoRelacion : IEstrategiaElementoTerritorial
+    {
+        public string? Aplicar(PantallaDivisionTerritorialViewModel modelo, MantenerDivisionTerritorialYTiposRelacionSolicitud solicitud)
+        {
+            if (!FormatosOperativos.TryParseUuidOpcional(modelo.TipoRelacionId, out var relId)
+                || string.IsNullOrWhiteSpace(modelo.TipoRelacionCodigo)
+                || !FormatosOperativos.TryParseEntero(modelo.GradoMaximoTexto, 0, 10, out var grado))
+            {
+                return "Indique código de tipo de relación, grado máximo (0-10) e identificador opcional si actualiza.";
+            }
+
+            solicitud.TipoRelacion = new TipoRelacionDatosContrato
+            {
+                TipoRelacionId = relId,
+                Codigo = modelo.TipoRelacionCodigo.Trim(),
+                GradoMaximo = grado,
+            };
+            return null;
+        }
     }
 
     private void LimpiarConsulta()
