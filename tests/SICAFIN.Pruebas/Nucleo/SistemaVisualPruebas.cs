@@ -11,6 +11,7 @@ using SICAFIN.Pruebas.Comun;
 
 namespace SICAFIN.Pruebas.Nucleo;
 
+[Collection("TemaGlobalAvalonia")]
 [Trait("Categoria", "Escritorio")]
 [Trait("Historia", "U-00")]
 public sealed class SistemaVisualPruebas

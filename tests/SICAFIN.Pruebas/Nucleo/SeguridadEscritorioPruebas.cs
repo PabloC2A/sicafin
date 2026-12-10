@@ -1,7 +1,4 @@
-﻿using System.Buffers.Binary;
-using System.Net;
-using System.Net.Http;
-using System.Net.Http.Headers;
+﻿using System.Net.Http;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
@@ -11,9 +8,11 @@ using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using Google.Protobuf;
 using Material.Icons;
 using Material.Icons.Avalonia;
+using Microsoft.Extensions.Time.Testing;
+using SICAFIN.Contratos.Comun;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Controles.Diseno;
@@ -614,8 +613,20 @@ public sealed class SeguridadEscritorioPruebas
     [Trait("Criterio", "U-00/CA-6")]
     public async Task MainWindow_NotificacionFlotante_MuestraClasificaYCierraAutomaticamente()
     {
-        using var manejador = new TransporteRolDuplicado();
-        using var composicion = new Composicion(manejador);
+        var reloj = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        using var servidor = new ServidorGrpcSimulado()
+            .Registrar<CrearRolSolicitud, CrearRolRespuesta>(
+                "/CrearRol",
+                _ => new CrearRolRespuesta
+                {
+                    Exito = false,
+                    Error = new Error
+                    {
+                        Codigo = "E-AUD-019",
+                        Mensaje = "Ya existe un rol registrado con ese nombre.",
+                    },
+                });
+        using var composicion = new Composicion(servidor, opcionesCanal: null, apariencia: null, despachadorUi: null, reloj: reloj);
         var modelo = composicion.ModeloPrincipal;
         modelo.DuracionNotificacion = TimeSpan.FromSeconds(5);
 
@@ -674,20 +685,18 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Contains("E-AUD-019", modelo.MensajeNotificacion);
                 Assert.True(modelo.HayNotificacionAbierta);
                 Assert.Equal(TipoNotificacion.Error, modelo.TipoNotificacionActual);
-                modelo.DuracionNotificacion = TimeSpan.FromMilliseconds(100);
-                await Task.Delay(200, TestContext.Current.CancellationToken);
+                modelo.DuracionNotificacion = TimeSpan.FromSeconds(2);
+                reloj.Advance(TimeSpan.FromSeconds(5));
+                Dispatcher.UIThread.RunJobs();
                 Assert.True(modelo.HayNotificacionAbierta);
 
-                modelo.DuracionNotificacion = TimeSpan.FromMilliseconds(100);
+                modelo.DuracionNotificacion = TimeSpan.FromSeconds(2);
                 rolesVm.PublicarAviso(TipoNotificacion.Advertencia, "Otra operación está pendiente.");
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal(TipoNotificacion.Advertencia, modelo.TipoNotificacionActual);
 
-                for (var i = 0; i < 40 && modelo.HayNotificacionAbierta; i++)
-                {
-                    await Task.Delay(50);
-                    Dispatcher.UIThread.RunJobs();
-                }
+                reloj.Advance(TimeSpan.FromSeconds(3));
+                Dispatcher.UIThread.RunJobs();
 
                 Assert.False(modelo.HayNotificacionAbierta);
                 Assert.False(tarjeta.IsVisible);
@@ -697,42 +706,5 @@ public sealed class SeguridadEscritorioPruebas
                 ventana.Close();
             }
         });
-    }
-
-    private sealed class TransporteRolDuplicado : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            Assert.EndsWith("/CrearRol", request.RequestUri!.AbsolutePath, StringComparison.Ordinal);
-            using var error = new MemoryStream();
-            using (var campos = new CodedOutputStream(error, leaveOpen: true))
-            {
-                campos.WriteTag(1, WireFormat.WireType.LengthDelimited);
-                campos.WriteString("E-AUD-019");
-                campos.WriteTag(2, WireFormat.WireType.LengthDelimited);
-                campos.WriteString("Ya existe un rol registrado con ese nombre.");
-            }
-
-            using var cuerpo = new MemoryStream();
-            using (var campos = new CodedOutputStream(cuerpo, leaveOpen: true))
-            {
-                // CrearRolRespuesta.error es el campo 6 del contrato D13.
-                campos.WriteTag(6, WireFormat.WireType.LengthDelimited);
-                campos.WriteBytes(ByteString.CopyFrom(error.ToArray()));
-            }
-
-            var carga = cuerpo.ToArray();
-            var bytes = new byte[5 + carga.Length];
-            BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(1, 4), carga.Length);
-            carga.CopyTo(bytes, 5);
-            var respuesta = new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                Version = HttpVersion.Version20,
-                Content = new ByteArrayContent(bytes),
-            };
-            respuesta.Content.Headers.ContentType = new MediaTypeHeaderValue("application/grpc");
-            respuesta.TrailingHeaders.Add("grpc-status", "0");
-            return Task.FromResult(respuesta);
-        }
     }
 }

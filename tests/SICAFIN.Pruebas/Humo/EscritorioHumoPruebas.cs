@@ -10,6 +10,7 @@ namespace SICAFIN.Pruebas.Humo;
 
 [Trait("Categoria", "Humo")]
 [Trait("Historia", "U-00")]
+[Trait("Categoria", "Escritorio")]
 public sealed class EscritorioHumoPruebas
 {
     [Fact]

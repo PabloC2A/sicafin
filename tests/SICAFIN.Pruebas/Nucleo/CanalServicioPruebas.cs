@@ -10,6 +10,7 @@ namespace SICAFIN.Pruebas.Nucleo;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "U-01")]
+[Trait("Categoria", "Escritorio")]
 public sealed class CanalServicioPruebas
 {
     [Fact]

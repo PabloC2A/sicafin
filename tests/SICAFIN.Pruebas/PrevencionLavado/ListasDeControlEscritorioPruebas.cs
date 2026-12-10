@@ -15,6 +15,7 @@ using SICAFIN.Pruebas.Comun;
 namespace SICAFIN.Pruebas.PrevencionLavado;
 
 [Trait("Historia", "SCRUM-89")]
+[Trait("Categoria", "Escritorio")]
 public sealed class ListasDeControlEscritorioPruebas
 {
     private const string Permiso = "d11.mantener_listas_factores_y_senales_de_alerta";

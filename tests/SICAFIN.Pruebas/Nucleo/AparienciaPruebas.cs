@@ -16,8 +16,8 @@ using SICAFIN.Pruebas.Comun;
 
 namespace SICAFIN.Pruebas.Nucleo;
 
+[Collection("TemaGlobalAvalonia")]
 [Trait("Categoria", "Escritorio")]
-[Trait("Modulo", "Escritorio")]
 public sealed class AparienciaPruebas
 {
     [Fact]

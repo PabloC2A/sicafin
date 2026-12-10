@@ -45,6 +45,7 @@
     <Compile Remove="**\*EscritorioPruebas.cs" />
     <Compile Remove="**\*PresentacionPruebas.cs" />
     <Compile Remove="Comun\AsistentePresentacionAvalonia.cs" />
+    <Compile Remove="Comun\ConstructorSesionEscritorio.cs" />
     <Compile Remove="Comun\SesionAvalonia*.cs" />
     <Compile Remove="Comun\PresentarReportePruebas.cs" />
     <Compile Remove="PrevencionLavado\ListasDeControlEscritorioPruebas.cs" />
