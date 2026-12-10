@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:SICAFIN.Escritorio.Comun"
-             x:Class="SICAFIN.Escritorio.Comun.VistaPreviaReporte"
+             xmlns:vm="using:SICAFIN.Escritorio.Pantallas"
+             x:Class="SICAFIN.Escritorio.Pantallas.VistaPreviaReporte"
              x:DataType="vm:VistaPreviaReporteViewModel">
   <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="8">
     <TextBlock Text="{Binding Titulo}" FontWeight="Bold" FontSize="20" AutomationProperties.HeadingLevel="1" />

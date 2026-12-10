@@ -1,6 +1,6 @@
 ﻿using Avalonia.Controls;
 
-namespace SICAFIN.Escritorio.Comun;
+namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Control compartido de vista previa de reportes.</summary>
 public sealed partial class VistaPreviaReporte : UserControl

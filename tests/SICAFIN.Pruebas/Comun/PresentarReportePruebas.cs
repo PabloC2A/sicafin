@@ -1078,8 +1078,8 @@ public sealed class RecepcionReportePruebas
 
     private static Task RecibirArchivo(byte[] datos, bool huellaInvalida, string destino)
     {
-        var recibir = typeof(SICAFIN.Escritorio.Comun.VistaPreviaReporteViewModel)
-            .GetMethod(nameof(SICAFIN.Escritorio.Comun.VistaPreviaReporteViewModel.RecibirArchivoAsync))!;
+        var recibir = typeof(SICAFIN.Escritorio.Pantallas.VistaPreviaReporteViewModel)
+            .GetMethod(nameof(SICAFIN.Escritorio.Pantallas.VistaPreviaReporteViewModel.RecibirArchivoAsync))!;
         var tipoFragmento = recibir.GetParameters()[0].ParameterType.GetGenericArguments()[0];
         var fragmentos = typeof(RecepcionReportePruebas).GetMethod(nameof(Fragmentos), BindingFlags.NonPublic | BindingFlags.Static)!
             .MakeGenericMethod(tipoFragmento).Invoke(null, [datos, huellaInvalida]);

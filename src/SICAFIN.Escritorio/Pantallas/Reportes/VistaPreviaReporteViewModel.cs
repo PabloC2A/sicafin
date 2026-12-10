@@ -9,7 +9,7 @@ using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Escritorio.Servicios;
 
-namespace SICAFIN.Escritorio.Comun;
+namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Vista compartida de un reporte, independiente de la pantalla consumidora.</summary>
 public sealed partial class VistaPreviaReporteViewModel : ObservableObject
