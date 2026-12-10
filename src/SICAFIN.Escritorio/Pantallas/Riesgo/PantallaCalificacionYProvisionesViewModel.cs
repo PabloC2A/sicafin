@@ -98,6 +98,16 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
     [ObservableProperty] public partial string FechaPresentacionInforme { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenInforme { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacion(
+            sesion.PuedeOperar(sesion.EsContador, "d7.calificar_y_provisionar_cartera"),
+            sesion.PuedeOperar(sesion.EsContador, "d7.calificar_otros_activos_de_riesgo"),
+            sesion.PuedeOperar(sesion.EsContador, "d7.elaborar_informe_de_calificacion"));
+    }
+
     internal void EstablecerAutorizacion(bool puedeCalificarCartera, bool puedeCalificarOtros, bool puedeInforme)
     {
         PuedeCalificarCartera = puedeCalificarCartera;

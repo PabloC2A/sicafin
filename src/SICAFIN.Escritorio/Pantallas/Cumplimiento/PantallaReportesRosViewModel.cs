@@ -15,6 +15,8 @@ public sealed record FormularioGenerarRos(PantallaReportesRosViewModel Pantalla)
 /// <summary>Generación local del expediente ROS y registro de constancia manual ante la UAFE (D11 / CU-D11.3).</summary>
 public sealed partial class PantallaReportesRosViewModel : PantallaOperativaViewModel, IPantalla
 {
+    /// <inheritdoc />
+    protected override bool PermiteLecturaAuditor => true;
     private string _nombreSugerido = "ros.txt";
     private string _contenidoExpediente = string.Empty;
 

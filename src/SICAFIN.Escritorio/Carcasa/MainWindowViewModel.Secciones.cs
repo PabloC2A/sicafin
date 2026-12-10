@@ -2,7 +2,6 @@
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
 using SICAFIN.Escritorio.Navegacion;
-using SICAFIN.Escritorio.Pantallas;
 
 namespace SICAFIN.Escritorio;
 
@@ -12,81 +11,22 @@ public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
     /// <summary>Icono institucional compartido por las portadas y los menús.</summary>
     public MaterialIconKind Icono => Titulo == "Créditos atrasados"
         ? MaterialIconKind.Finance
-        : Pantalla is { } pantalla ? IconoPantalla(pantalla) : Titulo switch
-        {
-            "Institución" or "Organización" or "Gobierno" => MaterialIconKind.OfficeBuildingOutline,
-            "Caja y ventanilla" => MaterialIconKind.CashRegister,
-            "Créditos" => MaterialIconKind.CreditCardOutline,
-            "Contabilidad" or "Registro y cierre" => MaterialIconKind.BookSearchOutline,
-            "Tesorería" => MaterialIconKind.BankOutline,
-            "Riesgo de cartera" or "Cumplimiento" or "Privacidad y seguridad" => MaterialIconKind.ShieldCheckOutline,
-            "Auditoría interna" => MaterialIconKind.ScaleBalance,
-            "Reportes" => MaterialIconKind.FileChartOutline,
-            "Usuarios" or "Socios" => MaterialIconKind.AccountGroupOutline,
-            "Productos" or "Ahorros" => MaterialIconKind.PiggyBankOutline,
-            _ => MaterialIconKind.CogOutline,
-        };
-
-    private static MaterialIconKind IconoPantalla(IPantalla pantalla) => pantalla switch
-    {
-        PantallaSociosViewModel => MaterialIconKind.AccountMultipleOutline,
-        PantallaConsentimientoViewModel => MaterialIconKind.ShieldCheckOutline,
-        PantallaAperturaAhorroViewModel => MaterialIconKind.PiggyBankOutline,
-        PantallaBloqueosCuentaViewModel => MaterialIconKind.ShieldLockOutline,
-        PantallaEmpleadosProveedoresViewModel => MaterialIconKind.BadgeAccountOutline,
-        PantallaTurnosCajaViewModel => MaterialIconKind.CashRegister,
-        PantallaOperacionesAhorroViewModel => MaterialIconKind.SwapHorizontal,
-        PantallaCobrosVentanillaViewModel => MaterialIconKind.CashCheck,
-        PantallaMovimientosBovedaViewModel => MaterialIconKind.SafeSquareOutline,
-        PantallaSupervisionCajaViewModel => MaterialIconKind.ShieldAccountOutline,
-        PantallaSolicitudCreditoViewModel => MaterialIconKind.FileDocumentOutline,
-        PantallaComiteYDesembolsoViewModel => MaterialIconKind.CashCheck,
-        PantallaGarantiasYGarantesViewModel => MaterialIconKind.ShieldLockOutline,
-        PantallaCobranzaYPrecancelacionViewModel => MaterialIconKind.CalendarCheckOutline,
-        PantallaRegistroOrganoViewModel => MaterialIconKind.OfficeBuildingOutline,
-        PantallaRegistroSesionViewModel => MaterialIconKind.CalendarCheckOutline,
-        PantallaAdoptarResolucionViewModel => MaterialIconKind.FileDocumentOutline,
-        PantallaContabilidadViewModel => MaterialIconKind.BookSearchOutline,
-        PantallaAsientosContablesViewModel => MaterialIconKind.FileDocumentOutline,
-        PantallaCuadreAuxiliaresViewModel => MaterialIconKind.ScaleBalance,
-        PantallaCierresContablesViewModel => MaterialIconKind.CalendarCheckOutline,
-        PantallaNominaViewModel => MaterialIconKind.AccountGroupOutline,
-        PantallaPresupuestoViewModel => MaterialIconKind.ChartLine,
-        PantallaNotasDebitoCreditoViewModel => MaterialIconKind.SwapHorizontal,
-        PantallaEntidadesYCuentasViewModel => MaterialIconKind.BankOutline,
-        PantallaConciliacionBancariaViewModel => MaterialIconKind.CashCheck,
-        PantallaInversionesViewModel => MaterialIconKind.SafeSquareOutline,
-        PantallaOrdenesTesoreriaViewModel => MaterialIconKind.CashRegister,
-        PantallaCalificacionYProvisionesViewModel => MaterialIconKind.ShieldCheckOutline,
-        PantallaCastigoCreditoViewModel => MaterialIconKind.ShieldLockOutline,
-        PantallaReportesContablesViewModel => MaterialIconKind.FileDocumentOutline,
-        PantallaEstadosFinancierosViewModel => MaterialIconKind.BookSearchOutline,
-        PantallaEstructurasReporteViewModel => MaterialIconKind.UploadOutline,
-        PantallaUsuariosViewModel => MaterialIconKind.AccountGroupOutline,
-        PantallaCrearRolViewModel => MaterialIconKind.ShieldAccountOutline,
-        PantallaSuplenciaViewModel => MaterialIconKind.CalendarCheckOutline,
-        PantallaInstitucionViewModel => MaterialIconKind.OfficeBuildingOutline,
-        PantallaCajasViewModel => MaterialIconKind.CashRegister,
-        PantallaTiposTransaccionViewModel => MaterialIconKind.SwapHorizontal,
-        PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaSenalesAlertaViewModel
-            => MaterialIconKind.ShieldCheckOutline,
-        PantallaCatalogosExternosViewModel => MaterialIconKind.CogOutline,
-        PantallaCargarCatalogoViewModel => MaterialIconKind.UploadOutline,
-        PantallaConsultarTraduccionViewModel => MaterialIconKind.Magnify,
-        PantallaNormativaViewModel or PantallaProductosCreditoViewModel => MaterialIconKind.PiggyBankOutline,
-        PantallaDignatariosYRequisitosViewModel or PantallaOficialYPlanPrevencionViewModel => MaterialIconKind.BadgeAccountOutline,
-        PantallaMultasSociosViewModel or PantallaCanalesPagoViewModel => MaterialIconKind.CashCheck,
-        PantallaDebidaDiligenciaYLicitudViewModel or PantallaAlertasLavadoViewModel
-            or PantallaPoliticasRiesgoViewModel or PantallaNormasYAlertasViewModel => MaterialIconKind.ShieldCheckOutline,
-        PantallaReportesRosViewModel or PantallaReportesResuViewModel
-            or PantallaManualCreditoViewModel => MaterialIconKind.FileDocumentOutline,
-        PantallaDerechosTitularViewModel or PantallaIncidentesSeguridadViewModel => MaterialIconKind.ShieldLockOutline,
-        PantallaAuditoriasYHallazgosViewModel or PantallaPlanesAccionAuditoriaViewModel
-            or PantallaIntegridadAuditoriaViewModel or PantallaRevisionCarteraAuditoriaViewModel => MaterialIconKind.ScaleBalance,
-        PantallaParametrosYFeriadosViewModel or PantallaDivisionTerritorialViewModel
-            or PantallaOperacionTecnicaViewModel => MaterialIconKind.CogOutline,
-        _ => MaterialIconKind.FileDocumentOutline,
-    };
+        : Pantalla is { } pantalla
+            ? RegistroDescriptoresPantallas.ObtenerIcono(pantalla.GetType())
+            : Titulo switch
+            {
+                "Institución" or "Organización" or "Gobierno" => MaterialIconKind.OfficeBuildingOutline,
+                "Caja y ventanilla" => MaterialIconKind.CashRegister,
+                "Créditos" => MaterialIconKind.CreditCardOutline,
+                "Contabilidad" or "Registro y cierre" => MaterialIconKind.BookSearchOutline,
+                "Tesorería" => MaterialIconKind.BankOutline,
+                "Riesgo de cartera" or "Cumplimiento" or "Privacidad y seguridad" => MaterialIconKind.ShieldCheckOutline,
+                "Auditoría interna" => MaterialIconKind.ScaleBalance,
+                "Reportes" => MaterialIconKind.FileChartOutline,
+                "Usuarios" or "Socios" => MaterialIconKind.AccountGroupOutline,
+                "Productos" or "Ahorros" => MaterialIconKind.PiggyBankOutline,
+                _ => MaterialIconKind.CogOutline,
+            };
 }
 
 /// <summary>Portada de un nivel de navegación; no posee formularios de captura.</summary>
@@ -113,7 +53,7 @@ public sealed partial class MainWindowViewModel
     /// <summary>Indica si se muestra la vista funcional en lugar de la portada.</summary>
     public bool MostrarPantallaActiva => SeccionAbierta is null;
 
-    private static readonly Dictionary<string, string> PadresSeccion = new()
+    private static readonly Dictionary<string, string> PadresSeccion = new(StringComparer.Ordinal)
     {
         ["Institución"] = "Inicio",
         ["Socios"] = "Institución",
@@ -180,54 +120,7 @@ public sealed partial class MainWindowViewModel
 
     internal IReadOnlyList<AccesoSeccion> ObtenerAccesosSeccion(string seccion)
     {
-        IEnumerable<IPantalla> hojas = seccion switch
-        {
-            "Socios" => PantallasMenuInstitucion.Where(p => p is PantallaSociosViewModel
-                or PantallaConsentimientoViewModel
-                or PantallaEmpleadosProveedoresViewModel),
-            "Ahorros" => PantallasMenuInstitucion.Where(p => p is PantallaAperturaAhorroViewModel
-                or PantallaBloqueosCuentaViewModel or PantallaOperacionesAhorroViewModel),
-            "Caja y ventanilla" => PantallasMenuInstitucion.Where(p => p is PantallaTurnosCajaViewModel
-                or PantallaCobrosVentanillaViewModel
-                or PantallaMovimientosBovedaViewModel
-                or PantallaSupervisionCajaViewModel),
-            "Créditos" => PantallasMenuInstitucion.Where(p => p is PantallaSolicitudCreditoViewModel
-                or PantallaComiteYDesembolsoViewModel
-                or PantallaGarantiasYGarantesViewModel
-                or PantallaCobranzaYPrecancelacionViewModel),
-            "Gobierno" => PantallasMenuInstitucion.Where(p => p is PantallaRegistroOrganoViewModel
-                or PantallaRegistroSesionViewModel or PantallaAdoptarResolucionViewModel
-                or PantallaDignatariosYRequisitosViewModel or PantallaMultasSociosViewModel),
-            "Cumplimiento" => PantallasMenuInstitucion.Where(p => p is PantallaDebidaDiligenciaYLicitudViewModel
-                or PantallaAlertasLavadoViewModel or PantallaReportesRosViewModel
-                or PantallaReportesResuViewModel or PantallaOficialYPlanPrevencionViewModel),
-            "Privacidad y seguridad" => PantallasMenuInstitucion.Where(p => p is PantallaDerechosTitularViewModel
-                or PantallaIncidentesSeguridadViewModel),
-            "Auditoría interna" => PantallasMenuInstitucion.Where(p => p is PantallaAuditoriasYHallazgosViewModel
-                or PantallaPlanesAccionAuditoriaViewModel or PantallaIntegridadAuditoriaViewModel
-                or PantallaRevisionCarteraAuditoriaViewModel),
-            "Registro y cierre" => PantallasMenuContabilidad.Where(p => p is PantallaContabilidadViewModel
-                or PantallaAsientosContablesViewModel or PantallaCuadreAuxiliaresViewModel
-                or PantallaCierresContablesViewModel or PantallaNominaViewModel
-                or PantallaPresupuestoViewModel or PantallaNotasDebitoCreditoViewModel),
-            "Tesorería" => PantallasMenuContabilidad.Where(p => p is PantallaEntidadesYCuentasViewModel
-                or PantallaConciliacionBancariaViewModel or PantallaInversionesViewModel
-                or PantallaOrdenesTesoreriaViewModel),
-            "Riesgo de cartera" => PantallasMenuContabilidad.Where(p => p is PantallaCalificacionYProvisionesViewModel
-                or PantallaCastigoCreditoViewModel),
-            "Reportes" => PantallasMenuReportes,
-            "Usuarios" => PantallasAdminSeguridad,
-            "Organización" => PantallasAdminOrganizacion,
-            "Sistema" => PantallasAdminSistema.Where(p => p is PantallaTiposTransaccionViewModel
-                or PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaSenalesAlertaViewModel
-                or PantallaParametrosYFeriadosViewModel or PantallaPoliticasRiesgoViewModel or PantallaNormasYAlertasViewModel
-                or PantallaOperacionTecnicaViewModel),
-            "Catálogos" => PantallasAdminSistema.Where(p => p is PantallaCatalogosExternosViewModel
-                or PantallaCargarCatalogoViewModel or PantallaConsultarTraduccionViewModel),
-            "Productos" => PantallasAdminProductos,
-            _ => [],
-        };
-
+        var hojas = RegistroDescriptoresPantallas.FiltrarPorSeccion(Pantallas, seccion);
         if (string.Equals(seccion, "Reportes", StringComparison.Ordinal))
         {
             var reportes = hojas.Select(p => new AccesoSeccion(p.Titulo, p)).ToList();

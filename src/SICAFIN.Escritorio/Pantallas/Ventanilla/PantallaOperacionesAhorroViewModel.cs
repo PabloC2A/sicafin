@@ -106,6 +106,16 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
     [ObservableProperty] public partial string AprobadoPorTransferencia { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenResultadoTransferencia { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacion(
+            sesion.PuedeOperar(sesion.EsCajero, "d1.depositar_ahorro"),
+            sesion.PuedeOperar(sesion.EsCajero, "d1.retirar_ahorro"),
+            sesion.PuedeOperar(sesion.EsCajero, "d1.transferir_entre_cuentas"));
+    }
+
     internal void EstablecerAutorizacion(bool puedeDepositar, bool puedeRetirar, bool puedeTransferir)
     {
         CancelarConfirmacion();

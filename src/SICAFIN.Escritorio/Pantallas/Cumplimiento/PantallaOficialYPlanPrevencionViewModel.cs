@@ -11,6 +11,8 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Registro de oficial de cumplimiento, planificación anual y capacitaciones PLA (D11 / CU-D11.5).</summary>
 public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOperativaViewModel, IPantalla
 {
+    /// <inheritdoc />
+    protected override bool PermiteLecturaAuditor => true;
     public PantallaOficialYPlanPrevencionViewModel(CanalServicio canal) : base(canal)
     {
         TablaPlanes.FilaSeleccionada += fila =>

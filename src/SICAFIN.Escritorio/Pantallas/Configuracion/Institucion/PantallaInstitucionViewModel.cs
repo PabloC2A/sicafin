@@ -191,7 +191,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
     public bool PuedeConsultar => !Ocupado && !Consultando && CapturaHabilitada;
 
     /// <summary>Indica si se permite editar los formularios.</summary>
-    public new bool PuedeEditar => UsuarioActualId.HasValue && Consultado && !Consultando && base.PuedeEditar;
+    public override bool PuedeEditar => UsuarioActualId.HasValue && Consultado && !Consultando && base.PuedeEditar;
 
     /// <summary>Indica si la consulta devolvió una oficina editable.</summary>
     public bool PuedeEditarOficina => PuedeEditar && Configurada && _oficinaId.Length > 0;

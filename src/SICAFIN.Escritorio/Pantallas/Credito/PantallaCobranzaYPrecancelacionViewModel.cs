@@ -132,6 +132,19 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     [ObservableProperty] public partial string ArchivoLicitudId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenPrecancelacion { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        var puedeGestionarCobranza = sesion.PuedeOperar(sesion.EsOficialCredito, "d6.gestionar_cobranza");
+        var puedePrecancelar = sesion.PuedeOperar(sesion.EsOficialCredito || sesion.EsCajero, "d6.precancelar_credito");
+        EstablecerAutorizacion(
+            sesion.EsAuditor || puedeGestionarCobranza,
+            puedeGestionarCobranza,
+            sesion.EsAuditor || puedePrecancelar,
+            puedePrecancelar);
+    }
+
     internal void EstablecerAutorizacion(
         bool puedeConsultarMora,
         bool puedeGestionarCobranza,

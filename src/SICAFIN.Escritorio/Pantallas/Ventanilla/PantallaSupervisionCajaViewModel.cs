@@ -81,6 +81,17 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
     [ObservableProperty] public partial string SolicitudAnulacionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenAnulacion { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacion(
+            sesion.PuedeOperar(sesion.EsSupervisor, "d2.aprobar_operacion_con_doble_firma"),
+            sesion.PuedeOperar(sesion.EsSupervisor, "d2.hacer_arqueo_sorpresivo"),
+            !sesion.EsAuditor && sesion.TienePermiso("d2.revertir_transaccion"),
+            !sesion.EsAuditor && sesion.TienePermiso("d2.anular_desembolso"));
+    }
+
     internal void EstablecerAutorizacion(
         bool puedeDobleFirma,
         bool puedeArqueoSorpresivo,

@@ -27,7 +27,7 @@
               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
-      <TabControl IsEnabled="{Binding PuedeEscribir}">
+      <TabControl>
         <TabItem Header="Sellado de bitácora" IsEnabled="{Binding PuedeSellarBitacora}">
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">

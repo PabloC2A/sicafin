@@ -95,6 +95,13 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     [ObservableProperty]
     public partial bool Revocar { get; set; }
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacion(sesion.EsRepresentante, sesion.EsAdministrador);
+    }
+
     internal void EstablecerAutorizacion(bool esRepresentante, bool esAdministrador)
     {
         PuedeRegistrar = esRepresentante;

@@ -85,6 +85,21 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
     [ObservableProperty] public partial string VersionObjetivoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenMigracion { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacion(
+            sesion.PuedeOperar(sesion.EsAdministrador, "d15.sellar_bitacora"),
+            sesion.PuedeOperar(sesion.EsAdministrador, "d15.marcar_cuentas_inactivas"),
+            sesion.PuedeOperar(sesion.EsAdministrador, "d15.reclasificar_grupo_de_la_caja"),
+            sesion.PuedeOperar(sesion.EsAdministrador, "d15.evaluar_reglas_de_cumplimiento"),
+            sesion.PuedeOperar(sesion.EsAdministrador, "d15.devengar_interes_diario"),
+            sesion.PuedeOperar(sesion.EsAdministrador, "d15.capitalizar_intereses"),
+            sesion.PuedeOperar(sesion.EsAdministrador, "d15.generar_mora_y_debitar_cuotas_vencidas"),
+            sesion.PuedeOperar(sesion.EsAdministrador, "d16.actualizar_version_y_migrar_la_base"));
+    }
+
     internal void EstablecerAutorizacion(
         bool sellarBitacora,
         bool marcarInactivas,

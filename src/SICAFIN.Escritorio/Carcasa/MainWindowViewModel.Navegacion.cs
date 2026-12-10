@@ -42,53 +42,7 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Pantallas operativas accesibles bajo el menú desplegable Institución.</summary>
     public IReadOnlyList<IPantalla> PantallasMenuInstitucion =>
-        [.. Pantallas.Where(p => p is PantallaSociosViewModel or PantallaConsentimientoViewModel
-                or PantallaAperturaAhorroViewModel or PantallaBloqueosCuentaViewModel or PantallaEmpleadosProveedoresViewModel
-                or PantallaTurnosCajaViewModel or PantallaOperacionesAhorroViewModel
-                or PantallaCobrosVentanillaViewModel or PantallaMovimientosBovedaViewModel or PantallaSupervisionCajaViewModel
-                or PantallaSolicitudCreditoViewModel or PantallaComiteYDesembolsoViewModel
-                or PantallaGarantiasYGarantesViewModel or PantallaCobranzaYPrecancelacionViewModel
-                or PantallaRegistroOrganoViewModel or PantallaRegistroSesionViewModel or PantallaAdoptarResolucionViewModel
-                or PantallaDignatariosYRequisitosViewModel or PantallaMultasSociosViewModel
-                or PantallaDebidaDiligenciaYLicitudViewModel or PantallaAlertasLavadoViewModel
-                or PantallaReportesRosViewModel or PantallaReportesResuViewModel or PantallaOficialYPlanPrevencionViewModel
-                or PantallaDerechosTitularViewModel or PantallaIncidentesSeguridadViewModel
-                or PantallaAuditoriasYHallazgosViewModel or PantallaPlanesAccionAuditoriaViewModel
-                or PantallaIntegridadAuditoriaViewModel or PantallaRevisionCarteraAuditoriaViewModel)
-            .OrderBy(p => p switch
-            {
-                PantallaSociosViewModel => 0,
-                PantallaConsentimientoViewModel => 1,
-                PantallaAperturaAhorroViewModel => 2,
-                PantallaBloqueosCuentaViewModel => 3,
-                PantallaEmpleadosProveedoresViewModel => 4,
-                PantallaTurnosCajaViewModel => 10,
-                PantallaOperacionesAhorroViewModel => 11,
-                PantallaCobrosVentanillaViewModel => 12,
-                PantallaMovimientosBovedaViewModel => 13,
-                PantallaSupervisionCajaViewModel => 14,
-                PantallaSolicitudCreditoViewModel => 15,
-                PantallaComiteYDesembolsoViewModel => 16,
-                PantallaGarantiasYGarantesViewModel => 17,
-                PantallaCobranzaYPrecancelacionViewModel => 18,
-                PantallaRegistroOrganoViewModel => 20,
-                PantallaRegistroSesionViewModel => 21,
-                PantallaAdoptarResolucionViewModel => 22,
-                PantallaDignatariosYRequisitosViewModel => 23,
-                PantallaMultasSociosViewModel => 24,
-                PantallaDebidaDiligenciaYLicitudViewModel => 30,
-                PantallaAlertasLavadoViewModel => 31,
-                PantallaReportesRosViewModel => 32,
-                PantallaReportesResuViewModel => 33,
-                PantallaOficialYPlanPrevencionViewModel => 34,
-                PantallaDerechosTitularViewModel => 40,
-                PantallaIncidentesSeguridadViewModel => 41,
-                PantallaAuditoriasYHallazgosViewModel => 50,
-                PantallaPlanesAccionAuditoriaViewModel => 51,
-                PantallaIntegridadAuditoriaViewModel => 52,
-                PantallaRevisionCarteraAuditoriaViewModel => 53,
-                _ => 99,
-            })];
+        RegistroDescriptoresPantallas.FiltrarPorModulo(Pantallas, ModuloMenuSuperior.Institucion);
 
     /// <summary>Indica si el menú Institución de la barra superior tiene accesos autorizados.</summary>
     public bool TieneMenuInstitucion => PantallasMenuInstitucion.Count > 0;
@@ -100,30 +54,7 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Pantallas del módulo Contabilidad accesibles desde la barra superior.</summary>
     public IReadOnlyList<IPantalla> PantallasMenuContabilidad =>
-        [.. Pantallas.Where(p => p is PantallaContabilidadViewModel
-                or PantallaAsientosContablesViewModel or PantallaCuadreAuxiliaresViewModel
-                or PantallaCierresContablesViewModel or PantallaNominaViewModel
-                or PantallaPresupuestoViewModel or PantallaNotasDebitoCreditoViewModel
-                or PantallaEntidadesYCuentasViewModel or PantallaConciliacionBancariaViewModel
-                or PantallaInversionesViewModel or PantallaOrdenesTesoreriaViewModel
-                or PantallaCalificacionYProvisionesViewModel or PantallaCastigoCreditoViewModel)
-            .OrderBy(p => p switch
-            {
-                PantallaContabilidadViewModel => 0,
-                PantallaAsientosContablesViewModel => 1,
-                PantallaCuadreAuxiliaresViewModel => 2,
-                PantallaCierresContablesViewModel => 3,
-                PantallaNominaViewModel => 4,
-                PantallaPresupuestoViewModel => 5,
-                PantallaNotasDebitoCreditoViewModel => 6,
-                PantallaEntidadesYCuentasViewModel => 10,
-                PantallaConciliacionBancariaViewModel => 11,
-                PantallaInversionesViewModel => 12,
-                PantallaOrdenesTesoreriaViewModel => 13,
-                PantallaCalificacionYProvisionesViewModel => 20,
-                PantallaCastigoCreditoViewModel => 21,
-                _ => 99,
-            })];
+        RegistroDescriptoresPantallas.FiltrarPorModulo(Pantallas, ModuloMenuSuperior.Contabilidad);
 
     /// <summary>Indica si el menú Contabilidad de la barra superior tiene accesos autorizados.</summary>
     public bool TieneMenuContabilidad => PantallasMenuContabilidad.Count > 0;
@@ -135,16 +66,7 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Pantallas del módulo Reportes accesibles desde la barra superior.</summary>
     public IReadOnlyList<IPantalla> PantallasMenuReportes =>
-        [.. Pantallas.Where(p => p is PantallaReportesContablesViewModel
-                or PantallaEstadosFinancierosViewModel
-                or PantallaEstructurasReporteViewModel)
-            .OrderBy(p => p switch
-            {
-                PantallaReportesContablesViewModel => 0,
-                PantallaEstadosFinancierosViewModel => 1,
-                PantallaEstructurasReporteViewModel => 2,
-                _ => 99,
-            })];
+        RegistroDescriptoresPantallas.FiltrarPorModulo(Pantallas, ModuloMenuSuperior.Reportes);
 
     /// <summary>Consulta autorizada de cartera en mora reutilizada en el menú Reportes.</summary>
     public IPantalla? AccesoCreditosAtrasadosReportes =>
@@ -161,48 +83,19 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Pantallas de seguridad agrupadas bajo Administración en la barra superior.</summary>
     public IReadOnlyList<IPantalla> PantallasAdminSeguridad =>
-        [.. Pantallas.Where(p => p is PantallaUsuariosViewModel or PantallaCrearRolViewModel or PantallaSuplenciaViewModel)
-            .OrderBy(p => p is PantallaUsuariosViewModel ? 0 : p is PantallaCrearRolViewModel ? 1 : 2)];
+        RegistroDescriptoresPantallas.FiltrarPorGrupoAdmin(Pantallas, GrupoAdministracion.Seguridad);
 
     /// <summary>Pantallas de organización agrupadas bajo Administración en la barra superior.</summary>
     public IReadOnlyList<IPantalla> PantallasAdminOrganizacion =>
-        [.. Pantallas.Where(p => p is PantallaInstitucionViewModel or PantallaCajasViewModel or PantallaDivisionTerritorialViewModel)
-            .OrderBy(p => p is PantallaInstitucionViewModel ? 0 : p is PantallaCajasViewModel ? 1 : 2)];
+        RegistroDescriptoresPantallas.FiltrarPorGrupoAdmin(Pantallas, GrupoAdministracion.Organizacion);
 
     /// <summary>Opciones de Sistema dentro de Administración, en orden de presentación.</summary>
     public IReadOnlyList<IPantalla> PantallasAdminSistema =>
-        [.. Pantallas.Where(p => p is PantallaTiposTransaccionViewModel
-                or PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaSenalesAlertaViewModel
-                or PantallaCatalogosExternosViewModel or PantallaCargarCatalogoViewModel or PantallaConsultarTraduccionViewModel
-                or PantallaParametrosYFeriadosViewModel or PantallaPoliticasRiesgoViewModel or PantallaNormasYAlertasViewModel
-                or PantallaOperacionTecnicaViewModel)
-            .OrderBy(p => p switch
-            {
-                PantallaTiposTransaccionViewModel => 1,
-                PantallaCatalogosExternosViewModel => 2,
-                PantallaCargarCatalogoViewModel => 3,
-                PantallaListasControlViewModel => 5,
-                PantallaFactoresRiesgoViewModel => 6,
-                PantallaSenalesAlertaViewModel => 7,
-                PantallaParametrosYFeriadosViewModel => 8,
-                PantallaPoliticasRiesgoViewModel => 9,
-                PantallaNormasYAlertasViewModel => 10,
-                PantallaOperacionTecnicaViewModel => 11,
-                _ => 4,
-            })];
+        RegistroDescriptoresPantallas.FiltrarPorGrupoAdmin(Pantallas, GrupoAdministracion.Sistema);
 
     /// <summary>Pantallas de normas y productos agrupadas bajo Administración en la barra superior.</summary>
     public IReadOnlyList<IPantalla> PantallasAdminProductos =>
-        [.. Pantallas.Where(p => p is PantallaNormativaViewModel
-                or PantallaProductosCreditoViewModel or PantallaCanalesPagoViewModel or PantallaManualCreditoViewModel)
-            .OrderBy(p => p switch
-            {
-                PantallaNormativaViewModel => 0,
-                PantallaProductosCreditoViewModel => 1,
-                PantallaCanalesPagoViewModel => 2,
-                PantallaManualCreditoViewModel => 3,
-                _ => 9,
-            })];
+        RegistroDescriptoresPantallas.FiltrarPorGrupoAdmin(Pantallas, GrupoAdministracion.Productos);
 
     /// <summary>Indica si el menú Administración de la barra superior tiene accesos autorizados.</summary>
     public bool TieneMenuAdministracion =>
@@ -215,17 +108,16 @@ public sealed partial class MainWindowViewModel
     public bool EsModuloAdministracion => SeccionAbierta is { } seccion
         ? EsSeccionAdministracion(seccion.Titulo)
         : PantallaActiva is { } activa
-            && (PantallasAdminSeguridad.Contains(activa) || PantallasAdminOrganizacion.Contains(activa)
-                || PantallasAdminSistema.Contains(activa) || PantallasAdminProductos.Contains(activa));
+            && RegistroDescriptoresPantallas.Obtener(activa.GetType())?.ModuloMenu == ModuloMenuSuperior.Administracion;
 
-    /// <summary>Accesos frecuentes en iconos en la parte superior de la barra lateral (estilo Desktop).</summary>
+    /// <summary>Accesos frecuentes en iconos en la parte superior de la barra lateral.</summary>
     public IReadOnlyList<ElementoMenuLateral> AccesosRapidosBarraLateral =>
         EstaAutenticado ? ConstruirAccesosRapidosBarraLateral() : [];
 
     /// <summary>Indica si hay accesos frecuentes disponibles en la barra lateral.</summary>
     public bool TieneAccesosRapidosBarraLateral => AccesosRapidosBarraLateral.Count > 0;
 
-    /// <summary>Entradas principales de navegación en la barra lateral (estilo Desktop).</summary>
+    /// <summary>Entradas principales de navegación en la barra lateral.</summary>
     public IReadOnlyList<ElementoMenuLateral> ElementosMenuLateral =>
         EstaAutenticado && Pantallas.Count > 0 ? ConstruirElementosMenuLateral() : [];
 
@@ -238,31 +130,18 @@ public sealed partial class MainWindowViewModel
 
     private List<ElementoMenuLateral> ConstruirAccesosRapidosBarraLateral()
     {
-        (Func<IPantalla, bool> Coincide, string Titulo, MaterialIconKind Icono)[] candidatos =
-        [
-            (p => p is PantallaTurnosCajaViewModel, "Turnos de caja", MaterialIconKind.CashRegister),
-            (p => p is PantallaCobrosVentanillaViewModel, "Cobros de ventanilla", MaterialIconKind.CashCheck),
-            (p => p is PantallaSolicitudCreditoViewModel, "Solicitud de crédito", MaterialIconKind.FileDocumentOutline),
-            (p => p is PantallaCobranzaYPrecancelacionViewModel, "Cobranza y mora", MaterialIconKind.CalendarCheckOutline),
-            (p => p is PantallaOperacionesAhorroViewModel, "Depósitos y retiros", MaterialIconKind.SwapHorizontal),
-            (p => p is PantallaSociosViewModel, "Personas y socios", MaterialIconKind.AccountMultipleOutline),
-            (p => p is PantallaAsientosContablesViewModel, "Asientos contables", MaterialIconKind.BookSearchOutline),
-            (p => p is PantallaReportesContablesViewModel, "Reportes contables", MaterialIconKind.FileChartOutline),
-            (p => p is PantallaAlertasLavadoViewModel, "Alertas de lavado", MaterialIconKind.ShieldCheckOutline),
-            (p => p is PantallaAuditoriasYHallazgosViewModel, "Auditorías y hallazgos", MaterialIconKind.ScaleBalance),
-        ];
-
         var resultado = new List<ElementoMenuLateral>(4);
-        foreach (var (coincide, titulo, icono) in candidatos)
+        foreach (var descriptor in RegistroDescriptoresPantallas.AccesosRapidos)
         {
-            var pantalla = Pantallas.FirstOrDefault(coincide);
+            var pantalla = Pantallas.FirstOrDefault(p => p.GetType() == descriptor.TipoPantalla);
             if (pantalla is null)
             {
                 continue;
             }
 
             var seleccionado = SeccionAbierta is null && ReferenceEquals(PantallaActiva, pantalla);
-            resultado.Add(new ElementoMenuLateral($"rapido:{pantalla.GetType().Name}", titulo, icono, null, pantalla, seleccionado));
+            var titulo = descriptor.TituloAccesoRapido ?? pantalla.Titulo;
+            resultado.Add(new ElementoMenuLateral($"rapido:{descriptor.TipoPantalla.Name}", titulo, descriptor.Icono, null, pantalla, seleccionado));
             if (resultado.Count == 4)
             {
                 break;
@@ -336,10 +215,7 @@ public sealed partial class MainWindowViewModel
                 "Inicio" => false,
                 "Contabilidad" => PantallasMenuContabilidad.Contains(activa),
                 "Reportes" => PantallasMenuReportes.Contains(activa),
-                "Administración" => PantallasAdminSeguridad.Contains(activa)
-                    || PantallasAdminOrganizacion.Contains(activa)
-                    || PantallasAdminSistema.Contains(activa)
-                    || PantallasAdminProductos.Contains(activa),
+                "Administración" => RegistroDescriptoresPantallas.Obtener(activa.GetType())?.ModuloMenu == ModuloMenuSuperior.Administracion,
                 "Caja y ventanilla" => activa is not PantallaCobrosVentanillaViewModel
                     && ObtenerAccesosSeccion(seccion).Any(a => ReferenceEquals(a.Pantalla, activa)),
                 _ => ObtenerAccesosSeccion(seccion).Any(a => ReferenceEquals(a.Pantalla, activa)),
@@ -364,36 +240,7 @@ public sealed partial class MainWindowViewModel
         titulo is "Administración" or "Usuarios" or "Organización" or "Sistema" or "Catálogos" or "Productos";
 
     private static bool EsPantallaOperativaLateral(IPantalla pantalla) =>
-        pantalla is not (PantallaAdministracionViewModel or PantallaSociosViewModel
-            or PantallaConsentimientoViewModel or PantallaAperturaAhorroViewModel
-            or PantallaBloqueosCuentaViewModel or PantallaEmpleadosProveedoresViewModel
-            or PantallaTurnosCajaViewModel or PantallaOperacionesAhorroViewModel
-            or PantallaCobrosVentanillaViewModel or PantallaMovimientosBovedaViewModel or PantallaSupervisionCajaViewModel
-            or PantallaSolicitudCreditoViewModel or PantallaComiteYDesembolsoViewModel
-            or PantallaGarantiasYGarantesViewModel or PantallaCobranzaYPrecancelacionViewModel
-            or PantallaAdoptarResolucionViewModel or PantallaRegistroOrganoViewModel or PantallaRegistroSesionViewModel
-            or PantallaUsuariosViewModel or PantallaCrearRolViewModel or PantallaSuplenciaViewModel
-            or PantallaInstitucionViewModel or PantallaCajasViewModel or PantallaTiposTransaccionViewModel
-            or PantallaListasControlViewModel or PantallaFactoresRiesgoViewModel or PantallaSenalesAlertaViewModel
-            or PantallaCatalogosExternosViewModel or PantallaCargarCatalogoViewModel
-            or PantallaConsultarTraduccionViewModel or PantallaContabilidadViewModel
-            or PantallaAsientosContablesViewModel or PantallaCuadreAuxiliaresViewModel
-            or PantallaCierresContablesViewModel or PantallaNominaViewModel
-            or PantallaPresupuestoViewModel or PantallaNotasDebitoCreditoViewModel
-            or PantallaEntidadesYCuentasViewModel or PantallaConciliacionBancariaViewModel
-            or PantallaInversionesViewModel or PantallaOrdenesTesoreriaViewModel
-            or PantallaCalificacionYProvisionesViewModel or PantallaCastigoCreditoViewModel
-            or PantallaReportesContablesViewModel or PantallaEstadosFinancierosViewModel
-            or PantallaEstructurasReporteViewModel or PantallaNormativaViewModel
-            or PantallaDignatariosYRequisitosViewModel or PantallaMultasSociosViewModel
-            or PantallaDebidaDiligenciaYLicitudViewModel or PantallaAlertasLavadoViewModel
-            or PantallaReportesRosViewModel or PantallaReportesResuViewModel or PantallaOficialYPlanPrevencionViewModel
-            or PantallaDerechosTitularViewModel or PantallaIncidentesSeguridadViewModel
-            or PantallaAuditoriasYHallazgosViewModel or PantallaPlanesAccionAuditoriaViewModel
-            or PantallaIntegridadAuditoriaViewModel or PantallaRevisionCarteraAuditoriaViewModel
-            or PantallaProductosCreditoViewModel or PantallaCanalesPagoViewModel or PantallaManualCreditoViewModel
-            or PantallaParametrosYFeriadosViewModel or PantallaPoliticasRiesgoViewModel or PantallaNormasYAlertasViewModel
-            or PantallaDivisionTerritorialViewModel or PantallaOperacionTecnicaViewModel);
+        !RegistroDescriptoresPantallas.EstaRegistrada(pantalla.GetType());
 
     /// <summary>Indica si la barra lateral está contraída a modo compacto.</summary>
     [ObservableProperty]
@@ -451,5 +298,4 @@ public sealed partial class MainWindowViewModel
             AbrirSeccion(seccion);
         }
     }
-
 }

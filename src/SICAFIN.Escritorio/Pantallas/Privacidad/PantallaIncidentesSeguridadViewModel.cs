@@ -13,6 +13,8 @@ public sealed record FormularioRegistrarIncidente(PantallaIncidentesSeguridadVie
 /// <summary>Gestión de incidentes de seguridad y vulneraciones de datos personales (D13 / CU-D13.8).</summary>
 public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOperativaViewModel, IPantalla
 {
+    /// <inheritdoc />
+    protected override bool PermiteLecturaAuditor => true;
     public PantallaIncidentesSeguridadViewModel(CanalServicio canal) : base(canal)
     {
         TablaIncidentes.FilaSeleccionada += fila =>

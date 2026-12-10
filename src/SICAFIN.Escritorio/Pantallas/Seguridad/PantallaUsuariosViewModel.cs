@@ -56,6 +56,13 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
     /// <summary>Indica si el operador debe confirmar la acción preparada.</summary>
     public bool HayConfirmacionAcceso => ConfirmacionAcceso.Length > 0;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacionAcceso(sesion.PuedeOperar(sesion.EsAdministrador, PermisoGestionarAcceso));
+    }
+
     internal void EstablecerAutorizacionAcceso(bool autorizada)
     {
         PuedeGestionarAcceso = autorizada;

@@ -143,6 +143,16 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
     [ObservableProperty] public partial string ResumenAnalisis { get; private set; } = string.Empty;
     [ObservableProperty] public partial string MotivoDesistimiento { get; set; } = string.Empty;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacion(
+            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.recibir_solicitud_de_credito"),
+            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.completar_expediente_de_credito"),
+            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.analizar_capacidad_de_pago"));
+    }
+
     internal void EstablecerAutorizacion(bool puedeRecibir, bool puedeExpediente, bool puedeAnalizar)
     {
         PuedeRecibirSolicitud = puedeRecibir;

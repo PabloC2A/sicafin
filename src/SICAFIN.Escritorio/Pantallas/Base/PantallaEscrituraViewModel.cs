@@ -11,7 +11,7 @@ using SICAFIN.Escritorio.Servicios;
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Coordina la captura y la verificación de las operaciones de escritura del escritorio.</summary>
-public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPantallaConFormularioFlotante, IDisposable
+public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPantallaConFormularioFlotante, IPantallaAutorizable, IDisposable
 {
     private Operacion? _operacion;
     private string? _mensaje;
@@ -123,7 +123,12 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
     public partial bool CapturaHabilitada { get; private set; }
 
     /// <summary>Indica si los controles de captura pueden editarse.</summary>
-    public bool PuedeEditar => CapturaHabilitada && !Ocupado;
+    public virtual bool PuedeEditar => CapturaHabilitada && !Ocupado;
+
+    /// <inheritdoc />
+    public virtual void AplicarSesion(ContextoSesionCliente sesion)
+    {
+    }
 
     /// <summary>Notifica al modelo principal un rechazo de sesión.</summary>
     public event Action<string?>? ErrorSesion;

@@ -145,6 +145,16 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
     [ObservableProperty] public partial string AcuseArchivoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenEnvio { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        var puedeConfigurar = !sesion.EsAuditor && sesion.TienePermiso("d10.configurar_estructuras_de_reporte");
+        var puedePreparar = !sesion.EsAuditor && sesion.TienePermiso("d10.generar_estructura_y_registrar_su_envio_manual");
+        var puedeListar = sesion.EsAuditor || sesion.EsContador || puedeConfigurar || puedePreparar;
+        EstablecerAutorizacion(puedeListar, puedeConfigurar, puedePreparar);
+    }
+
     internal void EstablecerAutorizacion(bool puedeListar, bool puedeConfigurar, bool puedePrepararYEnviar)
     {
         PuedeListar = puedeListar;

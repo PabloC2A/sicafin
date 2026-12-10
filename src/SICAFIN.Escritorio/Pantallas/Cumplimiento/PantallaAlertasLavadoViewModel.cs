@@ -10,6 +10,8 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Consulta, revisión y cierre de alertas de lavado de activos (D11 / CU-D11.2).</summary>
 public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaViewModel, IPantalla
 {
+    /// <inheritdoc />
+    protected override bool PermiteLecturaAuditor => true;
     public PantallaAlertasLavadoViewModel(CanalServicio canal) : base(canal)
     {
         TablaAlertas.FilaSeleccionada += fila =>

@@ -12,6 +12,8 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
     : PantallaOperativaViewModel(canal), IPantalla
 {
     /// <inheritdoc />
+    protected override bool PermiteLecturaAuditor => true;
+    /// <inheritdoc />
     public string Titulo => "Canales de pago";
 
     /// <inheritdoc />

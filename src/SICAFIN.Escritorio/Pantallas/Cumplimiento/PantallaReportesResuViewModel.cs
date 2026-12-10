@@ -14,6 +14,8 @@ public sealed record FormularioGenerarResu(PantallaReportesResuViewModel Pantall
 /// <summary>Generación local de RESU / NO RESU y constancia manual de envío (D11 / CU-D11.4).</summary>
 public sealed partial class PantallaReportesResuViewModel : PantallaOperativaViewModel, IPantalla
 {
+    /// <inheritdoc />
+    protected override bool PermiteLecturaAuditor => true;
     private string _nombreArchivo = "resu.txt";
     private string _contenidoArchivo = string.Empty;
 

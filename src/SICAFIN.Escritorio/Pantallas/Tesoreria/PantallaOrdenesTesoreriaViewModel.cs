@@ -63,6 +63,15 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
     [ObservableProperty] public partial string ArchivoLicitudId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenOrdenIngreso { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacion(
+            sesion.PuedeOperar(sesion.EsCajero, "d9.registrar_orden_de_pago"),
+            sesion.PuedeOperar(sesion.EsCajero, "d9.registrar_orden_de_ingreso"));
+    }
+
     internal void EstablecerAutorizacion(bool puedeOrdenPago, bool puedeOrdenIngreso)
     {
         PuedeOrdenPago = puedeOrdenPago;

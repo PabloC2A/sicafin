@@ -35,6 +35,16 @@ public abstract class PantallaOperativaViewModel(CanalServicio canal) : Pantalla
     /// <summary>Indica si el formulario de escritura está habilitado para el usuario actual.</summary>
     public bool PuedeEscribir => PuedeEditar && !SoloLectura;
 
+    /// <summary>Indica si el perfil de auditor interno tiene acceso en modo de solo lectura a esta pantalla.</summary>
+    protected virtual bool PermiteLecturaAuditor => false;
+
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerModoLectura(PermiteLecturaAuditor && sesion.EsAuditor);
+    }
+
     internal void EstablecerModoLectura(bool soloLectura) => SoloLectura = soloLectura;
 
     /// <inheritdoc />

@@ -61,6 +61,15 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
     [ObservableProperty] public partial string ResumenPropuestaEjercicio { get; private set; } = string.Empty;
     [ObservableProperty] public partial string ResumenAprobacionEjercicio { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacion(
+            sesion.PuedeOperar(sesion.EsContador, "d8.cerrar_periodo_contable"),
+            sesion.PuedeOperar(sesion.EsContador, "d8.cerrar_ejercicio_y_abrir_el_siguiente"));
+    }
+
     internal void EstablecerAutorizacion(bool puedeCerrarPeriodo, bool puedeCerrarEjercicio)
     {
         PuedeCerrarPeriodo = puedeCerrarPeriodo;

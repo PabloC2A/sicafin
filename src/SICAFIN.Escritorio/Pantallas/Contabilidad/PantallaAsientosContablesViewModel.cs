@@ -92,6 +92,15 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
     [ObservableProperty] public partial string JustificacionExcepcionReverso { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCorreccion { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacion(
+            sesion.PuedeOperar(sesion.EsContador, "d8.registrar_asiento_manual"),
+            sesion.PuedeOperar(sesion.EsContador, "d8.corregir_asiento"));
+    }
+
     internal void EstablecerAutorizacion(bool puedeAsientoManual, bool puedeCorregirAsiento)
     {
         PuedeAsientoManual = puedeAsientoManual;

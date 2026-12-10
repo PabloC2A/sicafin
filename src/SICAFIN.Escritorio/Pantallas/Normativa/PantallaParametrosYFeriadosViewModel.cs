@@ -11,6 +11,8 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Parámetros normativos, tasas máximas, alivio financiero, requisitos de cargo y feriados (D12 / CU-D12.5).</summary>
 public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOperativaViewModel, IPantalla
 {
+    /// <inheritdoc />
+    protected override bool PermiteLecturaAuditor => true;
     public PantallaParametrosYFeriadosViewModel(CanalServicio canal) : base(canal)
     {
         TablaFeriados.FilaSeleccionada += fila =>

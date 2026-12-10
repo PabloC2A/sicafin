@@ -55,6 +55,15 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
     [ObservableProperty] public partial string NombreActa { get; private set; } = string.Empty;
     [ObservableProperty] public partial string ResumenArqueo { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacion(
+            sesion.PuedeOperar(sesion.EsCajero, "d1.abrir_turno"),
+            sesion.PuedeOperar(sesion.EsCajero, "d1.cerrar_turno_con_arqueo"));
+    }
+
     internal void EstablecerAutorizacion(bool puedeAbrir, bool puedeCerrar)
     {
         PuedeAbrirTurno = puedeAbrir;

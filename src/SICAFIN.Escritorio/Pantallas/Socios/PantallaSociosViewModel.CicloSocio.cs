@@ -91,6 +91,18 @@ public sealed partial class PantallaSociosViewModel
     [ObservableProperty] public partial string PagoArchivoLicitudId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenPagoLiquidacion { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacion(
+            sesion.PuedeOperar(sesion.EsSecretario, "d3.registrar_persona"),
+            sesion.PuedeOperar(sesion.EsSecretario, "d3.admitir_socio"),
+            sesion.PuedeOperar(sesion.EsSecretario, "d3.dar_de_baja_socio"),
+            sesion.PuedeOperar(sesion.EsSecretario, "d3.liquidar_haberes"),
+            sesion.PuedeOperar(sesion.EsSecretario || sesion.EsCajero, "d3.liquidar_haberes"));
+    }
+
     internal void EstablecerAutorizacion(
         bool puedePersona,
         bool puedeAdmitir,

@@ -87,7 +87,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     public partial FilaConsentimiento? Seleccionado { get; set; }
 
     /// <summary>Indica si la sesión autenticada puede editar el formulario.</summary>
-    public new bool PuedeEditar => base.PuedeEditar && UsuarioActualId.HasValue;
+    public override bool PuedeEditar => base.PuedeEditar && UsuarioActualId.HasValue;
 
     /// <summary>Indica si puede guardar el respaldo del registro seleccionado.</summary>
     public bool PuedeGuardar => PuedeEditar && Seleccionado is { TieneRespaldo: true };

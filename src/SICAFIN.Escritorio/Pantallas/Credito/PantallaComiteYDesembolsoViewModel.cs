@@ -152,6 +152,16 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
     [ObservableProperty] public partial string MotivoAnulacion { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenAnulacion { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacion(
+            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.resolver_solicitud_en_comite"),
+            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.conceder_credito"),
+            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.desembolsar_credito"));
+    }
+
     internal void EstablecerAutorizacion(bool puedeComite, bool puedeConceder, bool puedeDesembolsar)
     {
         PuedeComite = puedeComite;

@@ -82,6 +82,15 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
     [ObservableProperty] public partial string AprobadoPorCargo { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenPagoCargo { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacion(
+            sesion.PuedeOperar(sesion.EsCajero, "d1.cobrar_cuota_de_credito"),
+            sesion.PuedeOperar(sesion.EsCajero, "d1.cobrar_cargo_del_socio"));
+    }
+
     internal void EstablecerAutorizacion(bool puedeCobrarCuota, bool puedeCobrarCargo)
     {
         PuedeCobrarCuota = puedeCobrarCuota;

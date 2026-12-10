@@ -104,6 +104,20 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         ? "El reporte no tiene filas con estos filtros. Ajuste los filtros y vuelva a consultar."
         : "Seleccione Vista previa para consultar el reporte.";
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        var puedeBasicos = sesion.TienePermiso("d10.consultar_reportes_contables_basicos");
+        var puedeOtros = sesion.TienePermiso("d10.consultar_otros_reportes_contables");
+        var puedeEmitirEstados = !sesion.EsAuditor && sesion.TienePermiso("d10.emitir_estados_financieros");
+        var puedeStreaming = puedeBasicos
+            || puedeOtros
+            || puedeEmitirEstados
+            || sesion.PuedeOperar(sesion.EsContador, "d8.mantener_plan_de_cuentas_y_matriz_contable");
+        EstablecerAutorizacion(puedeBasicos, puedeOtros, puedeStreaming);
+    }
+
     internal void EstablecerAutorizacion(bool puedeBasicos, bool puedeOtros, bool puedeStreaming)
     {
         PuedeBasicos = puedeBasicos;
