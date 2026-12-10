@@ -39,13 +39,6 @@
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
-  <Style Selector="TextBlock.titulo-tarjeta">
-    <Setter Property="FontSize" Value="{DynamicResource TamanoTituloTarjeta}" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
-    <Setter Property="TextWrapping" Value="Wrap" />
-  </Style>
-
   <Style Selector="TextBlock.texto-cuerpo">
     <Setter Property="FontSize" Value="{DynamicResource TamanoTextoCuerpo}" />
     <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
@@ -78,39 +71,15 @@
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
-  <Style Selector="TextBlock.etiqueta-operacion">
-    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoLeyenda}" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
-  </Style>
-
-  <Style Selector="TextBlock.valor-operacion">
-    <Setter Property="FontSize" Value="{DynamicResource TamanoMontoDestacado}" />
-    <Setter Property="FontWeight" Value="Bold" />
-    <Setter Property="FontFamily" Value="{DynamicResource FuenteCodigo}" />
-    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
-  </Style>
-
   <Style Selector="TextBlock.encabezado-tarjeta">
     <Setter Property="FontSize" Value="{DynamicResource TamanoTextoDestacado}" />
     <Setter Property="FontWeight" Value="Bold" />
     <Setter Property="Foreground" Value="{DynamicResource ColorPrimario}" />
   </Style>
 
-  <Style Selector="TextBlock.micro-encabezado">
-    <Setter Property="FontSize" Value="{DynamicResource TamanoMicroEtiqueta}" />
-    <Setter Property="FontWeight" Value="Bold" />
-    <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
-  </Style>
-
   <Style Selector="TextBlock.leyenda-campo">
     <Setter Property="FontSize" Value="{DynamicResource TamanoTextoLeyenda}" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
-  </Style>
-
-  <Style Selector="TextBlock.texto-micro">
-    <Setter Property="FontSize" Value="{DynamicResource TamanoMicroEtiqueta}" />
     <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
   </Style>
 </Styles>

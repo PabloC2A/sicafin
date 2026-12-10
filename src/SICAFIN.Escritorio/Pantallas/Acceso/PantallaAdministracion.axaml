@@ -13,7 +13,7 @@
   <ThemeVariantScope RequestedThemeVariant="Light">
     <Border Background="{DynamicResource FondoAcceso}">
     <Grid ColumnDefinitions="1.15*,1*">
-      <!-- Panel izquierdo institucional 1:1 con LoginView original (conserva una sola Image lógica) -->
+      <!-- Panel izquierdo institucional de inicio de sesión -->
       <Border x:Name="PanelMarca"
               Grid.Column="0"
               Padding="28,24,32,24"
@@ -58,7 +58,7 @@
                 Margin="-28,-24,18,-24"
                 Data="M 0,0 L 1000,0 C 900,170 820,280 865,440 C 930,665 1000,800 895,1000 L 0,1000 Z">
             <Path.Fill>
-              <ImageBrush Source="avares://SICAFIN.Escritorio/Assets/Conexion/sicafin_fondo_loja.png"
+              <ImageBrush Source="avares://SICAFIN.Escritorio/Assets/Conexion/sicafin_fondo_loja.jpg"
                           DestinationRect="0%,54%,100%,46%"
                           Stretch="UniformToFill"
                           AlignmentY="Bottom" />
@@ -280,7 +280,7 @@
                   </Border>
                   <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
                     <TextBlock Text="Seguridad y confianza" Classes="titulo-confianza-acceso" />
-                    <TextBlock Text="Protegemos la información de tu caja de ahorro." Classes="descripcion-confianza-acceso" />
+                    <TextBlock Text="Protegemos la información de su caja de ahorro." Classes="descripcion-confianza-acceso" />
                   </StackPanel>
                 </Grid>
               </Border>

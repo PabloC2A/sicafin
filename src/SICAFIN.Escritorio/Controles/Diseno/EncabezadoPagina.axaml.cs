@@ -186,7 +186,6 @@ public sealed partial class EncabezadoPagina : UserControl
     {
         InitializeComponent();
         ActualizarVisibilidad();
-        ActualizarEnlacesRuta();
     }
 
     /// <inheritdoc />
@@ -299,9 +298,9 @@ public sealed partial class EncabezadoPagina : UserControl
             var boton = new Button
             {
                 Content = partes[i],
-                Padding = new Thickness(0),
-                MinHeight = 0,
-                MinWidth = 0,
+                Padding = new Thickness(4, 2),
+                MinHeight = 24,
+                MinWidth = 24,
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
                 VerticalAlignment = VerticalAlignment.Center,

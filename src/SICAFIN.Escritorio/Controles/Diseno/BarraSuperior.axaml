@@ -94,7 +94,7 @@
           MinHeight="64">
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
 
-      <!-- Izquierda: alternar panel lateral + pestañas de módulos con MenuFlyout (1:1 con Header.axaml). -->
+      <!-- Izquierda: alternar panel lateral y pestañas de módulos con menú desplegable. -->
       <Grid Grid.Column="0" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="4" VerticalAlignment="Center">
         <Button Grid.Column="0"
                 Classes="barra-herramientas-icono"

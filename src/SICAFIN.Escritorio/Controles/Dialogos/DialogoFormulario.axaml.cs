@@ -7,7 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace SICAFIN.Escritorio.Controles.Dialogos;
 
 /// <summary>
-/// Contenedor estándar de diálogos y formularios modales de SICAFIN (migrado de <c>FormDialogShell</c>).
+/// Contenedor estándar de diálogos y formularios modales de SICAFIN.
 /// Soporta variante estándar o panel lateral (<c>formulario-lateral</c>).
 /// </summary>
 public sealed partial class DialogoFormulario : UserControl

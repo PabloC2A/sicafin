@@ -24,7 +24,7 @@
                     Height="18"
                     VerticalAlignment="Top"
                     Margin="0,1,0,0"
-                    Foreground="{DynamicResource ColorSecundario}" />
+                    Foreground="{DynamicResource ColorPrimario}" />
           <TextBlock Grid.Column="1"
                      Classes="kpi-etiqueta"
                      TextWrapping="Wrap"

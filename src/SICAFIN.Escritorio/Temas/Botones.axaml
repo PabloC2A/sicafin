@@ -237,7 +237,7 @@
   </Style>
 
   <Style Selector="Button.boton-accion-fila:disabled">
-    <Setter Property="Opacity" Value="1" />
+    <Setter Property="Opacity" Value="0.45" />
   </Style>
 
   <Style Selector="Button.boton-accion-fila:disabled /template/ ContentPresenter#PART_ContentPresenter,
@@ -273,7 +273,7 @@
   </Style>
 
   <Style Selector="Button.acceso-portada:disabled">
-    <Setter Property="Opacity" Value="1" />
+    <Setter Property="Opacity" Value="0.45" />
   </Style>
 
   <Style Selector="Button.acceso-portada:disabled /template/ ContentPresenter#PART_ContentPresenter">
@@ -296,7 +296,7 @@
     <Setter Property="BoxShadow" Value="{DynamicResource SombraFocoPrimario}" />
   </Style>
 
-  <!-- Menú desplegable de módulos en barra superior (migrado de Themes/Menus.axaml) -->
+  <!-- Menú desplegable de módulos en barra superior -->
   <Style Selector="MenuFlyoutPresenter.menu-modulo">
     <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />

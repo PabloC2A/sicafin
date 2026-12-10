@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Styles.Resources>
     <ResourceDictionary>
-      <!-- Paleta luminosa exclusiva de la vista de inicio de sesión (migrada de SICAFIN.Desktop). -->
+      <!-- Paleta luminosa exclusiva de la vista de inicio de sesión. -->
       <SolidColorBrush x:Key="TintaAcceso" Color="#123042" />
       <SolidColorBrush x:Key="TextoAtenuadoAcceso" Color="#48657A" />
       <SolidColorBrush x:Key="FondoTarjetaModuloAcceso" Color="#250BA0BF" />
@@ -23,7 +23,7 @@
       <SolidColorBrush x:Key="SuperficieAvisoAcceso" Color="#E1F5F1" />
       <SolidColorBrush x:Key="SuperficieIconoConfianzaAcceso" Color="#BDEFE5" />
       <SolidColorBrush x:Key="CampoAcceso" Color="#EBFFFFFF" />
-      <SolidColorBrush x:Key="BordeAcceso" Color="#BDD5E2" />
+      <SolidColorBrush x:Key="BordeAcceso" Color="#788E99" />
       <SolidColorBrush x:Key="ContornoCristalAcceso" Color="#F5FFFFFF" />
       <LinearGradientBrush x:Key="AccionAcceso" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Offset="0" Color="#147E9D" />

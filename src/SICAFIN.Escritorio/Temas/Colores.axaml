@@ -44,10 +44,10 @@
           <SolidColorBrush x:Key="ColorSuperficie" Color="#FFFFFF" />
           <SolidColorBrush x:Key="ColorSuperficiePagina" Color="#F4F7FA" />
           <SolidColorBrush x:Key="ColorSuperficieAtenuada" Color="#F4F7FA" />
-          <SolidColorBrush x:Key="ColorBorde" Color="#D7E1E8" />
+          <SolidColorBrush x:Key="ColorBorde" Color="#788E99" />
           <SolidColorBrush x:Key="ColorBordeFoco" Color="#1B4965" />
           <SolidColorBrush x:Key="ColorTextoPrimario" Color="#123042" />
-          <SolidColorBrush x:Key="ColorTextoSecundario" Color="#5E7480" />
+          <SolidColorBrush x:Key="ColorTextoSecundario" Color="#546A76" />
           <SolidColorBrush x:Key="ColorEsqueleto" Color="#E3EAF1" />
 
           <!-- Campos de entrada -->
@@ -77,7 +77,7 @@
           <!-- Navegación lateral -->
           <SolidColorBrush x:Key="ColorFondoBarraLateral" Color="#FFFFFF" />
           <SolidColorBrush x:Key="ColorTextoBarraLateral" Color="#123042" />
-          <SolidColorBrush x:Key="ColorSubtextoBarraLateral" Color="#5E7480" />
+          <SolidColorBrush x:Key="ColorSubtextoBarraLateral" Color="#546A76" />
           <SolidColorBrush x:Key="ColorSeparadorBarraLateral" Color="#D7E1E8" />
           <SolidColorBrush x:Key="ColorHoverBarraLateral" Color="#E9EFF4" />
           <SolidColorBrush x:Key="ColorPresionadoBarraLateral" Color="#EAF5F4" />
@@ -105,41 +105,41 @@
           <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FBFDFE" />
           <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#F4F9FC" />
           <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#F2F5F8" />
-          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#D7E1E8" />
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#788E99" />
           <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#1B4965" />
           <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#1B4965" />
-          <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#D7E1E8" />
+          <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#788E99" />
           <SolidColorBrush x:Key="TextControlForeground" Color="#123042" />
           <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#123042" />
           <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#123042" />
-          <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="#5E7480" />
-          <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#5E7480" />
+          <SolidColorBrush x:Key="TextControlForegroundDisabled" Color="#546A76" />
+          <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#546A76" />
 
           <SolidColorBrush x:Key="ComboBoxBackground" Color="#FBFDFE" />
           <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#F4F9FC" />
           <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#F4F9FC" />
           <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="#F2F5F8" />
-          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#D7E1E8" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#788E99" />
           <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#1B4965" />
           <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#1B4965" />
-          <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="#D7E1E8" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="#788E99" />
           <SolidColorBrush x:Key="ComboBoxForeground" Color="#123042" />
-          <SolidColorBrush x:Key="ComboBoxPlaceHolderForeground" Color="#5E7480" />
+          <SolidColorBrush x:Key="ComboBoxPlaceHolderForeground" Color="#546A76" />
           <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFFFFF" />
-          <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#D7E1E8" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#788E99" />
 
           <SolidColorBrush x:Key="SystemFillColorCriticalBrush" Color="#B42318" />
 
           <SolidColorBrush x:Key="CalendarViewBackground" Color="#FFFFFF" />
           <SolidColorBrush x:Key="CalendarViewForeground" Color="#123042" />
-          <SolidColorBrush x:Key="CalendarViewBorderBrush" Color="#D7E1E8" />
+          <SolidColorBrush x:Key="CalendarViewBorderBrush" Color="#788E99" />
           <SolidColorBrush x:Key="CalendarViewCalendarItemForeground" Color="#123042" />
           <SolidColorBrush x:Key="CalendarViewCalendarItemRevealBackground" Color="#FBFDFE" />
           <SolidColorBrush x:Key="CalendarViewCalendarItemRevealBorderBrush" Color="#00000000" />
-          <SolidColorBrush x:Key="CalendarViewWeekDayForegroundDisabled" Color="#5E7480" />
+          <SolidColorBrush x:Key="CalendarViewWeekDayForegroundDisabled" Color="#546A76" />
           <SolidColorBrush x:Key="CalendarViewOutOfScopeBackground" Color="#F4F7FA" />
-          <SolidColorBrush x:Key="CalendarViewOutOfScopeForeground" Color="#5E7480" />
-          <SolidColorBrush x:Key="CalendarViewBlackoutForeground" Color="#5E7480" />
+          <SolidColorBrush x:Key="CalendarViewOutOfScopeForeground" Color="#546A76" />
+          <SolidColorBrush x:Key="CalendarViewBlackoutForeground" Color="#546A76" />
           <SolidColorBrush x:Key="CalendarViewTodayForeground" Color="#123042" />
           <SolidColorBrush x:Key="CalendarViewHoverBorderBrush" Color="#1B4965" />
           <SolidColorBrush x:Key="CalendarViewPressedBorderBrush" Color="#1B4965" />
@@ -147,7 +147,7 @@
           <SolidColorBrush x:Key="CalendarViewSelectedHoverBorderBrush" Color="#5DC1B9" />
           <SolidColorBrush x:Key="CalendarViewSelectedPressedBorderBrush" Color="#5DC1B9" />
           <SolidColorBrush x:Key="CalendarViewNavigationButtonBackground" Color="#FFFFFF" />
-          <SolidColorBrush x:Key="CalendarViewNavigationButtonBorderBrush" Color="#D7E1E8" />
+          <SolidColorBrush x:Key="CalendarViewNavigationButtonBorderBrush" Color="#788E99" />
           <SolidColorBrush x:Key="CalendarViewNavigationButtonBorderBrushPointerOver" Color="#1B4965" />
           <SolidColorBrush x:Key="CalendarViewNavigationButtonForegroundPointerOver" Color="#1B4965" />
           <SolidColorBrush x:Key="CalendarViewNavigationButtonForegroundPressed" Color="#123042" />
@@ -156,26 +156,26 @@
           <SolidColorBrush x:Key="ExpanderChevronBackgroundDisabled" Color="#F2F5F8" />
           <SolidColorBrush x:Key="ExpanderChevronBackgroundPointerOver" Color="#F4F9FC" />
           <SolidColorBrush x:Key="ExpanderChevronBackgroundPressed" Color="#DDEDEB" />
-          <SolidColorBrush x:Key="ExpanderChevronBorderBrush" Color="#D7E1E8" />
-          <SolidColorBrush x:Key="ExpanderChevronBorderBrushDisabled" Color="#D7E1E8" />
+          <SolidColorBrush x:Key="ExpanderChevronBorderBrush" Color="#788E99" />
+          <SolidColorBrush x:Key="ExpanderChevronBorderBrushDisabled" Color="#788E99" />
           <SolidColorBrush x:Key="ExpanderChevronBorderBrushPointerOver" Color="#1B4965" />
           <SolidColorBrush x:Key="ExpanderChevronBorderBrushPressed" Color="#1B4965" />
           <SolidColorBrush x:Key="ExpanderChevronForeground" Color="#123042" />
-          <SolidColorBrush x:Key="ExpanderChevronForegroundDisabled" Color="#5E7480" />
+          <SolidColorBrush x:Key="ExpanderChevronForegroundDisabled" Color="#546A76" />
           <SolidColorBrush x:Key="ExpanderChevronForegroundPointerOver" Color="#123042" />
           <SolidColorBrush x:Key="ExpanderChevronForegroundPressed" Color="#123042" />
           <SolidColorBrush x:Key="ExpanderContentBackground" Color="#FFFFFF" />
-          <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#D7E1E8" />
+          <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#788E99" />
           <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="#F4F7FA" />
           <SolidColorBrush x:Key="ExpanderHeaderBackgroundDisabled" Color="#F2F5F8" />
           <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#F4F9FC" />
           <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="#DDEDEB" />
-          <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#D7E1E8" />
-          <SolidColorBrush x:Key="ExpanderHeaderBorderBrushDisabled" Color="#D7E1E8" />
+          <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#788E99" />
+          <SolidColorBrush x:Key="ExpanderHeaderBorderBrushDisabled" Color="#788E99" />
           <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="#1B4965" />
           <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="#1B4965" />
           <SolidColorBrush x:Key="ExpanderHeaderForeground" Color="#123042" />
-          <SolidColorBrush x:Key="ExpanderHeaderForegroundDisabled" Color="#5E7480" />
+          <SolidColorBrush x:Key="ExpanderHeaderForegroundDisabled" Color="#546A76" />
           <SolidColorBrush x:Key="ExpanderHeaderForegroundPointerOver" Color="#123042" />
           <SolidColorBrush x:Key="ExpanderHeaderForegroundPressed" Color="#123042" />
         </ResourceDictionary>
@@ -198,7 +198,7 @@
           <SolidColorBrush x:Key="ColorSuperficie" Color="#162633" />
           <SolidColorBrush x:Key="ColorSuperficiePagina" Color="#0F1D28" />
           <SolidColorBrush x:Key="ColorSuperficieAtenuada" Color="#1D303E" />
-          <SolidColorBrush x:Key="ColorBorde" Color="#344B5C" />
+          <SolidColorBrush x:Key="ColorBorde" Color="#627E92" />
           <SolidColorBrush x:Key="ColorBordeFoco" Color="#5DC1B9" />
           <SolidColorBrush x:Key="ColorTextoPrimario" Color="#E4EDF2" />
           <SolidColorBrush x:Key="ColorTextoSecundario" Color="#A8BBC8" />
@@ -268,10 +268,10 @@
           <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#13232F" />
           <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#203B4B" />
           <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#20303B" />
-          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#344B5C" />
+          <SolidColorBrush x:Key="TextControlBorderBrush" Color="#627E92" />
           <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#5DC1B9" />
           <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#5DC1B9" />
-          <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#344B5C" />
+          <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#627E92" />
           <SolidColorBrush x:Key="TextControlForeground" Color="#E4EDF2" />
           <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#E4EDF2" />
           <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#E4EDF2" />
@@ -282,20 +282,20 @@
           <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#203B4B" />
           <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#203B4B" />
           <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="#20303B" />
-          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#344B5C" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#627E92" />
           <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#5DC1B9" />
           <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#5DC1B9" />
-          <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="#344B5C" />
+          <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="#627E92" />
           <SolidColorBrush x:Key="ComboBoxForeground" Color="#E4EDF2" />
           <SolidColorBrush x:Key="ComboBoxPlaceHolderForeground" Color="#A8BBC8" />
           <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#162633" />
-          <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#344B5C" />
+          <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#627E92" />
 
           <SolidColorBrush x:Key="SystemFillColorCriticalBrush" Color="#FF9D94" />
 
           <SolidColorBrush x:Key="CalendarViewBackground" Color="#162633" />
           <SolidColorBrush x:Key="CalendarViewForeground" Color="#E4EDF2" />
-          <SolidColorBrush x:Key="CalendarViewBorderBrush" Color="#344B5C" />
+          <SolidColorBrush x:Key="CalendarViewBorderBrush" Color="#627E92" />
           <SolidColorBrush x:Key="CalendarViewCalendarItemForeground" Color="#E4EDF2" />
           <SolidColorBrush x:Key="CalendarViewCalendarItemRevealBackground" Color="#13232F" />
           <SolidColorBrush x:Key="CalendarViewCalendarItemRevealBorderBrush" Color="#00000000" />
@@ -310,7 +310,7 @@
           <SolidColorBrush x:Key="CalendarViewSelectedHoverBorderBrush" Color="#5DC1B9" />
           <SolidColorBrush x:Key="CalendarViewSelectedPressedBorderBrush" Color="#5DC1B9" />
           <SolidColorBrush x:Key="CalendarViewNavigationButtonBackground" Color="#162633" />
-          <SolidColorBrush x:Key="CalendarViewNavigationButtonBorderBrush" Color="#344B5C" />
+          <SolidColorBrush x:Key="CalendarViewNavigationButtonBorderBrush" Color="#627E92" />
           <SolidColorBrush x:Key="CalendarViewNavigationButtonBorderBrushPointerOver" Color="#5DC1B9" />
           <SolidColorBrush x:Key="CalendarViewNavigationButtonForegroundPointerOver" Color="#94CADB" />
           <SolidColorBrush x:Key="CalendarViewNavigationButtonForegroundPressed" Color="#E4EDF2" />
@@ -319,8 +319,8 @@
           <SolidColorBrush x:Key="ExpanderChevronBackgroundDisabled" Color="#20303B" />
           <SolidColorBrush x:Key="ExpanderChevronBackgroundPointerOver" Color="#203B4B" />
           <SolidColorBrush x:Key="ExpanderChevronBackgroundPressed" Color="#214A4B" />
-          <SolidColorBrush x:Key="ExpanderChevronBorderBrush" Color="#344B5C" />
-          <SolidColorBrush x:Key="ExpanderChevronBorderBrushDisabled" Color="#344B5C" />
+          <SolidColorBrush x:Key="ExpanderChevronBorderBrush" Color="#627E92" />
+          <SolidColorBrush x:Key="ExpanderChevronBorderBrushDisabled" Color="#627E92" />
           <SolidColorBrush x:Key="ExpanderChevronBorderBrushPointerOver" Color="#5DC1B9" />
           <SolidColorBrush x:Key="ExpanderChevronBorderBrushPressed" Color="#5DC1B9" />
           <SolidColorBrush x:Key="ExpanderChevronForeground" Color="#E4EDF2" />
@@ -328,13 +328,13 @@
           <SolidColorBrush x:Key="ExpanderChevronForegroundPointerOver" Color="#E4EDF2" />
           <SolidColorBrush x:Key="ExpanderChevronForegroundPressed" Color="#E4EDF2" />
           <SolidColorBrush x:Key="ExpanderContentBackground" Color="#162633" />
-          <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#344B5C" />
+          <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#627E92" />
           <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="#1D303E" />
           <SolidColorBrush x:Key="ExpanderHeaderBackgroundDisabled" Color="#20303B" />
           <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#203B4B" />
           <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="#214A4B" />
-          <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#344B5C" />
-          <SolidColorBrush x:Key="ExpanderHeaderBorderBrushDisabled" Color="#344B5C" />
+          <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#627E92" />
+          <SolidColorBrush x:Key="ExpanderHeaderBorderBrushDisabled" Color="#627E92" />
           <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="#5DC1B9" />
           <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="#5DC1B9" />
           <SolidColorBrush x:Key="ExpanderHeaderForeground" Color="#E4EDF2" />

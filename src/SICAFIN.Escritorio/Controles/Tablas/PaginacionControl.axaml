@@ -22,6 +22,22 @@
       <Setter Property="HorizontalAlignment" Value="Right" />
       <Setter Property="Margin" Value="0,12,0,0" />
     </Style>
+    <Style Selector="Button.boton-pagina">
+      <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+      <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.boton-pagina.actual">
+      <Setter Property="Background" Value="{DynamicResource ColorAccionPrimaria}" />
+      <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionPrimaria}" />
+    </Style>
+    <Style Selector="Button.boton-pagina.actual:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                     Button.boton-pagina.actual:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ColorPrimarioHover}" />
+      <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
+    </Style>
   </UserControl.Styles>
 
   <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" Margin="0,16,0,0">
@@ -30,7 +46,8 @@
                 Orientation="Horizontal"
                 Spacing="6"
                 VerticalAlignment="Center"
-                Margin="0,0,24,0">
+                Margin="0,0,24,0"
+                AutomationProperties.LiveSetting="Polite">
       <TextBlock Text="Mostrando" Foreground="{DynamicResource ColorTextoSecundario}" FontSize="{DynamicResource TamanoTextoDenso}" />
       <TextBlock Text="{Binding MostrandoDesde}" FontWeight="Bold" Foreground="{DynamicResource ColorPrimario}" FontSize="{DynamicResource TamanoTextoDenso}" />
       <TextBlock Text="–" Foreground="{DynamicResource ColorTextoSecundario}" FontSize="{DynamicResource TamanoTextoDenso}" />
@@ -80,7 +97,8 @@
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="sys:Int32">
-            <Button AutomationProperties.Name="{Binding}"
+            <Button Classes="boton-pagina"
+                    AutomationProperties.Name="{Binding StringFormat='Ir a la página {0}'}"
                     MinWidth="44"
                     MinHeight="44"
                     Height="44"
@@ -100,24 +118,6 @@
                   <Binding Path="$parent[tablas:PaginacionControl].((pag:IPaginable)DataContext).PaginaActual" />
                 </MultiBinding>
               </tablas:PaginacionControl.EsActual>
-              <Button.Styles>
-                <Style Selector="Button">
-                  <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
-                  <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
-                  <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
-                  <Setter Property="BorderThickness" Value="1" />
-                </Style>
-                <Style Selector="Button.actual">
-                  <Setter Property="Background" Value="{DynamicResource ColorAccionPrimaria}" />
-                  <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
-                  <Setter Property="BorderBrush" Value="{DynamicResource ColorAccionPrimaria}" />
-                </Style>
-                <Style Selector="Button.actual:pointerover /template/ ContentPresenter#PART_ContentPresenter,
-                                 Button.actual:pressed /template/ ContentPresenter#PART_ContentPresenter">
-                  <Setter Property="Background" Value="{DynamicResource ColorPrimarioHover}" />
-                  <Setter Property="Foreground" Value="{DynamicResource ColorSobrePrimario}" />
-                </Style>
-              </Button.Styles>
             </Button>
           </DataTemplate>
         </ItemsControl.ItemTemplate>

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Cliente de escritorio Avalonia; solo depende de SICAFIN.Contratos (ADR-002, ADR-033). -->
+  <!-- Cliente de escritorio Avalonia; únicamente referencia SICAFIN.Contratos. -->
   <PropertyGroup>
     <RootNamespace>SICAFIN.Escritorio</RootNamespace>
     <OutputType>WinExe</OutputType>
@@ -24,7 +24,7 @@
     <AvaloniaResource Include="Assets/Logos/**" />
   </ItemGroup>
 
-  <!-- U-00 CA-10: AVISOS_TERCEROS.txt en la salida y la publicación. -->
+  <!-- Inclusión de avisos de terceros en la salida y la publicación. -->
   <Import Project="$(MSBuildThisFileDirectory)../../build/AvisosTerceros.targets" />
 
   <ItemGroup>
