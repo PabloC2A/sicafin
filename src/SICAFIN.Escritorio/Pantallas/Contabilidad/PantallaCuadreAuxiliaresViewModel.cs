@@ -19,7 +19,7 @@ public sealed record FilaDiferenciaAuxiliarTabla(
     string Cuadra,
     string FuenteMayor);
 
-/// <summary>Cuadre diario de auxiliares con contabilidad (D8).</summary>
+/// <summary>Cuadre diario de auxiliares con contabilidad.</summary>
 public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -57,13 +57,13 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
         if (!FormatosOperativos.TryParseFechaIsoOpcional(FechaCorte, out var fecha)
             || !FormatosOperativos.TryParseUuidOpcional(PeriodoContableId, out var periodoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese fecha de corte (DD/MM/AAAA) y UUID opcional de período válidos.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese fecha de corte (DD/MM/AAAA) y identificador opcional de período válidos.");
             return;
         }
 
         if (fecha.Length == 0 && periodoId.Length == 0)
         {
-            PublicarAviso(TipoNotificacion.Error, "Indique la fecha de corte o el UUID del período contable.");
+            PublicarAviso(TipoNotificacion.Error, "Indique la fecha de corte o el identificador del período contable.");
             return;
         }
 
@@ -88,7 +88,7 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
                 }
 
                 _partidas.Clear();
-                foreach (var p in r.Partidas.Concat(r.Diferencias))
+                foreach (var p in r.Partidas)
                 {
                     _partidas.Add(new FilaDiferenciaAuxiliarTabla(
                         p.Auxiliar,

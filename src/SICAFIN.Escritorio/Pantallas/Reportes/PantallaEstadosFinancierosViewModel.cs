@@ -18,7 +18,7 @@ public sealed record FilaEstadoFinancieroTabla(
     string Estado,
     int CantidadLineas);
 
-/// <summary>Emisión individual o en juego, firma y reemplazo de estados financieros (D10 / SCRUM-93).</summary>
+/// <summary>Emisión individual o en juego, firma y reemplazo de estados financieros.</summary>
 public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio canal)
     : PantallaConConfirmacionViewModel(canal), IPantalla
 {
@@ -95,7 +95,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
         if (!FormatosOperativos.TryParseUuid(perTexto, out var periodoId)
             || !FormatosOperativos.TryParseUuidOpcional(ArchivoEmisionId, out var archivoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido del período contable (y archivo opcional válido).");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del período contable (y archivo opcional válido).");
             return;
         }
 
@@ -136,7 +136,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
         var perTexto = string.IsNullOrWhiteSpace(PeriodoEmisionId) ? Canal.Operativo.UltimoPeriodoContableId : PeriodoEmisionId;
         if (!FormatosOperativos.TryParseUuid(perTexto, out var periodoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido del período contable.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del período contable.");
             return;
         }
 
@@ -177,7 +177,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
             || !FormatosOperativos.TryParseUuid(RepresentanteDignatarioId, out var repId)
             || !FormatosOperativos.TryParseUuidOpcional(ContadorUsuarioId, out var contadorId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID del reporte emitido, dignatario representante y usuario contador opcional válido.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador del reporte emitido, dignatario representante y usuario contador opcional válido.");
             return;
         }
 
@@ -228,7 +228,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
         if (!FormatosOperativos.TryParseUuid(antTexto, out var emisionAnteriorId)
             || !FormatosOperativos.TryParseUuidOpcional(ArchivoReemplazoId, out var archivoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la emisión anterior a reemplazar.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la emisión anterior a reemplazar.");
             return;
         }
 

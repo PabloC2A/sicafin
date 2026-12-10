@@ -21,6 +21,7 @@ using SICAFIN.Pruebas.Comun;
 namespace SICAFIN.Pruebas.ControlAcceso;
 
 [Trait("Historia", "SCRUM-35")]
+[Trait("Categoria", "Escritorio")]
 public sealed class CajasEscritorioPruebas
 {
     private const string Permiso = "d13.configurar_cajas_y_tipos_de_transaccion";

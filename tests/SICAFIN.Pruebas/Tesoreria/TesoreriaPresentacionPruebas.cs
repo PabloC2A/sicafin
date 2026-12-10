@@ -26,7 +26,7 @@ public sealed class TesoreriaPresentacionPruebas
                 AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<ComboBox>(vista, "Tipo de movimiento");
                 AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<TextBox>(vista, "Valor (USD)");
                 AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<TextBox>(vista, "Referencia bancaria");
-                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<TextBox>(vista, "UUID de la transacción (opcional)");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<TextBox>(vista, "Identificador de la transacción (opcional)");
             });
 
     [Fact]

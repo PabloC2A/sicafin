@@ -23,7 +23,7 @@
                              ComandoLimpiar="{Binding LimpiarOrganosCommand}" />
         <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
           <StackPanel Spacing="12">
-            <TextBlock Text="Órganos registrados" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Órganos registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaEstandar x:Name="TablaOrganos" AnchoMinimoContenido="820"
                                   IsVisible="{Binding !PaginadorOrganos.Vacio}">
               <tablas:TablaEstandar.Encabezado>
@@ -75,7 +75,7 @@
         </Border>
         <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
           <StackPanel Spacing="16">
-            <TextBlock Text="Datos del órgano" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Datos del órgano" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Tipo de órgano *" Classes="etiqueta-campo" />

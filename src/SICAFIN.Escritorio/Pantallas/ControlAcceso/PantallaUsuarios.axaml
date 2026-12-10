@@ -1,0 +1,165 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaUsuarios"
+             x:DataType="pan:PantallaUsuariosViewModel">
+  <Grid>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+      <StackPanel Spacing="16" Margin="24,24,24,32">
+        <diseno:EncabezadoPagina x:Name="EncabezadoUsuarios"
+                                 Titulo="{Binding Titulo}"
+                                 RutaNavegacion="Inicio › Administración › Usuarios › Usuarios del sistema"
+                                 Subtitulo="Credenciales y asignación de roles"
+                                 TextoAccionPrimaria="Nuevo usuario"
+                                 ComandoAccionPrimaria="{Binding AbrirFormularioNuevoUsuarioCommand}"
+                                 MostrarAccionPrimaria="{Binding PuedeEditar}" />
+
+        <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+
+        <Border Classes="banner-informativo"
+                IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
+                               TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </Border>
+
+        <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
+                             TextoBusqueda="{Binding TextoBusqueda, Mode=TwoWay}"
+                             MarcadorBusqueda="Buscar por usuario, nombre o identificación…"
+                             ComandoBuscar="{Binding AplicarFiltroCommand}"
+                             ComandoLimpiar="{Binding LimpiarFiltrosCommand}" />
+
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <DockPanel LastChildFill="True">
+              <Button DockPanel.Dock="Right" Classes="boton-secundario" Content="Gestionar roles"
+                      Command="{Binding AbrirPanelRolesCommand}" IsEnabled="{Binding PuedeEditar}" />
+              <TextBlock Text="Cuentas de usuario" Classes="encabezado-tarjeta"
+                         VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"  AutomationProperties.HeadingLevel="2"/>
+            </DockPanel>
+            <TextBlock Text="La consulta devuelve hasta 500 cuentas. Use un filtro para acotar la búsqueda y vuelva a consultar después de cambiar roles."
+                       Classes="texto-secundario"
+                       TextWrapping="Wrap" />
+
+            <tablas:TablaEstandar x:Name="TablaUsuarios" AnchoMinimoContenido="1040"
+                                   IsVisible="{Binding !PaginadorUsuarios.Vacio}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="160,*,240,140" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="1" Text="NOMBRES" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="2" Text="ROLES REGISTRADOS" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada"
+                         ItemsSource="{Binding PaginadorUsuarios.Elementos}"
+                         SelectedItem="{Binding UsuarioSeleccionado, Mode=TwoWay}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaUsuarioTabla">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="160,*,240,140" ColumnSpacing="12">
+                          <TextBlock Grid.Column="0"
+                                     Classes="entidad-mono"
+                                     Text="{Binding Codigo}"
+                                     FontWeight="Bold"
+                                     VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1"
+                                     Text="{Binding Nombres, TargetNullValue=—}"
+                                     FontSize="{DynamicResource TamanoTextoDenso}"
+                                     VerticalAlignment="Center"
+                                     TextTrimming="CharacterEllipsis"
+                                     ToolTip.Tip="{Binding Nombres}" />
+                          <TextBlock Grid.Column="2"
+                                     Text="{Binding Rol}"
+                                     FontSize="{DynamicResource TamanoTextoDenso}"
+                                     VerticalAlignment="Center"
+                                     TextTrimming="CharacterEllipsis"
+                                     ToolTip.Tip="{Binding Rol}" />
+                          <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Classes="insignia" Classes.insignia-activa="{Binding Activo}">
+                              <TextBlock Classes="insignia-texto" Text="{Binding Estado}" />
+                            </Border>
+                          </StackPanel>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding PaginadorUsuarios}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+
+            <StackPanel Spacing="4" IsVisible="{Binding UsuarioSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Text="Identificador de la cuenta seleccionada" Classes="etiqueta-campo" />
+              <SelectableTextBlock x:Name="IdentificadorUsuarioSeleccionado" Text="{Binding UsuarioSeleccionado.UsuarioId}"
+                                   Classes="entidad-mono" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <prim:EstadoVacio x:Name="EstadoVacioUsuarios"
+                              Icono="Personas"
+                              Titulo="Sin cuentas para mostrar"
+                              Mensaje="{Binding MensajeSinFilasConsulta}"
+                              MostrarAccion="False">
+              <prim:EstadoVacio.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="PaginadorUsuarios.Vacio" />
+                  <Binding Path="PuedeMostrarEstadoVacioConsulta" />
+                </MultiBinding>
+              </prim:EstadoVacio.IsVisible>
+            </prim:EstadoVacio>
+
+          </StackPanel>
+        </Border>
+
+        <Border Classes="tarjeta" IsVisible="{Binding PuedeGestionarAcceso}" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Acceso de la cuenta" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <TextBlock Text="Seleccione una cuenta de la tabla o ingrese su identificador. La fecha solo se usa para dar de baja."
+                       Classes="texto-secundario" TextWrapping="Wrap" />
+            <StackPanel Spacing="12" IsVisible="{Binding !HayConfirmacionAcceso}">
+              <diseno:GrillaCamposAdaptativa AnchoColapso="600" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Identificador de usuario" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding UsuarioAccesoId, Mode=TwoWay}" MaxLength="36"
+                           AutomationProperties.Name="Identificador de usuario para gestión de acceso" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Fecha efectiva de baja" Classes="etiqueta-campo" />
+                  <form:CampoFecha SelectedDate="{Binding FechaBajaAcceso, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                                   AutomationProperties.Name="Fecha efectiva de baja" />
+                </StackPanel>
+              </diseno:GrillaCamposAdaptativa>
+              <WrapPanel Orientation="Horizontal">
+                <Button x:Name="BotonPrepararDesbloqueo" Classes="boton-secundario" Margin="0,0,12,4"
+                        Content="Desbloquear" Command="{Binding PrepararDesbloqueoCommand}" />
+                <Button x:Name="BotonPrepararBaja" Classes="boton-peligro" Margin="0,0,0,4"
+                        Content="Dar de baja" Command="{Binding PrepararBajaCommand}" />
+              </WrapPanel>
+            </StackPanel>
+            <Border Classes="banner-advertencia" IsVisible="{Binding HayConfirmacionAcceso}">
+              <StackPanel Spacing="12">
+                <TextBlock Text="{Binding ConfirmacionAcceso}" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" />
+                <WrapPanel Orientation="Horizontal">
+                  <Button Classes="boton-secundario" Margin="0,0,12,4"
+                          Content="Cancelar" Command="{Binding CancelarGestionAccesoCommand}" />
+                  <Button Classes="boton-precaucion" Margin="0,0,0,4"
+                          Content="Confirmar acción" Command="{Binding ConfirmarGestionAccesoCommand}" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+
+  </Grid>
+</UserControl>

@@ -11,6 +11,7 @@ using SICAFIN.Pruebas.Comun;
 
 namespace SICAFIN.Pruebas.Nucleo;
 
+[Collection("TemaGlobalAvalonia")]
 [Trait("Categoria", "Escritorio")]
 [Trait("Historia", "U-00")]
 public sealed class SistemaVisualPruebas
@@ -399,6 +400,30 @@ public sealed class SistemaVisualPruebas
                 ObtenerRecurso<BoxShadows>(aplicacion, clave, ThemeVariant.Dark);
             }
 
+            return true;
+        });
+
+    [Theory]
+    [InlineData("ColorBorde", "ColorSuperficie", false)]
+    [InlineData("ColorBorde", "ColorFondoEntrada", false)]
+    [InlineData("TextControlBorderBrush", "TextControlBackground", false)]
+    [InlineData("ComboBoxBorderBrush", "ComboBoxBackground", false)]
+    [InlineData("ColorBorde", "ColorSuperficie", true)]
+    [InlineData("ColorBorde", "ColorFondoEntrada", true)]
+    [InlineData("TextControlBorderBrush", "TextControlBackground", true)]
+    [InlineData("ComboBoxBorderBrush", "ComboBoxBackground", true)]
+    public Task BordesInteractivos_CumplenContrasteMinimoWcagNoTextual(string claveBorde, string claveFondo, bool oscuro) =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var aplicacion = Application.Current!;
+            var tema = oscuro ? ThemeVariant.Dark : ThemeVariant.Light;
+            var borde = ObtenerPincel(aplicacion, claveBorde, tema).Color;
+            var fondo = ObtenerPincel(aplicacion, claveFondo, tema).Color;
+
+            var contraste = RelacionContraste(borde, fondo);
+
+            Assert.True(contraste >= 3.0,
+                $"En tema {tema} el borde {claveBorde} ({borde}) sobre {claveFondo} ({fondo}) obtuvo contraste {contraste:F2}:1 (< 3.0:1).");
             return true;
         });
 

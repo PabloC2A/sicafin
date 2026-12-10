@@ -6,7 +6,7 @@ namespace SICAFIN.Escritorio.Controles.Diseno;
 
 /// <summary>
 /// Campos en dos columnas que se apilan automáticamente cuando el espacio disponible es reducido.
-/// </summary>
+///</summary>
 public sealed class GrillaCamposAdaptativa : Grid
 {
     private readonly HashSet<Control> _observados = [];
@@ -95,9 +95,36 @@ public sealed class GrillaCamposAdaptativa : Grid
         }
     }
 
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        foreach (var control in Children)
+        {
+            if (_observados.Add(control))
+            {
+                control.PropertyChanged += AlCambiarVisibilidad;
+            }
+        }
+
+        Reorganizar();
+    }
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        foreach (var control in _observados)
+        {
+            control.PropertyChanged -= AlCambiarVisibilidad;
+        }
+
+        _observados.Clear();
+        base.OnDetachedFromVisualTree(e);
+    }
+
     private void ProgramarReorganizacion()
     {
-        if (_reorganizacionPendiente)
+        if (_reorganizacionPendiente || VisualRoot is null)
         {
             return;
         }
@@ -106,15 +133,21 @@ public sealed class GrillaCamposAdaptativa : Grid
         Dispatcher.UIThread.Post(() =>
         {
             _reorganizacionPendiente = false;
-            Reorganizar();
+            if (VisualRoot is not null)
+            {
+                Reorganizar();
+            }
         }, DispatcherPriority.Loaded);
     }
 
     private void Reorganizar()
     {
-        var columnas = ColumnasMaximas == 2
-            ? (Bounds.Width > 0 && Bounds.Width < AnchoColapso ? 1 : 2)
-            : Math.Clamp((int)((Bounds.Width + ColumnSpacing) / (Math.Max(1, AnchoMinimoColumna) + ColumnSpacing)), 1, Math.Clamp(ColumnasMaximas, 1, 4));
+        var max = Math.Clamp(ColumnasMaximas, 1, 4);
+        var columnas = Bounds.Width <= 0
+            ? max
+            : ColumnasMaximas == 2
+                ? (Bounds.Width < AnchoColapso ? 1 : 2)
+                : Math.Clamp((int)((Bounds.Width + ColumnSpacing) / (Math.Max(1, AnchoMinimoColumna) + ColumnSpacing)), 1, max);
 
         var visibles = Children.Where(c => c.IsVisible).ToArray();
         foreach (var oculto in Children.Where(c => !c.IsVisible))

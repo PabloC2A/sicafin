@@ -23,10 +23,10 @@
         </Border>
         <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
           <StackPanel Spacing="10">
-            <TextBlock Text="Persona titular" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Persona titular" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
               <TextBox x:Name="IdentificadorPersona" Text="{Binding PersonaId, Mode=TwoWay}" MaxLength="36"
-                       PlaceholderText="UUID de la persona registrada" AutomationProperties.Name="UUID de la persona registrada" />
+                       PlaceholderText="Identificador de la persona registrada" AutomationProperties.Name="Identificador de la persona registrada" />
               <Button Grid.Column="1" Classes="boton-secundario" Content="Consultar historial" Command="{Binding ConsultarCommand}" />
             </Grid>
           </StackPanel>
@@ -36,7 +36,7 @@
                                        ColumnSpacing="20" RowSpacing="16">
           <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="10">
-              <TextBlock Text="Registrar consentimiento" Classes="encabezado-tarjeta" />
+              <TextBlock Text="Registrar consentimiento" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
               <TextBlock Text="Finalidad" Classes="etiqueta-campo" />
               <TextBox x:Name="FinalidadConsentimiento" Text="{Binding Finalidad, Mode=TwoWay}" MaxLength="2000"
                        AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" AutomationProperties.Name="Finalidad" />
@@ -54,7 +54,7 @@
               <StackPanel Spacing="4" IsVisible="{Binding NombreArchivo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                 <TextBlock Text="Política de retención aplicable al respaldo" Classes="etiqueta-campo" />
                 <TextBox Text="{Binding PoliticaRetencionId, Mode=TwoWay}" MaxLength="36"
-                         PlaceholderText="UUID de la política de retención" AutomationProperties.Name="UUID de la política de retención" />
+                         PlaceholderText="Identificador de la política de retención" AutomationProperties.Name="Identificador de la política de retención" />
               </StackPanel>
               <WrapPanel Orientation="Horizontal">
                 <Button Classes="boton-primario" Content="Otorgar consentimiento" Command="{Binding OtorgarCommand}" Margin="0,0,8,4" />
@@ -65,7 +65,7 @@
 
           <Border Classes="tarjeta">
             <StackPanel Spacing="10">
-              <TextBlock Text="Historial por finalidad" Classes="encabezado-tarjeta" />
+              <TextBlock Text="Historial por finalidad" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
               <prim:EstadoVacio Icono="BandejaVacia"
                                 Titulo="Sin resultados de consulta"
                                 Mensaje="Consulte una persona titular para ver su historial."

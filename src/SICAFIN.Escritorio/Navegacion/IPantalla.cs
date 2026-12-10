@@ -1,8 +1,8 @@
 ﻿namespace SICAFIN.Escritorio.Navegacion;
 
 /// <summary>
-/// Contrato común de cada pantalla descubierta en el menú principal del escritorio (U-01 CA-12).
-/// </summary>
+/// Contrato común de cada pantalla descubierta en el menú principal del escritorio.
+///</summary>
 public interface IPantalla
 {
     /// <summary>Título visible de la pantalla en el menú y cabecera.</summary>

@@ -29,9 +29,9 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Presentar solicitud al comité" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Presentar solicitud al comité" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <form:CampoBusqueda TextoBusqueda="{Binding SolicitudComiteId, Mode=TwoWay}" LongitudMaxima="36"
-                                    MarcadorPosicion="UUID de la solicitud analizada"
+                                    MarcadorPosicion="Código de la solicitud analizada"
                                     MostrarBotonLimpiar="False"
                                     AutomationProperties.Name="Presentar solicitud al comité"
                                     ComandoBuscar="{Binding PresentarAComiteCommand}" />
@@ -44,50 +44,50 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Resolver solicitud en sesión de comité" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Resolver solicitud en sesión de comité" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de sesión de órgano" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SesionComiteId}" />
+                    <TextBlock Text="Identificador de sesión de órgano" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SesionComiteId}"  AutomationProperties.Name="Identificador de sesión de órgano"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Número de resolución" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NumeroResolucionComite}" />
+                    <TextBox Text="{Binding NumeroResolucionComite}"  AutomationProperties.Name="Número de resolución"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Abstenciones" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AbstencionesComiteTexto}" />
+                    <TextBox Text="{Binding AbstencionesComiteTexto}"  AutomationProperties.Name="Abstenciones"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID archivo de acta (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ArchivoActaComiteId}" />
+                    <TextBlock Text="Identificador archivo de acta (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ArchivoActaComiteId}"  AutomationProperties.Name="Identificador archivo de acta (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding TextoResolucionComite}" MaxLength="600" PlaceholderText="Texto de la resolución" />
+                <TextBox Text="{Binding TextoResolucionComite}" MaxLength="600" PlaceholderText="Texto de la resolución"  AutomationProperties.Name="Resolver solicitud en sesión de comité"/>
                 <CheckBox Content="Votación secreta" IsChecked="{Binding VotoSecretoComite}" />
 
                 <Expander Header="Motivo de negación o excepción de sobreendeudamiento (si aplica)" HorizontalAlignment="Stretch">
                   <StackPanel Spacing="12" Margin="0,8,0,0">
-                    <TextBox Text="{Binding MotivoNegacionComite}" MaxLength="400" PlaceholderText="Motivo de negación (si se niega)" />
+                    <TextBox Text="{Binding MotivoNegacionComite}" MaxLength="400" PlaceholderText="Motivo de negación (si se niega)"  AutomationProperties.Name="Motivo de negación (si se niega)"/>
                     <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                       <StackPanel Spacing="4">
                         <TextBlock Text="Justificación excepción sobreendeudamiento" Classes="etiqueta-campo" />
-                        <TextBox Text="{Binding ExcepcionJustificacion}" />
+                        <TextBox Text="{Binding ExcepcionJustificacion}"  AutomationProperties.Name="Justificación excepción sobreendeudamiento"/>
                       </StackPanel>
                       <StackPanel Spacing="4">
                         <TextBlock Text="Política exceptuada" Classes="etiqueta-campo" />
-                        <TextBox Text="{Binding ExcepcionPolitica}" />
+                        <TextBox Text="{Binding ExcepcionPolitica}"  AutomationProperties.Name="Política exceptuada"/>
                       </StackPanel>
                     </diseno:GrillaCamposAdaptativa>
                   </StackPanel>
                 </Expander>
 
-                <TextBlock Text="Votos nominales de vocales" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Votos nominales de vocales" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
-                  <TextBox Text="{Binding DignatarioVotoId}" PlaceholderText="UUID del dignatario" />
+                  <TextBox Text="{Binding DignatarioVotoId}" PlaceholderText="Identificador del dignatario"  AutomationProperties.Name="Identificador del dignatario"/>
                   <ComboBox ItemsSource="{Binding DecisionesVoto}" SelectedItem="{Binding DecisionVotoActual}"
                             HorizontalAlignment="Stretch"
-                            DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaComiteYDesembolsoViewModel+OpcionDecisionVoto}" />
+                            DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaComiteYDesembolsoViewModel+OpcionDecisionVoto}"  AutomationProperties.Name="Votos nominales de vocales"/>
                   <CheckBox Content="Conflicto de interés" IsChecked="{Binding ConflictoInteresVoto}" />
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Orientation="Horizontal" Spacing="10">
@@ -124,41 +124,41 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Formalizar y conceder crédito aprobado" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Formalizar y conceder crédito aprobado" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de solicitud aprobada" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SolicitudConcesionId}" />
+                    <TextBlock Text="Identificador de solicitud aprobada" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SolicitudConcesionId}"  AutomationProperties.Name="Identificador de solicitud aprobada"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Método de amortización" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding MetodosAmortizacion}" SelectedItem="{Binding MetodoAmortizacion}"
                               HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaComiteYDesembolsoViewModel+OpcionMetodoAmortizacion}" />
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaComiteYDesembolsoViewModel+OpcionMetodoAmortizacion}"  AutomationProperties.Name="Método de amortización"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Número de pagaré / letra" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NumeroPagare}" />
+                    <TextBox Text="{Binding NumeroPagare}"  AutomationProperties.Name="Número de pagaré / letra"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Custodio del pagaré" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CustodioPagare}" />
+                    <TextBox Text="{Binding CustodioPagare}"  AutomationProperties.Name="Custodio del pagaré"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID de parroquia destino" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ParroquiaDestinoId}" />
+                    <TextBlock Text="Identificador de parroquia destino" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ParroquiaDestinoId}"  AutomationProperties.Name="Identificador de parroquia destino"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Número de operación (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NumeroOperacion}" />
+                    <TextBox Text="{Binding NumeroOperacion}"  AutomationProperties.Name="Número de operación (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Tipo de título" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposTitulo}" SelectedItem="{Binding TipoTitulo}" HorizontalAlignment="Stretch" />
+                    <ComboBox ItemsSource="{Binding TiposTitulo}" SelectedItem="{Binding TipoTitulo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de título"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID archivo pagaré (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ArchivoPagareId}" />
+                    <TextBlock Text="Identificador archivo pagaré (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ArchivoPagareId}"  AutomationProperties.Name="Identificador archivo pagaré (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Primer vencimiento (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
@@ -166,25 +166,25 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Cargos iniciales (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CargosInicialesTexto}" PlaceholderText="0.00" />
+                    <TextBox Text="{Binding CargosInicialesTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Cargos iniciales (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Tipo de origen" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposOrigenOperacion}" SelectedItem="{Binding TipoOrigen}" HorizontalAlignment="Stretch" />
+                    <ComboBox ItemsSource="{Binding TiposOrigenOperacion}" SelectedItem="{Binding TipoOrigen}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de origen"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Clase de garantía / MEF" Classes="etiqueta-campo" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                      <ComboBox ItemsSource="{Binding ClasesGarantia}" SelectedItem="{Binding ClaseGarantia}" HorizontalAlignment="Stretch" />
-                      <ComboBox Grid.Column="1" ItemsSource="{Binding CondicionesMujerEmprendedora}" SelectedItem="{Binding CondicionMef}" HorizontalAlignment="Stretch" />
+                      <ComboBox ItemsSource="{Binding ClasesGarantia}" SelectedItem="{Binding ClaseGarantia}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Clase de garantía / MEF"/>
+                      <ComboBox Grid.Column="1" ItemsSource="{Binding CondicionesMujerEmprendedora}" SelectedItem="{Binding CondicionMef}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Clase de garantía / MEF"/>
                     </Grid>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
 
-                <TextBlock Text="Garantes propuestos en concesión (opcional)" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Garantes propuestos en concesión (opcional)" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <Grid ColumnDefinitions="*,160,Auto,Auto" ColumnSpacing="10">
-                  <TextBox Text="{Binding SocioGarantePropuestoId}" PlaceholderText="UUID del socio garante" />
-                  <TextBox Grid.Column="1" Text="{Binding PctBloqueoGaranteTexto}" PlaceholderText="% bloqueo (ej. 10.00)" />
+                  <TextBox Text="{Binding SocioGarantePropuestoId}" PlaceholderText="Identificador del socio garante"  AutomationProperties.Name="Identificador del socio garante"/>
+                  <TextBox Grid.Column="1" Text="{Binding PctBloqueoGaranteTexto}" PlaceholderText="% bloqueo (ej. 10.00)"  AutomationProperties.Name="% bloqueo (ej. 10.00)"/>
                   <Button Grid.Column="2" Classes="boton-secundario" Content="Agregar" Command="{Binding AgregarGarantePropuestoCommand}" />
                   <Button Grid.Column="3" Classes="boton-secundario" Content="Quitar" Command="{Binding QuitarGarantePropuestoCommand}" />
                 </Grid>
@@ -214,7 +214,7 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Tabla de amortización generada" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Tabla de amortización generada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorTablaAmortizacion.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="60,110,70,110,110,110,120,*" ColumnSpacing="8">
@@ -264,62 +264,62 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Desembolsar crédito concedido" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Desembolsar crédito concedido" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del crédito" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CreditoDesembolsoId}" />
+                    <TextBlock Text="Identificador del crédito" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CreditoDesembolsoId}"  AutomationProperties.Name="Identificador del crédito"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Canal de desembolso" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding CanalesDesembolso}" SelectedItem="{Binding CanalDesembolso}"
                               HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaComiteYDesembolsoViewModel+OpcionCanalDesembolso}" />
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaComiteYDesembolsoViewModel+OpcionCanalDesembolso}"  AutomationProperties.Name="Canal de desembolso"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID cuenta de ahorro (si acredita a cuenta)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CuentaAhorroDesembolsoId}" />
+                    <TextBlock Text="Identificador cuenta de ahorro (si acredita a cuenta)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CuentaAhorroDesembolsoId}"  AutomationProperties.Name="Identificador cuenta de ahorro (si acredita a cuenta)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID turno de caja (si es efectivo)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TurnoDesembolsoId}" />
+                    <TextBlock Text="Identificador turno de caja (si es efectivo)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TurnoDesembolsoId}"  AutomationProperties.Name="Identificador turno de caja (si es efectivo)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID cuenta institucional (si es orden de pago)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CuentaInstitucionalDesembolsoId}" />
+                    <TextBlock Text="Identificador cuenta institucional (si es orden de pago)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CuentaInstitucionalDesembolsoId}"  AutomationProperties.Name="Identificador cuenta institucional (si es orden de pago)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Evidencia orden de pago" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding EvidenciaOrdenPago}" />
+                    <TextBox Text="{Binding EvidenciaOrdenPago}"  AutomationProperties.Name="Evidencia orden de pago"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Expander Header="Descuentos, doble firma y licitud de fondos (si aplica)" HorizontalAlignment="Stretch">
                   <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12" Margin="0,8,0,0">
                     <StackPanel Spacing="4">
                       <TextBlock Text="Otros descuentos (USD)" Classes="etiqueta-campo" />
-                      <TextBox Text="{Binding OtrosDescuentosTexto}" PlaceholderText="0.00" />
+                      <TextBox Text="{Binding OtrosDescuentosTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Otros descuentos (USD)"/>
                     </StackPanel>
                     <StackPanel Spacing="4">
                       <TextBlock Text="Monto adicional novación (USD)" Classes="etiqueta-campo" />
-                      <TextBox Text="{Binding MontoAdicionalNovacionTexto}" PlaceholderText="0.00" />
+                      <TextBox Text="{Binding MontoAdicionalNovacionTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto adicional novación (USD)"/>
                     </StackPanel>
                     <StackPanel Spacing="4">
-                      <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                      <TextBox Text="{Binding SolicitudAprobacionDesembolsoId}" />
+                      <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding SolicitudAprobacionDesembolsoId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
                     </StackPanel>
                     <StackPanel Spacing="4">
-                      <TextBlock Text="UUID aprobador (opcional)" Classes="etiqueta-campo" />
-                      <TextBox Text="{Binding AprobadoPorDesembolso}" />
+                      <TextBlock Text="Identificador aprobador (opcional)" Classes="etiqueta-campo" />
+                      <TextBox Text="{Binding AprobadoPorDesembolso}"  AutomationProperties.Name="Identificador aprobador (opcional)"/>
                     </StackPanel>
                     <StackPanel Spacing="4">
                       <TextBlock Text="Beneficiario final (licitud, si aplica)" Classes="etiqueta-campo" />
-                      <TextBox Text="{Binding BeneficiarioFinalLicitud}" />
+                      <TextBox Text="{Binding BeneficiarioFinalLicitud}"  AutomationProperties.Name="Beneficiario final (licitud, si aplica)"/>
                     </StackPanel>
                     <StackPanel Spacing="4">
                       <TextBlock Text="Origen y destino de fondos (licitud)" Classes="etiqueta-campo" />
                       <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                        <TextBox Text="{Binding OrigenFondosLicitud}" PlaceholderText="Origen" />
-                        <TextBox Grid.Column="1" Text="{Binding DestinoFondosLicitud}" PlaceholderText="Destino" />
+                        <TextBox Text="{Binding OrigenFondosLicitud}" PlaceholderText="Origen"  AutomationProperties.Name="Origen"/>
+                        <TextBox Grid.Column="1" Text="{Binding DestinoFondosLicitud}" PlaceholderText="Destino"  AutomationProperties.Name="Destino"/>
                       </Grid>
                     </StackPanel>
                   </diseno:GrillaCamposAdaptativa>
@@ -335,8 +335,8 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Anular crédito concedido antes del desembolso" Classes="encabezado-tarjeta" />
-                <TextBox Text="{Binding MotivoAnulacion}" MaxLength="400" PlaceholderText="Motivo de anulación" />
+                <TextBlock Text="Anular crédito concedido antes del desembolso" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBox Text="{Binding MotivoAnulacion}" MaxLength="400" PlaceholderText="Motivo de anulación"  AutomationProperties.Name="Anular crédito concedido antes del desembolso"/>
                 <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Anular crédito concedido"
                         Command="{Binding AnularCreditoConcedidoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenAnulacion}" TextWrapping="Wrap"

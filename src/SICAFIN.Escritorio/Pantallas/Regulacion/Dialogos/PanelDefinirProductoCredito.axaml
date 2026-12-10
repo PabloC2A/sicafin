@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.PanelDefinirProductoCredito"
+             x:DataType="pan:FormularioDefinirProductoCredito">
+  <dialogos:DialogoFormulario Classes="formulario-lateral"
+                              Titulo="Definir producto de crédito"
+                              Subtitulo="Configure condiciones financieras, segmento y requisitos documentales."
+                              TextoAceptar="Definir producto"
+                              ComandoAceptar="{Binding Pantalla.DefinirProductoCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <form:CampoTexto Etiqueta="Código *" Texto="{Binding Pantalla.Codigo}" />
+          <form:CampoTexto Etiqueta="Nombre *" Texto="{Binding Pantalla.Nombre}" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Método de amortización *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.MetodosAmortizacion}" SelectedItem="{Binding Pantalla.Metodo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Método de amortización"/>
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Tasa nominal anual (%) *" Texto="{Binding Pantalla.TasaNominalTexto}" Marcador="14.50" />
+          <form:CampoTexto Etiqueta="Monto mínimo (USD) *" Texto="{Binding Pantalla.MontoMinimoTexto}" Marcador="100.00" />
+          <form:CampoTexto Etiqueta="Monto máximo (USD) *" Texto="{Binding Pantalla.MontoMaximoTexto}" Marcador="5000.00" />
+          <form:CampoTexto Etiqueta="Plazo máximo (meses) *" Texto="{Binding Pantalla.PlazoMaxMesesTexto}" />
+          <form:CampoTexto Etiqueta="% encaje requerido" Texto="{Binding Pantalla.PctEncajeTexto}" />
+          <form:CampoTexto Etiqueta="Garantes requeridos" Texto="{Binding Pantalla.GarantesRequeridosTexto}" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Vigente desde" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Identificador de resolución *" Texto="{Binding Pantalla.ResolucionId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="Identificador segmento existente" Texto="{Binding Pantalla.SegmentoId}" LongitudMaxima="36" />
+        </diseno:GrillaCamposAdaptativa>
+
+        <CheckBox Content="Crear segmento nuevo en este mismo paso" IsChecked="{Binding Pantalla.UsarNuevoSegmento}" />
+        <Border Classes="tarjeta" IsVisible="{Binding Pantalla.UsarNuevoSegmento}">
+          <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+            <form:CampoTexto Etiqueta="Código segmento *" Texto="{Binding Pantalla.NuevoSegmentoCodigo}" />
+            <form:CampoTexto Etiqueta="Nombre segmento *" Texto="{Binding Pantalla.NuevoSegmentoNombre}" />
+            <form:CampoTexto Etiqueta="Tasa efectiva máxima (%)" Texto="{Binding Pantalla.NuevoSegmentoTasaMaxTexto}" />
+            <form:CampoTexto Etiqueta="Identificador norma respaldo *" Texto="{Binding Pantalla.NuevoSegmentoNormaId}" LongitudMaxima="36" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Segmento vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+              <form:CampoFecha SelectedDate="{Binding Pantalla.NuevoSegmentoDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                               AutomationProperties.Name="Segmento vigente desde" />
+            </StackPanel>
+          </diseno:GrillaCamposAdaptativa>
+        </Border>
+
+        <form:CampoTexto Etiqueta="Perfiles de sujeto (opcional)" Texto="{Binding Pantalla.PerfilesTexto}" Multilinea="True"
+                         Ayuda="edad_min|edad_max|actividades|genero|ingreso_min_usd" />
+        <form:CampoTexto Etiqueta="Requisitos documentales (opcional)" Texto="{Binding Pantalla.RequisitosDocTexto}" Multilinea="True"
+                         Ayuda="documento|SI/NO|aplica_garante_SI_NO" />
+        <CheckBox Content="Activar inmediatamente al definir" IsChecked="{Binding Pantalla.ActivarAlDefinir}" />
+
+        <Expander Header="Evaluación de riesgo inicial (SEPS-2025-0174)" HorizontalAlignment="Stretch">
+          <StackPanel Spacing="12" Margin="0,8,0,0">
+            <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Nivel de riesgo" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding Pantalla.NivelesRiesgo}" SelectedItem="{Binding Pantalla.NivelRiesgo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Nivel de riesgo"/>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Fecha evaluación (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                <form:CampoFecha SelectedDate="{Binding Pantalla.FechaEvaluacionRiesgo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                                 AutomationProperties.Name="Fecha evaluación" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <form:CampoTexto Etiqueta="Riesgos identificados" Texto="{Binding Pantalla.RiesgosIdentificados}" Multilinea="True" />
+            <form:CampoTexto Etiqueta="Controles propuestos" Texto="{Binding Pantalla.ControlesRiesgo}" Multilinea="True" />
+          </StackPanel>
+        </Expander>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

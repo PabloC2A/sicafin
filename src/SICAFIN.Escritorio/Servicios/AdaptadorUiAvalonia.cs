@@ -8,7 +8,7 @@ namespace SICAFIN.Escritorio.Servicios;
 /// <summary>
 /// Aísla el acceso a Dispatcher y tema de Avalonia para no inicializar
 /// ni capturar <see cref="Dispatcher.UIThread"/> fuera de una sesión UI activa.
-/// </summary>
+///</summary>
 internal static class AdaptadorUiAvalonia
 {
     /// <summary>Solo verdadero dentro del hilo que ya ejecuta el bucle real de Avalonia.</summary>

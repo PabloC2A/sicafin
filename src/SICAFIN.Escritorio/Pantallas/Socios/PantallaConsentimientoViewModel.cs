@@ -87,7 +87,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     public partial FilaConsentimiento? Seleccionado { get; set; }
 
     /// <summary>Indica si la sesión autenticada puede editar el formulario.</summary>
-    public new bool PuedeEditar => base.PuedeEditar && UsuarioActualId.HasValue;
+    public override bool PuedeEditar => base.PuedeEditar && UsuarioActualId.HasValue;
 
     /// <summary>Indica si puede guardar el respaldo del registro seleccionado.</summary>
     public bool PuedeGuardar => PuedeEditar && Seleccionado is { TieneRespaldo: true };
@@ -97,8 +97,10 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     /// <inheritdoc />
     protected override void AlCambiarUsuario()
     {
+        base.AlCambiarUsuario();
         _generacion++;
         CancelarLlamadas();
+        Ocupado = false;
     }
 
     /// <inheritdoc />
@@ -124,8 +126,6 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     private void CancelarLlamadas()
     {
         ConsultarCommand.Cancel();
-        OtorgarCommand.Cancel();
-        RevocarCommand.Cancel();
         ElegirArchivoCommand.Cancel();
         GuardarRespaldoCommand.Cancel();
     }
@@ -304,7 +304,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
         {
             if (!TryUuid(PoliticaRetencionId, out var politica))
             {
-                PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la política de retención correspondiente al respaldo.");
+                PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la política de retención correspondiente al respaldo.");
                 return;
             }
 
@@ -499,10 +499,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
         }
         finally
         {
-            if (generacion == _generacion)
-            {
-                Ocupado = false;
-            }
+            Ocupado = false;
         }
     }
 
@@ -513,7 +510,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
             return true;
         }
 
-        PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la persona registrada.");
+        PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la persona registrada.");
         return false;
     }
 
@@ -535,7 +532,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     private void MostrarRpc(RpcException error) => MostrarMensaje(error.Trailers.GetValue("codigo-error"),
         error.StatusCode is StatusCode.Unavailable or StatusCode.DeadlineExceeded
             ? "No se pudo comunicar con el servidor. Compruebe la conexión."
-            : error.Status.Detail);
+            : "No se pudo completar la consulta de consentimientos. Intente nuevamente.");
 
     private void MostrarMensaje(string? codigo, string? mensaje)
     {
@@ -554,6 +551,8 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
         _generacion++;
         CancelarLlamadas();
         LimpiarArchivo();
+        _archivos = null;
+        base.AlLiberar();
     }
 
     private sealed record Respuesta(bool Exito, Error? Error);

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Contabilidad;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
+using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -214,7 +215,7 @@ public sealed partial class PantallaContabilidadViewModel
 
     private async Task EjecutarYReconsultarContabilidadAsync(
         string operacion,
-        string tabla,
+        EntidadComando entidad,
         Func<Guid, CancellationToken, Task<ContabilidadRespuesta>> enviar,
         Func<Guid, bool, CancellationToken, Task<ContabilidadRespuesta?>> consultar,
         CancellationToken ct)
@@ -236,11 +237,11 @@ public sealed partial class PantallaContabilidadViewModel
             return;
         }
 
-        if (tabla == "con_plan_cuenta" && _planConsultado)
+        if (entidad == EntidadComando.PlanCuentas && _planConsultado)
         {
             await ConsultarPlanCuentasAsync(_filtroPlanAplicado, _soloVigentesAplicado, _soloMovimientoAplicado, ct, Mensaje);
         }
-        else if (tabla == "con_matriz_contable" && _matrizConsultada)
+        else if (entidad == EntidadComando.MatrizContable && _matrizConsultada)
         {
             await ConsultarMatrizContableAsync(_filtroMatrizAplicado, _moduloMatrizAplicado, ct, Mensaje);
         }

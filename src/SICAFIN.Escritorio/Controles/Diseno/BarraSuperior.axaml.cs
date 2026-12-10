@@ -13,6 +13,7 @@ namespace SICAFIN.Escritorio.Controles.Diseno;
 public sealed partial class BarraSuperior : UserControl
 {
     private MainWindowViewModel? _modelo;
+    private bool _adjunto;
 
     /// <summary>Evento emitido cuando el usuario abre el diálogo «Acerca de SICAFIN».</summary>
     public event EventHandler? AcercaDeSolicitado;
@@ -24,12 +25,14 @@ public sealed partial class BarraSuperior : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _adjunto = true;
         VincularModelo();
     }
 
     /// <inheritdoc />
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        _adjunto = false;
         if (_modelo is not null)
         {
             _modelo.PropertyChanged -= AlCambiarPropiedadModelo;
@@ -43,7 +46,7 @@ public sealed partial class BarraSuperior : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == DataContextProperty)
+        if (change.Property == DataContextProperty && _adjunto)
         {
             VincularModelo();
         }

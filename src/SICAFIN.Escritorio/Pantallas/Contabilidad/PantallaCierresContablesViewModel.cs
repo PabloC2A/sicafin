@@ -15,7 +15,7 @@ public sealed record FilaExcedenteSocioTabla(
     string BaseSocio,
     string Valor);
 
-/// <summary>Cierre de período mensual y cierre anual de ejercicio con apertura del siguiente (D8).</summary>
+/// <summary>Cierre de período mensual y cierre anual de ejercicio con apertura del siguiente.</summary>
 public sealed partial class PantallaCierresContablesViewModel(CanalServicio canal)
     : PantallaConConfirmacionViewModel(canal), IPantalla
 {
@@ -61,6 +61,15 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
     [ObservableProperty] public partial string ResumenPropuestaEjercicio { get; private set; } = string.Empty;
     [ObservableProperty] public partial string ResumenAprobacionEjercicio { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacion(
+            sesion.PuedeOperar(sesion.EsContador, "d8.cerrar_periodo_contable"),
+            sesion.PuedeOperar(sesion.EsContador, "d8.cerrar_ejercicio_y_abrir_el_siguiente"));
+    }
+
     internal void EstablecerAutorizacion(bool puedeCerrarPeriodo, bool puedeCerrarEjercicio)
     {
         PuedeCerrarPeriodo = puedeCerrarPeriodo;
@@ -101,7 +110,7 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
         var perTexto = string.IsNullOrWhiteSpace(PeriodoCierreId) ? Canal.Operativo.UltimoPeriodoContableId : PeriodoCierreId;
         if (!FormatosOperativos.TryParseUuid(perTexto, out var periodoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido del período contable a cerrar.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del período contable a cerrar.");
             return;
         }
 
@@ -226,7 +235,7 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
         if (!FormatosOperativos.TryParseUuidOpcional(ResolucionAsambleaId, out var resolucionId)
             || !FormatosOperativos.TryParseUuidOpcional(AuditoriaControlId, out var auditoriaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Los UUID opcionales de resolución o auditoría de control son inválidos.");
+            PublicarAviso(TipoNotificacion.Error, "Los identificador opcionales de resolución o auditoría de control son inválidos.");
             return;
         }
 
@@ -292,7 +301,7 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
         var ejTexto = string.IsNullOrWhiteSpace(EjercicioId) ? Canal.Operativo.UltimoEjercicioId : EjercicioId;
         if (!FormatosOperativos.TryParseUuid(ejTexto, out var ejUuid))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido del ejercicio contable.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del ejercicio contable.");
             return false;
         }
 

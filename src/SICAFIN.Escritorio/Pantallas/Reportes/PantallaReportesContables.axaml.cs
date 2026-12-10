@@ -2,7 +2,7 @@
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Vista de consulta y exportación PDF/Excel de reportes contables (D10 y Comun).</summary>
+/// <summary>Vista de consulta y exportación PDF/Excel de reportes contables.</summary>
 public sealed partial class PantallaReportesContables : UserControl
 {
     public PantallaReportesContables()

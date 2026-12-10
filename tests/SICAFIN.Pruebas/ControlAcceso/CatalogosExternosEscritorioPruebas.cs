@@ -23,6 +23,7 @@ namespace SICAFIN.Pruebas.ControlAcceso;
 
 [Trait("Historia", "SCRUM-36")]
 [Trait("Criterio", "SCRUM-36/CA-1")]
+[Trait("Categoria", "Escritorio")]
 public sealed class CatalogosExternosEscritorioPruebas
 {
     private const string Permiso = "d13.mantener_catalogos_externos";

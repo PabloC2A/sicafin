@@ -1,4 +1,4 @@
-using Dapper;
+﻿using Dapper;
 using Google.Protobuf;
 using Grpc.Core;
 using Microsoft.Data.Sqlite;

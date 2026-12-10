@@ -26,7 +26,7 @@ public sealed record FilaRequisitoFaltanteTabla(
     string Obligatorio,
     string AplicaGarante);
 
-/// <summary>Presentación de solicitud, expediente documental, análisis 5C y desistimiento (CU-D5.1, CU-D5.2 y CU-D5.3).</summary>
+/// <summary>Presentación de solicitud, expediente documental, análisis 5C y desistimiento.</summary>
 public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -54,7 +54,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
 
     internal override string RolRequerido => "OFICIAL_CREDITO";
 
-    public IReadOnlyList<OpcionTipoDocumentoD5> TiposDocumento { get; } =
+    public IReadOnlyList<OpcionTipoDocumentoCredito> TiposDocumento { get; } =
     [
         new(TipoDocumentoCreditoContrato.TipoDocumentoCreditoSolicitud, "Solicitud"),
         new(TipoDocumentoCreditoContrato.TipoDocumentoCreditoContrato, "Contrato"),
@@ -65,7 +65,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
         new(TipoDocumentoCreditoContrato.TipoDocumentoCreditoActa, "Acta"),
     ];
 
-    public IReadOnlyList<OpcionClasificacionD5> ClasificacionesDocumento { get; } =
+    public IReadOnlyList<OpcionClasificacionDocumentoCredito> ClasificacionesDocumento { get; } =
     [
         new(ClasificacionDocumentoCreditoContrato.ClasificacionDocumentoCreditoInterna, "Interna"),
         new(ClasificacionDocumentoCreditoContrato.ClasificacionDocumentoCreditoConfidencial, "Confidencial"),
@@ -116,8 +116,8 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
     [ObservableProperty] public partial string ResumenExpediente { get; private set; } = string.Empty;
     [ObservableProperty] public partial FilaRequisitoFaltanteTabla? RequisitoSeleccionado { get; set; }
     [ObservableProperty] public partial string RequisitoDocumentalId { get; set; } = string.Empty;
-    [ObservableProperty] public partial OpcionTipoDocumentoD5? TipoDocumento { get; set; }
-    [ObservableProperty] public partial OpcionClasificacionD5? ClasificacionDocumento { get; set; }
+    [ObservableProperty] public partial OpcionTipoDocumentoCredito? TipoDocumento { get; set; }
+    [ObservableProperty] public partial OpcionClasificacionDocumentoCredito? ClasificacionDocumento { get; set; }
     [ObservableProperty] public partial string PoliticaRetencionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ConservarHasta { get; set; } = string.Empty;
     [ObservableProperty] public partial string NombreArchivoAdjunto { get; private set; } = string.Empty;
@@ -142,6 +142,16 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
     [ObservableProperty] public partial string BuroArchivoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenAnalisis { get; private set; } = string.Empty;
     [ObservableProperty] public partial string MotivoDesistimiento { get; set; } = string.Empty;
+
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacion(
+            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.recibir_solicitud_de_credito"),
+            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.completar_expediente_de_credito"),
+            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.analizar_capacidad_de_pago"));
+    }
 
     internal void EstablecerAutorizacion(bool puedeRecibir, bool puedeExpediente, bool puedeAnalizar)
     {
@@ -186,8 +196,15 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
         AvisoBusquedaSocio = aviso ?? string.Empty;
         if (socio is not null)
         {
-            SocioId = socio.PersonaId;
-            Canal.Operativo.UltimoSocioId = socio.PersonaId;
+            if (socio.EsSocio)
+            {
+                SocioId = socio.SocioId!;
+                Canal.Operativo.UltimoSocioId = socio.SocioId!;
+            }
+            else
+            {
+                AvisoBusquedaSocio = "La persona encontrada aún no está admitida como socio. Registre primero su admisión.";
+            }
         }
     }
 
@@ -217,28 +234,9 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
             return string.Empty;
         }
 
-        var monto = montoCentavos / 100m;
-        var tasaAnual = producto.TasaNominalAnualMillonesimas / 1_000_000m;
-        var i = (double)tasaAnual / 12.0;
-        var capital = (double)monto;
-        double cuota;
-        if (i <= 0d)
-        {
-            cuota = capital / plazo;
-        }
-        else if (string.Equals(producto.Metodo, "ALEMAN", StringComparison.OrdinalIgnoreCase))
-        {
-            cuota = (capital / plazo) + (capital * i);
-        }
-        else
-        {
-            var factor = Math.Pow(1 + i, plazo);
-            cuota = capital * (i * factor) / (factor - 1);
-        }
-
-        return double.IsFinite(cuota)
-            ? $"Cuota referencial estimada ({producto.Metodo}): $ {cuota:N2} / mes."
-            : string.Empty;
+        return $"Resumen solicitado ({producto.Metodo}): {FormatosOperativos.FormatearDolares(montoCentavos)} a {plazo} meses, " +
+               $"tasa nominal {FormatosOperativos.FormatearPorcentaje(producto.TasaNominalAnualMillonesimas)}. " +
+               "La tabla oficial de amortización se calcula en el servidor al conceder el crédito.";
     }
 
     partial void OnRequisitoSeleccionadoChanged(FilaRequisitoFaltanteTabla? value)
@@ -307,7 +305,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
             || !FormatosOperativos.TryParseCentavos(CapacidadPagoTexto, out var capacidadCentavos, permitirCero: true)
             || !FormatosOperativos.TryParseEntero(CantidadGarantesTexto, 0, 50, out var cantidadGarantes))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique UUID de socio y producto, monto, plazo, destino, capacidad de pago y cantidad de garantes.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique identificador de socio y producto, monto, plazo, destino, capacidad de pago y cantidad de garantes.");
             return Task.CompletedTask;
         }
 
@@ -372,287 +370,6 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
             ct);
     }
 
-    [RelayCommand]
-    private Task ConsultarExpedienteAsync(CancellationToken ct)
-    {
-        var texto = string.IsNullOrWhiteSpace(SolicitudExpedienteId)
-            ? Canal.Operativo.UltimaSolicitudCreditoId
-            : SolicitudExpedienteId;
-        if (!FormatosOperativos.TryParseUuid(texto, out var solId))
-        {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido de solicitud de crédito para consultar el expediente.");
-            return Task.CompletedTask;
-        }
-
-        var idTexto = solId.ToString("D");
-        SolicitudExpedienteId = idTexto;
-        return ConsultarExpedienteInternoAsync(idTexto, null, ct);
-    }
-
-    [RelayCommand]
-    private Task LimpiarExpedienteAsync(CancellationToken ct)
-    {
-        CancelarConsultaActiva(ConsultarExpedienteCommand);
-        SolicitudExpedienteId = ResumenExpediente = string.Empty;
-        RequisitoSeleccionado = null;
-        _expedienteConsultado = false;
-        _solicitudExpedienteConsultada = string.Empty;
-        _adjuntos.Clear();
-        _faltantes.Clear();
-        PaginadorAdjuntos.RefrescarFuente(_adjuntos);
-        PaginadorFaltantes.RefrescarFuente(_faltantes);
-        return Task.CompletedTask;
-    }
-
-    private Task ConsultarExpedienteInternoAsync(string solicitudId, string? mensajeConfirmacionPrevio, CancellationToken ct) =>
-        EjecutarConsultaAsync(
-            () => UsuarioActualId is not null && PuedeEditar && PuedeCompletarExpediente,
-            async token =>
-            {
-                using var llamada = Canal.Cliente<ServicioCredito.ServicioCreditoClient>()
-                    .ConsultarExpedienteAsync(
-                        new ConsultarExpedienteSolicitud { SolicitudId = solicitudId },
-                        deadline: Plazo(),
-                        cancellationToken: token);
-                return await llamada.ResponseAsync.ConfigureAwait(false);
-            },
-            static r => r.Exito,
-            static r => r.Error,
-            r =>
-            {
-                _expedienteConsultado = true;
-                _solicitudExpedienteConsultada = r.SolicitudId;
-                Canal.Operativo.UltimaSolicitudCreditoId = r.SolicitudId;
-                ResumenExpediente = $"Expediente {r.ExpedienteCreditoId} ({r.Estado}) · Faltantes: {r.DocumentosFaltantes.Count}"
-                    + (string.IsNullOrWhiteSpace(r.FechaCierre) ? string.Empty : $" · Cierre {FechaVisible.Formatear(r.FechaCierre)}");
-
-                _adjuntos.Clear();
-                _adjuntos.AddRange(r.DocumentosAdjuntos.Select(static d => new FilaDocumentoAdjuntoTabla(
-                    d.DocumentoCreditoId,
-                    d.RequisitoDocumentalId,
-                    d.TipoDocumento.ToString(),
-                    d.NombreArchivo,
-                    d.Fecha,
-                    $"{d.TamanoBytes} B")));
-                PaginadorAdjuntos.RefrescarFuente(_adjuntos);
-
-                RequisitoSeleccionado = null;
-                _faltantes.Clear();
-                _faltantes.AddRange(r.DocumentosFaltantes.Select(static f => new FilaRequisitoFaltanteTabla(
-                    f.RequisitoDocumentalId,
-                    f.Documento,
-                    f.Obligatorio ? "Sí" : "No",
-                    f.AplicaGarante ? "Sí" : "No")));
-                PaginadorFaltantes.RefrescarFuente(_faltantes);
-            },
-            () =>
-            {
-                _expedienteConsultado = false;
-                RequisitoSeleccionado = null;
-                ResumenExpediente = string.Empty;
-                _adjuntos.Clear();
-                _faltantes.Clear();
-                PaginadorAdjuntos.RefrescarFuente(_adjuntos);
-                PaginadorFaltantes.RefrescarFuente(_faltantes);
-            },
-            () => _adjuntos.Count > 0 || _faltantes.Count > 0,
-            "No se pudo consultar el expediente documental.",
-            ct,
-            mensajeConfirmacionPrevio);
-
-    [RelayCommand]
-    private async Task AdjuntarDocumentoAsync(CancellationToken ct)
-    {
-        if (!PuedeEditar || !PuedeCompletarExpediente)
-        {
-            return;
-        }
-
-        var solTexto = string.IsNullOrWhiteSpace(SolicitudExpedienteId)
-            ? Canal.Operativo.UltimaSolicitudCreditoId
-            : SolicitudExpedienteId;
-        if (!FormatosOperativos.TryParseUuid(solTexto, out var solicitudId)
-            || !FormatosOperativos.TryParseUuid(RequisitoDocumentalId, out var requisitoId)
-            || TipoDocumento is not { } tipo
-            || ClasificacionDocumento is not { } clasificacion
-            || !FormatosOperativos.TryParseUuid(PoliticaRetencionId, out var politicaId))
-        {
-            PublicarAviso(TipoNotificacion.Error, "Indique UUID de solicitud, requisito, tipo, clasificación y política de retención.");
-            return;
-        }
-
-        var conservar = string.Empty;
-        if (!string.IsNullOrWhiteSpace(ConservarHasta))
-        {
-            if (!DateOnly.TryParseExact(ConservarHasta.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha))
-            {
-                PublicarAviso(TipoNotificacion.Error, "La fecha de conservación debe usar formato DD/MM/AAAA.");
-                return;
-            }
-
-            conservar = fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        }
-
-        if (_archivoAdjunto is not { } archivo)
-        {
-            PublicarAviso(TipoNotificacion.Error, "Adjunte el archivo del documento antes de enviar.");
-            return;
-        }
-
-        var solicitud = new AdjuntarDocumentoSolicitud
-        {
-            SolicitudId = solicitudId.ToString("D"),
-            RequisitoDocumentalId = requisitoId.ToString("D"),
-            TipoDocumento = tipo.Valor,
-            Archivo = FormatosOperativos.CrearArchivoDocumentoD5(archivo, clasificacion.Valor, politicaId.ToString("D"), conservar),
-        };
-
-        var generacion = GeneracionConsultaActual;
-        await EjecutarEscrituraAsync(
-            "D5.AdjuntarDocumentoExpediente",
-            async (id, token) =>
-            {
-                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
-                using var llamada = Canal.Cliente<ServicioCredito.ServicioCreditoClient>()
-                    .AdjuntarDocumentoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
-                return await llamada.ResponseAsync.ConfigureAwait(false);
-            },
-            static r => r.Exito && r.Documento is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo adjuntar el documento al expediente." },
-            r => PublicarAviso(TipoNotificacion.Exito, $"Documento adjuntado · Expediente {r.Documento!.EstadoExpediente}."),
-            ct);
-
-        if (_expedienteConsultado && TipoMensaje == TipoNotificacion.Exito
-            && generacion == GeneracionConsultaActual && !ct.IsCancellationRequested)
-        {
-            await ConsultarExpedienteInternoAsync(_solicitudExpedienteConsultada, Mensaje, ct);
-        }
-    }
-
-    [RelayCommand]
-    private Task AnalizarCapacidadAsync(CancellationToken ct)
-    {
-        if (!PuedeEditar || !PuedeAnalizarCapacidad)
-        {
-            return Task.CompletedTask;
-        }
-
-        var solTexto = string.IsNullOrWhiteSpace(SolicitudAnalisisId)
-            ? Canal.Operativo.UltimaSolicitudCreditoId
-            : SolicitudAnalisisId;
-        if (!FormatosOperativos.TryParseUuid(solTexto, out var solicitudId)
-            || !FormatosOperativos.TryParseCentavos(IngresosTexto, out var ingresos)
-            || !FormatosOperativos.TryParseCentavos(GastosTexto, out var gastos, permitirCero: true)
-            || !FormatosOperativos.TryParseCentavos(DeudasMensualesTexto, out var deudas, permitirCero: true)
-            || !FormatosOperativos.TryParseEntero(PuntajeCaracterTexto, 0, 100, out var pCaracter)
-            || !FormatosOperativos.TryParseEntero(PuntajeCapacidadTexto, 0, 100, out var pCapacidad)
-            || !FormatosOperativos.TryParseEntero(PuntajeCapitalTexto, 0, 100, out var pCapital)
-            || !FormatosOperativos.TryParseEntero(PuntajeColateralTexto, 0, 100, out var pColateral)
-            || !FormatosOperativos.TryParseEntero(PuntajeCondicionesTexto, 0, 100, out var pCondiciones))
-        {
-            PublicarAviso(TipoNotificacion.Error, "Verifique UUID de solicitud, ingresos/gastos/deudas en USD y puntajes 5C de 0 a 100.");
-            return Task.CompletedTask;
-        }
-
-        var solicitud = new AnalizarCapacidadPagoSolicitud
-        {
-            SolicitudId = solicitudId.ToString("D"),
-            IngresosCentavos = ingresos,
-            GastosCentavos = gastos,
-            DeudasMensualesCentavos = deudas,
-            PuntajeCaracter = pCaracter,
-            PuntajeCapacidad = pCapacidad,
-            PuntajeCapital = pCapital,
-            PuntajeColateral = pColateral,
-            PuntajeCondiciones = pCondiciones,
-        };
-
-        if (IncluirConsultaBuro)
-        {
-            if (string.IsNullOrWhiteSpace(BuroNombre)
-                || !BuroFechaUtc.Trim().EndsWith('Z')
-                || !DateTimeOffset.TryParse(BuroFechaUtc.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _)
-                || !FormatosOperativos.TryParseEntero(BuroPuntajeTexto, 0, 1000, out var puntajeBuro)
-                || !FormatosOperativos.TryParseCentavos(BuroDeudaSistemaTexto, out var deudaSistema, permitirCero: true)
-                || !FormatosOperativos.TryParseEntero(BuroMaxDiasMoraTexto, 0, 10_000, out var maxMora)
-                || !FormatosOperativos.TryParseUuidOpcional(BuroConsentimientoId, out var consentimientoId)
-                || !FormatosOperativos.TryParseUuidOpcional(BuroArchivoId, out var archivoBuroId))
-            {
-                PublicarAviso(TipoNotificacion.Error, "Complete los datos del buró con fecha y hora UTC (DD/MM/AAAA HH:mm:ssZ) y UUIDs opcionales válidos.");
-                return Task.CompletedTask;
-            }
-
-            solicitud.ConsultaBuro = new ConsultaBuroEntradaContrato
-            {
-                Buro = BuroNombre.Trim(),
-                FechaUtc = BuroFechaUtc.Trim(),
-                Puntaje = puntajeBuro,
-                DeudaSistemaCentavos = deudaSistema,
-                MaxDiasMora = maxMora,
-                ConsentimientoId = consentimientoId,
-                ArchivoId = archivoBuroId,
-            };
-        }
-
-        return EjecutarEscrituraAsync(
-            "D5.AnalizarCapacidadPago",
-            async (id, token) =>
-            {
-                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
-                using var llamada = Canal.Cliente<ServicioCredito.ServicioCreditoClient>()
-                    .AnalizarCapacidadPagoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
-                return await llamada.ResponseAsync.ConfigureAwait(false);
-            },
-            static r => r.Exito && r.Analisis is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo analizar la capacidad de pago." },
-            r =>
-            {
-                var a = r.Analisis!;
-                Canal.Operativo.UltimaSolicitudCreditoId = a.SolicitudId;
-                ResumenAnalisis = $"Recomendación {a.Recomendacion} · Capacidad {FormatosOperativos.FormatearDolares(a.CapacidadPagoCentavos)} · "
-                    + $"Cuota propuesta {FormatosOperativos.FormatearDolares(a.CuotaPropuestaCentavos)} · "
-                    + $"Ratio {FormatosOperativos.FormatearPorcentaje(a.RatioEndeudamientoMillonesimas)} · "
-                    + $"Sobreendeudado: {(a.Sobreendeudado ? "Sí" : "No")} · Vinculado: {(a.SocioVinculado ? "Sí" : "No")}";
-                PublicarAviso(TipoNotificacion.Exito, $"Análisis completado: {a.Recomendacion} ({a.EstadoSolicitud}).");
-            },
-            ct);
-    }
-
-    [RelayCommand]
-    private Task DesistirSolicitudAsync(CancellationToken ct)
-    {
-        if (!PuedeEditar || !PuedeAnalizarCapacidad)
-        {
-            return Task.CompletedTask;
-        }
-
-        var solTexto = string.IsNullOrWhiteSpace(SolicitudAnalisisId)
-            ? Canal.Operativo.UltimaSolicitudCreditoId
-            : SolicitudAnalisisId;
-        if (!FormatosOperativos.TryParseUuid(solTexto, out var solicitudId) || string.IsNullOrWhiteSpace(MotivoDesistimiento))
-        {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID de la solicitud y el motivo del desistimiento.");
-            return Task.CompletedTask;
-        }
-
-        var solicitud = new DesistirSolicitudCreditoSolicitud
-        {
-            SolicitudId = solicitudId.ToString("D"),
-            Motivo = MotivoDesistimiento.Trim(),
-        };
-
-        return EjecutarEscrituraAsync(
-            "D5.DesistirSolicitudCredito",
-            async (id, token) =>
-            {
-                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
-                using var llamada = Canal.Cliente<ServicioCredito.ServicioCreditoClient>()
-                    .DesistirSolicitudCreditoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
-                return await llamada.ResponseAsync.ConfigureAwait(false);
-            },
-            static r => r.Exito && r.Solicitud is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo desistir la solicitud." },
-            r => PublicarAviso(TipoNotificacion.Exito, $"Solicitud desistida ({r.Solicitud!.EstadoSolicitud})."),
-            ct);
-    }
-
     protected override void AlCambiarUsuario()
     {
         base.AlCambiarUsuario();
@@ -662,7 +379,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
 
     protected override void AlLiberar()
     {
-        CancelarConsultaActiva(ConsultarExpedienteCommand, PresentarSolicitudCommand, AdjuntarDocumentoCommand, AnalizarCapacidadCommand, DesistirSolicitudCommand);
+        CancelarConsultaActiva(ConsultarExpedienteCommand, BuscarSocioCommand, CargarProductosCatalogoCommand);
         _seleccionarArchivo = null;
         base.AlLiberar();
     }
@@ -700,6 +417,6 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
         IncluirConsultaBuro = false;
     }
 
-    public sealed record OpcionTipoDocumentoD5(TipoDocumentoCreditoContrato Valor, string Etiqueta);
-    public sealed record OpcionClasificacionD5(ClasificacionDocumentoCreditoContrato Valor, string Etiqueta);
+    public sealed record OpcionTipoDocumentoCredito(TipoDocumentoCreditoContrato Valor, string Etiqueta);
+    public sealed record OpcionClasificacionDocumentoCredito(ClasificacionDocumentoCreditoContrato Valor, string Etiqueta);
 }

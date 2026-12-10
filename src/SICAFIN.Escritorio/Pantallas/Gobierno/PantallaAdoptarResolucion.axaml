@@ -25,7 +25,7 @@
                              ComandoLimpiar="{Binding LimpiarResolucionesCommand}" />
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Resoluciones adoptadas" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Resoluciones adoptadas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaEstandar x:Name="TablaResoluciones" AnchoMinimoContenido="960"
                                   IsVisible="{Binding !PaginadorResoluciones.Vacio}">
               <tablas:TablaEstandar.Encabezado>
@@ -75,7 +75,7 @@
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Datos de la resolución" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Datos de la resolución" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <StackPanel Spacing="4">
               <TextBlock x:Name="EtiquetaSesionRegistrada" Text="Sesión registrada" Classes="etiqueta-campo" />
               <ComboBox x:Name="SelectorSesionesRegistradas" ItemsSource="{Binding SesionesDisponibles}"
@@ -89,7 +89,7 @@
                 <TextBlock Text="Identificador de la sesión *" Classes="etiqueta-campo" />
                 <TextBox x:Name="SesionResolucion" Text="{Binding SesionId, Mode=TwoWay}" MaxLength="36"
                          AutomationProperties.Name="Identificador de la sesión registrada" />
-                <TextBlock Text="Copie el UUID del comprobante de registro de sesión." Classes="ayuda-campo" TextWrapping="Wrap" />
+                <TextBlock Text="Copie el identificador del comprobante de registro de sesión." Classes="ayuda-campo" TextWrapping="Wrap" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Número de resolución *" Classes="etiqueta-campo" />
@@ -112,7 +112,7 @@
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Resultado de la votación" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Resultado de la votación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="180" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Votos a favor *" Classes="etiqueta-campo" />
@@ -140,7 +140,7 @@
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Acta firmada" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Acta firmada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <TextBlock Text="Adjunte el documento firmado completo (máximo 20 MiB). SICAFIN comprueba la huella del archivo, no la firma."
                        Classes="texto-secundario" TextWrapping="Wrap" />
             <WrapPanel>
@@ -158,9 +158,9 @@
                           DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionClasificacionActa}" />
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID de la política de retención *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                <TextBlock Text="Identificador de la política de retención *" Classes="etiqueta-campo" TextWrapping="Wrap" />
                 <TextBox x:Name="PoliticaResolucion" Text="{Binding PoliticaId, Mode=TwoWay}" MaxLength="36"
-                         AutomationProperties.Name="UUID de la política de retención" />
+                         AutomationProperties.Name="Identificador de la política de retención" />
                 <TextBlock Text="Use el identificador de la política indicada por Administración." Classes="ayuda-campo" TextWrapping="Wrap" />
               </StackPanel>
               <StackPanel Spacing="4">

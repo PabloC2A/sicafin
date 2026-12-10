@@ -25,6 +25,7 @@ namespace SICAFIN.Pruebas.Socios;
 
 // Estos flujos ejecutan autenticación real con un plazo de cliente y no deben competir con el resto de la suite.
 [CollectionDefinition(Nombre, DisableParallelization = true)]
+[Trait("Categoria", "Escritorio")]
 public sealed class ColeccionAccesoEscritorioConServidor
 {
     public const string Nombre = "Acceso de escritorio con servidor real";

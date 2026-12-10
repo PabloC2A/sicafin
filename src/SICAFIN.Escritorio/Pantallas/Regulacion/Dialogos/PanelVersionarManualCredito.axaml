@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.PanelVersionarManualCredito"
+             x:DataType="pan:FormularioVersionarManualCredito">
+  <dialogos:DialogoFormulario Classes="formulario-lateral"
+                              Titulo="Versionar manual de crédito"
+                              Subtitulo="Registre una nueva versión aprobada adjuntando su archivo o referenciándolo."
+                              TextoAceptar="Versionar manual"
+                              ComandoAceptar="{Binding Pantalla.VersionarManualCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <form:CampoTexto Etiqueta="Identificador resolución aprobatoria *" Texto="{Binding Pantalla.ResolucionAprobacionId}" LongitudMaxima="36" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Vigente desde" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Última revisión (DD/MM/AAAA)" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.FechaUltimaRevision, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Última revisión" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Fecha envío SEPS (DD/MM/AAAA)" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.FechaEnvioSeps, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Fecha envío SEPS" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Identificador archivo existente (si no adjunta)" Texto="{Binding Pantalla.ArchivoId}" LongitudMaxima="36" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Clasificación del archivo adjunto" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.ClasificacionesArchivo}" SelectedItem="{Binding Pantalla.ClasificacionArchivo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Clasificación del archivo adjunto"/>
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <WrapPanel ItemSpacing="8" LineSpacing="6">
+          <Button Classes="boton-secundario" Content="Elegir archivo del manual" Command="{Binding Pantalla.ElegirArchivoManualCommand}" />
+          <Button Classes="boton-secundario" Content="Quitar archivo" Command="{Binding Pantalla.QuitarArchivoManualCommand}"
+                  IsVisible="{Binding Pantalla.NombreArchivoCargado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </WrapPanel>
+        <SelectableTextBlock Text="{Binding Pantalla.NombreArchivoCargado}" TextWrapping="Wrap"
+                             IsVisible="{Binding Pantalla.NombreArchivoCargado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <form:CampoTexto Etiqueta="Niveles de aprobación (opcional)" Texto="{Binding Pantalla.NivelesTexto}" Multilinea="True"
+                         Ayuda="monto_desde_usd|monto_hasta_usd|BAJO/MEDIO/ALTO|organo_uuid|firmas" />
+        <form:CampoTexto Etiqueta="Requisitos documentales (opcional)" Texto="{Binding Pantalla.RequisitosTexto}" Multilinea="True"
+                         Ayuda="producto_uuid|documento|SI/NO|aplica_garante_SI_NO" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

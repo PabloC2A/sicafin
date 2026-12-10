@@ -9,6 +9,7 @@ namespace SICAFIN.Pruebas.Humo;
 /// </summary>
 [Trait("Categoria", "Humo")]
 [Trait("Historia", "U-00")]
+[Trait("Categoria", "Escritorio")]
 public sealed class AvisosTercerosHumoPruebas
 {
     private static readonly string Configuracion =

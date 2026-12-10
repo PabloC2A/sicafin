@@ -1,5 +1,4 @@
 ﻿using System.Globalization;
-using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
@@ -13,10 +12,8 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaRegistroSesionViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
     private const string Operacion = "REGISTRAR_SESION";
-    private const string Tabla = "gob_sesion";
     private const string FormatoUtc = "yyyy-MM-dd'T'HH:mm:ss'Z'";
     private static readonly string[] FormatosRespuesta = ["O", FormatoUtc];
-    private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
 
     /// <inheritdoc />
     public string Titulo => "Registrar sesión";
@@ -104,7 +101,7 @@ public sealed partial class PantallaRegistroSesionViewModel(CanalServicio canal)
         if (!Guid.TryParseExact(OrganoId?.Trim(), "D", out var organoId) || organoId == Guid.Empty ||
             Clase is not { } clase || Modalidad is not { } modalidad || Convocatoria is not { } convocatoria)
         {
-            return Avisar("Ingrese el UUID del órgano registrado y seleccione la clase, la modalidad y la convocatoria.");
+            return Avisar("Ingrese el código del órgano registrado y seleccione la clase, la modalidad y la convocatoria.");
         }
 
         if (!int.TryParse(Habilitados?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var habilitados) || habilitados < 1 ||
@@ -168,33 +165,24 @@ public sealed partial class PantallaRegistroSesionViewModel(CanalServicio canal)
 
     private async Task<RespuestaCaptura?> RecuperarAltaAsync(CapturaSesion captura, Guid id, CancellationToken ct)
     {
-        var cliente = Canal.Cliente<ServicioComun.ServicioComunClient>();
-        using var llamada = cliente.ConsultarEstadoComandoAsync(
-            new ConsultaEstadoComandoSolicitud { ComandoId = new ComandoId { Valor = id.ToString("D") } },
-            deadline: Plazo(), cancellationToken: ct);
-        var estado = await llamada.ResponseAsync.ConfigureAwait(false);
-        if (!estado.Encontrado || estado.Error is not null || estado.Operacion != Operacion || estado.EntidadTabla != Tabla ||
-            !Guid.TryParseExact(estado.RegistroId, "D", out var sesionId) || sesionId == Guid.Empty)
+        var verificado = await VerificadorComprobanteComando.ConsultarComprobanteAsync<SesionPersistida>(
+            Canal, id, Operacion, EntidadComando.SesionOrgano, TimeSpan.FromSeconds(15), ct).ConfigureAwait(false);
+        if (verificado is not { } resultado
+            || !Guid.TryParseExact(resultado.Estado.RegistroId, "D", out var sesionId)
+            || sesionId == Guid.Empty)
         {
             return null;
         }
 
-        try
-        {
-            var recuperada = JsonSerializer.Deserialize<SesionPersistida>(estado.ResultadoJson, OpcionesJson);
-            return recuperada is { Quorum: { } quorum }
-                   && recuperada.SesionId == sesionId && recuperada.OrganoId == captura.OrganoId
-                   && recuperada.Clase == captura.Clase.Literal && recuperada.Modalidad == captura.Modalidad.Literal
-                   && recuperada.InicioUtc == captura.Inicio && recuperada.FinUtc == captura.Fin
-                   && recuperada.SociosHabilitados == captura.Habilitados && recuperada.Presentes == captura.Presentes
-                   && recuperada.ConvocatoriaNumero == captura.Convocatoria
-                ? new RespuestaCaptura(new ComprobanteSesion(sesionId, quorum), null)
-                : null;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
+        var recuperada = resultado.Recibo;
+        return recuperada is { Quorum: { } quorum }
+               && recuperada.SesionId == sesionId && recuperada.OrganoId == captura.OrganoId
+               && recuperada.Clase == captura.Clase.Literal && recuperada.Modalidad == captura.Modalidad.Literal
+               && recuperada.InicioUtc == captura.Inicio && recuperada.FinUtc == captura.Fin
+               && recuperada.SociosHabilitados == captura.Habilitados && recuperada.Presentes == captura.Presentes
+               && recuperada.ConvocatoriaNumero == captura.Convocatoria
+            ? new RespuestaCaptura(new ComprobanteSesion(sesionId, quorum), null)
+            : null;
     }
 
     private void ProcesarResultado(ResultadoComandoEscritura<RespuestaCaptura> resultado)

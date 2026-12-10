@@ -25,7 +25,7 @@ public sealed record FilaCuentaInstitucionalTabla(
     string CuentaContableId,
     string FirmasAutorizadas);
 
-/// <summary>Registro de entidades del SFN y cuentas bancarias institucionales (D9).</summary>
+/// <summary>Registro de entidades del SFN y cuentas bancarias institucionales.</summary>
 public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -101,7 +101,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
             || !FormatosOperativos.TryParseUuidOpcional(EntidadExistenteId, out var entidadId)
             || string.IsNullOrWhiteSpace(CodigoEntidad))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID de persona de la entidad, código y UUID existente opcional válido.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador de persona de la entidad, código y identificador existente opcional válido.");
             return;
         }
 
@@ -158,13 +158,13 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
             || string.IsNullOrWhiteSpace(NumeroCuenta)
             || string.IsNullOrWhiteSpace(FirmasAutorizadas))
         {
-            PublicarAviso(TipoNotificacion.Error, "Complete número de cuenta, firmas autorizadas, UUID de cuenta contable y entidad SFN.");
+            PublicarAviso(TipoNotificacion.Error, "Complete número de cuenta, firmas autorizadas, identificador de cuenta contable y entidad SFN.");
             return;
         }
 
         if (entidadId.Length == 0 && (personaEntidadId.Length == 0 || string.IsNullOrWhiteSpace(CodigoNuevaEntidad)))
         {
-            PublicarAviso(TipoNotificacion.Error, "Indique el UUID de la entidad SFN o los datos completos para registrarla en línea.");
+            PublicarAviso(TipoNotificacion.Error, "Indique el identificador de la entidad SFN o los datos completos para registrarla en línea.");
             return;
         }
 

@@ -28,12 +28,6 @@
       <Setter Property="BoxShadow" Value="{DynamicResource SombraTarjeta}" />
       <Setter Property="ClipToBounds" Value="True" />
     </Style>
-    <Style Selector="Grid#RegionContenido">
-      <Setter Property="Margin" Value="0" />
-    </Style>
-    <Style Selector="Grid#RegionContenido.autenticado">
-      <Setter Property="Margin" Value="0" />
-    </Style>
     <!-- El velo modal atenúa toda la carcasa; los controles habilitados no cambian de color ni opacidad al abrir/cerrar un modal. -->
     <Style Selector="Grid#CarcasaPrincipal:disabled Button[IsEnabled=True],
                      Grid#CarcasaPrincipal:disabled TextBox[IsEnabled=True],
@@ -49,33 +43,7 @@
     </Style>
   </Window.Styles>
 
-  <Window.DataTemplates>
-    <DataTemplate DataType="pan:PantallaInstitucionViewModel">
-      <pan:PantallaInstitucion />
-    </DataTemplate>
-    <DataTemplate DataType="pan:PantallaUsuariosViewModel">
-      <pan:PantallaUsuarios />
-    </DataTemplate>
-    <DataTemplate DataType="pan:PantallaSuplenciaViewModel">
-      <pan:PantallaSuplencia />
-    </DataTemplate>
-    <DataTemplate DataType="pan:PantallaConsentimientoViewModel">
-      <pan:PantallaConsentimiento />
-    </DataTemplate>
-    <DataTemplate DataType="pan:PantallaCrearRolViewModel">
-      <pan:PantallaCrearRol />
-    </DataTemplate>
-    <DataTemplate DataType="pan:PantallaAdministracionViewModel">
-      <pan:PantallaAdministracion />
-    </DataTemplate>
-    <DataTemplate DataType="pan:PantallaContabilidadViewModel">
-      <pan:PantallaContabilidad />
-    </DataTemplate>
-    <DataTemplate DataType="pan:PantallaSociosViewModel">
-      <pan:PantallaSocios />
-    </DataTemplate>
-  </Window.DataTemplates>
-  <!-- Ventana principal con menú del catálogo y región de contenido (U-00 CA-6, U-01 CA-12). -->
+  <!-- Ventana principal con menú del catálogo y región de contenido. -->
   <Grid Background="{DynamicResource ColorSuperficiePagina}">
     <!-- El velo y la carcasa son hermanos para que el modal cubra toda la ventana. -->
     <dialogos:CapaDialogo x:Name="ModalCerrarSuplencia" AnchoPreferido="580"
@@ -170,8 +138,13 @@
       </dialogos:SuperficieModal>
     </dialogos:CapaDialogo>
 
-    <!-- Notificación flotante con cierre automático (1:1 con MainShellView). -->
+    <!-- Notificación flotante reactiva al tema con cierre automático. -->
     <Border x:Name="NotificacionFlotante"
+            Classes="notificacion-flotante"
+            Classes.exito="{Binding EsNotificacionExito}"
+            Classes.error="{Binding EsNotificacionError}"
+            Classes.advertencia="{Binding EsNotificacionAdvertencia}"
+            Classes.informacion="{Binding EsNotificacionInformacion}"
             ZIndex="1200"
             AutomationProperties.Name="{Binding TituloNotificacion}"
             AutomationProperties.HelpText="{Binding MensajeNotificacion}"
@@ -181,23 +154,21 @@
             Margin="16,96,16,0"
             MaxWidth="480"
             Padding="20"
-            Background="{Binding TipoNotificacionActual, Converter={x:Static conv:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Superficie}"
-            BorderBrush="{Binding TipoNotificacionActual, Converter={x:Static conv:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Borde}"
             BorderThickness="1"
             CornerRadius="10"
             BoxShadow="{DynamicResource SombraTarjeta}"
             IsVisible="{Binding HayNotificacionAbierta}">
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
         <material:MaterialIcon Grid.Column="0"
+                               Classes="notificacion-acento"
                                Kind="{Binding IconoNotificacion}"
                                Width="24"
                                Height="24"
-                               Foreground="{Binding TipoNotificacionActual, Converter={x:Static conv:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Acento}"
                                VerticalAlignment="Top" />
         <StackPanel Grid.Column="1" Spacing="4">
-          <TextBlock Text="{Binding TituloNotificacion}"
-                     FontWeight="SemiBold"
-                     Foreground="{Binding TipoNotificacionActual, Converter={x:Static conv:TipoNotificacionAPincelConverter.Instancia}, ConverterParameter=Acento}" />
+          <TextBlock Classes="notificacion-acento"
+                     Text="{Binding TituloNotificacion}"
+                     FontWeight="SemiBold" />
           <SelectableTextBlock Text="{Binding MensajeNotificacion}"
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource ColorTextoPrimario}" />
@@ -250,7 +221,7 @@
                               IsVisible="{Binding EstaAutenticado}"
                               AcercaDeSolicitado="AbrirAcercaDe" />
 
-        <!-- Franja operativa para mensajes del canal y verificación pendiente (U-01 CA-13). -->
+        <!-- Franja operativa para mensajes del canal y verificación pendiente. -->
         <Border Grid.Row="1"
                 Margin="6,8,12,0"
                 Padding="14,10"

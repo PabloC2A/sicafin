@@ -1,4 +1,4 @@
-using System.Buffers.Binary;
+﻿using System.Buffers.Binary;
 using System.Collections;
 using System.Net;
 using System.Net.Http.Headers;
@@ -20,6 +20,7 @@ using SICAFIN.Pruebas.Comun;
 namespace SICAFIN.Pruebas.Regulacion;
 
 [Trait("Historia", "SCRUM-38")]
+[Trait("Categoria", "Escritorio")]
 public sealed class NormativaEscritorioPruebas
 {
     private const string Permiso = "d12.definir_producto_de_ahorro";

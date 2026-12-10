@@ -13,6 +13,7 @@ internal static class ParseadorMontos
         int longitudMaxima = 24,
         int? maximoDecimales = null)
     {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(factor);
         resultado = 0;
         var texto = entrada?.Trim().Replace(',', '.');
         if (texto is not { Length: > 0 } || texto.Length > longitudMaxima)
@@ -50,4 +51,8 @@ internal static class ParseadorMontos
         int longitudMaxima = 24,
         int? maximoDecimales = null) =>
         IntentarConvertirExacto(entrada, 100, out centavos, maximoCentavos, longitudMaxima, maximoDecimales);
+
+    /// <summary>Formatea una tasa en millonésimas como porcentaje legible.</summary>
+    public static string FormatearPorcentaje(long millonesimas) =>
+        $"{(millonesimas / 10_000m).ToString("0.00", CultureInfo.InvariantCulture)} %";
 }

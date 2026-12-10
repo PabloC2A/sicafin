@@ -1,5 +1,4 @@
-﻿using Avalonia.Threading;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
@@ -9,13 +8,15 @@ namespace SICAFIN.Escritorio;
 
 /// <summary>
 /// Estado de la ventana principal: menú del catálogo, pantalla activa y estado de captura; sin
-/// lógica de negocio (U-00 CA-6, U-01 CA-12, CA-13, SCRUM-31).
-/// </summary>
+/// lógica de negocio.
+///</summary>
 public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 {
     private readonly CanalServicio? _canal;
     private readonly IServicioApariencia _apariencia;
     private readonly bool _aparienciaPropia;
+    private readonly IDespachadorUi _despachadorUi;
+    private readonly TimeProvider _reloj;
     private readonly IReadOnlyList<IPantalla> _todasLasPantallas = [];
     private readonly PantallaAdministracionViewModel? _pantallaLogin;
     private readonly PantallaEscrituraViewModel[] _pantallasDeCaptura = [];
@@ -30,6 +31,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Pantallas = [];
         _apariencia = new ServicioApariencia(rutaArchivo: null);
         _aparienciaPropia = true;
+        _despachadorUi = DespachadorAvalonia.Instancia;
+        _reloj = TimeProvider.System;
         AparienciaModal = new DialogoAparienciaViewModel(_apariencia, CerrarApariencia);
     }
 
@@ -38,12 +41,24 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         CatalogoPantallas catalogo,
         CanalServicio canal,
         IServicioApariencia? apariencia = null)
+        : this(catalogo, canal, apariencia, despachadorUi: null, reloj: null)
+    {
+    }
+
+    internal MainWindowViewModel(
+        CatalogoPantallas catalogo,
+        CanalServicio canal,
+        IServicioApariencia? apariencia,
+        IDespachadorUi? despachadorUi,
+        TimeProvider? reloj)
     {
         ArgumentNullException.ThrowIfNull(catalogo);
         ArgumentNullException.ThrowIfNull(canal);
 
         _aparienciaPropia = apariencia is null;
         _apariencia = apariencia ?? new ServicioApariencia(rutaArchivo: null);
+        _despachadorUi = despachadorUi ?? canal.DespachadorUi;
+        _reloj = reloj ?? canal.Reloj;
         AparienciaModal = new DialogoAparienciaViewModel(_apariencia, CerrarApariencia);
 
         _todasLasPantallas = catalogo.Pantallas;
@@ -67,6 +82,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         _canal = canal;
         _canal.EstadoCambiado += ActualizarEstadoCanal;
+        _canal.SesionExpirada += ManejarErrorSesion;
         AplicarEstado(_canal.ObtenerEstadoActual());
     }
 
@@ -186,12 +202,17 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (_canal is not null)
         {
             _canal.EstadoCambiado -= ActualizarEstadoCanal;
+            _canal.SesionExpirada -= ManejarErrorSesion;
         }
 
         foreach (var pantalla in _pantallasDeCaptura)
         {
             pantalla.ErrorSesion -= ManejarErrorSesion;
-            pantalla.Dispose();
+        }
+
+        foreach (var pantallaDescartable in _todasLasPantallas.OfType<IDisposable>())
+        {
+            pantallaDescartable.Dispose();
         }
 
         if (_aparienciaPropia)
@@ -207,13 +228,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (Dispatcher.UIThread.CheckAccess())
-        {
-            accion();
-            return;
-        }
-
-        Dispatcher.UIThread.Post(() =>
+        _despachadorUi.Ejecutar(() =>
         {
             if (Volatile.Read(ref _liberado) == 0)
             {

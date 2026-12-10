@@ -19,9 +19,9 @@ public sealed record ResultadoInicioSesionCliente(
     IReadOnlyList<string> Permisos);
 
 /// <summary>
-/// Pantalla de inicio de sesión para el módulo D13 Seguridad y administración
-/// (<c>CU-D13.1</c> / <c>SCRUM-31</c>). Nunca retiene la contraseña ni el token después del envío.
-/// </summary>
+/// Pantalla de inicio de sesión Seguridad y administración
+///. Nunca retiene la contraseña ni el token después del envío.
+///</summary>
 public sealed partial class PantallaAdministracionViewModel : ObservableObject, IPantalla
 {
     private readonly CanalServicio _canal;
@@ -100,10 +100,11 @@ public sealed partial class PantallaAdministracionViewModel : ObservableObject, 
                 Dispositivo = Environment.MachineName,
             };
 
-            var respuesta = await cliente.IniciarSesionAsync(
+            using var llamada = cliente.IniciarSesionAsync(
                 solicitud,
                 deadline: _canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)),
                 cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync;
             if (!respuesta.Exito)
             {
                 MensajeError = respuesta.Error?.Mensaje ?? "No se pudo iniciar sesión con las credenciales ingresadas.";
@@ -131,11 +132,9 @@ public sealed partial class PantallaAdministracionViewModel : ObservableObject, 
         {
             MensajeError = "No se pudo completar el inicio de sesión. Compruebe la conexión con el servidor e intente nuevamente.";
         }
-        catch (RpcException ex)
+        catch (RpcException)
         {
-            MensajeError = string.IsNullOrWhiteSpace(ex.Status.Detail)
-                ? "No se pudo completar el inicio de sesión con el servidor."
-                : ex.Status.Detail;
+            MensajeError = "No se pudo completar el inicio de sesión con el servidor. Intente nuevamente o contacte al administrador.";
         }
         finally
         {

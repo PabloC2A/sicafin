@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel;
-using Avalonia.Controls;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Escritorio.Navegacion;
@@ -10,7 +9,7 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>
 /// Base de las pantallas operativas de consulta y captura con confirmación, adjuntos y guardado local.
 /// Reutiliza el canal, la idempotencia y las consultas de <see cref="PantallaEscrituraViewModel"/>.
-/// </summary>
+///</summary>
 public abstract class PantallaOperativaViewModel(CanalServicio canal) : PantallaConConfirmacionViewModel(canal)
 {
     /// <summary>Límite de tamaño de un adjunto digital.</summary>
@@ -35,6 +34,16 @@ public abstract class PantallaOperativaViewModel(CanalServicio canal) : Pantalla
 
     /// <summary>Indica si el formulario de escritura está habilitado para el usuario actual.</summary>
     public bool PuedeEscribir => PuedeEditar && !SoloLectura;
+
+    /// <summary>Indica si el perfil de auditor interno tiene acceso en modo de solo lectura a esta pantalla.</summary>
+    protected virtual bool PermiteLecturaAuditor => false;
+
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerModoLectura(PermiteLecturaAuditor && sesion.EsAuditor);
+    }
 
     internal void EstablecerModoLectura(bool soloLectura) => SoloLectura = soloLectura;
 
@@ -166,19 +175,12 @@ public abstract class PantallaOperativaViewModel(CanalServicio canal) : Pantalla
 
     /// <summary>Error por defecto cuando la respuesta no trae detalle.</summary>
     protected static Error ErrorPorDefecto(Error? error, string mensaje) => error ?? new Error { Mensaje = mensaje };
-}
 
-/// <summary>Enlaza el selector de archivos y el guardador de Avalonia con una pantalla operativa.</summary>
-internal static class ConexionArchivos
-{
-    public static void Enlazar(UserControl vista) =>
-        vista.DataContextChanged += (_, _) =>
-        {
-            if (vista.DataContext is PantallaOperativaViewModel modelo)
-            {
-                modelo.ConectarArchivos(
-                    SelectorArchivosAvalonia.CrearPara(vista, "Seleccione el archivo"),
-                    SelectorArchivosAvalonia.CrearGuardadorPara(vista, "Guardar archivo"));
-            }
-        };
+    /// <inheritdoc />
+    protected override void AlLiberar()
+    {
+        _selector = null;
+        _guardador = null;
+        base.AlLiberar();
+    }
 }

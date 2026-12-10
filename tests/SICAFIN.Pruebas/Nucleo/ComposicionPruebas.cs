@@ -11,10 +11,33 @@ using SICAFIN.Pruebas.Comun;
 
 namespace SICAFIN.Pruebas.Nucleo;
 
-[Trait("Categoria", "Integracion")]
+[Trait("Categoria", "Escritorio")]
 [Trait("Historia", "U-01")]
-public sealed class ComposicionPruebas : BaseDePrueba
+public sealed class ComposicionPruebas : IDisposable
 {
+    private readonly string _carpetaTemporal = Path.Combine(Path.GetTempPath(), $"sicafin-comp-{Guid.CreateVersion7():N}");
+
+    public ComposicionPruebas()
+    {
+        Directory.CreateDirectory(_carpetaTemporal);
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            if (Directory.Exists(_carpetaTemporal))
+            {
+                Directory.Delete(_carpetaTemporal, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
     public sealed class ClientePruebaCanal : ClientBase<ClientePruebaCanal>
     {
         public ClientePruebaCanal(CallInvoker invocador) : base(invocador)
@@ -85,11 +108,11 @@ public sealed class ComposicionPruebas : BaseDePrueba
         reqCa.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
         using var certCa = reqCa.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(60));
 
-        var rutaCa = Path.Combine(CarpetaTemporal, "ca-interna.cer");
+        var rutaCa = Path.Combine(_carpetaTemporal, "ca-interna.cer");
         File.WriteAllBytes(rutaCa, certCa.RawData);
         var huella = CanalServicio.CalcularHuellaSpki(certCa);
 
-        var rutaConfig = Path.Combine(CarpetaTemporal, "escritorio.json");
+        var rutaConfig = Path.Combine(_carpetaTemporal, "escritorio.json");
         File.WriteAllText(
             rutaConfig,
             $$"""
@@ -105,9 +128,9 @@ public sealed class ComposicionPruebas : BaseDePrueba
 
         // Archivo faltante y archivos inválidos lanzan InvalidOperationException con mensaje claro.
         Assert.Throws<InvalidOperationException>(() =>
-            OpcionesCanalServicio.CargarDesdeArchivo(Path.Combine(CarpetaTemporal, "inexistente.json")));
+            OpcionesCanalServicio.CargarDesdeArchivo(Path.Combine(_carpetaTemporal, "inexistente.json")));
 
-        var rutaHttp = Path.Combine(CarpetaTemporal, "invalido-http.json");
+        var rutaHttp = Path.Combine(_carpetaTemporal, "invalido-http.json");
         File.WriteAllText(
             rutaHttp,
             $$"""

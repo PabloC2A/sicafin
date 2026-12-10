@@ -19,6 +19,7 @@ using SICAFIN.Pruebas.Comun;
 namespace SICAFIN.Pruebas.Gobierno;
 
 [Trait("Historia", "SCRUM-43")]
+[Trait("Categoria", "Escritorio")]
 public sealed class ResolucionEscritorioPruebas
 {
     [Theory]

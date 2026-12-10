@@ -7,10 +7,13 @@ namespace SICAFIN.Escritorio.Controles.Formularios;
 
 /// <summary>
 /// Propiedades adjuntas para proteger entradas sensibles y restringir campos numéricos a dígitos.
-/// </summary>
+///</summary>
 public static class EntradaTexto
 {
-    /// <summary>Propiedad adjunta que bloquea copiar, cortar, pegar y menú contextual.</summary>
+    /// <summary>
+    /// Propiedad adjunta que bloquea copiar y cortar en campos sensibles, permitiendo pegar
+    /// para habilitar gestores de contraseñas.
+    ///</summary>
     public static readonly AttachedProperty<bool> BloquearPortapapelesProperty =
         AvaloniaProperty.RegisterAttached<TextBox, bool>("BloquearPortapapeles", typeof(EntradaTexto));
 
@@ -62,6 +65,7 @@ public static class EntradaTexto
         }
         else
         {
+            caja.ClearValue(TextBox.ContextFlyoutProperty);
             caja.RemoveHandler(InputElement.KeyDownEvent, AlPresionarTeclaPortapapeles);
         }
     }
@@ -72,8 +76,9 @@ public static class EntradaTexto
         var control = modificadores.HasFlag(KeyModifiers.Control) || modificadores.HasFlag(KeyModifiers.Meta);
         var shift = modificadores.HasFlag(KeyModifiers.Shift);
 
-        if ((control && (e.Key is Key.C or Key.X or Key.V or Key.Insert))
-            || (shift && !control && (e.Key is Key.Insert or Key.Delete)))
+        // Permite pegar (Ctrl+V / Shift+Insert) para gestores de contraseñas; bloquea solo copiar y cortar.
+        if ((control && (e.Key is Key.C or Key.X or Key.Insert))
+            || (shift && !control && e.Key == Key.Delete))
         {
             e.Handled = true;
         }

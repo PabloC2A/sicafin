@@ -1,4 +1,4 @@
-﻿// Procedencia de geometrías vectoriales (DEC-88 / U-00 CA-10):
+﻿// Procedencia de geometrías vectoriales de la interfaz institucional:
 // Rutas SVG 24x24 adaptadas de Material Design Icons (https://pictogrammers.com/library/mdi/),
 // Copyright Pictogrammers Contributors, bajo licencia Apache-2.0.
 
@@ -10,8 +10,8 @@ namespace SICAFIN.Escritorio.Controles.Primitivos;
 
 /// <summary>
 /// Registro de geometrías vectoriales 24×24 para <see cref="IconoSicafin"/>; garantiza renderizado
-/// consistente en Windows 10/11 y en pruebas sin pantalla (<c>DEC-88</c>).
-/// </summary>
+/// consistente en Windows 10/11 y en pruebas sin pantalla.
+///</summary>
 public static class IconosSicafin
 {
     private static readonly FrozenDictionary<IconoSicafin, string> Rutas =

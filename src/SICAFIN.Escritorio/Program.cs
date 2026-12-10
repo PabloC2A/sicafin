@@ -2,7 +2,7 @@
 
 namespace SICAFIN.Escritorio;
 
-/// <summary>Arranque de <c>SICAFIN.Escritorio</c> (ADR-002).</summary>
+/// <summary>Arranque de <c>SICAFIN.Escritorio</c>.</summary>
 public static class Program
 {
     /// <summary>Punto de entrada del ejecutable.</summary>

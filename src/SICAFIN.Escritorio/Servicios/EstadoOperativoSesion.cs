@@ -3,7 +3,7 @@
 /// <summary>
 /// Contexto operativo volátil de la sesión autenticada para enlazar flujos consecutivos
 /// entre pantallas sin almacenar ni inventar datos en el cliente.
-/// </summary>
+///</summary>
 internal sealed class EstadoOperativoSesion
 {
     public string? TurnoActivoId { get; set; }

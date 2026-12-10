@@ -27,15 +27,15 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Cerrar período contable mensual" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Cerrar período contable mensual" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del período contable" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PeriodoCierreId}" />
+                    <TextBlock Text="Identificador del período contable" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PeriodoCierreId}"  AutomationProperties.Name="Identificador del período contable"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Directorio de respaldo (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DirectorioRespaldoPeriodo}" />
+                    <TextBox Text="{Binding DirectorioRespaldoPeriodo}"  AutomationProperties.Name="Directorio de respaldo (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cerrar período contable"
@@ -51,19 +51,19 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Calcular propuesta de cierre anual" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Calcular propuesta de cierre anual" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del ejercicio" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding EjercicioId}" />
+                    <TextBlock Text="Identificador del ejercicio" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding EjercicioId}"  AutomationProperties.Name="Identificador del ejercicio"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Base de reparto" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding BasesReparto}" SelectedItem="{Binding BaseReparto}" HorizontalAlignment="Stretch" />
+                    <ComboBox ItemsSource="{Binding BasesReparto}" SelectedItem="{Binding BaseReparto}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Base de reparto"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="% reserva aprobada (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PctReservaTexto}" PlaceholderText="20.00" />
+                    <TextBox Text="{Binding PctReservaTexto}" PlaceholderText="20.00"  AutomationProperties.Name="% reserva aprobada (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Consultar propuesta"
@@ -102,19 +102,19 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Aprobar cierre de ejercicio" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Aprobar cierre de ejercicio" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID resolución asamblea (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ResolucionAsambleaId}" />
+                    <TextBlock Text="Identificador resolución asamblea (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ResolucionAsambleaId}"  AutomationProperties.Name="Identificador resolución asamblea (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID auditoría de control (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AuditoriaControlId}" />
+                    <TextBlock Text="Identificador auditoría de control (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AuditoriaControlId}"  AutomationProperties.Name="Identificador auditoría de control (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Directorio respaldo (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DirectorioRespaldoEjercicio}" />
+                    <TextBox Text="{Binding DirectorioRespaldoEjercicio}"  AutomationProperties.Name="Directorio respaldo (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Aprobar cierre de ejercicio"

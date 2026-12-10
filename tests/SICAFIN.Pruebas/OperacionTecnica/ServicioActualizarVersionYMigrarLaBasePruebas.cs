@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Net;
 using System.Reflection;
 using System.Runtime.Versioning;
@@ -14,7 +14,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.OperacionTecnica;
 using SICAFIN.Aplicacion.Puertos;
-using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
@@ -32,7 +31,7 @@ namespace SICAFIN.Pruebas.OperacionTecnica;
 
 [Trait("Categoria", "Integracion")]
 [Trait("Historia", "SCRUM-140")]
-public sealed class ServicioActualizarVersionYMigrarLaBasePruebas : BaseDePrueba
+public sealed partial class ServicioActualizarVersionYMigrarLaBasePruebas : BaseDePrueba
 {
     private static readonly Guid RolAdminId = Guid.Parse("a07564e0-6d4c-5561-9aa2-8530b9132c29");
     private static readonly Guid RolCajeroId = Guid.Parse("3a261ac5-b646-55ae-b064-d7fed20997c5");
@@ -162,145 +161,6 @@ public sealed class ServicioActualizarVersionYMigrarLaBasePruebas : BaseDePrueba
         }
     }
 
-    [Fact]
-    [SupportedOSPlatform("windows")]
-    [Trait("Criterio", "SCRUM-140/CA-1")]
-    [Trait("Criterio", "SCRUM-140/CA-2")]
-    [Trait("Criterio", "SCRUM-140/CA-3")]
-    [Trait("Criterio", "SCRUM-140/CA-4")]
-    [Trait("Criterio", "SCRUM-140/CA-5")]
-    public async Task HostRealKestrel_ActualizarVersionYMigrarBase_MigraVersionAnteriorConRespaldoEIdempotencia()
-    {
-        var ct = TestContext.Current.CancellationToken;
-        var rutaBaseCifrada = Path.Combine(CarpetaTemporal, "migracion-host.db");
-        const string claveBase = "clave-migracion-host-scrum-140";
-        var dirMigraciones = Path.Combine(CarpetaTemporal, "migraciones");
-        Directory.CreateDirectory(dirMigraciones);
-        await File.WriteAllTextAsync(
-            Path.Combine(dirMigraciones, "v4_prueba_operativa.sql"),
-            "CREATE TABLE IF NOT EXISTS ope_migracion_v4 (id INTEGER PRIMARY KEY) STRICT;",
-            ct);
-
-        var hashClave = new DerivadorClaves().Derivar("AdminMigra#2026");
-        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
-        using (var cn = AbrirConexion())
-        {
-            SembrarUsuarioSinSesion(cn, Guid.CreateVersion7(), "1720000011", "admin.host.mig", hashClave, RolAdminId, asignarPermisoMigracion: true);
-            SembrarUsuarioSinSesion(cn, Guid.CreateVersion7(), "1720000012", "cajero.host.mig", hashClave, RolCajeroId, asignarPermisoMigracion: false);
-            cn.Execute("PRAGMA wal_checkpoint(TRUNCATE);");
-        }
-
-        File.Copy(RutaBase, rutaBaseCifrada, overwrite: true);
-        using (var cnCif = new SqliteConnection(new SqliteConnectionStringBuilder
-        {
-            DataSource = rutaBaseCifrada,
-            Mode = SqliteOpenMode.ReadWrite,
-            Pooling = false,
-        }.ToString()))
-        {
-            cnCif.Open();
-            using var cmd = cnCif.CreateCommand();
-            cmd.CommandText = $"PRAGMA cipher = 'sqlcipher'; PRAGMA legacy = 4; PRAGMA rekey = '{claveBase}';";
-            cmd.ExecuteNonQuery();
-        }
-
-        using var rsaCa = RSA.Create(2048);
-        using var certCa = CrearCa(rsaCa);
-        using var rsaSrv = RSA.Create(2048);
-        using var certSrv = CrearCertificado("CN=localhost", rsaSrv, certCa);
-        var rutaPfx = Path.Combine(CarpetaTemporal, "migracion-host.pfx");
-        const string clavePfx = "pfx-migracion-host";
-        await File.WriteAllBytesAsync(rutaPfx, certSrv.Export(X509ContentType.Pfx, clavePfx), ct);
-
-        await using var app = SICAFIN.Servicio.Program.CrearAplicacion(
-        [
-            "--environment=Development",
-            "--Kestrel:Endpoints:GrpcTls:Url=https://127.0.0.1:0",
-            "--Kestrel:Endpoints:GrpcTls:Protocols=Http2",
-            $"--Servidor:Certificado:Ruta={rutaPfx}",
-            $"--Servidor:Certificado:Contrasenia={ServidorGrpc.ProtegerContraseniaCertificado(clavePfx)}",
-            $"--Datos:RutaBase={rutaBaseCifrada}",
-            $"--Datos:ClaveBase={claveBase}",
-            "--Datos:Proteccion=Ninguna",
-            $"--Datos:DirectorioMigraciones={dirMigraciones}",
-        ]);
-        await app.StartAsync(ct);
-
-        try
-        {
-            // Generar respaldo cifrado vigente dentro del host antes de migrar
-            var respaldoHost = app.Services.GetRequiredService<IRespaldoBase>();
-            var rutaRespaldo = Path.Combine(CarpetaTemporal, "respaldo-previo-v5.db");
-            var copia = await respaldoHost.GenerarCopia(rutaRespaldo, ct);
-            Assert.True(copia.EsExito, copia.EsFallo ? copia.Error.Mensaje : null);
-            Assert.True(await respaldoHost.HayRespaldoVigente(ct));
-
-            var direccion = app.Services.GetRequiredService<IServer>()
-                .Features.GetRequiredFeature<IServerAddressesFeature>().Addresses.Single();
-            using var canal = new CanalServicio(new OpcionesCanalServicio
-            {
-                DireccionServidor = direccion,
-                CertificadoCaInterna = certCa,
-                HuellaSpkiCaSha256 = CanalServicio.CalcularHuellaSpki(certCa),
-            });
-
-            var contratos = Assembly.Load("SICAFIN.Contratos");
-            var tipoAuth = contratos.GetType("SICAFIN.Contratos.ControlAcceso.ServicioSeguridadYAdministracion+ServicioSeguridadYAdministracionClient", throwOnError: true)!;
-            var tipoOperacionTecnica = contratos.GetType("SICAFIN.Contratos.OperacionTecnica.ServicioOperacionTecnica+ServicioOperacionTecnicaClient", throwOnError: true)!;
-            var metodoCliente = typeof(CanalServicio).GetMethod(nameof(CanalServicio.Cliente))!;
-            dynamic auth = metodoCliente.MakeGenericMethod(tipoAuth).Invoke(canal, null)!;
-            dynamic d16 = metodoCliente.MakeGenericMethod(tipoOperacionTecnica).Invoke(canal, null)!;
-
-            // Login como administrador (única sesión activa)
-            dynamic reqLogin = ServicioDefinirProductoDeAhorroPruebas.CrearContrato(
-                "ControlAcceso.IniciarSesionSolicitud",
-                ("comando_id", ServicioDefinirProductoDeAhorroPruebas.CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
-                ("nombre_usuario", "admin.host.mig"),
-                ("contrasenia", "AdminMigra#2026"),
-                ("dispositivo", "Consola-Admin"));
-            dynamic loginAdmin = await auth.IniciarSesionAsync(reqLogin, (Metadata?)null, DateTime.UtcNow.AddSeconds(15), ct).ResponseAsync;
-            Assert.True((bool)loginAdmin.Exito, (string?)loginAdmin.Error?.Mensaje);
-
-            var headersAdmin = new Metadata { { "sicafin-sesion", (string)loginAdmin.TokenSesion } };
-            var comandoId = ServicioDefinirProductoDeAhorroPruebas.CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")));
-
-            // Simular base en versión anterior (user_version = 3) lista para migrar a v4
-            var fabricaHost = app.Services.GetRequiredService<FabricaConexiones>();
-            using (var cnTech = fabricaHost.AbrirAdministracionTecnica())
-            {
-                cnTech.Execute("PRAGMA user_version = 3;");
-            }
-
-            // migrar de v3 -> v4 desde el host real
-            dynamic reqMigrar = ServicioDefinirProductoDeAhorroPruebas.CrearContrato(
-                "OperacionTecnica.ActualizarVersionYMigrarBaseSolicitud",
-                ("comando_id", comandoId),
-                ("version_objetivo", 4));
-            dynamic resp = await d16.ActualizarVersionYMigrarBaseAsync(reqMigrar, headersAdmin, DateTime.UtcNow.AddSeconds(30), ct).ResponseAsync;
-
-            Assert.True((bool)resp.Exito, (string?)resp.Error?.Mensaje);
-            Assert.Equal(3, (int)resp.VersionAnterior);
-            Assert.Equal(4, (int)resp.VersionAplicada);
-            Assert.True((bool)resp.MigracionEjecutada);
-            Assert.True((bool)resp.CadenaBitacoraIntegra);
-
-            // reintento idempotente con el mismo ComandoId devuelve el resultado original
-            dynamic reintento = await d16.ActualizarVersionYMigrarBaseAsync(reqMigrar, headersAdmin, DateTime.UtcNow.AddSeconds(15), ct).ResponseAsync;
-
-            Assert.True((bool)reintento.Exito, (string?)reintento.Error?.Mensaje);
-            Assert.Equal(3, (int)reintento.VersionAnterior);
-            Assert.Equal(4, (int)reintento.VersionAplicada);
-            Assert.True((bool)reintento.CadenaBitacoraIntegra);
-
-            // Verificar físicamente en la base migrada: user_version = 4 y tabla creada
-            var actualizadorHost = app.Services.GetRequiredService<IActualizadorBase>();
-            Assert.Equal(4, await actualizadorHost.ObtenerVersionActual(ct));
-        }
-        finally
-        {
-            await app.StopAsync(ct);
-        }
-    }
 
     private static void SembrarUsuarioConSesion(
         SqliteConnection cn,

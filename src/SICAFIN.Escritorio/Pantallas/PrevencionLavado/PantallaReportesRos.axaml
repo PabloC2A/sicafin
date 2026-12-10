@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaReportesRos"
+             x:DataType="pan:PantallaReportesRosViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Reportes ROS"
+                               RutaNavegacion="Inicio › Institución › Cumplimiento › Reportes ROS"
+                               Subtitulo="Genera el expediente ROS local y registra la constancia manual de envío ante la UAFE.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
+            <Button Classes="boton-primario" Content="Generar ROS"
+                    Command="{Binding AbrirGenerarRosCommand}" IsEnabled="{Binding PuedeEscribir}" />
+          </WrapPanel>
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo">
+        <TextBlock Text="Registrar un envío ROS documenta la constancia manual; SICAFIN no transmite reportes a la UAFE."
+                   TextWrapping="Wrap" />
+      </Border>
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <TabControl>
+        <TabItem Header="Consultar reportes ROS">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
+            <Border Classes="tarjeta"
+                    IsVisible="{Binding ResumenRos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Último expediente ROS generado" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <SelectableTextBlock Text="{Binding ResumenRos}" TextWrapping="Wrap" />
+                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Guardar expediente local"
+                        Command="{Binding GuardarExpedienteCommand}"
+                        IsVisible="{Binding TieneArchivoLocal}" />
+              </StackPanel>
+            </Border>
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Reportes ROS registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaEstadoEnvioRos" Text="Estado de envío" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding FiltrosEnvio}" SelectedItem="{Binding FiltroEnvio}" HorizontalAlignment="Stretch"
+                              AutomationProperties.LabeledBy="{Binding #EtiquetaEstadoEnvioRos}" />
+                  </StackPanel>
+                  <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar ROS"
+                          Command="{Binding ConsultarRosCommand}" />
+                </diseno:GrillaCamposAdaptativa>
+                <tablas:TablaTexto DataContext="{Binding TablaRos}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Constancia de envío">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Registrar constancia manual de envío a UAFE" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="Identificador del ROS *" Texto="{Binding RosId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha de envío (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaEnvio, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de envío" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Número comprobante UAFE *" Texto="{Binding NumeroUafe}" />
+                  <form:CampoTexto Etiqueta="Identificador sesión comité (opcional)" Texto="{Binding EnvioSesionComiteId}" LongitudMaxima="36" />
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar constancia de envío"
+                        Command="{Binding SolicitarEnvioRosCommand}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

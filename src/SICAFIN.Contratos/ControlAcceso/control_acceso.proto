@@ -325,9 +325,20 @@ message ObtenerConfiguracionInstitucionalRespuesta {
   sicafin.comun.v1.Error error = 7;
 }
 
-// Servicio gRPC de seguridad y administración (D13).
+// Solicitud para cerrar y revocar de inmediato la sesión autenticada actual.
+message CerrarSesionSolicitud {
+}
+
+// Respuesta del cierre y revocación inmediata de sesión en el servidor.
+message CerrarSesionRespuesta {
+  bool exito = 1;
+  sicafin.comun.v1.Error error = 2;
+}
+
+// Servicio gRPC de seguridad y administración.
 service ServicioSeguridadYAdministracion {
   rpc IniciarSesion (IniciarSesionSolicitud) returns (IniciarSesionRespuesta);
+  rpc CerrarSesion (CerrarSesionSolicitud) returns (CerrarSesionRespuesta);
   rpc CrearUsuario (CrearUsuarioSolicitud) returns (CrearUsuarioRespuesta);
   rpc AsignarRol (AsignarRolSolicitud) returns (AsignarRolRespuesta);
   rpc RetirarRol (RetirarRolSolicitud) returns (RetirarRolRespuesta);

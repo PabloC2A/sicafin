@@ -26,38 +26,38 @@
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Registrar nota contable" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Registrar nota contable" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID de cuenta de ahorro (si no ingresa número)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding CuentaAhorroId}" />
+                <TextBlock Text="Identificador de cuenta de ahorro (si no ingresa número)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding CuentaAhorroId}"  AutomationProperties.Name="Identificador de cuenta de ahorro (si no ingresa número)"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Número de cuenta de ahorro" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding NumeroCuenta}" />
+                <TextBox Text="{Binding NumeroCuenta}"  AutomationProperties.Name="Número de cuenta de ahorro"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Tipo de nota" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding TiposNota}" SelectedItem="{Binding TipoNota}" HorizontalAlignment="Stretch" />
+                <ComboBox ItemsSource="{Binding TiposNota}" SelectedItem="{Binding TipoNota}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de nota"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Monto (USD)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding MontoTexto}" PlaceholderText="0.00" />
+                <TextBox Text="{Binding MontoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto (USD)"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Documento soporte (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding DocumentoSoporte}" />
+                <TextBox Text="{Binding DocumentoSoporte}"  AutomationProperties.Name="Documento soporte (opcional)"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding SolicitudAprobacionId}" />
+                <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding SolicitudAprobacionId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID aprobador (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding AprobadoPor}" />
+                <TextBlock Text="Identificador aprobador (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding AprobadoPor}"  AutomationProperties.Name="Identificador aprobador (opcional)"/>
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
-            <TextBox Text="{Binding Motivo}" PlaceholderText="Motivo detallado de la nota contable" />
+            <TextBox Text="{Binding Motivo}" PlaceholderText="Motivo detallado de la nota contable"  AutomationProperties.Name="Registrar nota contable"/>
             <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar nota"
                     Command="{Binding RegistrarNotaCommand}" />
             <SelectableTextBlock Text="{Binding ResumenNota}" TextWrapping="Wrap"
@@ -67,7 +67,7 @@
 
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Notas registradas en esta sesión" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Notas registradas en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaEstandar AnchoMinimoContenido="720" IsVisible="{Binding !PaginadorNotas.Vacio}">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="130,120,120,80,100,110,*" ColumnSpacing="8">

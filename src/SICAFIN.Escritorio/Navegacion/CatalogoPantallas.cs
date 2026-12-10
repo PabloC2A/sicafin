@@ -5,11 +5,21 @@ namespace SICAFIN.Escritorio.Navegacion;
 
 /// <summary>
 /// Descubre por reflexión los ViewModels que implementan <see cref="IPantalla"/> y los construye
-/// inyectando <see cref="CanalServicio"/> (U-01 CA-12).
-/// </summary>
+/// inyectando <see cref="CanalServicio"/>.
+///</summary>
 public sealed class CatalogoPantallas
 {
     private readonly IReadOnlyList<IPantalla> _pantallas;
+
+    /// <summary>Construye un catálogo explícito a partir de las pantallas suministradas.</summary>
+    public CatalogoPantallas(IEnumerable<IPantalla> pantallas)
+    {
+        ArgumentNullException.ThrowIfNull(pantallas);
+        _pantallas = pantallas
+            .OrderBy(p => p.Modulo, StringComparer.Ordinal)
+            .ThenBy(p => p.Titulo, StringComparer.Ordinal)
+            .ToArray();
+    }
 
     /// <summary>Construye el catálogo descubriendo pantallas del escritorio y ensamblados adicionales.</summary>
     public CatalogoPantallas(CanalServicio canal, params Assembly[] ensambladosAdicionales)

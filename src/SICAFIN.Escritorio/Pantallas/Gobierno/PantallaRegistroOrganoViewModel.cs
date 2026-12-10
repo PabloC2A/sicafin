@@ -7,7 +7,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Registra un órgano institucional antes de su primera sesión (SCRUM-43).</summary>
+/// <summary>Registra un órgano institucional antes de su primera sesión.</summary>
 public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
     private const string OperacionRegistrarOrgano = "REGISTRAR_ORGANO";

@@ -9,7 +9,7 @@
         MinWidth="620" MinHeight="480"
         Background="{DynamicResource ColorSuperficiePagina}"
         WindowStartupLocation="CenterOwner">
-  <!-- U-00 CA-10: licencias de terceros que distribuye el escritorio. -->
+  <!-- Licencias de terceros que distribuye el escritorio. -->
   <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14" Margin="20">
     <Border Grid.Row="0"
             Background="{DynamicResource ColorSuperficieMarca}"

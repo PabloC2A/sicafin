@@ -1,0 +1,113 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaBloqueosCuenta"
+             x:DataType="pan:PantallaBloqueosCuentaViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Bloqueos y medidas sobre cuentas"
+                               RutaNavegacion="Inicio › Institución › Ahorros › Bloqueos y medidas sobre cuentas"
+                               Subtitulo="Consulta bloqueos judiciales o UAFE por cuenta y aplica, ratifica, levanta o traslada fondos al BCE.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-primario" Content="Aplicar orden"
+                  Command="{Binding AbrirAplicarOrdenCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <diseno:BarraFiltros TextoBusqueda="{Binding BusquedaCuenta, Mode=TwoWay}"
+                             MarcadorBusqueda="Número o código de cuenta de ahorro"
+                             ComandoBuscar="{Binding BuscarBloqueosCommand}"
+                             ComandoLimpiar="{Binding LimpiarBloqueosCommand}" />
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Bloqueos consultados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <Border Classes="resumen-operacion"
+                    IsVisible="{Binding ResumenCuenta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <SelectableTextBlock Text="{Binding ResumenCuenta}" TextWrapping="Wrap" />
+            </Border>
+            <tablas:TablaEstandar AnchoMinimoContenido="860" IsVisible="{Binding !PaginadorBloqueos.Vacio}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="120,130,110,110,110,120,*" ColumnSpacing="10">
+                  <TextBlock Grid.Column="0" Text="TIPO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="1" Text="MODALIDAD" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="2" Text="ORDENADO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="3" Text="RETENIDO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="4" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="5" Text="NRO ORDEN" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="6" Text="AVISO" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorBloqueos.Elementos}"
+                         SelectedItem="{Binding BloqueoSeleccionado, Mode=TwoWay}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaBloqueoTabla">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="120,130,110,110,110,120,*" ColumnSpacing="10">
+                          <TextBlock Grid.Column="0" Text="{Binding Tipo}" />
+                          <TextBlock Grid.Column="1" Text="{Binding Modalidad}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="2" Text="{Binding MontoOrdenado}" />
+                          <TextBlock Grid.Column="3" Text="{Binding ValorRetenido}" />
+                          <TextBlock Grid.Column="4" Text="{Binding Estado}" />
+                          <TextBlock Grid.Column="5" Classes="entidad-mono" Text="{Binding NumeroOrden}" />
+                          <TextBlock Grid.Column="6" Text="{Binding Aviso}" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding PaginadorBloqueos}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <prim:EstadoVacio Icono="Seguridad" Titulo="Sin bloqueos mostrados"
+                              Mensaje="Consulte una cuenta para inspeccionar retenciones o medidas vigentes, o aplique una nueva orden."
+                              TextoAccion="Aplicar orden"
+                              ComandoAccion="{Binding AbrirAplicarOrdenCommand}"
+                              MostrarAccion="True"
+                              IsVisible="{Binding PaginadorBloqueos.Vacio}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Acciones sobre bloqueo seleccionado" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Identificador del bloqueo seleccionado" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding BloqueoId}" MaxLength="36"  AutomationProperties.Name="Identificador del bloqueo seleccionado"/>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Número de oficio (levantar / ratificar / BCE)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding NumeroActuacion}"  AutomationProperties.Name="Número de oficio (levantar / ratificar / BCE)"/>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Identificador de política de retención documental" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding PoliticaRetencionId}" MaxLength="36"  AutomationProperties.Name="Identificador de política de retención documental"/>
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <Button Classes="boton-secundario" Content="Adjuntar oficio digital" Command="{Binding ElegirOficioCommand}" />
+              <TextBlock Text="{Binding NombreOficio}" VerticalAlignment="Center" Classes="texto-secundario" />
+            </StackPanel>
+            <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="10">
+              <Button Classes="boton-secundario" Content="Ratificar UAFE" Command="{Binding RatificarUafeCommand}" />
+              <Button Classes="boton-secundario" Content="Levantar orden" Command="{Binding LevantarOrdenCommand}" />
+              <Button Classes="boton-primario" Content="Trasladar fondos al BCE" Command="{Binding TrasladarFondosBceCommand}" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

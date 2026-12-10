@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaTiposTransaccion"
+             x:DataType="pan:PantallaTiposTransaccionViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Tipos de transacción" RutaNavegacion="Inicio › Administración › Sistema › Tipos de transacción"
+                               Subtitulo="Consulte el catálogo de operaciones y la configuración de doble firma registrada en el sistema.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button x:Name="ConsultarTiposTransaccion" Classes="boton-primario" Content="Consultar catálogo"
+                  Command="{Binding ConsultarCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
+    <Border Classes="banner-informativo"
+            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+      <StackPanel Spacing="16">
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Filtrar catálogo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Código de transacción" Classes="etiqueta-campo" />
+                <form:CampoBusqueda Modo="Automatico" TextoBusqueda="{Binding TextoBusqueda, Mode=TwoWay}"
+                                    MarcadorPosicion="Buscar por código" LongitudMaxima="200" />
+              </StackPanel>
+              <CheckBox x:Name="SoloTiposPermitidos" VerticalAlignment="Bottom" Content="Mostrar solo tipos permitidos"
+                        IsChecked="{Binding SoloPermitidos, Mode=TwoWay}" />
+            </diseno:GrillaCamposAdaptativa>
+          </StackPanel>
+        </Border>
+        <prim:EstadoVacio Icono="BandejaVacia" Titulo="Sin tipos para mostrar" Mensaje="{Binding MensajeSinTipos}"
+                          MostrarAccion="False">
+          <prim:EstadoVacio.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="PaginadorTipos.Vacio" />
+              <Binding Path="!Ocupado" />
+            </MultiBinding>
+          </prim:EstadoVacio.IsVisible>
+        </prim:EstadoVacio>
+        <Border Classes="tarjeta" IsVisible="{Binding PaginadorTipos.HayResultados}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Tipos registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <tablas:TablaEstandar AnchoMinimoContenido="880">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="2*,85,110,100,130,165,115" ColumnSpacing="12">
+                  <TextBlock Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="1" Text="MÓDULO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="2" Text="NATURALEZA" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="3" Text="EFECTIVO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="4" Text="NORMATIVA" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="5" Text="DOBLE FIRMA" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="6" Text="ACCIÓN" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ItemsControl ItemsSource="{Binding PaginadorTipos.Elementos}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaTipoTransaccion">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="2*,85,110,100,130,165,115" ColumnSpacing="12">
+                          <TextBlock Text="{Binding Codigo}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding Modulo}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="2" Text="{Binding Naturaleza}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="3" Text="{Binding AfectaEfectivo}" VerticalAlignment="Center" />
+                          <prim:InsigniaEstado Grid.Column="4" Texto="{Binding EstadoNormativo}" Tipo="{Binding TipoInsignia}"
+                                               HorizontalAlignment="Left" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="5" Text="{Binding DobleFirma}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                          <Button Grid.Column="6" x:Name="ConfigurarTipoTransaccion" Classes="boton-secundario" Content="Configurar"
+                                  IsVisible="{Binding PuedeConfigurar}" CommandParameter="{Binding}"
+                                  Command="{Binding $parent[pan:PantallaTiposTransaccion].((pan:PantallaTiposTransaccionViewModel)DataContext).EditarCommand}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding PaginadorTipos}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

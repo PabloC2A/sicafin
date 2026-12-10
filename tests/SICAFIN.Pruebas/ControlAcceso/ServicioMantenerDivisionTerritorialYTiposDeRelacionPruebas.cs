@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using Dapper;
 using Google.Protobuf;
 using Grpc.Core;
@@ -287,7 +287,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
     {
         var ct = TestContext.Current.CancellationToken;
         using var cn = AbrirConexion();
-        var adminSinPermiso = SembrarUsuario(cn, RolAdminId, "admin.sinpermiso", "1710003304", concederPermiso: false);
+        var adminSinRolVigente = SembrarUsuario(cn, RolAdminId, "admin.sinpermiso", "1710003304", concederPermiso: false, rolHasta: "2026-01-02");
         var cajero = SembrarUsuario(cn, RolCajeroId, "cajero.territorio", "1710003305", concederPermiso: false);
         var auditor = SembrarUsuario(cn, RolAuditorId, "auditor.territorio", "1710003306", concederPermiso: false);
         var servicio = CrearServicio();
@@ -303,8 +303,8 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
             VerificarRechazo(await servicio.MantenerTerritorioParaServicio(comando, ct), "E-SEG-SESION");
         }
 
-        // 3. Administrador sin el permiso d13.mantener_division_territorial_y_tipos_de_relacion -> E-SEG-PERMISO-DENEGADO.
-        using (EstablecerSesion(adminSinPermiso, "ADMINISTRADOR_SISTEMA"))
+        // 3. Administrador sin asignación de rol vigente en la fecha operativa -> E-SEG-PERMISO-DENEGADO.
+        using (EstablecerSesion(adminSinRolVigente, "ADMINISTRADOR_SISTEMA"))
         {
             VerificarRechazo(await servicio.MantenerTerritorioParaServicio(comando, ct), "E-SEG-PERMISO-DENEGADO");
             VerificarRechazo(await servicio.ConsultarDivisionTerritorialYTiposParaServicio(ct: ct), "E-SEG-PERMISO-DENEGADO");
@@ -488,7 +488,8 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
         string rolId,
         string nombreUsuario,
         string cedula,
-        bool concederPermiso)
+        bool concederPermiso,
+        string? rolHasta = null)
     {
         var personaId = Guid.CreateVersion7();
         var usuarioId = Guid.CreateVersion7();
@@ -510,8 +511,8 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
             ) VALUES (
                 @usuarioId, @personaId, @nombreUsuario, '$argon2id$v=19$m=1,t=1,p=1$c2FsdA$aGFzaA', 0, 'ACTIVO', '2026-01-01'
             );
-            INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, asignado_por)
-            VALUES (@usuarioId, @rolId, '2026-01-01', @sistema);
+            INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
+            VALUES (@usuarioId, @rolId, '2026-01-01', @rolHasta, @sistema);
             INSERT INTO aud_sesion_usuario (sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado, huella_token)
             VALUES (@sesionId, @usuarioId, @instante, '127.0.0.1', 'QA Territorio', 'EXITO', @huella);
             """,
@@ -522,6 +523,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
                 usuarioId = usuarioId.ToString("D"),
                 nombreUsuario,
                 rolId,
+                rolHasta,
                 sistema = SesionActual.UsuarioSistemaId.ToString("D"),
                 sesionId = sesionId.ToString("D"),
                 instante = Instante,

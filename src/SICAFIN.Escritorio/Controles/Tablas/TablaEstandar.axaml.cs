@@ -7,7 +7,7 @@ namespace SICAFIN.Escritorio.Controles.Tablas;
 /// <summary>
 /// Tabla estándar con encabezado fijo de marca, sincronización automática de ancho mínimo
 /// y pie opcional para paginación (migrada 1:1 de <c>StandardTable</c>).
-/// </summary>
+///</summary>
 public sealed partial class TablaEstandar : UserControl
 {
     /// <summary>Propiedad de solo lectura con el ancho calculado del contenido de columnas.</summary>

@@ -22,8 +22,25 @@ public sealed partial class MainWindowViewModel
 
     /// <summary>Severidad visual activa de la notificación flotante.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IconoNotificacion))]
+    [NotifyPropertyChangedFor(
+        nameof(IconoNotificacion),
+        nameof(EsNotificacionExito),
+        nameof(EsNotificacionError),
+        nameof(EsNotificacionAdvertencia),
+        nameof(EsNotificacionInformacion))]
     public partial TipoNotificacion TipoNotificacionActual { get; private set; } = TipoNotificacion.Informacion;
+
+    /// <summary>Indica si la notificación activa es de éxito.</summary>
+    public bool EsNotificacionExito => TipoNotificacionActual == TipoNotificacion.Exito;
+
+    /// <summary>Indica si la notificación activa es de error.</summary>
+    public bool EsNotificacionError => TipoNotificacionActual == TipoNotificacion.Error;
+
+    /// <summary>Indica si la notificación activa es de advertencia.</summary>
+    public bool EsNotificacionAdvertencia => TipoNotificacionActual == TipoNotificacion.Advertencia;
+
+    /// <summary>Indica si la notificación activa es informativa.</summary>
+    public bool EsNotificacionInformacion => TipoNotificacionActual == TipoNotificacion.Informacion;
 
     /// <summary>Indica si debe mostrarse la tarjeta flotante de notificación.</summary>
     public bool HayNotificacionAbierta => !string.IsNullOrWhiteSpace(MensajeNotificacion);
@@ -45,31 +62,35 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        CancelarTemporizadorNotificacion();
-        TipoNotificacionActual = tipo;
-        TituloNotificacion = string.IsNullOrWhiteSpace(titulo)
-            ? tipo switch
-            {
-                TipoNotificacion.Exito => "Operación exitosa",
-                TipoNotificacion.Error => "No se pudo completar",
-                TipoNotificacion.Advertencia => "Atención",
-                _ => "Para su información",
-            }
-            : titulo.Trim();
-        MensajeNotificacion = mensaje.Trim();
-        if (tipo != TipoNotificacion.Error)
+        EjecutarEnHiloUi(() =>
         {
-            IniciarCierreAutomaticoNotificacion();
-        }
+            CancelarTemporizadorNotificacion();
+            TipoNotificacionActual = tipo;
+            TituloNotificacion = string.IsNullOrWhiteSpace(titulo)
+                ? tipo switch
+                {
+                    TipoNotificacion.Exito => "Operación exitosa",
+                    TipoNotificacion.Error => "No se pudo completar",
+                    TipoNotificacion.Advertencia => "Atención",
+                    _ => "Para su información",
+                }
+                : titulo.Trim();
+            MensajeNotificacion = mensaje.Trim();
+            if (tipo != TipoNotificacion.Error)
+            {
+                IniciarCierreAutomaticoNotificacion();
+            }
+        });
     }
 
     /// <summary>Cierra y limpia inmediatamente la notificación flotante activa.</summary>
-    public void LimpiarNotificacion()
-    {
-        CancelarTemporizadorNotificacion();
-        TituloNotificacion = string.Empty;
-        MensajeNotificacion = string.Empty;
-    }
+    public void LimpiarNotificacion() =>
+        EjecutarEnHiloUi(() =>
+        {
+            CancelarTemporizadorNotificacion();
+            TituloNotificacion = string.Empty;
+            MensajeNotificacion = string.Empty;
+        });
 
     [RelayCommand]
     private void CerrarNotificacion() => LimpiarNotificacion();
@@ -92,10 +113,11 @@ public sealed partial class MainWindowViewModel
 
     private bool ModalAbiertoEnCarcasa() =>
         UsuariosActiva is { MostrarModalNuevoUsuario: true } or { MostrarPanelRoles: true }
-        || ProductosAhorroActiva is { MostrarEditorProducto: true } or { AccionCambio: not null }
+        || ProductosAhorroActiva is { MostrarEditorProducto: true } or { MostrarFormularioCambio: true }
         || TiposActiva is { MostrarEdicion: true }
         || CatalogosActiva is { MostrarReferencia: true }
         || SuplenciaActiva is { MostrarCierre: true }
+        || ConfirmacionCreditoActiva is { MostrarConfirmacion: true }
         || FormularioFlotanteActivo is { MostrarFormularioFlotante: true }
         || MostrarModalApariencia;
 
@@ -110,7 +132,7 @@ public sealed partial class MainWindowViewModel
     {
         try
         {
-            await Task.Delay(DuracionNotificacion, ct).ConfigureAwait(false);
+            await Task.Delay(DuracionNotificacion, _reloj, ct).ConfigureAwait(false);
             if (!ct.IsCancellationRequested && Volatile.Read(ref _liberado) == 0)
             {
                 EjecutarEnHiloUi(() =>

@@ -25,43 +25,43 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Registrar orden de pago en ventanilla" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Registrar orden de pago en ventanilla" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del turno de caja" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TurnoPagoId}" />
+                    <TextBlock Text="Identificador del turno de caja" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TurnoPagoId}"  AutomationProperties.Name="Identificador del turno de caja"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Monto a pagar (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding MontoPagoTexto}" PlaceholderText="0.00" />
+                    <TextBox Text="{Binding MontoPagoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto a pagar (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID persona beneficiario (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PersonaBeneficiarioId}" />
+                    <TextBlock Text="Identificador persona beneficiario (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PersonaBeneficiarioId}"  AutomationProperties.Name="Identificador persona beneficiario (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID proveedor (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ProveedorPagoId}" />
+                    <TextBlock Text="Identificador proveedor (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ProveedorPagoId}"  AutomationProperties.Name="Identificador proveedor (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Nombre del beneficiario" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BeneficiarioNombre}" />
+                    <TextBox Text="{Binding BeneficiarioNombre}"  AutomationProperties.Name="Nombre del beneficiario"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Código cuenta contable (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CodigoCuentaPago}" />
+                    <TextBox Text="{Binding CodigoCuentaPago}"  AutomationProperties.Name="Código cuenta contable (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DocumentoSoportePago}" />
+                    <TextBox Text="{Binding DocumentoSoportePago}"  AutomationProperties.Name="Documento soporte"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SolicitudAprobacionPagoId}" />
+                    <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SolicitudAprobacionPagoId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID aprobador (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AprobadoPorPago}" />
+                    <TextBlock Text="Identificador aprobador (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AprobadoPorPago}"  AutomationProperties.Name="Identificador aprobador (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Spacing="4">
@@ -81,60 +81,60 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Registrar orden de ingreso en ventanilla" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Registrar orden de ingreso en ventanilla" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID del turno de caja" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TurnoIngresoId}" />
+                    <TextBlock Text="Identificador del turno de caja" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TurnoIngresoId}"  AutomationProperties.Name="Identificador del turno de caja"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Monto recibido (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding MontoIngresoTexto}" PlaceholderText="0.00" />
+                    <TextBox Text="{Binding MontoIngresoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto recibido (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID persona que entrega (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PersonaEntregaId}" />
+                    <TextBlock Text="Identificador persona que entrega (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PersonaEntregaId}"  AutomationProperties.Name="Identificador persona que entrega (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID socio (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SocioIngresoId}" />
+                    <TextBlock Text="Identificador socio (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SocioIngresoId}"  AutomationProperties.Name="Identificador socio (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Nombre de quien entrega" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding QuienEntregaNombre}" />
+                    <TextBox Text="{Binding QuienEntregaNombre}"  AutomationProperties.Name="Nombre de quien entrega"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Código cuenta contable (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CodigoCuentaIngreso}" />
+                    <TextBox Text="{Binding CodigoCuentaIngreso}"  AutomationProperties.Name="Código cuenta contable (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DocumentoSoporteIngreso}" />
+                    <TextBox Text="{Binding DocumentoSoporteIngreso}"  AutomationProperties.Name="Documento soporte"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SolicitudAprobacionIngresoId}" />
+                    <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SolicitudAprobacionIngresoId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="UUID aprobador (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AprobadoPorIngreso}" />
+                    <TextBlock Text="Identificador aprobador (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AprobadoPorIngreso}"  AutomationProperties.Name="Identificador aprobador (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Beneficiario final (licitud, si aplica)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BeneficiarioFinalLicitud}" />
+                    <TextBox Text="{Binding BeneficiarioFinalLicitud}"  AutomationProperties.Name="Beneficiario final (licitud, si aplica)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Origen y destino de fondos (licitud)" Classes="etiqueta-campo" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                      <TextBox Text="{Binding OrigenFondosLicitud}" PlaceholderText="Origen" />
-                      <TextBox Grid.Column="1" Text="{Binding DestinoFondosLicitud}" PlaceholderText="Destino" />
+                      <TextBox Text="{Binding OrigenFondosLicitud}" PlaceholderText="Origen"  AutomationProperties.Name="Origen"/>
+                      <TextBox Grid.Column="1" Text="{Binding DestinoFondosLicitud}" PlaceholderText="Destino"  AutomationProperties.Name="Destino"/>
                     </Grid>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Forma y archivo licitud (UUID opcional)" Classes="etiqueta-campo" />
+                    <TextBlock Text="Forma y archivo licitud (identificador opcional)" Classes="etiqueta-campo" />
                     <Grid ColumnDefinitions="150,*" ColumnSpacing="8">
-                      <ComboBox ItemsSource="{Binding FormasLicitud}" SelectedItem="{Binding FormaLicitud}" HorizontalAlignment="Stretch" />
-                      <TextBox Grid.Column="1" Text="{Binding ArchivoLicitudId}" PlaceholderText="UUID archivo" />
+                      <ComboBox ItemsSource="{Binding FormasLicitud}" SelectedItem="{Binding FormaLicitud}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Forma y archivo licitud (identificador opcional)"/>
+                      <TextBox Grid.Column="1" Text="{Binding ArchivoLicitudId}" PlaceholderText="Identificador archivo"  AutomationProperties.Name="Identificador archivo"/>
                     </Grid>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>

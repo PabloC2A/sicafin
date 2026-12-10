@@ -1,14 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Estilos institucionales de diálogos, alertas y confirmaciones (migrados de SICAFIN.Desktop). -->
-  <Style Selector="Border.superficie-dialogo">
-    <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource RadioGrande}" />
-    <Setter Property="Padding" Value="{DynamicResource Espacio24}" />
-  </Style>
-
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:material="using:Material.Icons.Avalonia">
+  <!-- Estilos institucionales de diálogos, alertas y notificaciones. -->
   <Style Selector="TextBlock.titulo-dialogo">
     <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="FontSize" Value="{DynamicResource TamanoTituloSeccion}" />
@@ -22,51 +15,9 @@
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
-  <Style Selector="Border.banner-confirmacion">
-    <Setter Property="Background" Value="{DynamicResource ColorSuperficieInfo}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource ColorInfo}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
-    <Setter Property="Padding" Value="{DynamicResource Espacio16}" />
-  </Style>
-
-  <Style Selector="Border.banner-confirmacion-peligro">
-    <Setter Property="Background" Value="{DynamicResource ColorSuperficieError}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeError}" />
-  </Style>
-
-  <Style Selector="Border.detalle-confirmacion">
-    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
-    <Setter Property="BorderThickness" Value="0,0,0,1" />
-    <Setter Property="Padding" Value="{DynamicResource Espacio12}" />
-  </Style>
-
-  <Style Selector="TextBlock.detalle-confirmacion-etiqueta">
-    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoLeyenda}" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
-  </Style>
-
-  <Style Selector="TextBlock.detalle-confirmacion-valor">
-    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoCuerpo}" />
-    <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
-    <Setter Property="TextWrapping" Value="Wrap" />
-  </Style>
-
   <Style Selector="Border.alerta-error-formulario">
     <Setter Property="Background" Value="{DynamicResource ColorSuperficieAlertaError}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeError}" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
-    <Setter Property="Padding" Value="12" />
-  </Style>
-
-  <Style Selector="Border.alerta-exito-formulario">
-    <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
-    <Setter Property="Background" Value="{DynamicResource ColorSuperficieExito}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource ColorExito}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
     <Setter Property="Padding" Value="12" />
@@ -78,17 +29,47 @@
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
-  <Style Selector="TextBlock.alerta-exito-formulario-texto">
+  <Style Selector="Border.notificacion-flotante.informacion">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieInfo}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorInfo}" />
+  </Style>
+  <Style Selector="Border.notificacion-flotante.informacion TextBlock.notificacion-acento">
+    <Setter Property="Foreground" Value="{DynamicResource ColorInfoOscuro}" />
+  </Style>
+  <Style Selector="Border.notificacion-flotante.informacion material|MaterialIcon.notificacion-acento">
+    <Setter Property="Foreground" Value="{DynamicResource ColorInfoOscuro}" />
+  </Style>
+
+  <Style Selector="Border.notificacion-flotante.exito">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieExito}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorExito}" />
+  </Style>
+  <Style Selector="Border.notificacion-flotante.exito TextBlock.notificacion-acento">
     <Setter Property="Foreground" Value="{DynamicResource ColorExitoOscuro}" />
-    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="Border.notificacion-flotante.exito material|MaterialIcon.notificacion-acento">
+    <Setter Property="Foreground" Value="{DynamicResource ColorExitoOscuro}" />
   </Style>
 
-  <Style Selector="StackPanel.acciones-formulario">
-    <Setter Property="Orientation" Value="Horizontal" />
-    <Setter Property="Spacing" Value="12" />
+  <Style Selector="Border.notificacion-flotante.advertencia">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAdvertencia}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorAdvertencia}" />
+  </Style>
+  <Style Selector="Border.notificacion-flotante.advertencia TextBlock.notificacion-acento">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoAdvertencia}" />
+  </Style>
+  <Style Selector="Border.notificacion-flotante.advertencia material|MaterialIcon.notificacion-acento">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoAdvertencia}" />
   </Style>
 
-  <Style Selector="StackPanel.acciones-formulario.acciones-formulario-derecha">
-    <Setter Property="HorizontalAlignment" Value="Right" />
+  <Style Selector="Border.notificacion-flotante.error">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieError}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBordeError}" />
+  </Style>
+  <Style Selector="Border.notificacion-flotante.error TextBlock.notificacion-acento">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoError}" />
+  </Style>
+  <Style Selector="Border.notificacion-flotante.error material|MaterialIcon.notificacion-acento">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoError}" />
   </Style>
 </Styles>

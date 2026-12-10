@@ -1,0 +1,93 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.PanelFijarPoliticaRiesgo"
+             x:DataType="pan:FormularioFijarPoliticaRiesgo">
+  <dialogos:DialogoFormulario Classes="formulario-lateral"
+                              Titulo="Fijar política de riesgo o cumplimiento"
+                              Subtitulo="Registre una banda de calificación, política de provisión o regla de cumplimiento."
+                              TextoAceptar="Fijar política"
+                              ComandoAceptar="{Binding Pantalla.FijarPoliticaCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Tipo de elemento *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.TiposElemento}" SelectedItem="{Binding Pantalla.TipoElemento}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de elemento"/>
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Identificador de resolución *" Texto="{Binding Pantalla.ResolucionId}" LongitudMaxima="36" />
+        </diseno:GrillaCamposAdaptativa>
+        <CheckBox Content="Cerrar versión anterior" IsChecked="{Binding Pantalla.CerrarVersionAnterior}" />
+
+        <Border Classes="tarjeta" IsVisible="{Binding Pantalla.EsBanda}">
+          <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+            <form:CampoTexto Etiqueta="Identificador artículo normativo *" Texto="{Binding Pantalla.BandaArticuloId}" LongitudMaxima="36" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Tipo activo *" Classes="etiqueta-campo" />
+              <ComboBox ItemsSource="{Binding Pantalla.TiposActivo}" SelectedItem="{Binding Pantalla.BandaTipoActivo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo activo"/>
+            </StackPanel>
+            <form:CampoTexto Etiqueta="Identificador segmento (CARTERA)" Texto="{Binding Pantalla.BandaSegmentoId}" LongitudMaxima="36" />
+            <form:CampoTexto Etiqueta="Categoría (A1..E) *" Texto="{Binding Pantalla.BandaCategoria}" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Método *" Classes="etiqueta-campo" />
+              <ComboBox ItemsSource="{Binding Pantalla.MetodosCalificacion}" SelectedItem="{Binding Pantalla.BandaMetodo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Método"/>
+            </StackPanel>
+            <form:CampoTexto Etiqueta="Días desde (opcional)" Texto="{Binding Pantalla.BandaDiasDesdeTexto}" />
+            <form:CampoTexto Etiqueta="Días hasta (opcional)" Texto="{Binding Pantalla.BandaDiasHastaTexto}" />
+            <form:CampoTexto Etiqueta="% mínimo *" Texto="{Binding Pantalla.BandaPctMinTexto}" />
+            <form:CampoTexto Etiqueta="% máximo *" Texto="{Binding Pantalla.BandaPctMaxTexto}" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+              <form:CampoFecha SelectedDate="{Binding Pantalla.BandaDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                               AutomationProperties.Name="Vigente desde" />
+            </StackPanel>
+          </diseno:GrillaCamposAdaptativa>
+        </Border>
+
+        <Border Classes="tarjeta" IsVisible="{Binding Pantalla.EsProvision}">
+          <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+            <form:CampoTexto Etiqueta="Identificador banda calificación *" Texto="{Binding Pantalla.ProvMatrizId}" LongitudMaxima="36" />
+            <form:CampoTexto Etiqueta="% provisión *" Texto="{Binding Pantalla.ProvPctTexto}" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+              <form:CampoFecha SelectedDate="{Binding Pantalla.ProvDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                               AutomationProperties.Name="Vigente desde" />
+            </StackPanel>
+          </diseno:GrillaCamposAdaptativa>
+        </Border>
+
+        <Border Classes="tarjeta" IsVisible="{Binding Pantalla.EsRegla}">
+          <StackPanel Spacing="12">
+            <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+              <form:CampoTexto Etiqueta="Identificador artículo normativo *" Texto="{Binding Pantalla.ReglaArticuloId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="Identificador parámetro (opcional)" Texto="{Binding Pantalla.ReglaParametroId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="Identificador grupo caja (opcional)" Texto="{Binding Pantalla.ReglaGrupoId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="Código regla *" Texto="{Binding Pantalla.ReglaCodigo}" />
+              <StackPanel Spacing="4">
+                <TextBlock Text="Tipo control *" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding Pantalla.TiposControl}" SelectedItem="{Binding Pantalla.ReglaTipoControl}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo control"/>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Momento *" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding Pantalla.Momentos}" SelectedItem="{Binding Pantalla.ReglaMomento}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Momento"/>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Severidad *" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding Pantalla.Severidades}" SelectedItem="{Binding Pantalla.ReglaSeveridad}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Severidad"/>
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <form:CampoTexto Etiqueta="Descripción *" Texto="{Binding Pantalla.ReglaDescripcion}" />
+            <form:CampoTexto Etiqueta="Expresión" Texto="{Binding Pantalla.ReglaExpresion}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

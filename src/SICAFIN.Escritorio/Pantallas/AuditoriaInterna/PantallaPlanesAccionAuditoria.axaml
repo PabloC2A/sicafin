@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaPlanesAccionAuditoria"
+             x:DataType="pan:PantallaPlanesAccionAuditoriaViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Planes de acción y seguimiento"
+                               RutaNavegacion="Inicio › Institución › Auditoría interna › Planes de acción y seguimiento"
+                               Subtitulo="Registra compromisos de corrección sobre hallazgos y documenta su seguimiento con evidencias.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+            <Button Classes="boton-secundario" Content="Registrar seguimiento"
+                    Command="{Binding AbrirRegistrarSeguimientoCommand}" IsEnabled="{Binding PuedeEditar}" />
+            <Button Classes="boton-primario" Content="Comprometer plan"
+                    Command="{Binding AbrirComprometerPlanCommand}" IsEnabled="{Binding PuedeEditar}" />
+          </WrapPanel>
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo">
+        <TextBlock Text="El servidor consulta planes de acción por identificador; ingrese el identificador del hallazgo o del plan para operar."
+                   TextWrapping="Wrap" />
+      </Border>
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Consultar plan por identificador" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <form:CampoBusqueda TextoBusqueda="{Binding ConsultaPlanId, Mode=TwoWay}" LongitudMaxima="36"
+                                MarcadorPosicion="Código del plan de acción"
+                                MostrarBotonLimpiar="False"
+                                ComandoBuscar="{Binding ConsultarPlanCommand}" />
+            <SelectableTextBlock Text="{Binding ResumenPlan}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ResumenPlan, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <SelectableTextBlock Text="{Binding ResumenSeguimiento}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ResumenSeguimiento, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <tablas:TablaTexto DataContext="{Binding TablaSeguimientos}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

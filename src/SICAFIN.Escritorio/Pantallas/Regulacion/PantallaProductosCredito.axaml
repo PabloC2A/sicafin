@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaProductosCredito"
+             x:DataType="pan:PantallaProductosCreditoViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Productos de crédito"
+                               RutaNavegacion="Inicio › Administración › Productos › Productos de crédito"
+                               Subtitulo="Define, activa, suspende o retira productos de crédito con su segmento y evaluación de riesgo.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+            <Button Classes="boton-primario" Content="Definir producto"
+                    Command="{Binding AbrirDefinirProductoCommand}" IsEnabled="{Binding PuedeEditar}" />
+          </WrapPanel>
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <TabControl>
+        <TabItem Header="Consultar productos">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Catálogo de productos de crédito" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <WrapPanel>
+                  <CheckBox Content="Solo activos" IsChecked="{Binding SoloActivos}" Margin="0,0,16,0" />
+                  <Button Classes="boton-secundario" Content="Consultar productos" Command="{Binding ConsultarProductosCommand}" />
+                </WrapPanel>
+                <tablas:TablaTexto DataContext="{Binding TablaProductos}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Riesgo y ciclo de vida">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Evaluación de riesgo (SEPS-2025-0174)" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Nivel de riesgo" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding NivelesRiesgo}" SelectedItem="{Binding NivelRiesgo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Nivel de riesgo"/>
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fecha evaluación (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaEvaluacionRiesgo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha evaluación" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <form:CampoTexto Etiqueta="Riesgos identificados" Texto="{Binding RiesgosIdentificados}" Multilinea="True" />
+                <form:CampoTexto Etiqueta="Controles propuestos" Texto="{Binding ControlesRiesgo}" Multilinea="True" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Activar, suspender o retirar producto" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <form:CampoTexto Etiqueta="Identificador del producto *" Texto="{Binding ProductoGestionId}" LongitudMaxima="36" />
+                  <form:CampoTexto Etiqueta="Identificador de resolución *" Texto="{Binding GestionResolucionId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Vigente hasta retiro (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaRetiro, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente hasta retiro" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <WrapPanel>
+                  <Button Classes="boton-primario" Content="Activar producto" Command="{Binding ActivarProductoCommand}" Margin="0,0,8,4" />
+                  <Button Classes="boton-secundario" Content="Suspender producto" Command="{Binding SolicitarSuspensionCommand}" Margin="0,0,8,4" />
+                  <Button Classes="boton-secundario" Content="Retirar producto" Command="{Binding SolicitarRetiroCommand}" Margin="0,0,0,4" />
+                </WrapPanel>
+                <SelectableTextBlock Text="{Binding ResumenProducto}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenProducto, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

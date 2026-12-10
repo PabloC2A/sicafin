@@ -1,0 +1,148 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaTurnosCaja"
+             x:DataType="pan:PantallaTurnosCajaViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Turnos y arqueo"
+                               RutaNavegacion="Inicio › Institución › Caja y ventanilla › Turnos y arqueo"
+                               Subtitulo="Abre el turno operativo de caja, previsualiza el arqueo por denominación y cierra con acta firmada.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-secundario" Content="Precargar turno de sesión"
+                  Command="{Binding PrecargarTurnoSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <TabControl SelectedIndex="{Binding IndicePestana}">
+        <TabItem Header="Apertura de turno" IsVisible="{Binding PuedeAbrirTurno}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="banner-informativo">
+              <TextBlock Text="Si abre un turno o realiza el arqueo, el turno queda disponible en esta sesión de SICAFIN."
+                         TextWrapping="Wrap" />
+            </Border>
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Abrir turno de caja" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="4" ColumnSpacing="12">
+                  <TextBlock x:Name="EtiquetaCaja" Text="Caja" Classes="etiqueta-campo" />
+                  <ComboBox Grid.Row="1" ItemsSource="{Binding CajasDisponibles}" SelectedItem="{Binding CajaSeleccionada}"
+                            HorizontalAlignment="Stretch" PlaceholderText="Cajas cargadas (opcional)"
+                            AutomationProperties.LabeledBy="{Binding #EtiquetaCaja}"
+                            DisplayMemberBinding="{Binding Descripcion, x:DataType=pan:OpcionCajaVentanilla}" />
+                  <Button Grid.Row="1" Grid.Column="1" Classes="boton-secundario" Content="Cargar cajas"
+                          Command="{Binding CargarCajasCommand}" />
+                </Grid>
+                <diseno:GrillaCamposAdaptativa AnchoColapso="640" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaCajaId" Text="Identificador de la caja" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CajaId}" PlaceholderText="00000000-0000-7000-8000-000000000000"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaCajaId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaSaldoInicial" Text="Saldo inicial declarado (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SaldoInicialTexto}" PlaceholderText="0.00"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaSaldoInicial}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Abrir turno"
+                        Command="{Binding AbrirTurnoCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenTurno}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenTurno, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+
+        <TabItem Header="Conteo y cierre de caja" IsVisible="{Binding PuedeCerrarTurno}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Conteo físico por denominación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <StackPanel Spacing="4">
+                  <TextBlock x:Name="EtiquetaTurno" Text="Identificador del turno (vacío usa el turno abierto del cajero)" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding TurnoCierreId}" AutomationProperties.LabeledBy="{Binding #EtiquetaTurno}" />
+                </StackPanel>
+                <tablas:TablaEstandar AnchoMinimoContenido="560">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="150,140,*" ColumnSpacing="12">
+                      <TextBlock Grid.Column="0" Text="DENOMINACIÓN" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="CANTIDAD" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="SUBTOTAL" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ItemsControl ItemsSource="{Binding Denominaciones}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaDenominacionArqueo">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="150,140,*" ColumnSpacing="12">
+                              <TextBlock Grid.Column="0" Text="{Binding Etiqueta}" VerticalAlignment="Center" />
+                              <StackPanel Grid.Column="1" Spacing="4">
+                                <TextBox Text="{Binding CantidadTexto}" MaxLength="7"
+                                         AutomationProperties.Name="{Binding Etiqueta, StringFormat='Cantidad para {0}'}" />
+                                <TextBlock Text="Ingrese un entero de 0 o más." IsVisible="{Binding CantidadInvalida}"
+                                           Foreground="{DynamicResource ColorTextoError}" TextWrapping="Wrap"
+                                           AutomationProperties.LiveSetting="Polite" />
+                              </StackPanel>
+                              <TextBlock Grid.Column="2" Text="{Binding SubtotalTexto}" VerticalAlignment="Center" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </tablas:TablaEstandar.Filas>
+                </tablas:TablaEstandar>
+                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Calcular arqueo"
+                        Command="{Binding CalcularArqueoCommand}" />
+                <SelectableTextBlock Text="{Binding ResumenArqueo}" TextWrapping="Wrap"
+                                     IsVisible="{Binding ResumenArqueo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Cierre definitivo con acta firmada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaTestigo" Text="Identificador del testigo (opcional / requerido si existe diferencia)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TestigoId}" AutomationProperties.LabeledBy="{Binding #EtiquetaTestigo}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaPoliticaRetencion" Text="Identificador política de retención del acta" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PoliticaRetencionId}" AutomationProperties.LabeledBy="{Binding #EtiquetaPoliticaRetencion}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaClasificacionActa" Text="Clasificación del acta" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding ClasificacionesActa}" SelectedItem="{Binding ClasificacionActa}"
+                              AutomationProperties.LabeledBy="{Binding #EtiquetaClasificacionActa}"
+                              HorizontalAlignment="Stretch" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <StackPanel Spacing="4">
+                  <TextBlock x:Name="EtiquetaJustificacion" Text="Justificación" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding Justificacion}" MaxLength="400"
+                           PlaceholderText="Requerida si existe diferencia o excepción"
+                           AutomationProperties.LabeledBy="{Binding #EtiquetaJustificacion}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <Button Classes="boton-secundario" Content="Adjuntar acta de arqueo" Command="{Binding ElegirActaCommand}" />
+                  <TextBlock Text="{Binding NombreActa}" VerticalAlignment="Center" Classes="texto-secundario" />
+                </StackPanel>
+                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cerrar turno con arqueo"
+                        Command="{Binding CerrarTurnoConArqueoCommand}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

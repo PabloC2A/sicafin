@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaDivisionTerritorial"
+             x:DataType="pan:PantallaDivisionTerritorialViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="División territorial y relaciones"
+                               RutaNavegacion="Inicio › Administración › Organización › División territorial y relaciones"
+                               Subtitulo="Administra provincias, cantones, parroquias INEC y los tipos de relación entre personas.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button Classes="boton-primario" Content="Registrar o actualizar"
+                  Command="{Binding AbrirFormularioElementoCommand}" IsEnabled="{Binding PuedeEditar}" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Consultar división territorial" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+              <form:CampoTexto Etiqueta="Código provincia (opcional)" Texto="{Binding FiltroProvinciaId}" />
+              <form:CampoTexto Etiqueta="Código cantón (opcional)" Texto="{Binding FiltroCantonId}" />
+              <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Listar catálogos"
+                      Command="{Binding ListarCatalogosCommand}" />
+            </diseno:GrillaCamposAdaptativa>
+            <SelectableTextBlock Text="{Binding ResumenElemento}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ResumenElemento, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Provincias" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <tablas:TablaTexto DataContext="{Binding TablaProvincias}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Cantones" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <tablas:TablaTexto DataContext="{Binding TablaCantones}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Parroquias" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <tablas:TablaTexto DataContext="{Binding TablaParroquias}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Tipos de relación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <tablas:TablaTexto DataContext="{Binding TablaTiposRelacion}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

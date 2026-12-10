@@ -35,7 +35,7 @@
 
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Cuentas registradas en el plan contable" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Cuentas registradas en el plan contable" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <tablas:TablaEstandar x:Name="TablaPlanCuentas" AnchoMinimoContenido="980"
                                       IsVisible="{Binding !PaginadorPlanCuentas.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
@@ -91,7 +91,7 @@
 
             <Border x:Name="FormularioCuenta" Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="16">
-              <TextBlock Text="Datos de la cuenta" Classes="encabezado-tarjeta" />
+              <TextBlock Text="Datos de la cuenta" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
               <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="240" ColumnSpacing="16" RowSpacing="12">
                 <StackPanel Spacing="4">
                   <TextBlock Text="Código contable" Classes="etiqueta-campo" TextWrapping="Wrap" />
@@ -137,9 +137,9 @@
               </StackPanel>
               <diseno:GrillaCamposAdaptativa AnchoColapso="620" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="6">
                 <StackPanel Spacing="4">
-                  <TextBlock Text="UUID de la resolución de aprobación" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <TextBlock Text="Identificador de la resolución de aprobación" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <TextBox Text="{Binding Cuenta.ResolucionId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="UUID de la resolución de aprobación" />
+                           AutomationProperties.Name="Identificador de la resolución de aprobación" />
                 </StackPanel>
                 <TextBlock Classes="ayuda-campo" VerticalAlignment="Center" TextWrapping="Wrap"
                            Text="Las cuentas que usa la caja requieren una resolución con acta aprobada para ese alcance." />
@@ -171,7 +171,7 @@
 
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
               <StackPanel Spacing="12">
-                <TextBlock Text="Reglas vigentes de la matriz contable" Classes="encabezado-tarjeta" />
+                <TextBlock Text="Reglas vigentes de la matriz contable" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <tablas:TablaEstandar x:Name="TablaMatrizContable" AnchoMinimoContenido="1040"
                                       IsVisible="{Binding !PaginadorMatrizContable.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
@@ -224,12 +224,12 @@
 
             <Border x:Name="FormularioMatriz" Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="16">
-              <TextBlock Text="Cuentas de contrapartida" Classes="encabezado-tarjeta" />
+              <TextBlock Text="Cuentas de contrapartida" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
               <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                 <StackPanel Spacing="4">
-                  <TextBlock Text="UUID del tipo de transacción" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <TextBlock Text="Identificador del tipo de transacción" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <TextBox Text="{Binding Matriz.TipoId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="UUID del tipo de transacción" />
+                           AutomationProperties.Name="Identificador del tipo de transacción" />
                 </StackPanel>
                 <StackPanel Spacing="4">
                   <TextBlock Text="Componente (opcional)" Classes="etiqueta-campo" />
@@ -241,24 +241,24 @@
                   </ComboBox>
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="UUID del producto (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <TextBlock Text="Identificador del producto (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <TextBox Text="{Binding Matriz.ProductoId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="UUID del producto (opcional)" />
+                           AutomationProperties.Name="Identificador del producto (opcional)" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="UUID del segmento (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <TextBlock Text="Identificador del segmento (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <TextBox Text="{Binding Matriz.SegmentoId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="UUID del segmento (opcional)" />
+                           AutomationProperties.Name="Identificador del segmento (opcional)" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="UUID de la cuenta del debe" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <TextBlock Text="Identificador de la cuenta del debe" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <TextBox Text="{Binding Matriz.CuentaDebeId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="UUID de la cuenta del debe" />
+                           AutomationProperties.Name="Identificador de la cuenta del debe" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="UUID de la cuenta del haber" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <TextBlock Text="Identificador de la cuenta del haber" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <TextBox Text="{Binding Matriz.CuentaHaberId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="UUID de la cuenta del haber" />
+                           AutomationProperties.Name="Identificador de la cuenta del haber" />
                 </StackPanel>
                 <StackPanel Spacing="4">
                   <TextBlock Text="Estado de cartera (opcional)" Classes="etiqueta-campo" />
@@ -282,7 +282,7 @@
       <TabItem Header="Conceptos de nómina">
           <Border x:Name="FormularioNomina" Classes="tarjeta" Margin="0,12,0,0" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="16">
-              <TextBlock Text="Configuración del concepto" Classes="encabezado-tarjeta" />
+              <TextBlock Text="Configuración del concepto" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
               <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                 <StackPanel Spacing="4">
                   <TextBlock Text="Código del concepto" Classes="etiqueta-campo" TextWrapping="Wrap" />
@@ -318,19 +318,19 @@
                            AutomationProperties.Name="Porcentaje en millonésimas (solo cálculo porcentual)" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="UUID del artículo (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <TextBlock Text="Identificador del artículo (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <TextBox Text="{Binding Concepto.ArticuloId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="UUID del artículo (opcional)" />
+                           AutomationProperties.Name="Identificador del artículo (opcional)" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="UUID de la cuenta del debe" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <TextBlock Text="Identificador de la cuenta del debe" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <TextBox Text="{Binding Concepto.CuentaDebeId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="UUID de la cuenta del debe" />
+                           AutomationProperties.Name="Identificador de la cuenta del debe" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="UUID de la cuenta del haber" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <TextBlock Text="Identificador de la cuenta del haber" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <TextBox Text="{Binding Concepto.CuentaHaberId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="UUID de la cuenta del haber" />
+                           AutomationProperties.Name="Identificador de la cuenta del haber" />
                 </StackPanel>
                 <StackPanel Spacing="4">
                   <TextBlock Text="Vigente desde" Classes="etiqueta-campo" />
@@ -344,7 +344,7 @@
       <TabItem Header="Importar plan de cuentas">
           <Border x:Name="FormularioImportacion" Classes="tarjeta" Margin="0,12,0,0" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="16">
-              <TextBlock Text="Archivo de importación" Classes="encabezado-tarjeta" />
+              <TextBlock Text="Archivo de importación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
               <TextBlock Text="Archivo CSV UTF-8 de hasta 2 MiB. Use comas, fechas AAAA-MM-DD e indicadores 0 o 1."
                          TextWrapping="Wrap" />
               <WrapPanel>
@@ -353,9 +353,9 @@
               </WrapPanel>
               <SelectableTextBlock Text="{Binding ArchivoCsv}" TextWrapping="Wrap"
                                    IsVisible="{Binding ArchivoCsv, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              <TextBlock Text="UUID de la resolución de aprobación (para cuentas usadas por la caja)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+              <TextBlock Text="Identificador de la resolución de aprobación (para cuentas usadas por la caja)" Classes="etiqueta-campo" TextWrapping="Wrap" />
               <TextBox Text="{Binding ResolucionCsvId, Mode=TwoWay}" MaxLength="36"
-                       AutomationProperties.Name="UUID de la resolución de aprobación del lote" />
+                       AutomationProperties.Name="Identificador de la resolución de aprobación del lote" />
               <Button Classes="boton-primario" HorizontalAlignment="Left" Content="Importar plan de cuentas" Command="{Binding ImportarCommand}" />
             </StackPanel>
           </Border>

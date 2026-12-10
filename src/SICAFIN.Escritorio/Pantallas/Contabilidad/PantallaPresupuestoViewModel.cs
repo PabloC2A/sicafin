@@ -27,7 +27,7 @@ public sealed record FilaEjecucionPresupuestoTabla(
     string Variacion,
     string PorcentajeEjecucion);
 
-/// <summary>Presupuesto anual, reformas y consulta de ejecución presupuestaria (D8).</summary>
+/// <summary>Presupuesto anual, reformas y consulta de ejecución presupuestaria.</summary>
 public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -90,7 +90,7 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
         if (!FormatosOperativos.TryParseUuid(ejTexto, out var ejercicioId)
             || !FormatosOperativos.TryParseUuidOpcional(CuentaEjecucionId, out var cuentaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID válido del ejercicio (y cuenta contable opcional).");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador válido del ejercicio (y cuenta contable opcional).");
             return;
         }
 
@@ -164,7 +164,7 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
             || !FormatosOperativos.TryParseEntero(MesPartidaTexto, 1, 12, out var mes)
             || !FormatosOperativos.TryParseCentavos(ValorPartidaTexto, out var valor, permitirCero: true))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID de cuenta, mes (1 a 12) y valor no negativo en USD.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador de cuenta, mes (1 a 12) y valor no negativo en USD.");
             return;
         }
 
@@ -199,7 +199,7 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
             || !FormatosOperativos.TryParseUuid(ResolucionRegistroId, out var resolucionId)
             || PartidasEntrada.Count == 0)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese UUID de ejercicio, UUID de resolución y al menos una partida.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador de ejercicio, identificador de resolución y al menos una partida.");
             return;
         }
 

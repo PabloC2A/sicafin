@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.PanelGenerarRos"
+             x:DataType="pan:FormularioGenerarRos">
+  <dialogos:DialogoFormulario Classes="formulario-lateral"
+                              Titulo="Generar expediente ROS local"
+                              Subtitulo="Vincule la alerta, contraparte o detalle manual para emitir el expediente ROS."
+                              TextoAceptar="Generar ROS local"
+                              ComandoAceptar="{Binding Pantalla.ReportarRosCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <form:CampoTexto Etiqueta="Identificador alerta de lavado (opcional)" Texto="{Binding Pantalla.AlertaLavadoId}" LongitudMaxima="36" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Fecha conocimiento (DD/MM/AAAA)" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.FechaConocimiento, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Fecha conocimiento" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Identificador sesión comité (opcional)" Texto="{Binding Pantalla.SesionComiteId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="Identificador reporte emitido (opcional)" Texto="{Binding Pantalla.ReporteEmitidoId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="Identificador contraparte (opcional)" Texto="{Binding Pantalla.ContraparteId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="Identificador señal de alerta (opcional)" Texto="{Binding Pantalla.SenalId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="Monto manual (USD, opcional)" Texto="{Binding Pantalla.MontoManualTexto}" Marcador="0.00" />
+        </diseno:GrillaCamposAdaptativa>
+        <form:CampoTexto Etiqueta="Motivo manual" Texto="{Binding Pantalla.MotivoManual}" />
+        <form:CampoTexto Etiqueta="Análisis manual" Texto="{Binding Pantalla.AnalisisManual}" Multilinea="True" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

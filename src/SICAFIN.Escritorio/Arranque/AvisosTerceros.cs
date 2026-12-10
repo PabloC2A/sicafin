@@ -1,6 +1,6 @@
 ﻿namespace SICAFIN.Escritorio;
 
-/// <summary>Avisos de software de terceros incrustados al compilar (U-00 CA-10, DEC-88).</summary>
+/// <summary>Avisos de software de terceros incrustados al compilar.</summary>
 public static class AvisosTerceros
 {
     /// <summary>Nombre del recurso incrustado.</summary>

@@ -11,7 +11,7 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario lateral para posesionar un dignatario u oficial de cumplimiento.</summary>
 public sealed record FormularioPosesionarDignatario(PantallaDignatariosYRequisitosViewModel Pantalla);
 
-/// <summary>Posesión, cese y verificación de requisitos de dignatarios (D4 / CU-D4.1 y CU-D4.2).</summary>
+/// <summary>Posesión, cese y verificación de requisitos de dignatarios.</summary>
 public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOperativaViewModel, IPantalla
 {
     private ArchivoDigitalCargado? _respaldo;
@@ -173,7 +173,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
     {
         if (!FormatosOperativos.TryParseUuid(DignatarioConsultaId, out var dignatario))
         {
-            AvisarError("Ingrese el UUID del dignatario. El servidor no ofrece un listado general de dignatarios.");
+            AvisarError("Ingrese el identificador del dignatario. El servidor no ofrece un listado general de dignatarios.");
             return;
         }
 
@@ -233,7 +233,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
             || !FormatosOperativos.TryParseUuid(RequisitoId, out var requisito)
             || !FormatosOperativos.TryParseFechaIsoOpcional(ConservarHasta, out var conservar))
         {
-            AvisarError("Verifique los UUID del dignatario y del requisito, y la fecha de conservación (DD/MM/AAAA).");
+            AvisarError("Verifique los identificadores del dignatario y del requisito, y la fecha de conservación (DD/MM/AAAA).");
             return;
         }
 
@@ -249,7 +249,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
             if (Clasificacion is not { } clasificacion
                 || !FormatosOperativos.TryParseUuid(PoliticaRetencionId, out var politica))
             {
-                AvisarError("Para adjuntar el respaldo indique su clasificación y el UUID de la política de retención.");
+                AvisarError("Para adjuntar el respaldo indique su clasificación y el identificador de la política de retención.");
                 return;
             }
 

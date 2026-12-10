@@ -7,7 +7,7 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Órdenes de pago y de ingreso en ventanilla con doble firma y licitud (D9 / CU-D9.5 y CU-D9.6).</summary>
+/// <summary>Órdenes de pago y de ingreso en ventanilla con doble firma y licitud.</summary>
 public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio canal)
     : PantallaConConfirmacionViewModel(canal), IPantalla
 {
@@ -63,6 +63,15 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
     [ObservableProperty] public partial string ArchivoLicitudId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenOrdenIngreso { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacion(
+            sesion.PuedeOperar(sesion.EsCajero, "d9.registrar_orden_de_pago"),
+            sesion.PuedeOperar(sesion.EsCajero, "d9.registrar_orden_de_ingreso"));
+    }
+
     internal void EstablecerAutorizacion(bool puedeOrdenPago, bool puedeOrdenIngreso)
     {
         PuedeOrdenPago = puedeOrdenPago;
@@ -111,7 +120,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
             || !FormatosOperativos.TryParseCentavos(MontoPagoTexto, out var monto)
             || string.IsNullOrWhiteSpace(ConceptoPago))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique UUID de turno, monto positivo, concepto y UUIDs opcionales.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique identificador de turno, monto positivo, concepto y identificadores opcionales.");
             return;
         }
 
@@ -140,7 +149,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
 
     private Task EnviarOrdenPagoAsync(RegistrarOrdenPagoSolicitud solicitud, CancellationToken ct) =>
         EjecutarEscrituraAsync(
-            "D9.RegistrarOrdenPago",
+            OperacionesIdempotentes.RegistrarOrdenPago,
             async (id, token) =>
             {
                 solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
@@ -188,7 +197,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
             || !FormatosOperativos.TryParseCentavos(MontoIngresoTexto, out var monto)
             || string.IsNullOrWhiteSpace(ConceptoIngreso))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique UUID de turno, monto positivo, concepto y UUIDs opcionales.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique identificador de turno, monto positivo, concepto y identificadores opcionales.");
             return;
         }
 
@@ -232,7 +241,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
 
     private Task EnviarOrdenIngresoAsync(RegistrarOrdenIngresoSolicitud solicitud, CancellationToken ct) =>
         EjecutarEscrituraAsync(
-            "D9.RegistrarOrdenIngreso",
+            OperacionesIdempotentes.RegistrarOrdenIngreso,
             async (id, token) =>
             {
                 solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };

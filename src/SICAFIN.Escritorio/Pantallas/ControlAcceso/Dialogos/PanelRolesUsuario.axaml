@@ -1,0 +1,86 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             x:Class="SICAFIN.Escritorio.Pantallas.PanelRolesUsuario"
+             x:DataType="pan:PantallaUsuariosViewModel">
+  <dialogos:DialogoFormulario Titulo="Asignar o retirar un rol"
+                              Subtitulo="Seleccione una cuenta o ingrese el identificador de usuario y el del rol."
+                              MostrarBotonAceptar="False"
+                              ComandoCancelar="{Binding CerrarPanelRolesCommand}"
+                              MensajeError="{Binding MensajeErrorActual}"
+                              Ocupado="{Binding Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12">
+        <Border Classes="banner-informativo" IsVisible="{Binding MensajeInformativoActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <SelectableTextBlock Text="{Binding MensajeInformativoActual}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </Border>
+        <StackPanel Spacing="12" IsEnabled="{Binding PuedeEditar}">
+          <diseno:GrillaCamposAdaptativa AnchoColapso="600"
+                                         ColumnasMaximas="2"
+                                         ColumnSpacing="16"
+                                         RowSpacing="12">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Identificador de usuario" Classes="etiqueta-campo" />
+              <TextBox x:Name="CampoUsuarioId"
+                       Text="{Binding UsuarioId, Mode=TwoWay}"
+                       AutomationProperties.Name="Identificador de usuario" />
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+              <TextBlock Text="Identificador de rol" Classes="etiqueta-campo" />
+              <TextBox x:Name="CampoRolId"
+                       Text="{Binding RolId, Mode=TwoWay}"
+                       AutomationProperties.Name="Identificador de rol" />
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+              <TextBlock Text="Inicio de vigencia" Classes="etiqueta-campo" />
+              <form:CampoFecha x:Name="CampoDesde"
+                       SelectedDate="{Binding Desde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                       AutomationProperties.Name="Inicio de vigencia" />
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+              <TextBlock Text="Fin de vigencia (opcional)" Classes="etiqueta-campo" />
+              <form:CampoFecha x:Name="CampoHasta"
+                       SelectedDate="{Binding Hasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                       AutomationProperties.Name="Fin de vigencia" />
+            </StackPanel>
+          </diseno:GrillaCamposAdaptativa>
+
+          <StackPanel Spacing="4">
+            <TextBlock Text="Fecha de retiro" Classes="etiqueta-campo" />
+            <form:CampoFecha x:Name="CampoFechaRetiro"
+                     SelectedDate="{Binding FechaRetiro, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                     AutomationProperties.Name="Fecha de retiro" />
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+    <dialogos:DialogoFormulario.AccionesAdicionales>
+      <WrapPanel Orientation="Horizontal">
+        <Button x:Name="BotonAsignarRol"
+                Classes="boton-secundario"
+                Margin="0,0,12,8"
+                Command="{Binding AsignarRolCommand}"
+                AutomationProperties.Name="Asignar rol">
+          <prim:EtiquetaIcono Icono="ShieldPlusOutline" Texto="Asignar rol" TamanoIcono="16" />
+        </Button>
+
+        <Button x:Name="BotonRetirarRol"
+                Classes="boton-peligro"
+                Margin="0,0,0,8"
+                Command="{Binding RetirarRolCommand}"
+                AutomationProperties.Name="Retirar rol">
+          <prim:EtiquetaIcono Icono="ShieldRemoveOutline" Texto="Retirar rol" TamanoIcono="16" />
+        </Button>
+      </WrapPanel>
+    </dialogos:DialogoFormulario.AccionesAdicionales>
+  </dialogos:DialogoFormulario>
+</UserControl>

@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:dia="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoConfigurarTipo"
+             x:DataType="pan:PantallaTiposTransaccionViewModel">
+  <dia:DialogoFormulario Titulo="Configurar tipo de transacción" Subtitulo="El código y el permiso normativo no se modifican."
+                         MensajeError="{Binding MensajeErrorActual}" Ocupado="{Binding Ocupado}"
+                         ComandoCancelar="{Binding CancelarEdicionCommand}" MostrarBotonAceptar="False">
+    <dia:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding PuedeEditar}">
+        <TextBlock Text="{Binding TipoEdicion.Codigo}" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+        <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="180" ColumnSpacing="12" RowSpacing="10">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Módulo" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding ModulosEdicion}" SelectedItem="{Binding ModuloEdicion, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Módulo" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Naturaleza" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding NaturalezasEdicion}" SelectedItem="{Binding NaturalezaEdicion, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Naturaleza" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <CheckBox Content="Afecta efectivo" IsChecked="{Binding EfectivoEdicion, Mode=TwoWay}" />
+        <CheckBox Content="Requiere doble firma" IsChecked="{Binding DobleFirmaEdicion, Mode=TwoWay}" />
+        <StackPanel Spacing="4" IsVisible="{Binding DobleFirmaEdicion}">
+          <TextBlock Text="Umbral de doble firma (USD)" Classes="etiqueta-campo" />
+          <TextBox x:Name="UmbralTipoTransaccion" Text="{Binding UmbralEdicion, Mode=TwoWay}" MaxLength="18"
+                   AutomationProperties.Name="Umbral de doble firma en dólares" />
+          <TextBlock Text="Si el umbral es cero, se requiere doble firma para todo monto." Classes="ayuda-campo" TextWrapping="Wrap" />
+        </StackPanel>
+      </StackPanel>
+    </dia:DialogoFormulario.ContenidoFormulario>
+    <dia:DialogoFormulario.AccionesAdicionales>
+      <WrapPanel>
+        <Button Classes="boton-secundario" Content="Verificar resultado" Margin="0,0,8,0"
+                IsVisible="{Binding !CapturaHabilitada}" IsEnabled="{Binding !Ocupado}" Command="{Binding VerificarCommand}" />
+        <Button x:Name="GuardarTipoTransaccion" Classes="boton-primario" Content="Guardar configuración"
+                IsEnabled="{Binding PuedeEditar}" Command="{Binding GuardarEdicionCommand}" />
+      </WrapPanel>
+    </dia:DialogoFormulario.AccionesAdicionales>
+  </dia:DialogoFormulario>
+</UserControl>

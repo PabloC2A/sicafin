@@ -1,10 +1,10 @@
 ﻿using System.Globalization;
+using System.Security.Cryptography;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Reportes;
-using SICAFIN.Escritorio.Comun;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
@@ -12,10 +12,10 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
-/// <summary>Fila tabular formateada para presentación paginada de reportes D10 y Comun.</summary>
+/// <summary>Fila tabular formateada para presentación paginada de reportes contables.</summary>
 public sealed record FilaReporteTabular(int Numero, string Contenido);
 
-/// <summary>Consulta y exportación PDF/Excel de reportes contables básicos, otros reportes y flujo SHA-256 (D10 + Comun).</summary>
+/// <summary>Consulta y exportación PDF/Excel de reportes contables básicos, otros reportes y flujo SHA-256.</summary>
 public sealed partial class PantallaReportesContablesViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -67,7 +67,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     [ObservableProperty] public partial bool PuedeOtros { get; private set; } = true;
     [ObservableProperty] public partial bool PuedeStreaming { get; private set; } = true;
 
-    // --- Tab 0: Básicos D10 ---
+    // --- Pestaña 0: Reportes contables básicos ---
     [ObservableProperty] public partial string TipoBasico { get; set; } = "BALANCE_GENERAL";
     [ObservableProperty] public partial string FechaCorteBasico { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaDesdeBasico { get; set; } = string.Empty;
@@ -75,7 +75,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     [ObservableProperty] public partial string CuentaBasicoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenBasico { get; private set; } = string.Empty;
 
-    // --- Tab 1: Otros D10 ---
+    // --- Pestaña 1: Otros reportes contables ---
     [ObservableProperty] public partial string TipoOtro { get; set; } = "DIARIO_GENERAL";
     [ObservableProperty] public partial string FechaDesdeOtro { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaCorteOtro { get; set; } = string.Empty;
@@ -102,6 +102,20 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     public string MensajeVistaPreviaVacia => EstadoVistaPreviaStreaming == EstadoVistaPrevia.SinResultados
         ? "El reporte no tiene filas con estos filtros. Ajuste los filtros y vuelva a consultar."
         : "Seleccione Vista previa para consultar el reporte.";
+
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        var puedeBasicos = sesion.TienePermiso("d10.consultar_reportes_contables_basicos");
+        var puedeOtros = sesion.TienePermiso("d10.consultar_otros_reportes_contables");
+        var puedeEmitirEstados = !sesion.EsAuditor && sesion.TienePermiso("d10.emitir_estados_financieros");
+        var puedeStreaming = puedeBasicos
+            || puedeOtros
+            || puedeEmitirEstados
+            || sesion.PuedeOperar(sesion.EsContador, "d8.mantener_plan_de_cuentas_y_matriz_contable");
+        EstablecerAutorizacion(puedeBasicos, puedeOtros, puedeStreaming);
+    }
 
     internal void EstablecerAutorizacion(bool puedeBasicos, bool puedeOtros, bool puedeStreaming)
     {
@@ -141,7 +155,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaDesdeBasico, out var fechaDesde)
             || !FormatosOperativos.TryParseUuidOpcional(CuentaBasicoId, out var cuentaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique fecha de corte (DD/MM/AAAA), fecha desde opcional y UUID de cuenta.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique fecha de corte (DD/MM/AAAA), fecha desde opcional y identificador de cuenta.");
             return;
         }
 
@@ -225,7 +239,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaCorteOtro, out var fechaCorte)
             || !FormatosOperativos.TryParseUuidOpcional(ejTexto, out var ejercicioId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique fechas opcionales (DD/MM/AAAA) y UUID de ejercicio.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique fechas opcionales (DD/MM/AAAA) y identificador de ejercicio.");
             return;
         }
 
@@ -347,21 +361,34 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
 
         var tipoNombre = consulta.Tipo.ToString().ToLowerInvariant();
         var ext = formato == FormatoSalidaProto.Pdf ? "pdf" : "xlsx";
-        var destino = await _seleccionarRuta($"reporte-{tipoNombre}.{ext}");
-        if (string.IsNullOrWhiteSpace(destino) || ct.IsCancellationRequested)
-        {
-            return;
-        }
-
-        var vista = new VistaPreviaReporteViewModel(Canal, consulta, _ => Task.FromResult<string?>(destino));
+        string? destino;
+        Ocupado = true;
         try
         {
+            destino = await _seleccionarRuta($"reporte-{tipoNombre}.{ext}");
+            if (string.IsNullOrWhiteSpace(destino) || ct.IsCancellationRequested)
+            {
+                return;
+            }
+
+            var vista = new VistaPreviaReporteViewModel(Canal, consulta, _ => Task.FromResult<string?>(destino));
             await vista.ExportarAsync(formato, destino, ct);
             PublicarAviso(TipoNotificacion.Exito, $"Reporte exportado con verificación SHA-256 en {Path.GetFileName(destino)}.");
         }
-        catch (Exception ex) when (ex is RpcException or IOException or UnauthorizedAccessException or InvalidDataException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (InvalidDataException ex)
         {
             PublicarAviso(TipoNotificacion.Error, ex.Message);
+        }
+        catch (Exception ex) when (ex is RpcException or IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
+        {
+            PublicarAviso(TipoNotificacion.Error, "No se pudo exportar el reporte en la ubicación seleccionada.");
+        }
+        finally
+        {
+            Ocupado = false;
         }
     }
 
@@ -372,7 +399,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaDesdeStreaming, out var fechaDesde)
             || !FormatosOperativos.TryParseUuidOpcional(CuentaStreamingId, out var cuentaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique fechas opcionales (DD/MM/AAAA) y UUID de cuenta.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique fechas opcionales (DD/MM/AAAA) y identificador de cuenta.");
             return false;
         }
 
@@ -404,13 +431,39 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
             return;
         }
 
-        var nombre = string.IsNullOrWhiteSpace(archivo.NombreArchivo)
-            ? $"reporte-contable-{DateTime.UtcNow:yyyyMMddHHmmss}.bin"
-            : archivo.NombreArchivo;
-        var guardado = await _guardarArchivo(nombre, archivo.Contenido.ToByteArray(), ct);
-        if (guardado)
+        var bytes = archivo.Contenido.ToByteArray();
+        if (!string.IsNullOrWhiteSpace(archivo.HuellaSha256))
         {
-            PublicarAviso(TipoNotificacion.Exito, $"Archivo exportado: {nombre} (SHA-256: {archivo.HuellaSha256}).");
+            var huellaCalculada = Convert.ToHexStringLower(SHA256.HashData(bytes));
+            if (!string.Equals(huellaCalculada, archivo.HuellaSha256.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                PublicarAviso(TipoNotificacion.Error, "La huella SHA-256 del archivo recibido no coincide; se canceló el guardado.");
+                return;
+            }
+        }
+
+        var nombre = string.IsNullOrWhiteSpace(archivo.NombreArchivo)
+            ? $"reporte-contable-{Canal.Reloj.GetUtcNow():yyyyMMddHHmmss}.bin"
+            : archivo.NombreArchivo;
+        Ocupado = true;
+        try
+        {
+            var guardado = await _guardarArchivo(nombre, bytes, ct);
+            if (guardado)
+            {
+                PublicarAviso(TipoNotificacion.Exito, $"Archivo exportado: {nombre} (SHA-256: {archivo.HuellaSha256}).");
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
+        {
+            PublicarAviso(TipoNotificacion.Error, "No se pudo guardar el archivo del reporte en la ubicación seleccionada.");
+        }
+        finally
+        {
+            Ocupado = false;
         }
     }
 
@@ -459,6 +512,8 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     protected override void AlLiberar()
     {
         CancelarConsultaActiva(ConsultarBasicoCommand, ConsultarOtroCommand, ConsultarStreamingCommand);
+        _guardarArchivo = null;
+        _seleccionarRuta = null;
         base.AlLiberar();
     }
 

@@ -19,16 +19,16 @@
     </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Busque a la persona por su documento de identificación. Para terminar un rol, use el UUID asignado al registrarlo."
+          <TextBlock Text="Busque a la persona por su documento de identificación. Para terminar un rol, use el identificador asignado al registrarlo."
                      TextWrapping="Wrap" />
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Buscar persona por identificación" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Buscar persona por identificación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <Grid ColumnDefinitions="200,*" ColumnSpacing="12">
               <ComboBox ItemsSource="{Binding TiposIdentificacion}" SelectedItem="{Binding TipoIdentificacionBusqueda}"
                         HorizontalAlignment="Stretch"
-                        DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaEmpleadosProveedoresViewModel+OpcionTexto}" />
+                        DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaEmpleadosProveedoresViewModel+OpcionTexto}"  AutomationProperties.Name="Buscar persona por identificación"/>
               <form:CampoBusqueda Grid.Column="1" TextoBusqueda="{Binding IdentificacionBusqueda, Mode=TwoWay}"
                                   LongitudMaxima="15" MarcadorPosicion="Número de identificación"
                                   MostrarBotonLimpiar="False"
@@ -41,17 +41,17 @@
 
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Registrar rol de empleado o proveedor" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Registrar rol de empleado o proveedor" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID de la persona" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding PersonaId}" />
+                <TextBlock Text="Identificador de la persona" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding PersonaId}"  AutomationProperties.Name="Identificador de la persona"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Tipo de rol" Classes="etiqueta-campo" />
                 <ComboBox ItemsSource="{Binding TiposRol}" SelectedItem="{Binding TipoRolRegistro}"
                           HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaEmpleadosProveedoresViewModel+OpcionTexto}" />
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaEmpleadosProveedoresViewModel+OpcionTexto}"  AutomationProperties.Name="Tipo de rol"/>
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
 
@@ -59,11 +59,11 @@
               <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                 <StackPanel Spacing="4">
                   <TextBlock Text="Cargo" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding Cargo}" />
+                  <TextBox Text="{Binding Cargo}"  AutomationProperties.Name="Cargo"/>
                 </StackPanel>
                 <StackPanel Spacing="4">
                   <TextBlock Text="Sueldo mensual (USD)" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding SueldoMensualTexto}" PlaceholderText="0.00" />
+                  <TextBox Text="{Binding SueldoMensualTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Sueldo mensual (USD)"/>
                 </StackPanel>
                 <StackPanel Spacing="4">
                   <TextBlock Text="Fecha de ingreso (DD/MM/AAAA)" Classes="etiqueta-campo" />
@@ -74,7 +74,7 @@
             </StackPanel>
 
             <StackPanel Spacing="12" IsVisible="{Binding EsProveedor}">
-              <TextBox Text="{Binding BienOServicio}" PlaceholderText="Bien o servicio provisto" />
+              <TextBox Text="{Binding BienOServicio}" PlaceholderText="Bien o servicio provisto"  AutomationProperties.Name="Bien o servicio provisto"/>
               <CheckBox Content="Es fondeador externo" IsChecked="{Binding EsFondeador}" />
             </StackPanel>
 
@@ -86,17 +86,17 @@
 
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Terminar o cambiar estado del rol" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Terminar o cambiar estado del rol" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Tipo de rol" Classes="etiqueta-campo" />
                 <ComboBox ItemsSource="{Binding TiposRol}" SelectedItem="{Binding TipoRolTerminacion}"
                           HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaEmpleadosProveedoresViewModel+OpcionTexto}" />
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaEmpleadosProveedoresViewModel+OpcionTexto}"  AutomationProperties.Name="Tipo de rol"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="UUID del empleado o proveedor" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding RolIdTerminacion}" />
+                <TextBlock Text="Identificador del empleado o proveedor" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding RolIdTerminacion}"  AutomationProperties.Name="Identificador del empleado o proveedor"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Fecha de salida (si es empleado)" Classes="etiqueta-campo" />
@@ -106,7 +106,7 @@
                 <TextBlock Text="Nuevo estado (si es proveedor)" Classes="etiqueta-campo" />
                 <ComboBox ItemsSource="{Binding EstadosProveedor}" SelectedItem="{Binding NuevoEstadoProveedor}"
                           HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaEmpleadosProveedoresViewModel+OpcionTexto}" />
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaEmpleadosProveedoresViewModel+OpcionTexto}"  AutomationProperties.Name="Nuevo estado (si es proveedor)"/>
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Actualizar o terminar rol"

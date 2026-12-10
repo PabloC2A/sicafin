@@ -1,11 +1,12 @@
 ﻿using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Media;
 
 namespace SICAFIN.Escritorio.Controles.Formularios;
 
-/// <summary>Campo de texto con etiqueta, ayuda opcional y enlace bidireccional, con los estilos del escritorio.</summary>
+/// <summary>Campo de texto con etiqueta, ayuda opcional, validación y enlace bidireccional.</summary>
 public sealed class CampoTexto : StackPanel
 {
     /// <summary>Etiqueta visible sobre el campo.</summary>
@@ -14,7 +15,10 @@ public sealed class CampoTexto : StackPanel
 
     /// <summary>Texto capturado.</summary>
     public static readonly StyledProperty<string?> TextoProperty =
-        AvaloniaProperty.Register<CampoTexto, string?>(nameof(Texto), defaultBindingMode: BindingMode.TwoWay);
+        AvaloniaProperty.Register<CampoTexto, string?>(
+            nameof(Texto),
+            defaultBindingMode: BindingMode.TwoWay,
+            enableDataValidation: true);
 
     /// <summary>Ayuda breve bajo el campo.</summary>
     public static readonly StyledProperty<string?> AyudaProperty =
@@ -45,6 +49,7 @@ public sealed class CampoTexto : StackPanel
         _ayuda.Classes.Add("ayuda-campo");
         _ayuda.TextWrapping = TextWrapping.Wrap;
         _ayuda.IsVisible = false;
+        AutomationProperties.SetLabeledBy(_entrada, _etiqueta);
         Children.Add(_etiqueta);
         Children.Add(_entrada);
         Children.Add(_ayuda);
@@ -100,6 +105,16 @@ public sealed class CampoTexto : StackPanel
     }
 
     /// <inheritdoc />
+    protected override void UpdateDataValidation(AvaloniaProperty property, BindingValueType state, Exception? error)
+    {
+        base.UpdateDataValidation(property, state, error);
+        if (property == TextoProperty)
+        {
+            DataValidationErrors.SetError(_entrada, error);
+        }
+    }
+
+    /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -107,7 +122,7 @@ public sealed class CampoTexto : StackPanel
         {
             _etiqueta.Text = Etiqueta;
             _etiqueta.IsVisible = !string.IsNullOrEmpty(Etiqueta);
-            Avalonia.Automation.AutomationProperties.SetName(_entrada, Etiqueta?.TrimEnd('*', ' ') ?? string.Empty);
+            AutomationProperties.SetName(_entrada, Etiqueta?.TrimEnd('*', ' ') ?? string.Empty);
         }
         else if (change.Property == TextoProperty)
         {
@@ -120,6 +135,7 @@ public sealed class CampoTexto : StackPanel
         {
             _ayuda.Text = Ayuda;
             _ayuda.IsVisible = !string.IsNullOrEmpty(Ayuda);
+            AutomationProperties.SetHelpText(_entrada, Ayuda ?? string.Empty);
         }
         else if (change.Property == MarcadorProperty)
         {
@@ -129,7 +145,14 @@ public sealed class CampoTexto : StackPanel
         {
             _entrada.AcceptsReturn = Multilinea;
             _entrada.TextWrapping = Multilinea ? TextWrapping.Wrap : TextWrapping.NoWrap;
-            _entrada.MinHeight = Multilinea ? 84 : 0;
+            if (Multilinea)
+            {
+                _entrada.MinHeight = 84;
+            }
+            else
+            {
+                _entrada.ClearValue(MinHeightProperty);
+            }
         }
         else if (change.Property == LongitudMaximaProperty)
         {

@@ -18,7 +18,7 @@ public sealed record FilaCuotaInversionTabla(
     int DiasPeriodo,
     string RendimientoEstimado);
 
-/// <summary>Registro y consulta de inversiones financieras institucionales (D9 / CU-D9.2).</summary>
+/// <summary>Registro y consulta de inversiones financieras institucionales.</summary>
 public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -113,6 +113,7 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
             || !FormatosOperativos.TryParseEntero(PlazoDiasTexto, 1, 3650, out var plazoDias)
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaVencimiento, out var vencimiento)
             || !FormatosOperativos.TryParseEntero(BaseDiasTexto, 360, 365, out var baseDias)
+            || baseDias is not (360 or 365)
             || !FormatosOperativos.TryParseUuidOpcional(ResolucionId, out var resolucionId)
             || !FormatosOperativos.TryParseUuidOpcional(solAprobTexto, out var solAprobId)
             || !FormatosOperativos.TryParseUuidOpcional(TipoTransaccionId, out var tipoTxId))
@@ -166,7 +167,7 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
             : InversionConsultaId;
         if (!FormatosOperativos.TryParseUuid(invTexto, out var inversionId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido de la inversión.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido de la inversión.");
             return;
         }
 

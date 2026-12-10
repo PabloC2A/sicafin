@@ -34,7 +34,7 @@ public sealed record FilaCuotaAmortizacionTabla(
     string SaldoCapitalDespues,
     string Estado);
 
-/// <summary>Comité de crédito, concesión con tabla de amortización, desembolso y anulación (CU-D5.4, CU-D5.5 y CU-D5.6).</summary>
+/// <summary>Comité de crédito, concesión con tabla de amortización, desembolso y anulación.</summary>
 public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio canal)
     : PantallaConConfirmacionViewModel(canal), IPantalla
 {
@@ -152,6 +152,16 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
     [ObservableProperty] public partial string MotivoAnulacion { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenAnulacion { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        EstablecerAutorizacion(
+            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.resolver_solicitud_en_comite"),
+            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.conceder_credito"),
+            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.desembolsar_credito"));
+    }
+
     internal void EstablecerAutorizacion(bool puedeComite, bool puedeConceder, bool puedeDesembolsar)
     {
         PuedeComite = puedeComite;
@@ -200,7 +210,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
             : SolicitudComiteId;
         if (!FormatosOperativos.TryParseUuid(texto, out var solicitudId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un UUID válido de solicitud para presentar al comité.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido de solicitud para presentar al comité.");
             return Task.CompletedTask;
         }
 
@@ -239,7 +249,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
     {
         if (!FormatosOperativos.TryParseUuid(DignatarioVotoId, out var dignatario) || DecisionVotoActual is not { } decision)
         {
-            PublicarAviso(TipoNotificacion.Error, "Indique el UUID del dignatario y su decisión.");
+            PublicarAviso(TipoNotificacion.Error, "Indique el identificador del dignatario y su decisión.");
             return;
         }
 
@@ -331,292 +341,9 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
             ct);
     }
 
-    [RelayCommand]
-    private void AgregarGarantePropuesto()
-    {
-        if (!FormatosOperativos.TryParseUuid(SocioGarantePropuestoId, out var socioId)
-            || !FormatosOperativos.TryParsePorcentajeMillonesimas(PctBloqueoGaranteTexto, out var millonesimas, permitirCero: true))
-        {
-            PublicarAviso(TipoNotificacion.Error, "Indique el UUID del socio garante y un porcentaje de bloqueo válido.");
-            return;
-        }
+    protected override void AlCambiarUsuario() => base.AlCambiarUsuario();
 
-        GarantesPropuestos.Add(new FilaGarantePropuesto(
-            socioId.ToString("D"),
-            millonesimas,
-            FormatosOperativos.FormatearPorcentaje(millonesimas)));
-        SocioGarantePropuestoId = PctBloqueoGaranteTexto = string.Empty;
-    }
-
-    [RelayCommand]
-    private void QuitarGarantePropuesto()
-    {
-        if (GaranteSeleccionado is { } g)
-        {
-            GarantesPropuestos.Remove(g);
-            GaranteSeleccionado = null;
-        }
-    }
-
-    [RelayCommand]
-    private Task ConcederCreditoAsync(CancellationToken ct)
-    {
-        if (!PuedeEditar || !PuedeConceder)
-        {
-            return Task.CompletedTask;
-        }
-
-        var solTexto = string.IsNullOrWhiteSpace(SolicitudConcesionId) ? Canal.Operativo.UltimaSolicitudCreditoId : SolicitudConcesionId;
-        if (!FormatosOperativos.TryParseUuid(solTexto, out var solicitudId)
-            || MetodoAmortizacion is not { } metodo
-            || string.IsNullOrWhiteSpace(NumeroPagare)
-            || string.IsNullOrWhiteSpace(CustodioPagare)
-            || !FormatosOperativos.TryParseUuid(ParroquiaDestinoId, out var parroquiaId)
-            || !FormatosOperativos.TryParseUuidOpcional(ArchivoPagareId, out var archivoPagareId)
-            || !FormatosOperativos.TryParseCentavos(CargosInicialesTexto, out var cargosCentavos, permitirCero: true))
-        {
-            PublicarAviso(TipoNotificacion.Error, "Verifique solicitud, método de amortización, pagaré, custodio y UUID de parroquia.");
-            return Task.CompletedTask;
-        }
-
-        var primerVenc = string.Empty;
-        if (!string.IsNullOrWhiteSpace(FechaPrimerVencimiento))
-        {
-            if (!DateOnly.TryParseExact(FechaPrimerVencimiento.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var f))
-            {
-                PublicarAviso(TipoNotificacion.Error, "La fecha del primer vencimiento debe usar formato DD/MM/AAAA.");
-                return Task.CompletedTask;
-            }
-
-            primerVenc = f.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        }
-
-        var solicitud = new ConcederCreditoSolicitud
-        {
-            SolicitudId = solicitudId.ToString("D"),
-            MetodoAmortizacion = metodo.Valor,
-            NumeroPagare = NumeroPagare.Trim(),
-            CustodioPagare = CustodioPagare.Trim(),
-            ParroquiaDestinoId = parroquiaId.ToString("D"),
-            NumeroOperacion = NumeroOperacion.Trim(),
-            TipoTitulo = TipoTitulo,
-            ArchivoPagareId = archivoPagareId,
-            FechaPrimerVencimiento = primerVenc,
-            CargosInicialesCentavos = cargosCentavos,
-            DestinoFinanciero = DestinoFinanciero.Trim(),
-            ActividadDestino = ActividadDestino.Trim(),
-            PeriodicidadPago = "MENSUAL",
-            TipoOrigen = TipoOrigen,
-            OrigenOperacion = "PROPIO",
-            TipoOperacion = "CREDITO",
-            CondicionMujerEmprendedora = CondicionMef,
-            ClaseGarantia = ClaseGarantia,
-        };
-        solicitud.Garantes.AddRange(GarantesPropuestos.Select(static g => new GaranteCreditoEntradaContrato
-        {
-            SocioGaranteId = g.SocioGaranteId,
-            PctBloqueoMillonesimas = g.PctBloqueoMillonesimas,
-        }));
-
-        return EjecutarEscrituraAsync(
-            "D5.ConcederCredito",
-            async (id, token) =>
-            {
-                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
-                using var llamada = Canal.Cliente<ServicioCredito.ServicioCreditoClient>()
-                    .ConcederCreditoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
-                return await llamada.ResponseAsync.ConfigureAwait(false);
-            },
-            static r => r.Exito && r.Credito is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo conceder el crédito." },
-            r =>
-            {
-                var c = r.Credito!;
-                Canal.Operativo.UltimoCreditoId = c.CreditoId;
-                Canal.Operativo.UltimoNumeroOperacionCredito = c.NumeroOperacion;
-                CreditoDesembolsoId = c.CreditoId;
-                ResumenCreditoConcedido = $"Operación {c.NumeroOperacion} ({c.Estado}) · Bruto {FormatosOperativos.FormatearDolares(c.MontoCentavos)} · "
-                    + $"Encaje {FormatosOperativos.FormatearDolares(c.RetencionEncajeCentavos)} · Neto {FormatosOperativos.FormatearDolares(c.FlujoNetoEntregadoCentavos)} · "
-                    + $"Tasa nominal {FormatosOperativos.FormatearPorcentaje(c.TasaNominalAnualMillonesimas)} · {c.NumeroCuotas} cuotas";
-                _cuotas.Clear();
-                _cuotas.AddRange(c.TablaAmortizacion.Select(static q => new FilaCuotaAmortizacionTabla(
-                    q.Numero,
-                    q.Vencimiento,
-                    q.DiasPeriodo,
-                    FormatosOperativos.FormatearDolares(q.CapitalCentavos),
-                    FormatosOperativos.FormatearDolares(q.InteresCentavos),
-                    FormatosOperativos.FormatearDolares(q.TotalCuotaCentavos),
-                    FormatosOperativos.FormatearDolares(q.SaldoCapitalDespuesCentavos),
-                    q.Estado)));
-                PaginadorTablaAmortizacion.RefrescarFuente(_cuotas);
-                PublicarAviso(TipoNotificacion.Exito, $"Crédito concedido: {c.NumeroOperacion}.");
-            },
-            ct);
-    }
-
-    [RelayCommand]
-    private void DesembolsarCredito()
-    {
-        if (!PuedeEditar || !PuedeDesembolsar)
-        {
-            return;
-        }
-
-        var credTexto = string.IsNullOrWhiteSpace(CreditoDesembolsoId) ? Canal.Operativo.UltimoCreditoId : CreditoDesembolsoId;
-        var turnoTexto = string.IsNullOrWhiteSpace(TurnoDesembolsoId) ? Canal.Operativo.TurnoActivoId : TurnoDesembolsoId;
-        if (!FormatosOperativos.TryParseUuid(credTexto, out var creditoId)
-            || CanalDesembolso is not { } canal
-            || !FormatosOperativos.TryParseUuidOpcional(CuentaAhorroDesembolsoId, out var cuentaAhorroId)
-            || !FormatosOperativos.TryParseUuidOpcional(turnoTexto, out var turnoId)
-            || !FormatosOperativos.TryParseUuidOpcional(CuentaInstitucionalDesembolsoId, out var cuentaInstId)
-            || !FormatosOperativos.TryParseCentavos(OtrosDescuentosTexto, out var otrosDescuentos, permitirCero: true)
-            || !FormatosOperativos.TryParseCentavos(MontoAdicionalNovacionTexto, out var adicionalNovacion, permitirCero: true)
-            || !FormatosOperativos.TryParseUuidOpcional(SolicitudAprobacionDesembolsoId, out var solAprobId)
-            || !FormatosOperativos.TryParseUuidOpcional(AprobadoPorDesembolso, out var aprobadoPor))
-        {
-            PublicarAviso(TipoNotificacion.Error, "Verifique UUID de crédito, canal de desembolso, montos no negativos y UUIDs opcionales.");
-            return;
-        }
-
-        var solicitud = new DesembolsarCreditoSolicitud
-        {
-            CreditoId = creditoId.ToString("D"),
-            CanalDesembolso = canal.Valor,
-            CuentaAhorroId = cuentaAhorroId,
-            TurnoId = turnoId,
-            CuentaInstitucionalId = cuentaInstId,
-            EvidenciaOrdenPago = EvidenciaOrdenPago.Trim(),
-            OtrosDescuentosCentavos = otrosDescuentos,
-            MontoAdicionalNovacionCentavos = adicionalNovacion,
-            SolicitudAprobacionId = solAprobId,
-            AprobadoPor = aprobadoPor,
-            DocumentoSoporte = DocumentoSoporteDesembolso.Trim(),
-        };
-
-        if (!string.IsNullOrWhiteSpace(BeneficiarioFinalLicitud) || !string.IsNullOrWhiteSpace(OrigenFondosLicitud))
-        {
-            if (!FormatosOperativos.TryParseUuidOpcional(ArchivoLicitudId, out var archivoLicId))
-            {
-                PublicarAviso(TipoNotificacion.Error, "El UUID del archivo de licitud no es válido.");
-                return;
-            }
-
-            solicitud.FormularioLicitud = new FormularioLicitudDesembolsoEntradaContrato
-            {
-                BeneficiarioFinal = BeneficiarioFinalLicitud.Trim(),
-                OrigenFondos = OrigenFondosLicitud.Trim(),
-                DestinoFondos = DestinoFondosLicitud.Trim(),
-                Forma = FormaLicitud,
-                ArchivoId = archivoLicId,
-            };
-        }
-
-        var resumen = $"Operación: Desembolso de crédito\nCrédito ID: {solicitud.CreditoId}\nCanal: {canal.Etiqueta}\n"
-            + $"Otros descuentos: {FormatosOperativos.FormatearDolares(otrosDescuentos)}";
-
-        PrepararConfirmacion(
-            "Confirmar desembolso de crédito",
-            "Verifique el crédito, canal y descuentos antes de enviar la operación financiera.",
-            resumen,
-            "Confirmar desembolso",
-            token => EnviarDesembolsoAsync(solicitud, token),
-            () => PuedeDesembolsar);
-    }
-
-    private Task EnviarDesembolsoAsync(DesembolsarCreditoSolicitud solicitud, CancellationToken ct) =>
-        EjecutarEscrituraAsync(
-            "D5.DesembolsarCredito",
-            async (id, token) =>
-            {
-                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
-                using var llamada = Canal.Cliente<ServicioCredito.ServicioCreditoClient>()
-                    .DesembolsarCreditoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
-                return await llamada.ResponseAsync.ConfigureAwait(false);
-            },
-            static r => r.Exito && r.Desembolso is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo desembolsar el crédito." },
-            r =>
-            {
-                var d = r.Desembolso!;
-                if (d.PendienteDobleFirma)
-                {
-                    Canal.Operativo.UltimaSolicitudAprobacionId = d.SolicitudAprobacionId;
-                    SolicitudAprobacionDesembolsoId = d.SolicitudAprobacionId;
-                    ResumenDesembolso = $"Pendiente doble firma · Solicitud {d.SolicitudAprobacionId}";
-                    PublicarAviso(TipoNotificacion.Advertencia, $"Desembolso pendiente de doble firma ({d.SolicitudAprobacionId}).");
-                    return;
-                }
-
-                ResumenDesembolso = $"Comp. {d.Comprobante} · Asiento {d.NumeroAsiento} · Neto {FormatosOperativos.FormatearDolares(d.ValorNetoCentavos)} · "
-                    + $"Canal {d.CanalDesembolso} · Estado {d.EstadoCredito}";
-                PublicarAviso(TipoNotificacion.Exito, $"Crédito desembolsado · Comprobante {d.Comprobante}.");
-            },
-            ct);
-
-    [RelayCommand]
-    private void AnularCreditoConcedido()
-    {
-        if (!PuedeEditar || !PuedeDesembolsar)
-        {
-            return;
-        }
-
-        var credTexto = string.IsNullOrWhiteSpace(CreditoDesembolsoId) ? Canal.Operativo.UltimoCreditoId : CreditoDesembolsoId;
-        if (!FormatosOperativos.TryParseUuid(credTexto, out var creditoId) || string.IsNullOrWhiteSpace(MotivoAnulacion))
-        {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el UUID del crédito concedido y el motivo de anulación.");
-            return;
-        }
-
-        var solicitud = new AnularCreditoConcedidoSolicitud
-        {
-            CreditoId = creditoId.ToString("D"),
-            Motivo = MotivoAnulacion.Trim(),
-        };
-
-        PrepararConfirmacion(
-            "Confirmar anulación de crédito concedido",
-            "Esta acción anulará el crédito antes del desembolso y liberará los bloqueos de garantes.",
-            $"Crédito ID: {solicitud.CreditoId}\nMotivo: {solicitud.Motivo}",
-            "Anular crédito",
-            token => EnviarAnulacionAsync(solicitud, token),
-            () => PuedeDesembolsar);
-    }
-
-    private Task EnviarAnulacionAsync(AnularCreditoConcedidoSolicitud solicitud, CancellationToken ct) =>
-        EjecutarEscrituraAsync(
-            "D5.AnularCreditoConcedido",
-            async (id, token) =>
-            {
-                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
-                using var llamada = Canal.Cliente<ServicioCredito.ServicioCreditoClient>()
-                    .AnularCreditoConcedidoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
-                return await llamada.ResponseAsync.ConfigureAwait(false);
-            },
-            static r => r.Exito && r.Credito is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo anular el crédito concedido." },
-            r =>
-            {
-                var c = r.Credito!;
-                ResumenAnulacion = $"Operación {c.NumeroOperacion} ({c.EstadoCredito}) · Bloqueos liberados: {c.BloqueosLiberados} ({FormatosOperativos.FormatearDolares(c.MontoBloqueosLiberadosCentavos)})";
-                PublicarAviso(TipoNotificacion.Exito, $"Crédito concedido anulado ({c.NumeroOperacion}).");
-            },
-            ct);
-
-    protected override void AlCambiarUsuario()
-    {
-        base.AlCambiarUsuario();
-        CancelarConsultaActiva(
-            PresentarAComiteCommand,
-            ResolverEnComiteCommand,
-            ConcederCreditoCommand);
-    }
-
-    protected override void AlLiberar()
-    {
-        CancelarConsultaActiva(
-            PresentarAComiteCommand,
-            ResolverEnComiteCommand,
-            ConcederCreditoCommand);
-        base.AlLiberar();
-    }
+    protected override void AlLiberar() => base.AlLiberar();
 
     protected override void LimpiarFormulario()
     {

@@ -1,4 +1,4 @@
-using System.Buffers.Binary;
+﻿using System.Buffers.Binary;
 using System.Collections;
 using System.Globalization;
 using System.Net;
@@ -19,6 +19,7 @@ using SICAFIN.Pruebas.Comun;
 namespace SICAFIN.Pruebas.Gobierno;
 
 [Trait("Historia", "SCRUM-43")]
+[Trait("Categoria", "Escritorio")]
 public sealed class OrganoEscritorioPruebas
 {
     [Theory]

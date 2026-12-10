@@ -169,7 +169,7 @@ internal static class FormatosOperativos
         }
     }
 
-    public static ArchivoRespaldoSolicitud CrearArchivoRespaldoD3(
+    public static ArchivoRespaldoSolicitud CrearArchivoRespaldo(
         ArchivoDigitalCargado archivo,
         string tipoDocumental,
         string clasificacion,
@@ -187,7 +187,7 @@ internal static class FormatosOperativos
             Contenido = archivo.Contenido,
         };
 
-    public static ArchivoDocumentoCreditoContrato CrearArchivoDocumentoD5(
+    public static ArchivoDocumentoCreditoContrato CrearArchivoDocumentoCredito(
         ArchivoDigitalCargado archivo,
         ClasificacionDocumentoCreditoContrato clasificacion,
         string politicaRetencionId,

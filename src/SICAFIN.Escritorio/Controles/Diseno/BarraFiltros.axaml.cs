@@ -8,7 +8,7 @@ namespace SICAFIN.Escritorio.Controles.Diseno;
 
 /// <summary>
 /// Barra adaptable de búsqueda y filtros con acciones explícitas de consulta y limpieza.
-/// </summary>
+///</summary>
 public sealed partial class BarraFiltros : UserControl
 {
     /// <summary>Propiedad del texto de búsqueda enlazado con el campo interno.</summary>

@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -36,6 +37,23 @@ public sealed partial class FilaDenominacionArqueo : ObservableObject
         filas.FirstOrDefault(static fila => fila.CantidadInvalida) is { } invalida
             ? $"Ingrese una cantidad entera mayor o igual a cero para la denominación {invalida.Etiqueta}."
             : null;
+
+    /// <summary>Proyecta las denominaciones con cantidad positiva al contrato requerido por el servicio.</summary>
+    internal static IEnumerable<T> ConstruirDetalles<T>(
+        IEnumerable<FilaDenominacionArqueo> filas,
+        Func<Dinero, int, T> fabrica) =>
+        filas
+            .Where(static fila => fila.Cantidad > 0)
+            .Select(fila => fabrica(new Dinero { Centavos = fila.DenominacionCentavos }, fila.Cantidad));
+
+    /// <summary>Restablece a cero todas las cantidades digitadas en la tabla de arqueo.</summary>
+    internal static void Reiniciar(IEnumerable<FilaDenominacionArqueo> filas)
+    {
+        foreach (var fila in filas)
+        {
+            fila.CantidadTexto = "0";
+        }
+    }
 
     /// <summary>Crea la grilla estándar de denominaciones USD en circulación para Ecuador.</summary>
     public static IReadOnlyList<FilaDenominacionArqueo> CrearTablaEcuador() =>
