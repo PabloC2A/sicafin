@@ -1,5 +1,8 @@
 ﻿using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
@@ -49,5 +52,103 @@ public sealed class InicializacionBaseSemillaPruebas : BaseDePrueba
 
         Assert.Equal(64, huella.Length);
         Assert.Equal(esperada, huella);
+    }
+
+    [Fact]
+    public void HerramientasConsola_InicializarBase_RechazaProteccionNingunaFueraDeDevelopmentYValoresNumericos()
+    {
+        var destino = Path.Combine(CarpetaTemporal, "rechazada.db");
+
+        var ejecutadoProd = HerramientasConsola.IntentarEjecutar(
+            [
+                "--inicializar-base",
+                $"--Semilla={RutaBase}",
+                $"--Datos:RutaBase={destino}",
+                "--Datos:ClaveBase=clave-prueba",
+                "--Datos:Proteccion=Ninguna",
+            ],
+            out var codigoProd);
+
+        Assert.True(ejecutadoProd);
+        Assert.Equal(2, codigoProd);
+        Assert.False(File.Exists(destino));
+
+        var ejecutadoNum = HerramientasConsola.IntentarEjecutar(
+            [
+                "--inicializar-base",
+                $"--Semilla={RutaBase}",
+                $"--Datos:RutaBase={destino}",
+                "--Datos:ClaveBase=clave-prueba",
+                "--Datos:Proteccion=1",
+                "--environment=Development",
+            ],
+            out var codigoNum);
+
+        Assert.True(ejecutadoNum);
+        Assert.Equal(2, codigoNum);
+        Assert.False(File.Exists(destino));
+    }
+
+    [Fact]
+    public void RutasOperativas_SeparaProgramDataEnProduccionRespetaPrecedenciaCliYNoContaminaDevelopment()
+    {
+        var programData = Path.Combine(CarpetaTemporal, "ProgramData");
+        var rutaServicioJson = Path.Combine(programData, "SICAFIN", "configuracion", "servicio", "servicio.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(rutaServicioJson)!);
+        File.WriteAllText(
+            rutaServicioJson,
+            """
+            {
+              "Datos": {
+                "RutaBase": "C:\\ProgramData\\SICAFIN\\datos\\caja.db"
+              },
+              "Kestrel": {
+                "Endpoints": {
+                  "GrpcTls": {
+                    "Url": "https://192.168.10.20:5443"
+                  }
+                }
+              }
+            }
+            """);
+
+        // En Development no carga ProgramData por defecto (evita contaminar dev/pruebas).
+        Assert.Null(RutasOperativas.ResolverRutaConfiguracionServicio(null, programData, esDesarrollo: true));
+
+        // En Production resuelve servicio.json desde ProgramData.
+        Assert.Equal(
+            rutaServicioJson,
+            RutasOperativas.ResolverRutaConfiguracionServicio(null, programData, esDesarrollo: false));
+
+        // Variable explícita inexistente falla rápido (Fail Fast).
+        Assert.Throws<InvalidOperationException>(() =>
+            RutasOperativas.ResolverRutaConfiguracionServicio(
+                Path.Combine(CarpetaTemporal, "inexistente.json"),
+                programData,
+                esDesarrollo: true));
+
+        // Precedencia: servicio.json < argumentos CLI.
+        var configBuilder = new ConfigurationBuilder()
+            .AddCommandLine(["--Datos:RutaBase=C:\\override\\cli.db"]);
+        RutasOperativas.RegistrarConfiguracionExterna(
+            configBuilder,
+            new EntornoFalso(Environments.Production),
+            leerVariableEntorno: static _ => null,
+            rutaProgramData: programData);
+
+        var configuracion = configBuilder.Build();
+        Assert.Equal("https://192.168.10.20:5443", configuracion["Kestrel:Endpoints:GrpcTls:Url"]);
+        Assert.Equal(@"C:\override\cli.db", configuracion["Datos:RutaBase"]);
+    }
+
+    private sealed class EntornoFalso(string nombre) : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = nombre;
+
+        public string ApplicationName { get; set; } = "SICAFIN.Servicio";
+
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 }

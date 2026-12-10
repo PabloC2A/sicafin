@@ -287,6 +287,11 @@ public sealed partial class FabricaConexiones
         }
 
         var clave = new FabricaConexiones(opcionesDestino, static () => null).ClaveEnClaro();
+        if (clave.Contains('\0', StringComparison.Ordinal))
+        {
+            throw new ErrorConexion("La clave de cifrado contiene caracteres no permitidos.");
+        }
+
         var carpeta = Path.GetDirectoryName(destino);
         if (!string.IsNullOrEmpty(carpeta))
         {
@@ -300,17 +305,22 @@ public sealed partial class FabricaConexiones
         try
         {
             File.Copy(origen, rutaTemporal, overwrite: false);
-            using (var conexion = new SqliteConnection(new SqliteConnectionStringBuilder
+            try
             {
-                DataSource = rutaTemporal,
-                Mode = SqliteOpenMode.ReadWrite,
-                Pooling = false,
-            }.ToString()))
-            {
+                using var conexion = new SqliteConnection(new SqliteConnectionStringBuilder
+                {
+                    DataSource = rutaTemporal,
+                    Mode = SqliteOpenMode.ReadWrite,
+                    Pooling = false,
+                }.ToString());
                 conexion.Open();
                 using var comando = conexion.CreateCommand();
                 comando.CommandText = $"PRAGMA cipher = 'sqlcipher'; PRAGMA legacy = 4; PRAGMA rekey = {Literal(clave)};";
                 comando.ExecuteNonQuery();
+            }
+            catch (SqliteException ex)
+            {
+                throw new ErrorConexion("No se pudo cifrar la base semilla con SQLite3MC.", ex);
             }
 
             if (VerificacionArranque.CabeceraEsTextoPlano(rutaTemporal))

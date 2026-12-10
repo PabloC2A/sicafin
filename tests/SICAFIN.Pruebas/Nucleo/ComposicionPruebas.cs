@@ -159,6 +159,58 @@ public sealed class ComposicionPruebas : IDisposable
         Assert.True(cerro);
     }
 
+    [Fact]
+    public void ResolverRutaConfiguracion_AplicaPrecedenciaExplicitaEntornoProgramDataYPortatil()
+    {
+        var programData = Path.Combine(_carpetaTemporal, "ProgramData");
+        var binDir = Path.Combine(_carpetaTemporal, "ProgramFiles", "SICAFIN", "Escritorio");
+        var rutaMaquina = Path.Combine(programData, "SICAFIN", "configuracion", "escritorio", "escritorio.json");
+        var rutaPortatil = Path.Combine(binDir, "escritorio.json");
+        var rutaExplicita = Path.Combine(_carpetaTemporal, "custom.json");
+        var rutaEntorno = Path.Combine(_carpetaTemporal, "dev-escritorio.json");
+
+        Directory.CreateDirectory(Path.GetDirectoryName(rutaMaquina)!);
+        Directory.CreateDirectory(binDir);
+        File.WriteAllText(rutaPortatil, "{}");
+
+        // 1. Sin ProgramData ni variable de entorno, cae a ruta portátil junto al ejecutable (xCopy).
+        Assert.Equal(
+            rutaPortatil,
+            OpcionesCanalServicio.ResolverRutaConfiguracion(
+                rutaArchivo: null,
+                leerVariableEntorno: static _ => null,
+                rutaProgramData: programData,
+                rutaBaseEjecutable: binDir));
+
+        // 2. Con ProgramData presente, prioriza ProgramData sobre binarios (Separation of Application and Data).
+        File.WriteAllText(rutaMaquina, "{}");
+        Assert.Equal(
+            rutaMaquina,
+            OpcionesCanalServicio.ResolverRutaConfiguracion(
+                rutaArchivo: null,
+                leerVariableEntorno: static _ => null,
+                rutaProgramData: programData,
+                rutaBaseEjecutable: binDir));
+
+        // 3. Con SICAFIN_ESCRITORIO_CONFIG definida, prioriza la variable explícita.
+        Assert.Equal(
+            rutaEntorno,
+            OpcionesCanalServicio.ResolverRutaConfiguracion(
+                rutaArchivo: null,
+                leerVariableEntorno: clave => clave == OpcionesCanalServicio.VariableEntornoConfiguracion ? rutaEntorno : null,
+                rutaProgramData: programData,
+                rutaBaseEjecutable: binDir));
+
+        // 4. Con parámetro explícito, gana sobre todo.
+        Assert.Equal(
+            rutaExplicita,
+            OpcionesCanalServicio.ResolverRutaConfiguracion(
+                rutaArchivo: rutaExplicita,
+                leerVariableEntorno: _ => rutaEntorno,
+                rutaProgramData: programData,
+                rutaBaseEjecutable: binDir));
+    }
+
     public sealed class PantallaPruebaComposicion(CanalServicio canal) : IPantalla
     {
         public CanalServicio Canal { get; } = canal;

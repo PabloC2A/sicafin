@@ -54,6 +54,8 @@ public static class Program
             ContentRootPath = AppContext.BaseDirectory,
         });
 
+        RutasOperativas.RegistrarConfiguracionExterna(builder.Configuration, builder.Environment);
+
         ValidarPuntosDeConexion(builder.Configuration);
         ConsultasContables.ValidarConsultasPublicadas();
 

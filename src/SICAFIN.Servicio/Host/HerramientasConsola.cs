@@ -66,8 +66,9 @@ internal static class HerramientasConsola
             return 2;
         }
 
-        if (!Enum.TryParse<ProteccionClave>(proteccionTexto.Trim(), ignoreCase: true, out var proteccion)
-            || !Enum.IsDefined(proteccion))
+        var proteccionNormalizada = proteccionTexto.Trim();
+        if (!Enum.GetNames<ProteccionClave>().Any(n => string.Equals(n, proteccionNormalizada, StringComparison.OrdinalIgnoreCase))
+            || !Enum.TryParse<ProteccionClave>(proteccionNormalizada, ignoreCase: true, out var proteccion))
         {
             Console.Error.WriteLine("Valor no válido en Datos:Proteccion; use 'Dpapi' o 'Ninguna'.");
             return 2;

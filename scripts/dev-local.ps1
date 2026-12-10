@@ -9,8 +9,8 @@
     3) Protege con DPAPI CurrentUser una clave local en %LOCALAPPDATA%\SICAFIN\dev\clave-dev.dpapi e
        inicializa %LOCALAPPDATA%\SICAFIN\dev\caja.db cifrada con SQLite3MC desde database\sqlite\caja-inicial.db
        (sin mutar jamás la base versionada del repositorio).
-    4) Escribe escritorio.json (en %LOCALAPPDATA%\SICAFIN\dev y en las salidas bin\Debug y bin\Release
-       de SICAFIN.Escritorio) para que el cliente de escritorio conecte de inmediato por gRPC TLS + SPKI.
+    4) Escribe %LOCALAPPDATA%\SICAFIN\dev\escritorio.json (leído en desarrollo vía
+       Properties\launchSettings.json -> SICAFIN_ESCRITORIO_CONFIG, sin ensuciar bin\).
     5) Ejecuta SICAFIN.Servicio en https://127.0.0.1:<Puerto> con HTTP/2.
 #>
 [CmdletBinding()]
@@ -240,34 +240,22 @@ if ($necesitaCifrar) {
     Write-Host "[dev-local] Base cifrada SQLite3MC lista en: $rutaBaseDev" -ForegroundColor Cyan
 }
 
-# 3. Generar escritorio.json para desarrollo local (cliente Avalonia en Rider / dotnet run)
+# 3. Generar escritorio.json aislado en %LOCALAPPDATA%\SICAFIN\dev (sin escribir dentro de bin\)
 $configEscritorio = [ordered]@{
     DireccionServidor        = "https://127.0.0.1:$Puerto"
     RutaCertificadoCaInterna = $rutaCaPublica
     HuellaSpkiCaSha256       = $huellaSpki
 } | ConvertTo-Json -Depth 2
 
-$destinosEscritorio = @(
-    (Join-Path $dirDev 'escritorio.json'),
-    (Join-Path $raizRepo 'src\SICAFIN.Escritorio\bin\Debug\net10.0\escritorio.json')
-)
-$dirReleaseEsc = Join-Path $raizRepo 'src\SICAFIN.Escritorio\bin\Release\net10.0'
-if (Test-Path -LiteralPath $dirReleaseEsc) {
-    $destinosEscritorio += (Join-Path $dirReleaseEsc 'escritorio.json')
-}
-
+$rutaConfigEscritorio = Join-Path $dirDev 'escritorio.json'
 $utf8SinBom = [System.Text.UTF8Encoding]::new($false)
-foreach ($destinoJson in $destinosEscritorio) {
-    $dirPadre = Split-Path -Parent $destinoJson
-    New-Item -ItemType Directory -Force -Path $dirPadre | Out-Null
-    [System.IO.File]::WriteAllText($destinoJson, $configEscritorio + "`n", $utf8SinBom)
-}
+[System.IO.File]::WriteAllText($rutaConfigEscritorio, $configEscritorio + "`n", $utf8SinBom)
 
 Write-Host "[dev-local] Endpoint gRPC TLS: https://127.0.0.1:$Puerto" -ForegroundColor Green
 Write-Host "[dev-local] Base cifrada:      $rutaBaseDev" -ForegroundColor Green
 Write-Host "[dev-local] Huella TLS hoja:   $($certHoja.Thumbprint)" -ForegroundColor Green
 Write-Host "[dev-local] Huella SPKI CA:    $huellaSpki" -ForegroundColor Green
-Write-Host "[dev-local] escritorio.json:   $(Join-Path $raizRepo 'src\SICAFIN.Escritorio\bin\Debug\net10.0\escritorio.json')" -ForegroundColor Green
+Write-Host "[dev-local] escritorio.json:   $rutaConfigEscritorio" -ForegroundColor Green
 
 if ($SoloPreparar) {
     exit 0
