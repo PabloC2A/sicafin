@@ -1,4 +1,4 @@
-// Procedencia de geometrías vectoriales de la interfaz institucional:
+﻿// Procedencia de geometrías vectoriales de la interfaz institucional:
 // Rutas SVG 24x24 adaptadas de Material Design Icons (https://pictogrammers.com/library/mdi/),
 // Copyright Pictogrammers Contributors, bajo licencia Apache-2.0.
 

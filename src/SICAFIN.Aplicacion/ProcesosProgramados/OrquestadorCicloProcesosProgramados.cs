@@ -1,4 +1,4 @@
-using SICAFIN.Dominio.Comun;
+﻿using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Aplicacion.ProcesosProgramados;
 
@@ -87,7 +87,8 @@ public sealed class OrquestadorCicloProcesosProgramados(
                         new CapitalizarInteresesComando(Guid.CreateVersion7(), fechaOperativa),
                         token).ConfigureAwait(false);
                     return ConvertirAResultado(r.EsFallo, r.Error?.Codigo, r.Error?.Mensaje);
-                }));
+                }
+            ));
         }
 
         foreach (var (codigo, accion) in pasos)

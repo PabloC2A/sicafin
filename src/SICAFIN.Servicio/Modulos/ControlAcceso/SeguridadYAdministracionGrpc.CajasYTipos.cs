@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Google.Protobuf.Collections;
 using Grpc.Core;
 using Microsoft.AspNetCore.Authorization;
