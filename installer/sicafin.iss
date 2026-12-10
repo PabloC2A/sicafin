@@ -164,7 +164,7 @@ Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall add rule name=""{
 
 [UninstallRun]
 ; La detención verificada del servicio ocurre en CurUninstallStepChanged(usUninstall) antes de eliminarlo
-Filename: "{sys}\sc.exe"; Parameters: "delete {#ServiceName}"; RunOnceId: "EliminarServicioSICAFIN"; Components: servidor; Check: ServicioExiste; Flags: runhidden
+Filename: "{sys}\sc.exe"; Parameters: "delete {#ServiceName}"; RunOnceId: "EliminarServicioSICAFIN"; Components: servidor; Flags: runhidden
 Filename: "{sys}\netsh.exe"; Parameters: "advfirewall firewall delete rule name=""{#FirewallRuleName}"""; RunOnceId: "EliminarFirewallSICAFIN"; Components: servidor; Flags: runhidden
 
 [Code]
@@ -278,30 +278,149 @@ begin
   Result := False;
 end;
 
-procedure MigrarArchivoSiNoExiste(const Origen, Destino: String);
+function EjecutarIcacls(const Argumentos: String): Boolean;
+var
+  codigoSalida: Integer;
 begin
-  if FileExists(Origen) and (not FileExists(Destino)) then
+  Result := Exec(ExpandConstant('{sys}\icacls.exe'), Argumentos, '', SW_HIDE, ewWaitUntilTerminated, codigoSalida)
+    and (codigoSalida = 0);
+  if not Result then
+    Log('ERROR: icacls devolvió código ' + IntToStr(codigoSalida) + ' para: ' + Argumentos);
+end;
+
+function EndurecerCarpetaRestringida(const Ruta: String; const CuentaServicioActiva: Boolean): Boolean;
+var
+  args: String;
+begin
+  if not DirExists(Ruta) then
   begin
-    ForceDirectories(ExtractFileDir(Destino));
-    if CopyFile(Origen, Destino, False) then
-      Log('Configuración heredada migrada desde ' + Origen + ' hacia ' + Destino);
+    Result := True;
+    Exit;
   end;
+
+  args := '"' + Ruta + '" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"';
+  if CuentaServicioActiva then
+    args := args + ' "{#ServiceAccount}:(OI)(CI)M"';
+  Result := EjecutarIcacls(args);
+end;
+
+function EndurecerCarpetaLecturaClientes(const Ruta: String): Boolean;
+begin
+  if not DirExists(Ruta) then
+  begin
+    Result := True;
+    Exit;
+  end;
+
+  Result := EjecutarIcacls('"' + Ruta + '" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX"');
+end;
+
+function EndurecerCarpetaRaizTraversal(const Ruta: String): Boolean;
+begin
+  if not DirExists(Ruta) then
+  begin
+    Result := True;
+    Exit;
+  end;
+
+  Result := EjecutarIcacls('"' + Ruta + '" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-545:RX"');
+end;
+
+function AplicarPermisosNtfs: Boolean;
+var
+  cuentaExiste: Boolean;
+begin
+  cuentaExiste := CuentaLocalExiste('{#ServiceAccount}');
+  Result := True;
+
+  if not EndurecerCarpetaRaizTraversal(DirDatosComunes) then Result := False;
+  if not EndurecerCarpetaRaizTraversal(DirDatosComunes + '\configuracion') then Result := False;
+  if not EndurecerCarpetaLecturaClientes(DirDatosComunes + '\certificados') then Result := False;
+  if not EndurecerCarpetaLecturaClientes(DirDatosComunes + '\configuracion\escritorio') then Result := False;
+
+  if WizardIsComponentSelected('servidor') then
+  begin
+    if not EndurecerCarpetaRestringida(DirDatosComunes + '\datos', cuentaExiste) then Result := False;
+    if not EndurecerCarpetaRestringida(DirDatosComunes + '\respaldos', cuentaExiste) then Result := False;
+    if not EndurecerCarpetaRestringida(DirDatosComunes + '\logs', cuentaExiste) then Result := False;
+    if not EndurecerCarpetaRestringida(DirDatosComunes + '\configuracion\servicio', cuentaExiste) then Result := False;
+  end;
+end;
+
+function MigrarArchivoSiNoExiste(const Origen, Destino: String; const RestringirDestino: Boolean): Boolean;
+var
+  dirDestino: String;
+begin
+  Result := True;
+  if (not FileExists(Origen)) or FileExists(Destino) then
+    Exit;
+
+  dirDestino := ExtractFileDir(Destino);
+  if not ForceDirectories(dirDestino) then
+  begin
+    Log('ERROR: No se pudo crear la carpeta destino para migrar configuración: ' + dirDestino);
+    Result := False;
+    Exit;
+  end;
+
+  if RestringirDestino then
+  begin
+    if not EndurecerCarpetaRestringida(dirDestino, CuentaLocalExiste('{#ServiceAccount}')) then
+    begin
+      Log('ERROR: No se pudieron aplicar ACLs restrictivas antes de migrar configuración del servicio.');
+      Result := False;
+      Exit;
+    end;
+  end;
+
+  if not CopyFile(Origen, Destino, False) then
+  begin
+    Log('ERROR: No se pudo migrar configuración heredada desde ' + Origen + ' hacia ' + Destino);
+    Result := False;
+    Exit;
+  end;
+
+  Log('Configuración heredada migrada desde ' + Origen + ' hacia ' + Destino);
+end;
+
+function CopiarSiExisteObligatorio(const Origen, Destino: String): Boolean;
+begin
+  Result := True;
+  if not FileExists(Origen) then
+    Exit;
+
+  Result := CopyFile(Origen, Destino, False);
+  if not Result then
+    Log('ERROR: No se pudo copiar ' + Origen + ' hacia ' + Destino);
 end;
 
 function CrearRespaldoPrevioActualizacion(const DirApp: String; var CarpetaRespaldo: String): Boolean;
 var
   marcaTiempo: String;
-  origenWal: String;
-  origenShm: String;
-  configHeredada: String;
+  dirRespaldos: String;
 begin
   Result := True;
   CarpetaRespaldo := '';
   if not BaseOperativaExiste then
     Exit;
 
+  dirRespaldos := DirDatosComunes + '\respaldos';
+  if not ForceDirectories(dirRespaldos) then
+  begin
+    Log('ERROR: No se pudo crear la carpeta de respaldos: ' + dirRespaldos);
+    Result := False;
+    Exit;
+  end;
+
+  if not EndurecerCarpetaRestringida(dirRespaldos, CuentaLocalExiste('{#ServiceAccount}')) then
+  begin
+    Log('ERROR: No se pudieron endurecer permisos NTFS de la carpeta de respaldos antes de respaldar.');
+    Result := False;
+    Exit;
+  end;
+
   marcaTiempo := GetDateTimeString('yyyymmdd-hhnnss', #0, #0);
-  CarpetaRespaldo := DirDatosComunes + '\respaldos\pre-actualizacion-{#AppVersion}-' + marcaTiempo;
+  CarpetaRespaldo := dirRespaldos + '\pre-actualizacion-{#AppVersion}-' + marcaTiempo;
   if not ForceDirectories(CarpetaRespaldo) then
   begin
     Log('ERROR: No se pudo crear la carpeta de respaldo previo: ' + CarpetaRespaldo);
@@ -316,81 +435,31 @@ begin
     Exit;
   end;
 
-  origenWal := RutaBaseOperativa + '-wal';
-  if FileExists(origenWal) then
-    CopyFile(origenWal, CarpetaRespaldo + '\caja.db-wal', False);
+  if not CopiarSiExisteObligatorio(RutaBaseOperativa + '-wal', CarpetaRespaldo + '\caja.db-wal') then
+  begin
+    Result := False;
+    Exit;
+  end;
 
-  origenShm := RutaBaseOperativa + '-shm';
-  if FileExists(origenShm) then
-    CopyFile(origenShm, CarpetaRespaldo + '\caja.db-shm', False);
+  if not CopiarSiExisteObligatorio(RutaBaseOperativa + '-shm', CarpetaRespaldo + '\caja.db-shm') then
+  begin
+    Result := False;
+    Exit;
+  end;
 
-  if FileExists(RutaConfigServicio) then
-    CopyFile(RutaConfigServicio, CarpetaRespaldo + '\servicio.json', False);
+  if not CopiarSiExisteObligatorio(RutaConfigServicio, CarpetaRespaldo + '\servicio.json') then
+  begin
+    Result := False;
+    Exit;
+  end;
 
-  configHeredada := DirApp + '\Servicio\appsettings.Production.json';
-  if FileExists(configHeredada) then
-    CopyFile(configHeredada, CarpetaRespaldo + '\appsettings.Production.json.heredado', False);
+  if not CopiarSiExisteObligatorio(DirApp + '\Servicio\appsettings.Production.json', CarpetaRespaldo + '\appsettings.Production.json.heredado') then
+  begin
+    Result := False;
+    Exit;
+  end;
 
   Log('Respaldo preventivo previo a actualización creado en: ' + CarpetaRespaldo);
-end;
-
-function EjecutarIcacls(const Argumentos: String): Boolean;
-var
-  codigoSalida: Integer;
-begin
-  Result := Exec(ExpandConstant('{sys}\icacls.exe'), Argumentos, '', SW_HIDE, ewWaitUntilTerminated, codigoSalida)
-    and (codigoSalida = 0);
-  if not Result then
-    Log('ADVERTENCIA: icacls devolvió código ' + IntToStr(codigoSalida) + ' para: ' + Argumentos);
-end;
-
-procedure EndurecerCarpetaRestringida(const Ruta: String; const CuentaServicioActiva: Boolean);
-var
-  args: String;
-begin
-  if not DirExists(Ruta) then
-    Exit;
-
-  args := '"' + Ruta + '" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"';
-  if CuentaServicioActiva then
-    args := args + ' "{#ServiceAccount}:(OI)(CI)M"';
-  EjecutarIcacls(args);
-end;
-
-procedure EndurecerCarpetaLecturaClientes(const Ruta: String);
-begin
-  if not DirExists(Ruta) then
-    Exit;
-
-  EjecutarIcacls('"' + Ruta + '" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX"');
-end;
-
-procedure EndurecerCarpetaRaizTraversal(const Ruta: String);
-begin
-  if not DirExists(Ruta) then
-    Exit;
-
-  EjecutarIcacls('"' + Ruta + '" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-545:RX"');
-end;
-
-procedure AplicarPermisosNtfs;
-var
-  cuentaExiste: Boolean;
-begin
-  cuentaExiste := CuentaLocalExiste('{#ServiceAccount}');
-
-  EndurecerCarpetaRaizTraversal(DirDatosComunes);
-  EndurecerCarpetaRaizTraversal(DirDatosComunes + '\configuracion');
-  EndurecerCarpetaLecturaClientes(DirDatosComunes + '\certificados');
-  EndurecerCarpetaLecturaClientes(DirDatosComunes + '\configuracion\escritorio');
-
-  if WizardIsComponentSelected('servidor') then
-  begin
-    EndurecerCarpetaRestringida(DirDatosComunes + '\datos', cuentaExiste);
-    EndurecerCarpetaRestringida(DirDatosComunes + '\respaldos', cuentaExiste);
-    EndurecerCarpetaRestringida(DirDatosComunes + '\logs', cuentaExiste);
-    EndurecerCarpetaRestringida(DirDatosComunes + '\configuracion\servicio', cuentaExiste);
-  end;
 end;
 
 function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo,
@@ -475,28 +544,51 @@ begin
 
   if WizardIsComponentSelected('servidor') then
   begin
-    MigrarArchivoSiNoExiste(dirApp + '\Servicio\appsettings.Production.json', RutaConfigServicio);
     if not CrearRespaldoPrevioActualizacion(dirApp, RutaUltimoRespaldoPrevio) then
     begin
-      Result := 'No se pudo crear el respaldo preventivo de la base de datos en ' + DirDatosComunes +
+      Result := 'No se pudo crear el respaldo preventivo completo de la base de datos en ' + DirDatosComunes +
         '\respaldos antes de actualizar. La instalación se canceló sin modificar archivos.';
+      Exit;
+    end;
+
+    if not MigrarArchivoSiNoExiste(dirApp + '\Servicio\appsettings.Production.json', RutaConfigServicio, True) then
+    begin
+      Result := 'No se pudo migrar con seguridad la configuración heredada del servicio hacia ' + RutaConfigServicio +
+        '. La instalación se canceló antes de reemplazar binarios.';
       Exit;
     end;
   end;
 
 #if IncluirEscritorio == "1"
   if WizardIsComponentSelected('escritorio') then
-    MigrarArchivoSiNoExiste(dirApp + '\Escritorio\escritorio.json', RutaConfigEscritorio);
+  begin
+    if not MigrarArchivoSiNoExiste(dirApp + '\Escritorio\escritorio.json', RutaConfigEscritorio, False) then
+    begin
+      Result := 'No se pudo migrar la configuración heredada del escritorio hacia ' + RutaConfigEscritorio +
+        '. La instalación se canceló antes de reemplazar binarios.';
+      Exit;
+    end;
+  end;
 #endif
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   codigoSalida: Integer;
+  aclsOk: Boolean;
 begin
   if CurStep = ssPostInstall then
   begin
-    AplicarPermisosNtfs;
+    aclsOk := AplicarPermisosNtfs;
+    if not aclsOk then
+    begin
+      SuppressibleMsgBox(
+        'Advertencia de seguridad: no se pudieron aplicar todos los permisos NTFS restrictivos en ' +
+        DirDatosComunes + '. Revise el registro de instalación y endurezca las ACLs antes de iniciar el servicio {#ServiceName}.',
+        mbCriticalError, MB_OK, IDOK);
+      Exit;
+    end;
+
     if WizardIsComponentSelected('servidor') and ServicioEstabaActivo and ServicioExiste then
     begin
       Log('Reiniciando servicio {#ServiceName} tras actualización...');

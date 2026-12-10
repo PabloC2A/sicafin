@@ -70,7 +70,7 @@ function Publish-ComponenteWinX64 {
     }
     New-Item -ItemType Directory -Force -Path $Destino | Out-Null
 
-    & dotnet publish $Proyecto -c Release -r win-x64 --self-contained true @PropiedadesMsBuild -o $Destino
+    & dotnet publish $Proyecto -c Release -r win-x64 --self-contained true -p:RestoreLockedMode=false @PropiedadesMsBuild -o $Destino
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
     if ($VerificarSqlReportes) {
@@ -202,8 +202,14 @@ try {
 
     $scriptLocks = Join-Path $raiz '.agents\skills\sicafin-devops-operacion\scripts\verificar-lockfiles.ps1'
     if (Test-Path -LiteralPath $scriptLocks) {
-        & $scriptLocks
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        Push-Location -LiteralPath $raiz
+        try {
+            & $scriptLocks
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        }
+        finally {
+            Pop-Location
+        }
     }
 }
 finally {

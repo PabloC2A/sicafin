@@ -1,7 +1,6 @@
 ﻿using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.FileProviders;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Hosting;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Pruebas.Comun;
@@ -127,28 +126,42 @@ public sealed class InicializacionBaseSemillaPruebas : BaseDePrueba
                 programData,
                 esDesarrollo: true));
 
-        // Precedencia: servicio.json < argumentos CLI.
-        var configBuilder = new ConfigurationBuilder()
-            .AddCommandLine(["--Datos:RutaBase=C:\\override\\cli.db"]);
+        // Precedencia real en WebApplication.CreateBuilder: appsettings.json < servicio.json < argumentos CLI.
+        var contentRoot = Path.Combine(CarpetaTemporal, "app-bin");
+        Directory.CreateDirectory(contentRoot);
+        File.WriteAllText(
+            Path.Combine(contentRoot, "appsettings.json"),
+            """
+            {
+              "Logging": {
+                "LogLevel": {
+                  "Default": "Information"
+                }
+              },
+              "Kestrel": {
+                "Endpoints": {
+                  "GrpcTls": {
+                    "Url": "https://desde-appsettings:5443"
+                  }
+                }
+              }
+            }
+            """);
+
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            Args = ["--Datos:RutaBase=C:\\override\\cli.db"],
+            ContentRootPath = contentRoot,
+            EnvironmentName = Environments.Production,
+        });
         RutasOperativas.RegistrarConfiguracionExterna(
-            configBuilder,
-            new EntornoFalso(Environments.Production),
+            builder.Configuration,
+            builder.Environment,
             leerVariableEntorno: static _ => null,
             rutaProgramData: programData);
 
-        var configuracion = configBuilder.Build();
-        Assert.Equal("https://192.168.10.20:5443", configuracion["Kestrel:Endpoints:GrpcTls:Url"]);
-        Assert.Equal(@"C:\override\cli.db", configuracion["Datos:RutaBase"]);
-    }
-
-    private sealed class EntornoFalso(string nombre) : IHostEnvironment
-    {
-        public string EnvironmentName { get; set; } = nombre;
-
-        public string ApplicationName { get; set; } = "SICAFIN.Servicio";
-
-        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
-
-        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+        Assert.Equal("Information", builder.Configuration["Logging:LogLevel:Default"]);
+        Assert.Equal("https://192.168.10.20:5443", builder.Configuration["Kestrel:Endpoints:GrpcTls:Url"]);
+        Assert.Equal(@"C:\override\cli.db", builder.Configuration["Datos:RutaBase"]);
     }
 }

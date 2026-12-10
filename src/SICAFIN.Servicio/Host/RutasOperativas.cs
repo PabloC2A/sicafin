@@ -87,13 +87,30 @@ internal static class RutasOperativas
         };
         fuente.ResolveFileProvider();
 
-        var indiceInsercion = configuracion.Sources.Count;
+        var ultimoJson = -1;
         for (var i = 0; i < configuracion.Sources.Count; i++)
         {
-            if (configuracion.Sources[i] is EnvironmentVariablesConfigurationSource or CommandLineConfigurationSource)
+            if (configuracion.Sources[i] is JsonConfigurationSource)
             {
-                indiceInsercion = i;
-                break;
+                ultimoJson = i;
+            }
+        }
+
+        int indiceInsercion;
+        if (ultimoJson >= 0)
+        {
+            indiceInsercion = ultimoJson + 1;
+        }
+        else
+        {
+            indiceInsercion = configuracion.Sources.Count;
+            for (var i = 0; i < configuracion.Sources.Count; i++)
+            {
+                if (configuracion.Sources[i] is EnvironmentVariablesConfigurationSource or CommandLineConfigurationSource)
+                {
+                    indiceInsercion = i;
+                    break;
+                }
             }
         }
 

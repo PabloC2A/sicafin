@@ -88,9 +88,6 @@ jobs:
           & scripts/empaquetar-instalador.ps1 -Version $env:VERSION -IncluirEscritorio -ExigirInstalador -GenerarSbom -ExigirArbolLimpio
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          & .agents/skills/sicafin-devops-operacion/scripts/verificar-lockfiles.ps1
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
           $lineas = Get-Content -LiteralPath 'dist/SHA256SUMS.txt'
           @(
             "### Expediente de release SICAFIN v$($env:VERSION) (`win-x64`)",
