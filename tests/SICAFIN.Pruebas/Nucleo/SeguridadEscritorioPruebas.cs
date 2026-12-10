@@ -690,13 +690,30 @@ public sealed class SeguridadEscritorioPruebas
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(modelo.HayNotificacionAbierta);
 
-                modelo.DuracionNotificacion = TimeSpan.FromSeconds(2);
-                rolesVm.PublicarAviso(TipoNotificacion.Advertencia, "Otra operación está pendiente.");
-                Dispatcher.UIThread.RunJobs();
-                Assert.Equal(TipoNotificacion.Advertencia, modelo.TipoNotificacionActual);
+                var cierreNotificacion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                System.ComponentModel.PropertyChangedEventHandler alCambiar = (_, e) =>
+                {
+                    if (e.PropertyName == nameof(MainWindowViewModel.HayNotificacionAbierta) && !modelo.HayNotificacionAbierta)
+                    {
+                        cierreNotificacion.TrySetResult();
+                    }
+                };
+                modelo.PropertyChanged += alCambiar;
+                try
+                {
+                    modelo.DuracionNotificacion = TimeSpan.FromSeconds(2);
+                    rolesVm.PublicarAviso(TipoNotificacion.Advertencia, "Otra operación está pendiente.");
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.Equal(TipoNotificacion.Advertencia, modelo.TipoNotificacionActual);
 
-                reloj.Advance(TimeSpan.FromSeconds(3));
-                Dispatcher.UIThread.RunJobs();
+                    reloj.Advance(TimeSpan.FromSeconds(3));
+                    await cierreNotificacion.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+                    Dispatcher.UIThread.RunJobs();
+                }
+                finally
+                {
+                    modelo.PropertyChanged -= alCambiar;
+                }
 
                 Assert.False(modelo.HayNotificacionAbierta);
                 Assert.False(tarjeta.IsVisible);
