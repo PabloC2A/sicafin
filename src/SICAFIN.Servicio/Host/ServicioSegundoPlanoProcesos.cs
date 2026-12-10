@@ -37,20 +37,16 @@ public sealed partial class ServicioSegundoPlanoProcesos : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var temporizador = new PeriodicTimer(_intervalo, _reloj);
-        while (!stoppingToken.IsCancellationRequested)
+        try
         {
-            await EjecutarCicloSeguroAsync(stoppingToken).ConfigureAwait(false);
-            try
+            while (await temporizador.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
             {
-                if (!await temporizador.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false))
-                {
-                    break;
-                }
+                await EjecutarCicloSeguroAsync(stoppingToken).ConfigureAwait(false);
             }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                break;
-            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // Apagado ordenado del host.
         }
     }
 
