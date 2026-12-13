@@ -180,7 +180,7 @@ public sealed class CondicionesAhorro
     public Guid? ResolucionId { get; private set; }
     public IReadOnlyList<TasaAhorro> Tasas => _tasas.AsReadOnly();
 
-    /// <summary>Crea las condiciones de ahorro a la vista validando y.</summary>
+    /// <summary>Crea las condiciones de ahorro a la vista validando código, saldo mínimo y vigencia.</summary>
     public static Resultado<CondicionesAhorro> Crear(
         Guid versionProductoId,
         Guid productoId,

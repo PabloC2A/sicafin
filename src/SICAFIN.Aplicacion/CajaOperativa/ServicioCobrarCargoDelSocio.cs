@@ -61,7 +61,7 @@ public sealed record CobrarCargoDelSocioComando(
     DatosFormularioLicitudEntrada? FormularioLicitud = null,
     string? CodigoTipoTransaccion = null);
 
-/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> mediante.</summary>
+/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c>.</summary>
 public sealed record ComprobanteCobroCargoDto(
     string NombreArchivo,
     string TipoContenido,

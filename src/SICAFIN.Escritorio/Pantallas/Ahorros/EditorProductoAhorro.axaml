@@ -71,9 +71,9 @@
                          PlaceholderText="0,0000" AutomationProperties.Name="Tasa nominal anual en porcentaje" />
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Código del componente (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                <TextBlock Text="Código de modalidad (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
                 <TextBox Text="{Binding CodigoModalidad, Mode=TwoWay}" MaxLength="200"
-                         PlaceholderText="AHORRO_VISTA" AutomationProperties.Name="Código del componente" />
+                         PlaceholderText="AHORRO_VISTA" AutomationProperties.Name="Código de modalidad" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Aporte periódico (USD, opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />

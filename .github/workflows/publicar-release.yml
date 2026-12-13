@@ -9,7 +9,7 @@ on:
         type: string
   push:
     tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+*'
+      - 'v[0-9]*.[0-9]*.[0-9]*'
 
 permissions:
   contents: read
@@ -27,22 +27,18 @@ env:
 jobs:
   empaquetar-win-x64:
     name: Empaquetar Servicio, Escritorio e instalador (win-x64)
-    runs-on: windows-latest
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 30
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
-      - name: Caché de paquetes NuGet
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/packages.lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-
 
       - name: Resolver versión SemVer y verificar inmutabilidad de release
         id: ver
@@ -60,11 +56,9 @@ jobs:
             Write-Error "Versión SemVer inválida: $raw"
           }
           $tag = "v$raw"
-          if ($env:EVENT_NAME -eq 'push') {
-            $null = & gh release view $tag 2>$null
-            if ($LASTEXITCODE -eq 0) {
-              Write-Error "Immutable Release: ya existe un GitHub Release para $tag. Publique una nueva versión SemVer en lugar de mutar una existente."
-            }
+          $null = & gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Error "Immutable Release: ya existe un GitHub Release para $tag. Publique una nueva versión SemVer en lugar de mutar una existente."
           }
           "version=$raw" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
@@ -88,7 +82,21 @@ jobs:
           & scripts/empaquetar-instalador.ps1 -Version $env:VERSION -IncluirEscritorio -ExigirInstalador -GenerarSbom -ExigirArbolLimpio
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          $lineas = Get-Content -LiteralPath 'dist/SHA256SUMS.txt'
+          # Verificar integridad SHA-256 de cada artefacto contra SHA256SUMS.txt antes de subir
+          $lineas = @(Get-Content -LiteralPath 'dist/SHA256SUMS.txt' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+          foreach ($linea in $lineas) {
+            $partes = $linea -split '\s+', 2
+            $esperado = $partes[0].Trim().ToLowerInvariant()
+            $archivo = Join-Path 'dist' $partes[1].Trim()
+            if (-not (Test-Path -LiteralPath $archivo)) {
+              throw "Artefacto listado en SHA256SUMS.txt no encontrado: $archivo"
+            }
+            $real = (Get-FileHash -LiteralPath $archivo -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($real -ne $esperado) {
+              throw "Desfase SHA-256 en $archivo. Esperado: $esperado; real: $real"
+            }
+          }
+
           @(
             "### Expediente de release SICAFIN v$($env:VERSION) (`win-x64`)",
             "",
@@ -113,16 +121,41 @@ jobs:
             dist/SHA256SUMS.txt
           retention-days: 90
 
-      - name: Crear borrador de GitHub Release (solo en push de tag)
-        if: ${{ github.event_name == 'push' }}
+  publicar-borrador:
+    name: Publicar borrador de GitHub Release
+    needs: [empaquetar-win-x64]
+    if: ${{ github.event_name == 'push' }}
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Descargar expediente verificado
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: expediente-sicafin-${{ needs.empaquetar-win-x64.outputs.version }}-win-x64
+          path: dist
+
+      - name: Verificar SHA256SUMS y crear borrador de GitHub Release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ steps.ver.outputs.tag }}
-          VERSION: ${{ steps.ver.outputs.version }}
+          TAG: ${{ needs.empaquetar-win-x64.outputs.tag }}
+          VERSION: ${{ needs.empaquetar-win-x64.outputs.version }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
           $ErrorActionPreference = 'Stop'
+          $lineas = @(Get-Content -LiteralPath 'dist/SHA256SUMS.txt' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+          foreach ($linea in $lineas) {
+            $partes = $linea -split '\s+', 2
+            $esperado = $partes[0].Trim().ToLowerInvariant()
+            $archivo = Join-Path 'dist' $partes[1].Trim()
+            $real = (Get-FileHash -LiteralPath $archivo -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($real -ne $esperado) {
+              throw "Desfase SHA-256 al publicar $archivo."
+            }
+          }
+
           $activos = @(
             "dist/SICAFIN-Setup-$($env:VERSION)-win-x64.exe"
             "dist/sicafin-$($env:VERSION)-servicio-win-x64.zip"

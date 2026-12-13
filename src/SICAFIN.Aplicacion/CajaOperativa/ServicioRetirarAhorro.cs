@@ -55,7 +55,7 @@ public sealed record RetirarAhorroComando(
     Guid? AprobadoPor = null,
     DatosFormularioLicitudEntrada? FormularioLicitud = null);
 
-/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> mediante.</summary>
+/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c>.</summary>
 public sealed record ComprobanteRetiroDto(
     string NombreArchivo,
     string TipoContenido,

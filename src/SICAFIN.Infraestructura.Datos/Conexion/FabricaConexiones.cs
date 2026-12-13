@@ -186,7 +186,7 @@ public sealed partial class FabricaConexiones
     /// que la cabecera sigue sin texto plano. Devuelve las opciones con la clave nueva.
     /// </summary>
     /// <param name="claveNueva">Clave nueva en claro; el llamador la protege con DPAPI al guardarla.</param>
-    /// <param name="rutaRespaldoVerificado">Respaldo cifrado de esta misma base, verificado por.</param>
+    /// <param name="rutaRespaldoVerificado">Respaldo cifrado de esta misma base, verificado previamente.</param>
     public OpcionesConexion RotarClave(string claveNueva, string rutaRespaldoVerificado)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(claveNueva);

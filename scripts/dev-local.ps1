@@ -237,6 +237,14 @@ if ($necesitaCifrar) {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     Write-Host "[dev-local] Base cifrada SQLite3MC lista en: $rutaBaseDev" -ForegroundColor Cyan
 }
+else {
+    & $exeServicio --migrar-base `
+        '--environment=Development' `
+        "--Datos:RutaBase=$rutaBaseDev" `
+        "--Datos:ClaveBase=$claveBaseDpapi" `
+        '--Datos:Proteccion=Dpapi'
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+}
 
 # 2b. Aprovisionar administrador inicial humano (un solo uso si la base aún no tiene usuarios humanos)
 $bytesClaveAdmin = New-Object byte[] 8

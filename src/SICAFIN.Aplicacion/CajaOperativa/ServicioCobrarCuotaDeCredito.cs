@@ -112,7 +112,7 @@ public sealed record DetallePagoCuotaDto(
     string Componente,
     long ValorCentavos);
 
-/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> mediante.</summary>
+/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c>.</summary>
 public sealed record ComprobanteCobroCuotaDto(
     string NombreArchivo,
     string TipoContenido,

@@ -37,7 +37,7 @@ public enum ModalidadAsamblea
 
 /// <summary>
 /// Órgano institucional de gobierno, dirección, control o comité (<c>gob_organo</c>;
-/// extendido posteriormente por).
+/// entidad de órgano institucional (<c>gob_organo</c>).
 /// </summary>
 public sealed class Organo
 {

@@ -4,12 +4,13 @@ using System.Globalization;
 using System.Text;
 using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Infraestructura.Operacion;
 
 namespace SICAFIN.Servicio.Host;
 
 /// <summary>
 /// Utilidades administrativas explícitas de línea de comandos para aprovisionamiento local y despliegue
-/// (<c>--inicializar-base</c>, <c>--crear-administrador-inicial</c> y <c>--huella-spki</c>), sin iniciar Kestrel.
+/// (<c>--inicializar-base</c>, <c>--migrar-base</c>, <c>--crear-administrador-inicial</c> y <c>--huella-spki</c>), sin iniciar Kestrel.
 /// </summary>
 internal static class HerramientasConsola
 {
@@ -23,6 +24,12 @@ internal static class HerramientasConsola
         if (args.Any(static a => string.Equals(a, "--inicializar-base", StringComparison.OrdinalIgnoreCase)))
         {
             return (true, EjecutarInicializarBase(args));
+        }
+
+        if (args.Any(static a => string.Equals(a, "--migrar-base", StringComparison.OrdinalIgnoreCase)))
+        {
+            var codigo = await EjecutarMigrarBaseAsync(args, ct).ConfigureAwait(false);
+            return (true, codigo);
         }
 
         if (args.Any(static a => string.Equals(a, "--crear-administrador-inicial", StringComparison.OrdinalIgnoreCase)))
@@ -106,6 +113,89 @@ internal static class HerramientasConsola
         return 0;
     }
 
+    private static async Task<int> EjecutarMigrarBaseAsync(string[] args, CancellationToken ct)
+    {
+        var configuracion = ConstruirConfiguracionCli(args, "--migrar-base");
+        var rutaBase = configuracion["Datos:RutaBase"];
+        var claveBase = configuracion["Datos:ClaveBase"];
+        var proteccionTexto = configuracion["Datos:Proteccion"] ?? nameof(ProteccionClave.Dpapi);
+        var entorno = configuracion["environment"]
+            ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
+            ?? Environments.Production;
+
+        if (string.IsNullOrWhiteSpace(rutaBase))
+        {
+            Console.Error.WriteLine("Uso: SICAFIN.Servicio --migrar-base --Datos:RutaBase=<ruta> --Datos:ClaveBase=<clave> [--Datos:Proteccion=Dpapi|Ninguna]");
+            return 2;
+        }
+
+        var proteccionNormalizada = proteccionTexto.Trim();
+        if (!Enum.GetNames<ProteccionClave>().Any(n => string.Equals(n, proteccionNormalizada, StringComparison.OrdinalIgnoreCase))
+            || !Enum.TryParse<ProteccionClave>(proteccionNormalizada, ignoreCase: true, out var proteccion))
+        {
+            Console.Error.WriteLine("Valor no válido en Datos:Proteccion; use 'Dpapi' o 'Ninguna'.");
+            return 2;
+        }
+
+        if (proteccion == ProteccionClave.Ninguna
+            && !string.Equals(entorno, Environments.Development, StringComparison.OrdinalIgnoreCase))
+        {
+            Console.Error.WriteLine("No se permite Datos:Proteccion=Ninguna fuera del entorno Development; proteja Datos:ClaveBase con DPAPI.");
+            return 2;
+        }
+
+        var versionObjetivo = configuracion.GetValue("Datos:VersionEsquemaEsperada", FabricaConexiones.VersionEsquemaActual);
+        var opciones = new OpcionesConexion
+        {
+            RutaBase = rutaBase,
+            ClaveBase = claveBase,
+            Proteccion = proteccion,
+            VersionEsquemaEsperada = versionObjetivo,
+        };
+
+        try
+        {
+            var fabrica = new FabricaConexiones(opciones, static () => Guid.Parse("01920000-0000-7000-8000-000000000001"));
+            var arranque = fabrica.VerificarArranque();
+            if (arranque.Estado == EstadoArranque.Fallido)
+            {
+                Console.Error.WriteLine($"E-DAT-ARRANQUE: {string.Join(" | ", arranque.Fallas)}");
+                return 2;
+            }
+
+            var carpetaRespaldos = configuracion["Datos:RutaRespaldos"]
+                ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(rutaBase))!, "respaldos-migracion");
+
+            var actualizadorConsulta = new ActualizadorBase(fabrica);
+            var versionAntes = await actualizadorConsulta.ObtenerVersionActual(ct).ConfigureAwait(false);
+            if (versionAntes >= versionObjetivo)
+            {
+                Console.WriteLine($"La base ya se encuentra en la versión de esquema {versionAntes} (esperada {versionObjetivo}).");
+                return 0;
+            }
+
+            var resultado = await ActualizadorBase.MigrarConRespaldoPrevioParaServicio(
+                fabrica,
+                versionObjetivo,
+                carpetaRespaldos,
+                TimeProvider.System,
+                ct).ConfigureAwait(false);
+            if (!resultado.Exito)
+            {
+                Console.Error.WriteLine($"{resultado.CodigoError}: {resultado.MensajeError}");
+                return 2;
+            }
+
+            Console.WriteLine($"Base SQLite3MC migrada correctamente de versión {versionAntes} a {versionObjetivo} (respaldo previo: {resultado.RutaRespaldoPrevio}).");
+            return 0;
+        }
+        catch (ErrorConexion ex)
+        {
+            Console.Error.WriteLine($"E-DAT-CONEXION: {ex.Message}");
+            return 2;
+        }
+    }
+
     private static async Task<int> EjecutarCrearAdministradorInicialAsync(
         string[] args,
         TextReader? entradaContrasenia,
@@ -183,47 +273,55 @@ internal static class HerramientasConsola
         }
 
         var servicio = ambito.ServiceProvider.GetRequiredService<ServicioAprovisionarAdministradorInicial>();
-        var respuesta = await servicio.RegistrarParaServicio(
-            new RegistrarAdministradorInicialComando(
-                NombreUsuario: usuario,
-                Contrasenia: contrasenia,
-                Identificacion: identificacion,
-                Nombres: nombres,
-                Apellidos: apellidos,
-                FechaNacimiento: fechaNacimiento,
-                Genero: genero,
-                EstadoCivil: estadoCivil,
-                Nacionalidad: nacionalidad,
-                PaisNacimiento: paisNacimiento,
-                NivelInstruccion: nivelInstruccion,
-                ActividadSujeto: actividadSujeto,
-                ActividadEconomica: actividadEconomica,
-                IngresoMensualCentavos: ingresoMensualCentavos,
-                EnRegistroEmprendimiento: enRegistroEmprendimiento,
-                EsPep: bool.TryParse(pepTexto, out var esPep) ? esPep : null,
-                OrigenFondos: builder.Configuration["OrigenFondos"],
-                RucPersonaNatural: builder.Configuration["RucPersonaNatural"],
-                TipoIdentificacion: tipoIdentificacion,
-                OmitirSiYaExiste: omitirSiYaExiste),
-            ct).ConfigureAwait(false);
-
-        if (!respuesta.Exito)
+        try
         {
-            Console.Error.WriteLine($"{respuesta.Error.Codigo}: {respuesta.Error.Mensaje}");
-            return string.Equals(respuesta.Error.Codigo, ServicioAprovisionarAdministradorInicial.CodigoYaExisteAdministrador, StringComparison.Ordinal)
-                ? 3
-                : 2;
-        }
+            var respuesta = await servicio.RegistrarParaServicio(
+                new RegistrarAdministradorInicialComando(
+                    NombreUsuario: usuario,
+                    Contrasenia: contrasenia,
+                    Identificacion: identificacion,
+                    Nombres: nombres,
+                    Apellidos: apellidos,
+                    FechaNacimiento: fechaNacimiento,
+                    Genero: genero,
+                    EstadoCivil: estadoCivil,
+                    Nacionalidad: nacionalidad,
+                    PaisNacimiento: paisNacimiento,
+                    NivelInstruccion: nivelInstruccion,
+                    ActividadSujeto: actividadSujeto,
+                    ActividadEconomica: actividadEconomica,
+                    IngresoMensualCentavos: ingresoMensualCentavos,
+                    EnRegistroEmprendimiento: enRegistroEmprendimiento,
+                    EsPep: bool.TryParse(pepTexto, out var esPep) ? esPep : null,
+                    OrigenFondos: builder.Configuration["OrigenFondos"],
+                    RucPersonaNatural: builder.Configuration["RucPersonaNatural"],
+                    TipoIdentificacion: tipoIdentificacion,
+                    OmitirSiYaExiste: omitirSiYaExiste),
+                ct).ConfigureAwait(false);
 
-        var dto = respuesta.Datos!;
-        if (dto.YaExistiaUsuarioHumano)
-        {
-            Console.WriteLine("La base ya cuenta con al menos un usuario humano registrado; no se realizaron cambios.");
+            if (!respuesta.Exito)
+            {
+                Console.Error.WriteLine($"{respuesta.Error!.Codigo}: {respuesta.Error.Mensaje}");
+                return string.Equals(respuesta.Error.Codigo, ServicioAprovisionarAdministradorInicial.CodigoYaExisteAdministrador, StringComparison.Ordinal)
+                    ? 3
+                    : 2;
+            }
+
+            var dto = respuesta.Datos!;
+            if (dto.YaExistiaUsuarioHumano)
+            {
+                Console.WriteLine("La base ya cuenta con al menos un usuario humano registrado; no se realizaron cambios.");
+                return 0;
+            }
+
+            Console.WriteLine($"Administrador inicial '{dto.NombreUsuario}' creado con rol ADMINISTRADOR_SISTEMA (id: {dto.UsuarioId}).");
             return 0;
         }
-
-        Console.WriteLine($"Administrador inicial '{dto.NombreUsuario}' creado con rol ADMINISTRADOR_SISTEMA (id: {dto.UsuarioId}).");
-        return 0;
+        catch (ErrorConexion ex)
+        {
+            Console.Error.WriteLine($"E-DAT-CONEXION: {ex.Message}");
+            return 2;
+        }
     }
 
     private static int EjecutarHuellaSpki(string[] args)

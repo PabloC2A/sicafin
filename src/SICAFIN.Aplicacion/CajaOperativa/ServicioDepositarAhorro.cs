@@ -60,7 +60,7 @@ public sealed record AlertaDepositoDto(
     string Codigo,
     string Mensaje);
 
-/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> mediante.</summary>
+/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c>.</summary>
 public sealed record ComprobanteDepositoDto(
     string NombreArchivo,
     string TipoContenido,

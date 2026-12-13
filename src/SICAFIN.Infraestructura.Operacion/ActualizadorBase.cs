@@ -97,6 +97,54 @@ public sealed class ActualizadorBase : IActualizadorBase
         return Task.FromResult(version);
     }
 
+    /// <summary>Resultado desacoplado de migración para la capa de servicio/CLI.</summary>
+    public sealed record ResultadoMigracionBase(
+        bool Exito,
+        bool AplicoCambios,
+        string? RutaRespaldoPrevio = null,
+        string? CodigoError = null,
+        string? MensajeError = null);
+
+    /// <summary>
+    /// Genera automáticamente un respaldo cifrado verificado previo y ejecuta <see cref="AplicarMigraciones"/>
+    /// sin exponer tipos de dominio a la capa Servicio.
+    /// </summary>
+    public static async Task<ResultadoMigracionBase> MigrarConRespaldoPrevioParaServicio(
+        FabricaConexiones fabrica,
+        int versionObjetivo,
+        string carpetaRespaldos,
+        TimeProvider reloj,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(fabrica);
+        ArgumentException.ThrowIfNullOrWhiteSpace(carpetaRespaldos);
+        ArgumentNullException.ThrowIfNull(reloj);
+
+        var respaldo = new RespaldoBase(fabrica, reloj);
+        var actualizador = new ActualizadorBase(fabrica, respaldo);
+        var versionActual = await actualizador.ObtenerVersionActual(ct).ConfigureAwait(false);
+        if (versionActual >= versionObjetivo)
+        {
+            return new ResultadoMigracionBase(true, false);
+        }
+
+        var sello = reloj.GetUtcNow().ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+        var rutaRespaldo = Path.Combine(
+            Path.GetFullPath(carpetaRespaldos),
+            $"pre-migracion-v{versionActual}-a-v{versionObjetivo}-{sello}.db");
+
+        var copia = await respaldo.GenerarCopia(rutaRespaldo, ct).ConfigureAwait(false);
+        if (copia.EsFallo)
+        {
+            return new ResultadoMigracionBase(false, false, null, copia.Error.Codigo, copia.Error.Mensaje);
+        }
+
+        var r = await actualizador.AplicarMigraciones(versionObjetivo, ct).ConfigureAwait(false);
+        return r.EsExito
+            ? new ResultadoMigracionBase(true, r.Valor, copia.Valor.Ruta)
+            : new ResultadoMigracionBase(false, false, copia.Valor.Ruta, r.Error.Codigo, r.Error.Mensaje);
+    }
+
     /// <inheritdoc />
     public async Task<Resultado<bool>> AplicarMigraciones(int versionObjetivo, CancellationToken ct = default)
     {
