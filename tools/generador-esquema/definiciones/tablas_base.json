@@ -8225,6 +8225,266 @@
         "FOREIGN KEY (transferido_a_certificado_id) REFERENCES apo_certificado_aportacion (certificado_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED"
       ],
       "clausula_final": "STRICT"
+    },
+    {
+      "nombre": "fon_fondo_institucional",
+      "columnas": [
+        {
+          "nombre": "fondo_id",
+          "ddl": "fondo_id TEXT PRIMARY KEY CHECK (length(fondo_id) = 36)"
+        },
+        {
+          "nombre": "codigo",
+          "ddl": "codigo TEXT NOT NULL UNIQUE CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 100)"
+        },
+        {
+          "nombre": "nombre",
+          "ddl": "nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 200)"
+        },
+        {
+          "nombre": "saldo_disponible",
+          "ddl": "saldo_disponible INTEGER NOT NULL DEFAULT 0 CHECK (saldo_disponible >= 0 AND abs(saldo_disponible) <= 999999999999999)"
+        },
+        {
+          "nombre": "activo",
+          "ddl": "activo INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1))"
+        },
+        {
+          "nombre": "resolucion_id",
+          "ddl": "resolucion_id TEXT CHECK (length(resolucion_id) = 36)"
+        }
+      ],
+      "restricciones": [
+        "FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT"
+      ],
+      "clausula_final": "STRICT"
+    },
+    {
+      "nombre": "fon_politica_fondo",
+      "columnas": [
+        {
+          "nombre": "politica_fondo_id",
+          "ddl": "politica_fondo_id TEXT PRIMARY KEY CHECK (length(politica_fondo_id) = 36)"
+        },
+        {
+          "nombre": "fondo_id",
+          "ddl": "fondo_id TEXT NOT NULL CHECK (length(fondo_id) = 36)"
+        },
+        {
+          "nombre": "numero_version",
+          "ddl": "numero_version INTEGER NOT NULL DEFAULT 1 CHECK (numero_version >= 1)"
+        },
+        {
+          "nombre": "modalidad",
+          "ddl": "modalidad TEXT NOT NULL CHECK (modalidad IN ('CONTRIBUCION_SOCIO', 'PROVISION_INSTITUCIONAL', 'MIXTO'))"
+        },
+        {
+          "nombre": "contribucion_periodica",
+          "ddl": "contribucion_periodica INTEGER CHECK (contribucion_periodica > 0 AND abs(contribucion_periodica) <= 999999999999999)"
+        },
+        {
+          "nombre": "periodicidad",
+          "ddl": "periodicidad TEXT CHECK (periodicidad IN ('MENSUAL', 'QUINCENAL', 'POR_REUNION', 'ANUAL'))"
+        },
+        {
+          "nombre": "devolutivo",
+          "ddl": "devolutivo INTEGER NOT NULL DEFAULT 0 CHECK (devolutivo IN (0, 1))"
+        },
+        {
+          "nombre": "activa",
+          "ddl": "activa INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0, 1))"
+        },
+        {
+          "nombre": "resolucion_id",
+          "ddl": "resolucion_id TEXT CHECK (length(resolucion_id) = 36)"
+        }
+      ],
+      "restricciones": [
+        "UNIQUE (fondo_id, numero_version)",
+        "CHECK ((contribucion_periodica IS NULL) = (periodicidad IS NULL))",
+        "FOREIGN KEY (fondo_id) REFERENCES fon_fondo_institucional (fondo_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+        "FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT"
+      ],
+      "clausula_final": "STRICT"
+    },
+    {
+      "nombre": "fon_movimiento_fondo",
+      "columnas": [
+        {
+          "nombre": "movimiento_fondo_id",
+          "ddl": "movimiento_fondo_id TEXT PRIMARY KEY CHECK (length(movimiento_fondo_id) = 36)"
+        },
+        {
+          "nombre": "fondo_id",
+          "ddl": "fondo_id TEXT NOT NULL CHECK (length(fondo_id) = 36)"
+        },
+        {
+          "nombre": "transaccion_id",
+          "ddl": "transaccion_id TEXT NOT NULL CHECK (length(transaccion_id) = 36)"
+        },
+        {
+          "nombre": "socio_id",
+          "ddl": "socio_id TEXT CHECK (length(socio_id) = 36)"
+        },
+        {
+          "nombre": "tipo_movimiento",
+          "ddl": "tipo_movimiento TEXT NOT NULL CHECK (tipo_movimiento IN ('CONTRIBUCION', 'PROVISION', 'BENEFICIO', 'AJUSTE'))"
+        },
+        {
+          "nombre": "naturaleza",
+          "ddl": "naturaleza TEXT NOT NULL CHECK (naturaleza IN ('C', 'D'))"
+        },
+        {
+          "nombre": "valor",
+          "ddl": "valor INTEGER NOT NULL CHECK (valor > 0 AND abs(valor) <= 999999999999999)"
+        },
+        {
+          "nombre": "saldo_resultante",
+          "ddl": "saldo_resultante INTEGER NOT NULL CHECK (saldo_resultante >= 0 AND abs(saldo_resultante) <= 999999999999999)"
+        },
+        {
+          "nombre": "evento_clave",
+          "ddl": "evento_clave TEXT UNIQUE CHECK (evento_clave IS NULL OR (length(trim(evento_clave)) > 0 AND length(evento_clave) <= 120))"
+        },
+        {
+          "nombre": "fecha_valor",
+          "ddl": "fecha_valor TEXT NOT NULL CHECK (date(fecha_valor) IS fecha_valor)"
+        }
+      ],
+      "restricciones": [
+        "FOREIGN KEY (fondo_id) REFERENCES fon_fondo_institucional (fondo_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+        "FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+        "FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT"
+      ],
+      "clausula_final": "STRICT"
+    },
+    {
+      "nombre": "rec_politica_cuota",
+      "columnas": [
+        {
+          "nombre": "politica_cuota_id",
+          "ddl": "politica_cuota_id TEXT PRIMARY KEY CHECK (length(politica_cuota_id) = 36)"
+        },
+        {
+          "nombre": "codigo",
+          "ddl": "codigo TEXT NOT NULL CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 100)"
+        },
+        {
+          "nombre": "numero_version",
+          "ddl": "numero_version INTEGER NOT NULL DEFAULT 1 CHECK (numero_version >= 1)"
+        },
+        {
+          "nombre": "monto_referencial",
+          "ddl": "monto_referencial INTEGER NOT NULL CHECK (monto_referencial > 0 AND abs(monto_referencial) <= 999999999999999)"
+        },
+        {
+          "nombre": "periodicidad",
+          "ddl": "periodicidad TEXT NOT NULL CHECK (periodicidad IN ('MENSUAL', 'QUINCENAL', 'POR_REUNION'))"
+        },
+        {
+          "nombre": "activa",
+          "ddl": "activa INTEGER NOT NULL DEFAULT 1 CHECK (activa IN (0, 1))"
+        },
+        {
+          "nombre": "vigente_desde",
+          "ddl": "vigente_desde TEXT NOT NULL CHECK (date(vigente_desde) IS vigente_desde)"
+        },
+        {
+          "nombre": "vigente_hasta",
+          "ddl": "vigente_hasta TEXT CHECK (date(vigente_hasta) IS vigente_hasta)"
+        },
+        {
+          "nombre": "resolucion_id",
+          "ddl": "resolucion_id TEXT CHECK (length(resolucion_id) = 36)"
+        }
+      ],
+      "restricciones": [
+        "UNIQUE (codigo, numero_version)",
+        "CHECK (vigente_hasta IS NULL OR vigente_hasta >= vigente_desde)",
+        "FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT"
+      ],
+      "clausula_final": "STRICT"
+    },
+    {
+      "nombre": "rec_politica_cuota_regla",
+      "columnas": [
+        {
+          "nombre": "regla_id",
+          "ddl": "regla_id TEXT PRIMARY KEY CHECK (length(regla_id) = 36)"
+        },
+        {
+          "nombre": "politica_cuota_id",
+          "ddl": "politica_cuota_id TEXT NOT NULL CHECK (length(politica_cuota_id) = 36)"
+        },
+        {
+          "nombre": "orden",
+          "ddl": "orden INTEGER NOT NULL CHECK (orden >= 1)"
+        },
+        {
+          "nombre": "tipo_destino",
+          "ddl": "tipo_destino TEXT NOT NULL CHECK (tipo_destino IN ('AHORRO', 'APORTACION_PATRIMONIAL', 'FONDO_INSTITUCIONAL', 'CARGO_SOCIO'))"
+        },
+        {
+          "nombre": "modo",
+          "ddl": "modo TEXT NOT NULL CHECK (modo IN ('VALOR_FIJO', 'PORCENTAJE', 'REMANENTE'))"
+        },
+        {
+          "nombre": "valor_fijo",
+          "ddl": "valor_fijo INTEGER CHECK (valor_fijo > 0 AND abs(valor_fijo) <= 999999999999999)"
+        },
+        {
+          "nombre": "porcentaje_millonesimas",
+          "ddl": "porcentaje_millonesimas INTEGER CHECK (porcentaje_millonesimas > 0 AND porcentaje_millonesimas <= 100000000)"
+        },
+        {
+          "nombre": "destino_id",
+          "ddl": "destino_id TEXT CHECK (length(destino_id) = 36)"
+        }
+      ],
+      "restricciones": [
+        "UNIQUE (politica_cuota_id, orden)",
+        "FOREIGN KEY (politica_cuota_id) REFERENCES rec_politica_cuota (politica_cuota_id) ON UPDATE RESTRICT ON DELETE RESTRICT"
+      ],
+      "clausula_final": "STRICT"
+    },
+    {
+      "nombre": "rec_recaudacion_aplicacion",
+      "columnas": [
+        {
+          "nombre": "aplicacion_id",
+          "ddl": "aplicacion_id TEXT PRIMARY KEY CHECK (length(aplicacion_id) = 36)"
+        },
+        {
+          "nombre": "transaccion_id",
+          "ddl": "transaccion_id TEXT NOT NULL CHECK (length(transaccion_id) = 36)"
+        },
+        {
+          "nombre": "politica_cuota_id",
+          "ddl": "politica_cuota_id TEXT NOT NULL CHECK (length(politica_cuota_id) = 36)"
+        },
+        {
+          "nombre": "socio_id",
+          "ddl": "socio_id TEXT NOT NULL CHECK (length(socio_id) = 36)"
+        },
+        {
+          "nombre": "tipo_destino",
+          "ddl": "tipo_destino TEXT NOT NULL CHECK (tipo_destino IN ('AHORRO', 'APORTACION_PATRIMONIAL', 'FONDO_INSTITUCIONAL', 'CARGO_SOCIO'))"
+        },
+        {
+          "nombre": "destino_id",
+          "ddl": "destino_id TEXT CHECK (length(destino_id) = 36)"
+        },
+        {
+          "nombre": "valor",
+          "ddl": "valor INTEGER NOT NULL CHECK (valor > 0 AND abs(valor) <= 999999999999999)"
+        }
+      ],
+      "restricciones": [
+        "FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+        "FOREIGN KEY (politica_cuota_id) REFERENCES rec_politica_cuota (politica_cuota_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+        "FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT"
+      ],
+      "clausula_final": "STRICT"
     }
   ],
   "indices": [
@@ -8610,6 +8870,17 @@
     "CREATE INDEX ix_apo_movimiento_aportacion__version_producto_id ON apo_movimiento_aportacion (version_producto_id);",
     "CREATE INDEX ix_apo_certificado_aportacion__cuenta_aportacion_id ON apo_certificado_aportacion (cuenta_aportacion_id);",
     "CREATE INDEX ix_apo_certificado_aportacion__socio_titular_id ON apo_certificado_aportacion (socio_titular_id);",
-    "CREATE INDEX ix_apo_certificado_aportacion__movimiento_origen_id ON apo_certificado_aportacion (movimiento_origen_id);"
+    "CREATE INDEX ix_apo_certificado_aportacion__movimiento_origen_id ON apo_certificado_aportacion (movimiento_origen_id);",
+    "CREATE INDEX ix_fon_fondo_institucional__resolucion_id ON fon_fondo_institucional (resolucion_id);",
+    "CREATE UNIQUE INDEX uq_fon_politica_activa ON fon_politica_fondo (fondo_id) WHERE activa = 1;",
+    "CREATE INDEX ix_fon_politica_fondo__resolucion_id ON fon_politica_fondo (resolucion_id);",
+    "CREATE INDEX ix_fon_movimiento_fondo__fondo_id ON fon_movimiento_fondo (fondo_id);",
+    "CREATE INDEX ix_fon_movimiento_fondo__transaccion_id ON fon_movimiento_fondo (transaccion_id);",
+    "CREATE INDEX ix_fon_movimiento_fondo__socio_id ON fon_movimiento_fondo (socio_id);",
+    "CREATE UNIQUE INDEX uq_rec_politica_cuota_activa ON rec_politica_cuota (codigo) WHERE activa = 1;",
+    "CREATE INDEX ix_rec_politica_cuota__resolucion_id ON rec_politica_cuota (resolucion_id);",
+    "CREATE INDEX ix_rec_recaudacion_aplicacion__transaccion_id ON rec_recaudacion_aplicacion (transaccion_id);",
+    "CREATE INDEX ix_rec_recaudacion_aplicacion__politica_cuota_id ON rec_recaudacion_aplicacion (politica_cuota_id);",
+    "CREATE INDEX ix_rec_recaudacion_aplicacion__socio_id ON rec_recaudacion_aplicacion (socio_id);"
   ]
 }

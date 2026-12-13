@@ -382,3 +382,14 @@ CREATE INDEX ix_apo_movimiento_aportacion__version_producto_id ON apo_movimiento
 CREATE INDEX ix_apo_certificado_aportacion__cuenta_aportacion_id ON apo_certificado_aportacion (cuenta_aportacion_id);
 CREATE INDEX ix_apo_certificado_aportacion__socio_titular_id ON apo_certificado_aportacion (socio_titular_id);
 CREATE INDEX ix_apo_certificado_aportacion__movimiento_origen_id ON apo_certificado_aportacion (movimiento_origen_id);
+CREATE INDEX ix_fon_fondo_institucional__resolucion_id ON fon_fondo_institucional (resolucion_id);
+CREATE UNIQUE INDEX uq_fon_politica_activa ON fon_politica_fondo (fondo_id) WHERE activa = 1;
+CREATE INDEX ix_fon_politica_fondo__resolucion_id ON fon_politica_fondo (resolucion_id);
+CREATE INDEX ix_fon_movimiento_fondo__fondo_id ON fon_movimiento_fondo (fondo_id);
+CREATE INDEX ix_fon_movimiento_fondo__transaccion_id ON fon_movimiento_fondo (transaccion_id);
+CREATE INDEX ix_fon_movimiento_fondo__socio_id ON fon_movimiento_fondo (socio_id);
+CREATE UNIQUE INDEX uq_rec_politica_cuota_activa ON rec_politica_cuota (codigo) WHERE activa = 1;
+CREATE INDEX ix_rec_politica_cuota__resolucion_id ON rec_politica_cuota (resolucion_id);
+CREATE INDEX ix_rec_recaudacion_aplicacion__transaccion_id ON rec_recaudacion_aplicacion (transaccion_id);
+CREATE INDEX ix_rec_recaudacion_aplicacion__politica_cuota_id ON rec_recaudacion_aplicacion (politica_cuota_id);
+CREATE INDEX ix_rec_recaudacion_aplicacion__socio_id ON rec_recaudacion_aplicacion (socio_id);

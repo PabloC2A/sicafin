@@ -290,3 +290,16 @@ SELECT cuenta_aportacion_id, version_producto_id, saldo_guardado, saldo_movimien
        saldo_guardado - saldo_movimientos AS diferencia
 FROM calc
 WHERE saldo_guardado <> saldo_movimientos;
+
+-- Conciliacion de saldo disponible de fondos institucionales contra su libro auxiliar de movimientos
+CREATE VIEW v_fon_conciliacion_saldos AS
+WITH calc AS (
+  SELECT f.fondo_id, f.saldo_disponible AS saldo_guardado,
+         COALESCE((SELECT sum(CASE WHEN m.naturaleza = 'C' THEN m.valor ELSE -m.valor END)
+                   FROM fon_movimiento_fondo m WHERE m.fondo_id = f.fondo_id), 0) AS saldo_movimientos
+  FROM fon_fondo_institucional f
+)
+SELECT fondo_id, saldo_guardado, saldo_movimientos,
+       saldo_guardado - saldo_movimientos AS diferencia
+FROM calc
+WHERE saldo_guardado <> saldo_movimientos;

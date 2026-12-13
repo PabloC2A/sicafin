@@ -2,6 +2,8 @@
 using FsCheck.Xunit;
 using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.Aportaciones;
+using SICAFIN.Dominio.Fondos;
+using SICAFIN.Dominio.Recaudacion;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.PrevencionLavado;
 using SICAFIN.Dominio.Productos;
@@ -288,6 +290,88 @@ public sealed class PropiedadesIntegridadPruebas
             && cuenta.RemanentePendiente.Centavos >= 0
             && cuenta.RemanentePendiente.Centavos < nom
             && cuenta.CertificadosEmitidos * nom + cuenta.RemanentePendiente.Centavos == total;
+    }
+
+    [Fact]
+    public void FondoInstitucional_SeparaModalidadFinanciamientoYBloqueaDoblePagoDeEvento()
+    {
+        var fondoId = Guid.CreateVersion7();
+        var fondo = FondoInstitucional.Crear(fondoId, "FON-MORT", "Fondo mortuorio").Valor;
+        var polMixta = PoliticaFondo.Crear(
+            Guid.CreateVersion7(), fondoId, 1, ModalidadFinanciamientoFondo.Mixto,
+            Dinero.DeDolares(1m), "MENSUAL", devolutivo: false).Valor;
+        var polSoloProv = PoliticaFondo.Crear(
+            Guid.CreateVersion7(), fondoId, 2, ModalidadFinanciamientoFondo.ProvisionInstitucional).Valor;
+
+        var socio = Guid.CreateVersion7();
+        Assert.True(fondo.RegistrarContribucion(Guid.CreateVersion7(), Guid.CreateVersion7(), socio, polSoloProv, Dinero.DeDolares(1m), Fecha).EsFallo);
+        Assert.True(fondo.RegistrarContribucion(Guid.CreateVersion7(), Guid.CreateVersion7(), socio, polMixta, Dinero.DeDolares(1m), Fecha).EsExito);
+        Assert.True(fondo.RegistrarProvision(Guid.CreateVersion7(), Guid.CreateVersion7(), polMixta, Dinero.DeDolares(1000m), Fecha).EsExito);
+        Assert.Equal(100_100L, fondo.SaldoDisponible.Centavos);
+
+        // Pago de beneficio único por evento; un segundo pago con la misma clave de evento es rechazado.
+        var pago1 = fondo.PagarBeneficio(Guid.CreateVersion7(), Guid.CreateVersion7(), socio, "FALLECIMIENTO-SOCIO-001", Dinero.DeDolares(1000m), Fecha);
+        Assert.True(pago1.EsExito);
+        Assert.Equal(100L, fondo.SaldoDisponible.Centavos);
+        var pagoDuplicado = fondo.PagarBeneficio(Guid.CreateVersion7(), Guid.CreateVersion7(), socio, "FALLECIMIENTO-SOCIO-001", Dinero.DeDolares(1m), Fecha);
+        Assert.True(pagoDuplicado.EsFallo);
+        Assert.Equal("E-FON-EVENTO-DUPLICADO", pagoDuplicado.Error.Codigo);
+    }
+
+    [Fact]
+    public void PoliticaCuotaCompuesta_SoportaDistintasInstitucionesYPagosParcialesSinHardcoding()
+    {
+        // Configuración tipo caja piloto: $50 = $25 ahorro + $24 aportación + $1 fondo.
+        var polPiloto = PoliticaCuotaCompuesta.Crear(
+            Guid.CreateVersion7(), "CUOTA-PILOTO", 1, Dinero.DeDolares(50m),
+            [
+                new ReglaDistribucionCuota(1, TipoDestinoRecaudacion.Ahorro, ModoReglaCuota.ValorFijo, Dinero.DeDolares(25m)),
+                new ReglaDistribucionCuota(2, TipoDestinoRecaudacion.AportacionPatrimonial, ModoReglaCuota.ValorFijo, Dinero.DeDolares(24m)),
+                new ReglaDistribucionCuota(3, TipoDestinoRecaudacion.FondoInstitucional, ModoReglaCuota.ValorFijo, Dinero.DeDolares(1m)),
+            ]).Valor;
+
+        var completo = polPiloto.Distribuir(Dinero.DeDolares(50m));
+        Assert.True(completo.EsExito);
+        Assert.Equal(3, completo.Valor.Count);
+        Assert.Equal(2_500L, completo.Valor[0].Monto.Centavos);
+        Assert.Equal(2_400L, completo.Valor[1].Monto.Centavos);
+        Assert.Equal(100L, completo.Valor[2].Monto.Centavos);
+
+        // Pago parcial ($30) respeta prioridad: $25 ahorro + $5 aportación.
+        var parcial = polPiloto.Distribuir(Dinero.DeDolares(30m));
+        Assert.True(parcial.EsExito);
+        Assert.Equal(2, parcial.Valor.Count);
+        Assert.Equal(2_500L, parcial.Valor[0].Monto.Centavos);
+        Assert.Equal(500L, parcial.Valor[1].Monto.Centavos);
+
+        // Otra institución diferente ($100 = 70% ahorro + remanente aportación) sin tocar código.
+        var polOtraCaja = PoliticaCuotaCompuesta.Crear(
+            Guid.CreateVersion7(), "CUOTA-OTRA", 1, Dinero.DeDolares(100m),
+            [
+                new ReglaDistribucionCuota(1, TipoDestinoRecaudacion.Ahorro, ModoReglaCuota.Porcentaje, PorcentajeMillonesimas: 70_000_000L),
+                new ReglaDistribucionCuota(2, TipoDestinoRecaudacion.AportacionPatrimonial, ModoReglaCuota.Remanente),
+            ]).Valor;
+
+        var otra = polOtraCaja.Distribuir(Dinero.DeDolares(100m));
+        Assert.True(otra.EsExito);
+        Assert.Equal(7_000L, otra.Valor[0].Monto.Centavos);
+        Assert.Equal(3_000L, otra.Valor[1].Monto.Centavos);
+    }
+
+    [Property(MaxTest = 100)]
+    public bool PoliticaCuotaCompuesta_SiempreConservaElTotalRecaudadoAlCentavo(ushort montoCtvs, ushort fijoCtvs)
+    {
+        var monto = (long)(montoCtvs % 50_000 + 1);
+        var fijo = (long)(fijoCtvs % 10_000 + 1);
+        var pol = PoliticaCuotaCompuesta.Crear(
+            Guid.CreateVersion7(), "PROP-REC", 1, Dinero.DeCentavos(monto),
+            [
+                new ReglaDistribucionCuota(1, TipoDestinoRecaudacion.AportacionPatrimonial, ModoReglaCuota.ValorFijo, Dinero.DeCentavos(fijo)),
+                new ReglaDistribucionCuota(2, TipoDestinoRecaudacion.Ahorro, ModoReglaCuota.Remanente),
+            ]).Valor;
+
+        var res = pol.Distribuir(Dinero.DeCentavos(monto));
+        return res.EsExito && res.Valor.Sum(static a => a.Monto.Centavos) == monto;
     }
 
     private static Dinero Monto(long valor) => Dinero.DeCentavos(valor);

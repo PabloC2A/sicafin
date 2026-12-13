@@ -316,6 +316,30 @@
       "regla": "C"
     },
     {
+      "tabla": "fon_fondo_institucional",
+      "regla": "C"
+    },
+    {
+      "tabla": "fon_politica_fondo",
+      "regla": "V"
+    },
+    {
+      "tabla": "fon_movimiento_fondo",
+      "regla": "I"
+    },
+    {
+      "tabla": "rec_politica_cuota",
+      "regla": "V"
+    },
+    {
+      "tabla": "rec_politica_cuota_regla",
+      "regla": "I"
+    },
+    {
+      "tabla": "rec_recaudacion_aplicacion",
+      "regla": "I"
+    },
+    {
       "tabla": "cre_matriz_calificacion",
       "regla": "V"
     },
@@ -1771,6 +1795,72 @@
       "tabla": "apo_certificado_aportacion",
       "pk": [
         "certificado_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "fon_fondo_institucional",
+      "pk": [
+        "fondo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "fon_politica_fondo",
+      "pk": [
+        "politica_fondo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "fon_movimiento_fondo",
+      "pk": [
+        "movimiento_fondo_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "rec_politica_cuota",
+      "pk": [
+        "politica_cuota_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "rec_politica_cuota_regla",
+      "pk": [
+        "regla_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "rec_recaudacion_aplicacion",
+      "pk": [
+        "aplicacion_id"
       ],
       "acciones": [
         "INSERT",
@@ -3401,6 +3491,35 @@
         "fecha_valor",
         "secuencia_movimiento",
         "revierte_movimiento_id"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "fon_movimiento_fondo",
+      "columnas": [
+        "movimiento_fondo_id",
+        "fondo_id",
+        "transaccion_id",
+        "socio_id",
+        "tipo_movimiento",
+        "naturaleza",
+        "valor",
+        "saldo_resultante",
+        "evento_clave",
+        "fecha_valor"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "rec_recaudacion_aplicacion",
+      "columnas": [
+        "aplicacion_id",
+        "transaccion_id",
+        "politica_cuota_id",
+        "socio_id",
+        "tipo_destino",
+        "destino_id",
+        "valor"
       ],
       "modo": "reverso_ajuste"
     },

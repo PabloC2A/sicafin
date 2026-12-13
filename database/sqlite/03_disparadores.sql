@@ -236,6 +236,24 @@ BEGIN SELECT RAISE(ABORT, 'E-DAT-001: apo_movimiento_aportacion: registro no eli
 CREATE TRIGGER trg_apo_certificado_aportacion__no_delete BEFORE DELETE ON apo_certificado_aportacion
 BEGIN SELECT RAISE(ABORT, 'E-DAT-001: apo_certificado_aportacion: registro no eliminable (C)'); END;
 
+CREATE TRIGGER trg_fon_fondo_institucional__no_delete BEFORE DELETE ON fon_fondo_institucional
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: fon_fondo_institucional: registro no eliminable (C)'); END;
+
+CREATE TRIGGER trg_fon_politica_fondo__no_delete BEFORE DELETE ON fon_politica_fondo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: fon_politica_fondo: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_fon_movimiento_fondo__no_delete BEFORE DELETE ON fon_movimiento_fondo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: fon_movimiento_fondo: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_rec_politica_cuota__no_delete BEFORE DELETE ON rec_politica_cuota
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: rec_politica_cuota: registro no eliminable (V)'); END;
+
+CREATE TRIGGER trg_rec_politica_cuota_regla__no_delete BEFORE DELETE ON rec_politica_cuota_regla
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: rec_politica_cuota_regla: registro no eliminable (I)'); END;
+
+CREATE TRIGGER trg_rec_recaudacion_aplicacion__no_delete BEFORE DELETE ON rec_recaudacion_aplicacion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: rec_recaudacion_aplicacion: registro no eliminable (I)'); END;
+
 CREATE TRIGGER trg_cre_matriz_calificacion__no_delete BEFORE DELETE ON cre_matriz_calificacion
 BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_matriz_calificacion: registro no eliminable (V)'); END;
 
@@ -3333,6 +3351,186 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
+CREATE TRIGGER trg_fon_fondo_institucional__aud_insert AFTER INSERT ON fon_fondo_institucional
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'fon_fondo_institucional', x.rid, 'INSERT', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|fon_fondo_institucional|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.fondo_id AS TEXT) AS rid,
+               NULL AS ant, json_object('fondo_id', NEW.fondo_id, 'codigo', NEW.codigo, 'nombre', NEW.nombre, 'saldo_disponible', NEW.saldo_disponible, 'activo', NEW.activo, 'resolucion_id', NEW.resolucion_id) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_fon_fondo_institucional__aud_update AFTER UPDATE ON fon_fondo_institucional
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'fon_fondo_institucional', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|fon_fondo_institucional|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.fondo_id AS TEXT) AS rid,
+               json_object('fondo_id', OLD.fondo_id, 'codigo', OLD.codigo, 'nombre', OLD.nombre, 'saldo_disponible', OLD.saldo_disponible, 'activo', OLD.activo, 'resolucion_id', OLD.resolucion_id) AS ant, json_object('fondo_id', NEW.fondo_id, 'codigo', NEW.codigo, 'nombre', NEW.nombre, 'saldo_disponible', NEW.saldo_disponible, 'activo', NEW.activo, 'resolucion_id', NEW.resolucion_id) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_fon_fondo_institucional__aud_delete AFTER DELETE ON fon_fondo_institucional
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'fon_fondo_institucional', x.rid, 'DELETE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|fon_fondo_institucional|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.fondo_id AS TEXT) AS rid,
+               json_object('fondo_id', OLD.fondo_id, 'codigo', OLD.codigo, 'nombre', OLD.nombre, 'saldo_disponible', OLD.saldo_disponible, 'activo', OLD.activo, 'resolucion_id', OLD.resolucion_id) AS ant, NULL AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_fon_politica_fondo__aud_insert AFTER INSERT ON fon_politica_fondo
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'fon_politica_fondo', x.rid, 'INSERT', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|fon_politica_fondo|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.politica_fondo_id AS TEXT) AS rid,
+               NULL AS ant, json_object('politica_fondo_id', NEW.politica_fondo_id, 'fondo_id', NEW.fondo_id, 'numero_version', NEW.numero_version, 'modalidad', NEW.modalidad, 'contribucion_periodica', NEW.contribucion_periodica, 'periodicidad', NEW.periodicidad, 'devolutivo', NEW.devolutivo, 'activa', NEW.activa, 'resolucion_id', NEW.resolucion_id) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_fon_politica_fondo__aud_update AFTER UPDATE ON fon_politica_fondo
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'fon_politica_fondo', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|fon_politica_fondo|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.politica_fondo_id AS TEXT) AS rid,
+               json_object('politica_fondo_id', OLD.politica_fondo_id, 'fondo_id', OLD.fondo_id, 'numero_version', OLD.numero_version, 'modalidad', OLD.modalidad, 'contribucion_periodica', OLD.contribucion_periodica, 'periodicidad', OLD.periodicidad, 'devolutivo', OLD.devolutivo, 'activa', OLD.activa, 'resolucion_id', OLD.resolucion_id) AS ant, json_object('politica_fondo_id', NEW.politica_fondo_id, 'fondo_id', NEW.fondo_id, 'numero_version', NEW.numero_version, 'modalidad', NEW.modalidad, 'contribucion_periodica', NEW.contribucion_periodica, 'periodicidad', NEW.periodicidad, 'devolutivo', NEW.devolutivo, 'activa', NEW.activa, 'resolucion_id', NEW.resolucion_id) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_fon_politica_fondo__aud_delete AFTER DELETE ON fon_politica_fondo
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'fon_politica_fondo', x.rid, 'DELETE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|fon_politica_fondo|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.politica_fondo_id AS TEXT) AS rid,
+               json_object('politica_fondo_id', OLD.politica_fondo_id, 'fondo_id', OLD.fondo_id, 'numero_version', OLD.numero_version, 'modalidad', OLD.modalidad, 'contribucion_periodica', OLD.contribucion_periodica, 'periodicidad', OLD.periodicidad, 'devolutivo', OLD.devolutivo, 'activa', OLD.activa, 'resolucion_id', OLD.resolucion_id) AS ant, NULL AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_fon_movimiento_fondo__aud_insert AFTER INSERT ON fon_movimiento_fondo
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'fon_movimiento_fondo', x.rid, 'INSERT', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|fon_movimiento_fondo|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.movimiento_fondo_id AS TEXT) AS rid,
+               NULL AS ant, json_object('movimiento_fondo_id', NEW.movimiento_fondo_id, 'fondo_id', NEW.fondo_id, 'transaccion_id', NEW.transaccion_id, 'socio_id', NEW.socio_id, 'tipo_movimiento', NEW.tipo_movimiento, 'naturaleza', NEW.naturaleza, 'valor', NEW.valor, 'saldo_resultante', NEW.saldo_resultante, 'evento_clave', NEW.evento_clave, 'fecha_valor', NEW.fecha_valor) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_fon_movimiento_fondo__aud_update AFTER UPDATE ON fon_movimiento_fondo
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'fon_movimiento_fondo', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|fon_movimiento_fondo|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.movimiento_fondo_id AS TEXT) AS rid,
+               json_object('movimiento_fondo_id', OLD.movimiento_fondo_id, 'fondo_id', OLD.fondo_id, 'transaccion_id', OLD.transaccion_id, 'socio_id', OLD.socio_id, 'tipo_movimiento', OLD.tipo_movimiento, 'naturaleza', OLD.naturaleza, 'valor', OLD.valor, 'saldo_resultante', OLD.saldo_resultante, 'evento_clave', OLD.evento_clave, 'fecha_valor', OLD.fecha_valor) AS ant, json_object('movimiento_fondo_id', NEW.movimiento_fondo_id, 'fondo_id', NEW.fondo_id, 'transaccion_id', NEW.transaccion_id, 'socio_id', NEW.socio_id, 'tipo_movimiento', NEW.tipo_movimiento, 'naturaleza', NEW.naturaleza, 'valor', NEW.valor, 'saldo_resultante', NEW.saldo_resultante, 'evento_clave', NEW.evento_clave, 'fecha_valor', NEW.fecha_valor) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_fon_movimiento_fondo__aud_delete AFTER DELETE ON fon_movimiento_fondo
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'fon_movimiento_fondo', x.rid, 'DELETE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|fon_movimiento_fondo|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.movimiento_fondo_id AS TEXT) AS rid,
+               json_object('movimiento_fondo_id', OLD.movimiento_fondo_id, 'fondo_id', OLD.fondo_id, 'transaccion_id', OLD.transaccion_id, 'socio_id', OLD.socio_id, 'tipo_movimiento', OLD.tipo_movimiento, 'naturaleza', OLD.naturaleza, 'valor', OLD.valor, 'saldo_resultante', OLD.saldo_resultante, 'evento_clave', OLD.evento_clave, 'fecha_valor', OLD.fecha_valor) AS ant, NULL AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_rec_politica_cuota__aud_insert AFTER INSERT ON rec_politica_cuota
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'rec_politica_cuota', x.rid, 'INSERT', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|rec_politica_cuota|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.politica_cuota_id AS TEXT) AS rid,
+               NULL AS ant, json_object('politica_cuota_id', NEW.politica_cuota_id, 'codigo', NEW.codigo, 'numero_version', NEW.numero_version, 'monto_referencial', NEW.monto_referencial, 'periodicidad', NEW.periodicidad, 'activa', NEW.activa, 'vigente_desde', NEW.vigente_desde, 'vigente_hasta', NEW.vigente_hasta, 'resolucion_id', NEW.resolucion_id) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_rec_politica_cuota__aud_update AFTER UPDATE ON rec_politica_cuota
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'rec_politica_cuota', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|rec_politica_cuota|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.politica_cuota_id AS TEXT) AS rid,
+               json_object('politica_cuota_id', OLD.politica_cuota_id, 'codigo', OLD.codigo, 'numero_version', OLD.numero_version, 'monto_referencial', OLD.monto_referencial, 'periodicidad', OLD.periodicidad, 'activa', OLD.activa, 'vigente_desde', OLD.vigente_desde, 'vigente_hasta', OLD.vigente_hasta, 'resolucion_id', OLD.resolucion_id) AS ant, json_object('politica_cuota_id', NEW.politica_cuota_id, 'codigo', NEW.codigo, 'numero_version', NEW.numero_version, 'monto_referencial', NEW.monto_referencial, 'periodicidad', NEW.periodicidad, 'activa', NEW.activa, 'vigente_desde', NEW.vigente_desde, 'vigente_hasta', NEW.vigente_hasta, 'resolucion_id', NEW.resolucion_id) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_rec_politica_cuota__aud_delete AFTER DELETE ON rec_politica_cuota
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'rec_politica_cuota', x.rid, 'DELETE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|rec_politica_cuota|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.politica_cuota_id AS TEXT) AS rid,
+               json_object('politica_cuota_id', OLD.politica_cuota_id, 'codigo', OLD.codigo, 'numero_version', OLD.numero_version, 'monto_referencial', OLD.monto_referencial, 'periodicidad', OLD.periodicidad, 'activa', OLD.activa, 'vigente_desde', OLD.vigente_desde, 'vigente_hasta', OLD.vigente_hasta, 'resolucion_id', OLD.resolucion_id) AS ant, NULL AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_rec_politica_cuota_regla__aud_insert AFTER INSERT ON rec_politica_cuota_regla
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'rec_politica_cuota_regla', x.rid, 'INSERT', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|rec_politica_cuota_regla|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.regla_id AS TEXT) AS rid,
+               NULL AS ant, json_object('regla_id', NEW.regla_id, 'politica_cuota_id', NEW.politica_cuota_id, 'orden', NEW.orden, 'tipo_destino', NEW.tipo_destino, 'modo', NEW.modo, 'valor_fijo', NEW.valor_fijo, 'porcentaje_millonesimas', NEW.porcentaje_millonesimas, 'destino_id', NEW.destino_id) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_rec_politica_cuota_regla__aud_update AFTER UPDATE ON rec_politica_cuota_regla
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'rec_politica_cuota_regla', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|rec_politica_cuota_regla|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.regla_id AS TEXT) AS rid,
+               json_object('regla_id', OLD.regla_id, 'politica_cuota_id', OLD.politica_cuota_id, 'orden', OLD.orden, 'tipo_destino', OLD.tipo_destino, 'modo', OLD.modo, 'valor_fijo', OLD.valor_fijo, 'porcentaje_millonesimas', OLD.porcentaje_millonesimas, 'destino_id', OLD.destino_id) AS ant, json_object('regla_id', NEW.regla_id, 'politica_cuota_id', NEW.politica_cuota_id, 'orden', NEW.orden, 'tipo_destino', NEW.tipo_destino, 'modo', NEW.modo, 'valor_fijo', NEW.valor_fijo, 'porcentaje_millonesimas', NEW.porcentaje_millonesimas, 'destino_id', NEW.destino_id) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_rec_politica_cuota_regla__aud_delete AFTER DELETE ON rec_politica_cuota_regla
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'rec_politica_cuota_regla', x.rid, 'DELETE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|rec_politica_cuota_regla|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.regla_id AS TEXT) AS rid,
+               json_object('regla_id', OLD.regla_id, 'politica_cuota_id', OLD.politica_cuota_id, 'orden', OLD.orden, 'tipo_destino', OLD.tipo_destino, 'modo', OLD.modo, 'valor_fijo', OLD.valor_fijo, 'porcentaje_millonesimas', OLD.porcentaje_millonesimas, 'destino_id', OLD.destino_id) AS ant, NULL AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_rec_recaudacion_aplicacion__aud_insert AFTER INSERT ON rec_recaudacion_aplicacion
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'rec_recaudacion_aplicacion', x.rid, 'INSERT', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|rec_recaudacion_aplicacion|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.aplicacion_id AS TEXT) AS rid,
+               NULL AS ant, json_object('aplicacion_id', NEW.aplicacion_id, 'transaccion_id', NEW.transaccion_id, 'politica_cuota_id', NEW.politica_cuota_id, 'socio_id', NEW.socio_id, 'tipo_destino', NEW.tipo_destino, 'destino_id', NEW.destino_id, 'valor', NEW.valor) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_rec_recaudacion_aplicacion__aud_update AFTER UPDATE ON rec_recaudacion_aplicacion
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'rec_recaudacion_aplicacion', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|rec_recaudacion_aplicacion|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.aplicacion_id AS TEXT) AS rid,
+               json_object('aplicacion_id', OLD.aplicacion_id, 'transaccion_id', OLD.transaccion_id, 'politica_cuota_id', OLD.politica_cuota_id, 'socio_id', OLD.socio_id, 'tipo_destino', OLD.tipo_destino, 'destino_id', OLD.destino_id, 'valor', OLD.valor) AS ant, json_object('aplicacion_id', NEW.aplicacion_id, 'transaccion_id', NEW.transaccion_id, 'politica_cuota_id', NEW.politica_cuota_id, 'socio_id', NEW.socio_id, 'tipo_destino', NEW.tipo_destino, 'destino_id', NEW.destino_id, 'valor', NEW.valor) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_rec_recaudacion_aplicacion__aud_delete AFTER DELETE ON rec_recaudacion_aplicacion
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'rec_recaudacion_aplicacion', x.rid, 'DELETE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|rec_recaudacion_aplicacion|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.aplicacion_id AS TEXT) AS rid,
+               json_object('aplicacion_id', OLD.aplicacion_id, 'transaccion_id', OLD.transaccion_id, 'politica_cuota_id', OLD.politica_cuota_id, 'socio_id', OLD.socio_id, 'tipo_destino', OLD.tipo_destino, 'destino_id', OLD.destino_id, 'valor', OLD.valor) AS ant, NULL AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
 CREATE TRIGGER trg_cre_matriz_calificacion__aud_insert AFTER INSERT ON cre_matriz_calificacion
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -6103,6 +6301,12 @@ BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_pago_fuente: registro inmutable; corre
 
 CREATE TRIGGER trg_apo_movimiento_aportacion__solo_insercion BEFORE UPDATE OF movimiento_id, transaccion_id, cuenta_aportacion_id, version_producto_id, naturaleza, valor, saldo_resultante, certificados_emitidos, fecha_valor, secuencia_movimiento, revierte_movimiento_id ON apo_movimiento_aportacion
 BEGIN SELECT RAISE(ABORT, 'E-DAT-002: apo_movimiento_aportacion: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_fon_movimiento_fondo__solo_insercion BEFORE UPDATE OF movimiento_fondo_id, fondo_id, transaccion_id, socio_id, tipo_movimiento, naturaleza, valor, saldo_resultante, evento_clave, fecha_valor ON fon_movimiento_fondo
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: fon_movimiento_fondo: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_rec_recaudacion_aplicacion__solo_insercion BEFORE UPDATE OF aplicacion_id, transaccion_id, politica_cuota_id, socio_id, tipo_destino, destino_id, valor ON rec_recaudacion_aplicacion
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: rec_recaudacion_aplicacion: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_cre_informe_calificacion__solo_insercion BEFORE UPDATE OF informe_calificacion_id, periodo_contable_id, fecha_corte, elaborado_por ON cre_informe_calificacion
 BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_informe_calificacion: registro inmutable; corregir con reverso o ajuste'); END;
