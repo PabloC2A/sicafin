@@ -219,7 +219,8 @@ public sealed class CierreEjercicio
         Guid? resolucionAsambleaId,
         Guid? auditoriaControlId,
         ReservaLegal? reservaLegal = null,
-        DistribucionExcedente? distribucionExcedente = null)
+        DistribucionExcedente? distribucionExcedente = null,
+        bool aprobado = true)
     {
         if (cierreId == Guid.Empty || ejercicioId == Guid.Empty)
         {
@@ -240,7 +241,7 @@ public sealed class CierreEjercicio
             esExcedente,
             resolucionAsambleaId,
             auditoriaControlId,
-            aprobado: true,
+            aprobado,
             reservaLegal,
             distribucionExcedente);
     }

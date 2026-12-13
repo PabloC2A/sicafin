@@ -142,6 +142,11 @@ public sealed class PeriodoContable
             return Error.Funcional(CodigosError.PersistenciaValidacion, "El mes del periodo contable debe estar entre 1 y 12.");
         }
 
+        if (anio is < 2000 or > 2100)
+        {
+            return Error.Funcional(CodigosError.PersistenciaValidacion, "El año del periodo contable debe estar entre 2000 y 2100.");
+        }
+
         var estado = ParsearEstado(estadoSqlite);
         if (estado is null)
         {

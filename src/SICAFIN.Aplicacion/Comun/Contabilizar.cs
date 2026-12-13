@@ -130,6 +130,13 @@ public sealed class Contabilizar(
     };
     private readonly GeneradorAsientos _generador = new();
 
+    internal async Task<Resultado<MatrizContable>> ResolverImputacion(
+        ITransaccionUnidadDeTrabajo tx, ContextoMatrizContable contexto, CancellationToken ct)
+    {
+        var reglas = await asientos.ListarMatrizVigente(tx, contexto.TipoId, contexto.FechaContable, ct).ConfigureAwait(false);
+        return GeneradorAsientos.SeleccionarRegla(reglas, contexto);
+    }
+
     /// <summary>
     /// Ejecuta dentro de la transacción <c>BEGIN IMMEDIATE</c> abierta por el llamador,
     /// sin confirmar ni revertir por cuenta propia.

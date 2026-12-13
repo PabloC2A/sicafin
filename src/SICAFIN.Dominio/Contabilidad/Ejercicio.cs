@@ -60,9 +60,9 @@ public sealed class Ejercicio
             return Error.Funcional(CodigosError.PersistenciaValidacion, "El identificador del ejercicio contable no es válido.");
         }
 
-        if (anio < 0)
+        if (anio is < 2000 or > 2100)
         {
-            return Error.Funcional(CodigosError.PersistenciaValidacion, "El año del ejercicio contable no puede ser negativo.");
+            return Error.Funcional(CodigosError.PersistenciaValidacion, "El año del ejercicio contable debe estar entre 2000 y 2100.");
         }
 
         var estado = estadoSqlite switch
@@ -95,18 +95,6 @@ public sealed class Ejercicio
         return PeriodoContable.CrearAbierto(EjercicioId, Anio, mes, periodoContableId);
     }
 
-    /// <summary>Cierra el ejercicio contable de forma irreversible.</summary>
-    public Resultado Cerrar()
-    {
-        if (Estado != EstadoEjercicio.Abierto)
-        {
-            return Error.Funcional(CodigosError.Con015, "El ejercicio contable ya se encuentra cerrado.");
-        }
-
-        Estado = EstadoEjercicio.Cerrado;
-        return Resultado.Exito();
-    }
-
     /// <summary>
     /// Verifica que el ejercicio esté abierto y que sus doce periodos mensuales estén cerrados.
     /// </summary>
@@ -122,7 +110,7 @@ public sealed class Ejercicio
         var mesesCerrados = new HashSet<int>();
         foreach (var periodo in periodos)
         {
-            if (periodo.EjercicioId != EjercicioId)
+            if (periodo is null || periodo.EjercicioId != EjercicioId || periodo.Anio != Anio)
             {
                 return Error.Funcional(
                     CodigosError.PersistenciaValidacion,
@@ -136,7 +124,10 @@ public sealed class Ejercicio
                     $"El periodo {Anio:D4}-{periodo.Mes:D2} aún se encuentra abierto; cierre los doce periodos antes de cerrar el ejercicio.");
             }
 
-            mesesCerrados.Add(periodo.Mes);
+            if (!mesesCerrados.Add(periodo.Mes))
+            {
+                return Error.Funcional(CodigosError.Con015, "No se admite un mes duplicado en el cierre del ejercicio.");
+            }
         }
 
         for (var mes = 1; mes <= 12; mes++)

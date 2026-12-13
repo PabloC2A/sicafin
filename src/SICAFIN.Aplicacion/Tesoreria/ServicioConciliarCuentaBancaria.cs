@@ -365,7 +365,12 @@ public sealed class ServicioConciliarCuentaBancaria(
                 .ListarMovimientosContablesPeriodo(tx, cuenta.CuentaContableId, periodoRes.Valor.Desde, periodoRes.Valor.Hasta, ct)
                 .ConfigureAwait(false);
 
-            var partidas = CuentaInstitucional.CalcularPartidasConciliatorias(movimientosBanco, movimientosLibros);
+            var partidas = cuenta.DeterminarPartidas(conciliacion.Periodo, movimientosBanco, movimientosLibros);
+            if (partidas.EsFallo)
+            {
+                return RespuestaAplicacion.Desde<ConciliacionBancariaDto>(partidas.Error);
+            }
+
             var reconstruida = ConciliacionBancaria.Reconstruir(
                 conciliacion.ConciliacionId,
                 conciliacion.CuentaInstId,
@@ -375,7 +380,7 @@ public sealed class ServicioConciliarCuentaBancaria(
                 conciliacion.Diferencia,
                 conciliacion.ElaboradoPor,
                 conciliacion.RevisadoPor,
-                partidas);
+                partidas.Valor);
 
             return RespuestaAplicacion.Exito(ProyectarConciliacion(reconstruida, string.Empty));
         }

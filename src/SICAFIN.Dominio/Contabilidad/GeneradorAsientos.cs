@@ -163,10 +163,13 @@ public sealed class GeneradorAsientos
         return new ResultadoIntegridadContable(false, ordenadas);
     }
 
-    private static Resultado<MatrizContable> SeleccionarRegla(
+    /// <summary>Resuelve la misma imputación para la intención de firma y el asiento definitivo.</summary>
+    public static Resultado<MatrizContable> SeleccionarRegla(
         IReadOnlyList<MatrizContable> reglas,
         ContextoMatrizContable contexto)
     {
+        ArgumentNullException.ThrowIfNull(reglas);
+        ArgumentNullException.ThrowIfNull(contexto);
         var candidatas = reglas
             .Where(regla => regla.Aplica(contexto))
             .OrderByDescending(static regla => regla.Especificidad())

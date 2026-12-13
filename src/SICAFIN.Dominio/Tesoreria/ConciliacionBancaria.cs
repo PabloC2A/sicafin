@@ -88,7 +88,7 @@ public sealed class ConciliacionBancaria
                 "El período de conciliación debe tener formato mensual ISO AAAA-MM (por ejemplo 2026-11).");
         }
 
-        var ultimoDia = primerDia.AddMonths(1).AddDays(-1);
+        var ultimoDia = new DateOnly(primerDia.Year, primerDia.Month, DateTime.DaysInMonth(primerDia.Year, primerDia.Month));
         return (limpio, primerDia, ultimoDia);
     }
 
