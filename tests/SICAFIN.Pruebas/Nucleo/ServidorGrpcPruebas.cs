@@ -1418,12 +1418,12 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
             using (var cmdSchema = conexionCreacion.CreateCommand())
             {
                 cmdSchema.Transaction = txSchema;
-                cmdSchema.CommandText = File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "schema_completo.sql"));
+                cmdSchema.CommandText = FabricaConexiones.LeerEsquemaCanonico();
                 cmdSchema.ExecuteNonQuery();
                 txSchema.Commit();
             }
 
-            Ejecutar(conexionCreacion, File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "05_semilla.sql")));
+            Ejecutar(conexionCreacion, FabricaConexiones.LeerSemillaCanonica());
 
             Ejecutar(conexionCreacion, "PRAGMA auto_vacuum = INCREMENTAL;");
             Ejecutar(conexionCreacion, "VACUUM;");

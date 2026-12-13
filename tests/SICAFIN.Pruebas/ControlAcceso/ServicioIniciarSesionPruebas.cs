@@ -1198,12 +1198,12 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
             using (var cmdSchema = destinoCn.CreateCommand())
             {
                 cmdSchema.Transaction = txSchema;
-                cmdSchema.CommandText = File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "schema_completo.sql"));
+                cmdSchema.CommandText = FabricaConexiones.LeerEsquemaCanonico();
                 cmdSchema.ExecuteNonQuery();
                 txSchema.Commit();
             }
 
-            EjecutarSqlDirecto(destinoCn, File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "05_semilla.sql")));
+            EjecutarSqlDirecto(destinoCn, FabricaConexiones.LeerSemillaCanonica());
             EjecutarSqlDirecto(destinoCn, "PRAGMA auto_vacuum = INCREMENTAL; VACUUM; PRAGMA journal_mode = WAL;");
         }
 

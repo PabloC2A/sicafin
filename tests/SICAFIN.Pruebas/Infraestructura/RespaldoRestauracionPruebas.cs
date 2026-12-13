@@ -1081,31 +1081,7 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
     private string CrearCopiaCifrada(string nombre, string clave, int? versionEsquema = null)
     {
         var destino = Path.Combine(CarpetaTemporal, nombre);
-        Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
-        var cadena = new SqliteConnectionStringBuilder(FabricaConexiones.CadenaConexion(destino, clave))
-        {
-            Mode = SqliteOpenMode.ReadWriteCreate,
-        }.ToString();
-
-        using var conexion = new SqliteConnection(cadena);
-        conexion.Open();
-        FuncionesSql.Registrar(conexion, () => SesionInstalacion);
-        Ejecutar(conexion, "PRAGMA application_id = 1129463873; PRAGMA foreign_keys = ON;");
-        Ejecutar(conexion, $"PRAGMA user_version = {(versionEsquema ?? FabricaConexiones.VersionEsquemaActual).ToString(CultureInfo.InvariantCulture)};");
-
-        using (var transaccion = conexion.BeginTransaction(deferred: false))
-        using (var comando = conexion.CreateCommand())
-        {
-            comando.Transaction = transaccion;
-            comando.CommandText = File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "schema_completo.sql"));
-            comando.ExecuteNonQuery();
-            transaccion.Commit();
-        }
-
-        Ejecutar(conexion, File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "05_semilla.sql")));
-        Ejecutar(conexion, "PRAGMA auto_vacuum = INCREMENTAL;");
-        Ejecutar(conexion, "VACUUM;");
-        Ejecutar(conexion, "PRAGMA journal_mode = WAL;");
+        FabricaConexiones.CrearBaseCifradaParaPruebas(destino, clave, versionEsquema);
         return destino;
     }
 

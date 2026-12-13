@@ -64,9 +64,9 @@ internal static class HerramientasConsola
             ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
             ?? Environments.Production;
 
-        if (string.IsNullOrWhiteSpace(rutaSemilla) || string.IsNullOrWhiteSpace(rutaBase))
+        if (string.IsNullOrWhiteSpace(rutaBase))
         {
-            Console.Error.WriteLine("Uso: SICAFIN.Servicio --inicializar-base --Semilla=<ruta> --Datos:RutaBase=<destino> --Datos:ClaveBase=<clave> [--Datos:Proteccion=Dpapi|Ninguna]");
+            Console.Error.WriteLine("Uso: SICAFIN.Servicio --inicializar-base --Datos:RutaBase=<destino> --Datos:ClaveBase=<clave> [--Datos:Proteccion=Dpapi|Ninguna] [--Semilla=<ruta>]");
             return 2;
         }
 
@@ -93,7 +93,15 @@ internal static class HerramientasConsola
             VersionEsquemaEsperada = configuracion.GetValue("Datos:VersionEsquemaEsperada", FabricaConexiones.VersionEsquemaActual),
         };
 
-        FabricaConexiones.InicializarBaseCifradaDesdeSemilla(rutaSemilla, opciones);
+        if (string.IsNullOrWhiteSpace(rutaSemilla))
+        {
+            FabricaConexiones.InicializarBaseCifrada(opciones);
+        }
+        else
+        {
+            FabricaConexiones.InicializarBaseCifradaDesdeSemilla(rutaSemilla, opciones);
+        }
+
         Console.WriteLine($"Base cifrada SQLite3MC inicializada y verificada en: {Path.GetFullPath(rutaBase)}");
         return 0;
     }

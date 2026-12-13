@@ -256,6 +256,158 @@ public sealed partial class FabricaConexiones
         return nuevas;
     }
 
+    private static readonly Guid SesionInstalacion = Guid.Parse("01920000-0000-7000-8000-000000000001");
+
+    /// <summary>Devuelve el esquema SQLite canónico embebido (<c>database/sqlite/schema.sql</c>).</summary>
+    internal static string LeerEsquemaCanonico() => LeerRecursoEmbebido("SICAFIN.Esquema.schema.sql");
+
+    /// <summary>Devuelve la semilla SQLite canónica embebida (<c>database/sqlite/semilla.sql</c>).</summary>
+    internal static string LeerSemillaCanonica() => LeerRecursoEmbebido("SICAFIN.Esquema.semilla.sql");
+
+    private static string LeerRecursoEmbebido(string nombre)
+    {
+        using var flujo = typeof(FabricaConexiones).Assembly.GetManifestResourceStream(nombre)
+            ?? throw new InvalidOperationException($"Falta el recurso SQL embebido '{nombre}'.");
+        using var lector = new StreamReader(flujo);
+        return lector.ReadToEnd();
+    }
+
+    /// <summary>
+    /// Crea e inicializa una base cifrada SQLite3MC (<c>sqlcipher</c> <c>legacy=4</c>) en
+    /// <see cref="OpcionesConexion.RutaBase"/> directamente desde el esquema y la semilla canónicos
+    /// embebidos (<c>schema.sql</c> + <c>semilla.sql</c>). Nunca sobrescribe un archivo existente.
+    /// </summary>
+    public static void InicializarBaseCifrada(OpcionesConexion opcionesDestino)
+    {
+        ArgumentNullException.ThrowIfNull(opcionesDestino);
+        if (opcionesDestino.SinCifradoParaPruebas)
+        {
+            throw new ErrorConexion("No se permite inicializar una base operativa sin cifrado.");
+        }
+
+        var destino = Path.GetFullPath(opcionesDestino.RutaBase);
+        if (File.Exists(destino))
+        {
+            throw new ErrorConexion("La base de datos destino ya existe; no se sobrescribe una base operativa.");
+        }
+
+        var clave = new FabricaConexiones(opcionesDestino, static () => null).ClaveEnClaro();
+        if (clave.Contains('\0', StringComparison.Ordinal))
+        {
+            throw new ErrorConexion("La clave de cifrado contiene caracteres no permitidos.");
+        }
+
+        var carpeta = Path.GetDirectoryName(destino);
+        if (!string.IsNullOrEmpty(carpeta))
+        {
+            Directory.CreateDirectory(carpeta);
+        }
+
+        var rutaTemporal = Path.Combine(
+            carpeta ?? ".",
+            $".{Path.GetFileName(destino)}.{Guid.CreateVersion7():N}.tmp");
+
+        try
+        {
+            ConstruirBaseDesdeSqlCanonico(
+                rutaTemporal,
+                claveEnClaro: clave,
+                versionEsquema: opcionesDestino.VersionEsquemaEsperada);
+
+            if (VerificacionArranque.CabeceraEsTextoPlano(rutaTemporal))
+            {
+                throw new ErrorConexion("La base inicializada quedó sin cifrar tras crearla con SQLite3MC.");
+            }
+
+            var opcionesTemporal = new OpcionesConexion
+            {
+                RutaBase = rutaTemporal,
+                ClaveBase = clave,
+                Proteccion = ProteccionClave.Ninguna,
+                VersionEsquemaEsperada = opcionesDestino.VersionEsquemaEsperada,
+            };
+            var arranque = new FabricaConexiones(opcionesTemporal, static () => null).VerificarArranque();
+            if (arranque.Estado != EstadoArranque.Operativo)
+            {
+                throw new ErrorConexion(
+                    "La base cifrada inicializada no superó la verificación de arranque: " + string.Join(" | ", arranque.Fallas));
+            }
+
+            File.Move(rutaTemporal, destino, overwrite: false);
+        }
+        catch
+        {
+            IntentarEliminarArchivo(rutaTemporal);
+            IntentarEliminarArchivo(rutaTemporal + "-wal");
+            IntentarEliminarArchivo(rutaTemporal + "-shm");
+            IntentarEliminarArchivo(rutaTemporal + ".sicafin.lease");
+            throw;
+        }
+        finally
+        {
+            IntentarEliminarArchivo(rutaTemporal + "-wal");
+            IntentarEliminarArchivo(rutaTemporal + "-shm");
+            IntentarEliminarArchivo(rutaTemporal + ".sicafin.lease");
+        }
+    }
+
+    /// <summary>Construye una base sin cifrar desde el esquema y semilla embebidos (exclusivo para pruebas).</summary>
+    internal static void CrearBaseSinCifrarParaPruebas(string rutaDestino, int? versionEsquema = null) =>
+        ConstruirBaseDesdeSqlCanonico(rutaDestino, claveEnClaro: null, versionEsquema ?? VersionEsquemaActual);
+
+    /// <summary>Construye una base cifrada desde el esquema y semilla embebidos (exclusivo para pruebas).</summary>
+    internal static void CrearBaseCifradaParaPruebas(string rutaDestino, string claveEnClaro, int? versionEsquema = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(claveEnClaro);
+        ConstruirBaseDesdeSqlCanonico(rutaDestino, claveEnClaro, versionEsquema ?? VersionEsquemaActual);
+    }
+
+    private static void ConstruirBaseDesdeSqlCanonico(string rutaDestino, string? claveEnClaro, int versionEsquema)
+    {
+        var carpeta = Path.GetDirectoryName(Path.GetFullPath(rutaDestino));
+        if (!string.IsNullOrEmpty(carpeta))
+        {
+            Directory.CreateDirectory(carpeta);
+        }
+
+        var cadena = claveEnClaro is null
+            ? new SqliteConnectionStringBuilder
+            {
+                DataSource = rutaDestino,
+                Mode = SqliteOpenMode.ReadWriteCreate,
+                Pooling = false,
+            }.ToString()
+            : new SqliteConnectionStringBuilder(CadenaConexion(rutaDestino, claveEnClaro))
+            {
+                Mode = SqliteOpenMode.ReadWriteCreate,
+            }.ToString();
+
+        using var conexion = new SqliteConnection(cadena);
+        conexion.Open();
+        FuncionesSql.Registrar(conexion, static () => SesionInstalacion);
+
+        EjecutarSentencia(conexion, $"PRAGMA application_id = 1129463873; PRAGMA foreign_keys = ON; PRAGMA user_version = {versionEsquema.ToString(System.Globalization.CultureInfo.InvariantCulture)};");
+
+        using (var transaccion = conexion.BeginTransaction(deferred: false))
+        using (var comando = conexion.CreateCommand())
+        {
+            comando.Transaction = transaccion;
+            comando.CommandText = LeerEsquemaCanonico();
+            comando.ExecuteNonQuery();
+            transaccion.Commit();
+        }
+
+        EjecutarSentencia(conexion, LeerSemillaCanonica());
+        EjecutarSentencia(conexion, "PRAGMA auto_vacuum = INCREMENTAL; VACUUM; PRAGMA journal_mode = WAL;");
+    }
+
+    private static void EjecutarSentencia(SqliteConnection conexion, string sql)
+    {
+        using var comando = conexion.CreateCommand();
+        comando.CommandText = sql;
+        comando.ExecuteNonQuery();
+    }
+
     /// <summary>
     /// Inicializa una base cifrada SQLite3MC (<c>sqlcipher</c> <c>legacy=4</c>) en
     /// <see cref="OpcionesConexion.RutaBase"/> a partir de una base semilla en texto plano.

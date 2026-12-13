@@ -29,11 +29,11 @@ public sealed class RespaldoImagenAutonomaPruebas : BaseDePrueba
             using (var comando = conexion.CreateCommand())
             {
                 comando.Transaction = transaccion;
-                comando.CommandText = File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "schema_completo.sql"));
+                comando.CommandText = FabricaConexiones.LeerEsquemaCanonico();
                 comando.ExecuteNonQuery();
                 transaccion.Commit();
             }
-            Ejecutar(conexion, File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "05_semilla.sql")));
+            Ejecutar(conexion, FabricaConexiones.LeerSemillaCanonica());
             Ejecutar(conexion, "PRAGMA auto_vacuum = INCREMENTAL; VACUUM; PRAGMA journal_mode = WAL;");
         }
         var fabrica = new FabricaConexiones(new OpcionesConexion { RutaBase = ruta, ClaveBase = clave, Proteccion = ProteccionClave.Ninguna }, () => null);

@@ -2143,11 +2143,11 @@ public sealed partial class ServicioRegistrarSesionYResolucionesPruebas : BaseDe
             cx.Execute($"PRAGMA user_version = {FabricaConexiones.VersionEsquemaActual.ToString(CultureInfo.InvariantCulture)};");
             using (var txSchema = cx.BeginTransaction(deferred: false))
             {
-                cx.Execute(File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "schema_completo.sql")), transaction: txSchema);
+                cx.Execute(FabricaConexiones.LeerEsquemaCanonico(), transaction: txSchema);
                 txSchema.Commit();
             }
 
-            cx.Execute(File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "05_semilla.sql")));
+            cx.Execute(FabricaConexiones.LeerSemillaCanonica());
             cx.Execute("PRAGMA auto_vacuum = INCREMENTAL; VACUUM; PRAGMA journal_mode = WAL;");
         }
 

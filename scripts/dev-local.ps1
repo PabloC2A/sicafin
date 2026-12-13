@@ -7,7 +7,7 @@
     2) Exporta el certificado público de la CA a %LOCALAPPDATA%\SICAFIN\dev\sicafin-dev-ca.cer y
        calcula su huella SPKI SHA-256 mediante SICAFIN.Servicio.
     3) Protege con DPAPI CurrentUser una clave local en %LOCALAPPDATA%\SICAFIN\dev\clave-dev.dpapi,
-       inicializa %LOCALAPPDATA%\SICAFIN\dev\caja.db cifrada con SQLite3MC desde database\sqlite\caja-inicial.db
+       inicializa %LOCALAPPDATA%\SICAFIN\dev\caja.db cifrada con SQLite3MC desde el esquema embebido,
        (sin mutar jamás la semilla versionada) y crea un usuario administrador inicial humano si aún no existe.
     4) Escribe %LOCALAPPDATA%\SICAFIN\dev\escritorio.json (leído en desarrollo vía
        Properties\launchSettings.json -> SICAFIN_ESCRITORIO_CONFIG, sin ensuciar bin\).
@@ -131,10 +131,6 @@ function Protect-TextoDpapiCurrentUser {
 }
 
 $raizRepo = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$baseSemilla = Join-Path $raizRepo 'database\sqlite\caja-inicial.db'
-if (-not (Test-Path -LiteralPath $baseSemilla)) {
-    throw "No se encontró la base semilla en $baseSemilla."
-}
 
 $proyectoServicio = Join-Path $raizRepo 'src\SICAFIN.Servicio\SICAFIN.Servicio.csproj'
 $dirBinServicio = Join-Path $raizRepo 'src\SICAFIN.Servicio\bin\Debug\net10.0'
@@ -235,7 +231,6 @@ if ($necesitaCifrar) {
     }
 
     & $exeServicio --inicializar-base `
-        "--Semilla=$baseSemilla" `
         "--Datos:RutaBase=$rutaBaseDev" `
         "--Datos:ClaveBase=$claveBaseDpapi" `
         '--Datos:Proteccion=Dpapi'

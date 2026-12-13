@@ -17,6 +17,31 @@ namespace SICAFIN.Pruebas.Infraestructura;
 public sealed class InicializacionBaseSemillaPruebas : BaseDePrueba
 {
     [Fact]
+    public void InicializarBaseCifrada_DesdeEsquemaEmbebidoSinBinario_CifraVerificaArranqueYRechazaSobrescritura()
+    {
+        var destino = Path.Combine(CarpetaTemporal, "caja-desde-embebido.db");
+        var clave = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+        var opciones = new OpcionesConexion
+        {
+            RutaBase = destino,
+            ClaveBase = clave,
+            Proteccion = ProteccionClave.Ninguna,
+        };
+
+        FabricaConexiones.InicializarBaseCifrada(opciones);
+
+        Assert.True(File.Exists(destino));
+        Assert.False(VerificacionArranque.CabeceraEsTextoPlano(destino));
+
+        var fabrica = new FabricaConexiones(opciones, static () => null);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+
+        var errorSobrescritura = Assert.Throws<ErrorConexion>(() =>
+            FabricaConexiones.InicializarBaseCifrada(opciones));
+        Assert.Contains("ya existe", errorSobrescritura.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void InicializarBaseCifradaDesdeSemilla_CifraVerificaArranqueYRechazaSobrescritura()
     {
         var destino = Path.Combine(CarpetaTemporal, "caja-operativa.db");

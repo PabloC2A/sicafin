@@ -76,7 +76,7 @@ function Publish-ComponenteWinX64 {
     if ($VerificarSqlReportes) {
         $sqlNombre = '06_consultas_reportes_basicos.sql'
         $hashPublicado = (Get-FileHash -LiteralPath (Join-Path $Destino $sqlNombre) -Algorithm SHA256).Hash
-        $hashOrigen = (Get-FileHash -LiteralPath (Join-Path $Raiz "database\sqlite\$sqlNombre") -Algorithm SHA256).Hash
+        $hashOrigen = (Get-FileHash -LiteralPath (Join-Path $Raiz "src\SICAFIN.Infraestructura.Datos\Consultas\$sqlNombre") -Algorithm SHA256).Hash
         if ($hashPublicado -ne $hashOrigen) {
             throw "Desfase de integridad SHA-256 en $sqlNombre publicado."
         }

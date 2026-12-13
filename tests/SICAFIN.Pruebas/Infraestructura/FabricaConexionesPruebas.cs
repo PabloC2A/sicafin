@@ -152,15 +152,20 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
 
     [Fact]
     [Trait("Criterio", "SCRUM-80/CA-2")]
-    public void Pragmas_CoincidenConLaFuenteUnicaDelEsquema()
+    public void Pragmas_IncluyenLosSietePragmasObligatoriosDeIntegridad()
     {
-        var fuente = File.ReadAllLines(RutasRepositorio.Pragmas)
-            .Select(l => l.Split("--", 2)[0].Trim())
-            .Where(l => l.StartsWith("PRAGMA", StringComparison.OrdinalIgnoreCase))
-            .Select(Normalizar)
-            .ToArray();
+        string[] esperados =
+        [
+            "PRAGMA FOREIGN_KEYS = ON",
+            "PRAGMA JOURNAL_MODE = WAL",
+            "PRAGMA SYNCHRONOUS = FULL",
+            "PRAGMA BUSY_TIMEOUT = 5000",
+            "PRAGMA TEMP_STORE = MEMORY",
+            "PRAGMA CACHE_SIZE = -16000",
+            "PRAGMA RECURSIVE_TRIGGERS = OFF",
+        ];
 
-        Assert.Equal(fuente, FabricaConexiones.Pragmas.Select(Normalizar).ToArray());
+        Assert.Equal(esperados, FabricaConexiones.Pragmas.Select(Normalizar).ToArray());
 
         static string Normalizar(string pragma) => Espacios().Replace(pragma, " ").Trim().TrimEnd(';').ToUpperInvariant();
     }
@@ -419,12 +424,12 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
         using (var comando = conexion.CreateCommand())
         {
             comando.Transaction = transaccion;
-            comando.CommandText = File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "schema_completo.sql"));
+            comando.CommandText = FabricaConexiones.LeerEsquemaCanonico();
             comando.ExecuteNonQuery();
             transaccion.Commit();
         }
 
-        Ejecutar(conexion, File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "05_semilla.sql")));
+        Ejecutar(conexion, FabricaConexiones.LeerSemillaCanonica());
         Ejecutar(conexion, "PRAGMA auto_vacuum = INCREMENTAL;");
         Ejecutar(conexion, "VACUUM;");
         Ejecutar(conexion, "PRAGMA journal_mode = WAL;");

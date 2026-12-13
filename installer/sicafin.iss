@@ -128,8 +128,7 @@ Name: "{commonappdata}\{#AppName}\certificados"; Flags: uninsneveruninstall
 Source: "{#DirServicio}\*"; DestDir: "{app}\Servicio"; Components: servidor; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,appsettings.Production.json,launchSettings.json"
 Source: "..\docs\LICENCIAS_TERCEROS.md"; DestDir: "{app}"; Flags: ignoreversion
 
-; --- Semilla SQLite solo en instalación limpia (nunca si caja.db ya existe) ---
-Source: "..\database\sqlite\caja-inicial.db"; DestDir: "{commonappdata}\{#AppName}\datos"; DestName: "caja-semilla.db"; Components: servidor; Check: not BaseOperativaExiste; Flags: onlyifdoesntexist uninsneveruninstall
+; --- El esquema y semilla SQLite van embebidos en SICAFIN.Servicio (sin binario .db duplicado) ---
 
 #if IncluirEscritorio == "1"
 ; --- Binarios inmutables de Escritorio (Program Files) ---
@@ -484,7 +483,7 @@ begin
   if BaseOperativaExiste then
     estadoBase := 'DETECTADA (' + RutaBaseOperativa + ') — se preservará con respaldo preventivo automático'
   else
-    estadoBase := 'No existe — se instalará caja-semilla.db para inicialización cifrada';
+    estadoBase := 'No existe — se inicializará cifrada desde el esquema embebido (SICAFIN.Servicio --inicializar-base)';
 
   if FileExists(RutaConfigServicio) then
     estadoConfigSrv := 'Detectada en ProgramData (se conservará)'

@@ -103,7 +103,7 @@ public sealed class PersistenciaPruebas : BaseDePrueba
 
         var consultas = new ConsultaSql(fabrica);
         var sqls = ConsultaSql.CargarConsultasReportesBasicos(
-            RutasRepositorio.Ruta("database", "sqlite", "06_consultas_reportes_basicos.sql"));
+            RutasRepositorio.Ruta("src", "SICAFIN.Infraestructura.Datos", "Consultas", "06_consultas_reportes_basicos.sql"));
 
         Assert.True(sqls.ContainsKey("BALANCE_GENERAL"));
         var filas = await consultas.Consultar<dynamic>(

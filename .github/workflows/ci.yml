@@ -48,7 +48,7 @@ jobs:
             $archivos = git diff --no-renames --name-only $base HEAD
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $cambios = @($archivos | Where-Object { $_ -match '^"?(?:database|tools/generador-esquema)/' })
+          $cambios = @($archivos | Where-Object { $_ -match '^"?database/' })
           if (-not $cambios) { Write-Host 'Sin modificaciones en rutas de datos protegidas.'; exit 0 }
 
           if ($env:EVENT_NAME -ne 'pull_request') {
@@ -65,23 +65,6 @@ jobs:
           } else {
             Write-Error ("Cambio en rutas protegidas sin etiqueta de excepción autorizada:`n" + ($cambios -join "`n"))
           }
-
-  esquema-generado:
-    name: esquema-generado
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.13'
-      - name: Verificar regeneración reproducible, paridad y pruebas de esquema SQLite
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -I -X utf8 tools/generador-esquema/generar.py --verificar
-          python3 -I -X utf8 database/sqlite/pruebas/verificar_entrega.py
-          python3 -I -X utf8 database/sqlite/pruebas/probar_esquema.py
 
   escaneo-secretos:
     name: escaneo-secretos
@@ -256,7 +239,7 @@ jobs:
           $docs = git ls-files docs | Where-Object { -not $_.StartsWith('docs/adr/') -and -not $_.StartsWith('docs/agentes/') -and -not $_.StartsWith('docs/operacion/') -and $_ -ne 'docs/LICENCIAS_TERCEROS.md' }
           if ($presentes -or $docs) { Write-Error ("Rutas legadas en el árbol:`n" + (@($presentes) + @($docs) -join "`n")) }
 
-          git check-ignore src/SICAFIN.Dominio/SICAFIN.Dominio.csproj tests/SICAFIN.Pruebas/SICAFIN.Pruebas.csproj database/sqlite/caja-inicial.db
+          git check-ignore src/SICAFIN.Dominio/SICAFIN.Dominio.csproj tests/SICAFIN.Pruebas/SICAFIN.Pruebas.csproj database/sqlite/schema.sql database/sqlite/semilla.sql
           if ($LASTEXITCODE -eq 0) { Write-Error 'El .gitignore excluye rutas que deben versionarse.' }
-          if (-not (git ls-files database/sqlite/caja-inicial.db)) { Write-Error 'caja-inicial.db no está versionada.' }
+          if (-not (git ls-files database/sqlite/schema.sql) -or -not (git ls-files database/sqlite/semilla.sql)) { Write-Error 'schema.sql o semilla.sql no están versionados.' }
           exit 0

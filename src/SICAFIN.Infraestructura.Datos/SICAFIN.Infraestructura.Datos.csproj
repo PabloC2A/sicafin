@@ -7,10 +7,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="../../database/sqlite/06_consultas_reportes_basicos.sql"
+    <Content Include="Consultas/06_consultas_reportes_basicos.sql"
              Link="06_consultas_reportes_basicos.sql"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <EmbeddedResource Include="Errores/catalogo_errores.json" LogicalName="catalogo_errores.json" />
+    <EmbeddedResource Include="../../database/sqlite/schema.sql" LogicalName="SICAFIN.Esquema.schema.sql" />
+    <EmbeddedResource Include="../../database/sqlite/semilla.sql" LogicalName="SICAFIN.Esquema.semilla.sql" />
   </ItemGroup>
 
   <ItemGroup>
