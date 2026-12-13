@@ -34,7 +34,8 @@ public sealed class ImportadorApertura : ILectorPlanCuentas
         }
 
         using var lector = new StringReader(texto);
-        using var parser = new TextFieldParser(lector) { HasFieldsEnclosedInQuotes = true };
+        using var parser = new TextFieldParser(lector);
+        parser.HasFieldsEnclosedInQuotes = true;
         parser.SetDelimiters(",");
         try
         {

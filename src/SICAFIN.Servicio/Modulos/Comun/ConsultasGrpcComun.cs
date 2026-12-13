@@ -30,7 +30,7 @@ internal static class ConsultasGrpcComun
 
         try
         {
-            var servicios = context.GetHttpContext()?.RequestServices;
+            var servicios = context.GetHttpContext().RequestServices;
             if (servicios is null)
             {
                 return null;
@@ -56,7 +56,7 @@ internal static class ConsultasGrpcComun
         ArgumentNullException.ThrowIfNull(context);
         try
         {
-            return context.GetHttpContext()?.RequestServices?.GetService<TimeProvider>()
+            return context.GetHttpContext().RequestServices.GetService<TimeProvider>()
                 ?? TimeProvider.System;
         }
         catch (InvalidOperationException)

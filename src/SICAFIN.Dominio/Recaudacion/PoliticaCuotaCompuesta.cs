@@ -174,7 +174,6 @@ public sealed class PoliticaCuotaCompuesta
             }
 
             aplicaciones.Add(new AplicacionRecaudacion(reglaRemanente.TipoDestino, Dinero.DeCentavos(pendiente), reglaRemanente.DestinoId));
-            pendiente = 0;
         }
 
         var concil = ConciliacionCobro.Validar(montoRecaudado.Centavos, aplicaciones.Select(static a => a.Monto.Centavos));

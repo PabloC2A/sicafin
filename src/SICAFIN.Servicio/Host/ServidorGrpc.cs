@@ -4,7 +4,6 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Servicio.Sesion;
 
 [assembly: InternalsVisibleTo("SICAFIN.Pruebas")]

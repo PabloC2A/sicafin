@@ -290,13 +290,14 @@ public sealed class BloqueoAhorro
                 "No se puede ratificar una medida de retención que ya fue liberada.");
         }
 
-        var numeroLimpio = ratificacionNumero?.Trim() ?? string.Empty;
-        if (string.IsNullOrEmpty(numeroLimpio) || numeroLimpio.Length > LongitudMaximaTextoOrden)
+        if (string.IsNullOrWhiteSpace(ratificacionNumero) || ratificacionNumero.Trim().Length > LongitudMaximaTextoOrden)
         {
             return Error.Funcional(
                 "E-AHO-RATIFICACION-REQUERIDA",
                 "El número de la orden judicial de ratificación es obligatorio y no debe superar 200 caracteres.");
         }
+
+        var numeroLimpio = ratificacionNumero.Trim();
 
         if (nuevoMonto is { } monto)
         {
@@ -527,16 +528,14 @@ public sealed class BloqueoAhorro
             return Error.Funcional("E-AHO-FECHA-INVALIDA", "La fecha operativa de registro de la medida es obligatoria.");
         }
 
-        var numeroLimpio = ordenNumero?.Trim() ?? string.Empty;
-        if (string.IsNullOrEmpty(numeroLimpio) || numeroLimpio.Length > LongitudMaximaTextoOrden)
+        if (string.IsNullOrWhiteSpace(ordenNumero) || ordenNumero.Trim().Length > LongitudMaximaTextoOrden)
         {
             return Error.Funcional(
                 "E-AHO-ORDEN-NUMERO-REQUERIDO",
                 "El número de la orden escrita es obligatorio y no debe superar 200 caracteres.");
         }
 
-        var autoridadLimpia = ordenAutoridad?.Trim() ?? string.Empty;
-        if (string.IsNullOrEmpty(autoridadLimpia) || autoridadLimpia.Length > LongitudMaximaTextoOrden)
+        if (string.IsNullOrWhiteSpace(ordenAutoridad) || ordenAutoridad.Trim().Length > LongitudMaximaTextoOrden)
         {
             return Error.Funcional(
                 "E-AHO-ORDEN-AUTORIDAD-REQUERIDA",

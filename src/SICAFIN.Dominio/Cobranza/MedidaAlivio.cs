@@ -83,7 +83,7 @@ public sealed class TerritorioAlivio
     /// <summary>Determina si la ubicación consultada cae dentro de este territorio.</summary>
     public bool Cubre(string provinciaId, string? cantonId, string? parroquiaId)
     {
-        if (!string.Equals(ProvinciaId, provinciaId?.Trim(), StringComparison.Ordinal))
+        if (string.IsNullOrWhiteSpace(provinciaId) || !string.Equals(ProvinciaId, provinciaId.Trim(), StringComparison.Ordinal))
         {
             return false;
         }
@@ -211,7 +211,7 @@ public sealed class MedidaAlivio
         for (var i = 0; i < listaTerritorios.Length; i++)
         {
             var territorio = listaTerritorios[i];
-            if (territorio is null || territorio.MedidaId != medidaId)
+            if (territorio.MedidaId != medidaId)
             {
                 return Error.Funcional(
                     "E-CRE-ALIVIO-TERRITORIO",

@@ -1,4 +1,3 @@
-using System.Globalization;
 using SICAFIN.Dominio.Comun;
 
 namespace SICAFIN.Dominio.Aportaciones;
