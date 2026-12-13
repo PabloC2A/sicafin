@@ -457,6 +457,9 @@ message LiquidarHaberesSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string socio_id = 2;
   optional int32 plazo_dias_estatuto = 3;
+  // Solo los clientes que admiten una respuesta pendiente pueden iniciar una firma.
+  bool admite_firma_compensacion = 4;
+  string solicitud_compensacion_id = 5;
 }
 
 // Resumen persistido de la liquidación de haberes calculada (per_liquidacion_haberes).
@@ -479,6 +482,8 @@ message LiquidacionHaberesResumen {
   string estado = 16;
   string transaccion_capitalizacion_id = 17;
   string asiento_capitalizacion_id = 18;
+  // Si hay solicitud pendiente, liquidacion_id está vacío y todavía no hay asientos.
+  string solicitud_compensacion_pendiente_id = 19;
 }
 
 // Respuesta de cálculo y registro de liquidación de haberes.

@@ -82,6 +82,14 @@ public sealed class SociosEscritorioPruebas
             Assert.Contains("Baja registrada", pantalla.Mensaje);
 
             await pantalla.LiquidarHaberesCommand.ExecuteAsync(null);
+            Assert.Contains("firma", pantalla.ResumenLiquidacion);
+            Assert.Equal(transporte.FirmaCompensacionId, canal.Operativo.UltimaSolicitudAprobacionId);
+            Assert.Empty(pantalla.PagoLiquidacionId);
+            Assert.Null(canal.Operativo.UltimaLiquidacionId);
+            Assert.Empty(pantalla.PagoSolicitudAprobacionId);
+
+            await pantalla.LiquidarHaberesCommand.ExecuteAsync(null);
+            Assert.Equal(transporte.FirmaCompensacionId, transporte.FirmaRecibida);
             Assert.Contains("Liquidación calculada", pantalla.Mensaje);
             Assert.Equal(transporte.LiquidacionId, pantalla.PagoLiquidacionId);
 
@@ -160,6 +168,8 @@ public sealed class SociosEscritorioPruebas
     {
         public string PersonaId { get; } = Guid.CreateVersion7().ToString("D");
         public string SocioId { get; } = Guid.CreateVersion7().ToString("D");
+        public string FirmaCompensacionId { get; } = Guid.CreateVersion7().ToString("D");
+        public string? FirmaRecibida { get; private set; }
         public string LiquidacionId { get; } = Guid.CreateVersion7().ToString("D");
         public string SolicitudAprobacionId { get; } = Guid.CreateVersion7().ToString("D");
         public string CuentaAhorroId { get; } = Guid.CreateVersion7().ToString("D");
@@ -200,6 +210,19 @@ public sealed class SociosEscritorioPruebas
 
             if (ruta.EndsWith("/LiquidarHaberes", StringComparison.Ordinal))
             {
+                var sol = ContratosGrpcPrueba.LeerSolicitud("Socios.LiquidarHaberesSolicitud", payload);
+                FirmaRecibida = ContratosGrpcPrueba.Campo<string>(sol, "solicitud_compensacion_id");
+                if (string.IsNullOrEmpty(FirmaRecibida) && ContratosGrpcPrueba.Campo<bool>(sol, "admite_firma_compensacion"))
+                {
+                    return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
+                        "Socios.LiquidarHaberesRespuesta",
+                        ("exito", true),
+                        ("liquidacion", ContratosGrpcPrueba.Crear(
+                            "Socios.LiquidacionHaberesResumen",
+                            ("solicitud_compensacion_pendiente_id", FirmaCompensacionId),
+                            ("estado", "PENDIENTE_FIRMA")))));
+                }
+
                 return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
                     "Socios.LiquidarHaberesRespuesta",
                     ("exito", true),

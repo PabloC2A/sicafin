@@ -345,6 +345,11 @@ public sealed class Transaccion
     {
         ArgumentNullException.ThrowIfNull(asiento);
 
+        if (Estado != EstadoTransaccion.Vigente)
+        {
+            return Error.Funcional(CodigosError.Tes005, "Solo puede contabilizar una transacción vigente.");
+        }
+
         if (AsientoId is not null)
         {
             return Error.Funcional(

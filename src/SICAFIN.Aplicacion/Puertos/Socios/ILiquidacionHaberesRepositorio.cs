@@ -17,7 +17,11 @@ public sealed record ContextoLiquidacionSocio(
     Dinero DeudaCreditos,
     Dinero DeudaCargosSocio,
     Dinero InteresDevengadoPendiente,
-    IReadOnlyList<Guid> DevengosPendientesIds);
+    IReadOnlyList<Guid> DevengosPendientesIds,
+    IReadOnlyList<CargoLiquidable> CargosPendientes);
+
+/// <summary>Detalle ordenado para vincular la firma y los abonos a los mismos cargos.</summary>
+public sealed record CargoLiquidable(Guid CargoSocioId, long ValorCentavos, long PagadoCentavos);
 
 /// <summary>
 /// Puerto de persistencia transaccional del agregado <see cref="LiquidacionHaberes"/> y sus efectos
@@ -95,9 +99,10 @@ public interface ILiquidacionHaberesRepositorio
     /// <summary>
     /// Aplica el monto compensado sobre los cargos pendientes del socio en <c>per_cargo_socio</c> en orden cronológico.
     /// </summary>
-    Task AplicarCompensacionCargosSocio(
+    Task<Resultado> AplicarCompensacionCargosSocio(
         ITransaccionUnidadDeTrabajo transaccion,
-        Guid socioId,
-        Dinero montoCompensadoCargos,
+        CuentaAhorro cuenta,
+        MovimientoAhorro movimiento,
+        IReadOnlyList<CargoLiquidable> cargos,
         CancellationToken ct = default);
 }

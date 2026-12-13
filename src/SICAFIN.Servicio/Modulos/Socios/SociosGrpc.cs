@@ -807,10 +807,19 @@ public sealed class SociosGrpc(
             return RespuestaLiquidarError("E-PER-SOCIO-REQUERIDO", "El identificador del socio no tiene el formato UUID requerido.", esTecnico: false);
         }
 
+        if (!TryParsearGuidOpcional(request.SolicitudCompensacionId, out var firmaId))
+        {
+            return RespuestaLiquidarError("E-TES-013", "El identificador de la firma de compensación no es válido.", esTecnico: false);
+        }
+
         var comando = new LiquidarHaberesComando(
             comandoId,
             socioId,
-            request.HasPlazoDiasEstatuto ? request.PlazoDiasEstatuto : null);
+            request.HasPlazoDiasEstatuto ? request.PlazoDiasEstatuto : null)
+        {
+            AdmiteFirmaCompensacion = request.AdmiteFirmaCompensacion,
+            SolicitudCompensacionId = firmaId,
+        };
 
         var respuesta = await servicio
             .LiquidarParaServicio(comando, context.CancellationToken)
@@ -830,7 +839,8 @@ public sealed class SociosGrpc(
             Exito = true,
             Liquidacion = new LiquidacionHaberesResumen
             {
-                LiquidacionId = l.LiquidacionId.ToString("D"),
+                SolicitudCompensacionPendienteId = l.SolicitudCompensacionPendienteId?.ToString("D") ?? string.Empty,
+                LiquidacionId = l.SolicitudCompensacionPendienteId.HasValue ? string.Empty : l.LiquidacionId.ToString("D"),
                 SocioId = l.SocioId.ToString("D"),
                 CuentaAhorroId = l.CuentaAhorroId.ToString("D"),
                 NumeroCuenta = l.NumeroCuenta,

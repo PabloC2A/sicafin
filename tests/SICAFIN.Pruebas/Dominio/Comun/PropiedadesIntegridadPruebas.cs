@@ -1,0 +1,204 @@
+﻿using System.Numerics;
+using FsCheck.Xunit;
+using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.PrevencionLavado;
+using SICAFIN.Dominio.Productos;
+using SICAFIN.Dominio.Regulacion;
+using SICAFIN.Dominio.Reportes;
+using SICAFIN.Dominio.RiesgoCrediticio;
+using SICAFIN.Dominio.Tesoreria;
+
+namespace SICAFIN.Pruebas.Dominio.Comun;
+
+[Trait("Categoria", "Dominio")]
+public sealed class PropiedadesIntegridadPruebas
+{
+    private static readonly DateOnly Fecha = new(2026, 11, 16);
+
+    [Property(MaxTest = 400)]
+    public bool NominalQuedaEntreFronterasExactasDeRedondeo(int semilla, byte frecuencia)
+    {
+        int[] frecuencias = [1, 2, 4, 12, 24, 52, 360, 365, 366];
+        var periodos = frecuencias[frecuencia % frecuencias.Length];
+        var efectiva = (long)((unchecked((uint)semilla) * 2654435761UL) % (Tasa.MaximoMillonesimas + 1UL));
+        var nominal = Tasa.DeMillonesimas(efectiva).ATasaNominalAnual(periodos).Valor.Millonesimas;
+
+        // Oráculo racional independiente de las potencias decimales del dominio.
+        BigInteger denominador = 2_000_000L * periodos;
+        var objetivo = (1_000_000 + efectiva) * BigInteger.Pow(denominador, periodos);
+        BigInteger Frontera(int lado) =>
+            1_000_000 * BigInteger.Pow(denominador + (2 * nominal) + lado, periodos);
+        return Frontera(-1) <= objetivo && objetivo < Frontera(1);
+    }
+
+    [Property(MaxTest = 300)]
+    public bool IndicadoresSonInvariantesAlOrdenYLaParticion(ushort a, ushort b, ushort c, ushort d)
+    {
+        var uno = new CorteIndicadorCartera(a, b, c, d);
+        var dos = new CorteIndicadorCartera(c, d, a, b);
+        var total = new CorteIndicadorCartera(a + c, b + d, a + c, b + d);
+        var esperado = RevisionCartera.CalcularIndicadores([total]);
+        return esperado == RevisionCartera.CalcularIndicadores([uno, dos])
+            && esperado == RevisionCartera.CalcularIndicadores([dos, uno]);
+    }
+
+    [Property(MaxTest = 300)]
+    public bool AhorroSigueModeloDeSaldosYDiario(byte[] pasos)
+    {
+        var id = Guid.CreateVersion7();
+        var componente = Guid.CreateVersion7();
+        var cuenta = CuentaAhorro.Reconstruir(id, Guid.CreateVersion7(), "001", "V", "DA", Fecha, Monto(100),
+            default, default, default, null, EstadoCuentaAhorro.Activa, null, null,
+            saldosComponentes: [new(id, componente, Monto(100))]);
+        long saldo = 100, retenido = 0;
+        var secuencia = 0;
+        foreach (var paso in pasos)
+        {
+            var importe = 1 + (paso / 4);
+            var disponible = saldo - retenido;
+            switch (paso % 4)
+            {
+                case 0:
+                    var deposito = cuenta.Depositar(Guid.CreateVersion7(), Guid.CreateVersion7(), componente, Monto(importe), Fecha);
+                    if (deposito.EsFallo)
+                    {
+                        return false;
+                    }
+                    saldo += importe;
+                    secuencia++;
+                    break;
+                case 1:
+                    var retiro = cuenta.Retirar(Guid.CreateVersion7(), Guid.CreateVersion7(), componente, Monto(importe), Fecha, Monto(saldo), default);
+                    if (retiro.EsExito != (importe <= disponible))
+                    {
+                        return false;
+                    }
+                    if (retiro.EsExito)
+                    {
+                        saldo -= importe;
+                        secuencia++;
+                    }
+
+                    break;
+                case 2:
+                    var bloqueo = cuenta.Bloquear(Monto(importe), Monto(saldo));
+                    if (bloqueo.EsFallo || bloqueo.Valor.LimitadoAlDisponible != (importe > disponible))
+                    {
+                        return false;
+                    }
+                    retenido += Math.Min(importe, disponible);
+                    break;
+                default:
+                    var liberar = cuenta.Liberar(Monto(importe));
+                    if (liberar.EsExito != (importe <= retenido))
+                    {
+                        return false;
+                    }
+                    if (liberar.EsExito)
+                    {
+                        retenido -= importe;
+                    }
+                    break;
+            }
+
+            if (cuenta.SaldoContable != Monto(saldo) || cuenta.SaldoBloqueado != Monto(retenido)
+                || cuenta.SaldoDisponible != Monto(saldo - retenido) || cuenta.SaldosComponentes[0].Saldo != Monto(saldo)
+                || cuenta.UltimaSecuenciaMovimiento != secuencia || cuenta.Movimientos.Count != secuencia
+                || (secuencia > 0 && cuenta.Movimientos[^1].SecuenciaMovimiento != secuencia))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    [Property(MaxTest = 250)]
+    public bool ConciliarConservaLaDiferenciaAlDividirYPermutar(ushort x, ushort y, ushort libro)
+    {
+        var cuenta = CuentaInstitucional.Crear(Guid.CreateVersion7(), "001", "AHORROS", "A", Guid.CreateVersion7()).Valor;
+        var tx = Guid.CreateVersion7();
+        MovimientoBancario Deposito(int valor) => cuenta.RegistrarMovimiento("DEPOSITO", Fecha, Monto(valor), transaccionId: tx).Valor;
+        var a = Deposito(x + 1);
+        var b = Deposito(y + 1);
+        var linea = new MovimientoContableCuenta(Guid.CreateVersion7(), tx, Fecha, Monto(libro + 1), default, null, "D");
+        var diferencia = Math.Abs(x + y + 1 - libro);
+        bool Coincide(params MovimientoBancario[] movimientos)
+        {
+            var partidas = CuentaInstitucional.CalcularPartidasConciliatorias(movimientos, [linea]);
+            return diferencia == 0 ? partidas.Count == 0 : partidas.Count == 1 && partidas[0].Valor == Monto(diferencia);
+        }
+
+        return Coincide(a, b) && Coincide(b, a) && Coincide(Deposito(x + y + 2));
+    }
+
+    [Fact]
+    public void ManualRechazaCriteriosAjenosYDuplicados()
+    {
+        var version = Guid.CreateVersion7();
+        var nivel = NivelAprobacion.Crear(Guid.CreateVersion7(), version, default, null, NivelRiesgoAprobacion.Bajo,
+            Guid.CreateVersion7(), 1, DateTimeOffset.UnixEpoch).Valor;
+        CriterioTasa Criterio(Guid id) => CriterioTasa.Rehidratar(Guid.CreateVersion7(), Guid.CreateVersion7(), id,
+            0, null, 0, null, "GQ", "PRODUCCION", 100_000, DateTimeOffset.UnixEpoch);
+        Resultado<VersionManualCredito> Crear(params CriterioTasa[] criterios) => VersionManualCredito.Crear(
+            version, Guid.CreateVersion7(), 1, Guid.CreateVersion7(), Fecha, [nivel], criteriosTasa: criterios);
+
+        var propio = Criterio(version);
+        Assert.True(Crear(Criterio(Guid.CreateVersion7())).EsFallo);
+        Assert.True(Crear(propio, propio).EsFallo);
+        Assert.Same(propio, Assert.Single(Crear(propio).Valor.CriteriosTasa));
+    }
+
+    [Fact]
+    public void SegmentoNoHeredaTasasDeOtroSegmentoNiAceptaTasasNegativas()
+    {
+        var id = Guid.CreateVersion7();
+        var tasa = TasaMaxima.Crear(Guid.CreateVersion7(), id, Guid.CreateVersion7(), Tasa.DePorcentaje(5),
+            Fecha, null, DateTimeOffset.UnixEpoch).Valor;
+        Assert.True(SegmentoCredito.Crear(Guid.CreateVersion7(), "001", "Prueba", [tasa]).EsFallo);
+        var segmento = SegmentoCredito.Crear(id, "001", "Prueba", [tasa]).Valor;
+        Assert.True(segmento.VerificarTasaPermitida(Tasa.DeMillonesimas(-1), Fecha).EsFallo);
+        Assert.True(segmento.FijarTasaMaxima(tasa.TasaMaximaId, Tasa.DePorcentaje(2), Fecha.AddDays(1),
+            Guid.CreateVersion7(), DateTimeOffset.UnixEpoch).EsFallo);
+        Assert.Null(Assert.Single(segmento.TasasMaximas).VigenteHasta);
+    }
+
+    [Fact]
+    public void RechazarMovimientoAnteriorALaAperturaConservaElDiario()
+    {
+        var id = Guid.CreateVersion7();
+        var componente = Guid.CreateVersion7();
+        var cuenta = CuentaAhorro.Reconstruir(id, Guid.CreateVersion7(), "001", "V", "DA", Fecha, Monto(100),
+            default, default, default, null, EstadoCuentaAhorro.Activa, null, null,
+            saldosComponentes: [new(id, componente, Monto(100))]);
+        var anterior = Fecha.AddDays(-1);
+        Assert.True(cuenta.Depositar(Guid.CreateVersion7(), Guid.CreateVersion7(), componente, Monto(10), anterior).EsFallo);
+        Assert.True(cuenta.Retirar(Guid.CreateVersion7(), Guid.CreateVersion7(), componente, Monto(10), anterior, Monto(100), default).EsFallo);
+        Assert.True(cuenta.Inactivar(Fecha, int.MaxValue).EsFallo);
+        Assert.Equal(Monto(100), cuenta.SaldoContable);
+        Assert.Equal(Monto(100), Assert.Single(cuenta.SaldosComponentes).Saldo);
+        Assert.Empty(cuenta.Movimientos);
+    }
+
+    [Fact]
+    public void CapacitacionNoComparteLaColeccionDelRepositorio()
+    {
+        var asistentes = new List<AsistenciaCapacitacion>();
+        var capacitacion = CapacitacionPla.Reconstruir(Guid.CreateVersion7(), Guid.CreateVersion7(), "Riesgo", Fecha, 2, asistentes);
+        asistentes.Add(AsistenciaCapacitacion.Reconstruir(capacitacion.CapacitacionId, Guid.CreateVersion7(), true));
+        Assert.Empty(capacitacion.Asistentes);
+    }
+
+    [Fact]
+    public void FabricasRechazanEstadosQueNoSePuedenSerializar()
+    {
+        Assert.True(Feriado.Crear(Guid.CreateVersion7(), Fecha, "Feriado", (AmbitoFeriado)99, Fecha).EsFallo);
+        Assert.True(ObligacionReporte.Crear(Guid.CreateVersion7(), Guid.CreateVersion7(), null, "B11",
+            (PeriodicidadReporte)99, 5, 0, FormatoReporte.Xml).EsFallo);
+        Assert.True(ObligacionReporte.Crear(Guid.CreateVersion7(), Guid.CreateVersion7(), null, "B11",
+            PeriodicidadReporte.Mensual, 5, 0, (FormatoReporte)99).EsFallo);
+    }
+
+    private static Dinero Monto(long valor) => Dinero.DeCentavos(valor);
+}

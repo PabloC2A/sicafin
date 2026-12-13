@@ -77,6 +77,7 @@ public sealed partial class PantallaSociosViewModel
     // --- Liquidación y pago ---
     [ObservableProperty] public partial string LiquidacionSocioId { get; set; } = string.Empty;
     [ObservableProperty] public partial string PlazoDiasEstatutoTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FirmaCompensacionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenLiquidacion { get; private set; } = string.Empty;
     [ObservableProperty] public partial string PagoLiquidacionId { get; set; } = string.Empty;
     [ObservableProperty] public partial Opcion? PagoMedio { get; set; }
@@ -361,7 +362,18 @@ public sealed partial class PantallaSociosViewModel
             return Task.CompletedTask;
         }
 
-        var solicitud = new LiquidarHaberesSolicitud { SocioId = socioId.ToString("D") };
+        if (!FormatosOperativos.TryParseUuidOpcional(FirmaCompensacionId, out var firmaId))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Verifique el identificador de la firma de compensación.");
+            return Task.CompletedTask;
+        }
+
+        var solicitud = new LiquidarHaberesSolicitud
+        {
+            SocioId = socioId.ToString("D"),
+            AdmiteFirmaCompensacion = true,
+            SolicitudCompensacionId = firmaId,
+        };
         if (!string.IsNullOrWhiteSpace(PlazoDiasEstatutoTexto))
         {
             if (!int.TryParse(PlazoDiasEstatutoTexto.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var plazo) || plazo <= 0)
@@ -386,6 +398,20 @@ public sealed partial class PantallaSociosViewModel
             r =>
             {
                 var l = r.Liquidacion!;
+                PagoSolicitudAprobacionId = PagoAprobadoPor = ResumenPagoLiquidacion = string.Empty;
+                if (!string.IsNullOrEmpty(l.SolicitudCompensacionPendienteId))
+                {
+                    PagoLiquidacionId = string.Empty;
+                    Canal.Operativo.UltimaLiquidacionId = null;
+                    FirmaCompensacionId = l.SolicitudCompensacionPendienteId;
+                    Canal.Operativo.UltimaSolicitudAprobacionId = FirmaCompensacionId;
+                    ResumenLiquidacion = $"Compensación de {FormatosOperativos.FormatearDolares(l.DeudasCompensadasCentavos)} pendiente de firma. "
+                        + $"Solicitud {FirmaCompensacionId}. Después de la aprobación, vuelva a calcular la liquidación.";
+                    PublicarAviso(TipoNotificacion.Advertencia, "El supervisor debe aprobar la compensación antes de liquidar.");
+                    return;
+                }
+
+                FirmaCompensacionId = string.Empty;
                 Canal.Operativo.UltimaLiquidacionId = l.LiquidacionId;
                 PagoLiquidacionId = l.LiquidacionId;
                 ResumenLiquidacion = $"Liquidación {l.LiquidacionId} ({l.Estado}) · Bruto {FormatosOperativos.FormatearDolares(l.HaberesBrutosCentavos)} · "
@@ -486,7 +512,7 @@ public sealed partial class PantallaSociosViewModel
         BajaCausa = null;
         BajaFechaSolicitud = DateOnly.FromDateTime(Canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-        LiquidacionSocioId = PlazoDiasEstatutoTexto = ResumenLiquidacion = string.Empty;
+        LiquidacionSocioId = PlazoDiasEstatutoTexto = FirmaCompensacionId = ResumenLiquidacion = string.Empty;
         PagoLiquidacionId = PagoTurnoId = PagoDocumentoSoporte = PagoSolicitudAprobacionId = PagoAprobadoPor =
             PagoBeneficiarioFinal = PagoOrigenFondos = PagoDestinoFondos = PagoFormaLicitud = PagoArchivoLicitudId =
             ResumenPagoLiquidacion = string.Empty;

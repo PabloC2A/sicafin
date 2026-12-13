@@ -234,6 +234,11 @@
                     <TextBlock Text="Plazo estatutario en días (opcional)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding PlazoDiasEstatutoTexto}"  AutomationProperties.Name="Plazo estatutario en días (opcional)"/>
                   </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Solicitud de firma de compensación (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding FirmaCompensacionId}" AutomationProperties.Name="Solicitud de firma de compensación"
+                             PlaceholderText="Deje vacío para iniciar una solicitud" />
+                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Calcular liquidación"
                         Command="{Binding LiquidarHaberesCommand}" />

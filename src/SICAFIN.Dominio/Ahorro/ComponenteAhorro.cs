@@ -33,7 +33,7 @@ public sealed record TasaAhorro
     public Guid ComponenteId { get; }
     public Tasa TasaNominalAnual { get; }
     public DateOnly VigenteDesde { get; }
-    public DateOnly? VigenteHasta { get; private set; }
+    public DateOnly? VigenteHasta { get; private init; }
     public Guid? ResolucionId { get; }
 
     /// <summary>Crea una versión de tasa pasiva nominal anual (<c>&gt;= 0</c>).</summary>
@@ -90,7 +90,7 @@ public sealed record TasaAhorro
             vigenteHasta,
             resolucionId);
 
-    internal Resultado CerrarVigencia(DateOnly fechaCierre)
+    internal Resultado<TasaAhorro> CerrarVigencia(DateOnly fechaCierre)
     {
         if (VigenteHasta is not null)
         {
@@ -103,8 +103,7 @@ public sealed record TasaAhorro
                 "La fecha de cierre de la tasa anterior no puede preceder a su inicio de vigencia.");
         }
 
-        VigenteHasta = fechaCierre;
-        return Resultado.Exito();
+        return this with { VigenteHasta = fechaCierre };
     }
 
     internal bool CubreFecha(DateOnly fecha) =>
@@ -333,6 +332,9 @@ public sealed class ComponenteAhorro
             {
                 return cierre.Error;
             }
+
+            _tasas[_tasas.IndexOf(abierta)] = cierre.Valor;
+            abierta = cierre.Valor;
         }
 
         _tasas.Add(nuevaTasa);

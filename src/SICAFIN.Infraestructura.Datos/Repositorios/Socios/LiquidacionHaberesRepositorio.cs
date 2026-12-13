@@ -62,13 +62,6 @@ public sealed class LiquidacionHaberesRepositorio : ILiquidacionHaberesRepositor
           AND estado IN ('VIGENTE', 'CONCEDIDO');
         """;
 
-    private const string SqlDeudaCargosSocio = """
-        SELECT COALESCE(SUM(CASE WHEN valor > pagado THEN valor - pagado ELSE 0 END), 0)
-        FROM per_cargo_socio
-        WHERE socio_id = @socioId
-          AND estado = 'PENDIENTE';
-        """;
-
     private const string SqlDevengosPendientes = """
         SELECT devengo_id AS DevengoId,
                interes AS InteresCentavos
@@ -90,6 +83,7 @@ public sealed class LiquidacionHaberesRepositorio : ILiquidacionHaberesRepositor
         SELECT tipo_id
         FROM tes_tipo_transaccion
         WHERE codigo = @codigo
+          AND (codigo <> @compensacion OR (modulo = 'AHO' AND naturaleza = 'E' AND afecta_efectivo = 0))
         LIMIT 1;
         """;
 
@@ -196,7 +190,8 @@ public sealed class LiquidacionHaberesRepositorio : ILiquidacionHaberesRepositor
         UPDATE per_cargo_socio
         SET pagado = @pagado,
             estado = @estado
-        WHERE cargo_socio_id = @cargoSocioId;
+        WHERE cargo_socio_id = @cargoSocioId AND socio_id = @socio
+          AND valor = @valor AND pagado = @anterior AND estado = 'PENDIENTE';
         """;
 
     /// <summary>Inicializa el repositorio garantizando el registro de manejadores de tipo SQLite.</summary>
@@ -274,12 +269,15 @@ public sealed class LiquidacionHaberesRepositorio : ILiquidacionHaberesRepositor
                 transaccion.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
 
-        var deudaCargosCentavos = await transaccion.Conexion.ExecuteScalarAsync<long>(
+        var cargos = (await transaccion.Conexion.QueryAsync<FilaCargoPendiente>(
             new CommandDefinition(
-                SqlDeudaCargosSocio,
+                SqlListarCargosPendientes,
                 new { socioId = socioTexto },
                 transaccion.Transaccion,
-                cancellationToken: ct)).ConfigureAwait(false);
+                cancellationToken: ct)).ConfigureAwait(false))
+            .Select(static fila => new CargoLiquidable(fila.CargoSocioId, fila.ValorCentavos, fila.PagadoCentavos))
+            .ToArray();
+        var deudaCargosCentavos = cargos.Sum(static cargo => cargo.ValorCentavos - cargo.PagadoCentavos);
 
         var devengos = (await transaccion.Conexion.QueryAsync<FilaDevengo>(
             new CommandDefinition(
@@ -311,7 +309,8 @@ public sealed class LiquidacionHaberesRepositorio : ILiquidacionHaberesRepositor
             DeudaCreditos: Dinero.DeCentavos(deudaCreditosCentavos),
             DeudaCargosSocio: Dinero.DeCentavos(deudaCargosCentavos),
             InteresDevengadoPendiente: Dinero.DeCentavos(interesPendiente),
-            DevengosPendientesIds: devengosIds);
+            DevengosPendientesIds: devengosIds.AsReadOnly(),
+            CargosPendientes: Array.AsReadOnly(cargos));
     }
 
     /// <inheritdoc />
@@ -326,7 +325,7 @@ public sealed class LiquidacionHaberesRepositorio : ILiquidacionHaberesRepositor
         var texto = await transaccion.Conexion.ExecuteScalarAsync<string?>(
             new CommandDefinition(
                 SqlTipoTransaccionPorCodigo,
-                new { codigo = codigo.Trim() },
+                new { codigo = codigo.Trim(), compensacion = TipoTransaccion.CompensacionCargos },
                 transaccion.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
 
@@ -505,27 +504,24 @@ public sealed class LiquidacionHaberesRepositorio : ILiquidacionHaberesRepositor
     }
 
     /// <inheritdoc />
-    public async Task AplicarCompensacionCargosSocio(
+    public async Task<Resultado> AplicarCompensacionCargosSocio(
         ITransaccionUnidadDeTrabajo transaccion,
-        Guid socioId,
-        Dinero montoCompensadoCargos,
+        CuentaAhorro cuenta,
+        MovimientoAhorro movimiento,
+        IReadOnlyList<CargoLiquidable> cargos,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(transaccion);
+        ArgumentNullException.ThrowIfNull(cuenta);
+        ArgumentNullException.ThrowIfNull(movimiento);
 
-        if (montoCompensadoCargos.Centavos <= 0)
+        if (movimiento.CuentaAhorroId != cuenta.CuentaAhorroId || movimiento.Naturaleza != "D" || !movimiento.Valor.EsPositivo)
         {
-            return;
+            return Error.Funcional("E-PER-LIQ-CARGO", "Se requiere un débito de la cuenta liquidada.");
         }
 
-        var cargos = (await transaccion.Conexion.QueryAsync<FilaCargoPendiente>(
-            new CommandDefinition(
-                SqlListarCargosPendientes,
-                new { socioId = socioId.ToString("D", CultureInfo.InvariantCulture) },
-                transaccion.Transaccion,
-                cancellationToken: ct)).ConfigureAwait(false)).ToArray();
-
-        var restante = montoCompensadoCargos.Centavos;
+        ArgumentNullException.ThrowIfNull(cargos);
+        var restante = movimiento.Valor.Centavos;
         foreach (var cargo in cargos)
         {
             if (restante <= 0)
@@ -544,18 +540,47 @@ public sealed class LiquidacionHaberesRepositorio : ILiquidacionHaberesRepositor
             var nuevoEstado = nuevoPagado >= cargo.ValorCentavos ? "PAGADO" : "PENDIENTE";
             restante -= aplicado;
 
-            await transaccion.Conexion.ExecuteAsync(
+            var filas = await transaccion.Conexion.ExecuteAsync(
                 new CommandDefinition(
                     SqlActualizarCargoSocio,
                     new
                     {
                         cargoSocioId = cargo.CargoSocioId,
+                        socio = cuenta.SocioId,
+                        valor = cargo.ValorCentavos,
+                        anterior = cargo.PagadoCentavos,
                         pagado = nuevoPagado,
                         estado = nuevoEstado,
                     },
                     transaccion.Transaccion,
                     cancellationToken: ct)).ConfigureAwait(false);
+            if (filas != 1)
+            {
+                return Error.Funcional("E-PER-LIQ-CARGO", "No se pudo imputar el cargo pendiente.");
+            }
         }
+
+        if (restante != 0)
+        {
+            return Error.Funcional("E-PER-LIQ-CARGO", "Los cargos pendientes no cubren el débito de compensación.");
+        }
+
+        await InsertarMovimientoYActualizarSaldoComponenteAsync(transaccion, cuenta, movimiento, ct).ConfigureAwait(false);
+        var actualizadas = await transaccion.Conexion.ExecuteAsync(new CommandDefinition(
+            """
+            UPDATE aho_cuenta_ahorro
+            SET saldo_contable = @saldo, fecha_ultimo_movimiento = @fecha
+            WHERE cuenta_ahorro_id = @id AND saldo_contable = @anterior;
+            """,
+            new
+            {
+                saldo = cuenta.SaldoContable,
+                fecha = movimiento.FechaValor,
+                id = cuenta.CuentaAhorroId,
+                anterior = cuenta.SaldoContable + movimiento.Valor,
+            }, transaccion.Transaccion, cancellationToken: ct)).ConfigureAwait(false);
+        return actualizadas == 1 ? Resultado.Exito()
+            : Error.Funcional("E-PER-LIQ-SALDO", "El saldo cambió antes de aplicar la compensación.");
     }
 
     private static async Task InsertarMovimientoYActualizarSaldoComponenteAsync(
@@ -587,31 +612,23 @@ public sealed class LiquidacionHaberesRepositorio : ILiquidacionHaberesRepositor
             .FirstOrDefault(s => s.ComponenteId == movimiento.ComponenteId)?.Saldo
             ?? movimiento.SaldoResultante;
 
+        await GuardarSaldoComponenteAsync(transaccion, cuenta.CuentaAhorroId,
+            movimiento.ComponenteId, saldoComponente, ct).ConfigureAwait(false);
+    }
+
+    private static async Task GuardarSaldoComponenteAsync(
+        ITransaccionUnidadDeTrabajo transaccion, Guid cuentaAhorroId, Guid componenteId, Dinero saldo, CancellationToken ct)
+    {
+        var parametros = new { cuentaAhorroId, componenteId, saldo };
         var filas = await transaccion.Conexion.ExecuteAsync(
-            new CommandDefinition(
-                SqlActualizarSaldoComponente,
-                new
-                {
-                    cuentaAhorroId = cuenta.CuentaAhorroId,
-                    componenteId = movimiento.ComponenteId,
-                    saldo = saldoComponente,
-                },
-                transaccion.Transaccion,
-                cancellationToken: ct)).ConfigureAwait(false);
+            new CommandDefinition(SqlActualizarSaldoComponente, parametros, transaccion.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
 
         if (filas == 0)
         {
             await transaccion.Conexion.ExecuteAsync(
-                new CommandDefinition(
-                    SqlInsertarSaldoComponente,
-                    new
-                    {
-                        cuentaAhorroId = cuenta.CuentaAhorroId,
-                        componenteId = movimiento.ComponenteId,
-                        saldo = saldoComponente,
-                    },
-                    transaccion.Transaccion,
-                    cancellationToken: ct)).ConfigureAwait(false);
+                new CommandDefinition(SqlInsertarSaldoComponente, parametros, transaccion.Transaccion, cancellationToken: ct))
+                .ConfigureAwait(false);
         }
     }
 

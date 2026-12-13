@@ -100,6 +100,16 @@ public sealed class Caja
     /// <summary>Abre un turno en esta caja en la fecha operativa resuelta por la aplicación.</summary>
     public Resultado<TurnoCaja> AbrirTurno(Usuario cajero, Dinero saldoInicial, DateOnly fechaOperativa)
     {
+        if (cajero is null || cajero.UsuarioId == Guid.Empty)
+        {
+            return Error.Funcional(CodigosError.Seg001, "La apertura requiere un cajero identificado.");
+        }
+
+        if (fechaOperativa == default)
+        {
+            return Error.Funcional("E-TES-TURNO-FECHA-INVALIDA", "La fecha operativa es obligatoria.");
+        }
+
         if (Tipo != TipoCaja.Ventanilla)
         {
             return Error.Funcional(
