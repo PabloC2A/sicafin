@@ -36,6 +36,7 @@ public sealed class ActualizadorBase : IActualizadorBase
         {
             [5] = LeerRecurso("SICAFIN.Migraciones.ContratosAhorro.sql"),
             [6] = LeerRecurso("SICAFIN.Migraciones.PagosMultifuente.sql"),
+            [7] = LeerRecurso("SICAFIN.Migraciones.AportacionesPatrimoniales.sql"),
         };
     }
 

@@ -8,6 +8,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Migraciones/005_contratos_ahorro.sql" LogicalName="SICAFIN.Migraciones.ContratosAhorro.sql" />
     <EmbeddedResource Include="Migraciones/006_pagos_multifuente.sql" LogicalName="SICAFIN.Migraciones.PagosMultifuente.sql" />
+    <EmbeddedResource Include="Migraciones/007_aportaciones_patrimoniales.sql" LogicalName="SICAFIN.Migraciones.AportacionesPatrimoniales.sql" />
     <ProjectReference Include="..\SICAFIN.Aplicacion\SICAFIN.Aplicacion.csproj" />
     <ProjectReference Include="..\SICAFIN.Dominio\SICAFIN.Dominio.csproj" />
     <ProjectReference Include="..\SICAFIN.Infraestructura.Datos\SICAFIN.Infraestructura.Datos.csproj" />

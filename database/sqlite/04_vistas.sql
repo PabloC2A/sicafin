@@ -277,3 +277,16 @@ FROM cre_calificacion_activo ca
 WHERE ca.dias_mora > (SELECT p.valor FROM reg_parametro_normativo p WHERE p.codigo = 'DIAS_ALERTA_CASTIGO'
        AND p.vigente_desde <= ca.fecha_corte AND (p.vigente_hasta IS NULL OR p.vigente_hasta >= ca.fecha_corte))
   AND ca.tipo_activo IN ('CUENTA_POR_COBRAR', 'OTRO_ACTIVO');
+
+-- Conciliacion de capital patrimonial de aportaciones contra su libro auxiliar de movimientos
+CREATE VIEW v_apo_conciliacion_saldos AS
+WITH calc AS (
+  SELECT c.cuenta_aportacion_id, c.version_producto_id, c.capital_aportado AS saldo_guardado,
+         COALESCE((SELECT sum(CASE WHEN m.naturaleza = 'C' THEN m.valor ELSE -m.valor END)
+                   FROM apo_movimiento_aportacion m WHERE m.cuenta_aportacion_id = c.cuenta_aportacion_id), 0) AS saldo_movimientos
+  FROM apo_cuenta_aportacion c
+)
+SELECT cuenta_aportacion_id, version_producto_id, saldo_guardado, saldo_movimientos,
+       saldo_guardado - saldo_movimientos AS diferencia
+FROM calc
+WHERE saldo_guardado <> saldo_movimientos;

@@ -371,3 +371,14 @@ CREATE INDEX ix_aud_intencion_financiera__fecha_operativa ON aud_intencion_finan
 CREATE UNIQUE INDEX uq_tes_transaccion_solicitud_aprobacion ON tes_transaccion (solicitud_aprobacion_id) WHERE solicitud_aprobacion_id IS NOT NULL;
 CREATE UNIQUE INDEX uq_aud_solicitud_aprobacion_intencion ON aud_solicitud_aprobacion (intencion_financiera_id) WHERE intencion_financiera_id IS NOT NULL;
 CREATE UNIQUE INDEX uq_aho_version_ofertada ON aho_version_producto (producto_id) WHERE activo = 1;
+CREATE UNIQUE INDEX uq_apo_producto_codigo_vigente ON apo_producto_aportacion (codigo) WHERE vigente_hasta IS NULL;
+CREATE INDEX ix_apo_producto_aportacion__resolucion_id ON apo_producto_aportacion (resolucion_id);
+CREATE UNIQUE INDEX uq_apo_version_ofertada ON apo_version_producto (producto_aportacion_id) WHERE activo = 1;
+CREATE INDEX ix_apo_version_producto__resolucion_id ON apo_version_producto (resolucion_id);
+CREATE INDEX ix_apo_cuenta_aportacion__version_producto_id ON apo_cuenta_aportacion (version_producto_id);
+CREATE INDEX ix_apo_movimiento_aportacion__transaccion_id ON apo_movimiento_aportacion (transaccion_id);
+CREATE INDEX ix_apo_movimiento_aportacion__cuenta_aportacion_id ON apo_movimiento_aportacion (cuenta_aportacion_id);
+CREATE INDEX ix_apo_movimiento_aportacion__version_producto_id ON apo_movimiento_aportacion (version_producto_id);
+CREATE INDEX ix_apo_certificado_aportacion__cuenta_aportacion_id ON apo_certificado_aportacion (cuenta_aportacion_id);
+CREATE INDEX ix_apo_certificado_aportacion__socio_titular_id ON apo_certificado_aportacion (socio_titular_id);
+CREATE INDEX ix_apo_certificado_aportacion__movimiento_origen_id ON apo_certificado_aportacion (movimiento_origen_id);

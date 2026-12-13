@@ -3,6 +3,7 @@ using SICAFIN.Aplicacion.CajaOperativa;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
+using SICAFIN.Aplicacion.Puertos.Aportaciones;
 using SICAFIN.Aplicacion.Puertos.CajaOperativa;
 using SICAFIN.Aplicacion.Puertos.Catalogos;
 using SICAFIN.Aplicacion.Puertos.Credito;
@@ -11,6 +12,7 @@ using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
+using SICAFIN.Infraestructura.Datos.Repositorios.Aportaciones;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaOperativa;
 using SICAFIN.Infraestructura.Datos.Repositorios.Catalogos;
 using SICAFIN.Infraestructura.Datos.Repositorios.Credito;
@@ -54,6 +56,7 @@ public sealed class ModuloVentanilla : IModuloServicio
         });
 
         servicios.TryAddScoped<ICuentaAhorroRepositorio, CuentaAhorroRepositorio>();
+        servicios.TryAddScoped<ICuentaAportacionRepositorio, CuentaAportacionRepositorio>();
         servicios.TryAddScoped<ISocioRepositorio, SocioRepositorio>();
         servicios.TryAddScoped<ICajaRepositorio, CajaRepositorio>();
         servicios.AddScoped<ITurnoCajaRepositorio, TurnoCajaRepositorio>();

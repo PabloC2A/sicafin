@@ -7968,6 +7968,263 @@
         "FOREIGN KEY (solicitante_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT"
       ],
       "clausula_final": "STRICT"
+    },
+    {
+      "nombre": "apo_producto_aportacion",
+      "columnas": [
+        {
+          "nombre": "producto_aportacion_id",
+          "ddl": "producto_aportacion_id TEXT PRIMARY KEY CHECK (length(producto_aportacion_id) = 36)"
+        },
+        {
+          "nombre": "codigo",
+          "ddl": "codigo TEXT NOT NULL CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 100)"
+        },
+        {
+          "nombre": "nombre",
+          "ddl": "nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 200)"
+        },
+        {
+          "nombre": "estado",
+          "ddl": "estado TEXT NOT NULL DEFAULT 'ACTIVO' CHECK (estado IN ('ACTIVO', 'SUSPENDIDO', 'RETIRADO'))"
+        },
+        {
+          "nombre": "vigente_desde",
+          "ddl": "vigente_desde TEXT NOT NULL CHECK (date(vigente_desde) IS vigente_desde)"
+        },
+        {
+          "nombre": "vigente_hasta",
+          "ddl": "vigente_hasta TEXT CHECK (date(vigente_hasta) IS vigente_hasta)"
+        },
+        {
+          "nombre": "resolucion_id",
+          "ddl": "resolucion_id TEXT CHECK (length(resolucion_id) = 36)"
+        }
+      ],
+      "restricciones": [
+        "CHECK (vigente_hasta IS NULL OR vigente_hasta >= vigente_desde)",
+        "FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT"
+      ],
+      "clausula_final": "STRICT"
+    },
+    {
+      "nombre": "apo_version_producto",
+      "columnas": [
+        {
+          "nombre": "version_producto_id",
+          "ddl": "version_producto_id TEXT PRIMARY KEY CHECK (length(version_producto_id) = 36)"
+        },
+        {
+          "nombre": "producto_aportacion_id",
+          "ddl": "producto_aportacion_id TEXT NOT NULL CHECK (length(producto_aportacion_id) = 36)"
+        },
+        {
+          "nombre": "numero_version",
+          "ddl": "numero_version INTEGER NOT NULL DEFAULT 1 CHECK (numero_version >= 1)"
+        },
+        {
+          "nombre": "codigo",
+          "ddl": "codigo TEXT NOT NULL CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200)"
+        },
+        {
+          "nombre": "activo",
+          "ddl": "activo INTEGER NOT NULL CHECK (activo IN (0, 1))"
+        },
+        {
+          "nombre": "valor_nominal",
+          "ddl": "valor_nominal INTEGER NOT NULL CHECK (valor_nominal > 0 AND abs(valor_nominal) <= 999999999999999)"
+        },
+        {
+          "nombre": "aporte_periodico",
+          "ddl": "aporte_periodico INTEGER CHECK (aporte_periodico >= 0 AND abs(aporte_periodico) <= 999999999999999)"
+        },
+        {
+          "nombre": "periodicidad",
+          "ddl": "periodicidad TEXT CHECK (periodicidad IN ('MENSUAL', 'QUINCENAL', 'POR_REUNION'))"
+        },
+        {
+          "nombre": "permite_transferencia",
+          "ddl": "permite_transferencia INTEGER NOT NULL DEFAULT 1 CHECK (permite_transferencia IN (0, 1))"
+        },
+        {
+          "nombre": "permite_aplicacion_credito",
+          "ddl": "permite_aplicacion_credito INTEGER NOT NULL DEFAULT 0 CHECK (permite_aplicacion_credito IN (0, 1))"
+        },
+        {
+          "nombre": "resolucion_id",
+          "ddl": "resolucion_id TEXT CHECK (length(resolucion_id) = 36)"
+        }
+      ],
+      "restricciones": [
+        "UNIQUE (producto_aportacion_id, numero_version)",
+        "CHECK ((aporte_periodico IS NULL) = (periodicidad IS NULL))",
+        "FOREIGN KEY (producto_aportacion_id) REFERENCES apo_producto_aportacion (producto_aportacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+        "FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT"
+      ],
+      "clausula_final": "STRICT"
+    },
+    {
+      "nombre": "apo_cuenta_aportacion",
+      "columnas": [
+        {
+          "nombre": "cuenta_aportacion_id",
+          "ddl": "cuenta_aportacion_id TEXT PRIMARY KEY CHECK (length(cuenta_aportacion_id) = 36)"
+        },
+        {
+          "nombre": "socio_id",
+          "ddl": "socio_id TEXT NOT NULL UNIQUE CHECK (length(socio_id) = 36)"
+        },
+        {
+          "nombre": "version_producto_id",
+          "ddl": "version_producto_id TEXT NOT NULL CHECK (length(version_producto_id) = 36)"
+        },
+        {
+          "nombre": "numero_cuenta",
+          "ddl": "numero_cuenta TEXT NOT NULL UNIQUE CHECK (length(trim(numero_cuenta)) > 0 AND length(numero_cuenta) <= 32)"
+        },
+        {
+          "nombre": "fecha_apertura",
+          "ddl": "fecha_apertura TEXT NOT NULL CHECK (date(fecha_apertura) IS fecha_apertura)"
+        },
+        {
+          "nombre": "capital_aportado",
+          "ddl": "capital_aportado INTEGER NOT NULL DEFAULT 0 CHECK (capital_aportado >= 0 AND abs(capital_aportado) <= 999999999999999)"
+        },
+        {
+          "nombre": "certificados_emitidos",
+          "ddl": "certificados_emitidos INTEGER NOT NULL DEFAULT 0 CHECK (certificados_emitidos >= 0)"
+        },
+        {
+          "nombre": "remanente_pendiente",
+          "ddl": "remanente_pendiente INTEGER NOT NULL DEFAULT 0 CHECK (remanente_pendiente >= 0 AND abs(remanente_pendiente) <= 999999999999999)"
+        },
+        {
+          "nombre": "estado",
+          "ddl": "estado TEXT NOT NULL DEFAULT 'ACTIVA' CHECK (estado IN ('ACTIVA', 'LIQUIDADA'))"
+        },
+        {
+          "nombre": "fecha_cierre",
+          "ddl": "fecha_cierre TEXT CHECK (date(fecha_cierre) IS fecha_cierre)"
+        }
+      ],
+      "restricciones": [
+        "CHECK (fecha_cierre IS NULL OR fecha_cierre >= fecha_apertura)",
+        "FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+        "FOREIGN KEY (version_producto_id) REFERENCES apo_version_producto (version_producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT"
+      ],
+      "clausula_final": "STRICT"
+    },
+    {
+      "nombre": "apo_movimiento_aportacion",
+      "columnas": [
+        {
+          "nombre": "movimiento_id",
+          "ddl": "movimiento_id TEXT PRIMARY KEY CHECK (length(movimiento_id) = 36)"
+        },
+        {
+          "nombre": "transaccion_id",
+          "ddl": "transaccion_id TEXT NOT NULL CHECK (length(transaccion_id) = 36)"
+        },
+        {
+          "nombre": "cuenta_aportacion_id",
+          "ddl": "cuenta_aportacion_id TEXT NOT NULL CHECK (length(cuenta_aportacion_id) = 36)"
+        },
+        {
+          "nombre": "version_producto_id",
+          "ddl": "version_producto_id TEXT NOT NULL CHECK (length(version_producto_id) = 36)"
+        },
+        {
+          "nombre": "naturaleza",
+          "ddl": "naturaleza TEXT NOT NULL CHECK (naturaleza IN ('C', 'D'))"
+        },
+        {
+          "nombre": "valor",
+          "ddl": "valor INTEGER NOT NULL CHECK (valor > 0 AND abs(valor) <= 999999999999999)"
+        },
+        {
+          "nombre": "saldo_resultante",
+          "ddl": "saldo_resultante INTEGER NOT NULL CHECK (saldo_resultante >= 0 AND abs(saldo_resultante) <= 999999999999999)"
+        },
+        {
+          "nombre": "certificados_emitidos",
+          "ddl": "certificados_emitidos INTEGER NOT NULL DEFAULT 0 CHECK (certificados_emitidos >= 0)"
+        },
+        {
+          "nombre": "fecha_valor",
+          "ddl": "fecha_valor TEXT NOT NULL CHECK (date(fecha_valor) IS fecha_valor)"
+        },
+        {
+          "nombre": "secuencia_movimiento",
+          "ddl": "secuencia_movimiento INTEGER NOT NULL DEFAULT 1 CHECK (secuencia_movimiento >= 1)"
+        },
+        {
+          "nombre": "revierte_movimiento_id",
+          "ddl": "revierte_movimiento_id TEXT UNIQUE CHECK (length(revierte_movimiento_id) = 36)"
+        }
+      ],
+      "restricciones": [
+        "UNIQUE (cuenta_aportacion_id, secuencia_movimiento)",
+        "CHECK (revierte_movimiento_id IS NOT movimiento_id)",
+        "FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+        "FOREIGN KEY (cuenta_aportacion_id) REFERENCES apo_cuenta_aportacion (cuenta_aportacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+        "FOREIGN KEY (version_producto_id) REFERENCES apo_version_producto (version_producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+        "FOREIGN KEY (revierte_movimiento_id) REFERENCES apo_movimiento_aportacion (movimiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED"
+      ],
+      "clausula_final": "STRICT"
+    },
+    {
+      "nombre": "apo_certificado_aportacion",
+      "columnas": [
+        {
+          "nombre": "certificado_id",
+          "ddl": "certificado_id TEXT PRIMARY KEY CHECK (length(certificado_id) = 36)"
+        },
+        {
+          "nombre": "cuenta_aportacion_id",
+          "ddl": "cuenta_aportacion_id TEXT NOT NULL CHECK (length(cuenta_aportacion_id) = 36)"
+        },
+        {
+          "nombre": "socio_titular_id",
+          "ddl": "socio_titular_id TEXT NOT NULL CHECK (length(socio_titular_id) = 36)"
+        },
+        {
+          "nombre": "movimiento_origen_id",
+          "ddl": "movimiento_origen_id TEXT NOT NULL CHECK (length(movimiento_origen_id) = 36)"
+        },
+        {
+          "nombre": "numero_certificado",
+          "ddl": "numero_certificado TEXT NOT NULL UNIQUE CHECK (length(trim(numero_certificado)) > 0 AND length(numero_certificado) <= 32)"
+        },
+        {
+          "nombre": "valor_nominal",
+          "ddl": "valor_nominal INTEGER NOT NULL CHECK (valor_nominal > 0 AND abs(valor_nominal) <= 999999999999999)"
+        },
+        {
+          "nombre": "fecha_emision",
+          "ddl": "fecha_emision TEXT NOT NULL CHECK (date(fecha_emision) IS fecha_emision)"
+        },
+        {
+          "nombre": "estado",
+          "ddl": "estado TEXT NOT NULL DEFAULT 'VIGENTE' CHECK (estado IN ('VIGENTE', 'TRANSFERIDO', 'APLICADO_CREDITO', 'LIQUIDADO'))"
+        },
+        {
+          "nombre": "fecha_estado",
+          "ddl": "fecha_estado TEXT CHECK (date(fecha_estado) IS fecha_estado)"
+        },
+        {
+          "nombre": "transferido_a_certificado_id",
+          "ddl": "transferido_a_certificado_id TEXT UNIQUE CHECK (length(transferido_a_certificado_id) = 36)"
+        }
+      ],
+      "restricciones": [
+        "CHECK ((estado = 'TRANSFERIDO') = (transferido_a_certificado_id IS NOT NULL))",
+        "CHECK (transferido_a_certificado_id IS NOT certificado_id)",
+        "FOREIGN KEY (cuenta_aportacion_id) REFERENCES apo_cuenta_aportacion (cuenta_aportacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+        "FOREIGN KEY (socio_titular_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+        "FOREIGN KEY (movimiento_origen_id) REFERENCES apo_movimiento_aportacion (movimiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+        "FOREIGN KEY (transferido_a_certificado_id) REFERENCES apo_certificado_aportacion (certificado_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED"
+      ],
+      "clausula_final": "STRICT"
     }
   ],
   "indices": [
@@ -8342,6 +8599,17 @@
     "CREATE INDEX ix_aud_intencion_financiera__fecha_operativa ON aud_intencion_financiera (fecha_operativa);",
     "CREATE UNIQUE INDEX uq_tes_transaccion_solicitud_aprobacion ON tes_transaccion (solicitud_aprobacion_id) WHERE solicitud_aprobacion_id IS NOT NULL;",
     "CREATE UNIQUE INDEX uq_aud_solicitud_aprobacion_intencion ON aud_solicitud_aprobacion (intencion_financiera_id) WHERE intencion_financiera_id IS NOT NULL;",
-    "CREATE UNIQUE INDEX uq_aho_version_ofertada ON aho_version_producto (producto_id) WHERE activo = 1;"
+    "CREATE UNIQUE INDEX uq_aho_version_ofertada ON aho_version_producto (producto_id) WHERE activo = 1;",
+    "CREATE UNIQUE INDEX uq_apo_producto_codigo_vigente ON apo_producto_aportacion (codigo) WHERE vigente_hasta IS NULL;",
+    "CREATE INDEX ix_apo_producto_aportacion__resolucion_id ON apo_producto_aportacion (resolucion_id);",
+    "CREATE UNIQUE INDEX uq_apo_version_ofertada ON apo_version_producto (producto_aportacion_id) WHERE activo = 1;",
+    "CREATE INDEX ix_apo_version_producto__resolucion_id ON apo_version_producto (resolucion_id);",
+    "CREATE INDEX ix_apo_cuenta_aportacion__version_producto_id ON apo_cuenta_aportacion (version_producto_id);",
+    "CREATE INDEX ix_apo_movimiento_aportacion__transaccion_id ON apo_movimiento_aportacion (transaccion_id);",
+    "CREATE INDEX ix_apo_movimiento_aportacion__cuenta_aportacion_id ON apo_movimiento_aportacion (cuenta_aportacion_id);",
+    "CREATE INDEX ix_apo_movimiento_aportacion__version_producto_id ON apo_movimiento_aportacion (version_producto_id);",
+    "CREATE INDEX ix_apo_certificado_aportacion__cuenta_aportacion_id ON apo_certificado_aportacion (cuenta_aportacion_id);",
+    "CREATE INDEX ix_apo_certificado_aportacion__socio_titular_id ON apo_certificado_aportacion (socio_titular_id);",
+    "CREATE INDEX ix_apo_certificado_aportacion__movimiento_origen_id ON apo_certificado_aportacion (movimiento_origen_id);"
   ]
 }

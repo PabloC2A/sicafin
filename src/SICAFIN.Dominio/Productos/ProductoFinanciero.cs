@@ -10,6 +10,7 @@ public enum TipoProductoFinanciero
 {
     Ahorro,
     Credito,
+    Aportacion,
 }
 
 /// <summary>Estados de ciclo de vida del producto financiero según la máquina de estados.</summary>
@@ -300,6 +301,7 @@ public sealed class ProductoFinanciero
         {
             "AHORRO" => TipoProductoFinanciero.Ahorro,
             "CREDITO" => TipoProductoFinanciero.Credito,
+            "APORTACION" => TipoProductoFinanciero.Aportacion,
             _ => throw new InvalidOperationException($"Tipo de producto financiero desconocido: '{tipo}'."),
         };
 
@@ -460,6 +462,7 @@ public sealed class ProductoFinanciero
     {
         TipoProductoFinanciero.Ahorro => "AHORRO",
         TipoProductoFinanciero.Credito => "CREDITO",
+        TipoProductoFinanciero.Aportacion => "APORTACION",
         _ => throw new InvalidOperationException("Tipo de producto no soportado."),
     };
 

@@ -1055,6 +1055,8 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
         Assert.True(resultado.EsExito, resultado.EsFallo ? resultado.Error.Mensaje : string.Empty);
         Assert.Equal((long)FabricaConexiones.VersionEsquemaActual, Escalar(conexion, "PRAGMA user_version;"));
         Assert.Equal(1L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'cre_pago_fuente';"));
+        Assert.Equal(1L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'apo_cuenta_aportacion';"));
+        Assert.Equal(1L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE type = 'view' AND name = 'v_apo_conciliacion_saldos';"));
         Assert.Equal(0L, Escalar(conexion, "SELECT count(*) FROM v_aho_conciliacion_saldos;"));
         Assert.Equal(1L, Escalar(conexion, """
             SELECT count(*) FROM aho_contrato_ahorro

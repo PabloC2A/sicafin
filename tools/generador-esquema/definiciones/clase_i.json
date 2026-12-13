@@ -296,6 +296,26 @@
       "regla": "I"
     },
     {
+      "tabla": "apo_producto_aportacion",
+      "regla": "V"
+    },
+    {
+      "tabla": "apo_version_producto",
+      "regla": "V"
+    },
+    {
+      "tabla": "apo_cuenta_aportacion",
+      "regla": "C"
+    },
+    {
+      "tabla": "apo_movimiento_aportacion",
+      "regla": "I"
+    },
+    {
+      "tabla": "apo_certificado_aportacion",
+      "regla": "C"
+    },
+    {
       "tabla": "cre_matriz_calificacion",
       "regla": "V"
     },
@@ -1696,6 +1716,61 @@
       "tabla": "cre_pago_fuente",
       "pk": [
         "pago_fuente_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "apo_producto_aportacion",
+      "pk": [
+        "producto_aportacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "apo_version_producto",
+      "pk": [
+        "version_producto_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "apo_cuenta_aportacion",
+      "pk": [
+        "cuenta_aportacion_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "apo_movimiento_aportacion",
+      "pk": [
+        "movimiento_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "apo_certificado_aportacion",
+      "pk": [
+        "certificado_id"
       ],
       "acciones": [
         "INSERT",
@@ -3309,6 +3384,23 @@
         "cuenta_inst_id",
         "referencia",
         "valor"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "apo_movimiento_aportacion",
+      "columnas": [
+        "movimiento_id",
+        "transaccion_id",
+        "cuenta_aportacion_id",
+        "version_producto_id",
+        "naturaleza",
+        "valor",
+        "saldo_resultante",
+        "certificados_emitidos",
+        "fecha_valor",
+        "secuencia_movimiento",
+        "revierte_movimiento_id"
       ],
       "modo": "reverso_ajuste"
     },

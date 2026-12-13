@@ -1,24 +1,24 @@
 {
   "esquema": "SICAFIN",
-  "user_version": 6,
+  "user_version": 7,
   "application_id": 1129463873,
   "conteos": {
-    "tablas": 184,
+    "tablas": 189,
     "without_rowid": 24,
-    "vistas": 27,
-    "disparadores": 977,
-    "indices_explicitos": 372,
+    "vistas": 28,
+    "disparadores": 998,
+    "indices_explicitos": 383,
     "bitacora_inicial": 637,
     "filas_maestras": 638,
     "filas_totales": 1275
   },
   "sha256": {
     "00_pragmas.sql": "99e772d158a9b9643991b4a4ae8ec5ff06e08e7a7235ef61e51f505503f28f44",
-    "01_tablas.sql": "2d9b6ff0e5fedd762d5bc52578b6fc9ded97ce107efec49735bd235f2819a8e3",
-    "02_indices.sql": "5b0790d4e225bd9cee4a668ddc7f315cb6d51b36481327e6f57df77f3799743e",
-    "03_disparadores.sql": "92e3b19264f9139c2bdf2a05af23387e95cf41563308eb67f3372856200e266a",
-    "04_vistas.sql": "c6595ba56f0ee3cc9e5ec3eb3f56fbbbbd97a0ecf7868c5cf0830987f086a75c",
+    "01_tablas.sql": "0d1447f734b4bc406b3ed621077551271ca5fbb2950602f6567d666c63755194",
+    "02_indices.sql": "847c2a863988c0b368b5d5c4e5539bc6d48f782c706fbc0aca70e29ce01fde33",
+    "03_disparadores.sql": "65964dd8527419bf0b813e50d9a64ead0aaf991106cee02ed30abc44d4add1e5",
+    "04_vistas.sql": "3e3743230968cef028fd547e84d6d48e09cf5eb19051e88badbc05cff19cf203",
     "05_semilla.sql": "5c7a9b8ad960af745ea1f5e9a27b3a1199857f8d4ece9912abbd071d0951f23e",
-    "schema_completo.sql": "7b82e906e33b5f3842ef661dafa3ca3a93a1645a05d89bbcbb5e22e23ce91c96"
+    "schema_completo.sql": "85f2d75915ae8ce550b7ed3987e7701de54b08bae848437cd264b08a97cc6d4c"
   }
 }

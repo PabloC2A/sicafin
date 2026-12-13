@@ -7,11 +7,13 @@ using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Aplicacion.PrevencionLavado;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
+using SICAFIN.Aplicacion.Puertos.Aportaciones;
 using SICAFIN.Aplicacion.Puertos.CajaOperativa;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Credito;
 using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.Aportaciones;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Contabilidad;
@@ -198,6 +200,7 @@ public sealed class ServicioCobrarCuotaDeCredito
     private readonly TimeProvider _reloj;
     private readonly IExportadorReporte? _exportadorReporte;
     private readonly ICuentaAhorroRepositorio? _cuentasAhorro;
+    private readonly ICuentaAportacionRepositorio? _cuentasAportacion;
 
     /// <summary>Inicializa el servicio transaccional de cobro de cuotas de crédito.</summary>
     public ServicioCobrarCuotaDeCredito(
@@ -216,7 +219,8 @@ public sealed class ServicioCobrarCuotaDeCredito
         ITraductorErrores traductorErrores,
         TimeProvider? reloj = null,
         IExportadorReporte? exportadorReporte = null,
-        ICuentaAhorroRepositorio? cuentasAhorro = null)
+        ICuentaAhorroRepositorio? cuentasAhorro = null,
+        ICuentaAportacionRepositorio? cuentasAportacion = null)
     {
         ArgumentNullException.ThrowIfNull(ejecutor);
         ArgumentNullException.ThrowIfNull(unidadDeTrabajo);
@@ -248,6 +252,7 @@ public sealed class ServicioCobrarCuotaDeCredito
         _reloj = reloj ?? TimeProvider.System;
         _exportadorReporte = exportadorReporte;
         _cuentasAhorro = cuentasAhorro;
+        _cuentasAportacion = cuentasAportacion;
     }
 
     /// <summary>Consulta el crédito vigente y liquida el interés de mora proyectado a la fecha operativa (pasos 1-2).</summary>
@@ -633,6 +638,7 @@ public sealed class ServicioCobrarCuotaDeCredito
         var tieneFuentesExplicitas = comando.Fuentes is { Count: > 0 };
         var fuentesValidadas = new List<FuentePagoCredito>();
         var cuentasAhorroPreparadas = new List<(FuentePagoCredito Fuente, CuentaAhorro Cuenta, ProductoAhorroVigenteContexto Contrato, Dinero SaldoDisponibleVista)>();
+        var cuentasAportacionPreparadas = new List<(FuentePagoCredito Fuente, CuentaAportaciones Cuenta, CondicionesAportacion Condiciones)>();
         long montoEfectivoCentavos;
 
         if (tieneFuentesExplicitas)
@@ -701,6 +707,29 @@ public sealed class ServicioCobrarCuotaDeCredito
 
                     var (_, saldoDispVista) = await _cuentasAhorro.ObtenerDisponibilidadRetiro(tx, cuenta.CuentaAhorroId, ct).ConfigureAwait(false);
                     cuentasAhorroPreparadas.Add((fuente, cuenta, contrato, saldoDispVista));
+                }
+                else if (fuente.Tipo == TipoFuentePagoCredito.CertificadoAportacion)
+                {
+                    if (_cuentasAportacion is null)
+                    {
+                        return Error.Tecnico(
+                            "E-APO-REPOSITORIO-NO-DISPONIBLE",
+                            "El servicio de cobro no dispone del repositorio de aportaciones para aplicar certificados.");
+                    }
+
+                    var cuentaApo = await _cuentasAportacion.ObtenerPorSocioId(tx, socio.SocioId, ct).ConfigureAwait(false);
+                    if (cuentaApo is null)
+                    {
+                        return Error.Funcional("E-APO-CUENTA-NO-EXISTE", "El socio no tiene una cuenta de aportaciones patrimoniales registrada.");
+                    }
+
+                    var condicionesApo = await _cuentasAportacion.ObtenerCondicionesPorVersion(tx, cuentaApo.VersionProductoId, ct).ConfigureAwait(false);
+                    if (condicionesApo is null)
+                    {
+                        return Error.Funcional("E-APO-SIN-CONDICIONES", "No existen condiciones vigentes para la cuenta de aportaciones.");
+                    }
+
+                    cuentasAportacionPreparadas.Add((fuente, cuentaApo, condicionesApo));
                 }
             }
 
@@ -1035,6 +1064,23 @@ public sealed class ServicioCobrarCuotaDeCredito
             movimientosAhorroADebitar.Add((cuenta, retiroRes.Valor));
         }
 
+        var movimientosAportacionADebitar = new List<(CuentaAportaciones Cuenta, MovimientoAportacion Movimiento)>(cuentasAportacionPreparadas.Count);
+        foreach (var (fuente, cuentaApo, condicionesApo) in cuentasAportacionPreparadas)
+        {
+            var aplicacionApo = cuentaApo.AplicarACredito(
+                Guid.CreateVersion7(),
+                contab.TransaccionId,
+                condicionesApo,
+                fuente.Valor,
+                fecha);
+            if (aplicacionApo.EsFallo)
+            {
+                return aplicacionApo.Error;
+            }
+
+            movimientosAportacionADebitar.Add((cuentaApo, aplicacionApo.Valor));
+        }
+
         if (turno is not null && montoEfectivoCentavos > 0)
         {
             var turnoRegistroRes = turno.Registrar(Dinero.DeCentavos(montoEfectivoCentavos), esIngreso: true);
@@ -1065,6 +1111,11 @@ public sealed class ServicioCobrarCuotaDeCredito
         foreach (var (cuenta, mov) in movimientosAhorroADebitar)
         {
             await _cuentasAhorro!.RegistrarRetiro(tx, cuenta, mov, ct).ConfigureAwait(false);
+        }
+
+        foreach (var (cuentaApo, movApo) in movimientosAportacionADebitar)
+        {
+            await _cuentasAportacion!.RegistrarMovimientoYCertificados(tx, cuentaApo, movApo, [], ct).ConfigureAwait(false);
         }
 
         if (turno is not null && montoEfectivoCentavos > 0)

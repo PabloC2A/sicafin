@@ -1,6 +1,7 @@
 ﻿using System.Numerics;
 using FsCheck.Xunit;
 using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.Aportaciones;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.PrevencionLavado;
 using SICAFIN.Dominio.Productos;
@@ -217,6 +218,76 @@ public sealed class PropiedadesIntegridadPruebas
             (PeriodicidadReporte)99, 5, 0, FormatoReporte.Xml).EsFallo);
         Assert.True(ObligacionReporte.Crear(Guid.CreateVersion7(), Guid.CreateVersion7(), null, "B11",
             PeriodicidadReporte.Mensual, 5, 0, (FormatoReporte)99).EsFallo);
+    }
+
+    [Fact]
+    public void AportacionPatrimonial_ConservaCapitalSinFraccionesYTransferenciaSinDobleTitularidad()
+    {
+        var cond = CondicionesAportacion.Crear(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), 1, "APO-CAP", true,
+            Dinero.DeDolares(20m), Dinero.DeDolares(24m), "MENSUAL",
+            permiteTransferencia: true, permiteAplicacionCredito: true).Valor;
+
+        var socio1 = Guid.CreateVersion7();
+        var socio2 = Guid.CreateVersion7();
+        var cuenta = CuentaAportaciones.Abrir(Guid.CreateVersion7(), socio1, cond, "APO-000001", Fecha).Valor;
+
+        // 5 aportes mensuales de $24 con certificado nominal $20 => 6 certificados completos y $0 remanente ($120 exactos).
+        long corr = 1;
+        var todosCerts = new List<CertificadoAportacion>();
+        for (var mes = 0; mes < 5; mes++)
+        {
+            var res = cuenta.RegistrarAportacion(
+                Guid.CreateVersion7(), Guid.CreateVersion7(), cond, Dinero.DeDolares(24m), Fecha.AddDays(mes), corr);
+            Assert.True(res.EsExito);
+            corr += res.Valor.CertificadosEmitidos.Count;
+            todosCerts.AddRange(res.Valor.CertificadosEmitidos);
+            Assert.Equal(cuenta.CapitalAportado.Centavos,
+                cuenta.CertificadosEmitidos * cond.ValorNominalCertificado.Centavos + cuenta.RemanentePendiente.Centavos);
+        }
+
+        Assert.Equal(12_000L, cuenta.CapitalAportado.Centavos);
+        Assert.Equal(6, cuenta.CertificadosEmitidos);
+        Assert.Equal(0L, cuenta.RemanentePendiente.Centavos);
+        Assert.Equal(6, todosCerts.Count);
+
+        // Transferencia nominativa: el título original pasa a TRANSFERIDO y no puede volver a transferirse.
+        var certOriginal = todosCerts[0];
+        var transf = certOriginal.TransferirA(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), socio2, Guid.CreateVersion7(), "CERT-00000099", Fecha.AddDays(10));
+        Assert.True(transf.EsExito);
+        Assert.Equal(EstadoCertificadoAportacion.Transferido, certOriginal.Estado);
+        Assert.Equal(EstadoCertificadoAportacion.Vigente, transf.Valor.Estado);
+        Assert.Equal(socio2, transf.Valor.SocioTitularId);
+        Assert.True(certOriginal.TransferirA(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), socio2, Guid.CreateVersion7(), "CERT-00000100", Fecha.AddDays(11)).EsFallo);
+    }
+
+    [Property(MaxTest = 100)]
+    public bool AportacionPatrimonial_CualquierNominalYAporteConservaElCapitalAlCentavo(ushort nominalCtvs, ushort a1, ushort a2, ushort a3)
+    {
+        var nom = (long)(nominalCtvs % 50_000 + 100);
+        var cond = CondicionesAportacion.Crear(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), 1, "APO-PROP", true, Dinero.DeCentavos(nom)).Valor;
+        var cuenta = CuentaAportaciones.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), cond, "APO-PROP", Fecha).Valor;
+        long total = 0;
+        long corr = 1;
+        foreach (var aporte in new[] { a1 % 20_000 + 1, a2 % 20_000 + 1, a3 % 20_000 + 1 })
+        {
+            var r = cuenta.RegistrarAportacion(Guid.CreateVersion7(), Guid.CreateVersion7(), cond, Dinero.DeCentavos(aporte), Fecha, corr);
+            if (r.EsFallo)
+            {
+                return false;
+            }
+
+            total += aporte;
+            corr += r.Valor.CertificadosEmitidos.Count;
+        }
+
+        return cuenta.CapitalAportado.Centavos == total
+            && cuenta.RemanentePendiente.Centavos >= 0
+            && cuenta.RemanentePendiente.Centavos < nom
+            && cuenta.CertificadosEmitidos * nom + cuenta.RemanentePendiente.Centavos == total;
     }
 
     private static Dinero Monto(long valor) => Dinero.DeCentavos(valor);
