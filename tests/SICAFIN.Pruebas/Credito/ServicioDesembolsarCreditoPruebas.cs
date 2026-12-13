@@ -349,17 +349,20 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
         VerificarRechazo(bloqueadoEfectivo, "E-PLA-EFECTIVO-MAXIMO");
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(50_000L, true)]
+    [InlineData(150_000L, false)]
     [Trait("Categoria", "Dominio")]
     [Trait("Criterio", "SCRUM-73/CA-1")]
     [Trait("Criterio", "SCRUM-73/CA-3")]
     [Trait("Criterio", "SCRUM-73/CA-5")]
-    public void Dominio_DesembolsarYAnular_ValidanEstadosEncajeYTasaMaxima()
+    public void Dominio_DesembolsarYAnular_ValidanEstadosEncajeYTasaMaxima(long tasaNominal, bool admiteDesembolso)
     {
         var creditoId = Guid.CreateVersion7();
         var seg = SegmentoCredito.Crear(Guid.CreateVersion7(), "CONS", "Consumo").Valor;
         seg.FijarTasaMaxima(Guid.CreateVersion7(), Tasa.DePorcentaje(18m), new DateOnly(2026, 1, 1), Guid.CreateVersion7(), AhoraBaseUtc);
 
+        var tabla = CrearTabla(creditoId, 100_000L, tasaNominal);
         var cred = CreditoDominio.Reconstruir(
             creditoId,
             "OP-DOM-001",
@@ -381,8 +384,8 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
             "GQ",
             FechaOperativaSemilla,
             FechaOperativaSemilla.AddMonths(12),
-            Tasa.DePorcentaje(15m),
-            Tasa.DePorcentaje(15m),
+            Tasa.DeMillonesimas(tasaNominal),
+            tabla.TasaEfectivaAnual,
             null,
             null,
             Dinero.Cero,
@@ -393,7 +396,7 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
             EstadoCarteraCredito.PorVencer,
             EstadoCredito.Concedido,
             TituloCredito.Reconstruir(Guid.CreateVersion7(), creditoId, TipoTituloCredito.Pagare, "PAG-1", FechaOperativaSemilla, "Bóveda", null, null),
-            [],
+            tabla.Cuotas,
             []);
 
         var pctEncaje = Tasa.DePorcentaje(5m);
@@ -406,6 +409,16 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
 
         // Desembolso válido calcula encaje 5% (50 USD) y neto 950 USD.
         var ok = cred.Desembolsar(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), FechaOperativaSemilla, seg, pctEncaje);
+        if (!admiteDesembolso)
+        {
+            Assert.True(ok.EsFallo);
+            Assert.Equal("E-CRE-TASA-SUPERA-MAXIMA", ok.Error.Codigo);
+            Assert.Equal(EstadoCredito.Concedido, cred.Estado);
+            Assert.Equal(Dinero.Cero, cred.SaldoCapital);
+            Assert.Null(cred.FechaDesembolso);
+            return;
+        }
+
         Assert.True(ok.EsExito);
         Assert.Equal(EstadoCredito.Vigente, cred.Estado);
         Assert.Equal(95_000L, ok.Valor.ValorNeto.Centavos);
@@ -905,6 +918,23 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
             },
             tx);
 
+        var tabla = CrearTabla(creditoId, montoCentavos, tasaNominalProducto);
+        cn.Execute(
+            """
+            INSERT INTO cre_cuota_credito (
+                cuota_id, credito_id, numero, vencimiento, capital, interes, capital_pagado, interes_pagado, estado
+            ) VALUES (@id, @credito, @numero, @vencimiento, @capital, @interes, 0, 0, 'PENDIENTE');
+            """,
+            tabla.Cuotas.Select(c => new
+            {
+                id = c.CuotaId.ToString("D"),
+                credito = creditoId.ToString("D"),
+                numero = c.Numero,
+                vencimiento = c.Vencimiento.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                capital = c.Capital.Centavos,
+                interes = c.Interes.Centavos,
+            }), tx);
+
         Guid? bloqueoGaranteId = null;
         if (crearBloqueoGaranteCentavos > 0)
         {
@@ -986,6 +1016,10 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
             tx);
         tx.Commit();
     }
+
+    private static TablaAmortizacion CrearTabla(Guid creditoId, long montoCentavos, long tasaNominal) =>
+        FabricaMetodoAmortizacion.Crear(MetodoAmortizacion.Frances).Valor.GenerarTabla(
+            creditoId, Dinero.DeCentavos(montoCentavos), 12, Tasa.DeMillonesimas(tasaNominal), 360, FechaOperativaSemilla).Valor;
 
     private void ReemplazarTasaMaximaSegmento(Guid segmentoId, long nuevaTasaMillonesimas)
     {

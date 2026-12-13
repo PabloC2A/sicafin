@@ -205,7 +205,7 @@ public sealed class GarantiaReal
         DateOnly fechaAvaluo,
         string? perito)
     {
-        if (valorAvaluo.Centavos <= 0 || valorAvaluo.Centavos > CuentaAhorro.MontoMaximoCentavos)
+        if (valorAvaluo.Centavos <= 0 || valorAvaluo.Centavos > Dinero.MaximoCentavos)
         {
             return Error.Funcional(
                 "E-CRE-AVALUO-INVALIDO",
@@ -282,7 +282,7 @@ public sealed class VinculoGarantiaCredito
                 "Los identificadores del crédito y de la garantía real son obligatorios.");
         }
 
-        if (valorCubierto.Centavos <= 0 || valorCubierto.Centavos > CuentaAhorro.MontoMaximoCentavos)
+        if (valorCubierto.Centavos <= 0 || valorCubierto.Centavos > Dinero.MaximoCentavos)
         {
             return Error.Funcional(
                 "E-CRE-COBERTURA-INVALIDA",
@@ -360,8 +360,6 @@ public sealed record ResultadoLiberacionGarantias(
 /// </summary>
 public static class ReglasGarantiaCredito
 {
-    private const long PorcentajeMaximoMillonesimas = 1_000_000L;
-
     /// <summary>Verifica que el crédito se encuentre en un estado apto para recibir garantías (<c>CONCEDIDO</c> o <c>VIGENTE</c>).</summary>
     public static Resultado ValidarCreditoAdmiteGarantia(Dominio.Credito.Credito credito)
     {
@@ -398,7 +396,7 @@ public static class ReglasGarantiaCredito
             return estadoRes.Error;
         }
 
-        if (pctBloqueo.Millonesimas <= 0 || pctBloqueo.Millonesimas > PorcentajeMaximoMillonesimas)
+        if (pctBloqueo.Millonesimas <= 0 || pctBloqueo.Millonesimas > Tasa.CienPorCientoMillonesimas)
         {
             return Error.Funcional(
                 "E-CRE-GARANTE-BLOQUEO",
@@ -452,22 +450,22 @@ public static class ReglasGarantiaCredito
                 $"El garante no dispone de saldo suficiente (disponible USD {saldoDisponibleGarante}, requerido USD {montoBloqueo}).");
         }
 
-        var bloqueoCuentaRes = cuentaGarante.Bloquear(montoBloqueo, saldoDisponibleGarante);
-        if (bloqueoCuentaRes.EsFallo)
-        {
-            return bloqueoCuentaRes.Error;
-        }
-
         var bloqueoRes = BloqueoAhorro.CrearBloqueoCredito(
             Guid.CreateVersion7(),
             cuentaGarante.CuentaAhorroId,
             TipoBloqueoAhorro.Garante,
             credito.CreditoId,
-            bloqueoCuentaRes.Valor.MontoRetenido,
+            montoBloqueo,
             fechaOperativa);
         if (bloqueoRes.EsFallo)
         {
             return bloqueoRes.Error;
+        }
+
+        var bloqueoCuentaRes = cuentaGarante.Bloquear(montoBloqueo, saldoDisponibleGarante);
+        if (bloqueoCuentaRes.EsFallo)
+        {
+            return bloqueoCuentaRes.Error;
         }
 
         return new ResultadoBloqueoGarante(garanteRes.Valor, bloqueoRes.Valor, cuentaGarante);
@@ -503,57 +501,76 @@ public static class ReglasGarantiaCredito
                 "La fecha de liberación de garantías es obligatoria.");
         }
 
-        var vinculosLiberados = new List<VinculoGarantiaCredito>();
+        // Validar el lote completo, incluidos los importes acumulados de una misma cuenta.
+        var vinculos = new List<VinculoGarantiaCredito>();
+        var idsGarantias = new HashSet<Guid>();
         foreach (var vinculo in vinculosReales)
         {
+            if (vinculo is null || vinculo.CreditoId != credito.CreditoId)
+            {
+                return Error.Funcional("E-CRE-GARANTIA-ID", "La garantía no pertenece al crédito cancelado.");
+            }
+
             if (vinculo.Hasta.HasValue)
             {
                 continue;
             }
 
-            var liberarVinculoRes = vinculo.Liberar(fechaLiberacion);
-            if (liberarVinculoRes.EsFallo)
+            if (fechaLiberacion < vinculo.Desde || !idsGarantias.Add(vinculo.GarantiaId))
             {
-                return liberarVinculoRes.Error;
+                return Error.Funcional("E-CRE-GARANTIA-FECHA", "La garantía se repite o todavía no ha iniciado su vigencia.");
             }
 
-            vinculosLiberados.Add(vinculo);
+            vinculos.Add(vinculo);
         }
 
-        var bloqueosLiberados = new List<BloqueoAhorro>();
-        var cuentasActualizadas = new List<CuentaAhorro>();
-        var cuentasVistas = new HashSet<Guid>();
-
+        var bloqueos = new List<BloqueoAhorro>();
+        var idsBloqueos = new HashSet<Guid>();
+        var liberaciones = new Dictionary<CuentaAhorro, Dinero>();
         foreach (var bloqueo in bloqueosGarante)
         {
-            if (bloqueo.Estado != EstadoBloqueoAhorro.Vigente || bloqueo.Tipo != TipoBloqueoAhorro.Garante)
+            if (bloqueo is null || bloqueo.CreditoId != credito.CreditoId || bloqueo.Tipo != TipoBloqueoAhorro.Garante)
+            {
+                return Error.Funcional("E-CRE-GARANTIA-ID", "El bloqueo no pertenece a un garante del crédito cancelado.");
+            }
+
+            if (bloqueo.Estado != EstadoBloqueoAhorro.Vigente)
             {
                 continue;
             }
 
-            var liberarBloqueoRes = bloqueo.Liberar(levantamientoNumero: null, fechaLiberacion);
-            if (liberarBloqueoRes.EsFallo)
+            if (!idsBloqueos.Add(bloqueo.BloqueoId) || fechaLiberacion < bloqueo.Desde ||
+                bloqueo.CuentaAhorroId is not { } id || !cuentasGarantes.TryGetValue(id, out var cuenta) ||
+                cuenta is null || cuenta.CuentaAhorroId != id || cuenta.Estado == EstadoCuentaAhorro.Cancelada)
             {
-                return liberarBloqueoRes.Error;
+                return Error.Funcional("E-AHO-CUENTA-GARANTE", "El bloqueo se repite o no puede liberarse en la cuenta y fecha indicadas.");
             }
 
-            bloqueosLiberados.Add(bloqueo);
-
-            if (bloqueo.CuentaAhorroId is { } cuentaId && cuentasGarantes.TryGetValue(cuentaId, out var cuenta))
+            var acumulado = liberaciones.GetValueOrDefault(cuenta);
+            if (bloqueo.Valor.Centavos <= 0 || bloqueo.Valor.Centavos > cuenta.SaldoBloqueado.Centavos - acumulado.Centavos)
             {
-                var liberarCuentaRes = cuenta.Liberar(bloqueo.Valor);
-                if (liberarCuentaRes.EsFallo)
-                {
-                    return liberarCuentaRes.Error;
-                }
-
-                if (cuentasVistas.Add(cuentaId))
-                {
-                    cuentasActualizadas.Add(cuenta);
-                }
+                return Error.Funcional("E-AHO-MONTO-INVALIDO", "La liberación excede el saldo bloqueado del garante.");
             }
+
+            liberaciones[cuenta] = acumulado + bloqueo.Valor;
+            bloqueos.Add(bloqueo);
         }
 
-        return new ResultadoLiberacionGarantias(vinculosLiberados, bloqueosLiberados, cuentasActualizadas);
+        foreach (var vinculo in vinculos)
+        {
+            vinculo.Liberar(fechaLiberacion);
+        }
+
+        foreach (var bloqueo in bloqueos)
+        {
+            bloqueo.Liberar(levantamientoNumero: null, fechaLiberacion);
+        }
+
+        foreach (var (cuenta, monto) in liberaciones)
+        {
+            cuenta.Liberar(monto);
+        }
+
+        return new ResultadoLiberacionGarantias(vinculos, bloqueos, [.. liberaciones.Keys]);
     }
 }

@@ -30,7 +30,7 @@ public sealed record RenglonCoberturaProvision(
 public static class CalculadorProvision
 {
     /// <summary>Escala de 100 % en <c>cre_matriz_calificacion</c> y <c>cre_politica_provision</c> (<c>1_000_000</c> = 1 %).</summary>
-    public const long EscalaCienPorCiento = 100_000_000L;
+    public const long EscalaCienPorCiento = PorcentajeProvision.CienPorCiento;
 
     /// <summary>Escala de 100 % en <c>reg_parametro_normativo</c> con unidad <c>PORCENTAJE_CENTESIMAS</c> (<c>10_000</c> = 100 %).</summary>
     public const long EscalaCentesimasCienPorCiento = 10_000L;
@@ -79,21 +79,13 @@ public static class CalculadorProvision
                 "La base de provisión no puede ser negativa.");
         }
 
-        if (pctProvisionMillonesimasPct < 0 || pctProvisionMillonesimasPct > EscalaCienPorCiento)
+        var porcentaje = PorcentajeProvision.Crear(pctProvisionMillonesimasPct);
+        if (porcentaje.EsFallo)
         {
-            return Error.Funcional(
-                CodigosError.Cre005,
-                "El porcentaje de provisión debe estar entre 0 % y 100 %.");
+            return Error.Funcional(CodigosError.Cre005, "El porcentaje de provisión debe estar entre 0 % y 100 %.");
         }
 
-        if (baseProvision.Centavos == 0 || pctProvisionMillonesimasPct == 0)
-        {
-            return Dinero.Cero;
-        }
-
-        var producto = checked((decimal)baseProvision.Centavos * pctProvisionMillonesimasPct);
-        var redondeado = Math.Round(producto / EscalaCienPorCiento, 0, MidpointRounding.AwayFromZero);
-        return Dinero.DeCentavos(checked((long)redondeado));
+        return porcentaje.Valor.AplicarA(baseProvision);
     }
 
     /// <summary>
@@ -193,7 +185,7 @@ public static class CalculadorProvision
                 "El informe de calificación requiere al menos un renglón de activos calificados.");
         }
 
-        long totalAjusteRequerido = 0;
+        Int128 totalAjusteRequerido = 0;
         foreach (var renglon in renglones)
         {
             if (renglon.ProvisionMinima.Centavos > renglon.ProvisionRequerida.Centavos)

@@ -84,11 +84,11 @@ public sealed class CargoCredito
                 "La mora se liquida solo sobre el capital vencido de la cuota, nunca sobre intereses.");
         }
 
-        if (valor.Centavos < 0)
+        if (valor.Centavos is <= 0 or > Dinero.MaximoCentavos)
         {
             return Error.Funcional(
                 "E-CRE-CARGO-VALOR",
-                "El valor del cargo de mora no puede ser negativo.");
+                "El valor del cargo de mora debe ser positivo y estar dentro del límite permitido.");
         }
 
         return new CargoCredito(
@@ -165,6 +165,7 @@ public sealed class PagoDetalleCredito
         Valor = valor;
     }
 
+    public EstadoCarteraCredito? EstadoCarteraAnterior { get; private init; }
     public Guid PagoDetalleId { get; }
     public Guid PagoId { get; }
     public Guid CuotaId { get; }
@@ -190,20 +191,26 @@ public sealed class PagoDetalleCredito
         int numeroCuota,
         Guid? cargoId,
         ComponentePago componente,
-        Dinero valor)
+        Dinero valor,
+        EstadoCarteraCredito? estadoCarteraAnterior = null)
     {
-        if (pagoDetalleId == Guid.Empty || pagoId == Guid.Empty || cuotaId == Guid.Empty)
+        if (pagoDetalleId == Guid.Empty || pagoId == Guid.Empty || cuotaId == Guid.Empty || numeroCuota <= 0)
         {
             return Error.Funcional(
                 "E-CRE-PAGO-DETALLE-ID",
                 "El detalle de pago requiere identificadores válidos.");
         }
 
-        if (valor.Centavos <= 0)
+        if (valor.Centavos is <= 0 or > Dinero.MaximoCentavos)
         {
             return Error.Funcional(
                 "E-CRE-PAGO-DETALLE-VALOR",
                 "Cada componente imputado del pago debe ser mayor que cero.");
+        }
+
+        if (!Enum.IsDefined(componente) || (componente != ComponentePago.Mora && cargoId.HasValue))
+        {
+            return Error.Funcional("E-CRE-PAGO-COMPONENTE", "Solo un componente de mora puede referenciar un cargo.");
         }
 
         if (componente == ComponentePago.Mora && (cargoId is null || cargoId == Guid.Empty))
@@ -274,17 +281,23 @@ public sealed class PagoCredito
                 "El pago de crédito requiere identificadores válidos.");
         }
 
-        if (valor.Centavos <= 0 || detalles.Count == 0)
+        if (valor.Centavos is <= 0 or > Dinero.MaximoCentavos || detalles.Count == 0)
         {
             return Error.Funcional(
                 "E-CRE-PAGO-MONTO-INVALIDO",
                 "El monto del pago de crédito debe ser mayor que cero.");
         }
 
-        long suma = 0;
+        Int128 suma = 0;
+        var ids = new HashSet<Guid>();
         foreach (var d in detalles)
         {
-            suma = checked(suma + d.Valor.Centavos);
+            if (d is null || d.PagoId != pagoId || !ids.Add(d.PagoDetalleId))
+            {
+                return Error.Funcional("E-CRE-PAGO-DETALLE-ID", "Cada detalle debe ser único y pertenecer al pago.");
+            }
+
+            suma += d.Valor.Centavos;
         }
 
         if (suma != valor.Centavos)
