@@ -1,6 +1,6 @@
 # Reglas de SICAFIN (Antigravity)
 
-Regla operativa compacta. La constitución completa, invariantes y comandos viven en [AGENTS.md](../../AGENTS.md) (lectura obligatoria; no duplicar su contenido).
+Regla operativa compacta. Fuente única de configuración de agentes en `.agents/`.
 
 ## Superficie protegida y formato
 
@@ -10,6 +10,6 @@ Regla operativa compacta. La constitución completa, invariantes y comandos vive
 
 ## Skills, MCP y anti-bucle
 
-- Cargar la skill de `.agents/skills/` según el rol SDLC indicado en [AGENTS.md](../../AGENTS.md) y seguir el [contrato operativo de entrega SCRUM](../references/entrega-scrum.md).
+- Cargar la skill de `.agents/skills/` según el rol SDLC y seguir el [contrato operativo de entrega SCRUM](../references/entrega-scrum.md).
 - Consultar [herramientas-mcp.md](../references/herramientas-mcp.md) para configuración portable y precedencia MCP.
 - **`MAX_RETRIES = 2`:** ante dos fallos consecutivos sobre la misma causa, detener edición repetitiva, documentar comando, error exacto y causa raíz, y escalar a `revisor-critico`, `arquitecto` o al responsable humano.

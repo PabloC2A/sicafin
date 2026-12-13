@@ -268,7 +268,6 @@ def verificar_paridad_documentacion(repo_raiz: pathlib.Path, dir_modelo: pathlib
     )
     rutas_doc = (
         dir_modelo / "LEEME.md",
-        repo_raiz / "AGENTS.md",
         repo_raiz / ".agents" / "rules" / "sicafin-core.md",
     )
     for ruta in rutas_doc:
@@ -276,7 +275,7 @@ def verificar_paridad_documentacion(repo_raiz: pathlib.Path, dir_modelo: pathlib
         for cifra in conteos:
             if not re.search(rf"\b{re.escape(cifra)}\b", texto):
                 raise AssertionError(f"{ruta.name} no refleja el conteo vigente {cifra}")
-    return f"LEEME.md, AGENTS.md y sicafin-core.md reflejan los conteos vigentes ({info_bd['tablas']} tablas, {info_bd['vistas']} vistas, {info_bd['disparadores']} disparadores, {info_bd['indices']} indices, {info_bd['filas_totales']} filas)"
+    return f"LEEME.md y sicafin-core.md reflejan los conteos vigentes ({info_bd['tablas']} tablas, {info_bd['vistas']} vistas, {info_bd['disparadores']} disparadores, {info_bd['indices']} indices, {info_bd['filas_totales']} filas)"
 
 
 def verificar_ca13_orden_juez_uafe(ruta_db: pathlib.Path) -> str:
