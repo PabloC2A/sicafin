@@ -70,6 +70,7 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<IOptions<OpcionesSeguridad>>().Value.MaxIntentosFallidos));
         servicios.AddScoped<ServicioAdministrarUsuariosYRoles>();
+        servicios.AddScoped<ServicioAprovisionarAdministradorInicial>();
         servicios.AddScoped<ServicioDesbloquearODarDeBajaAUnUsuario>();
         servicios.AddScoped<ServicioConfigurarInstitucionYOficinas>();
         servicios.AddScoped<ServicioMantenerCatalogosExternos>();

@@ -3,7 +3,6 @@ using Dapper;
 using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
-using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
@@ -252,6 +251,12 @@ public sealed class UsuarioRepositorio : IUsuarioAdministracionRepositorio, IUsu
         ) THEN 1 ELSE 0 END;
         """;
 
+    private const string SqlContarUsuariosHumanos = """
+        SELECT COUNT(*)
+        FROM aud_usuario
+        WHERE usuario_id <> @usuarioSistemaId;
+        """;
+
     private readonly ConsultaSql _consultas;
 
     /// <summary>Inicializa el repositorio garantizando el registro de los manejadores de tipo SQLite.</summary>
@@ -335,7 +340,7 @@ public sealed class UsuarioRepositorio : IUsuarioAdministracionRepositorio, IUsu
                 cancellationToken: ct));
     }
 
-    /// <inheritdoc />
+    /// <inheritdoc cref="IUsuarioRepositorio.ObtenerPorId" />
     public async Task<Usuario?> ObtenerPorId(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid usuarioId,
@@ -416,7 +421,7 @@ public sealed class UsuarioRepositorio : IUsuarioAdministracionRepositorio, IUsu
                 cancellationToken: ct));
     }
 
-    /// <inheritdoc />
+    /// <inheritdoc cref="IUsuarioRepositorio.GuardarAsignacionRol" />
     public async Task GuardarAsignacionRol(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid usuarioId,
@@ -502,6 +507,33 @@ public sealed class UsuarioRepositorio : IUsuarioAdministracionRepositorio, IUsu
             ct).ConfigureAwait(false);
 
         return autorizado != 0;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ExistenUsuariosHumanos(CancellationToken ct = default)
+    {
+        var conteo = await _consultas.ConsultarEscalar<long>(
+            SqlContarUsuariosHumanos,
+            new { usuarioSistemaId = Usuario.UsuarioSistemaId },
+            ct).ConfigureAwait(false);
+
+        return conteo > 0;
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> ExistenUsuariosHumanos(
+        ITransaccionUnidadDeTrabajo transaccion,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var conteo = await ConsultaSql.ConsultarEscalarEnTransaccion<long>(
+            transaccion,
+            SqlContarUsuariosHumanos,
+            new { usuarioSistemaId = Usuario.UsuarioSistemaId },
+            ct).ConfigureAwait(false);
+
+        return conteo > 0;
     }
 
     /// <inheritdoc />

@@ -17,7 +17,8 @@ public static class Program
     /// <summary>Punto de entrada del ejecutable.</summary>
     public static async Task<int> Main(string[] args)
     {
-        if (HerramientasConsola.IntentarEjecutar(args, out var codigoSalida))
+        var (ejecutado, codigoSalida) = await HerramientasConsola.IntentarEjecutarAsync(args).ConfigureAwait(false);
+        if (ejecutado)
         {
             return codigoSalida;
         }
