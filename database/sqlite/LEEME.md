@@ -12,8 +12,14 @@ Esquema definitivo (`PRAGMA user_version = 4`, `PRAGMA application_id = 11294638
 | Vistas | **27** | Operativas, contables, normativas, conciliación de ahorro (`v_aho_conciliacion_saldos`), auditoría y alertas; cero usos de `'now'` (`ADR-036`) |
 | Disparadores | **972** | `864` **Clase I** generados (`E-DAT-001..006`, `E-SEG-001` + `536` bitácora) + `85` **Clase II** + `23` **Clase III** (`E-…` estable en cada `RAISE`) |
 | Índices explícitos | **369** | **361** de consulta (incluye `ix_con_asiento_contable__estado_fecha`) + **7** únicos parciales vigentes (`WHERE ...`, incluye ahorro activo único `DEC-99`) + **1** único contextual con `COALESCE` en `con_matriz_contable` |
-| Bitácora inicial | **636** | Eventos encadenados iniciales en `aud_bitacora_auditoria` sin secretos (`hash_clave`) ni PII cruda |
-| Filas semilla | **1273** | **637** filas maestras (`104` cuentas base CUC SEPS, `41` reglas en `con_matriz_contable`, `7` permisos iniciales de `ADMINISTRADOR_SISTEMA` en `aud_rol_permiso`, `4` factores de riesgo y `4` listas de control PLA, catálogos SEPS `Tabla 12` y `Tabla 25`, obligaciones/cuadres, tasas BCE, `23` incompatibilidades, `22` días de descanso 2026–2027 en `reg_feriado`, normas, parámetros regulatorios/PLA y apertura de `reg_fecha_operativa`) + **636** eventos iniciales de bitácora |
+| Bitácora inicial | **637** | Eventos encadenados iniciales en `aud_bitacora_auditoria` sin secretos (`hash_clave`) ni PII cruda |
+| Filas semilla | **1275** | **638** filas maestras (`104` cuentas base CUC SEPS, `41` reglas en `con_matriz_contable`, `7` permisos iniciales de `ADMINISTRADOR_SISTEMA` en `aud_rol_permiso`, `4` factores de riesgo y `4` listas de control PLA, catálogos SEPS `Tabla 12` y `Tabla 25`, obligaciones/cuadres, tasas BCE, `23` incompatibilidades, `22` días de descanso 2026–2027 en `reg_feriado`, normas, parámetros regulatorios/PLA y apertura de `reg_fecha_operativa`) + **637** eventos iniciales de bitácora |
+
+### Compensación de cargos del socio
+
+Las instalaciones nuevas incluyen `COMPENSACION_CARGOS` como débito de ahorro sin efectivo. La semilla deja la matriz sin asignar y la doble firma activa desde el primer centavo. El contador configura el debe, el haber y la vigencia en la matriz contable. El administrador autorizado gestiona la regla de firma. Si falta la matriz, se rechaza la operación. Si corresponde una segunda firma, el escritorio muestra el identificador de la solicitud y no registra asientos ni modifica el ahorro. Tras la aprobación del supervisor, el operador vuelve a calcular la liquidación con ese identificador. Si cambian los cargos, las cuentas, el plazo o la fecha operativa, debe solicitar otra firma. La autorización del pago es independiente.
+
+El catálogo de una instalación anterior permanece intacto. Si falta el tipo, el servicio devuelve `E-TES-TIPO-NO-CONFIGURADO`. No se debe sustituir una base en uso con la semilla.
 
 ## 1. Archivos y orden de ejecución
 
