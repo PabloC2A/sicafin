@@ -1278,7 +1278,7 @@ public sealed class Credito
                             ComponentePago.Interes,
                             interesPendienteCuota,
                             ref restante,
-                            ref abonoInteresCuota,
+                            out abonoInteresCuota,
                             ref totalInteres,
                             detalles),
                     ComponentePago.Capital when capitalPendienteCuota > 0 && abonoCapitalCuota == 0 =>
@@ -1288,7 +1288,7 @@ public sealed class Credito
                             ComponentePago.Capital,
                             capitalPendienteCuota,
                             ref restante,
-                            ref abonoCapitalCuota,
+                            out abonoCapitalCuota,
                             ref totalCapital,
                             detalles),
                     _ => Resultado.Exito(),
@@ -1396,7 +1396,7 @@ public sealed class Credito
         ComponentePago componente,
         long pendiente,
         ref long restante,
-        ref long abonoCuota,
+        out long abonoCuota,
         ref long totalComponente,
         List<PagoDetalleCredito> detalles)
     {

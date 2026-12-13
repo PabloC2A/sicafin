@@ -16,7 +16,7 @@ namespace SICAFIN.Infraestructura.Datos.Persistencia;
 public static class ManejadoresDeTipo
 {
     private static readonly Lock Bloqueo = new();
-    private static bool _registrados;
+    private static volatile bool _registrados;
 
     /// <summary>Registro automático al cargar el ensamblado de datos.</summary>
 #pragma warning disable CA2255 // Registro único de TypeHandlers Dapper al cargar la capa de datos

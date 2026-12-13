@@ -530,7 +530,7 @@ public sealed class ServicioControlLavadoEnEfectivo(
     }
 
     /// <summary>
-    /// Versión adaptada a <see cref="RespuestaAplicacion{T}"/> con <see cref="EjecutorComandoIdempotente.EjecutarParaServicio{T}"/>
+    /// Versión adaptada a <see cref="RespuestaAplicacion{T}"/> con <see cref="EjecutorComandoIdempotente.EjecutarParaServicio{T}(IEstrategiaComandoIdempotente{T}, CancellationToken)"/>
     /// para consumo directo desde gRPC.
     /// </summary>
     public Task<RespuestaAplicacion<FormularioLicitudRegistradoDto>> RegistrarFormularioLicitudParaServicio(

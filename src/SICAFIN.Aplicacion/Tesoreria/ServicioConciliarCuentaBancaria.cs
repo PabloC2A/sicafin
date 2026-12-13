@@ -634,7 +634,7 @@ public sealed class ServicioConciliarCuentaBancaria(
                 return Error.Funcional(CodigoErrorPersonaNoEncontrada, "La persona jurídica de la entidad financiera no existe.");
             }
 
-            EntidadSfn? existente = null;
+            EntidadSfn? existente;
             if (comando.EntidadSfnId.HasValue)
             {
                 existente = await servicio._entidadesSfn.ObtenerPorId(tx, comando.EntidadSfnId.Value, ct).ConfigureAwait(false);

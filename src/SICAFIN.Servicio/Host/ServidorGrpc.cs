@@ -223,7 +223,7 @@ public static partial class ServidorGrpc
                     "El certificado TLS del servicio debe incluir SAN con nombre DNS y dirección IP de la LAN.");
             }
 
-            builder.Services.AddSingleton(_ => certificados);
+            builder.Services.AddSingleton(certificados);
 
             builder.WebHost.ConfigureKestrel(kestrel =>
             {

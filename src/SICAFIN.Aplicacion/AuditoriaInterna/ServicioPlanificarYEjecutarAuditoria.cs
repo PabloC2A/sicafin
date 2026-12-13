@@ -668,7 +668,7 @@ public sealed class ServicioPlanificarYEjecutarAuditoria(
                     "La persona del auditor posee un rol operativo incompatible con la función de auditoría.");
             }
 
-            Auditor? existente = null;
+            Auditor? existente;
             if (comando.AuditorId.HasValue)
             {
                 existente = await servicio._repositorio.ObtenerAuditorPorId(tx, comando.AuditorId.Value, ct)

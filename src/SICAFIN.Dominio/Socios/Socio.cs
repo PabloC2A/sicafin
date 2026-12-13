@@ -98,7 +98,7 @@ public sealed class Socio
     /// <summary>Motivo de salida cuando deja de estar activo.</summary>
     public string? MotivoSalida { get; private set; }
 
-    /// <summary>Estado vigente del socio Socio</c>.</summary>
+    /// <summary>Estado vigente del socio (<c>Socio</c>).</summary>
     public EstadoSocio Estado { get; private set; }
 
     /// <summary>Indica si el socio pertenece al grupo fundador de la caja.</summary>

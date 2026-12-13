@@ -652,7 +652,7 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
 
         var archivoOficio = archivoRes.Valor;
 
-        var (saldoBloqueadoAntes, saldoDisponibleVistaAntes) = await _bloqueos
+        var (_, saldoDisponibleVistaAntes) = await _bloqueos
             .ObtenerDisponibilidadCuenta(tx, cuenta.CuentaAhorroId, ct)
             .ConfigureAwait(false);
 
