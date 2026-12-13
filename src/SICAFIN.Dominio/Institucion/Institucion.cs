@@ -182,6 +182,12 @@ public sealed class Institucion
             return Error.Funcional("E-REG-INSTITUCION-ID", "El identificador de la institución es obligatorio.");
         }
 
+        if (!Enum.IsDefined(tipoEntidad) || !Enum.IsDefined(estadoJuridico)
+            || !Enum.IsDefined(estadoRegularizacion) || !Enum.IsDefined(reglaSocioGarante))
+        {
+            return Error.Funcional("E-REG-INSTITUCION-DATOS", "El tipo, los estados y la regla de garante deben estar definidos.");
+        }
+
         var rucLimpio = ruc?.Trim() ?? string.Empty;
         if (!EsRucEcuatorianoValido(rucLimpio))
         {

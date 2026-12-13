@@ -10,13 +10,14 @@ public static class CalendarioHabil
     public const int MaximoDiasTermino = 36_500;
 
     /// <summary>Determina si una fecha corresponde a un día hábil (lunes a viernes no feriado).</summary>
-    public static bool EsDiaHabil(DateOnly fecha, IReadOnlySet<DateOnly>? feriadosVigentes = null) =>
+    public static bool EsDiaHabil(DateOnly fecha, IReadOnlyCollection<DateOnly>? feriadosVigentes = null) =>
         fecha.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday)
         && (feriadosVigentes is null || !feriadosVigentes.Contains(fecha));
 
     /// <summary>
     /// Suma <paramref name="diasTermino"/> días hábiles a partir del día siguiente a
     /// <paramref name="fechaBase"/>, omitiendo sábados, domingos y feriados vigentes.
+    /// Un plazo de cero conserva la fecha original aunque sea inhábil.
     /// </summary>
     public static Resultado<DateOnly> SumarDiasTermino(
         DateOnly fechaBase,

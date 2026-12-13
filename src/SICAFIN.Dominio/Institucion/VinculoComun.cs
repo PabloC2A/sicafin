@@ -97,10 +97,7 @@ public sealed class VinculoComun
             return Error.Funcional("E-REG-INSTITUCION-ID", "El vínculo común debe asociarse a una institución válida.");
         }
 
-        var compatible = tipoEntidad == TipoEntidadInstitucion.Comunal
-            ? tipo == TipoVinculoComun.Geografico
-            : tipo != TipoVinculoComun.Geografico;
-        if (!compatible)
+        if (!EsCompatible(tipoEntidad, tipo))
         {
             return Error.Funcional(
                 CodigosError.Reg002,
@@ -219,4 +216,8 @@ public sealed class VinculoComun
         TipoVinculoComun.CooperativaNoAyc => "COOPERATIVA_NO_AYC",
         _ => throw new InvalidOperationException("Tipo de vínculo común no soportado."),
     };
+
+    public static bool EsCompatible(TipoEntidadInstitucion tipoEntidad, TipoVinculoComun tipo) =>
+        Enum.IsDefined(tipoEntidad) && Enum.IsDefined(tipo)
+        && (tipoEntidad == TipoEntidadInstitucion.Comunal) == (tipo == TipoVinculoComun.Geografico);
 }

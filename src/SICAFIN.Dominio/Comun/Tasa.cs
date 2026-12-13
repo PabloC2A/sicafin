@@ -72,8 +72,7 @@ public readonly record struct Tasa : IComparable<Tasa>
     }
 
     /// <summary>
-    /// Convierte centésimas de porcentaje (escala <c>PORCENTAJE_CENTESIMAS</c> de
-    /// <c>reg_parametro_normativo</c>, donde <c>500</c> equivale a <c>5 %</c>) a millonésimas.
+    /// Convierte centésimas de porcentaje a millonésimas. Por ejemplo, 500 equivale a 5 %.
     /// </summary>
     public static Tasa DeCentesimasDePorcentaje(long centesimas) => new(checked(centesimas * MillonesimasPorCentesimaPorcentaje));
 
@@ -90,7 +89,7 @@ public readonly record struct Tasa : IComparable<Tasa>
     /// Convierte esta tasa nominal anual (TNA) a tasa efectiva anual (TEA) según la frecuencia de
     /// capitalización (<c>TEA = (1 + TNA / m)^m - 1</c>), redondeando <see cref="MidpointRounding.AwayFromZero"/>.
     /// </summary>
-    public Resultado<Tasa> ANominalEfectivaAnual(int periodosPorAnio = 12)
+    public Resultado<Tasa> ATasaEfectivaAnual(int periodosPorAnio = 12)
     {
         if (periodosPorAnio <= 0)
         {
@@ -106,9 +105,9 @@ public readonly record struct Tasa : IComparable<Tasa>
                 "La tasa nominal anual no puede ser negativa para convertirse a tasa efectiva anual.");
         }
 
-        if (Millonesimas == 0 || periodosPorAnio == 1)
+        if (Millonesimas == 0 || Millonesimas > MaximoMillonesimas || periodosPorAnio == 1)
         {
-            return this;
+            return Crear(Millonesimas);
         }
 
         try
@@ -116,7 +115,7 @@ public readonly record struct Tasa : IComparable<Tasa>
             var baseFactor = 1m + (AProporcion() / periodosPorAnio);
             var factorAnual = ElevarEntero(baseFactor, periodosPorAnio);
             var teaProporcion = factorAnual - 1m;
-            return DeProporcion(teaProporcion);
+            return Crear(DeProporcion(teaProporcion).Millonesimas);
         }
         catch (OverflowException)
         {
@@ -130,7 +129,7 @@ public readonly record struct Tasa : IComparable<Tasa>
     /// Convierte esta tasa efectiva anual (TEA) a tasa nominal anual (TNA) según la frecuencia de
     /// capitalización (<c>TNA = m * ((1 + TEA)^(1/m) - 1)</c>), usando convergencia en aritmética decimal exacta.
     /// </summary>
-    public Resultado<Tasa> AEfectivaNominalAnual(int periodosPorAnio = 12)
+    public Resultado<Tasa> ATasaNominalAnual(int periodosPorAnio = 12)
     {
         if (periodosPorAnio <= 0)
         {
@@ -146,38 +145,38 @@ public readonly record struct Tasa : IComparable<Tasa>
                 "La tasa efectiva anual no puede ser negativa para convertirse a tasa nominal anual.");
         }
 
-        if (Millonesimas == 0 || periodosPorAnio == 1)
+        if (Millonesimas == 0 || Millonesimas > MaximoMillonesimas || periodosPorAnio == 1)
         {
-            return this;
+            return Crear(Millonesimas);
         }
 
-        try
+        // La TNA no supera la TEA para tasas positivas. Buscar en millonésimas evita
+        // depender de una aproximación inicial y resuelve el empate hacia arriba.
+        var objetivo = 1m + AProporcion();
+        long inferior = 0;
+        var superior = Millonesimas;
+        while (inferior < superior)
         {
-            var objetivo = 1m + AProporcion();
-            var x = 1m + (AProporcion() / periodosPorAnio);
-            for (var i = 0; i < 64; i++)
+            var medio = inferior + (superior - inferior) / 2;
+            var frontera = 1m + (medio + 0.5m) / (MillonesimasPorUnidad * periodosPorAnio);
+            if (ElevarEntero(frontera, periodosPorAnio, objetivo) <= objetivo)
             {
-                var potencia = ElevarEntero(x, periodosPorAnio - 1);
-                var siguiente = (((periodosPorAnio - 1) * x) + (objetivo / potencia)) / periodosPorAnio;
-                if (Math.Abs(siguiente - x) <= 0.000000000000000000000001m)
-                {
-                    x = siguiente;
-                    break;
-                }
-
-                x = siguiente;
+                inferior = medio + 1;
             }
+            else
+            {
+                superior = medio;
+            }
+        }
 
-            var tnaProporcion = periodosPorAnio * (x - 1m);
-            return DeProporcion(tnaProporcion);
-        }
-        catch (OverflowException)
-        {
-            return Error.Funcional(
-                "E-COM-TASA-DESBORDE",
-                "La conversión de tasa efectiva anual a tasa nominal anual excede el rango numérico permitido.");
-        }
+        return Crear(inferior);
     }
+
+    /// <summary>Compatibilidad con el nombre anterior de la conversión TNA a TEA.</summary>
+    public Resultado<Tasa> ANominalEfectivaAnual(int periodosPorAnio = 12) => ATasaEfectivaAnual(periodosPorAnio);
+
+    /// <summary>Compatibilidad con el nombre anterior de la conversión TEA a TNA.</summary>
+    public Resultado<Tasa> AEfectivaNominalAnual(int periodosPorAnio = 12) => ATasaNominalAnual(periodosPorAnio);
 
     /// <summary>Calcula la tasa periódica (<c>TNA / periodosPorAnio</c>) redondeada a millonésimas.</summary>
     public Resultado<Tasa> TasaPeriodica(int periodosPorAnio)
@@ -190,16 +189,22 @@ public readonly record struct Tasa : IComparable<Tasa>
         }
 
         var redondeado = Math.Round((decimal)Millonesimas / periodosPorAnio, 0, MidpointRounding.AwayFromZero);
-        return new Tasa(checked((long)redondeado));
+        return Crear(checked((long)redondeado));
     }
 
-    private static decimal ElevarEntero(decimal baseValor, int exponente)
+    private static decimal ElevarEntero(decimal baseValor, int exponente, decimal limite = decimal.MaxValue)
     {
         var resultado = 1m;
         var factor = baseValor;
         var exp = exponente;
         while (exp > 0)
         {
+            // Los factores son >= 1. Una vez superado el objetivo, basta conocer el orden.
+            if (factor > limite || resultado > limite)
+            {
+                return decimal.MaxValue;
+            }
+
             if ((exp & 1) == 1)
             {
                 resultado = checked(resultado * factor);

@@ -181,6 +181,14 @@ public readonly record struct Dinero : IComparable<Dinero>
     /// <inheritdoc />
     public override string ToString() => ADolares().ToString("N2", CultureInfo.InvariantCulture);
 
+    internal static string FormatearCentavos(Int128 centavos)
+    {
+        var signo = centavos < 0 ? "-" : string.Empty;
+        var entero = Int128.Abs(centavos / 100);
+        var fraccion = Int128.Abs(centavos % 100);
+        return string.Create(CultureInfo.InvariantCulture, $"{signo}{entero:N0}.{fraccion:00}");
+    }
+
     public static Dinero operator +(Dinero izquierda, Dinero derecha) => izquierda.Sumar(derecha);
 
     public static Dinero operator -(Dinero izquierda, Dinero derecha) => izquierda.Restar(derecha);

@@ -74,6 +74,14 @@ public sealed class CriterioTasa
             Tasa.DeMillonesimas(tasaNominalAnualMillonesimas),
             registradoEnUtc.ToUniversalTime());
 
+    internal bool EsValido() =>
+        CriterioId != Guid.Empty && ProductoId != Guid.Empty && VersionManualId != Guid.Empty
+        && MontoDesde.Centavos is >= 0 and <= Dinero.MaximoCentavos
+        && (MontoHasta is null || (MontoHasta >= MontoDesde && MontoHasta.Value.Centavos <= Dinero.MaximoCentavos))
+        && PlazoDesde >= 0 && (PlazoHasta is null || PlazoHasta >= PlazoDesde)
+        && TipoGarantia is "GQ" or "GR" && !string.IsNullOrWhiteSpace(Destino) && Destino.Length <= 200
+        && TasaNominalAnual.Millonesimas is >= 0 and <= Tasa.MaximoMillonesimas && RegistradoEnUtc != default;
+
     /// <summary>Indica si el criterio aplica al producto, monto, plazo, garantía y destino indicados.</summary>
     public bool Cubre(
         Guid productoId,
@@ -176,7 +184,7 @@ public sealed class VersionManualCredito
                 "La versión del manual de crédito requiere identificadores válidos de versión y manual.");
         }
 
-        if (version < 1)
+        if (version < 1 || vigenteDesde == default)
         {
             return Error.Funcional(
                 "E-CRE-MANUAL-VERSION",
@@ -211,13 +219,25 @@ public sealed class VersionManualCredito
                 "La versión del manual de crédito debe definir al menos un nivel de aprobación.");
         }
 
+        var niveles = new HashSet<Guid>();
         foreach (var nivel in nivelesAprobacion)
         {
-            if (nivel.VersionManualId != versionManualId)
+            if (nivel is null || nivel.VersionManualId != versionManualId || nivel.NivelId == Guid.Empty || !niveles.Add(nivel.NivelId))
             {
                 return Error.Funcional(
                     "E-CRE-NIVEL-IDENTIFICADOR",
                     "Todos los niveles de aprobación deben pertenecer a la versión del manual que se registra.");
+            }
+        }
+
+        var criterios = criteriosTasa?.ToList() ?? [];
+        var identidades = new HashSet<Guid>();
+        foreach (var criterio in criterios)
+        {
+            if (criterio is null || criterio.VersionManualId != versionManualId || !identidades.Add(criterio.CriterioId)
+                || !criterio.EsValido())
+            {
+                return Error.Funcional("E-CRE-CRITERIO-TASA", "Revise la versión, identidad y límites de los criterios de tasa.");
             }
         }
 
@@ -231,7 +251,7 @@ public sealed class VersionManualCredito
             fechaEnvioSeps,
             archivoId,
             [.. nivelesAprobacion],
-            [.. criteriosTasa ?? []]);
+            criterios);
     }
 
     /// <summary>Rehidrata una versión del manual desde persistencia confiable.</summary>
@@ -318,8 +338,14 @@ public sealed class ManualCredito
         IReadOnlyList<NivelAprobacion> nivelesAprobacion,
         DateOnly? fechaUltimaRevision = null,
         DateOnly? fechaEnvioSeps = null,
-        Guid? archivoId = null)
+        Guid? archivoId = null,
+        IEnumerable<CriterioTasa>? criteriosTasa = null)
     {
+        if (_versiones.Any(v => v.VersionManualId == versionManualId) || UltimaVersion?.Version == int.MaxValue)
+        {
+            return Error.Funcional("E-CRE-MANUAL-VERSION", "La identidad de versión ya existe o se agotó el correlativo.");
+        }
+
         if (UltimaVersion is { } anterior && vigenteDesde < anterior.VigenteDesde)
         {
             return Error.Funcional(
@@ -337,7 +363,8 @@ public sealed class ManualCredito
             nivelesAprobacion,
             fechaUltimaRevision,
             fechaEnvioSeps,
-            archivoId);
+            archivoId,
+            criteriosTasa);
 
         if (nueva.EsFallo)
         {

@@ -119,9 +119,13 @@ public sealed class CatalogoExternoPruebas
             "Vivienda",
             new DateOnly(2026, 1, 1)).Valor;
 
-        Assert.True(valor.CerrarVigencia(new DateOnly(2026, 5, 31)).EsExito);
+        var catalogo = CatalogoExterno.Crear(valor.CatalogoId, Guid.CreateVersion7(), "1", "Valores",
+            "2026", valor.VigenteDesde, [valor]).Valor;
+        Assert.True(catalogo.CerrarVigenciaValor(valor.ValorId, new DateOnly(2026, 5, 31)).EsExito);
+        Assert.Equal(new DateOnly(2026, 5, 31), Assert.Single(catalogo.Valores).VigenteHasta);
+        Assert.Null(valor.VigenteHasta);
 
-        var segundoCierre = valor.CerrarVigencia(new DateOnly(2026, 6, 30));
+        var segundoCierre = catalogo.CerrarVigenciaValor(valor.ValorId, new DateOnly(2026, 6, 30));
 
         Assert.True(segundoCierre.EsFallo);
         Assert.Equal(CodigosError.Dat004, segundoCierre.Error.Codigo);

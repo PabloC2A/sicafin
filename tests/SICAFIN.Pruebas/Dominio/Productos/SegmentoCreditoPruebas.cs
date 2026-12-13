@@ -36,7 +36,9 @@ public sealed class SegmentoCreditoPruebas
             FechaNorma);
 
         Assert.True(fijacion.EsExito);
-        Assert.Equal(new DateOnly(2026, 11, 30), tasaInicial.VigenteHasta);
+        Assert.Null(tasaInicial.VigenteHasta);
+        var anterior = Assert.Single(segmento.TasasMaximas, t => t.TasaMaximaId == tasaInicial.TasaMaximaId);
+        Assert.Equal(new DateOnly(2026, 11, 30), anterior.VigenteHasta);
         Assert.Equal(16_770_000L, segmento.TasaMaximaVigente(new DateOnly(2026, 11, 30))?.Millonesimas);
         Assert.Equal(16_500_000L, segmento.TasaMaximaVigente(new DateOnly(2026, 12, 1))?.Millonesimas);
     }

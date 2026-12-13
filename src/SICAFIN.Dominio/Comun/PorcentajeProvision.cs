@@ -6,10 +6,32 @@
 /// respecto a <see cref="Tasa"/> (<c>1_000_000 = 100 %</c>) para impedir errores silenciosos de
 /// escala 100× en tiempo de compilación.
 /// </summary>
-public readonly record struct PorcentajeProvision(long MillonesimasPorcentaje)
+public readonly record struct PorcentajeProvision : IComparable<PorcentajeProvision>
 {
+    private const string CodigoRango = "E-COM-PORCENTAJE-RANGO";
+
+    [System.Text.Json.Serialization.JsonConstructor]
+    public PorcentajeProvision(long millonesimasPorcentaje)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(millonesimasPorcentaje);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(millonesimasPorcentaje, CienPorCiento);
+        MillonesimasPorcentaje = millonesimasPorcentaje;
+    }
+
+    public long MillonesimasPorcentaje { get; }
+
+    public int CompareTo(PorcentajeProvision other) => MillonesimasPorcentaje.CompareTo(other.MillonesimasPorcentaje);
+
+    public static bool operator <(PorcentajeProvision a, PorcentajeProvision b) => a.CompareTo(b) < 0;
+    public static bool operator >(PorcentajeProvision a, PorcentajeProvision b) => a.CompareTo(b) > 0;
+    public static bool operator <=(PorcentajeProvision a, PorcentajeProvision b) => a.CompareTo(b) <= 0;
+    public static bool operator >=(PorcentajeProvision a, PorcentajeProvision b) => a.CompareTo(b) >= 0;
+
+    public override string ToString() =>
+        (MillonesimasPorcentaje / 1_000_000m).ToString("0.######", System.Globalization.CultureInfo.InvariantCulture) + " %";
+
     /// <summary>Valor exacto que representa 0 %.</summary>
-    public static readonly PorcentajeProvision Cero = new(0L);
+    public static PorcentajeProvision Cero => new(0L);
 
     /// <summary>Valor exacto que representa 100 % (<c>100_000_000</c> millonésimas de porcentaje).</summary>
     public const long CienPorCiento = 100_000_000L;
@@ -20,7 +42,7 @@ public readonly record struct PorcentajeProvision(long MillonesimasPorcentaje)
         if (millonesimasPorcentaje is < 0 or > CienPorCiento)
         {
             return Error.Funcional(
-                "E-COM-PORCENTAJE-RANGO",
+                CodigoRango,
                 "El porcentaje de provisión debe encontrarse entre 0 % y 100 %.");
         }
 
@@ -33,7 +55,7 @@ public readonly record struct PorcentajeProvision(long MillonesimasPorcentaje)
         if (tasa.Millonesimas is < 0 or > Tasa.CienPorCientoMillonesimas)
         {
             return Error.Funcional(
-                "E-COM-PORCENTAJE-RANGO",
+                CodigoRango,
                 "La tasa de provisión debe encontrarse entre 0 % y 100 %.");
         }
 
