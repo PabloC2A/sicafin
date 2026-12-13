@@ -1,130 +1,7 @@
 ﻿using System.Globalization;
 using SICAFIN.Dominio.Comun;
 
-
 namespace SICAFIN.Dominio.Regulacion;
-
-/// <summary>Resultado cualitativo de la evaluación de un límite normativo o prudencial.</summary>
-public enum NivelEvaluacionLimite
-{
-    /// <summary>La operación cumple el límite y está por debajo del umbral preventivo del 90 %.</summary>
-    Permitido,
-
-    /// <summary>La operación alcanza o supera el 90 % del límite sin sobrepasarlo; devuelve una advertencia sin bloquear. La unidad consumidora la registra y presenta.</summary>
-    AlertaNoventaPorCiento,
-
-    /// <summary>La operación incumple el límite vigente y debe bloquearse con mensaje funcional.</summary>
-    Bloqueado,
-}
-
-/// <summary>Catálogo de límites normativos y prudenciales evaluados por <see cref="ValidadorLimites"/>.</summary>
-public enum TipoLimiteNormativo
-{
-    /// <summary>Tope máximo de activos permitido para el grupo de la caja (<c>TOPE_ACTIVOS</c>).</summary>
-    TopeActivos,
-
-    /// <summary>Participación máxima de ahorro por socio respecto a los depósitos totales (<c>PCT_AHO_SOCIO</c>).</summary>
-    AhorroPorSocio,
-
-    /// <summary>Participación máxima de crédito por socio respecto a los activos totales (<c>PCT_CRED_SOCIO</c>).</summary>
-    CreditoPorSocio,
-
-    /// <summary>Proporción máxima de activos fijos respecto al activo total (<c>PCT_ACT_FIJO</c>).</summary>
-    ActivosFijos,
-
-    /// <summary>Restricción legal de operar con una sola oficina autorizada.</summary>
-    OficinaUnica,
-
-    /// <summary>Tope de acumulación y saldo para reporte RESU (<c>UMBRAL_RESU</c>).</summary>
-    TopeResu,
-}
-
-/// <summary>
-/// Valores normativos vigentes leídos desde <c>reg_parametro_normativo</c> sin constantes fijas
-/// en el dominio.
-/// </summary>
-public sealed record ParametrosLimitesNormativos(
-    Dinero? TopeActivos = null,
-    Tasa? PctAhorroSocio = null,
-    Tasa? PctCreditoSocio = null,
-    Tasa? PctActivoFijo = null,
-    Dinero? UmbralResu = null,
-    int? DiasAcumuladoUmbral = null,
-    bool? TopeResuInclusivo = null,
-    bool? Lim5RegimenArranque = null,
-    int? Lim5MinSociosConSaldo = null,
-    Dinero? Lim5MinTotalDepositos = null);
-
-/// <summary>
-/// Magnitudes proyectadas de una operación o estado institucional para evaluar los límites
-/// prudenciales aplicables. Solo los límites con datos presentes en el contexto son evaluados.
-/// </summary>
-public sealed record ContextoLimitesPrudenciales(
-    Dinero? ActivosProyectados = null,
-    Dinero? AhorroSocioProyectado = null,
-    Dinero? DepositosTotales = null,
-    Dinero? CreditoSocioProyectado = null,
-    Dinero? ActivosTotales = null,
-    Dinero? ActivosFijosProyectados = null,
-    int? CantidadOficinasProyectadas = null,
-    int? SociosConSaldoActuales = null,
-    Dinero? TotalDepositosActuales = null);
-
-/// <summary>Evaluación individual de un límite normativo o prudencial.</summary>
-public sealed record EvaluacionLimite(
-    TipoLimiteNormativo Tipo,
-    NivelEvaluacionLimite Nivel,
-    bool AlertaRepresentanteLegal,
-    bool AlertaOficialCumplimiento,
-    string? CodigoError,
-    string? CodigoSenalPla,
-    string Mensaje,
-    bool ExcepcionArranqueAplicada = false);
-
-/// <summary>Resultado detallado de la evaluación del límite <c>PCT_AHO_SOCIO</c> y régimen de arranque <c>LIM5_*</c> en depósitos.</summary>
-public sealed record EvaluacionDepositoLimite(
-    EvaluacionLimite Evaluacion,
-    bool AlertaOrganoControl,
-    Dinero? MontoMaximoAdmisible,
-    string PorcentajeParticipacionSocioTexto);
-
-/// <summary>Resultado agregado de la evaluación de uno o más límites prudenciales.</summary>
-public sealed record ResultadoEvaluacionLimites(IReadOnlyList<EvaluacionLimite> Evaluaciones)
-{
-    /// <summary>Indica si ningún límite evaluado resultó bloqueado.</summary>
-    public bool Permitida => Bloqueo is null;
-
-    /// <summary>Indica si el representante legal es destinatario del aviso que registra la unidad consumidora.</summary>
-    public bool AlertaRepresentanteLegal => Evaluaciones.Any(static e => e.AlertaRepresentanteLegal);
-
-    /// <summary>Indica si el oficial de cumplimiento es destinatario del aviso que registra la unidad consumidora.</summary>
-    public bool AlertaOficialCumplimiento => Evaluaciones.Any(static e => e.AlertaOficialCumplimiento);
-
-    /// <summary>Indica si alguna evaluación generó alerta preventiva o regulatoria.</summary>
-    public bool TieneAlertas => AlertaRepresentanteLegal || AlertaOficialCumplimiento;
-
-    /// <summary>Primer límite que bloqueó la operación, o <c>null</c> si fue permitida.</summary>
-    public EvaluacionLimite? Bloqueo => Evaluaciones.FirstOrDefault(static e => e.Nivel == NivelEvaluacionLimite.Bloqueado);
-
-    /// <summary>Lista completa de límites que bloquearon la operación.</summary>
-    public IReadOnlyList<EvaluacionLimite> Bloqueos =>
-        Evaluaciones.Where(static e => e.Nivel == NivelEvaluacionLimite.Bloqueado).ToArray();
-}
-
-/// <summary>Estrategia de dominio para evaluar un límite normativo o prudencial individual.</summary>
-public interface IReglaLimiteNormativo
-{
-    /// <summary>Tipo de límite evaluado por la estrategia.</summary>
-    TipoLimiteNormativo Tipo { get; }
-
-    /// <summary>Indica si el contexto contiene información para evaluar la regla.</summary>
-    bool Aplica(ContextoLimitesPrudenciales contexto);
-
-    /// <summary>Evalúa el límite contra los parámetros normativos vigentes.</summary>
-    Resultado<EvaluacionLimite> Evaluar(
-        ContextoLimitesPrudenciales contexto,
-        ParametrosLimitesNormativos parametros);
-}
 
 /// <summary>
 /// Validador de límites normativos y prudenciales del dominio.
@@ -250,7 +127,7 @@ public static class ValidadorLimites
                 CodigoErrorTopeResu,
                 CodigoSenalRechazoTopeResu,
                 FormattableString.Invariant(
-                    $"La operación proyecta un saldo de USD {FormatearCentavos(saldoProyectado)} o créditos acumulados de USD {FormatearCentavos(creditosProyectados)} frente al umbral RESU vigente de USD {umbralResu}."));
+                    $"La operación proyecta un saldo de USD {Dinero.FormatearCentavos(saldoProyectado)} o créditos acumulados de USD {Dinero.FormatearCentavos(creditosProyectados)} frente al umbral RESU vigente de USD {umbralResu}."));
         }
 
         var mayorProyectado = Int128.Max(saldoProyectado, creditosProyectados);
@@ -259,7 +136,7 @@ public static class ValidadorLimites
             return CrearAlertaNoventaPorCiento(
                 TipoLimiteNormativo.TopeResu,
                 FormattableString.Invariant(
-                    $"La operación alcanza al menos el 90 % del umbral RESU vigente (USD {umbralResu}) con saldo proyectado de USD {FormatearCentavos(saldoProyectado)} y créditos en ventana de USD {FormatearCentavos(creditosProyectados)}."));
+                    $"La operación alcanza al menos el 90 % del umbral RESU vigente (USD {umbralResu}) con saldo proyectado de USD {Dinero.FormatearCentavos(saldoProyectado)} y créditos en ventana de USD {Dinero.FormatearCentavos(creditosProyectados)}."));
         }
 
         return CrearPermitido(
@@ -410,15 +287,6 @@ public static class ValidadorLimites
         string mensaje) =>
         new(tipo, NivelEvaluacionLimite.Bloqueado, false, false, codigoError, null, mensaje);
 
-    private static string FormatearCentavos(Int128 centavos)
-    {
-        var signo = centavos < 0 ? "-" : string.Empty;
-        var absoluto = Int128.Abs(centavos);
-        var entero = absoluto / 100;
-        var fraccion = absoluto % 100;
-        return string.Create(CultureInfo.InvariantCulture, $"{signo}{entero:N0}.{fraccion:00}");
-    }
-
     private static string FormatearPorcentajeParticipacion(long ahorroProyectadoCentavos, long totalDepositosProyectadosCentavos)
     {
         if (totalDepositosProyectadosCentavos <= 0)
@@ -450,7 +318,7 @@ public static class ValidadorLimites
 
         var denominador = (Int128)(MillonesimasPorUnidad - pctMax.Millonesimas);
         var maximoCentavos = numerador / denominador;
-        return maximoCentavos > long.MaxValue
+        return maximoCentavos > Dinero.MaximoCentavos
             ? null
             : Dinero.DeCentavos((long)maximoCentavos);
     }
@@ -683,12 +551,20 @@ public static class ValidadorLimites
                 return Resultado<EvaluacionLimite?>.Exito(null);
             }
 
-            var depositosActuales = contexto.TotalDepositosActuales ?? baseTotal;
-            var faltaMinimoSocios = contexto.SociosConSaldoActuales < parametros.Lim5MinSociosConSaldo;
-            var minimoDepositosNoFijado = parametros.Lim5MinTotalDepositos is { Centavos: 0 };
-            var faltaMinimoDepositos = depositosActuales < parametros.Lim5MinTotalDepositos;
+            if (parametros.Lim5MinSociosConSaldo is not { } minimoSocios
+                || parametros.Lim5MinTotalDepositos is not { } minimoDepositos)
+            {
+                return Error.Funcional(CodigoErrorParametroInvalido, "Faltan los mínimos de socios o depósitos del régimen de arranque.");
+            }
 
-            if (!faltaMinimoSocios && !minimoDepositosNoFijado && !faltaMinimoDepositos)
+            var depositos = contexto.TotalDepositosActuales ?? baseTotal;
+            if (contexto.SociosConSaldoActuales is not { } socios)
+            {
+                return Error.Funcional(CodigoErrorContextoInvalido, "Indique los socios con saldo y depósitos actuales para evaluar el arranque.");
+            }
+
+            // DEC-72: con mínimo monetario cero sigue vigente la excepción hasta que se fije ese mínimo.
+            if (socios >= minimoSocios && minimoDepositos.Centavos > 0 && depositos >= minimoDepositos)
             {
                 return Resultado<EvaluacionLimite?>.Exito(null);
             }

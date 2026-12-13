@@ -1,8 +1,5 @@
 ﻿using SICAFIN.Dominio.Comun;
 
-using SICAFIN.Dominio.Contabilidad;
-
-
 namespace SICAFIN.Dominio.Reportes;
 
 /// <summary>Clase del reporte emitido (<c>rep_reporte_emitido.clase</c>).</summary>
@@ -44,144 +41,6 @@ public enum EstadoReporteEmitido
     Aceptado,
     Rechazado,
     Reemplazado,
-}
-
-/// <summary>Tipo de renglón dentro de un reporte emitido (<c>rep_reporte_emitido_linea.tipo</c>).</summary>
-public enum TipoLineaReporteEmitido
-{
-    Cuenta,
-    Indicador,
-    Operacion,
-    Cuadre,
-}
-
-/// <summary>Resultado de una verificación de cuadre contable (<c>rep_reporte_emitido_linea.resultado</c>).</summary>
-public enum ResultadoCuadreLinea
-{
-    Cuadra,
-    NoCuadra,
-}
-
-/// <summary>Renglón inmutable de un reporte emitido (<c>rep_reporte_emitido_linea</c>).</summary>
-public sealed record LineaReporteEmitido(
-    Guid ReporteEmitidoId,
-    int Linea,
-    TipoLineaReporteEmitido Tipo,
-    Guid? CuentaContableId,
-    Guid? IndicadorId,
-    Guid? ReglaCuadreId,
-    Guid? TransaccionId,
-    Guid? SocioId,
-    long ValorCentavos,
-    long? Numerador,
-    long? Denominador,
-    long? TasaMillonesimas,
-    long? ValorContableCentavos,
-    long DiferenciaCentavos,
-    long? UmbralAplicadoCentavos,
-    ResultadoCuadreLinea? ResultadoCuadre)
-{
-    public static Resultado<LineaReporteEmitido> CrearCuenta(
-        Guid reporteEmitidoId,
-        int linea,
-        Guid cuentaContableId,
-        long valorCentavos)
-    {
-        if (reporteEmitidoId == Guid.Empty)
-        {
-            return Error.Funcional("E-REP-LINEA-ID", "El identificador del reporte emitido es obligatorio.");
-        }
-
-        if (linea < 0)
-        {
-            return Error.Funcional("E-REP-LINEA-ORDEN", "El número de línea debe ser mayor o igual a cero.");
-        }
-
-        if (cuentaContableId == Guid.Empty)
-        {
-            return Error.Funcional("E-REP-LINEA-CUENTA", "La cuenta contable es obligatoria para un renglón de cuenta.");
-        }
-
-        return new LineaReporteEmitido(
-            reporteEmitidoId,
-            linea,
-            TipoLineaReporteEmitido.Cuenta,
-            cuentaContableId,
-            null,
-            null,
-            null,
-            null,
-            valorCentavos,
-            null,
-            null,
-            null,
-            null,
-            0L,
-            null,
-            null);
-    }
-
-    public static Resultado<LineaReporteEmitido> CrearCuadre(
-        Guid reporteEmitidoId,
-        int linea,
-        Guid reglaCuadreId,
-        long valorReportadoCentavos,
-        long valorContableCentavos,
-        long toleranciaCentavos)
-    {
-        if (reporteEmitidoId == Guid.Empty)
-        {
-            return Error.Funcional("E-REP-LINEA-ID", "El identificador del reporte emitido es obligatorio.");
-        }
-
-        if (linea < 0)
-        {
-            return Error.Funcional("E-REP-LINEA-ORDEN", "El número de línea debe ser mayor o igual a cero.");
-        }
-
-        if (reglaCuadreId == Guid.Empty)
-        {
-            return Error.Funcional("E-REP-LINEA-REGLA", "La regla de cuadre es obligatoria para un renglón de cuadre.");
-        }
-
-        var diferencia = checked(valorReportadoCentavos - valorContableCentavos);
-        var cuadra = Math.Abs(diferencia) <= Math.Abs(toleranciaCentavos);
-
-        return new LineaReporteEmitido(
-            reporteEmitidoId,
-            linea,
-            TipoLineaReporteEmitido.Cuadre,
-            null,
-            null,
-            reglaCuadreId,
-            null,
-            null,
-            valorReportadoCentavos,
-            null,
-            null,
-            null,
-            valorContableCentavos,
-            diferencia,
-            null,
-            cuadra ? ResultadoCuadreLinea.Cuadra : ResultadoCuadreLinea.NoCuadra);
-    }
-
-    public string TipoComoTexto() => Tipo switch
-    {
-        TipoLineaReporteEmitido.Cuenta => "CUENTA",
-        TipoLineaReporteEmitido.Indicador => "INDICADOR",
-        TipoLineaReporteEmitido.Operacion => "OPERACION",
-        TipoLineaReporteEmitido.Cuadre => "CUADRE",
-        _ => throw new InvalidOperationException($"Tipo de línea no soportado: {Tipo}."),
-    };
-
-    public string? ResultadoComoTexto() => ResultadoCuadre switch
-    {
-        ResultadoCuadreLinea.Cuadra => "CUADRA",
-        ResultadoCuadreLinea.NoCuadra => "NO_CUADRA",
-        null => null,
-        _ => throw new InvalidOperationException($"Resultado de cuadre no soportado: {ResultadoCuadre}."),
-    };
 }
 
 /// <summary>
@@ -584,6 +443,11 @@ public sealed class ReporteEmitido
         if (!estructuraRequeridaAceptada)
         {
             return Error.Funcional("E-REP-007", "Falta la aceptación de la estructura requerida del mismo corte antes de enviar esta.");
+        }
+
+        if (enviadoUtc == default || enviadoUtc < GeneradoUtc || DateOnly.FromDateTime(enviadoUtc.UtcDateTime) < FechaCorte)
+        {
+            return Error.Funcional("E-REP-ENVIO-FECHA", "El envío debe ser posterior o igual a la generación y al corte.");
         }
 
         EnviadoUtc = enviadoUtc.ToUniversalTime();

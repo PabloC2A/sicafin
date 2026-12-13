@@ -243,7 +243,7 @@ public sealed class ReglaCuadre
 
     /// <summary>Evalúa si la diferencia entre el valor de la estructura y el valor contable está dentro de la tolerancia.</summary>
     public bool Cumple(long valorEstructuraCentavos, long valorContableCentavos) =>
-        Math.Abs(checked(valorEstructuraCentavos - valorContableCentavos)) <= ToleranciaCentavos;
+        Int128.Abs((Int128)valorEstructuraCentavos - valorContableCentavos) <= ToleranciaCentavos;
 }
 
 /// <summary>

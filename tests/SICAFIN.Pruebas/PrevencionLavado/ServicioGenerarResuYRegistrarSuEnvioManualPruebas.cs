@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using Microsoft.Extensions.Time.Testing;
+using System.Globalization;
 using System.Security.Cryptography;
 using Dapper;
 using Google.Protobuf;
@@ -425,7 +426,8 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManualPruebas : BaseDePr
             parametros,
             new SesionUsuarioRepositorio(),
             sesion,
-            traductor);
+            traductor,
+            new FakeTimeProvider(new DateTimeOffset(2026, 11, 4, 13, 0, 0, TimeSpan.Zero)));
     }
 
     private EscenarioSembrado SembrarEscenario(int anio, int mes, bool cerrarPeriodo)

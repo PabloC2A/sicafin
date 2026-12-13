@@ -70,6 +70,11 @@ public sealed class Feriado
             return Error.Funcional("E-REG-IDENTIFICADOR", "El identificador de la norma de respaldo no es válido.");
         }
 
+        if (!Enum.IsDefined(ambito))
+        {
+            return Error.Funcional("E-REG-AMBITO", "El ámbito del feriado no es válido.");
+        }
+
         if (fecha == default)
         {
             return Error.Funcional("E-REG-FERIADO-FECHA", "La fecha efectiva de descanso del feriado es obligatoria.");
@@ -138,6 +143,11 @@ public sealed class Feriado
             return Error.Funcional(
                 CodigosError.Dat004,
                 "La vigencia del feriado ya está cerrada y no puede corregirse.");
+        }
+
+        if (nuevoFeriadoId == FeriadoId || fechaCierreAnterior < VigenteDesde)
+        {
+            return Error.Funcional("E-REG-CORRECCION", "La corrección requiere una identidad nueva y un cierre dentro de la vigencia.");
         }
 
         var creacion = Crear(

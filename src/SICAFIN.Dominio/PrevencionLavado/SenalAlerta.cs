@@ -27,6 +27,11 @@ public sealed class SenalAlerta
 
     public static Resultado<SenalAlerta> Crear(Guid senalId, string? codigo, string? descripcion, string? tipologia)
     {
+        if (senalId == Guid.Empty)
+        {
+            return Error.Funcional("E-PLA-SENAL-ID", "Indique el identificador de la señal de alerta.");
+        }
+
         var codigoValido = TextoObligatorio.Validar(codigo, LongitudMaximaCodigo, "E-PLA-SENAL-CODIGO", "el código de la señal");
         if (codigoValido.EsFallo)
         {
@@ -44,6 +49,6 @@ public sealed class SenalAlerta
             tipologia, LongitudMaximaTexto, "E-PLA-SENAL-TIPOLOGIA", "la tipología de la señal");
         return tipologiaValida.EsFallo
             ? tipologiaValida.Error
-            : new SenalAlerta(senalId, codigoValido.Valor, descripcionValida.Valor, tipologiaValida.Valor);
+            : new SenalAlerta(senalId, codigoValido.Valor.ToUpperInvariant(), descripcionValida.Valor, tipologiaValida.Valor);
     }
 }

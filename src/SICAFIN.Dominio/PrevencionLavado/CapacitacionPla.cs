@@ -73,7 +73,7 @@ public sealed class CapacitacionPla
         Tema = tema;
         Fecha = fecha;
         Horas = horas;
-        Asistentes = asistentes;
+        Asistentes = Array.AsReadOnly(asistentes.ToArray());
     }
 
     public Guid CapacitacionId { get; }

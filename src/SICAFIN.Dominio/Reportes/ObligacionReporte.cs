@@ -110,6 +110,11 @@ public sealed class ObligacionReporte
             return Error.Funcional("E-REP-OBL-CODIGO", $"El código de la obligación de reporte es obligatorio y admite hasta {LongitudMaximaCodigo} caracteres.");
         }
 
+        if (!Enum.IsDefined(periodicidad) || !Enum.IsDefined(formato))
+        {
+            return Error.Funcional("E-REP-OBL-DATOS", "La periodicidad y el formato de entrega deben estar definidos.");
+        }
+
         if (diaLimite is < 0)
         {
             return Error.Funcional("E-REP-OBL-DIA", "El día límite de entrega debe ser mayor o igual a cero.");

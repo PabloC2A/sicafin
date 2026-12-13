@@ -365,10 +365,10 @@ public sealed class ReporteResu
         return ConEstado(EstadoReemplazado);
     }
 
-    /// <summary>Registra la subida manual al portal UAFE pasando de <c>VALIDADO</c> o <c>FIRMADO</c> a <c>ENVIADO</c>.</summary>
+    /// <summary>Registra la subida manual al portal UAFE pasando de <c>VALIDADO</c> a <c>ENVIADO</c>.</summary>
     public Resultado<ReporteResu> RegistrarEnvio(DateTimeOffset enviadoUtc)
     {
-        if (Estado is not (EstadoValidado or EstadoFirmado))
+        if (Estado != EstadoValidado)
         {
             return Error.Funcional(
                 CodigoErrorEstado,
@@ -381,11 +381,11 @@ public sealed class ReporteResu
         }
 
         var fechaEnvio = DateOnly.FromDateTime(enviadoUtc.ToUniversalTime().UtcDateTime);
-        if (fechaEnvio < FechaCorte)
+        if (fechaEnvio < FechaCorte || fechaEnvio < DateOnly.FromDateTime(GeneradoUtc.UtcDateTime))
         {
             return Error.Funcional(
                 CodigoErrorEnvio,
-                "La fecha de subida manual no puede ser anterior a la fecha de corte del período.");
+                "La fecha de subida manual no puede ser anterior al corte ni a la generación del reporte.");
         }
 
         return new ReporteResu(
