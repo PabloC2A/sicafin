@@ -390,30 +390,7 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
         IReadOnlyList<string>? permisosRol = null)
     {
         var destino = Path.Combine(CarpetaTemporal, nombreArchivo);
-        var cadenaDestino = new SqliteConnectionStringBuilder(FabricaConexiones.CadenaConexion(destino, claveCifrado))
-        {
-            Mode = SqliteOpenMode.ReadWriteCreate,
-        }.ToString();
-
-        using (var destinoCn = new SqliteConnection(cadenaDestino))
-        {
-            destinoCn.Open();
-            FuncionesSql.Registrar(destinoCn, () => SesionActual.SesionTecnicaSistemaId);
-            EjecutarSqlDirecto(destinoCn, "PRAGMA application_id = 1129463873; PRAGMA foreign_keys = ON;");
-            EjecutarSqlDirecto(destinoCn, $"PRAGMA user_version = {FabricaConexiones.VersionEsquemaActual.ToString(CultureInfo.InvariantCulture)};");
-
-            using (var txSchema = destinoCn.BeginTransaction(deferred: false))
-            using (var cmdSchema = destinoCn.CreateCommand())
-            {
-                cmdSchema.Transaction = txSchema;
-                cmdSchema.CommandText = FabricaConexiones.LeerEsquemaCanonico();
-                cmdSchema.ExecuteNonQuery();
-                txSchema.Commit();
-            }
-
-            EjecutarSqlDirecto(destinoCn, FabricaConexiones.LeerSemillaCanonica());
-            EjecutarSqlDirecto(destinoCn, "PRAGMA auto_vacuum = INCREMENTAL; VACUUM; PRAGMA journal_mode = WAL;");
-        }
+        FabricaConexiones.CrearBaseCifradaParaPruebas(destino, claveCifrado);
 
         var fabrica = new FabricaConexiones(
             new OpcionesConexion { RutaBase = destino, ClaveBase = claveCifrado, Proteccion = ProteccionClave.Ninguna },

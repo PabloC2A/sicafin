@@ -2130,26 +2130,7 @@ public sealed partial class ServicioRegistrarSesionYResolucionesPruebas : BaseDe
         out Guid cargoPendienteId)
     {
         var destino = Path.Combine(CarpetaTemporal, nombreArchivo);
-        var cadena = new SqliteConnectionStringBuilder(FabricaConexiones.CadenaConexion(destino, claveBd))
-        {
-            Mode = SqliteOpenMode.ReadWriteCreate,
-        }.ToString();
-
-        using (var cx = new SqliteConnection(cadena))
-        {
-            cx.Open();
-            FuncionesSql.Registrar(cx, () => SesionActual.SesionTecnicaSistemaId);
-            cx.Execute("PRAGMA application_id = 1129463873; PRAGMA foreign_keys = ON;");
-            cx.Execute($"PRAGMA user_version = {FabricaConexiones.VersionEsquemaActual.ToString(CultureInfo.InvariantCulture)};");
-            using (var txSchema = cx.BeginTransaction(deferred: false))
-            {
-                cx.Execute(FabricaConexiones.LeerEsquemaCanonico(), transaction: txSchema);
-                txSchema.Commit();
-            }
-
-            cx.Execute(FabricaConexiones.LeerSemillaCanonica());
-            cx.Execute("PRAGMA auto_vacuum = INCREMENTAL; VACUUM; PRAGMA journal_mode = WAL;");
-        }
+        FabricaConexiones.CrearBaseCifradaParaPruebas(destino, claveBd);
 
         var fabrica = new FabricaConexiones(
             new OpcionesConexion { RutaBase = destino, ClaveBase = claveBd, Proteccion = ProteccionClave.Ninguna },

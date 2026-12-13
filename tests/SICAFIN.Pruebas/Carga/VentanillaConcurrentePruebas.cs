@@ -533,33 +533,7 @@ public sealed class VentanillaConcurrentePruebas : IDisposable
     {
         var rutaBase = Path.Combine(carpeta, nombreArchivo);
         claveCruda = "x'" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)) + "'";
-
-        var cadena = new SqliteConnectionStringBuilder(FabricaConexiones.CadenaConexion(rutaBase, claveCruda))
-        {
-            Mode = SqliteOpenMode.ReadWriteCreate,
-        }.ToString();
-
-        using (var conexionCreacion = new SqliteConnection(cadena))
-        {
-            conexionCreacion.Open();
-            FuncionesSql.Registrar(conexionCreacion, () => SesionActual.SesionTecnicaSistemaId);
-            EjecutarSql(conexionCreacion, "PRAGMA application_id = 1129463873; PRAGMA foreign_keys = ON;");
-            EjecutarSql(conexionCreacion, $"PRAGMA user_version = {FabricaConexiones.VersionEsquemaActual.ToString(CultureInfo.InvariantCulture)};");
-
-            using (var txSchema = conexionCreacion.BeginTransaction(deferred: false))
-            using (var cmdSchema = conexionCreacion.CreateCommand())
-            {
-                cmdSchema.Transaction = txSchema;
-                cmdSchema.CommandText = FabricaConexiones.LeerEsquemaCanonico();
-                cmdSchema.ExecuteNonQuery();
-                txSchema.Commit();
-            }
-
-            EjecutarSql(conexionCreacion, FabricaConexiones.LeerSemillaCanonica());
-            EjecutarSql(conexionCreacion, "PRAGMA auto_vacuum = INCREMENTAL;");
-            EjecutarSql(conexionCreacion, "VACUUM;");
-            EjecutarSql(conexionCreacion, "PRAGMA journal_mode = WAL;");
-        }
+        FabricaConexiones.CrearBaseCifradaParaPruebas(rutaBase, claveCruda);
 
         Assert.False(VerificacionArranque.CabeceraEsTextoPlano(rutaBase), "La base de prueba de carga debe quedar cifrada.");
 

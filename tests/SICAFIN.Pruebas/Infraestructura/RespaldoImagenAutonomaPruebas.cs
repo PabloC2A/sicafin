@@ -19,23 +19,7 @@ public sealed class RespaldoImagenAutonomaPruebas : BaseDePrueba
     {
         var clave = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         var ruta = Path.Combine(CarpetaTemporal, "activa.db");
-        using (var conexion = new SqliteConnection(new SqliteConnectionStringBuilder(FabricaConexiones.CadenaConexion(ruta, clave)) { Mode = SqliteOpenMode.ReadWriteCreate }.ToString()))
-        {
-            conexion.Open();
-            FuncionesSql.Registrar(conexion, () => Guid.Parse("01920000-0000-7000-8000-000000000001"));
-            Ejecutar(conexion, "PRAGMA application_id = 1129463873; PRAGMA foreign_keys = ON;");
-            Ejecutar(conexion, $"PRAGMA user_version = {FabricaConexiones.VersionEsquemaActual.ToString(CultureInfo.InvariantCulture)};");
-            using (var transaccion = conexion.BeginTransaction(deferred: false))
-            using (var comando = conexion.CreateCommand())
-            {
-                comando.Transaction = transaccion;
-                comando.CommandText = FabricaConexiones.LeerEsquemaCanonico();
-                comando.ExecuteNonQuery();
-                transaccion.Commit();
-            }
-            Ejecutar(conexion, FabricaConexiones.LeerSemillaCanonica());
-            Ejecutar(conexion, "PRAGMA auto_vacuum = INCREMENTAL; VACUUM; PRAGMA journal_mode = WAL;");
-        }
+        FabricaConexiones.CrearBaseCifradaParaPruebas(ruta, clave);
         var fabrica = new FabricaConexiones(new OpcionesConexion { RutaBase = ruta, ClaveBase = clave, Proteccion = ProteccionClave.Ninguna }, () => null);
         Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
         var bytes = File.ReadAllBytes(ruta);
