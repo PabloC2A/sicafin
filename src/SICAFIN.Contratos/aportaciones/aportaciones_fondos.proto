@@ -1,0 +1,291 @@
+syntax = "proto3";
+
+package sicafin.aportaciones.v1;
+
+option csharp_namespace = "SICAFIN.Contratos.Aportaciones";
+
+import "comun/comun.proto";
+
+// Servicio gRPC para Aportaciones Patrimoniales, Fondos Institucionales y Recaudación Compuesta.
+service AportacionesYFondosServicio {
+  rpc DefinirProductoAportacion (DefinirProductoAportacionSolicitud) returns (ProductoAportacionRespuesta);
+  rpc AbrirCuentaAportaciones (AbrirCuentaAportacionesSolicitud) returns (CuentaAportacionesRespuesta);
+  rpc RegistrarAportacion (RegistrarAportacionSolicitud) returns (AportacionRegistradaRespuesta);
+  rpc LiquidarCuentaAportaciones (LiquidarCuentaAportacionesSolicitud) returns (LiquidacionAportacionesRespuesta);
+  rpc ObtenerCuentaAportacionesPorSocio (ObtenerPorSocioSolicitud) returns (CuentaAportacionesRespuesta);
+  rpc ListarProductosAportacion (ConsultaVaciaSolicitud) returns (ListaProductosAportacionRespuesta);
+
+  rpc CrearFondoInstitucional (CrearFondoInstitucionalSolicitud) returns (FondoInstitucionalRespuesta);
+  rpc RegistrarIngresoFondo (RegistrarIngresoFondoSolicitud) returns (MovimientoFondoRespuesta);
+  rpc PagarBeneficioFondo (PagarBeneficioFondoSolicitud) returns (MovimientoFondoRespuesta);
+  rpc ListarFondosInstitucionales (ConsultaVaciaSolicitud) returns (ListaFondosInstitucionalesRespuesta);
+
+  rpc DefinirPoliticaCuotaCompuesta (DefinirPoliticaCuotaSolicitud) returns (PoliticaCuotaRespuesta);
+  rpc RegistrarRecaudacionCompuesta (RegistrarRecaudacionSolicitud) returns (RecaudacionCompuestaRespuesta);
+  rpc ListarPoliticasCuotaActivas (ConsultaVaciaSolicitud) returns (ListaPoliticasCuotaRespuesta);
+}
+
+message ConsultaVaciaSolicitud {}
+
+message DefinirProductoAportacionSolicitud {
+  string comando_id = 1;
+  string codigo = 2;
+  string nombre = 3;
+  int64 valor_nominal_centavos = 4;
+  int64 aporte_periodico_centavos = 5;
+  string periodicidad = 6;
+  bool permite_transferencia = 7;
+  bool permite_aplicacion_credito = 8;
+  string resolucion_id = 9;
+}
+
+message ProductoAportacionDatos {
+  string producto_aportacion_id = 1;
+  string version_producto_id = 2;
+  string codigo = 3;
+  string nombre = 4;
+  string estado = 5;
+  string vigente_desde = 6;
+  int64 valor_nominal_centavos = 7;
+  int64 aporte_periodico_centavos = 8;
+  string periodicidad = 9;
+  bool permite_transferencia = 10;
+  bool permite_aplicacion_credito = 11;
+}
+
+message ProductoAportacionRespuesta {
+  bool exito = 1;
+  ProductoAportacionDatos datos = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message AbrirCuentaAportacionesSolicitud {
+  string comando_id = 1;
+  string socio_id = 2;
+  string producto_aportacion_id = 3;
+}
+
+message ObtenerPorSocioSolicitud {
+  string socio_id = 1;
+}
+
+message CuentaAportacionesDatos {
+  string cuenta_aportacion_id = 1;
+  string socio_id = 2;
+  string version_producto_id = 3;
+  string numero_cuenta = 4;
+  string fecha_apertura = 5;
+  int64 capital_aportado_centavos = 6;
+  int32 certificados_emitidos = 7;
+  int64 remanente_pendiente_centavos = 8;
+  string estado = 9;
+  string fecha_cierre = 10;
+}
+
+message CuentaAportacionesRespuesta {
+  bool exito = 1;
+  CuentaAportacionesDatos datos = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message RegistrarAportacionSolicitud {
+  string comando_id = 1;
+  string socio_id = 2;
+  string tipo_transaccion_id = 3;
+  int64 monto_centavos = 4;
+  string turno_id = 5;
+  string documento_soporte = 6;
+}
+
+message AportacionRegistradaDatos {
+  string movimiento_id = 1;
+  string transaccion_id = 2;
+  string asiento_id = 3;
+  CuentaAportacionesDatos cuenta = 4;
+  int32 certificados_emitidos_en_operacion = 5;
+  repeated string numeros_certificados_emitidos = 6;
+}
+
+message AportacionRegistradaRespuesta {
+  bool exito = 1;
+  AportacionRegistradaDatos datos = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message LiquidarCuentaAportacionesSolicitud {
+  string comando_id = 1;
+  string socio_id = 2;
+  string tipo_transaccion_id = 3;
+  string turno_id = 4;
+  string documento_soporte = 5;
+}
+
+message LiquidacionAportacionesDatos {
+  string movimiento_id = 1;
+  string transaccion_id = 2;
+  string asiento_id = 3;
+  int64 capital_liquidado_centavos = 4;
+  CuentaAportacionesDatos cuenta = 5;
+}
+
+message LiquidacionAportacionesRespuesta {
+  bool exito = 1;
+  LiquidacionAportacionesDatos datos = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message CrearFondoInstitucionalSolicitud {
+  string comando_id = 1;
+  string codigo = 2;
+  string nombre = 3;
+  string modalidad = 4;
+  int64 contribucion_periodica_centavos = 5;
+  string periodicidad = 6;
+  bool devolutivo = 7;
+  string resolucion_id = 8;
+}
+
+message FondoInstitucionalDatos {
+  string fondo_id = 1;
+  string codigo = 2;
+  string nombre = 3;
+  int64 saldo_disponible_centavos = 4;
+  bool activo = 5;
+  string politica_fondo_id = 6;
+  int32 numero_version = 7;
+  string modalidad = 8;
+  int64 contribucion_periodica_centavos = 9;
+  string periodicidad = 10;
+  bool devolutivo = 11;
+}
+
+message FondoInstitucionalRespuesta {
+  bool exito = 1;
+  FondoInstitucionalDatos datos = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message RegistrarIngresoFondoSolicitud {
+  string comando_id = 1;
+  string fondo_id = 2;
+  string tipo_transaccion_id = 3;
+  int64 monto_centavos = 4;
+  string socio_id = 5;
+  bool es_provision_institucional = 6;
+  string turno_id = 7;
+  string documento_soporte = 8;
+}
+
+message PagarBeneficioFondoSolicitud {
+  string comando_id = 1;
+  string fondo_id = 2;
+  string socio_beneficiario_id = 3;
+  string tipo_transaccion_id = 4;
+  string evento_clave = 5;
+  int64 monto_centavos = 6;
+  string turno_id = 7;
+  string documento_soporte = 8;
+}
+
+message MovimientoFondoDatos {
+  string movimiento_fondo_id = 1;
+  string fondo_id = 2;
+  string transaccion_id = 3;
+  string asiento_id = 4;
+  string tipo_movimiento = 5;
+  string naturaleza = 6;
+  int64 valor_centavos = 7;
+  int64 saldo_resultante_centavos = 8;
+  string evento_clave = 9;
+  string fecha_valor = 10;
+}
+
+message MovimientoFondoRespuesta {
+  bool exito = 1;
+  MovimientoFondoDatos datos = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ReglaCuotaEntrada {
+  int32 orden = 1;
+  string tipo_destino = 2;
+  string modo = 3;
+  int64 valor_fijo_centavos = 4;
+  int64 porcentaje_millonesimas = 5;
+  string destino_id = 6;
+}
+
+message DefinirPoliticaCuotaSolicitud {
+  string comando_id = 1;
+  string codigo = 2;
+  int64 monto_referencial_centavos = 3;
+  string periodicidad = 4;
+  repeated ReglaCuotaEntrada reglas = 5;
+  string resolucion_id = 6;
+}
+
+message PoliticaCuotaDatos {
+  string politica_cuota_id = 1;
+  string codigo = 2;
+  int32 numero_version = 3;
+  int64 monto_referencial_centavos = 4;
+  string periodicidad = 5;
+  string vigente_desde = 6;
+  int32 cantidad_reglas = 7;
+}
+
+message PoliticaCuotaRespuesta {
+  bool exito = 1;
+  PoliticaCuotaDatos datos = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message RegistrarRecaudacionSolicitud {
+  string comando_id = 1;
+  string politica_cuota_id = 2;
+  string socio_id = 3;
+  string tipo_transaccion_id = 4;
+  int64 monto_centavos = 5;
+  string turno_id = 6;
+  string documento_soporte = 7;
+}
+
+message DetalleAplicacionRecaudacionDatos {
+  string tipo_destino = 1;
+  string destino_id = 2;
+  int64 monto_centavos = 3;
+}
+
+message RecaudacionCompuestaDatos {
+  string transaccion_id = 1;
+  string asiento_id = 2;
+  string politica_cuota_id = 3;
+  string socio_id = 4;
+  int64 monto_total_centavos = 5;
+  int32 certificados_emitidos = 6;
+  repeated DetalleAplicacionRecaudacionDatos aplicaciones = 7;
+}
+
+message RecaudacionCompuestaRespuesta {
+  bool exito = 1;
+  RecaudacionCompuestaDatos datos = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ListaProductosAportacionRespuesta {
+  bool exito = 1;
+  repeated ProductoAportacionDatos productos = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ListaFondosInstitucionalesRespuesta {
+  bool exito = 1;
+  repeated FondoInstitucionalDatos fondos = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ListaPoliticasCuotaRespuesta {
+  bool exito = 1;
+  repeated PoliticaCuotaDatos politicas = 2;
+  sicafin.comun.v1.Error error = 3;
+}

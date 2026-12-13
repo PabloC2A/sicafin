@@ -1,0 +1,495 @@
+using System.Data.Common;
+using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.Ahorro;
+using SICAFIN.Aplicacion.Puertos.Aportaciones;
+using SICAFIN.Aplicacion.Puertos.Fondos;
+using SICAFIN.Aplicacion.Puertos.Recaudacion;
+using SICAFIN.Aplicacion.Puertos.Socios;
+using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Contabilidad;
+using SICAFIN.Dominio.Recaudacion;
+
+namespace SICAFIN.Aplicacion.Recaudacion;
+
+/// <summary>Regla de distribución declarada como entrada de comando (sin acoplar capas externas al dominio).</summary>
+public sealed record ReglaCuotaCompuestaEntrada(
+    int Orden,
+    string TipoDestino,
+    string Modo,
+    long? ValorFijoCentavos = null,
+    long? PorcentajeMillonesimas = null,
+    Guid? DestinoId = null);
+
+/// <summary>Comando para registrar una política de cuota compuesta versionada.</summary>
+public sealed record DefinirPoliticaCuotaCompuestaComando(
+    Guid ComandoId,
+    string Codigo,
+    long MontoReferencialCentavos,
+    string Periodicidad,
+    IReadOnlyList<ReglaCuotaCompuestaEntrada> Reglas,
+    Guid? ResolucionId = null);
+
+/// <summary>Comando para ejecutar una sola recaudación compuesta del socio y distribuirla atómicamente.</summary>
+public sealed record RegistrarRecaudacionCompuestaComando(
+    Guid ComandoId,
+    Guid PoliticaCuotaId,
+    Guid SocioId,
+    Guid TipoTransaccionId,
+    long MontoCentavos,
+    Guid? TurnoId = null,
+    string? DocumentoSoporte = null);
+
+/// <summary>Detalle de un renglón aplicado dentro de una recaudación compuesta.</summary>
+public sealed record DetalleAplicacionRecaudacionDto(
+    string TipoDestino,
+    Guid? DestinoId,
+    long MontoCentavos);
+
+/// <summary>Resultado consolidado de una recaudación compuesta atómica.</summary>
+public sealed record RecaudacionCompuestaRegistradaDto(
+    Guid TransaccionId,
+    Guid AsientoId,
+    Guid PoliticaCuotaId,
+    Guid SocioId,
+    long MontoTotalCentavos,
+    IReadOnlyList<DetalleAplicacionRecaudacionDto> Aplicaciones,
+    int CertificadosEmitidos);
+
+/// <summary>
+/// Caso de uso de recaudación compuesta: el socio realiza una sola operación y el sistema
+/// distribuye el dinero en la misma transacción SQLite entre ahorro (pasivo), aportaciones
+/// patrimoniales (patrimonio + emisión de certificados) y fondos institucionales, manteniendo
+/// conciliación exacta al centavo y un solo asiento contable.
+/// </summary>
+public sealed class ServicioRecaudacionCompuesta(
+    IUnidadDeTrabajo unidadDeTrabajo,
+    IRecaudacionCompuestaRepositorio repositorioRecaudacion,
+    ISocioRepositorio repositorioSocios,
+    ICuentaAhorroRepositorio repositorioAhorros,
+    ICuentaAportacionRepositorio repositorioAportaciones,
+    IFondoInstitucionalRepositorio repositorioFondos,
+    Contabilizar contabilizar,
+    ITraductorErrores traductorErrores)
+{
+    private const string TablaPolitica = "rec_politica_cuota";
+    private const string TablaAplicacion = "rec_recaudacion_aplicacion";
+
+    public async Task<Resultado<PoliticaCuotaResumen>> DefinirPolitica(
+        DefinirPoliticaCuotaCompuestaComando comando,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+        if (comando.ComandoId == Guid.Empty)
+        {
+            return Error.Funcional("E-COM-COMANDO-ID", "El identificador del comando es obligatorio.");
+        }
+
+        if (string.IsNullOrWhiteSpace(comando.Periodicidad))
+        {
+            return Error.Funcional("E-REC-PERIODICIDAD", "La periodicidad de la política de cuota es obligatoria.");
+        }
+
+        var montoRef = Dinero.Crear(comando.MontoReferencialCentavos);
+        if (montoRef.EsFallo)
+        {
+            return montoRef.Error;
+        }
+
+        var reglasDominio = new List<ReglaDistribucionCuota>(comando.Reglas.Count);
+        foreach (var r in comando.Reglas)
+        {
+            if (!IntentarParsearDestino(r.TipoDestino, out var destino))
+            {
+                return Error.Funcional("E-REC-DESTINO", $"Tipo de destino de recaudación inválido: '{r.TipoDestino}'.");
+            }
+
+            if (!IntentarParsearModo(r.Modo, out var modo))
+            {
+                return Error.Funcional("E-REC-MODO", $"Modo de regla de cuota inválido: '{r.Modo}'.");
+            }
+
+            Dinero? valorFijo = null;
+            if (r.ValorFijoCentavos.HasValue)
+            {
+                var vf = Dinero.Crear(r.ValorFijoCentavos.Value);
+                if (vf.EsFallo)
+                {
+                    return vf.Error;
+                }
+
+                valorFijo = vf.Valor;
+            }
+
+            reglasDominio.Add(new ReglaDistribucionCuota(
+                r.Orden,
+                destino,
+                modo,
+                valorFijo,
+                r.PorcentajeMillonesimas,
+                r.DestinoId));
+        }
+
+        var politicaId = Guid.CreateVersion7();
+        var politicaRes = PoliticaCuotaCompuesta.Crear(
+            politicaId,
+            comando.Codigo,
+            numeroVersion: 1,
+            montoRef.Valor,
+            reglasDominio);
+        if (politicaRes.EsFallo)
+        {
+            return politicaRes.Error;
+        }
+
+        var periodicidad = comando.Periodicidad.Trim().ToUpperInvariant();
+        try
+        {
+            await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var hoy = await repositorioSocios.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false);
+            if (!hoy.HasValue)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return Error.Funcional(CodigosError.Reg013, "No existe una fecha operativa abierta.");
+            }
+
+            await repositorioRecaudacion.InsertarPolitica(
+                tx,
+                politicaRes.Valor,
+                periodicidad,
+                hoy.Value,
+                comando.ResolucionId,
+                ct).ConfigureAwait(false);
+
+            var dto = new PoliticaCuotaResumen(
+                politicaRes.Valor.PoliticaCuotaId,
+                politicaRes.Valor.Codigo,
+                politicaRes.Valor.NumeroVersion,
+                politicaRes.Valor.MontoReferencial.Centavos,
+                periodicidad,
+                hoy.Value,
+                politicaRes.Valor.Reglas.Count);
+
+            return await tx.Confirmar(
+                comando.ComandoId,
+                "REC.DefinirPolitica",
+                TablaPolitica,
+                politicaId.ToString("D"),
+                dto,
+                ct).ConfigureAwait(false);
+        }
+        catch (DbException ex)
+        {
+            return traductorErrores.Traducir(ex);
+        }
+    }
+
+    public async Task<Resultado<RecaudacionCompuestaRegistradaDto>> RegistrarRecaudacion(
+        RegistrarRecaudacionCompuestaComando comando,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+        if (comando.ComandoId == Guid.Empty
+            || comando.PoliticaCuotaId == Guid.Empty
+            || comando.SocioId == Guid.Empty
+            || comando.TipoTransaccionId == Guid.Empty)
+        {
+            return Error.Funcional("E-REC-ID", "Los identificadores de política, socio y tipo de transacción son obligatorios.");
+        }
+
+        var montoRes = Dinero.Crear(comando.MontoCentavos);
+        if (montoRes.EsFallo)
+        {
+            return montoRes.Error;
+        }
+
+        try
+        {
+            await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var hoy = await repositorioSocios.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false);
+            if (!hoy.HasValue)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return Error.Funcional(CodigosError.Reg013, "No existe una fecha operativa abierta.");
+            }
+
+            var socio = await repositorioSocios.ObtenerPorId(tx, comando.SocioId, ct).ConfigureAwait(false);
+            if (socio is null)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return Error.Funcional("E-PER-SOCIO-NO-ENCONTRADO", "El socio indicado no existe.");
+            }
+
+            var politica = await repositorioRecaudacion.ObtenerPoliticaPorId(tx, comando.PoliticaCuotaId, ct).ConfigureAwait(false);
+            if (politica is null)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return Error.Funcional("E-REC-POLITICA-NO-ENCONTRADA", "La política de cuota compuesta no existe o no está vigente.");
+            }
+
+            var distribucionRes = politica.Distribuir(montoRes.Valor);
+            if (distribucionRes.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return distribucionRes.Error;
+            }
+
+            var aplicaciones = distribucionRes.Valor;
+            var partidas = aplicaciones.Select(a => new PartidaAContabilizar(
+                a.Monto,
+                Componente: ConvertirDestino(a.TipoDestino),
+                SocioId: comando.SocioId,
+                Referencia: politica.Codigo)).ToArray();
+
+            var contabilizado = await contabilizar.EjecutarEnTransaccion(
+                tx,
+                new SolicitudContabilizacion(
+                    TipoId: comando.TipoTransaccionId,
+                    Valor: montoRes.Valor,
+                    Glosa: $"Recaudación compuesta {politica.Codigo}",
+                    TurnoId: comando.TurnoId,
+                    SocioId: comando.SocioId,
+                    DocumentoSoporte: comando.DocumentoSoporte,
+                    FechaContable: hoy.Value,
+                    Partidas: partidas),
+                ct).ConfigureAwait(false);
+            if (contabilizado.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return contabilizado.Error;
+            }
+
+            var transaccionId = contabilizado.Valor.TransaccionId;
+            var asientoId = contabilizado.Valor.AsientoId;
+            var certificadosEmitidos = 0;
+
+            foreach (var app in aplicaciones)
+            {
+                switch (app.TipoDestino)
+                {
+                    case TipoDestinoRecaudacion.Ahorro:
+                    {
+                        var cuentaAhorro = await repositorioAhorros.ObtenerPorSocioId(tx, comando.SocioId, ct).ConfigureAwait(false);
+                        if (cuentaAhorro is null || cuentaAhorro.Contrato is null)
+                        {
+                            await tx.Deshacer(ct).ConfigureAwait(false);
+                            return Error.Funcional("E-AHO-CUENTA-NO-ENCONTRADA", "El socio no posee una cuenta de ahorro activa con contrato vigente.");
+                        }
+
+                        var deposRes = cuentaAhorro.Depositar(
+                            Guid.CreateVersion7(),
+                            transaccionId,
+                            cuentaAhorro.Contrato.VersionProductoId,
+                            app.Monto,
+                            hoy.Value);
+                        if (deposRes.EsFallo)
+                        {
+                            await tx.Deshacer(ct).ConfigureAwait(false);
+                            return deposRes.Error;
+                        }
+
+                        await repositorioAhorros.RegistrarDeposito(tx, cuentaAhorro, deposRes.Valor, ct).ConfigureAwait(false);
+                        break;
+                    }
+
+                    case TipoDestinoRecaudacion.AportacionPatrimonial:
+                    {
+                        var cuentaApo = await repositorioAportaciones.ObtenerPorSocioId(tx, comando.SocioId, ct).ConfigureAwait(false);
+                        if (cuentaApo is null)
+                        {
+                            await tx.Deshacer(ct).ConfigureAwait(false);
+                            return Error.Funcional("E-APO-CUENTA-NO-ENCONTRADA", "El socio no posee una cuenta de aportaciones patrimoniales.");
+                        }
+
+                        var condiciones = await repositorioAportaciones.ObtenerCondicionesPorVersion(tx, cuentaApo.VersionProductoId, ct).ConfigureAwait(false);
+                        if (condiciones is null)
+                        {
+                            await tx.Deshacer(ct).ConfigureAwait(false);
+                            return Error.Funcional("E-APO-PRODUCTO-NO-ENCONTRADO", "La versión del producto de aportaciones no existe.");
+                        }
+
+                        var correlativoCert = await repositorioAportaciones.CalcularSiguienteCorrelativoCertificado(tx, ct).ConfigureAwait(false);
+                        var aporteRes = cuentaApo.RegistrarAportacion(
+                            Guid.CreateVersion7(),
+                            transaccionId,
+                            condiciones,
+                            app.Monto,
+                            hoy.Value,
+                            correlativoCert);
+                        if (aporteRes.EsFallo)
+                        {
+                            await tx.Deshacer(ct).ConfigureAwait(false);
+                            return aporteRes.Error;
+                        }
+
+                        await repositorioAportaciones.RegistrarMovimientoYCertificados(
+                            tx,
+                            cuentaApo,
+                            aporteRes.Valor.Movimiento,
+                            aporteRes.Valor.CertificadosEmitidos,
+                            ct).ConfigureAwait(false);
+                        certificadosEmitidos += aporteRes.Valor.CertificadosEmitidos.Count;
+                        break;
+                    }
+
+                    case TipoDestinoRecaudacion.FondoInstitucional:
+                    {
+                        if (!app.DestinoId.HasValue || app.DestinoId.Value == Guid.Empty)
+                        {
+                            await tx.Deshacer(ct).ConfigureAwait(false);
+                            return Error.Funcional("E-REC-FONDO-DESTINO", "La regla de fondo institucional requiere especificar el identificador del fondo destino.");
+                        }
+
+                        var fondo = await repositorioFondos.ObtenerPorId(tx, app.DestinoId.Value, ct).ConfigureAwait(false);
+                        if (fondo is null)
+                        {
+                            await tx.Deshacer(ct).ConfigureAwait(false);
+                            return Error.Funcional("E-FON-NO-ENCONTRADO", "El fondo institucional destino no existe.");
+                        }
+
+                        var politicaFondo = await repositorioFondos.ObtenerPoliticaActiva(tx, fondo.FondoId, ct).ConfigureAwait(false);
+                        if (politicaFondo is null)
+                        {
+                            await tx.Deshacer(ct).ConfigureAwait(false);
+                            return Error.Funcional("E-FON-POLITICA-NO-ACTIVA", "El fondo institucional destino no tiene una política activa.");
+                        }
+
+                        var movRes = fondo.RegistrarContribucion(
+                            Guid.CreateVersion7(),
+                            transaccionId,
+                            comando.SocioId,
+                            politicaFondo,
+                            app.Monto,
+                            hoy.Value);
+                        if (movRes.EsFallo)
+                        {
+                            await tx.Deshacer(ct).ConfigureAwait(false);
+                            return movRes.Error;
+                        }
+
+                        await repositorioFondos.RegistrarMovimiento(tx, fondo, movRes.Valor, ct).ConfigureAwait(false);
+                        break;
+                    }
+
+                    default:
+                        await tx.Deshacer(ct).ConfigureAwait(false);
+                        return Error.Funcional("E-REC-DESTINO-NO-SOPORTADO", $"El destino '{app.TipoDestino}' requiere una cuenta u obligación explícita.");
+                }
+            }
+
+            await repositorioRecaudacion.RegistrarAplicaciones(
+                tx,
+                transaccionId,
+                politica.PoliticaCuotaId,
+                comando.SocioId,
+                aplicaciones,
+                ct).ConfigureAwait(false);
+
+            var detalles = aplicaciones.Select(static a => new DetalleAplicacionRecaudacionDto(
+                ConvertirDestino(a.TipoDestino),
+                a.DestinoId,
+                a.Monto.Centavos)).ToArray();
+
+            var dto = new RecaudacionCompuestaRegistradaDto(
+                transaccionId,
+                asientoId,
+                politica.PoliticaCuotaId,
+                comando.SocioId,
+                montoRes.Valor.Centavos,
+                detalles,
+                certificadosEmitidos);
+
+            return await tx.Confirmar(
+                comando.ComandoId,
+                "REC.RegistrarRecaudacion",
+                TablaAplicacion,
+                transaccionId.ToString("D"),
+                dto,
+                ct).ConfigureAwait(false);
+        }
+        catch (DbException ex)
+        {
+            return traductorErrores.Traducir(ex);
+        }
+    }
+
+    public async Task<Resultado<IReadOnlyList<PoliticaCuotaResumen>>> ListarPoliticasActivas(
+        CancellationToken ct = default)
+    {
+        try
+        {
+            await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var lista = await repositorioRecaudacion.ListarPoliticasActivas(tx, ct).ConfigureAwait(false);
+            await tx.Deshacer(ct).ConfigureAwait(false);
+            return Resultado<IReadOnlyList<PoliticaCuotaResumen>>.Exito(lista);
+        }
+        catch (DbException ex)
+        {
+            return traductorErrores.Traducir(ex);
+        }
+    }
+
+    public async Task<RespuestaAplicacion<PoliticaCuotaResumen>> DefinirPoliticaParaServicio(
+        DefinirPoliticaCuotaCompuestaComando comando,
+        CancellationToken ct = default) =>
+        RespuestaAplicacion.Desde(await DefinirPolitica(comando, ct).ConfigureAwait(false));
+
+    public async Task<RespuestaAplicacion<RecaudacionCompuestaRegistradaDto>> RegistrarRecaudacionParaServicio(
+        RegistrarRecaudacionCompuestaComando comando,
+        CancellationToken ct = default) =>
+        RespuestaAplicacion.Desde(await RegistrarRecaudacion(comando, ct).ConfigureAwait(false));
+
+    public async Task<RespuestaAplicacion<IReadOnlyList<PoliticaCuotaResumen>>> ListarPoliticasActivasParaServicio(
+        CancellationToken ct = default) =>
+        RespuestaAplicacion.Desde(await ListarPoliticasActivas(ct).ConfigureAwait(false));
+
+    private static bool IntentarParsearDestino(string? valor, out TipoDestinoRecaudacion destino)
+    {
+        switch (valor?.Trim().ToUpperInvariant())
+        {
+            case "AHORRO":
+                destino = TipoDestinoRecaudacion.Ahorro;
+                return true;
+            case "APORTACION_PATRIMONIAL":
+                destino = TipoDestinoRecaudacion.AportacionPatrimonial;
+                return true;
+            case "FONDO_INSTITUCIONAL":
+                destino = TipoDestinoRecaudacion.FondoInstitucional;
+                return true;
+            case "CARGO_SOCIO":
+                destino = TipoDestinoRecaudacion.CargoSocio;
+                return true;
+            default:
+                destino = default;
+                return false;
+        }
+    }
+
+    private static bool IntentarParsearModo(string? valor, out ModoReglaCuota modo)
+    {
+        switch (valor?.Trim().ToUpperInvariant())
+        {
+            case "VALOR_FIJO":
+                modo = ModoReglaCuota.ValorFijo;
+                return true;
+            case "PORCENTAJE":
+                modo = ModoReglaCuota.Porcentaje;
+                return true;
+            case "REMANENTE":
+                modo = ModoReglaCuota.Remanente;
+                return true;
+            default:
+                modo = default;
+                return false;
+        }
+    }
+
+    private static string ConvertirDestino(TipoDestinoRecaudacion destino) => destino switch
+    {
+        TipoDestinoRecaudacion.Ahorro => "AHORRO",
+        TipoDestinoRecaudacion.AportacionPatrimonial => "APORTACION_PATRIMONIAL",
+        TipoDestinoRecaudacion.FondoInstitucional => "FONDO_INSTITUCIONAL",
+        TipoDestinoRecaudacion.CargoSocio => "CARGO_SOCIO",
+        _ => throw new ArgumentOutOfRangeException(nameof(destino)),
+    };
+}

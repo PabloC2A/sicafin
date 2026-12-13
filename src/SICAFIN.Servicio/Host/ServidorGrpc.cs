@@ -55,9 +55,8 @@ public static partial class ServidorGrpc
         {
             if (certificados is not null)
             {
-                var certificadoTls = certificados.Hoja;
                 builder.Services.AddHostedService(sp => new MonitorVencimientoCertificado(
-                    certificadoTls,
+                    sp.GetRequiredService<CertificadosTls>().Hoja,
                     sp.GetRequiredService<ILogger<MonitorVencimientoCertificado>>(),
                     sp.GetRequiredService<TimeProvider>()));
             }
@@ -223,7 +222,7 @@ public static partial class ServidorGrpc
                     "El certificado TLS del servicio debe incluir SAN con nombre DNS y dirección IP de la LAN.");
             }
 
-            builder.Services.AddSingleton(certificados);
+            builder.Services.AddSingleton(_ => certificados);
 
             builder.WebHost.ConfigureKestrel(kestrel =>
             {

@@ -22,7 +22,7 @@ public sealed record MatrizContable(
     {
         if (modulo is null ||
             CuentaDebeId == Guid.Empty || CuentaHaberId == Guid.Empty || CuentaDebeId == CuentaHaberId ||
-            Componente is not (null or "CAPITAL" or "INTERES" or "MORA" or "FONDEO_EFECTIVO" or "FONDEO_AHORRO" or "FONDEO_BANCO" or "FONDEO_APORTACION") ||
+            Componente is not (null or "CAPITAL" or "INTERES" or "MORA" or "FONDEO_EFECTIVO" or "FONDEO_AHORRO" or "FONDEO_BANCO" or "FONDEO_APORTACION" or "AHORRO" or "APORTACION_PATRIMONIAL" or "FONDO_INSTITUCIONAL" or "CARGO_SOCIO") ||
             EstadoCartera is not (null or "POR_VENCER" or "NO_DEVENGA" or "VENCIDA" or "CASTIGADA") ||
             (modulo != "CRE" && (SegmentoId is not null || EstadoCartera is not null || Componente == "MORA")) ||
             (ProductoId is not null && (tipoProducto, modulo) is not (("AHORRO", "AHO") or ("CREDITO", "CRE"))) ||

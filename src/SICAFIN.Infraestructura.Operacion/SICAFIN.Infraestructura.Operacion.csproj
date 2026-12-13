@@ -11,6 +11,7 @@
     <EmbeddedResource Include="Migraciones/007_aportaciones_patrimoniales.sql" LogicalName="SICAFIN.Migraciones.AportacionesPatrimoniales.sql" />
     <EmbeddedResource Include="Migraciones/008_fondos_y_recaudacion.sql" LogicalName="SICAFIN.Migraciones.FondosYRecaudacion.sql" />
     <EmbeddedResource Include="Migraciones/009_medida_alivio_territorio_ambito.sql" LogicalName="SICAFIN.Migraciones.MedidaAlivioTerritorioAmbito.sql" />
+    <EmbeddedResource Include="Migraciones/010_matriz_contable_componentes_recaudacion.sql" LogicalName="SICAFIN.Migraciones.MatrizContableComponentesRecaudacion.sql" />
     <ProjectReference Include="..\SICAFIN.Aplicacion\SICAFIN.Aplicacion.csproj" />
     <ProjectReference Include="..\SICAFIN.Dominio\SICAFIN.Dominio.csproj" />
     <ProjectReference Include="..\SICAFIN.Infraestructura.Datos\SICAFIN.Infraestructura.Datos.csproj" />

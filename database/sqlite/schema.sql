@@ -1601,7 +1601,7 @@ CREATE TABLE con_asiento_detalle (
 CREATE TABLE con_matriz_contable (
     matriz_id TEXT PRIMARY KEY CHECK (length(matriz_id) = 36),
     tipo_id TEXT NOT NULL CHECK (length(tipo_id) = 36),
-    componente TEXT CHECK (componente IN ('CAPITAL', 'INTERES', 'MORA', 'FONDEO_EFECTIVO', 'FONDEO_AHORRO', 'FONDEO_BANCO', 'FONDEO_APORTACION')),
+    componente TEXT CHECK (componente IN ('CAPITAL', 'INTERES', 'MORA', 'FONDEO_EFECTIVO', 'FONDEO_AHORRO', 'FONDEO_BANCO', 'FONDEO_APORTACION', 'AHORRO', 'APORTACION_PATRIMONIAL', 'FONDO_INSTITUCIONAL', 'CARGO_SOCIO')),
     producto_id TEXT CHECK (length(producto_id) = 36),
     segmento_id TEXT CHECK (length(segmento_id) = 36),
     estado_cartera TEXT CHECK (estado_cartera IN ('POR_VENCER', 'NO_DEVENGA', 'VENCIDA', 'CASTIGADA')),
