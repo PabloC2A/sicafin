@@ -83,7 +83,7 @@ public sealed class ResolucionOrgano
         int votosContra,
         int abstenciones,
         bool votoSecreto,
-        Guid archivoId,
+        Guid? archivoId,
         bool votoDirimentePresidente)
     {
         ResolucionId = resolucionId;
@@ -95,7 +95,7 @@ public sealed class ResolucionOrgano
         VotosContra = votosContra;
         Abstenciones = abstenciones;
         VotoSecreto = votoSecreto;
-        ArchivoId = archivoId;
+        ArchivoActaId = archivoId == Guid.Empty ? null : archivoId;
         VotoDirimentePresidente = votoDirimentePresidente;
     }
 
@@ -127,7 +127,10 @@ public sealed class ResolucionOrgano
     public bool VotoSecreto { get; }
 
     /// <summary>Identificador del acta digital firmada que respalda la resolución (<c>cmp_archivo_digital.archivo_id</c>).</summary>
-    public Guid ArchivoId { get; }
+    public Guid ArchivoId => ArchivoActaId.GetValueOrDefault();
+
+    /// <summary>Referencia al acta cuando ya se adjuntó a la resolución del comité.</summary>
+    public Guid? ArchivoActaId { get; }
 
     /// <summary>Indica si la presidencia ejerció voto dirimente expreso para resolver un empate (<c>SEPS-2025-0148</c> Art. 35).</summary>
     public bool VotoDirimentePresidente { get; }
@@ -142,7 +145,7 @@ public sealed class ResolucionOrgano
         int votosContra,
         int abstenciones,
         bool votoSecreto,
-        Guid archivoId,
+        Guid? archivoId,
         bool votoDirimentePresidente) =>
         new(
             resolucionId,
@@ -482,7 +485,7 @@ public sealed class Sesion
         {
             return Error.Funcional(
                 "E-GOB-SIN-VOTACION",
-                "La resolución de crédito requiere al menos un voto registrado en la sesión.");
+                "La resolución requiere al menos un voto registrado en la sesión.");
         }
 
         if (totalVotos > Presentes)
@@ -635,7 +638,7 @@ public sealed class Sesion
             votosContra,
             abstenciones,
             votoSecreto,
-            archivoActaId ?? Guid.Empty,
+            archivoActaId,
             votoDirimentePresidente: false);
     }
 
@@ -654,6 +657,16 @@ public sealed class Sesion
         if (SesionId == Guid.Empty)
         {
             return Error.Funcional("E-GOB-SESION-ID", "El identificador de la sesión es obligatorio.");
+        }
+
+        if (Clase == ClaseSesion.Informativa)
+        {
+            return Error.Funcional("E-GOB-SESION-INFORMATIVA", "Una sesión informativa no puede imponer multas.");
+        }
+
+        if (!Quorum)
+        {
+            return Error.Funcional("E-GOB-SIN-QUORUM", "Una sesión sin quórum no puede imponer multas.");
         }
 
         if (socio is null || socio.SocioId == Guid.Empty)
@@ -711,7 +724,8 @@ public sealed class Sesion
             concepto.ConceptoId,
             SesionId,
             fechaOperativa,
-            monto.Valor);
+            monto.Valor,
+            causal);
     }
 
     /// <summary>Convierte un literal persistido hacia <see cref="ClaseSesion"/>.</summary>

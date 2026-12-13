@@ -1,13 +1,8 @@
 ﻿using System.Globalization;
 using SICAFIN.Dominio.Comun;
-
 using SICAFIN.Dominio.GestionDocumental;
-
-
 using SICAFIN.Dominio.Identidad;
-
 using SICAFIN.Dominio.Institucion;
-
 
 namespace SICAFIN.Dominio.Socios;
 
@@ -44,267 +39,6 @@ public enum CausaCambioEstadoSocio
 
     /// <summary>Fallecimiento del socio.</summary>
     Fallecimiento,
-}
-
-/// <summary>
-/// Verificación documentada del vínculo común de un socio (<c>per_verificacion_vinculo</c>;
-/// ).
-/// </summary>
-public sealed class VerificacionVinculo
-{
-    /// <summary>Longitud máxima de <c>per_verificacion_vinculo.evidencia</c>.</summary>
-    public const int LongitudMaximaEvidencia = 2000;
-
-    private VerificacionVinculo(
-        Guid verificacionVinculoId,
-        Guid socioId,
-        Guid vinculoId,
-        string evidencia,
-        Guid? archivoId,
-        Guid certificadoPor,
-        DateOnly fecha,
-        DateOnly proximaRevision)
-    {
-        VerificacionVinculoId = verificacionVinculoId;
-        SocioId = socioId;
-        VinculoId = vinculoId;
-        Evidencia = evidencia;
-        ArchivoId = archivoId;
-        CertificadoPor = certificadoPor;
-        Fecha = fecha;
-        ProximaRevision = proximaRevision;
-    }
-
-    /// <summary>Identificador único de la verificación (<c>per_verificacion_vinculo.verificacion_vinculo_id</c>).</summary>
-    public Guid VerificacionVinculoId { get; }
-
-    /// <summary>Identificador del socio verificado.</summary>
-    public Guid SocioId { get; }
-
-    /// <summary>Identificador del vínculo común institucional (<c>reg_vinculo_comun.vinculo_id</c>).</summary>
-    public Guid VinculoId { get; }
-
-    /// <summary>Descripción de evidencia y referencia documental de la solicitud.</summary>
-    public string Evidencia { get; }
-
-    /// <summary>Respaldo digital archivado de la evidencia (<c>cmp_archivo_digital.archivo_id</c>).</summary>
-    public Guid? ArchivoId { get; }
-
-    /// <summary>Dignatario vigente que certifica la verificación (<c>gob_dignatario.dignatario_id</c>).</summary>
-    public Guid CertificadoPor { get; }
-
-    /// <summary>Fecha de verificación del vínculo.</summary>
-    public DateOnly Fecha { get; }
-
-    /// <summary>Fecha límite de la próxima revisión periódica.</summary>
-    public DateOnly ProximaRevision { get; }
-
-    /// <summary>Crea una nueva verificación de vínculo común validando sus invariantes.</summary>
-    public static Resultado<VerificacionVinculo> Crear(
-        Guid verificacionVinculoId,
-        Guid socioId,
-        Guid vinculoId,
-        string evidencia,
-        Guid? archivoId,
-        Guid certificadoPor,
-        DateOnly fecha,
-        DateOnly proximaRevision)
-    {
-        if (verificacionVinculoId == Guid.Empty || socioId == Guid.Empty)
-        {
-            return Error.Funcional(
-                "E-PER-VERIFICACION-ID",
-                "El identificador de la verificación y del socio es obligatorio.");
-        }
-
-        if (vinculoId == Guid.Empty)
-        {
-            return Error.Funcional(
-                "E-PER-VINCULO-REQUERIDO",
-                "El identificador del vínculo común es obligatorio.");
-        }
-
-        var evidenciaLimpia = evidencia?.Trim() ?? string.Empty;
-        if (string.IsNullOrEmpty(evidenciaLimpia) || evidenciaLimpia.Length > LongitudMaximaEvidencia)
-        {
-            return Error.Funcional(
-                "E-PER-EVIDENCIA-VINCULO",
-                "La descripción de la evidencia del vínculo común es obligatoria y no debe superar 2000 caracteres.");
-        }
-
-        if (archivoId is { } idArchivo && idArchivo == Guid.Empty)
-        {
-            return Error.Funcional(
-                "E-CMP-ARCHIVO-ID",
-                "El identificador del archivo digital de evidencia no puede ser vacío.");
-        }
-
-        if (certificadoPor == Guid.Empty)
-        {
-            return Error.Funcional(
-                "E-PER-DIGNATARIO-CERTIFICADOR",
-                "Debe indicarse el dignatario vigente que certifica el vínculo común.");
-        }
-
-        if (fecha == default || proximaRevision == default || proximaRevision < fecha)
-        {
-            return Error.Funcional(
-                "E-PER-VINCULO-REVISION",
-                "La fecha de próxima revisión del vínculo no puede ser anterior a la fecha de verificación.");
-        }
-
-        return new VerificacionVinculo(
-            verificacionVinculoId,
-            socioId,
-            vinculoId,
-            evidenciaLimpia,
-            archivoId,
-            certificadoPor,
-            fecha,
-            proximaRevision);
-    }
-
-    /// <summary>Reconstruye una verificación persistida en <c>per_verificacion_vinculo</c>.</summary>
-    public static VerificacionVinculo Reconstruir(
-        Guid verificacionVinculoId,
-        Guid socioId,
-        Guid vinculoId,
-        string evidencia,
-        Guid? archivoId,
-        Guid certificadoPor,
-        DateOnly fecha,
-        DateOnly proximaRevision) =>
-        new(
-            verificacionVinculoId,
-            socioId,
-            vinculoId,
-            evidencia,
-            archivoId,
-            certificadoPor,
-            fecha,
-            proximaRevision);
-}
-
-/// <summary>
-/// Registro inmutable del historial de estados del socio (<c>per_socio_estado_hist</c>;
-/// ).
-/// </summary>
-public sealed class HistorialEstadoSocio
-{
-    private HistorialEstadoSocio(
-        Guid histId,
-        Guid socioId,
-        EstadoSocio estadoAnterior,
-        EstadoSocio estadoNuevo,
-        CausaCambioEstadoSocio causa,
-        DateOnly fechaSolicitud,
-        DateOnly fechaEfecto,
-        Guid? resolucionId)
-    {
-        HistId = histId;
-        SocioId = socioId;
-        EstadoAnterior = estadoAnterior;
-        EstadoNuevo = estadoNuevo;
-        Causa = causa;
-        FechaSolicitud = fechaSolicitud;
-        FechaEfecto = fechaEfecto;
-        ResolucionId = resolucionId;
-    }
-
-    /// <summary>Identificador del asiento histórico (<c>per_socio_estado_hist.hist_id</c>).</summary>
-    public Guid HistId { get; }
-
-    /// <summary>Identificador del socio.</summary>
-    public Guid SocioId { get; }
-
-    /// <summary>Estado anterior registrado en la transición.</summary>
-    public EstadoSocio EstadoAnterior { get; }
-
-    /// <summary>Estado resultante de la transición.</summary>
-    public EstadoSocio EstadoNuevo { get; }
-
-    /// <summary>Causa normativa de la transición.</summary>
-    public CausaCambioEstadoSocio Causa { get; }
-
-    /// <summary>Fecha de la solicitud que motivó el movimiento.</summary>
-    public DateOnly FechaSolicitud { get; }
-
-    /// <summary>Fecha efectiva del cambio de estado.</summary>
-    public DateOnly FechaEfecto { get; }
-
-    /// <summary>Resolución del órgano directivo vinculada cuando aplica (<c>gob_resolucion_organo.resolucion_id</c>).</summary>
-    public Guid? ResolucionId { get; }
-
-    /// <summary>Crea un asiento histórico validando sus fechas y referencias.</summary>
-    public static Resultado<HistorialEstadoSocio> Crear(
-        Guid histId,
-        Guid socioId,
-        EstadoSocio estadoAnterior,
-        EstadoSocio estadoNuevo,
-        CausaCambioEstadoSocio causa,
-        DateOnly fechaSolicitud,
-        DateOnly fechaEfecto,
-        Guid? resolucionId)
-    {
-        if (histId == Guid.Empty || socioId == Guid.Empty)
-        {
-            return Error.Funcional(
-                "E-PER-HISTORIAL-ID",
-                "El identificador del historial y del socio es obligatorio.");
-        }
-
-        if (fechaSolicitud == default || fechaEfecto == default || fechaEfecto < fechaSolicitud)
-        {
-            return Error.Funcional(
-                "E-PER-FECHA-SOLICITUD",
-                "La fecha de solicitud no puede ser posterior a la fecha efectiva.");
-        }
-
-        if (causa == CausaCambioEstadoSocio.Admision && resolucionId is not { Version: > 0 })
-        {
-            return Error.Funcional(
-                "E-PER-RESOLUCION-REQUERIDA",
-                "La admisión del socio requiere la resolución del órgano directivo.");
-        }
-
-        if (causa is CausaCambioEstadoSocio.Exclusion or CausaCambioEstadoSocio.PerdidaDeVinculo
-            && (resolucionId is null || resolucionId.Value == Guid.Empty))
-        {
-            return Error.Funcional(
-                "E-PER-RESOLUCION-REQUERIDA",
-                "La exclusión del socio requiere la resolución del órgano competente.");
-        }
-
-        return new HistorialEstadoSocio(
-            histId,
-            socioId,
-            estadoAnterior,
-            estadoNuevo,
-            causa,
-            fechaSolicitud,
-            fechaEfecto,
-            resolucionId);
-    }
-
-    /// <summary>Reconstruye un asiento histórico persistido en <c>per_socio_estado_hist</c>.</summary>
-    public static HistorialEstadoSocio Reconstruir(
-        Guid histId,
-        Guid socioId,
-        EstadoSocio estadoAnterior,
-        EstadoSocio estadoNuevo,
-        CausaCambioEstadoSocio causa,
-        DateOnly fechaSolicitud,
-        DateOnly fechaEfecto,
-        Guid? resolucionId) =>
-        new(
-            histId,
-            socioId,
-            estadoAnterior,
-            estadoNuevo,
-            causa,
-            fechaSolicitud,
-            fechaEfecto,
-            resolucionId);
 }
 
 /// <summary>Resultado de verificar precondiciones de baja para un socio garante.</summary>
@@ -449,10 +183,7 @@ public sealed class Socio
                 "El vínculo común seleccionado no se encuentra vigente en la fecha de admisión.");
         }
 
-        var vinculoCompatible = tipoEntidad == TipoEntidadInstitucion.Comunal
-            ? vinculoComun.Tipo == TipoVinculoComun.Geografico
-            : vinculoComun.Tipo != TipoVinculoComun.Geografico;
-        if (!vinculoCompatible)
+        if (!VinculoComun.EsCompatible(tipoEntidad, vinculoComun.Tipo))
         {
             return Error.Funcional(
                 CodigosError.Reg002,
@@ -461,14 +192,14 @@ public sealed class Socio
                     : "Una caja de ahorro requiere un vínculo común gremial, institucional, laboral, familiar, barrial o cooperativa no AyC (SEPS-2025-0148 Art. 5).");
         }
 
-        if (solicitudFirmada is null || solicitudFirmada.TipoDocumental != TipoDocumental.Formulario)
+        if (solicitudFirmada is null || solicitudFirmada.ArchivoId == Guid.Empty || solicitudFirmada.TipoDocumental != TipoDocumental.Formulario)
         {
             return Error.Funcional(
                 "E-PER-SOLICITUD-REQUERIDA",
                 "Debe adjuntar la solicitud de ingreso firmada como documento de tipo FORMULARIO.");
         }
 
-        if (evidenciaVinculo is null || evidenciaVinculo.TipoDocumental != TipoDocumental.Evidencia)
+        if (evidenciaVinculo is null || evidenciaVinculo.ArchivoId == Guid.Empty || evidenciaVinculo.TipoDocumental != TipoDocumental.Evidencia)
         {
             return Error.Funcional(
                 "E-PER-EVIDENCIA-REQUERIDA",
@@ -519,7 +250,8 @@ public sealed class Socio
             CausaCambioEstadoSocio.Admision,
             fechaSolicitud,
             fechaIngreso,
-            resolucionId);
+            resolucionId,
+            solicitudFirmada.ArchivoId);
         if (historial.EsFallo)
         {
             return historial.Error;
@@ -545,6 +277,11 @@ public sealed class Socio
             return Error.Funcional(
                 "E-PER-SOCIO-NO-ACTIVO",
                 "Solo un socio en estado ACTIVO puede darse de baja.");
+        }
+
+        if (!Enum.IsDefined(reglaSocioGarante))
+        {
+            return Error.Funcional("E-PER-REGLA-GARANTE", "La regla institucional del socio garante no es válida.");
         }
 
         if (esDignatarioEnFunciones)
@@ -600,7 +337,8 @@ public sealed class Socio
             fechaSolicitud,
             fechaEfecto,
             string.IsNullOrWhiteSpace(motivoSalida) ? "RETIRO_VOLUNTARIO" : motivoSalida,
-            resolucionId);
+            resolucionId,
+            solicitudArchivoId);
     }
 
     /// <summary>
@@ -661,7 +399,8 @@ public sealed class Socio
             fechaSolicitud,
             fechaEfecto,
             string.IsNullOrWhiteSpace(motivoSalida) ? "FALLECIMIENTO" : motivoSalida,
-            resolucionId);
+            resolucionId,
+            actaArchivoId);
     }
 
     /// <summary>
@@ -686,11 +425,11 @@ public sealed class Socio
                 "Solo se pueden liquidar haberes de un socio previamente dado de baja.");
         }
 
-        if (plazoDiasEstatuto < 0)
+        if (plazoDiasEstatuto is <= 0 or > 3650)
         {
             return Error.Funcional(
                 "E-PER-LIQ-PLAZO-INVALIDO",
-                "El plazo de liquidación del estatuto no puede ser negativo.");
+                "El plazo de liquidación del estatuto debe estar entre 1 y 3650 días.");
         }
 
         var fechaPerdida = FechaSalida ?? fechaOperativa;
@@ -699,6 +438,11 @@ public sealed class Socio
             return Error.Funcional(
                 "E-PER-LIQ-FECHA-PERDIDA",
                 "Debe registrarse una fecha válida de pérdida de calidad de socio.");
+        }
+
+        if (plazoDiasEstatuto > DateOnly.MaxValue.DayNumber - fechaPerdida.DayNumber)
+        {
+            return Error.Funcional("E-PER-LIQ-PLAZO-INVALIDO", "El plazo de liquidación excede el calendario admitido.");
         }
 
         var fechaLimite = fechaPerdida.AddDays(plazoDiasEstatuto);
@@ -720,7 +464,8 @@ public sealed class Socio
         DateOnly fechaSolicitud,
         DateOnly fechaEfecto,
         string motivoSalida,
-        Guid? resolucionId)
+        Guid? resolucionId,
+        Guid? archivoRespaldoId = null)
     {
         if (Estado != EstadoSocio.Activo)
         {
@@ -759,7 +504,8 @@ public sealed class Socio
             causa,
             fechaSolicitud,
             fechaEfecto,
-            resolucionId);
+            resolucionId,
+            archivoRespaldoId);
         if (historial.EsFallo)
         {
             return historial.Error;
@@ -865,12 +611,7 @@ public sealed class Socio
             : descripcionEvidencia.Trim();
 
         var sufijoSolicitud = $" [solicitud_archivo_id={solicitudArchivoId:D}]";
-        var maximoDetalle = VerificacionVinculo.LongitudMaximaEvidencia - sufijoSolicitud.Length;
-        if (detalleBase.Length > maximoDetalle)
-        {
-            detalleBase = detalleBase[..maximoDetalle];
-        }
-
+        // Conservar el formato persistido. VerificacionVinculo.Crear rechaza el exceso sin recortar evidencia.
         return string.Concat(detalleBase, sufijoSolicitud);
     }
 }

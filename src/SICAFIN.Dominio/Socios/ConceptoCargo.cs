@@ -127,7 +127,7 @@ public sealed class ConceptoCargo
             }
         }
 
-        if (vigenteDesde < fechaOperativa)
+        if (vigenteDesde == default || fechaOperativa == default || vigenteDesde < fechaOperativa)
         {
             return Error.Funcional(
                 "E-GOB-VIGENCIA-RETROACTIVA",

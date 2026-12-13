@@ -66,7 +66,7 @@ public sealed class IncidenteSeguridad
         NotificadoDesdeEncargadoUtc = notificadoDesdeEncargadoUtc;
         RiesgoImprobable = riesgoImprobable;
         JustificacionRiesgo = justificacionRiesgo;
-        Medidas = medidas;
+        MedidasContencion = medidas;
     }
 
     /// <summary>Identificador único del incidente (<c>aud_incidente_seguridad.incidente_id</c>).</summary>
@@ -109,7 +109,16 @@ public sealed class IncidenteSeguridad
     public string? JustificacionRiesgo { get; private set; }
 
     /// <summary>Medidas de contención y/o correctivas documentadas.</summary>
-    public string Medidas { get; private set; }
+    public string Medidas => MedidasCorrectivas ?? MedidasContencion;
+
+    public string MedidasContencion { get; private set; }
+
+    public string? MedidasCorrectivas { get; private set; }
+
+    public bool Cerrado => MedidasCorrectivas is not null;
+
+    private static Error ErrorCerrado => Error.Funcional(
+        "E-AUD-INCIDENTE-CERRADO", "El incidente ya está cerrado y no admite modificaciones.");
 
     /// <summary>Convierte el literal de tipo de incidente al enumerado de dominio.</summary>
     public static Resultado<TipoIncidenteSeguridad> ParsearTipo(string? tipoTexto)
@@ -158,23 +167,7 @@ public sealed class IncidenteSeguridad
                 "La fecha base de conocimiento es obligatoria para calcular vencimientos.");
         }
 
-        if (valorPlazo <= 0 || valorPlazo > 3650)
-        {
-            return Error.Funcional(
-                "E-REG-PARAMETRO-PLAZO",
-                "El valor del parámetro normativo de plazo debe ser positivo y encontrarse dentro de rango.");
-        }
-
-        var dias = (int)valorPlazo;
-        var unidad = unidadPlazo?.Trim().ToUpperInvariant() ?? string.Empty;
-        return unidad switch
-        {
-            "DIAS" => fechaBase.AddDays(dias),
-            "DIAS_TERMINO" => SumarDiasTermino(fechaBase, dias, feriadosVigentes),
-            _ => Error.Tecnico(
-                "E-REG-UNIDAD-PARAMETRO",
-                $"La unidad normativa '{unidadPlazo}' no es compatible con el cálculo de plazos de incidentes (DIAS o DIAS_TERMINO)."),
-        };
+        return PlazoNormativo.Calcular(fechaBase, valorPlazo, unidadPlazo, feriadosVigentes);
     }
 
     /// <summary>Registra un nuevo incidente de seguridad con sus medidas iniciales de contención.</summary>
@@ -190,6 +183,11 @@ public sealed class IncidenteSeguridad
         if (incidenteId == Guid.Empty)
         {
             return Error.Funcional("E-AUD-INCIDENTE-ID", "El identificador del incidente de seguridad es obligatorio.");
+        }
+
+        if (!Enum.IsDefined(tipo))
+        {
+            return Error.Funcional("E-AUD-TIPO-INCIDENTE-INVALIDO", "El tipo de incidente no es válido.");
         }
 
         if (detectadoUtc == default)
@@ -258,6 +256,11 @@ public sealed class IncidenteSeguridad
     /// <summary>Actualiza las medidas de contención y, opcionalmente, fija la fecha de conocimiento si aún es nula.</summary>
     public Resultado RegistrarContencion(string medidas, DateTimeOffset? fechaConocimientoUtc = null)
     {
+        if (Cerrado)
+        {
+            return ErrorCerrado;
+        }
+
         var medidasLimpias = ValidarTextoObligatorio(
             medidas,
             "E-AUD-MEDIDAS-REQUERIDAS",
@@ -276,13 +279,18 @@ public sealed class IncidenteSeguridad
             }
         }
 
-        Medidas = medidasLimpias.Valor;
+        MedidasContencion = medidasLimpias.Valor;
         return Resultado.Exito();
     }
 
     /// <summary>Fija la fecha de conocimiento cuando aún no había sido registrada.</summary>
     public Resultado EstablecerFechaConocimiento(DateTimeOffset fechaConocimientoUtc)
     {
+        if (Cerrado)
+        {
+            return ErrorCerrado;
+        }
+
         if (fechaConocimientoUtc == default)
         {
             return Error.Funcional("E-AUD-FECHA-CONOCIMIENTO", "La fecha y hora UTC de conocimiento es obligatoria.");
@@ -313,6 +321,11 @@ public sealed class IncidenteSeguridad
     /// </summary>
     public Resultado MarcarRiesgoImprobable(string justificacionRiesgo)
     {
+        if (Cerrado)
+        {
+            return ErrorCerrado;
+        }
+
         if (!AfectaDatosPersonales)
         {
             return Error.Funcional(
@@ -389,6 +402,11 @@ public sealed class IncidenteSeguridad
     /// <summary>Registra la constancia del aviso recibido desde el encargado del tratamiento (LOPDP Art. 43 inc. 2).</summary>
     public Resultado RegistrarNotificacionEncargado(DateTimeOffset fechaNotificacionUtc)
     {
+        if (Cerrado)
+        {
+            return ErrorCerrado;
+        }
+
         if (!AfectaDatosPersonales)
         {
             return Error.Funcional(
@@ -426,6 +444,11 @@ public sealed class IncidenteSeguridad
     /// </summary>
     public Resultado CerrarConMedidasCorrectivas(string medidasCorrectivas)
     {
+        if (Cerrado)
+        {
+            return ErrorCerrado;
+        }
+
         var medidasLimpias = ValidarTextoObligatorio(
             medidasCorrectivas,
             "E-AUD-MEDIDAS-REQUERIDAS",
@@ -459,7 +482,7 @@ public sealed class IncidenteSeguridad
             }
         }
 
-        Medidas = medidasLimpias.Valor;
+        MedidasCorrectivas = medidasLimpias.Valor;
         return Resultado.Exito();
     }
 
@@ -478,7 +501,8 @@ public sealed class IncidenteSeguridad
         DateTimeOffset? notificadoDesdeEncargadoUtc,
         bool riesgoImprobable,
         string? justificacionRiesgo,
-        string medidas) =>
+        string medidas,
+        string? medidasCorrectivas = null) =>
         new(
             incidenteId,
             detectadoUtc.ToUniversalTime(),
@@ -493,13 +517,21 @@ public sealed class IncidenteSeguridad
             notificadoDesdeEncargadoUtc?.ToUniversalTime(),
             riesgoImprobable,
             justificacionRiesgo,
-            medidas);
+            medidas)
+        {
+            MedidasCorrectivas = medidasCorrectivas,
+        };
 
     private Resultado<DateTimeOffset> ValidarNotificacionHaciaTerceros(
         DateTimeOffset fechaNotificacionUtc,
         DateTimeOffset? valorActual,
         string destinatarioDescripcion)
     {
+        if (Cerrado)
+        {
+            return ErrorCerrado;
+        }
+
         if (!AfectaDatosPersonales)
         {
             return Error.Funcional(
@@ -549,10 +581,4 @@ public sealed class IncidenteSeguridad
 
         return limpio;
     }
-
-    private static DateOnly SumarDiasTermino(
-        DateOnly fechaInicio,
-        int diasTermino,
-        IReadOnlyCollection<DateOnly>? feriadosVigentes) =>
-        CalendarioHabil.SumarDiasTermino(fechaInicio, diasTermino, feriadosVigentes).Valor;
 }

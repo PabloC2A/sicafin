@@ -174,7 +174,7 @@ public sealed class SuplenciaRol
         ArgumentNullException.ThrowIfNull(asignacionesSuplente);
         ArgumentNullException.ThrowIfNull(suplenciasExistentes);
 
-        if (hasta < desde)
+        if (desde == default || hasta == default || hasta < desde)
         {
             return Error.Funcional(
                 "E-AUD-016",
@@ -213,7 +213,13 @@ public sealed class SuplenciaRol
                 "El parámetro PLAZO_SUPLENCIA_OC no puede superar el tope legal de 30 días término.");
         }
 
-        var diasHabiles = ContarDiasHabiles(desde, hasta, feriadosVigentes);
+        var conteo = CalendarioHabil.ContarDiasHabiles(desde, hasta, feriadosVigentes);
+        if (conteo.EsFallo)
+        {
+            return conteo.Error;
+        }
+
+        var diasHabiles = conteo.Valor;
         if (diasHabiles > plazoMaximoDiasTermino.Value)
         {
             return Error.Funcional(
@@ -336,7 +342,7 @@ public sealed class SuplenciaRol
                 "El actor que cierra la suplencia es obligatorio.");
         }
 
-        if (fechaCierre < Desde)
+        if (fechaCierre == default || fechaCierre < Desde)
         {
             return Error.Funcional(
                 "E-AUD-016",

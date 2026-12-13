@@ -48,7 +48,7 @@ public sealed class Proveedor
     /// <summary>Indica si el proveedor actúa como fondeador de la institución (<c>per_proveedor.es_fondeador</c>).</summary>
     public bool EsFondeador { get; }
 
-    /// <summary>Estado vigente del proveedor Proveedor</c> (<c>per_proveedor.estado</c>).</summary>
+    /// <summary>Estado vigente del proveedor (<c>per_proveedor.estado</c>).</summary>
     public EstadoProveedor Estado { get; private set; }
 
     /// <summary>Registra una persona natural o jurídica como proveedor en estado <c>ACTIVO</c>.</summary>
@@ -96,11 +96,16 @@ public sealed class Proveedor
     }
 
     /// <summary>
-    /// Cambia el estado del proveedor Proveedor</c> (<c>Proveedor.cambiarEstado</c>;
+    /// Cambia el estado del proveedor (<c>Proveedor.cambiarEstado</c>;
     /// Flujo 1a).
     /// </summary>
     public Resultado CambiarEstado(EstadoProveedor nuevoEstado)
     {
+        if (!Enum.IsDefined(nuevoEstado))
+        {
+            return Error.Funcional("E-PER-ESTADO-PROVEEDOR", "El estado de proveedor no es válido.");
+        }
+
         if (Estado == nuevoEstado)
         {
             return Error.Funcional(

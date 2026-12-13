@@ -88,7 +88,7 @@ public sealed class SesionUsuario
         string dispositivo,
         string huellaToken)
     {
-        if (ValidarDatosBase(sesionUsuarioId, usuarioId, ip, dispositivo) is { EsFallo: true } baseInvalida)
+        if (ValidarDatosBase(sesionUsuarioId, usuarioId, inicioUtc, ip, dispositivo) is { EsFallo: true } baseInvalida)
         {
             return baseInvalida.Error;
         }
@@ -104,7 +104,7 @@ public sealed class SesionUsuario
         if (string.Equals(huellaToken, huellaDeSesionId, StringComparison.Ordinal))
         {
             return Error.Funcional(
-                "E-AUD-006",
+                CodigosError.Aud006,
                 "La huella del token debe provenir de un secreto aleatorio independiente del identificador de sesión.");
         }
 
@@ -155,7 +155,7 @@ public sealed class SesionUsuario
         if (SesionUsuarioId == SesionTecnicaSistemaId || UsuarioId == Usuario.UsuarioSistemaId)
         {
             return Error.Funcional(
-                "E-AUD-003",
+                CodigosError.Aud003,
                 "La sesión técnica del sistema no puede cerrarse.");
         }
 
@@ -169,12 +169,12 @@ public sealed class SesionUsuario
         if (FinUtc is not null)
         {
             return Error.Funcional(
-                "E-AUD-003",
+                CodigosError.Aud003,
                 "La sesión ya registró su hora de cierre y es inmutable.");
         }
 
         var finNormalizado = finUtc.ToUniversalTime();
-        if (finNormalizado < InicioUtc)
+        if (finNormalizado == default || finNormalizado < InicioUtc)
         {
             return Error.Funcional(
                 "E-SEG-FECHA-INVALIDA",
@@ -193,7 +193,7 @@ public sealed class SesionUsuario
         string dispositivo,
         ResultadoSesion resultado)
     {
-        if (ValidarDatosBase(sesionUsuarioId, usuarioId, ip, dispositivo) is { EsFallo: true } baseInvalida)
+        if (ValidarDatosBase(sesionUsuarioId, usuarioId, inicioUtc, ip, dispositivo) is { EsFallo: true } baseInvalida)
         {
             return baseInvalida.Error;
         }
@@ -212,9 +212,15 @@ public sealed class SesionUsuario
     private static Comun.Resultado ValidarDatosBase(
         Guid sesionUsuarioId,
         Guid usuarioId,
+        DateTimeOffset inicioUtc,
         string ip,
         string dispositivo)
     {
+        if (inicioUtc == default)
+        {
+            return Error.Funcional("E-SEG-FECHA-INVALIDA", "La fecha de inicio de sesión es obligatoria.");
+        }
+
         if (sesionUsuarioId == Guid.Empty || usuarioId == Guid.Empty)
         {
             return Error.Funcional("E-SEG-DATOS-SESION", "Los identificadores de sesión y usuario son obligatorios.");
@@ -223,7 +229,7 @@ public sealed class SesionUsuario
         if (usuarioId == Usuario.UsuarioSistemaId || sesionUsuarioId == SesionTecnicaSistemaId)
         {
             return Error.Funcional(
-                "E-AUD-005",
+                CodigosError.Aud005,
                 "La cuenta técnica sistema solo admite su sesión técnica sembrada.");
         }
 
@@ -241,7 +247,7 @@ public sealed class SesionUsuario
     }
 
     private static bool EsSha256HexMinusculo(string valor) =>
-        valor.Length == 64 && valor.All(static c => c is (>= '0' and <= '9') or (>= 'a' and <= 'f'));
+        HuellaSha256.EsMinuscula(valor);
 
     private static string CalcularSha256Hex(string texto) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(texto)));

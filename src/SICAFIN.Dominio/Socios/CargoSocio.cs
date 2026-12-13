@@ -40,7 +40,8 @@ public sealed class CargoSocio
         long valor,
         long pagado,
         EstadoCargoSocio estado,
-        Guid? resolucionCondonacionId)
+        Guid? resolucionCondonacionId,
+        CausalMultaSocio? causal)
     {
         CargoSocioId = cargoSocioId;
         SocioId = socioId;
@@ -51,6 +52,7 @@ public sealed class CargoSocio
         Pagado = pagado;
         Estado = estado;
         ResolucionCondonacionId = resolucionCondonacionId;
+        Causal = causal;
     }
 
     /// <summary>Identificador único del cargo (<c>per_cargo_socio.cargo_socio_id</c>).</summary>
@@ -71,6 +73,12 @@ public sealed class CargoSocio
     /// <summary>Valor total del cargo en centavos.</summary>
     public long Valor { get; }
 
+    public CausalMultaSocio? Causal { get; }
+
+    public Dinero ValorTotal => Dinero.DeCentavos(Valor);
+
+    public Dinero ValorPagado => Dinero.DeCentavos(Pagado);
+
     /// <summary>Monto recaudado hasta el momento en centavos.</summary>
     public long Pagado { get; }
 
@@ -81,7 +89,7 @@ public sealed class CargoSocio
     public Guid? ResolucionCondonacionId { get; }
 
     /// <summary>Saldo pendiente por recaudar en centavos (<c>Valor - Pagado</c>).</summary>
-    public Dinero SaldoPendiente => Dinero.DeCentavos(Math.Max(0L, Valor - Pagado));
+    public Dinero SaldoPendiente => ValorTotal - ValorPagado;
 
     /// <summary>Crea un cargo pendiente por multa estatutaria asignado a un socio.</summary>
     public static Resultado<CargoSocio> CrearParaMulta(
@@ -90,8 +98,14 @@ public sealed class CargoSocio
         Guid conceptoId,
         Guid sesionId,
         DateOnly fecha,
-        Dinero valor)
+        Dinero valor,
+        CausalMultaSocio causal = CausalMultaSocio.Inasistencia)
     {
+        if (!Enum.IsDefined(causal))
+        {
+            return Error.Funcional("E-GOB-CAUSAL-MULTA", "La causal de multa no es válida.");
+        }
+
         if (cargoSocioId == Guid.Empty)
         {
             return Error.Funcional("E-GOB-CARGO-ID", "El identificador del cargo al socio es obligatorio.");
@@ -133,7 +147,8 @@ public sealed class CargoSocio
             valor.Centavos,
             pagado: 0L,
             EstadoCargoSocio.Pendiente,
-            resolucionCondonacionId: null);
+            resolucionCondonacionId: null,
+            causal);
     }
 
     /// <summary>Reconstruye un cargo existente validando invariantes básicas de estado.</summary>
@@ -146,7 +161,8 @@ public sealed class CargoSocio
         long valor,
         long pagado,
         EstadoCargoSocio estado,
-        Guid? resolucionCondonacionId = null)
+        Guid? resolucionCondonacionId = null,
+        CausalMultaSocio? causal = null)
     {
         if (cargoSocioId == Guid.Empty)
         {
@@ -158,12 +174,22 @@ public sealed class CargoSocio
             return Error.Funcional("E-GOB-CONCEPTO-ID", "El identificador del concepto de cargo es obligatorio.");
         }
 
-        if (valor < 0 || pagado < 0)
+        if (socioId == Guid.Empty || sesionId == Guid.Empty || fecha == default)
         {
-            return Error.Funcional("E-GOB-CARGO-MONTO-INVALIDO", "Los montos del cargo al socio no pueden ser negativos.");
+            return Error.Funcional("E-GOB-CARGO-ID", "La fecha y las referencias del cargo deben ser válidas.");
         }
 
-        if (!Enum.IsDefined(estado))
+        if (causal.HasValue && !Enum.IsDefined(causal.Value))
+        {
+            return Error.Funcional("E-GOB-CAUSAL-MULTA", "La causal de multa no es válida.");
+        }
+
+        if (valor is < 0 or > Dinero.MaximoCentavos || pagado < 0 || pagado > valor)
+        {
+            return Error.Funcional("E-GOB-CARGO-MONTO-INVALIDO", "El monto pagado debe estar entre cero y el valor total del cargo dentro del rango permitido.");
+        }
+
+        if (!Enum.IsDefined(estado) || (estado == EstadoCargoSocio.Pagado && pagado != valor))
         {
             return Error.Funcional("E-GOB-CARGO-ESTADO-INVALIDO", "El estado del cargo al socio no es válido.");
         }
@@ -190,7 +216,8 @@ public sealed class CargoSocio
             valor,
             pagado,
             estado,
-            resolucionCondonacionId);
+            resolucionCondonacionId,
+            causal);
     }
 
     /// <summary>
@@ -237,7 +264,8 @@ public sealed class CargoSocio
             Valor,
             Pagado,
             EstadoCargoSocio.Condonado,
-            resolucionId);
+            resolucionId,
+            Causal);
     }
 
     /// <summary>
@@ -308,7 +336,8 @@ public sealed class CargoSocio
             Valor,
             nuevoPagado,
             nuevoEstado,
-            ResolucionCondonacionId);
+            ResolucionCondonacionId,
+            Causal);
     }
 
     /// <summary>Convierte un literal persistido hacia <see cref="EstadoCargoSocio"/>.</summary>

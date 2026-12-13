@@ -1,8 +1,7 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
 using SICAFIN.Dominio.Bitacora;
-
-
+using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.GestionDocumental;
 
 
@@ -145,8 +144,8 @@ public static class VerificadorIntegridadAuditoria
         {
             var actual = eventos[i];
             if (actual.EventoId <= 0
-                || !EsHuellaSha256Valida(actual.HashActual)
-                || (actual.HashAnterior is not null && !EsHuellaSha256Valida(actual.HashAnterior)))
+                || !HuellaSha256.EsMinuscula(actual.HashActual)
+                || (actual.HashAnterior is not null && !HuellaSha256.EsMinuscula(actual.HashAnterior)))
             {
                 inconsistencias.Add(new ResultadoEventoCadenaRota(actual.EventoId, MotivoFormatoInvalido));
                 hashEsperadoAnterior = actual.HashActual;
@@ -238,7 +237,7 @@ public static class VerificadorIntegridadAuditoria
             }
         }
 
-        var integro = sello.VerificarIntegridad(eventos);
+        var integro = sello.CoincideCon(eventos, hashCalculado);
         return new ResultadoVerificacionSello(
             sello.SelloId,
             sello.Fecha,
@@ -273,9 +272,8 @@ public static class VerificadorIntegridadAuditoria
                 MotivoArchivoNoEncontradoEnDisco);
         }
 
-        var huellaCalculada = Convert.ToHexStringLower(SHA256.HashData(contenidoDisco));
+        var integro = archivo.VerificarIntegridad(contenidoDisco, out var huellaCalculada);
         var tamanoCalculado = (long)contenidoDisco.Length;
-        var integro = archivo.VerificarIntegridad(contenidoDisco);
         string? motivo = null;
         if (!integro)
         {
@@ -323,24 +321,5 @@ public static class VerificadorIntegridadAuditoria
             eventosEnVistaCadenaRota,
             sellos,
             documentos);
-    }
-
-    private static bool EsHuellaSha256Valida(string? huella)
-    {
-        if (string.IsNullOrEmpty(huella) || huella.Length != ArchivoDigital.LongitudHuellaSha256)
-        {
-            return false;
-        }
-
-        foreach (var c in huella)
-        {
-            var esHexMinuscula = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
-            if (!esHexMinuscula)
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 }

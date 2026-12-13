@@ -78,7 +78,8 @@ public sealed class Dignatario
     /// <summary>Construye la identidad y el cargo necesarios para verificar requisitos.</summary>
     public static Resultado<Dignatario> Crear(Guid dignatarioId, string cargo, Organo organo)
     {
-        if (dignatarioId == Guid.Empty || organo is null || !EsCargoPermitido(cargo))
+        var cargoNormalizado = NormalizarCargo(cargo);
+        if (dignatarioId == Guid.Empty || organo is null || cargoNormalizado is null)
         {
             return Error.Funcional("E-GOB-DIGNATARIO", "Los datos del dignatario no son válidos.");
         }
@@ -86,7 +87,7 @@ public sealed class Dignatario
         return new Dignatario(
             dignatarioId,
             Guid.Empty,
-            cargo,
+            cargoNormalizado,
             "PRINCIPAL",
             organo,
             default,
@@ -272,7 +273,8 @@ public sealed class Dignatario
     public Resultado<VerificacionRequisito> VerificarRequisito(
         RequisitoCargo requisito, bool cumple, ArchivoDigital respaldo, DateOnly fecha, Guid responsableId, string? observacion)
     {
-        if (requisito is null || respaldo is null || responsableId == Guid.Empty)
+        if (requisito is null || respaldo is null || respaldo.ArchivoId == Guid.Empty
+            || fecha == default || responsableId == Guid.Empty)
         {
             return Error.Funcional("E-GOB-VERIFICACION", "El requisito, respaldo y responsable son obligatorios.");
         }
@@ -283,7 +285,7 @@ public sealed class Dignatario
             || requisito.VigenteDesde > fecha
             || (requisito.VigenteHasta is not null && requisito.VigenteHasta < fecha))
         {
-            return Error.Funcional("E-GOB-001", "El requisito no corresponde al cargo del dignatario o no está vigente a la fecha.");
+            return Error.Funcional(CodigosError.Gob001, "El requisito no corresponde al cargo del dignatario o no está vigente a la fecha.");
         }
 
         var validacion = VerificadorRequisitosCargo.ValidarObservacion(cumple, observacion);
