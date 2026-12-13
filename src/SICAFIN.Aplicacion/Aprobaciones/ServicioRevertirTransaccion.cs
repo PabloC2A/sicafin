@@ -9,7 +9,6 @@ using SICAFIN.Aplicacion.Puertos.CajaOperativa;
 using SICAFIN.Aplicacion.Puertos.Contabilidad;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Supervision;
-using SICAFIN.Dominio.AuditoriaInterna;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Contabilidad;
@@ -274,7 +273,7 @@ public sealed class ServicioRevertirTransaccion
         Guid? turnoEfectivoId = null;
         if (original.AfectaEfectivo)
         {
-            TurnoCaja? turno = null;
+            TurnoCaja? turno;
             if (comando.TurnoId is { } tid && tid != Guid.Empty)
             {
                 turno = await _turnos.ObtenerPorId(tx, tid, ct).ConfigureAwait(false);

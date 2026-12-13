@@ -7,7 +7,6 @@ using SICAFIN.Aplicacion.Puertos.Cobranza;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Credito;
 using SICAFIN.Aplicacion.Puertos.Regulacion;
-using SICAFIN.Dominio.AuditoriaInterna;
 using SICAFIN.Dominio.Cobranza;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.ControlAcceso;
@@ -244,9 +243,9 @@ public sealed class ServicioGestionarCobranza(
         var huella = CalcularHuella(new
         {
             comando.CreditoId,
-            Etapa = comando.Etapa?.Trim().ToUpperInvariant(),
-            Medio = comando.Medio?.Trim().ToUpperInvariant(),
-            Resultado = comando.Resultado?.Trim().ToUpperInvariant(),
+            Etapa = string.IsNullOrWhiteSpace(comando.Etapa) ? null : comando.Etapa.Trim().ToUpperInvariant(),
+            Medio = string.IsNullOrWhiteSpace(comando.Medio) ? null : comando.Medio.Trim().ToUpperInvariant(),
+            Resultado = string.IsNullOrWhiteSpace(comando.Resultado) ? null : comando.Resultado.Trim().ToUpperInvariant(),
             comando.CompromisoPago,
             NumeroJuicio = string.IsNullOrWhiteSpace(comando.NumeroJuicio) ? null : comando.NumeroJuicio.Trim(),
             Abogado = string.IsNullOrWhiteSpace(comando.AbogadoPatrocinador) ? null : comando.AbogadoPatrocinador.Trim(),

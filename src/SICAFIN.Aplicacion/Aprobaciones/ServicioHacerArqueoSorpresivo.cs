@@ -145,7 +145,7 @@ public sealed class ServicioHacerArqueoSorpresivo
             return RespuestaAplicacion.Fallo<ArqueoSorpresivoCalculadoDto>(actor.Error.Codigo, actor.Error.Mensaje);
         }
 
-        if (consulta.Detalles is null || consulta.Detalles.Count == 0)
+        if (consulta.Detalles is not { Count: > 0 })
         {
             return RespuestaAplicacion.Fallo<ArqueoSorpresivoCalculadoDto>(
                 "E-TES-ARQUEO-SIN-DETALLE",
@@ -219,7 +219,7 @@ public sealed class ServicioHacerArqueoSorpresivo
                 "El identificador del comando es obligatorio.");
         }
 
-        if (comando.Detalles is null || comando.Detalles.Count == 0)
+        if (comando.Detalles is not { Count: > 0 })
         {
             return RespuestaAplicacion.Fallo<ArqueoSorpresivoCerradoDto>(
                 "E-TES-ARQUEO-SIN-DETALLE",

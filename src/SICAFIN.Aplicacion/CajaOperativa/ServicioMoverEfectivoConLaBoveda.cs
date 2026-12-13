@@ -321,7 +321,7 @@ public sealed class ServicioMoverEfectivoConLaBoveda
                 "La caja de ventanilla asociada al turno no existe.");
         }
 
-        Caja? cajaBoveda = null;
+        Caja? cajaBoveda;
         if (comando.BovedaId is { } bovedaId)
         {
             cajaBoveda = await _cajas.ObtenerPorId(tx, bovedaId, ct).ConfigureAwait(false);

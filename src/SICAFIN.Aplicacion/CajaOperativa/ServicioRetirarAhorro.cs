@@ -965,7 +965,7 @@ public sealed class ServicioRetirarAhorro
             NumeroCuenta = string.IsNullOrWhiteSpace(comando.NumeroCuenta) ? null : comando.NumeroCuenta.Trim(),
             comando.MontoCentavos,
             comando.TurnoId,
-            Naturaleza = comando.Naturaleza?.Trim().ToUpperInvariant(),
+            Naturaleza = string.IsNullOrWhiteSpace(comando.Naturaleza) ? null : comando.Naturaleza.Trim().ToUpperInvariant(),
             DocumentoSoporte = string.IsNullOrWhiteSpace(comando.DocumentoSoporte) ? null : comando.DocumentoSoporte.Trim(),
             comando.SolicitudAprobacionId,
             comando.AprobadoPor,
