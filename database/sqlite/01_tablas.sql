@@ -1026,16 +1026,17 @@ CREATE TABLE cre_medida_alivio (
     FOREIGN KEY (norma_id) REFERENCES reg_norma (norma_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
 CREATE TABLE cre_medida_alivio_territorio (
+    territorio_alivio_id INTEGER PRIMARY KEY AUTOINCREMENT,
     medida_id TEXT NOT NULL CHECK (length(medida_id) = 36),
     provincia_id TEXT NOT NULL CHECK (length(provincia_id) <= 30),
     canton_id TEXT CHECK (length(canton_id) <= 30),
     parroquia_id TEXT CHECK (length(parroquia_id) <= 30),
-    PRIMARY KEY (medida_id, provincia_id),
+    CHECK (parroquia_id IS NULL OR canton_id IS NOT NULL),
     FOREIGN KEY (medida_id) REFERENCES cre_medida_alivio (medida_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (provincia_id) REFERENCES reg_provincia (provincia_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (canton_id) REFERENCES reg_canton (canton_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (parroquia_id) REFERENCES reg_parroquia (parroquia_id) ON UPDATE RESTRICT ON DELETE RESTRICT
-) STRICT, WITHOUT ROWID;
+) STRICT;
 CREATE TABLE cre_credito_alivio (
     credito_id TEXT NOT NULL CHECK (length(credito_id) = 36),
     medida_id TEXT NOT NULL CHECK (length(medida_id) = 36),

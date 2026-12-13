@@ -1626,8 +1626,7 @@
     {
       "tabla": "cre_medida_alivio_territorio",
       "pk": [
-        "medida_id",
-        "provincia_id"
+        "territorio_alivio_id"
       ],
       "acciones": [
         "INSERT",

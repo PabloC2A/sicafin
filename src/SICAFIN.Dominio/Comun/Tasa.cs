@@ -38,6 +38,12 @@ public readonly record struct Tasa : IComparable<Tasa>
     /// <summary>Valor entero en millonésimas (<c>1_000_000</c> = 100 %).</summary>
     public long Millonesimas { get; }
 
+    /// <summary>Indica si un valor en millonésimas se encuentra dentro del rango técnico admitido [<see cref="MinimoMillonesimas"/>, <see cref="MaximoMillonesimas"/>].</summary>
+    public static bool EsRangoValido(long millonesimas) => millonesimas is >= MinimoMillonesimas and <= MaximoMillonesimas;
+
+    /// <summary>Indica si la tasa se encuentra dentro del rango técnico admitido [<see cref="MinimoMillonesimas"/>, <see cref="MaximoMillonesimas"/>].</summary>
+    public bool EstaEnRangoPermitido => EsRangoValido(Millonesimas);
+
     /// <summary>Construye la tasa directamente desde millonésimas enteras.</summary>
     public static Tasa DeMillonesimas(long millonesimas) => new(millonesimas);
 

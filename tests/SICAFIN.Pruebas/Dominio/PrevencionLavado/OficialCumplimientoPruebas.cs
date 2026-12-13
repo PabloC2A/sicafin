@@ -128,6 +128,16 @@ public sealed class OficialCumplimientoPruebas
         Assert.True(anioInvalido.EsFallo);
         Assert.Equal(PlanAnualPla.CodigoErrorAnio, anioInvalido.Error.Codigo);
 
+        var separacionAnterior = oficial.Separar(new DateOnly(2025, 12, 31));
+        Assert.True(separacionAnterior.EsFallo);
+        Assert.Equal("E-PLA-OC-FECHA-SEPARACION", separacionAnterior.Error.Codigo);
+
+        var avisoAnterior = oficial.Separar(
+            new DateOnly(2026, 11, 26),
+            fechaAvisoSalidaSeps: new DateOnly(2026, 11, 25));
+        Assert.True(avisoAnterior.EsFallo);
+        Assert.Equal("E-PLA-OC-FECHA-AVISO", avisoAnterior.Error.Codigo);
+
         Assert.True(oficial.Separar(new DateOnly(2026, 11, 26)).EsExito);
         var planSeparado = oficial.PlanificarAnio(Guid.CreateVersion7(), 2027);
         Assert.True(planSeparado.EsFallo);

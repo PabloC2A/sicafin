@@ -26,7 +26,7 @@ public sealed class MedidaAlivioRepositorio : IMedidaAlivioRepositorio
         FROM cre_medida_alivio m
         LEFT JOIN cre_medida_alivio_territorio t ON t.medida_id = m.medida_id
         WHERE m.medida_id = @medidaId
-        ORDER BY t.provincia_id ASC;
+        ORDER BY t.provincia_id ASC, COALESCE(t.canton_id, '') ASC, COALESCE(t.parroquia_id, '') ASC;
         """;
 
     private const string SqlListarMedidas = """
@@ -46,7 +46,7 @@ public sealed class MedidaAlivioRepositorio : IMedidaAlivioRepositorio
                m.aplicable_desde <= COALESCE(@fechaConsulta, (SELECT fecha_negocio FROM reg_fecha_operativa WHERE estado IN ('ABIERTA', 'EN_CIERRE') ORDER BY fecha_negocio DESC LIMIT 1))
                AND (m.aplicable_hasta IS NULL OR m.aplicable_hasta >= COALESCE(@fechaConsulta, (SELECT fecha_negocio FROM reg_fecha_operativa WHERE estado IN ('ABIERTA', 'EN_CIERRE') ORDER BY fecha_negocio DESC LIMIT 1)))
            )
-        ORDER BY m.aplicable_desde DESC, m.codigo_reporte ASC, t.provincia_id ASC;
+        ORDER BY m.aplicable_desde DESC, m.codigo_reporte ASC, t.provincia_id ASC, COALESCE(t.canton_id, '') ASC, COALESCE(t.parroquia_id, '') ASC;
         """;
 
     private const string SqlObtenerNorma = """

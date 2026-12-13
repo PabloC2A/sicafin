@@ -100,6 +100,14 @@ public sealed class TerritorioAlivio
 
         return true;
     }
+
+    /// <summary>Indica si dos ámbitos territoriales son idénticos o uno subsume al otro.</summary>
+    public bool SeSolapaCon(TerritorioAlivio otro)
+    {
+        ArgumentNullException.ThrowIfNull(otro);
+        return Cubre(otro.ProvinciaId, otro.CantonId, otro.ParroquiaId)
+            || otro.Cubre(ProvinciaId, CantonId, ParroquiaId);
+    }
 }
 
 /// <summary>
@@ -200,9 +208,9 @@ public sealed class MedidaAlivio
         }
 
         var listaTerritorios = (territorios ?? []).ToArray();
-        var provinciasVistas = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var territorio in listaTerritorios)
+        for (var i = 0; i < listaTerritorios.Length; i++)
         {
+            var territorio = listaTerritorios[i];
             if (territorio is null || territorio.MedidaId != medidaId)
             {
                 return Error.Funcional(
@@ -210,11 +218,14 @@ public sealed class MedidaAlivio
                     "Cada territorio debe pertenecer a la medida de alivio creada.");
             }
 
-            if (!provinciasVistas.Add(territorio.ProvinciaId))
+            for (var j = 0; j < i; j++)
             {
-                return Error.Funcional(
-                    CodigosError.PersistenciaDuplicado,
-                    "No se puede repetir la misma provincia dentro de una medida de alivio.");
+                if (listaTerritorios[j].SeSolapaCon(territorio))
+                {
+                    return Error.Funcional(
+                        CodigosError.PersistenciaDuplicado,
+                        "No se pueden repetir ni solapar ámbitos territoriales dentro de una misma medida de alivio.");
+                }
             }
         }
 

@@ -229,9 +229,14 @@ public sealed class BloqueoAhorro
             return Error.Funcional("E-AHO-TIPO-BLOQUEO", "El tipo indicado no corresponde a un bloqueo crediticio.");
         }
 
-        if (valor.Centavos < 0 || valor.Centavos > CuentaAhorro.MontoMaximoCentavos)
+        if (creditoId == Guid.Empty)
         {
-            return Error.Funcional("E-AHO-MONTO-INVALIDO", "El monto del bloqueo no puede ser negativo ni superar el máximo permitido.");
+            return Error.Funcional("E-AHO-BLOQUEO-CREDITO", "El identificador del crédito asociado al bloqueo no puede ser vacío.");
+        }
+
+        if (valor.Centavos <= 0 || valor.Centavos > CuentaAhorro.MontoMaximoCentavos)
+        {
+            return Error.Funcional("E-AHO-MONTO-INVALIDO", "El monto del bloqueo crediticio debe ser mayor que cero y no superar el máximo permitido.");
         }
 
         if (desde == default)
@@ -361,11 +366,12 @@ public sealed class BloqueoAhorro
     /// </summary>
     public DateTimeOffset? CalcularVencimientoEjecucionUafe(int plazoHoras)
     {
-        if (Tipo != TipoBloqueoAhorro.RetencionPla || OrdenRecibidaEnUtc is not { } recibida || plazoHoras <= 0)
+        if (Tipo != TipoBloqueoAhorro.RetencionPla || OrdenRecibidaEnUtc is not { } recibida)
         {
             return null;
         }
 
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(plazoHoras);
         return recibida.ToUniversalTime().AddHours(plazoHoras);
     }
 
@@ -375,11 +381,12 @@ public sealed class BloqueoAhorro
     /// </summary>
     public DateTimeOffset? CalcularVencimientoVigenciaUafe(int plazoDias)
     {
-        if (Tipo != TipoBloqueoAhorro.RetencionPla || OrdenRecibidaEnUtc is not { } recibida || plazoDias <= 0)
+        if (Tipo != TipoBloqueoAhorro.RetencionPla || OrdenRecibidaEnUtc is not { } recibida)
         {
             return null;
         }
 
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(plazoDias);
         return recibida.ToUniversalTime().AddDays(plazoDias);
     }
 

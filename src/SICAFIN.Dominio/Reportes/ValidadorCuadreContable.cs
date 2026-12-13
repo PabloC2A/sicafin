@@ -104,7 +104,7 @@ public static class ValidadorCuadreContable
     {
         foreach (var importe in importes)
         {
-            if (!Dinero.DeCentavos(importe).EstaEnRangoPermitido)
+            if (!Dinero.EsRangoValido(importe))
             {
                 return false;
             }

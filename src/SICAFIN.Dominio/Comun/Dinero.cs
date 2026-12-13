@@ -43,8 +43,11 @@ public readonly record struct Dinero : IComparable<Dinero>
     /// <summary>Indica si el monto es estrictamente negativo.</summary>
     public bool EsNegativo => Centavos < 0;
 
+    /// <summary>Indica si una cantidad en centavos se encuentra dentro del rango admitido [<see cref="MinimoCentavos"/>, <see cref="MaximoCentavos"/>].</summary>
+    public static bool EsRangoValido(long centavos) => centavos is >= MinimoCentavos and <= MaximoCentavos;
+
     /// <summary>Indica si el monto se encuentra dentro del rango admitido [<see cref="MinimoCentavos"/>, <see cref="MaximoCentavos"/>].</summary>
-    public bool EstaEnRangoPermitido => Centavos is >= MinimoCentavos and <= MaximoCentavos;
+    public bool EstaEnRangoPermitido => EsRangoValido(Centavos);
 
     /// <summary>Construye un monto entero directamente desde centavos sin redondeo adicional.</summary>
     public static Dinero DeCentavos(long centavos) => new(centavos);

@@ -1,7 +1,33 @@
--- Reconstruct only the prior tables affected by the migration. All records are synthetic.
+-- Reconstruct only the prior tables affected by the v4->v9 migration chain. All records are synthetic.
 DROP VIEW v_aho_saldo_disponible;
 DROP VIEW v_aho_conciliacion_saldos;
+DROP VIEW v_apo_conciliacion_saldos;
+DROP VIEW v_fon_conciliacion_saldos;
 DROP TRIGGER trg_aho_cuenta_ahorro__saldo_respaldado;
+DROP TABLE rec_recaudacion_aplicacion;
+DROP TABLE rec_politica_cuota_regla;
+DROP TABLE rec_politica_cuota;
+DROP TABLE fon_movimiento_fondo;
+DROP TABLE fon_politica_fondo;
+DROP TABLE fon_fondo_institucional;
+DROP TABLE apo_certificado_aportacion;
+DROP TABLE apo_movimiento_aportacion;
+DROP TABLE apo_cuenta_aportacion;
+DROP TABLE apo_version_producto;
+DROP TABLE apo_producto_aportacion;
+DROP TABLE cre_pago_fuente;
+DROP TABLE cre_medida_alivio_territorio;
+CREATE TABLE cre_medida_alivio_territorio (
+    medida_id TEXT NOT NULL CHECK (length(medida_id) = 36),
+    provincia_id TEXT NOT NULL CHECK (length(provincia_id) <= 30),
+    canton_id TEXT CHECK (length(canton_id) <= 30),
+    parroquia_id TEXT CHECK (length(parroquia_id) <= 30),
+    PRIMARY KEY (medida_id, provincia_id),
+    FOREIGN KEY (medida_id) REFERENCES cre_medida_alivio (medida_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (provincia_id) REFERENCES reg_provincia (provincia_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (canton_id) REFERENCES reg_canton (canton_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (parroquia_id) REFERENCES reg_parroquia (parroquia_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+) STRICT, WITHOUT ROWID;
 DROP TABLE aho_contrato_ahorro;
 DROP TABLE aho_movimiento_ahorro;
 DROP TABLE aho_tasa_ahorro;

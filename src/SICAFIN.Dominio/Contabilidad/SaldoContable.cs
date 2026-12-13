@@ -8,8 +8,6 @@ namespace SICAFIN.Dominio.Contabilidad;
 /// </summary>
 public sealed class SaldoContable
 {
-    private const long LimiteCentavos = Dinero.MaximoCentavos;
-
     private SaldoContable(
         Guid cuentaContableId,
         Guid periodoContableId,
@@ -65,6 +63,13 @@ public sealed class SaldoContable
             return Error.Funcional(CodigosError.PersistenciaValidacion, "Los débitos y créditos del periodo no pueden ser negativos.");
         }
 
+        if (!Dinero.EsRangoValido(saldoInicial.Centavos) ||
+            !Dinero.EsRangoValido(debitos.Centavos) ||
+            !Dinero.EsRangoValido(creditos.Centavos))
+        {
+            return Error.Funcional(CodigosError.PersistenciaValidacion, "El saldo contable excede el límite permitido.");
+        }
+
         long saldoFinalCentavos;
         if (string.Equals(naturaleza, "D", StringComparison.Ordinal))
         {
@@ -79,10 +84,7 @@ public sealed class SaldoContable
             return Error.Funcional(CodigosError.PersistenciaValidacion, $"La naturaleza contable '{naturaleza}' no es válida.");
         }
 
-        if (Math.Abs(saldoInicial.Centavos) > LimiteCentavos ||
-            Math.Abs(debitos.Centavos) > LimiteCentavos ||
-            Math.Abs(creditos.Centavos) > LimiteCentavos ||
-            Math.Abs(saldoFinalCentavos) > LimiteCentavos)
+        if (!Dinero.EsRangoValido(saldoFinalCentavos))
         {
             return Error.Funcional(CodigosError.PersistenciaValidacion, "El saldo contable excede el límite permitido.");
         }
@@ -108,6 +110,15 @@ public sealed class SaldoContable
         if (cuentaContableId == Guid.Empty || periodoContableId == Guid.Empty)
         {
             return Error.Funcional(CodigosError.PersistenciaValidacion, "La cuenta contable y el periodo contable son obligatorios.");
+        }
+
+        if (!Dinero.EsRangoValido(saldoInicial.Centavos) ||
+            !Dinero.EsRangoValido(debitos.Centavos) ||
+            !Dinero.EsRangoValido(creditos.Centavos) ||
+            !Dinero.EsRangoValido(saldoFinal.Centavos) ||
+            debitos.Centavos < 0 || creditos.Centavos < 0)
+        {
+            return Error.Funcional(CodigosError.PersistenciaValidacion, "Los montos del saldo contable rehidratado no son válidos.");
         }
 
         return new SaldoContable(cuentaContableId, periodoContableId, saldoInicial, debitos, creditos, saldoFinal);

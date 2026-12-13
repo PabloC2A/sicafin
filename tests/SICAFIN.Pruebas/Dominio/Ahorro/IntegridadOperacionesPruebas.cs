@@ -219,4 +219,73 @@ public sealed class IntegridadOperacionesPruebas
         Assert.True(resultado.EsFallo);
         Assert.Equal(ConciliacionBancaria.CodigoErrorDatos, resultado.Error.Codigo);
     }
+
+    [Fact]
+    public void SaldoContable_ConLongMinValueODesborde_RetornaErrorFuncionalSinExcepcion()
+    {
+        var cuentaId = Guid.CreateVersion7();
+        var periodoId = Guid.CreateVersion7();
+
+        var conMinValue = SaldoContable.Crear(
+            cuentaId, periodoId, Dinero.DeCentavos(long.MinValue), Dinero.Cero, Dinero.Cero, "D");
+        Assert.True(conMinValue.EsFallo);
+        Assert.Equal(CodigosError.PersistenciaValidacion, conMinValue.Error.Codigo);
+
+        var conDesbordeFinal = SaldoContable.Crear(
+            cuentaId, periodoId, Dinero.DeCentavos(Dinero.MaximoCentavos), Dinero.DeCentavos(1), Dinero.Cero, "D");
+        Assert.True(conDesbordeFinal.EsFallo);
+        Assert.Equal(CodigosError.PersistenciaValidacion, conDesbordeFinal.Error.Codigo);
+
+        var rehidratarNegativo = SaldoContable.Rehidratar(
+            cuentaId, periodoId, Dinero.Cero, Dinero.DeCentavos(-1), Dinero.Cero, Dinero.Cero);
+        Assert.True(rehidratarNegativo.EsFallo);
+    }
+
+    [Fact]
+    public void CorteCuentaAhorro_RechazaFechaFuturaYMontosSinConteoDeMovimientos()
+    {
+        var cuentaId = Guid.CreateVersion7();
+        var periodoId = Guid.CreateVersion7();
+
+        var fechaFutura = CorteCuentaAhorro.Crear(
+            cuentaId, new DateOnly(2026, 11, 30), periodoId,
+            Dinero.DeCentavos(10_000), Dinero.Cero, Dinero.Cero, 0, 0,
+            Dinero.Cero, 45_000, new DateOnly(2026, 12, 1), "VG", "ACTIVA");
+        Assert.True(fechaFutura.EsFallo);
+
+        var ingresosSinConteo = CorteCuentaAhorro.Crear(
+            cuentaId, new DateOnly(2026, 11, 30), periodoId,
+            Dinero.DeCentavos(10_000), Dinero.DeCentavos(500), Dinero.Cero, 0, 0,
+            Dinero.Cero, 45_000, new DateOnly(2026, 11, 20), "VG", "ACTIVA");
+        Assert.True(ingresosSinConteo.EsFallo);
+
+        var egresosSinConteo = CorteCuentaAhorro.Crear(
+            cuentaId, new DateOnly(2026, 11, 30), periodoId,
+            Dinero.DeCentavos(10_000), Dinero.Cero, Dinero.DeCentavos(500), 0, 0,
+            Dinero.Cero, 45_000, new DateOnly(2026, 11, 20), "VG", "ACTIVA");
+        Assert.True(egresosSinConteo.EsFallo);
+    }
+
+    [Fact]
+    public void BloqueoAhorro_ValidaCreditoNoVacioYMontoPositivo_YPlazoUafeFallaRapido()
+    {
+        var creditoVacio = BloqueoAhorro.CrearBloqueoCredito(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), TipoBloqueoAhorro.EncajeCredito,
+            Guid.Empty, Dinero.DeCentavos(500), new DateOnly(2026, 11, 26));
+        Assert.True(creditoVacio.EsFallo);
+        Assert.Equal("E-AHO-BLOQUEO-CREDITO", creditoVacio.Error.Codigo);
+
+        var montoCero = BloqueoAhorro.CrearBloqueoCredito(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), TipoBloqueoAhorro.Garante,
+            Guid.CreateVersion7(), Dinero.Cero, new DateOnly(2026, 11, 26));
+        Assert.True(montoCero.EsFallo);
+        Assert.Equal("E-AHO-MONTO-INVALIDO", montoCero.Error.Codigo);
+
+        var uafe = BloqueoAhorro.CrearRetencionUafe(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), Dinero.DeCentavos(1_000),
+            new DateOnly(2026, 11, 26), "UAFE-2026-001", "UAFE",
+            new DateTimeOffset(2026, 11, 26, 10, 0, 0, TimeSpan.Zero)).Valor;
+        Assert.Throws<ArgumentOutOfRangeException>(() => uafe.CalcularVencimientoEjecucionUafe(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => uafe.CalcularVencimientoVigenciaUafe(-1));
+    }
 }

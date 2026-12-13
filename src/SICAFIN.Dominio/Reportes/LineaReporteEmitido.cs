@@ -102,8 +102,8 @@ public sealed record LineaReporteEmitido(
 
         var diferenciaExacta = (Int128)valorReportadoCentavos - valorContableCentavos;
         if (toleranciaCentavos is < 0 or > Dinero.MaximoCentavos
-            || !Dinero.DeCentavos(valorReportadoCentavos).EstaEnRangoPermitido
-            || !Dinero.DeCentavos(valorContableCentavos).EstaEnRangoPermitido
+            || !Dinero.EsRangoValido(valorReportadoCentavos)
+            || !Dinero.EsRangoValido(valorContableCentavos)
             || Int128.Abs(diferenciaExacta) > Dinero.MaximoCentavos)
         {
             return Error.Funcional("E-REP-LINEA-RANGO", "Indique importes en rango y una tolerancia no negativa.");

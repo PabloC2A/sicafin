@@ -120,7 +120,12 @@ public sealed class SuplenciaRol
         IReadOnlyCollection<DateOnly>? feriadosVigentes = null)
     {
         var conteo = CalendarioHabil.ContarDiasHabiles(desde, hasta, feriadosVigentes);
-        return conteo.EsExito ? conteo.Valor : 0;
+        if (conteo.EsFallo)
+        {
+            throw new ArgumentOutOfRangeException(nameof(hasta), conteo.Error.Mensaje);
+        }
+
+        return conteo.Valor;
     }
 
     /// <summary>

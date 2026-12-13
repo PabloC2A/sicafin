@@ -3458,6 +3458,10 @@
       "nombre": "cre_medida_alivio_territorio",
       "columnas": [
         {
+          "nombre": "territorio_alivio_id",
+          "ddl": "territorio_alivio_id INTEGER PRIMARY KEY AUTOINCREMENT"
+        },
+        {
           "nombre": "medida_id",
           "ddl": "medida_id TEXT NOT NULL CHECK (length(medida_id) = 36)"
         },
@@ -3475,13 +3479,13 @@
         }
       ],
       "restricciones": [
-        "PRIMARY KEY (medida_id, provincia_id)",
+        "CHECK (parroquia_id IS NULL OR canton_id IS NOT NULL)",
         "FOREIGN KEY (medida_id) REFERENCES cre_medida_alivio (medida_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
         "FOREIGN KEY (provincia_id) REFERENCES reg_provincia (provincia_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
         "FOREIGN KEY (canton_id) REFERENCES reg_canton (canton_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
         "FOREIGN KEY (parroquia_id) REFERENCES reg_parroquia (parroquia_id) ON UPDATE RESTRICT ON DELETE RESTRICT"
       ],
-      "clausula_final": "STRICT, WITHOUT ROWID"
+      "clausula_final": "STRICT"
     },
     {
       "nombre": "cre_credito_alivio",
@@ -8611,6 +8615,7 @@
     "CREATE INDEX ix_cre_desembolso__transaccion_id ON cre_desembolso (transaccion_id);",
     "CREATE INDEX ix_cre_desembolso__cuenta_ahorro_id ON cre_desembolso (cuenta_ahorro_id);",
     "CREATE INDEX ix_cre_medida_alivio__norma_id ON cre_medida_alivio (norma_id);",
+    "CREATE UNIQUE INDEX uq_cre_medida_alivio_territorio__ambito ON cre_medida_alivio_territorio (medida_id, provincia_id, COALESCE(canton_id, ''), COALESCE(parroquia_id, ''));",
     "CREATE INDEX ix_cre_medida_alivio_territorio__provincia_id ON cre_medida_alivio_territorio (provincia_id);",
     "CREATE INDEX ix_cre_medida_alivio_territorio__canton_id ON cre_medida_alivio_territorio (canton_id);",
     "CREATE INDEX ix_cre_medida_alivio_territorio__parroquia_id ON cre_medida_alivio_territorio (parroquia_id);",

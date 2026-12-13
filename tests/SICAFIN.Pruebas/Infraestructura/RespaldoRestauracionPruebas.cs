@@ -1060,6 +1060,8 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
         Assert.Equal(1L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'fon_fondo_institucional';"));
         Assert.Equal(1L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE type = 'view' AND name = 'v_fon_conciliacion_saldos';"));
         Assert.Equal(1L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'rec_politica_cuota';"));
+        Assert.Equal(1L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = 'uq_cre_medida_alivio_territorio__ambito';"));
+        Assert.Equal(1L, Escalar(conexion, "SELECT count(*) FROM pragma_table_info('cre_medida_alivio_territorio') WHERE name = 'territorio_alivio_id' AND pk = 1;"));
         Assert.Equal(0L, Escalar(conexion, "SELECT count(*) FROM v_aho_conciliacion_saldos;"));
         Assert.Equal(1L, Escalar(conexion, """
             SELECT count(*) FROM aho_contrato_ahorro

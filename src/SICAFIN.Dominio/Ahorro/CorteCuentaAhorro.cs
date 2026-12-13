@@ -111,6 +111,11 @@ public sealed class CorteCuentaAhorro
             return Error.Funcional(CodigosError.PersistenciaValidacion, "Las fechas del corte de cuenta de ahorro son obligatorias.");
         }
 
+        if (fechaUltimaTransaccion > fechaCorte)
+        {
+            return Error.Funcional(CodigosError.PersistenciaValidacion, "La fecha de última transacción no puede ser posterior a la fecha de corte.");
+        }
+
         if (valorIngresos.Centavos < 0 || valorEgresos.Centavos < 0 || interesPorPagar.Centavos < 0)
         {
             return Error.Funcional(CodigosError.PersistenciaValidacion, "Los ingresos, egresos e interés por pagar no pueden ser negativos.");
@@ -119,6 +124,12 @@ public sealed class CorteCuentaAhorro
         if (numeroIngresos < 0 || numeroEgresos < 0)
         {
             return Error.Funcional(CodigosError.PersistenciaValidacion, "Los contadores de movimientos no pueden ser negativos.");
+        }
+
+        if ((valorIngresos.Centavos > 0 && numeroIngresos == 0) ||
+            (valorEgresos.Centavos > 0 && numeroEgresos == 0))
+        {
+            return Error.Funcional(CodigosError.PersistenciaValidacion, "Los montos de ingresos o egresos requieren al menos un movimiento registrado.");
         }
 
         if (tasaVigenteMillonesimas is < 0 or > LimiteTasaMillonesimas)

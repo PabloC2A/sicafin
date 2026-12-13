@@ -122,6 +122,7 @@ CREATE INDEX ix_cre_credito_origen__credito_anterior_id ON cre_credito_origen (c
 CREATE INDEX ix_cre_desembolso__transaccion_id ON cre_desembolso (transaccion_id);
 CREATE INDEX ix_cre_desembolso__cuenta_ahorro_id ON cre_desembolso (cuenta_ahorro_id);
 CREATE INDEX ix_cre_medida_alivio__norma_id ON cre_medida_alivio (norma_id);
+CREATE UNIQUE INDEX uq_cre_medida_alivio_territorio__ambito ON cre_medida_alivio_territorio (medida_id, provincia_id, COALESCE(canton_id, ''), COALESCE(parroquia_id, ''));
 CREATE INDEX ix_cre_medida_alivio_territorio__provincia_id ON cre_medida_alivio_territorio (provincia_id);
 CREATE INDEX ix_cre_medida_alivio_territorio__canton_id ON cre_medida_alivio_territorio (canton_id);
 CREATE INDEX ix_cre_medida_alivio_territorio__parroquia_id ON cre_medida_alivio_territorio (parroquia_id);
