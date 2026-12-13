@@ -6,9 +6,9 @@
        servidor con SAN DNS=localhost e IP=127.0.0.1 en Cert:\CurrentUser\My.
     2) Exporta el certificado público de la CA a %LOCALAPPDATA%\SICAFIN\dev\sicafin-dev-ca.cer y
        calcula su huella SPKI SHA-256 mediante SICAFIN.Servicio.
-    3) Protege con DPAPI CurrentUser una clave local en %LOCALAPPDATA%\SICAFIN\dev\clave-dev.dpapi e
+    3) Protege con DPAPI CurrentUser una clave local en %LOCALAPPDATA%\SICAFIN\dev\clave-dev.dpapi,
        inicializa %LOCALAPPDATA%\SICAFIN\dev\caja.db cifrada con SQLite3MC desde database\sqlite\caja-inicial.db
-       (sin mutar jamás la base versionada del repositorio).
+       (sin mutar jamás la semilla versionada) y crea un usuario administrador inicial humano si aún no existe.
     4) Escribe %LOCALAPPDATA%\SICAFIN\dev\escritorio.json (leído en desarrollo vía
        Properties\launchSettings.json -> SICAFIN_ESCRITORIO_CONFIG, sin ensuciar bin\).
     5) Ejecuta SICAFIN.Servicio en https://127.0.0.1:<Puerto> con HTTP/2.
@@ -17,6 +17,9 @@
 param(
     [ValidateRange(1024, 65535)]
     [int]$Puerto = 5443,
+
+    [ValidateNotNullOrEmpty()]
+    [string]$UsuarioAdmin = 'admin.dev',
 
     [switch]$ReiniciarBase,
 
@@ -240,6 +243,38 @@ if ($necesitaCifrar) {
     Write-Host "[dev-local] Base cifrada SQLite3MC lista en: $rutaBaseDev" -ForegroundColor Cyan
 }
 
+# 2b. Aprovisionar administrador inicial humano (un solo uso si la base aún no tiene usuarios humanos)
+$bytesClaveAdmin = New-Object byte[] 8
+$rngAdmin = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try { $rngAdmin.GetBytes($bytesClaveAdmin) } finally { $rngAdmin.Dispose() }
+$claveAdminGenerada = 'Dev!' + [System.BitConverter]::ToString($bytesClaveAdmin).Replace('-', '').ToLowerInvariant()
+
+$salidaAdmin = @($claveAdminGenerada | & $exeServicio --crear-administrador-inicial --OmitirSiYaExiste `
+    '--environment=Development' `
+    "--Datos:RutaBase=$rutaBaseDev" `
+    "--Datos:ClaveBase=$claveBaseDpapi" `
+    '--Datos:Proteccion=Dpapi' `
+    "--Usuario=$UsuarioAdmin" `
+    '--TipoIdentificacion=P' `
+    '--Identificacion=DEV-ADMIN-01' `
+    '--Nombres=Administrador' `
+    '--Apellidos=Desarrollo Local' `
+    '--FechaNacimiento=1990-01-01' `
+    '--Genero=NO_ESPECIFICA' `
+    '--EstadoCivil=SOLTERO' `
+    '--Nacionalidad=ECUATORIANA' `
+    '--PaisNacimiento=ECU' `
+    '--NivelInstruccion=SUPERIOR' `
+    '--ActividadSujeto=ADMINISTRACION' `
+    '--ActividadEconomica=ACTIVIDADES_FINANCIERAS' `
+    '--IngresoMensualCentavos=0' `
+    '--EnRegistroEmprendimiento=false' `
+    '--EsPep=false')
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+$textoSalidaAdmin = ($salidaAdmin -join "`n")
+$adminRecienCreado = ($textoSalidaAdmin -like '*creado con rol ADMINISTRADOR_SISTEMA*')
+
 # 3. Generar escritorio.json aislado en %LOCALAPPDATA%\SICAFIN\dev (sin escribir dentro de bin\)
 $configEscritorio = [ordered]@{
     DireccionServidor        = "https://127.0.0.1:$Puerto"
@@ -256,6 +291,13 @@ Write-Host "[dev-local] Base cifrada:      $rutaBaseDev" -ForegroundColor Green
 Write-Host "[dev-local] Huella TLS hoja:   $($certHoja.Thumbprint)" -ForegroundColor Green
 Write-Host "[dev-local] Huella SPKI CA:    $huellaSpki" -ForegroundColor Green
 Write-Host "[dev-local] escritorio.json:   $rutaConfigEscritorio" -ForegroundColor Green
+if ($adminRecienCreado) {
+    Write-Host "[dev-local] Usuario admin dev: $UsuarioAdmin (rol ADMINISTRADOR_SISTEMA)" -ForegroundColor Yellow
+    Write-Host "[dev-local] Clave inicial dev: $claveAdminGenerada (se muestra una sola vez; use -ReiniciarBase para regenerar)" -ForegroundColor Yellow
+}
+else {
+    Write-Host "[dev-local] Usuario admin dev: ya aprovisionado en caja.db (use -ReiniciarBase para regenerar en limpio)" -ForegroundColor Green
+}
 
 if ($SoloPreparar) {
     exit 0

@@ -607,4 +607,4 @@ begin
 end;
 
 [Messages]
-FinishedLabel=La instalación de [name] ha finalizado.%n%nBinarios inmutables: [app]%nDatos, configuración y respaldos (preservados en actualizaciones y desinstalaciones): %%ProgramData%%\SICAFIN%n%nEn instalaciones nuevas del servidor, asigne la cuenta dedicada sicafin-srv, inicialice la base cifrada con SICAFIN.Servicio --inicializar-base y configure %%ProgramData%%\SICAFIN\configuracion\servicio\servicio.json antes de iniciar el servicio {#ServiceName}.
+FinishedLabel=La instalación de [name] ha finalizado.%n%nBinarios inmutables: [app]%nDatos, configuración y respaldos (preservados en actualizaciones y desinstalaciones): %%ProgramData%%\SICAFIN%n%nEn instalaciones nuevas del servidor, asigne la cuenta dedicada sicafin-srv, inicialice la base cifrada (SICAFIN.Servicio --inicializar-base), cree el administrador inicial (SICAFIN.Servicio --crear-administrador-inicial) y configure %%ProgramData%%\SICAFIN\configuracion\servicio\servicio.json antes de iniciar el servicio {#ServiceName}.
