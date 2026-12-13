@@ -128,6 +128,14 @@ public sealed class PagoCreditoRepositorio : IPagoCreditoRepositorio
         );
         """;
 
+    private const string SqlInsertarPagoFuente = """
+        INSERT INTO cre_pago_fuente (
+            pago_fuente_id, pago_id, tipo_fuente, cuenta_ahorro_id, cuenta_inst_id, referencia, valor
+        ) VALUES (
+            @pagoFuenteId, @pagoId, @tipoFuente, @cuentaAhorroId, @cuentaInstId, @referencia, @valor
+        );
+        """;
+
     private const string SqlInsertarPagoDetalle = """
         INSERT INTO cre_pago_detalle (
             pago_detalle_id, pago_id, cuota_id, cargo_id, componente, valor
@@ -487,6 +495,24 @@ public sealed class PagoCreditoRepositorio : IPagoCreditoRepositorio
                     cargoId = detalle.CargoId,
                     componente = detalle.ComponenteComoTexto(),
                     valor = detalle.Valor.Centavos,
+                },
+                transaccion.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+        }
+
+        foreach (var fuente in pago.Fuentes)
+        {
+            await transaccion.Conexion.ExecuteAsync(new CommandDefinition(
+                SqlInsertarPagoFuente,
+                new
+                {
+                    pagoFuenteId = fuente.PagoFuenteId,
+                    pagoId = fuente.PagoId,
+                    tipoFuente = fuente.TipoComoTexto(),
+                    cuentaAhorroId = fuente.CuentaAhorroId,
+                    cuentaInstId = fuente.CuentaInstitucionalId,
+                    referencia = fuente.Referencia,
+                    valor = fuente.Valor.Centavos,
                 },
                 transaccion.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);

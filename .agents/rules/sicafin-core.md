@@ -5,7 +5,7 @@ Regla operativa compacta. Fuente única de configuración de agentes en `.agents
 ## Superficie protegida y formato
 
 - **Secretos bloqueados (lectura/escritura):** `.env`, `.env.*`, `*.key`, `*.pfx`, `*.pem`, `*.p12`.
-- **Rutas protegidas (escritura restringida):** `database/**`, `docs/LICENCIAS_TERCEROS.md`, `packages.lock.json`, `Directory.Packages.props` y carpetas de `<PLAN>/` (`00_gobernanza/**`..`10_producto/**`, `Leyes/**`). Toda excepción en `database/**` exige PR con etiqueta autorizada, pruebas previas/posteriores, `proteccion-datos` y aprobación exclusiva de `@PabloC2A`. Contrato SQLite vigente: `183/27/972/369/637/1275` (`user_version = 5`).
+- **Rutas protegidas (escritura restringida):** `database/**`, `docs/LICENCIAS_TERCEROS.md`, `packages.lock.json`, `Directory.Packages.props` y carpetas de `<PLAN>/` (`00_gobernanza/**`..`10_producto/**`, `Leyes/**`). Toda excepción en `database/**` exige PR con etiqueta autorizada, pruebas previas/posteriores, `proteccion-datos` y aprobación exclusiva de `@PabloC2A`. Contrato SQLite vigente: `184/27/977/372/637/1275` (`user_version = 6`).
 - **Hooks (`.agents/hooks.json`):** `guard_seguridad.py` (`PreToolUse`) y `check_encoding.py` (`PostToolUse`). Archivos `.md`, `.json` y `.py` en UTF-8 sin BOM y LF (`\n`).
 
 ## Skills, MCP y anti-bucle

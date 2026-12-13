@@ -60,6 +60,14 @@ public sealed record DetallePagoCreditoDatos(
     string Componente,
     long ValorCentavos);
 
+/// <summary>Fuente de fondeo registrada para un pago de crédito (<c>cre_pago_fuente</c>).</summary>
+public sealed record FuentePagoCreditoDatos(
+    Guid PagoFuenteId,
+    string TipoFuente,
+    Guid? CuentaAhorroId,
+    Guid? CuentaInstitucionalId,
+    long ValorCentavos);
+
 /// <summary>Estado actual de una cuota de crédito para restaurarla tras revertir un pago (<c>cre_cuota_credito</c>).</summary>
 public sealed record CuotaCreditoEstadoDatos(
     Guid CuotaId,
@@ -204,6 +212,12 @@ public interface IReversoOperacionRepositorio
 
     /// <summary>Lista las imputaciones por cuota de un pago de crédito.</summary>
     Task<IReadOnlyList<DetallePagoCreditoDatos>> ListarDetallesPagoCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid pagoId,
+        CancellationToken ct = default);
+
+    /// <summary>Lista las fuentes de fondeo registradas para un pago de crédito.</summary>
+    Task<IReadOnlyList<FuentePagoCreditoDatos>> ListarFuentesPagoCredito(
         ITransaccionUnidadDeTrabajo tx,
         Guid pagoId,
         CancellationToken ct = default);

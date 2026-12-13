@@ -32,10 +32,19 @@ public sealed class ActualizadorBase : IActualizadorBase
 
     private static Dictionary<int, string> MigracionesIncluidas()
     {
-        using var recurso = typeof(ActualizadorBase).Assembly.GetManifestResourceStream("SICAFIN.Migraciones.ContratosAhorro.sql")
-            ?? throw new InvalidOperationException("Falta la migración de contratos de ahorro.");
+        return new Dictionary<int, string>
+        {
+            [5] = LeerRecurso("SICAFIN.Migraciones.ContratosAhorro.sql"),
+            [6] = LeerRecurso("SICAFIN.Migraciones.PagosMultifuente.sql"),
+        };
+    }
+
+    private static string LeerRecurso(string nombre)
+    {
+        using var recurso = typeof(ActualizadorBase).Assembly.GetManifestResourceStream(nombre)
+            ?? throw new InvalidOperationException($"Falta la migración embebida {nombre}.");
         using var lector = new StreamReader(recurso);
-        return new Dictionary<int, string> { [5] = lector.ReadToEnd() };
+        return lector.ReadToEnd();
     }
 
     public static ActualizadorBase ConMigracionesIncluidas(FabricaConexiones fabrica,

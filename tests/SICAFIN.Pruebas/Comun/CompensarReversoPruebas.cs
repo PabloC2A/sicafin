@@ -140,6 +140,46 @@ public sealed class CompensarReversoPruebas : BaseDePrueba
     }
 
     [Fact]
+    public async Task RevertirPagoMixtoAhorroYEfectivo_RestauraCreditoYAhorroConciliandoFuentes()
+    {
+        var esc = SembrarBase();
+        var deposito = InsertarTransaccionYAsiento(esc, ObtenerTipoId("DEP_AHO"), 10000, esc.SocioAId, null);
+        InsertarMovimientoAhorro(esc.CuentaAId, esc.VersionProductoId, deposito, "C", 10000, 15000, 2);
+        var (credito, cuota) = SembrarCreditoCanceladoPorPago(esc, out var pagoTx, "PAGO_CRE");
+        using (var cnSeed = AbrirConexion())
+        {
+            var pagoId = cnSeed.ExecuteScalar<string>("SELECT pago_id FROM cre_pago_credito WHERE transaccion_id = @tx;", new { tx = pagoTx });
+            cnSeed.Execute(
+                """
+                INSERT INTO cre_pago_fuente (pago_fuente_id, pago_id, tipo_fuente, cuenta_ahorro_id, cuenta_inst_id, referencia, valor)
+                VALUES (@f1, @pagoId, 'CUENTA_AHORRO', @cta, NULL, NULL, 7000),
+                       (@f2, @pagoId, 'EFECTIVO', NULL, NULL, NULL, 4000);
+                """,
+                new { f1 = Guid.CreateVersion7(), f2 = Guid.CreateVersion7(), pagoId, cta = esc.CuentaAId });
+        }
+
+        InsertarMovimientoAhorro(esc.CuentaAId, esc.VersionProductoId, pagoTx, "D", 7000, 8000, 3);
+        var reverso = InsertarTransaccionReversoYAsientoEspejo(esc, pagoTx, ObtenerTipoId("PAGO_CRE"),
+            11000, esc.SocioAId, "Reverso de pago mixto");
+        var (uow, compensar) = CrearCompensar();
+        using var sesion = SesionActual.Establecer(SesionActual.UsuarioSistemaId, "sistema",
+            SesionActual.SesionTecnicaSistemaId, ["SISTEMA"]);
+        var ct = TestContext.Current.CancellationToken;
+        await using var tx = await uow.Iniciar(ct);
+        var resultado = await compensar.EjecutarEnTransaccion(tx, new(pagoTx, reverso, FechaOperativa), ct);
+        Assert.True(resultado.EsExito, resultado.EsFallo ? resultado.Error.Mensaje : null);
+        Assert.Equal(1, resultado.Valor.MovimientosAhorroCompensados);
+        Assert.Equal(1, resultado.Valor.CuotasRestauradas);
+        var confirmado = await tx.Confirmar(Guid.CreateVersion7(), "PRUEBA.REVERSO.MIXTO", "tes_transaccion", reverso.ToString("D"), "OK", ct);
+        Assert.True(confirmado.EsExito);
+        using var cn = AbrirConexion();
+        Assert.Equal(15000L, cn.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;", new { id = esc.CuentaAId }));
+        Assert.Equal(10000L, cn.ExecuteScalar<long>("SELECT saldo_capital FROM cre_credito WHERE credito_id = @credito;", new { credito }));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT capital_pagado + interes_pagado FROM cre_cuota_credito WHERE cuota_id = @cuota;", new { cuota }));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aho_conciliacion_saldos;"));
+    }
+
+    [Fact]
     [Trait("Criterio", "SCRUM-153/CA-3")]
     public async Task CompensarCobroCargo_DevuelveCargoAPendienteConSaldoAnterior()
     {

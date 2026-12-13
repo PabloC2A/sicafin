@@ -218,6 +218,9 @@ BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_pago_credito: registro no eliminable (
 CREATE TRIGGER trg_cre_pago_detalle__no_delete BEFORE DELETE ON cre_pago_detalle
 BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_pago_detalle: registro no eliminable (I)'); END;
 
+CREATE TRIGGER trg_cre_pago_fuente__no_delete BEFORE DELETE ON cre_pago_fuente
+BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_pago_fuente: registro no eliminable (I)'); END;
+
 CREATE TRIGGER trg_cre_matriz_calificacion__no_delete BEFORE DELETE ON cre_matriz_calificacion
 BEGIN SELECT RAISE(ABORT, 'E-DAT-001: cre_matriz_calificacion: registro no eliminable (V)'); END;
 
@@ -3135,6 +3138,36 @@ BEGIN
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
+CREATE TRIGGER trg_cre_pago_fuente__aud_insert AFTER INSERT ON cre_pago_fuente
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'cre_pago_fuente', x.rid, 'INSERT', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|cre_pago_fuente|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.pago_fuente_id AS TEXT) AS rid,
+               NULL AS ant, json_object('pago_fuente_id', NEW.pago_fuente_id, 'pago_id', NEW.pago_id, 'tipo_fuente', NEW.tipo_fuente, 'cuenta_ahorro_id', NEW.cuenta_ahorro_id, 'cuenta_inst_id', NEW.cuenta_inst_id, 'referencia', NEW.referencia, 'valor', NEW.valor) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_cre_pago_fuente__aud_update AFTER UPDATE ON cre_pago_fuente
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'cre_pago_fuente', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|cre_pago_fuente|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.pago_fuente_id AS TEXT) AS rid,
+               json_object('pago_fuente_id', OLD.pago_fuente_id, 'pago_id', OLD.pago_id, 'tipo_fuente', OLD.tipo_fuente, 'cuenta_ahorro_id', OLD.cuenta_ahorro_id, 'cuenta_inst_id', OLD.cuenta_inst_id, 'referencia', OLD.referencia, 'valor', OLD.valor) AS ant, json_object('pago_fuente_id', NEW.pago_fuente_id, 'pago_id', NEW.pago_id, 'tipo_fuente', NEW.tipo_fuente, 'cuenta_ahorro_id', NEW.cuenta_ahorro_id, 'cuenta_inst_id', NEW.cuenta_inst_id, 'referencia', NEW.referencia, 'valor', NEW.valor) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_cre_pago_fuente__aud_delete AFTER DELETE ON cre_pago_fuente
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'cre_pago_fuente', x.rid, 'DELETE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|cre_pago_fuente|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.pago_fuente_id AS TEXT) AS rid,
+               json_object('pago_fuente_id', OLD.pago_fuente_id, 'pago_id', OLD.pago_id, 'tipo_fuente', OLD.tipo_fuente, 'cuenta_ahorro_id', OLD.cuenta_ahorro_id, 'cuenta_inst_id', OLD.cuenta_inst_id, 'referencia', OLD.referencia, 'valor', OLD.valor) AS ant, NULL AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
 CREATE TRIGGER trg_cre_matriz_calificacion__aud_insert AFTER INSERT ON cre_matriz_calificacion
 BEGIN
   INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
@@ -5899,6 +5932,9 @@ BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_pago_credito: registro inmutable; corr
 
 CREATE TRIGGER trg_cre_pago_detalle__solo_insercion BEFORE UPDATE OF pago_detalle_id, pago_id, cuota_id, cargo_id, componente, valor ON cre_pago_detalle
 BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_pago_detalle: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_cre_pago_fuente__solo_insercion BEFORE UPDATE OF pago_fuente_id, pago_id, tipo_fuente, cuenta_ahorro_id, cuenta_inst_id, referencia, valor ON cre_pago_fuente
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_pago_fuente: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_cre_informe_calificacion__solo_insercion BEFORE UPDATE OF informe_calificacion_id, periodo_contable_id, fecha_corte, elaborado_por ON cre_informe_calificacion
 BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_informe_calificacion: registro inmutable; corregir con reverso o ajuste'); END;

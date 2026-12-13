@@ -292,6 +292,10 @@
       "regla": "I"
     },
     {
+      "tabla": "cre_pago_fuente",
+      "regla": "I"
+    },
+    {
       "tabla": "cre_matriz_calificacion",
       "regla": "V"
     },
@@ -1681,6 +1685,17 @@
       "tabla": "cre_pago_detalle",
       "pk": [
         "pago_detalle_id"
+      ],
+      "acciones": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ]
+    },
+    {
+      "tabla": "cre_pago_fuente",
+      "pk": [
+        "pago_fuente_id"
       ],
       "acciones": [
         "INSERT",
@@ -3280,6 +3295,19 @@
         "cuota_id",
         "cargo_id",
         "componente",
+        "valor"
+      ],
+      "modo": "reverso_ajuste"
+    },
+    {
+      "tabla": "cre_pago_fuente",
+      "columnas": [
+        "pago_fuente_id",
+        "pago_id",
+        "tipo_fuente",
+        "cuenta_ahorro_id",
+        "cuenta_inst_id",
+        "referencia",
         "valor"
       ],
       "modo": "reverso_ajuste"

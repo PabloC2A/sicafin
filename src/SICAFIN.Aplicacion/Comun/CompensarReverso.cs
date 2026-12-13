@@ -123,11 +123,33 @@ public sealed class CompensarReverso
                     return await CompensarPagoCreditoAsync(tx, original, solicitud, pagoCredito, ct).ConfigureAwait(false);
                 }
 
-                var fondeo = ConciliacionCobro.Validar(pagoCredito.ValorPagoCentavos,
-                    movimientosAhorro.Select(static m => m.Naturaleza == "D" ? m.ValorCentavos : -1L));
-                if (fondeo.EsFallo || pagoCredito.ValorPagoCentavos != original.ValorCentavos || original.AfectaEfectivo)
+                var fuentes = await _repositorio
+                    .ListarFuentesPagoCredito(tx, pagoCredito.PagoId, ct)
+                    .ConfigureAwait(false);
+                if (fuentes.Count > 0)
                 {
-                    return Error.Funcional("E-CRE-FONDEO", "El débito de ahorro no concilia con el pago de crédito.");
+                    var concilFuentes = ConciliacionCobro.Validar(
+                        pagoCredito.ValorPagoCentavos,
+                        fuentes.Select(static f => f.ValorCentavos));
+                    var totalAhorroFuentes = fuentes
+                        .Where(static f => string.Equals(f.TipoFuente, "CUENTA_AHORRO", StringComparison.OrdinalIgnoreCase))
+                        .Sum(static f => f.ValorCentavos);
+                    var concilAhorro = ConciliacionCobro.Validar(
+                        totalAhorroFuentes,
+                        movimientosAhorro.Select(static m => m.Naturaleza == "D" ? m.ValorCentavos : -1L));
+                    if (concilFuentes.EsFallo || concilAhorro.EsFallo || pagoCredito.ValorPagoCentavos != original.ValorCentavos)
+                    {
+                        return Error.Funcional("E-CRE-FONDEO", "El débito de ahorro no concilia con las fuentes del pago de crédito.");
+                    }
+                }
+                else
+                {
+                    var fondeo = ConciliacionCobro.Validar(pagoCredito.ValorPagoCentavos,
+                        movimientosAhorro.Select(static m => m.Naturaleza == "D" ? m.ValorCentavos : -1L));
+                    if (fondeo.EsFallo || pagoCredito.ValorPagoCentavos != original.ValorCentavos || original.AfectaEfectivo)
+                    {
+                        return Error.Funcional("E-CRE-FONDEO", "El débito de ahorro no concilia con el pago de crédito.");
+                    }
                 }
 
                 var credito = await CompensarPagoCreditoAsync(tx, original, solicitud, pagoCredito, ct).ConfigureAwait(false);

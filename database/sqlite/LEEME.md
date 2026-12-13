@@ -1,6 +1,6 @@
 # Modelo físico SQLite — Caja de ahorro / caja comunal
 
-Esquema definitivo (`PRAGMA user_version = 5`, `PRAGMA application_id = 1129463873`, `PRAGMA auto_vacuum = INCREMENTAL`) · Generado de forma reproducible desde `tools/generador-esquema/definiciones/tablas_base.json` (SSOT).
+Esquema definitivo (`PRAGMA user_version = 6`, `PRAGMA application_id = 1129463873`, `PRAGMA auto_vacuum = INCREMENTAL`) · Generado de forma reproducible desde `tools/generador-esquema/definiciones/tablas_base.json` (SSOT).
 
 > **Alcance de versión `user_version = 4` (`DEC-101`, `SCRUM-43`, Issues `#61` y `#64`):** línea base de instalación limpia pre-piloto (`caja-inicial.db` nunca sustituye una base existente con datos). Incorpora `per_cargo_socio.resolucion_condonacion_id` (FK + índice + bitácora), `gob_resolucion_organo.materia` con `'ELECCION'`, `gob_sesion.convocatoria_numero IN (1, 2)`, y las correcciones de disparadores para doble firma en `tes_transaccion.aprobado_por` (`#64`) y cierre de rol `REPRESENTANTE_LEGAL` tras suplencia finalizada/revocada (`#61`). Cualquier base previa en `user_version < 4` entra de forma segura en `EstadoArranque.Restringido` al arrancar (`VerificacionArranque`), bloqueando escritura operativa hasta entregar la migración incremental en `SCRUM-140`.
 
@@ -8,10 +8,10 @@ Esquema definitivo (`PRAGMA user_version = 5`, `PRAGMA application_id = 11294638
 
 | Componente | Cifra verificada | Detalle técnico |
 |---|---|---|
-| Tablas | **183** | Todas `STRICT`; **24 `WITHOUT ROWID`** en tablas de clave compuesta (`reg_fecha_operativa` y `aud_intencion_financiera` añadidas en `U-02`) |
+| Tablas | **184** | Todas `STRICT`; **24 `WITHOUT ROWID`** en tablas de clave compuesta (`reg_fecha_operativa`, `aud_intencion_financiera`, `cre_pago_fuente`) |
 | Vistas | **27** | Operativas, contables, normativas, conciliación de ahorro (`v_aho_conciliacion_saldos`), auditoría y alertas; cero usos de `'now'` (`ADR-036`) |
-| Disparadores | **972** | `864` **Clase I** generados (`E-DAT-001..006`, `E-SEG-001` + `536` bitácora) + `85` **Clase II** + `23` **Clase III** (`E-…` estable en cada `RAISE`) |
-| Índices explícitos | **369** | **361** de consulta (incluye `ix_con_asiento_contable__estado_fecha`) + **7** únicos parciales vigentes (`WHERE ...`, incluye ahorro activo único `DEC-99`) + **1** único contextual con `COALESCE` en `con_matriz_contable` |
+| Disparadores | **977** | `869` **Clase I** generados (`E-DAT-001..006`, `E-SEG-001` + `539` bitácora) + `85` **Clase II** + `23` **Clase III** (`E-…` estable en cada `RAISE`) |
+| Índices explícitos | **372** | **364** de consulta (incluye `ix_con_asiento_contable__estado_fecha` e índices de `cre_pago_fuente`) + **7** únicos parciales vigentes (`WHERE ...`) + **1** único contextual con `COALESCE` en `con_matriz_contable` |
 | Bitácora inicial | **637** | Eventos encadenados iniciales en `aud_bitacora_auditoria` sin secretos (`hash_clave`) ni PII cruda |
 | Filas semilla | **1275** | **638** filas maestras (`104` cuentas base CUC SEPS, `41` reglas en `con_matriz_contable`, `7` permisos iniciales de `ADMINISTRADOR_SISTEMA` en `aud_rol_permiso`, `4` factores de riesgo y `4` listas de control PLA, catálogos SEPS `Tabla 12` y `Tabla 25`, obligaciones/cuadres, tasas BCE, `23` incompatibilidades, `22` días de descanso 2026–2027 en `reg_feriado`, normas, parámetros regulatorios/PLA y apertura de `reg_fecha_operativa`) + **637** eventos iniciales de bitácora |
 

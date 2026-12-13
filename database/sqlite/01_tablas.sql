@@ -1144,6 +1144,20 @@ CREATE TABLE cre_pago_detalle (
     FOREIGN KEY (cuota_id) REFERENCES cre_cuota_credito (cuota_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cargo_id) REFERENCES cre_cargo_credito (cargo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
+CREATE TABLE cre_pago_fuente (
+    pago_fuente_id TEXT PRIMARY KEY CHECK (length(pago_fuente_id) = 36),
+    pago_id TEXT NOT NULL CHECK (length(pago_id) = 36),
+    tipo_fuente TEXT NOT NULL CHECK (tipo_fuente IN ('EFECTIVO', 'CUENTA_AHORRO', 'TRANSFERENCIA_BANCARIA', 'CERTIFICADO_APORTACION')),
+    cuenta_ahorro_id TEXT CHECK (length(cuenta_ahorro_id) = 36),
+    cuenta_inst_id TEXT CHECK (length(cuenta_inst_id) = 36),
+    referencia TEXT CHECK (referencia IS NULL OR (length(trim(referencia)) > 0 AND length(referencia) <= 100)),
+    valor INTEGER NOT NULL CHECK (valor > 0 AND abs(valor) <= 999999999999999),
+    CHECK ((tipo_fuente = 'CUENTA_AHORRO') = (cuenta_ahorro_id IS NOT NULL)),
+    CHECK ((tipo_fuente = 'TRANSFERENCIA_BANCARIA') = (cuenta_inst_id IS NOT NULL)),
+    FOREIGN KEY (pago_id) REFERENCES cre_pago_credito (pago_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (cuenta_inst_id) REFERENCES tes_cuenta_institucional (cuenta_inst_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+) STRICT;
 CREATE TABLE cre_matriz_calificacion (
     matriz_calificacion_id TEXT PRIMARY KEY CHECK (length(matriz_calificacion_id) = 36),
     articulo_id TEXT NOT NULL CHECK (length(articulo_id) = 36),
@@ -1586,7 +1600,7 @@ CREATE TABLE con_asiento_detalle (
 CREATE TABLE con_matriz_contable (
     matriz_id TEXT PRIMARY KEY CHECK (length(matriz_id) = 36),
     tipo_id TEXT NOT NULL CHECK (length(tipo_id) = 36),
-    componente TEXT CHECK (componente IN ('CAPITAL', 'INTERES', 'MORA')),
+    componente TEXT CHECK (componente IN ('CAPITAL', 'INTERES', 'MORA', 'FONDEO_EFECTIVO', 'FONDEO_AHORRO', 'FONDEO_BANCO', 'FONDEO_APORTACION')),
     producto_id TEXT CHECK (length(producto_id) = 36),
     segmento_id TEXT CHECK (length(segmento_id) = 36),
     estado_cartera TEXT CHECK (estado_cartera IN ('POR_VENCER', 'NO_DEVENGA', 'VENCIDA', 'CASTIGADA')),

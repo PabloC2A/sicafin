@@ -91,7 +91,8 @@ public sealed record SolicitudContabilizacion(
     Guid? SolicitudAprobacionId = null,
     IReadOnlyList<PartidaAContabilizar>? Partidas = null,
     TipoAsiento TipoAsiento = TipoAsiento.Diario,
-    bool PermitirSesionSistema = false);
+    bool PermitirSesionSistema = false,
+    IReadOnlyList<PartidaAContabilizar>? PartidasDebe = null);
 
 /// <summary>Comando autónomo e idempotente para ejecutar <see cref="Contabilizar"/>.</summary>
 public sealed record ComandoContabilizacion(
@@ -258,7 +259,8 @@ public sealed class Contabilizar(
                 periodo,
                 partidas,
                 reglas,
-                solicitud.TipoAsiento);
+                solicitud.TipoAsiento,
+                solicitud.PartidasDebe);
 
             var datosContables = new DatosTransaccionContable(transaccion.TipoId, transaccion.FechaContable, transaccion.Valor);
             var borradorAsiento = _generador.Contabilizar(datosContables, solicitudAsiento);

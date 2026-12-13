@@ -231,6 +231,141 @@ public sealed class PagoDetalleCredito
     }
 }
 
+/// <summary>Origen económico de una porción del pago de crédito (<c>cre_pago_fuente.tipo_fuente</c>).</summary>
+public enum TipoFuentePagoCredito
+{
+    /// <summary>Efectivo entregado en ventanilla.</summary>
+    Efectivo,
+
+    /// <summary>Débito desde una cuenta de ahorro del socio.</summary>
+    CuentaAhorro,
+
+    /// <summary>Transferencia o depósito en cuenta bancaria institucional.</summary>
+    TransferenciaBancaria,
+
+    /// <summary>Aplicación autorizada desde certificados de aportación.</summary>
+    CertificadoAportacion,
+}
+
+/// <summary>Fuente de fondeo individual de un pago de crédito (<c>cre_pago_fuente</c>).</summary>
+public sealed class FuentePagoCredito
+{
+    public const int LongitudMaximaReferencia = 100;
+
+    private FuentePagoCredito(
+        Guid pagoFuenteId,
+        Guid pagoId,
+        TipoFuentePagoCredito tipo,
+        Dinero valor,
+        Guid? cuentaAhorroId,
+        Guid? cuentaInstitucionalId,
+        string? referencia)
+    {
+        PagoFuenteId = pagoFuenteId;
+        PagoId = pagoId;
+        Tipo = tipo;
+        Valor = valor;
+        CuentaAhorroId = cuentaAhorroId;
+        CuentaInstitucionalId = cuentaInstitucionalId;
+        Referencia = referencia;
+    }
+
+    public Guid PagoFuenteId { get; }
+    public Guid PagoId { get; }
+    public TipoFuentePagoCredito Tipo { get; }
+    public Dinero Valor { get; }
+    public Guid? CuentaAhorroId { get; }
+    public Guid? CuentaInstitucionalId { get; }
+    public string? Referencia { get; }
+
+    public string TipoComoTexto() => Tipo switch
+    {
+        TipoFuentePagoCredito.Efectivo => "EFECTIVO",
+        TipoFuentePagoCredito.CuentaAhorro => "CUENTA_AHORRO",
+        TipoFuentePagoCredito.TransferenciaBancaria => "TRANSFERENCIA_BANCARIA",
+        TipoFuentePagoCredito.CertificadoAportacion => "CERTIFICADO_APORTACION",
+        _ => throw new InvalidOperationException($"Tipo de fuente no soportado: {Tipo}"),
+    };
+
+    public string ComponenteContable() => Tipo switch
+    {
+        TipoFuentePagoCredito.Efectivo => "FONDEO_EFECTIVO",
+        TipoFuentePagoCredito.CuentaAhorro => "FONDEO_AHORRO",
+        TipoFuentePagoCredito.TransferenciaBancaria => "FONDEO_BANCO",
+        TipoFuentePagoCredito.CertificadoAportacion => "FONDEO_APORTACION",
+        _ => throw new InvalidOperationException($"Tipo de fuente no soportado: {Tipo}"),
+    };
+
+    public static Resultado<TipoFuentePagoCredito> ParsearTipo(string? texto)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            return Error.Funcional("E-CRE-FUENTE-TIPO", "El tipo de fuente de pago es obligatorio.");
+        }
+
+        return texto.Trim().ToUpperInvariant() switch
+        {
+            "EFECTIVO" => TipoFuentePagoCredito.Efectivo,
+            "CUENTA_AHORRO" => TipoFuentePagoCredito.CuentaAhorro,
+            "TRANSFERENCIA_BANCARIA" => TipoFuentePagoCredito.TransferenciaBancaria,
+            "CERTIFICADO_APORTACION" => TipoFuentePagoCredito.CertificadoAportacion,
+            _ => Error.Funcional("E-CRE-FUENTE-TIPO", $"Tipo de fuente de pago no reconocido: {texto}."),
+        };
+    }
+
+    public static Resultado<FuentePagoCredito> Crear(
+        Guid pagoFuenteId,
+        Guid pagoId,
+        TipoFuentePagoCredito tipo,
+        Dinero valor,
+        Guid? cuentaAhorroId = null,
+        Guid? cuentaInstitucionalId = null,
+        string? referencia = null)
+    {
+        if (pagoFuenteId == Guid.Empty || pagoId == Guid.Empty)
+        {
+            return Error.Funcional("E-CRE-FUENTE-ID", "La fuente de pago requiere identificadores válidos.");
+        }
+
+        if (valor.Centavos is <= 0 or > Dinero.MaximoCentavos)
+        {
+            return Error.Funcional("E-CRE-FUENTE-MONTO", "El monto de cada fuente de pago debe ser mayor que cero.");
+        }
+
+        var tieneAhorro = cuentaAhorroId is Guid aho && aho != Guid.Empty;
+        var tieneBanco = cuentaInstitucionalId is Guid bco && bco != Guid.Empty;
+
+        if ((tipo == TipoFuentePagoCredito.CuentaAhorro) != tieneAhorro)
+        {
+            return Error.Funcional("E-CRE-FUENTE-AHORRO", "Las fuentes de cuenta de ahorro exigen exactamente una cuenta de ahorro válida.");
+        }
+
+        if ((tipo == TipoFuentePagoCredito.TransferenciaBancaria) != tieneBanco)
+        {
+            return Error.Funcional("E-CRE-FUENTE-BANCO", "Las fuentes de transferencia bancaria exigen exactamente una cuenta institucional válida.");
+        }
+
+        string? refLimpia = null;
+        if (!string.IsNullOrWhiteSpace(referencia))
+        {
+            refLimpia = referencia.Trim();
+            if (refLimpia.Length > LongitudMaximaReferencia)
+            {
+                return Error.Funcional("E-CRE-FUENTE-REFERENCIA", $"La referencia no puede superar {LongitudMaximaReferencia} caracteres.");
+            }
+        }
+
+        return new FuentePagoCredito(
+            pagoFuenteId,
+            pagoId,
+            tipo,
+            valor,
+            tieneAhorro ? cuentaAhorroId : null,
+            tieneBanco ? cuentaInstitucionalId : null,
+            refLimpia);
+    }
+}
+
 /// <summary>
 /// Cabecera de un pago aplicado a un crédito vigente (<c>cre_pago_credito</c>).
 /// </summary>
@@ -242,7 +377,8 @@ public sealed class PagoCredito
         Guid creditoId,
         Guid canalId,
         Dinero valor,
-        IReadOnlyList<PagoDetalleCredito> detalles)
+        IReadOnlyList<PagoDetalleCredito> detalles,
+        IReadOnlyList<FuentePagoCredito> fuentes)
     {
         PagoId = pagoId;
         TransaccionId = transaccionId;
@@ -250,6 +386,7 @@ public sealed class PagoCredito
         CanalId = canalId;
         Valor = valor;
         Detalles = Array.AsReadOnly([.. detalles]);
+        Fuentes = Array.AsReadOnly([.. fuentes]);
     }
 
     public Guid PagoId { get; }
@@ -258,6 +395,7 @@ public sealed class PagoCredito
     public Guid CanalId { get; }
     public Dinero Valor { get; }
     public IReadOnlyList<PagoDetalleCredito> Detalles { get; }
+    public IReadOnlyList<FuentePagoCredito> Fuentes { get; }
 
     public Dinero TotalMora => SumarPor(ComponentePago.Mora);
     public Dinero TotalInteres => SumarPor(ComponentePago.Interes);
@@ -270,7 +408,8 @@ public sealed class PagoCredito
         Guid creditoId,
         Guid canalId,
         Dinero valor,
-        IReadOnlyList<PagoDetalleCredito> detalles)
+        IReadOnlyList<PagoDetalleCredito> detalles,
+        IReadOnlyList<FuentePagoCredito>? fuentes = null)
     {
         ArgumentNullException.ThrowIfNull(detalles);
 
@@ -303,7 +442,37 @@ public sealed class PagoCredito
             return conciliacion.Error;
         }
 
-        return new PagoCredito(pagoId, transaccionId, creditoId, canalId, valor, detalles);
+        if (fuentes is { Count: > 0 })
+        {
+            var idsFuentes = new HashSet<Guid>();
+            foreach (var f in fuentes)
+            {
+                if (f is null || f.PagoId != pagoId || !idsFuentes.Add(f.PagoFuenteId))
+                {
+                    return Error.Funcional("E-CRE-FUENTE-ID", "Cada fuente debe ser única y pertenecer al pago.");
+                }
+            }
+
+            var conciliacionFuentes = ConciliacionCobro.Validar(valor.Centavos, fuentes.Select(static f => f.Valor.Centavos));
+            if (conciliacionFuentes.EsFallo)
+            {
+                return conciliacionFuentes.Error;
+            }
+        }
+
+        return new PagoCredito(pagoId, transaccionId, creditoId, canalId, valor, detalles, fuentes ?? []);
+    }
+
+    /// <summary>Devuelve una copia validada del pago con sus fuentes de fondeo conciliadas al centavo.</summary>
+    public Resultado<PagoCredito> ConFuentes(IReadOnlyList<FuentePagoCredito> fuentes)
+    {
+        ArgumentNullException.ThrowIfNull(fuentes);
+        if (fuentes.Count == 0)
+        {
+            return Error.Funcional("E-CRE-FUENTE-VACIA", "Se requiere al menos una fuente de fondeo.");
+        }
+
+        return Crear(PagoId, TransaccionId, CreditoId, CanalId, Valor, Detalles, fuentes);
     }
 
     public static Resultado<PagoCredito> CrearDebitoDeCuota(Guid transaccionId, Guid creditoId,

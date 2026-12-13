@@ -17,6 +17,7 @@ using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Persistencia;
+using SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaOperativa;
 using SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
 using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
@@ -552,6 +553,8 @@ public sealed class ServicioCobrarCuotaDeCreditoPruebas : BaseDePrueba
             TimeProvider.System,
             verificarLimites);
 
+        var cuentasAhorro = new CuentaAhorroRepositorio();
+
         return new ServicioCobrarCuotaDeCredito(
             ejecutor,
             uow,
@@ -567,7 +570,8 @@ public sealed class ServicioCobrarCuotaDeCreditoPruebas : BaseDePrueba
             controlLavado,
             traductor,
             TimeProvider.System,
-            exportador);
+            exportador,
+            cuentasAhorro);
     }
 
     private Escenario Preparar(
@@ -932,6 +936,209 @@ public sealed class ServicioCobrarCuotaDeCreditoPruebas : BaseDePrueba
 
         public Task<Resultado> Imprimir(TablaReporte tabla, string impresora, CancellationToken ct = default) =>
             throw new NotSupportedException();
+    }
+
+    [Fact]
+    public async Task CobrarCuota_MultiFuenteMixtaAhorroYEfectivo_ConciliaLasCuatroVerdadesAtomicamente()
+    {
+        var esc = Preparar(capitalCuotaCentavos: 5_000L, interesCuotaCentavos: 500L, saldoInicialTurnoCentavos: 10_000L);
+        var cuentaAhorroId = SembrarCuentaAhorroYMatricesFondeo(esc.SocioId, saldoInicialCentavos: 10_000L);
+
+        var servicio = CrearServicio();
+        using var ambito = Establecer(esc.Cajero);
+        var ct = TestContext.Current.CancellationToken;
+
+        var res = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(
+                ComandoId: Guid.CreateVersion7(),
+                CreditoId: esc.CreditoId,
+                MontoCentavos: 5_500L,
+                TurnoId: esc.TurnoId,
+                Fuentes:
+                [
+                    new FuentePagoEntrada("CUENTA_AHORRO", 3_500L, CuentaAhorroId: cuentaAhorroId),
+                    new FuentePagoEntrada("EFECTIVO", 2_000L),
+                ]),
+            ct);
+
+        Assert.True(res.Exito, res.EsFallo ? $"{res.Error.Codigo}: {res.Error.Mensaje}" : null);
+        var datos = res.Datos!;
+        Assert.Equal(5_500L, datos.MontoPagadoCentavos);
+        Assert.Equal(5_000L, datos.CapitalImputadoCentavos);
+        Assert.Equal(500L, datos.InteresImputadoCentavos);
+        Assert.Equal("CANCELADO", datos.EstadoCreditoResultante);
+        Assert.NotNull(datos.FuentesAplicadas);
+        Assert.Equal(2, datos.FuentesAplicadas!.Count);
+
+        using var cn = AbrirConexion();
+        // Verdad transaccional: 2 fuentes en cre_pago_fuente sumando 5500
+        Assert.Equal(2L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM cre_pago_fuente WHERE pago_id = @id;", new { id = datos.PagoId!.Value.ToString("D") }));
+        Assert.Equal(5_500L, cn.ExecuteScalar<long>("SELECT SUM(valor) FROM cre_pago_fuente WHERE pago_id = @id;", new { id = datos.PagoId!.Value.ToString("D") }));
+
+        // Verdad contable: asiento compuesto cuadrado (Debe = 5500 por 2 fuentes, Haber = 5500 por interés + capital)
+        var (debe, haber) = cn.QuerySingle<(long Debe, long Haber)>(
+            "SELECT SUM(debe), SUM(haber) FROM con_asiento_detalle WHERE asiento_id = @id;",
+            new { id = datos.AsientoId!.Value.ToString("D") });
+        Assert.Equal(5_500L, debe);
+        Assert.Equal(5_500L, haber);
+        Assert.Equal(2L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM con_asiento_detalle WHERE asiento_id = @id AND debe > 0;", new { id = datos.AsientoId!.Value.ToString("D") }));
+
+        // Verdad financiera: ahorro baja solo 3500 (10000 -> 6500), turno sube solo 2000 (10000 -> 12000)
+        Assert.Equal(6_500L, cn.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;", new { id = cuentaAhorroId.ToString("D") }));
+        Assert.Equal(12_000L, cn.ExecuteScalar<long>("SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @id;", new { id = esc.TurnoId.ToString("D") }));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aho_conciliacion_saldos;"));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    public async Task CobrarCuota_SoloDesdeAhorroSinTurno_RechazaDescuadreOSaldoInsuficienteYPermiteCobroValido()
+    {
+        var esc = Preparar(capitalCuotaCentavos: 5_000L, interesCuotaCentavos: 500L, conTurnoAbierto: false);
+        var cuentaAhorroId = SembrarCuentaAhorroYMatricesFondeo(esc.SocioId, saldoInicialCentavos: 6_000L, codigoTipoSinEfectivo: "PAGO_CRE_AHO");
+
+        var servicio = CrearServicio();
+        using var ambito = Establecer(esc.Cajero);
+        var ct = TestContext.Current.CancellationToken;
+
+        // 1) Descuadre de 1 centavo entre fuentes y monto -> rechazo sin mutar base.
+        var descuadre = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(
+                ComandoId: Guid.CreateVersion7(),
+                CreditoId: esc.CreditoId,
+                MontoCentavos: 5_500L,
+                CodigoTipoTransaccion: "PAGO_CRE_AHO",
+                Fuentes: [new FuentePagoEntrada("CUENTA_AHORRO", 5_499L, CuentaAhorroId: cuentaAhorroId)]),
+            ct);
+        Assert.True(descuadre.EsFallo);
+        Assert.Equal("E-CRE-PAGO-SUMA-DETALLE", descuadre.Error.Codigo);
+
+        // 2) Pago 100 % desde ahorro sin turno abierto usando tipo sin efectivo -> éxito atómico.
+        var sinTurno = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(
+                ComandoId: Guid.CreateVersion7(),
+                CreditoId: esc.CreditoId,
+                MontoCentavos: 5_500L,
+                CodigoTipoTransaccion: "PAGO_CRE_AHO",
+                Fuentes: [new FuentePagoEntrada("CUENTA_AHORRO", 5_500L, CuentaAhorroId: cuentaAhorroId)]),
+            ct);
+        Assert.True(sinTurno.Exito, sinTurno.EsFallo ? $"{sinTurno.Error.Codigo}: {sinTurno.Error.Mensaje}" : null);
+        Assert.Null(sinTurno.Datos!.TurnoId);
+
+        using var cn = AbrirConexion();
+        Assert.Equal(500L, cn.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;", new { id = cuentaAhorroId.ToString("D") }));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT saldo_capital FROM cre_credito WHERE credito_id = @id;", new { id = esc.CreditoId.ToString("D") }));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aho_conciliacion_saldos;"));
+    }
+
+    private Guid SembrarCuentaAhorroYMatricesFondeo(Guid socioId, long saldoInicialCentavos, string? codigoTipoSinEfectivo = null)
+    {
+        var productoAhoId = Guid.CreateVersion7();
+        var versionId = Guid.CreateVersion7();
+        var cuentaAhoId = Guid.CreateVersion7();
+        var evalId = Guid.CreateVersion7();
+        var asientoId = Guid.CreateVersion7();
+        var txId = Guid.CreateVersion7();
+        var prev = SesionDePrueba;
+        try
+        {
+            SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+            using var cn = AbrirConexion();
+            var periodoId = cn.QuerySingle<string>("SELECT periodo_contable_id FROM con_periodo_contable WHERE estado = 'ABIERTO' LIMIT 1;");
+            var ctaCaja = cn.QuerySingle<string>("SELECT cuenta_contable_id FROM con_plan_cuenta WHERE codigo = '110105' AND vigente_hasta IS NULL LIMIT 1;");
+            var ctaAhorro = cn.QuerySingle<string>("SELECT cuenta_contable_id FROM con_plan_cuenta WHERE codigo = '210135' AND vigente_hasta IS NULL LIMIT 1;");
+            var ctaCartera = cn.QuerySingle<string>("SELECT cuenta_contable_id FROM con_plan_cuenta WHERE codigo = '140205' AND vigente_hasta IS NULL LIMIT 1;");
+            var ctaInteres = cn.QuerySingle<string>("SELECT cuenta_contable_id FROM con_plan_cuenta WHERE codigo = '510410' AND vigente_hasta IS NULL LIMIT 1;");
+            var tipoSinEfe = cn.QuerySingle<string>("SELECT tipo_id FROM tes_tipo_transaccion WHERE codigo = 'TRANSF_AHO' LIMIT 1;");
+            var hash = new string('a', 64);
+            var sys = SesionActual.UsuarioSistemaId.ToString("D");
+
+            cn.Execute(
+                """
+                INSERT INTO cmp_producto_financiero (producto_id, tipo, codigo, nombre, estado, monto_minimo_apertura, vigente_desde)
+                VALUES (@prodId, 'AHORRO', @codProd, 'Ahorro Vista Pago', 'EN_EVALUACION', 0, '2026-01-01');
+                INSERT INTO pla_evaluacion_riesgo_producto (evaluacion_riesgo_id, producto_id, riesgos_identificados, nivel_riesgo, controles, fecha)
+                VALUES (@evalId, @prodId, 'Riesgo bajo', 'BAJO', 'Control estándar', '2026-01-01');
+                UPDATE cmp_producto_financiero SET estado = 'ACTIVO', evaluacion_riesgo_id = @evalId WHERE producto_id = @prodId;
+                INSERT INTO aho_version_producto (version_producto_id, producto_id, codigo, activo, retirable, saldo_minimo, numero_version)
+                VALUES (@verId, @prodId, 'VISTA', 1, 1, 0, 1);
+                INSERT INTO aho_cuenta_ahorro (cuenta_ahorro_id, socio_id, numero_cuenta, tipo_cuenta, tipo_deposito, fecha_apertura, saldo_contable, saldo_bloqueado, estado)
+                VALUES (@ctaId, @socioId, @numCta, 'V', 'DA', '2026-01-01', @saldo, 0, 'ACTIVA');
+                INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) VALUES (@ctaId, @verId);
+                INSERT INTO con_asiento_contable (asiento_id, numero, periodo_contable_id, fecha, tipo, origen, glosa, estado, total_debe, total_haber, elaborado_por, aprobado_por, hash_registro)
+                VALUES (@asientoId, @numAs, @periodoId, @fecha, 'DIARIO', 'AUTOMATICO', 'Saldo inicial', 'BORRADOR', @saldo, @saldo, @sys, NULL, @hash);
+                INSERT INTO con_asiento_detalle (detalle_id, asiento_id, cuenta_contable_id, socio_id, debe, haber, referencia)
+                VALUES (@d1, @asientoId, @ctaCaja, NULL, @saldo, 0, 'Inicial'), (@d2, @asientoId, @ctaAhorro, @socioId, 0, @saldo, 'Inicial');
+                UPDATE con_asiento_contable SET estado = 'APROBADO', aprobado_por = @sys WHERE asiento_id = @asientoId;
+                INSERT INTO tes_transaccion (transaccion_id, comprobante, turno_id, tipo_id, socio_id, fecha_contable, fecha_hora_real, valor, estado, registrado_por, asiento_id, hash_registro)
+                VALUES (@txId, @comp, NULL, @tipoSinEfe, @socioId, @fecha, @instante, @saldo, 'V', @sys, @asientoId, @hash);
+                INSERT INTO aho_movimiento_ahorro (movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id, naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento)
+                VALUES (@movId, @txId, @ctaId, @verId, 'C', @saldo, @saldo, @fecha, 1);
+                INSERT INTO con_matriz_contable (matriz_id, tipo_id, componente, cuenta_debe_id, cuenta_haber_id, vigente_desde)
+                VALUES (@mEfe, @tipoPago, 'FONDEO_EFECTIVO', @ctaCaja, @ctaCartera, '2026-01-01'),
+                       (@mAho, @tipoPago, 'FONDEO_AHORRO', @ctaAhorro, @ctaCartera, '2026-01-01');
+                """,
+                new
+                {
+                    prodId = productoAhoId.ToString("D"),
+                    codProd = $"AHO-MF-{productoAhoId.ToString("N")[^6..]}",
+                    evalId = evalId.ToString("D"),
+                    verId = versionId.ToString("D"),
+                    ctaId = cuentaAhoId.ToString("D"),
+                    socioId = socioId.ToString("D"),
+                    numCta = $"AHO-MF-{cuentaAhoId.ToString("N")[^6..]}",
+                    saldo = saldoInicialCentavos,
+                    asientoId = asientoId.ToString("D"),
+                    numAs = $"AS-MF-{asientoId.ToString("N")[^6..]}",
+                    periodoId,
+                    fecha = Fecha,
+                    sys,
+                    hash,
+                    d1 = Guid.CreateVersion7().ToString("D"),
+                    d2 = Guid.CreateVersion7().ToString("D"),
+                    ctaCaja,
+                    ctaAhorro,
+                    ctaCartera,
+                    txId = txId.ToString("D"),
+                    comp = $"CMP-MF-{txId.ToString("N")[^6..]}",
+                    tipoSinEfe,
+                    instante = Instante,
+                    movId = Guid.CreateVersion7().ToString("D"),
+                    mEfe = Guid.CreateVersion7().ToString("D"),
+                    mAho = Guid.CreateVersion7().ToString("D"),
+                    tipoPago = TipoPagoCreditoId,
+                });
+
+            if (!string.IsNullOrWhiteSpace(codigoTipoSinEfectivo))
+            {
+                var tipoId = Guid.CreateVersion7().ToString("D");
+                cn.Execute(
+                    """
+                    INSERT INTO tes_tipo_transaccion (tipo_id, codigo, modulo, naturaleza, afecta_efectivo, permitida_norma, requiere_doble_firma, monto_doble_firma)
+                    VALUES (@tipoId, @codigo, 'CRE', 'I', 0, 1, 0, 0);
+                    INSERT INTO con_matriz_contable (matriz_id, tipo_id, componente, cuenta_debe_id, cuenta_haber_id, vigente_desde)
+                    VALUES (@m1, @tipoId, 'FONDEO_AHORRO', @ctaAhorro, @ctaCartera, '2026-01-01'),
+                           (@m2, @tipoId, 'CAPITAL', @ctaAhorro, @ctaCartera, '2026-01-01'),
+                           (@m3, @tipoId, 'INTERES', @ctaAhorro, @ctaInteres, '2026-01-01');
+                    """,
+                    new
+                    {
+                        tipoId,
+                        codigo = codigoTipoSinEfectivo,
+                        m1 = Guid.CreateVersion7().ToString("D"),
+                        m2 = Guid.CreateVersion7().ToString("D"),
+                        m3 = Guid.CreateVersion7().ToString("D"),
+                        ctaAhorro,
+                        ctaCartera,
+                        ctaInteres,
+                    });
+            }
+        }
+        finally
+        {
+            SesionDePrueba = prev;
+        }
+
+        return cuentaAhoId;
     }
 
     private sealed record UsuarioPrueba(Guid Id, Guid SesionId, string Nombre);

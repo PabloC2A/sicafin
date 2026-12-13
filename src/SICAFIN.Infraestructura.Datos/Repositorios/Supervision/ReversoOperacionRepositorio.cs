@@ -436,6 +436,31 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<FuentePagoCreditoDatos>> ListarFuentesPagoCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid pagoId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT pago_fuente_id AS PagoFuenteId,
+                   tipo_fuente AS TipoFuente,
+                   cuenta_ahorro_id AS CuentaAhorroId,
+                   cuenta_inst_id AS CuentaInstitucionalId,
+                   valor AS ValorCentavos
+            FROM cre_pago_fuente
+            WHERE pago_id = @pagoId
+            ORDER BY pago_fuente_id ASC;
+            """;
+
+        var filas = await tx.Conexion.QueryAsync<FuentePagoCreditoDatos>(
+            new CommandDefinition(sql, new { pagoId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return filas.AsList();
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<DetallePagoCreditoDatos>> ListarDetallesPagoCredito(
         ITransaccionUnidadDeTrabajo tx,
         Guid pagoId,
