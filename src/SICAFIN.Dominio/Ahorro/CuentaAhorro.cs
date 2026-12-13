@@ -5,7 +5,7 @@ using SICAFIN.Dominio.Socios;
 
 namespace SICAFIN.Dominio.Ahorro;
 
-/// <summary>Estados válidos de la cuenta de ahorro Cuenta de ahorro</c> (<c>aho_cuenta_ahorro.estado</c>).</summary>
+/// <summary>Estados válidos de la cuenta de ahorro (<c>aho_cuenta_ahorro.estado</c>).</summary>
 public enum EstadoCuentaAhorro
 {
     /// <summary>Cuenta operativa habilitada para depósitos y retiros.</summary>
@@ -22,7 +22,7 @@ public enum EstadoCuentaAhorro
 }
 
 /// <summary>
-/// Raíz de agregado <c>CuentaAhorro</c> (<c>aho_cuenta_ahorro</c>, <c>aho_saldo_componente</c>,
+/// Raíz de agregado <c>CuentaAhorro</c> (<c>aho_cuenta_ahorro</c>,
 /// <c>aho_movimiento_ahorro</c>).
 /// </summary>
 public sealed class CuentaAhorro
@@ -39,7 +39,6 @@ public sealed class CuentaAhorro
     /// <summary>Monto máximo permitido por las restricciones <c>CHECK</c> de SQLite en centavos.</summary>
     public const long MontoMaximoCentavos = Dinero.MaximoCentavos;
 
-    private readonly List<SaldoComponenteAhorro> _saldosComponentes = [];
     private readonly List<MovimientoAhorro> _movimientos = [];
 
     private CuentaAhorro(
@@ -58,6 +57,7 @@ public sealed class CuentaAhorro
         DateOnly? fechaCierre,
         string? causalCierre,
         Guid? productoId,
+        Guid? versionProductoId,
         int ultimaSecuenciaMovimiento)
     {
         CuentaAhorroId = cuentaAhorroId;
@@ -74,7 +74,12 @@ public sealed class CuentaAhorro
         Estado = estado;
         FechaCierre = fechaCierre;
         CausalCierre = causalCierre;
-        ProductoId = productoId;
+        Contrato = (productoId, versionProductoId) switch
+        {
+            (Guid producto, Guid version) => new ContratoAhorro(cuentaAhorroId, producto, version, fechaApertura),
+            (null, null) => null,
+            _ => throw new ArgumentException("La vinculación contractual está incompleta.")
+        };
         UltimaSecuenciaMovimiento = ultimaSecuenciaMovimiento;
     }
 
@@ -123,14 +128,12 @@ public sealed class CuentaAhorro
     /// <summary>Causal de cierre cuando está cancelada.</summary>
     public string? CausalCierre { get; private set; }
 
-    /// <summary>Producto de ahorro vigente asociado a la apertura cuando se conoce en contexto.</summary>
-    public Guid? ProductoId { get; }
+    /// <summary>Las proyecciones sin contrato no pueden ordenar movimientos.</summary>
+    public ContratoAhorro? Contrato { get; }
+    public Guid? ProductoId => Contrato?.ProductoId;
 
     /// <summary>Secuencia del último movimiento registrado en la cuenta.</summary>
     public int UltimaSecuenciaMovimiento { get; private set; }
-
-    /// <summary>Saldos por componente asociados a la cuenta (<c>aho_saldo_componente</c>).</summary>
-    public IReadOnlyList<SaldoComponenteAhorro> SaldosComponentes => _saldosComponentes.AsReadOnly();
 
     /// <summary>Movimientos de ahorro pendientes o cargados en el agregado (<c>aho_movimiento_ahorro</c>).</summary>
     public IReadOnlyList<MovimientoAhorro> Movimientos => _movimientos.AsReadOnly();
@@ -188,7 +191,7 @@ public sealed class CuentaAhorro
         Guid cuentaAhorroId,
         Socio socio,
         ProductoFinanciero producto,
-        ComponenteAhorro componente,
+        CondicionesAhorro condiciones,
         string numeroCuenta,
         DateOnly fechaApertura,
         Dinero? depositoInicialPrevisto = null,
@@ -227,11 +230,11 @@ public sealed class CuentaAhorro
                 "No existe un producto de ahorro a la vista activo vigente para abrir la cuenta.");
         }
 
-        if (componente is null || componente.ProductoId != producto.ProductoId || !componente.Activo)
+        if (condiciones is null || condiciones.ProductoId != producto.ProductoId || !condiciones.Activo)
         {
             return Error.Funcional(
-                "E-AHO-COMPONENTE-NO-VIGENTE",
-                "El producto de ahorro vigente no posee un componente operativo activo.");
+                "E-AHO-CONDICIONES-NO-VIGENTE",
+                "El producto de ahorro vigente no posee una versión contratable.");
         }
 
         var numeroLimpio = numeroCuenta?.Trim() ?? string.Empty;
@@ -265,9 +268,9 @@ public sealed class CuentaAhorro
             fechaCierre: null,
             causalCierre: null,
             producto.ProductoId,
+            condiciones.VersionProductoId,
             ultimaSecuenciaMovimiento: 0);
 
-        cuenta._saldosComponentes.Add(new SaldoComponenteAhorro(cuentaAhorroId, componente.ComponenteId, Dinero.Cero));
         return cuenta;
     }
 
@@ -284,18 +287,18 @@ public sealed class CuentaAhorro
 
     /// <summary>
     /// Acredita un depósito en la cuenta (<c>naturaleza = 'C'</c>), actualizando saldo contable,
-    /// saldo del componente y secuencia de movimientos.
+    /// saldo contable y secuencia de movimientos.
     /// </summary>
     public Resultado<MovimientoAhorro> Depositar(
         Guid movimientoId,
         Guid transaccionId,
-        Guid componenteId,
+        Guid versionProductoId,
         Dinero monto,
         DateOnly fechaValor) =>
         AcreditarInterno(
             movimientoId,
             transaccionId,
-            componenteId,
+            versionProductoId,
             monto,
             fechaValor,
             reactivarYActualizarActividad: true);
@@ -303,16 +306,16 @@ public sealed class CuentaAhorro
     private Resultado<MovimientoAhorro> AcreditarInterno(
         Guid movimientoId,
         Guid transaccionId,
-        Guid componenteId,
+        Guid versionProductoId,
         Dinero monto,
         DateOnly fechaValor,
         bool reactivarYActualizarActividad)
     {
-        if (movimientoId == Guid.Empty || transaccionId == Guid.Empty || componenteId == Guid.Empty)
+        if (movimientoId == Guid.Empty || transaccionId == Guid.Empty || versionProductoId == Guid.Empty)
         {
             return Error.Funcional(
                 "E-AHO-IDENTIFICADOR",
-                "El depósito requiere identificadores válidos de movimiento, transacción y componente.");
+                "El depósito requiere identificadores válidos de movimiento, transacción y condiciones.");
         }
 
         if (monto.Centavos <= 0 || monto.Centavos > MontoMaximoCentavos)
@@ -334,14 +337,14 @@ public sealed class CuentaAhorro
                 "La cuenta está cancelada y no admite movimientos. Seleccione una cuenta activa.");
         }
 
-        var indiceSaldo = _saldosComponentes.FindIndex(s => s.ComponenteId == componenteId);
-        var saldoComponenteAnterior = indiceSaldo >= 0 ? _saldosComponentes[indiceSaldo].Saldo : Dinero.Cero;
+        if (Contrato?.VersionProductoId != versionProductoId)
+        {
+            return Error.Funcional("E-AHO-CONTRATO", "El movimiento no corresponde a la versión contratada.");
+        }
 
-        long nuevoSaldoComponenteCentavos;
         long nuevoSaldoContableCentavos;
         try
         {
-            nuevoSaldoComponenteCentavos = checked(saldoComponenteAnterior.Centavos + monto.Centavos);
             nuevoSaldoContableCentavos = checked(SaldoContable.Centavos + monto.Centavos);
         }
         catch (OverflowException)
@@ -349,7 +352,7 @@ public sealed class CuentaAhorro
             return Error.Funcional("E-AHO-MONTO-INVALIDO", "El saldo resultante supera el máximo permitido.");
         }
 
-        if (nuevoSaldoComponenteCentavos > MontoMaximoCentavos || nuevoSaldoContableCentavos > MontoMaximoCentavos)
+        if (nuevoSaldoContableCentavos > MontoMaximoCentavos)
         {
             return Error.Funcional("E-AHO-MONTO-INVALIDO", "El saldo resultante supera el máximo permitido.");
         }
@@ -359,29 +362,20 @@ public sealed class CuentaAhorro
             return Error.Funcional("E-AHO-SECUENCIA-LIMITE", "La cuenta alcanzó el máximo de movimientos secuenciales.");
         }
 
-        var nuevoSaldoComponente = Dinero.DeCentavos(nuevoSaldoComponenteCentavos);
-        if (indiceSaldo >= 0)
-        {
-            _saldosComponentes[indiceSaldo] = _saldosComponentes[indiceSaldo] with { Saldo = nuevoSaldoComponente };
-        }
-        else
-        {
-            _saldosComponentes.Add(new SaldoComponenteAhorro(CuentaAhorroId, componenteId, nuevoSaldoComponente));
-        }
-
+        var saldoFinal = Dinero.DeCentavos(nuevoSaldoContableCentavos);
         var secuencia = checked(UltimaSecuenciaMovimiento + 1);
         var movimiento = new MovimientoAhorro(
             movimientoId,
             transaccionId,
             CuentaAhorroId,
-            componenteId,
+            versionProductoId,
             "C",
             monto,
-            nuevoSaldoComponente,
+            saldoFinal,
             fechaValor,
             secuencia);
 
-        SaldoContable = Dinero.DeCentavos(nuevoSaldoContableCentavos);
+        SaldoContable = saldoFinal;
         UltimaSecuenciaMovimiento = secuencia;
         if (reactivarYActualizarActividad)
         {
@@ -408,36 +402,36 @@ public sealed class CuentaAhorro
                 "El retiro de ahorro admite únicamente movimientos de débito ('D'); para depósitos utilice el flujo de depósitos.");
 
     /// <summary>
-    /// Calcula el monto máximo retirable descontando <c>aho_componente_ahorro.saldo_minimo</c>
+    /// Calcula el monto máximo retirable descontando <c>aho_version_producto.saldo_minimo</c>
     /// sobre <c>v_aho_saldo_disponible.saldo_disponible</c>.
     /// </summary>
-    public static Dinero CalcularMontoMaximoRetirable(Dinero saldoDisponibleVista, Dinero saldoMinimoComponente)
+    public static Dinero CalcularMontoMaximoRetirable(Dinero saldoDisponibleVista, Dinero saldoMinimoContrato)
     {
-        var saldoMinimo = saldoMinimoComponente.Centavos < 0 ? 0L : saldoMinimoComponente.Centavos;
+        var saldoMinimo = saldoMinimoContrato.Centavos < 0 ? 0L : saldoMinimoContrato.Centavos;
         var disponibleNeto = saldoDisponibleVista.Centavos - saldoMinimo;
         return Dinero.DeCentavos(disponibleNeto > 0L ? disponibleNeto : 0L);
     }
 
     /// <summary>
     /// Debita un retiro de ahorro (<c>naturaleza = 'D'</c>), validando cuenta no cancelada ni bloqueada,
-    /// componente retirable y monto dentro del máximo retirable (<c>v_aho_saldo_disponible − saldo_minimo</c>;
+    /// contrato que permite retiros y monto dentro del máximo retirable (<c>v_aho_saldo_disponible − saldo_minimo</c>;
     /// <c>R-02</c>).
     /// </summary>
     public Resultado<MovimientoAhorro> Retirar(
         Guid movimientoId,
         Guid transaccionId,
-        Guid componenteId,
+        Guid versionProductoId,
         Dinero monto,
         DateOnly fechaValor,
         Dinero saldoDisponibleVista,
-        Dinero saldoMinimoComponente,
-        bool componenteEsRetirable = true)
+        Dinero saldoMinimoContrato,
+        bool permiteRetiros = true)
     {
-        if (movimientoId == Guid.Empty || transaccionId == Guid.Empty || componenteId == Guid.Empty)
+        if (movimientoId == Guid.Empty || transaccionId == Guid.Empty || versionProductoId == Guid.Empty)
         {
             return Error.Funcional(
                 "E-AHO-IDENTIFICADOR",
-                "El retiro requiere identificadores válidos de movimiento, transacción y componente.");
+                "El retiro requiere identificadores válidos de movimiento, transacción y condiciones.");
         }
 
         if (monto.Centavos <= 0 || monto.Centavos > MontoMaximoCentavos)
@@ -466,15 +460,15 @@ public sealed class CuentaAhorro
                 "La cuenta está inmovilizada o bloqueada y no admite retiros.");
         }
 
-        if (!componenteEsRetirable)
+        if (!permiteRetiros)
         {
             return Error.Funcional(
-                "E-AHO-COMPONENTE-NO-RETIRABLE",
-                "El componente de ahorro configurado no admite retiros a la vista.");
+                "E-AHO-CONDICIONES-NO-RETIRABLE",
+                "El contrato de ahorro no admite retiros a la vista.");
         }
 
         var montoMaximoRetirable = CalcularMontoMaximoRetirable(
-            saldoDisponibleVista < SaldoDisponible ? saldoDisponibleVista : SaldoDisponible, saldoMinimoComponente);
+            saldoDisponibleVista < SaldoDisponible ? saldoDisponibleVista : SaldoDisponible, saldoMinimoContrato);
         if (monto.Centavos > montoMaximoRetirable.Centavos)
         {
             return Error.Funcional(
@@ -482,25 +476,25 @@ public sealed class CuentaAhorro
                 $"El monto solicitado (USD {monto}) supera el monto máximo retirable de la cuenta (USD {montoMaximoRetirable}).");
         }
 
-        return DebitarInterno(movimientoId, transaccionId, componenteId, monto, fechaValor, reactivar: true);
+        return DebitarInterno(movimientoId, transaccionId, versionProductoId, monto, fechaValor, reactivar: true);
     }
 
     /// <summary>
-    /// Capitaliza intereses devengados en la cuenta acreditando el saldo contable y del componente
+    /// Capitaliza intereses devengados en la cuenta acreditando el saldo contable
     /// y dejando <see cref="InteresAcumulado"/> en cero. No reactiva cuentas en estado <c>INACTIVA</c>
     /// ni altera la fecha del último movimiento del socio cuando la cuenta está inactiva.
     /// </summary>
     public Resultado<MovimientoAhorro> CapitalizarInteres(
         Guid movimientoId,
         Guid transaccionId,
-        Guid componenteId,
+        Guid versionProductoId,
         Dinero interesCapitalizado,
         DateOnly fechaValor)
     {
         var movRes = AcreditarInterno(
             movimientoId,
             transaccionId,
-            componenteId,
+            versionProductoId,
             interesCapitalizado,
             fechaValor,
             reactivarYActualizarActividad: Estado != EstadoCuentaAhorro.Inactiva);
@@ -515,8 +509,8 @@ public sealed class CuentaAhorro
 
     /// <summary>Compensa deudas con una transacción contable independiente del pago.</summary>
     public Resultado<MovimientoAhorro> AplicarCompensacionLiquidacion(
-        Guid movimientoId, Guid transaccionId, Guid componenteId, Dinero montoCompensado, DateOnly fechaValor) =>
-        DebitarPorLiquidacion(movimientoId, transaccionId, componenteId, montoCompensado, fechaValor);
+        Guid movimientoId, Guid transaccionId, Guid versionProductoId, Dinero montoCompensado, DateOnly fechaValor) =>
+        DebitarPorLiquidacion(movimientoId, transaccionId, versionProductoId, montoCompensado, fechaValor);
 
     /// <summary>
     /// Debita el valor neto o total de cierre en una liquidación de haberes,
@@ -525,15 +519,15 @@ public sealed class CuentaAhorro
     public Resultado<MovimientoAhorro> DebitarPorLiquidacion(
         Guid movimientoId,
         Guid transaccionId,
-        Guid componenteId,
+        Guid versionProductoId,
         Dinero monto,
         DateOnly fechaValor)
     {
-        if (movimientoId == Guid.Empty || transaccionId == Guid.Empty || componenteId == Guid.Empty)
+        if (movimientoId == Guid.Empty || transaccionId == Guid.Empty || versionProductoId == Guid.Empty)
         {
             return Error.Funcional(
                 "E-AHO-IDENTIFICADOR",
-                "El débito por liquidación requiere identificadores válidos de movimiento, transacción y componente.");
+                "El débito por liquidación requiere identificadores válidos de movimiento, transacción y condiciones.");
         }
 
         if (monto.Centavos <= 0 || monto.Centavos > MontoMaximoCentavos)
@@ -562,7 +556,7 @@ public sealed class CuentaAhorro
                 "Una cuenta BLOQUEADA por orden judicial no se cancela hasta que se levante la orden.");
         }
 
-        return DebitarInterno(movimientoId, transaccionId, componenteId, monto, fechaValor);
+        return DebitarInterno(movimientoId, transaccionId, versionProductoId, monto, fechaValor);
     }
 
     /// <summary>
@@ -815,15 +809,15 @@ public sealed class CuentaAhorro
     public Resultado<MovimientoAhorro> DebitarPorTrasladoJudicial(
         Guid movimientoId,
         Guid transaccionId,
-        Guid componenteId,
+        Guid versionProductoId,
         Dinero monto,
         DateOnly fechaValor)
     {
-        if (movimientoId == Guid.Empty || transaccionId == Guid.Empty || componenteId == Guid.Empty)
+        if (movimientoId == Guid.Empty || transaccionId == Guid.Empty || versionProductoId == Guid.Empty)
         {
             return Error.Funcional(
                 "E-AHO-IDENTIFICADOR",
-                "El traslado judicial requiere identificadores válidos de movimiento, transacción y componente.");
+                "El traslado judicial requiere identificadores válidos de movimiento, transacción y condiciones.");
         }
 
         if (monto.Centavos <= 0 || monto.Centavos > MontoMaximoCentavos)
@@ -846,17 +840,21 @@ public sealed class CuentaAhorro
         }
 
         // El servicio ya liberó la retención judicial correspondiente. Las demás siguen vigentes.
-        return DebitarInterno(movimientoId, transaccionId, componenteId, monto, fechaValor);
+        return DebitarInterno(movimientoId, transaccionId, versionProductoId, monto, fechaValor);
     }
 
     private Resultado<MovimientoAhorro> DebitarInterno(
-        Guid movimientoId, Guid transaccionId, Guid componenteId, Dinero monto, DateOnly fechaValor,
+        Guid movimientoId, Guid transaccionId, Guid versionProductoId, Dinero monto, DateOnly fechaValor,
         bool reactivar = false)
     {
-        var indice = _saldosComponentes.FindIndex(s => s.ComponenteId == componenteId);
-        if (indice < 0 || monto > _saldosComponentes[indice].Saldo || monto > SaldoContable)
+        if (Contrato?.VersionProductoId != versionProductoId)
         {
-            return Error.Funcional("E-AHO-SALDO-INSUFICIENTE", "El monto del débito supera el saldo del componente de ahorro.");
+            return Error.Funcional("E-AHO-CONTRATO", "El movimiento no corresponde a la versión contratada.");
+        }
+
+        if (monto > SaldoContable)
+        {
+            return Error.Funcional("E-AHO-SALDO-INSUFICIENTE", "El débito supera el saldo de la cuenta.");
         }
 
         if (monto > SaldoDisponible)
@@ -869,13 +867,11 @@ public sealed class CuentaAhorro
             return Error.Funcional("E-AHO-SECUENCIA-LIMITE", "La cuenta alcanzó el máximo de movimientos secuenciales.");
         }
 
-        var componente = _saldosComponentes[indice];
-        var saldoResultante = componente.Saldo - monto;
-        var movimiento = new MovimientoAhorro(movimientoId, transaccionId, CuentaAhorroId, componenteId,
+        var saldoResultante = SaldoContable - monto;
+        var movimiento = new MovimientoAhorro(movimientoId, transaccionId, CuentaAhorroId, versionProductoId,
             "D", monto, saldoResultante, fechaValor, UltimaSecuenciaMovimiento + 1);
 
-        _saldosComponentes[indice] = componente with { Saldo = saldoResultante };
-        SaldoContable -= monto;
+        SaldoContable = saldoResultante;
         FechaUltimoMovimiento = fechaValor;
         UltimaSecuenciaMovimiento = movimiento.SecuenciaMovimiento;
         if (reactivar && Estado == EstadoCuentaAhorro.Inactiva)
@@ -904,7 +900,7 @@ public sealed class CuentaAhorro
         DateOnly? fechaCierre,
         string? causalCierre,
         Guid? productoId = null,
-        IEnumerable<SaldoComponenteAhorro>? saldosComponentes = null,
+        Guid? versionProductoId = null,
         int ultimaSecuenciaMovimiento = 0)
     {
         var cuenta = new CuentaAhorro(
@@ -923,12 +919,8 @@ public sealed class CuentaAhorro
             fechaCierre,
             causalCierre,
             productoId,
+            versionProductoId,
             ultimaSecuenciaMovimiento);
-
-        if (saldosComponentes is not null)
-        {
-            cuenta._saldosComponentes.AddRange(saldosComponentes);
-        }
 
         return cuenta;
     }

@@ -131,7 +131,7 @@
       "regla": "I"
     },
     {
-      "tabla": "aho_componente_ahorro",
+      "tabla": "aho_version_producto",
       "regla": "V"
     },
     {
@@ -580,10 +580,8 @@
       "regla": "V"
     },
     {
-      "tabla": "aho_saldo_componente",
-      "regla": "I",
-      "when": "OLD.saldo <> 0 OR EXISTS (SELECT 1 FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = OLD.cuenta_ahorro_id AND m.componente_id = OLD.componente_id)",
-      "mensaje": "aho_saldo_componente: no eliminable mientras registre saldo o movimientos"
+      "tabla": "aho_contrato_ahorro",
+      "regla": "I"
     },
     {
       "tabla": "aud_comando_procesado",
@@ -1179,9 +1177,9 @@
       ]
     },
     {
-      "tabla": "aho_componente_ahorro",
+      "tabla": "aho_version_producto",
       "pk": [
-        "componente_id"
+        "version_producto_id"
       ],
       "acciones": [
         "INSERT",
@@ -1190,15 +1188,12 @@
       ]
     },
     {
-      "tabla": "aho_saldo_componente",
+      "tabla": "aho_contrato_ahorro",
       "pk": [
-        "cuenta_ahorro_id",
-        "componente_id"
+        "cuenta_ahorro_id"
       ],
       "acciones": [
-        "INSERT",
-        "UPDATE",
-        "DELETE"
+        "INSERT"
       ]
     },
     {
@@ -2985,7 +2980,7 @@
         "movimiento_id",
         "transaccion_id",
         "cuenta_ahorro_id",
-        "componente_id",
+        "version_producto_id",
         "naturaleza",
         "valor",
         "saldo_resultante",
@@ -3873,6 +3868,14 @@
       "tabla": "aud_intencion_financiera",
       "columnas": null,
       "modo": "inmutable"
+    },
+    {
+      "tabla": "aho_contrato_ahorro",
+      "columnas": [
+        "cuenta_ahorro_id",
+        "version_producto_id"
+      ],
+      "modo": "reverso_ajuste"
     }
   ],
   "versionado": [
@@ -3987,7 +3990,7 @@
       "tabla": "aho_tasa_ahorro",
       "columnas": [
         "tasa_id",
-        "componente_id",
+        "version_producto_id",
         "tasa_nominal_anual",
         "vigente_desde",
         "resolucion_id",
@@ -4143,7 +4146,7 @@
     {
       "nombre": "trg_aho_tasa_ahorro__sin_solape",
       "tabla": "aho_tasa_ahorro",
-      "when": "EXISTS (SELECT 1 FROM aho_tasa_ahorro t WHERE t.componente_id IS NEW.componente_id\n  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))",
+      "when": "EXISTS (SELECT 1 FROM aho_tasa_ahorro t WHERE t.version_producto_id IS NEW.version_producto_id\n  AND t.vigente_desde <= COALESCE(NEW.vigente_hasta, '9999-12-31') AND NEW.vigente_desde <= COALESCE(t.vigente_hasta, '9999-12-31'))",
       "mensaje": "aho_tasa_ahorro: la vigencia se solapa con otra version"
     },
     {

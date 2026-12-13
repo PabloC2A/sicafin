@@ -17,6 +17,16 @@ internal static class ContratosGrpcPrueba
 {
     private static readonly Assembly EnsambladoContratos = Assembly.Load("SICAFIN.Contratos");
 
+    public static IMessage OfertaAhorro()
+    {
+        var respuesta = Crear("Socios.ListarOfertasAhorroRespuesta");
+        Agregar(respuesta, "ofertas", Crear("Socios.OfertaAhorroDatos",
+            ("producto_id", Guid.CreateVersion7().ToString("D")),
+            ("version_producto_id", Guid.CreateVersion7().ToString("D")),
+            ("codigo", "VISTA"), ("nombre", "Ahorro a la vista"), ("retirable", true)));
+        return respuesta;
+    }
+
     public static IMessage Crear(string tipoRelativo, params (string Campo, object Valor)[] campos)
     {
         var tipo = EnsambladoContratos.GetType($"SICAFIN.Contratos.{tipoRelativo}", throwOnError: true)!;

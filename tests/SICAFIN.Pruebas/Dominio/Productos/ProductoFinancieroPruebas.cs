@@ -34,7 +34,7 @@ public sealed class ProductoFinancieroPruebas
             FechaBase,
             resolucion).Valor;
 
-        var resultado = producto.Activar(existeOtroProductoAhorroActivo: false, FechaBase);
+        var resultado = producto.Activar(FechaBase);
 
         Assert.True(resultado.EsFallo);
         Assert.Equal("E-AHO-EVALUACION-RIESGO", resultado.Error.Codigo);
@@ -50,7 +50,7 @@ public sealed class ProductoFinancieroPruebas
             resolucion).Valor;
         Assert.True(producto.AsociarEvaluacionRiesgo(evaluacionFutura).EsExito);
 
-        var conEvaluacionPosterior = producto.Activar(existeOtroProductoAhorroActivo: false, FechaBase, resolucion);
+        var conEvaluacionPosterior = producto.Activar(FechaBase, resolucion);
         Assert.True(conEvaluacionPosterior.EsFallo);
         Assert.Equal("E-AHO-EVALUACION-RIESGO", conEvaluacionPosterior.Error.Codigo);
         Assert.Equal(EstadoProductoFinanciero.EnEvaluacion, producto.Estado);
@@ -71,7 +71,7 @@ public sealed class ProductoFinancieroPruebas
             resolucion).Valor;
 
         Assert.True(producto.AsociarEvaluacionRiesgo(CrearEvaluacion(producto.ProductoId, resolucion)).EsExito);
-        var activacion = producto.Activar(existeOtroProductoAhorroActivo: false, FechaBase, resolucion);
+        var activacion = producto.Activar(FechaBase, resolucion);
 
         Assert.True(activacion.EsExito);
         Assert.Equal(EstadoProductoFinanciero.Activo, producto.Estado);
@@ -93,19 +93,19 @@ public sealed class ProductoFinancieroPruebas
             resolucion).Valor;
         Assert.True(producto.AsociarEvaluacionRiesgo(CrearEvaluacion(producto.ProductoId, resolucion)).EsExito);
 
-        var antesDeVigencia = producto.Activar(existeOtroProductoAhorroActivo: false, FechaBase, resolucion);
+        var antesDeVigencia = producto.Activar(FechaBase, resolucion);
         Assert.True(antesDeVigencia.EsFallo);
         Assert.Equal("E-AHO-VIGENCIA-INVALIDA", antesDeVigencia.Error.Codigo);
         Assert.Equal(EstadoProductoFinanciero.EnEvaluacion, producto.Estado);
 
-        var enVigencia = producto.Activar(existeOtroProductoAhorroActivo: false, inicioFuturo, resolucion);
+        var enVigencia = producto.Activar(inicioFuturo, resolucion);
         Assert.True(enVigencia.EsExito);
         Assert.Equal(EstadoProductoFinanciero.Activo, producto.Estado);
     }
 
     [Fact]
     [Trait("Criterio", "SCRUM-38/CA-9")]
-    public void Activar_CuandoYaExisteOtroProductoAhorroActivo_Rechaza()
+    public void Activar_ProductoEvaluado_NoDependeDeOtrasOfertas()
     {
         var resolucion = Guid.CreateVersion7();
         var producto = ProductoFinanciero.CrearAhorro(
@@ -117,11 +117,9 @@ public sealed class ProductoFinancieroPruebas
             resolucion).Valor;
         Assert.True(producto.AsociarEvaluacionRiesgo(CrearEvaluacion(producto.ProductoId, resolucion)).EsExito);
 
-        var activacion = producto.Activar(existeOtroProductoAhorroActivo: true, FechaBase);
-
-        Assert.True(activacion.EsFallo);
-        Assert.Equal("E-AHO-UNICO-ACTIVO", activacion.Error.Codigo);
-        Assert.Equal(EstadoProductoFinanciero.EnEvaluacion, producto.Estado);
+        var activacion = producto.Activar(FechaBase);
+        Assert.True(activacion.EsExito);
+        Assert.Equal(EstadoProductoFinanciero.Activo, producto.Estado);
     }
 
     [Fact]
@@ -143,7 +141,7 @@ public sealed class ProductoFinancieroPruebas
         Assert.True(suspenderAntes.EsFallo);
         Assert.Equal(CodigosError.Cmp001, suspenderAntes.Error.Codigo);
 
-        Assert.True(producto.Activar(false, FechaBase).EsExito);
+        Assert.True(producto.Activar(FechaBase).EsExito);
 
         var resolucionSuspension = Guid.CreateVersion7();
         var suspension = producto.Suspender(resolucionSuspension);
@@ -152,7 +150,7 @@ public sealed class ProductoFinancieroPruebas
         Assert.Equal(resolucionSuspension, producto.ResolucionId);
 
         var resolucionReactivacion = Guid.CreateVersion7();
-        var reactivacion = producto.Activar(false, FechaBase, resolucionReactivacion);
+        var reactivacion = producto.Activar(FechaBase, resolucionReactivacion);
         Assert.True(reactivacion.EsExito);
         Assert.Equal(EstadoProductoFinanciero.Activo, producto.Estado);
         Assert.Equal(resolucionReactivacion, producto.ResolucionId);
@@ -171,7 +169,7 @@ public sealed class ProductoFinancieroPruebas
             FechaBase,
             resolucion).Valor;
         Assert.True(producto.AsociarEvaluacionRiesgo(CrearEvaluacion(producto.ProductoId, resolucion)).EsExito);
-        Assert.True(producto.Activar(false, FechaBase).EsExito);
+        Assert.True(producto.Activar(FechaBase).EsExito);
 
         var retiroAntesDeVigencia = producto.Retirar(Guid.CreateVersion7(), FechaBase.AddDays(-1), FechaBase);
         Assert.True(retiroAntesDeVigencia.EsFallo);
@@ -187,7 +185,7 @@ public sealed class ProductoFinancieroPruebas
         Assert.Equal(EstadoProductoFinanciero.Retirado, producto.Estado);
         Assert.Equal(FechaBase.AddDays(10), producto.VigenteHasta);
 
-        var reactivar = producto.Activar(false, FechaBase.AddDays(10), Guid.CreateVersion7());
+        var reactivar = producto.Activar(FechaBase.AddDays(10), Guid.CreateVersion7());
         Assert.True(reactivar.EsFallo);
         Assert.Equal(CodigosError.Cmp001, reactivar.Error.Codigo);
 

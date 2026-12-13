@@ -99,7 +99,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
 
             using var apertura = new PantallaAperturaAhorroViewModel(canal);
             apertura.CambiarUsuario(actorId);
-            apertura.PrecargarDesdeSesionCommand.Execute(null);
+            await apertura.AbrirFormularioAperturaCommand.ExecuteAsync(null);
             await apertura.AbrirCuentaCommand.ExecuteAsync(null);
             Assert.Equal(transporte.CuentaAhorroId, canal.Operativo.UltimaCuentaAhorroId);
 
@@ -346,6 +346,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
                     "Socios.AdmitirSocioRespuesta",
                     ("exito", true),
                     ("socio", ContratosGrpcPrueba.Crear("Socios.SocioResumen", ("socio_id", SocioId), ("numero_socio", "SOC-001"), ("estado", "ACTIVO")))),
+                "ListarOfertasAhorro" => ContratosGrpcPrueba.OfertaAhorro(),
                 "AbrirCuentaDeAhorro" => ContratosGrpcPrueba.Crear(
                     "Socios.AbrirCuentaDeAhorroRespuesta",
                     ("exito", true),

@@ -121,28 +121,6 @@ public sealed class ProductoFinancieroRepositorio : IProductoFinancieroRepositor
             : null;
     }
 
-    public async Task<bool> ExisteProductoAhorroActivo(
-        ITransaccionUnidadDeTrabajo tx,
-        Guid? excluirProductoId,
-        CancellationToken ct)
-    {
-        const string sql = """
-            SELECT EXISTS (
-                SELECT 1
-                FROM cmp_producto_financiero
-                WHERE tipo = 'AHORRO'
-                  AND estado = 'ACTIVO'
-                  AND (@excluirProductoId IS NULL OR producto_id <> @excluirProductoId)
-            );
-            """;
-
-        return await tx.Conexion.ExecuteScalarAsync<int>(new CommandDefinition(
-            sql,
-            new { excluirProductoId },
-            tx.Transaccion,
-            cancellationToken: ct)).ConfigureAwait(false) == 1;
-    }
-
     public async Task<ProductoFinanciero?> ObtenerPorId(
         ITransaccionUnidadDeTrabajo tx,
         Guid productoId,

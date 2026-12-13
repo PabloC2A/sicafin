@@ -326,7 +326,7 @@ class ContextoBd:
             (prod_id, f"AHO-{prod_id[:6]}"),
         )
         self.cn.execute(
-            "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable) VALUES (?, ?, 'LIBRE', 1, 1)",
+            "INSERT INTO aho_version_producto (version_producto_id, producto_id, codigo, activo, retirable) VALUES (?, ?, 'LIBRE', 1, 1)",
             (comp_id, prod_id),
         )
         cta_id = nuevo_id()
@@ -334,6 +334,9 @@ class ContextoBd:
             "INSERT INTO aho_cuenta_ahorro (cuenta_ahorro_id, socio_id, numero_cuenta, tipo_cuenta, tipo_deposito, fecha_apertura) VALUES (?, ?, ?, 'V', 'DA', '2026-01-01')",
             (cta_id, socio_id, f"CTA-{cta_id[:8]}"),
         )
+        self.cn.execute("INSERT INTO pla_evaluacion_riesgo_producto(evaluacion_riesgo_id, producto_id, riesgos_identificados, nivel_riesgo, controles, fecha) VALUES (?, ?, 'Riesgo', 'BAJO', 'Control', '2026-01-01')", (prod_id, prod_id))
+        self.cn.execute("UPDATE cmp_producto_financiero SET estado='ACTIVO', evaluacion_riesgo_id=? WHERE producto_id=?", (prod_id, prod_id))
+        self.cn.execute("INSERT INTO aho_contrato_ahorro(cuenta_ahorro_id, version_producto_id) VALUES (?, ?)", (cta_id, comp_id))
         cuentas = self.crear_cuentas_minimas_si_vacio()
         _, per_id = self.crear_ejercicio_y_periodo(2026, 11)
         _, uid_aprob, sid_aprob = self.crear_usuario_y_sesion("aprobador")
@@ -388,39 +391,32 @@ class ContextoBd:
 def prueba_ca1_saldo_protegido(ctx: ContextoBd) -> str:
     ent = ctx.crear_cuenta_ahorro_y_entorno()
     exige_error(
-        lambda: ctx.cn.execute(
-            "INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo) VALUES (?, ?, 5000)",
-            (ent["cta_id"], ent["comp_id"]),
-        ),
-        "CA-1: INSERT directo en aho_saldo_componente con saldo > 0 sin movimiento",
-    )
-    ctx.cn.execute(
-        "INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo) VALUES (?, ?, 0)",
-        (ent["cta_id"], ent["comp_id"]),
+        lambda: ctx.cn.execute("UPDATE aho_contrato_ahorro SET version_producto_id=? WHERE cuenta_ahorro_id=?", (nuevo_id(), ent["cta_id"])),
+        "El contrato no permite cambiar la versión suscrita",
     )
     exige_error(
         lambda: ctx.cn.execute(
-            "UPDATE aho_saldo_componente SET saldo = 5000 WHERE cuenta_ahorro_id = ? AND componente_id = ?",
-            (ent["cta_id"], ent["comp_id"]),
+            "UPDATE aho_cuenta_ahorro SET saldo_contable = 5000 WHERE cuenta_ahorro_id = ?",
+            (ent["cta_id"],),
         ),
         "CA-1: UPDATE directo de saldo sin movimiento",
     )
     ctx.cn.execute(
         """
         INSERT INTO aho_movimiento_ahorro (
-            movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+            movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id,
             naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
         ) VALUES (?, ?, ?, ?, 'C', 5000, 5000, '2026-11-15', 1)
         """,
         (nuevo_id(), ent["tx_id"], ent["cta_id"], ent["comp_id"]),
     )
     ctx.cn.execute(
-        "UPDATE aho_saldo_componente SET saldo = 5000 WHERE cuenta_ahorro_id = ? AND componente_id = ?",
-        (ent["cta_id"], ent["comp_id"]),
+        "UPDATE aho_cuenta_ahorro SET saldo_contable = 5000 WHERE cuenta_ahorro_id = ?",
+        (ent["cta_id"],),
     )
     exige_error(
         lambda: ctx.cn.execute(
-            "DELETE FROM aho_saldo_componente WHERE cuenta_ahorro_id = ? AND componente_id = ?",
+            "DELETE FROM aho_contrato_ahorro WHERE cuenta_ahorro_id = ? AND version_producto_id = ?",
             (ent["cta_id"], ent["comp_id"]),
         ),
         "CA-1: DELETE de saldo con movimientos",
@@ -437,7 +433,7 @@ def prueba_ca2_saldo_resultante(ctx: ContextoBd) -> str:
         lambda: ctx.cn.execute(
             """
             INSERT INTO aho_movimiento_ahorro (
-                movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+                movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id,
                 naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
             ) VALUES (?, ?, ?, ?, 'C', 5000, 9999, '2026-11-15', 1)
             """,
@@ -448,7 +444,7 @@ def prueba_ca2_saldo_resultante(ctx: ContextoBd) -> str:
     ctx.cn.execute(
         """
         INSERT INTO aho_movimiento_ahorro (
-            movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+            movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id,
             naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
         ) VALUES (?, ?, ?, ?, 'C', 5000, 5000, '2026-11-15', 1)
         """,
@@ -458,7 +454,7 @@ def prueba_ca2_saldo_resultante(ctx: ContextoBd) -> str:
         lambda: ctx.cn.execute(
             """
             INSERT INTO aho_movimiento_ahorro (
-                movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+                movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id,
                 naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
             ) VALUES (?, ?, ?, ?, 'D', 6000, -1000, '2026-11-15', 2)
             """,
@@ -470,7 +466,7 @@ def prueba_ca2_saldo_resultante(ctx: ContextoBd) -> str:
         lambda: ctx.cn.execute(
             """
             INSERT INTO aho_movimiento_ahorro (
-                movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+                movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id,
                 naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
             ) VALUES (?, ?, ?, ?, 'D', 1000, 4000, '2026-11-15', 1)
             """,
@@ -481,7 +477,7 @@ def prueba_ca2_saldo_resultante(ctx: ContextoBd) -> str:
     ctx.cn.execute(
         """
         INSERT INTO aho_movimiento_ahorro (
-            movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+            movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id,
             naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
         ) VALUES (?, ?, ?, ?, 'D', 1500, 3500, '2026-11-15', 2)
         """,
@@ -533,7 +529,7 @@ def prueba_ca4_vista_conciliacion(ctx: ContextoBd) -> str:
     ctx.cn.execute(
         """
         INSERT INTO aho_movimiento_ahorro (
-            movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+            movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id,
             naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
         ) VALUES (?, ?, ?, ?, 'C', 5000, 5000, '2026-11-15', 1)
         """,
@@ -543,8 +539,8 @@ def prueba_ca4_vista_conciliacion(ctx: ContextoBd) -> str:
     if descuadres != [(-5000,)]:
         raise AssertionError(f"CA-4: se esperaba diferencia -5000 antes de actualizar saldo, se obtuvo {descuadres}")
     ctx.cn.execute(
-        "INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo) VALUES (?, ?, 5000)",
-        (ent["cta_id"], ent["comp_id"]),
+        "UPDATE aho_cuenta_ahorro SET saldo_contable = 5000 WHERE cuenta_ahorro_id = ?",
+        (ent["cta_id"],),
     )
     if ctx.cn.execute("SELECT count(*) FROM v_aho_conciliacion_saldos").fetchone()[0] != 0:
         raise AssertionError("CA-4: tras sincronizar saldo, la vista debe devolver 0 filas")
@@ -1351,15 +1347,15 @@ def prueba_r02_bloqueo_ahorro_y_saldo_disponible(ctx: ContextoBd) -> str:
     ctx.cn.execute(
         """
         INSERT INTO aho_movimiento_ahorro (
-            movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+            movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id,
             naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
         ) VALUES (?, ?, ?, ?, 'C', 5000, 5000, '2026-11-15', 1)
         """,
         (nuevo_id(), ent["tx_id"], ent["cta_id"], ent["comp_id"]),
     )
     ctx.cn.execute(
-        "INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo) VALUES (?, ?, 5000)",
-        (ent["cta_id"], ent["comp_id"]),
+        "UPDATE aho_cuenta_ahorro SET saldo_contable = 5000 WHERE cuenta_ahorro_id = ?",
+        (ent["cta_id"],),
     )
     exige_error(
         lambda: ctx.cn.execute(
@@ -2039,11 +2035,11 @@ def prueba_scrum38_esquema_ahorro(ctx: ContextoBd) -> str:
         (eval1_id, prod1_id),
     )
     ctx.cn.execute(
-        "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'AHO-VISTA-1', 1, 1, NULL, NULL, 500)",
+        "INSERT INTO aho_version_producto (version_producto_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'AHO-VISTA-1', 1, 1, NULL, NULL, 500)",
         (comp1_id, prod1_id),
     )
     saldo_min = ctx.cn.execute(
-        "SELECT saldo_minimo FROM aho_componente_ahorro WHERE componente_id = ?",
+        "SELECT saldo_minimo FROM aho_version_producto WHERE version_producto_id = ?",
         (comp1_id,),
     ).fetchone()[0]
     if saldo_min != 500:
@@ -2057,7 +2053,7 @@ def prueba_scrum38_esquema_ahorro(ctx: ContextoBd) -> str:
     )
     msg_neg = exige_error(
         lambda: ctx.cn.execute(
-            "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'NEG', 1, 1, NULL, NULL, -1)",
+            "INSERT INTO aho_version_producto (version_producto_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'NEG', 1, 1, NULL, NULL, -1)",
             (nuevo_id(), prod_check_id),
         ),
         "SCRUM-38: saldo_minimo negativo",
@@ -2067,7 +2063,7 @@ def prueba_scrum38_esquema_ahorro(ctx: ContextoBd) -> str:
 
     msg_mix1 = exige_error(
         lambda: ctx.cn.execute(
-            "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'MIX', 1, 1, NULL, 'MENSUAL', 0)",
+            "INSERT INTO aho_version_producto (version_producto_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'MIX', 1, 1, NULL, 'MENSUAL', 0)",
             (nuevo_id(), prod_check_id),
         ),
         "SCRUM-38: periodicidad no nula sin aporte_periodico",
@@ -2077,7 +2073,7 @@ def prueba_scrum38_esquema_ahorro(ctx: ContextoBd) -> str:
 
     msg_mix2 = exige_error(
         lambda: ctx.cn.execute(
-            "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'MIX2', 1, 1, 1000, NULL, 0)",
+            "INSERT INTO aho_version_producto (version_producto_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'MIX2', 1, 1, 1000, NULL, 0)",
             (nuevo_id(), prod_check_id),
         ),
         "SCRUM-38: aporte_periodico no nulo sin periodicidad",
@@ -2093,18 +2089,18 @@ def prueba_scrum38_esquema_ahorro(ctx: ContextoBd) -> str:
         (prod_opt_id,),
     )
     ctx.cn.execute(
-        "INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'AHO-VISTA-OPT', 1, 1, 1000, 'MENSUAL', 0)",
+        "INSERT INTO aho_version_producto (version_producto_id, producto_id, codigo, activo, retirable, aporte_periodico, periodicidad, saldo_minimo) VALUES (?, ?, 'AHO-VISTA-OPT', 1, 1, 1000, 'MENSUAL', 0)",
         (comp_opt_id, prod_opt_id),
     )
 
     ctx.cn.execute(
-        "INSERT INTO aho_tasa_ahorro (tasa_id, componente_id, tasa_nominal_anual, vigente_desde) VALUES (?, ?, 0, '2026-11-26')",
+        "INSERT INTO aho_tasa_ahorro (tasa_id, version_producto_id, tasa_nominal_anual, vigente_desde) VALUES (?, ?, 0, '2026-11-26')",
         (nuevo_id(), comp1_id),
     )
     # Tasa negativa sobre comp_opt_id (sin tasas previas) para verificar CHECK y no solape E-DAT-006
     msg_tasa_neg = exige_error(
         lambda: ctx.cn.execute(
-            "INSERT INTO aho_tasa_ahorro (tasa_id, componente_id, tasa_nominal_anual, vigente_desde) VALUES (?, ?, -1, '2026-11-27')",
+            "INSERT INTO aho_tasa_ahorro (tasa_id, version_producto_id, tasa_nominal_anual, vigente_desde) VALUES (?, ?, -1, '2026-11-27')",
             (nuevo_id(), comp_opt_id),
         ),
         "SCRUM-38: tasa_nominal_anual negativa",
@@ -2112,7 +2108,7 @@ def prueba_scrum38_esquema_ahorro(ctx: ContextoBd) -> str:
     if "CHECK constraint failed" not in msg_tasa_neg:
         raise AssertionError(f"SCRUM-38: tasa negativa debio fallar por CHECK, real={msg_tasa_neg}")
 
-    # 2) Indice unico parcial: maximo un producto AHORRO ACTIVO, permite segundo en EN_EVALUACION y multiples CREDITO ACTIVO
+    # Se admiten productos simultáneos con códigos distintos.
     prod2_id = nuevo_id()
     eval2_id = nuevo_id()
     ctx.cn.execute(
@@ -2122,19 +2118,6 @@ def prueba_scrum38_esquema_ahorro(ctx: ContextoBd) -> str:
     ctx.cn.execute(
         "INSERT INTO pla_evaluacion_riesgo_producto (evaluacion_riesgo_id, producto_id, riesgos_identificados, nivel_riesgo, controles, fecha) VALUES (?, ?, 'Evaluacion segundo ahorro', 'BAJO', 'Control', '2026-11-26')",
         (eval2_id, prod2_id),
-    )
-    exige_error(
-        lambda: ctx.cn.execute(
-            "UPDATE cmp_producto_financiero SET estado = 'ACTIVO', evaluacion_riesgo_id = ? WHERE producto_id = ?",
-            (eval2_id, prod2_id),
-        ),
-        "SCRUM-38: segundo producto AHORRO ACTIVO",
-    )
-
-    # Al retirar el primero, el segundo ahorro si puede pasar a ACTIVO
-    ctx.cn.execute(
-        "UPDATE cmp_producto_financiero SET estado = 'RETIRADO', vigente_hasta = '2026-11-26' WHERE producto_id = ?",
-        (prod1_id,),
     )
     ctx.cn.execute(
         "UPDATE cmp_producto_financiero SET estado = 'ACTIVO', evaluacion_riesgo_id = ? WHERE producto_id = ?",

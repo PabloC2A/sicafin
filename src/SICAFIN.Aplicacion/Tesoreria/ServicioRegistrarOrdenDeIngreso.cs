@@ -314,7 +314,7 @@ public sealed class ServicioRegistrarOrdenDeIngreso
                     Version: 1,
                     OperacionRegistrarOrdenDeIngreso,
                     CuentaId: null,
-                    ComponenteId: null,
+                    VersionProductoId: null,
                     monto.Centavos,
                     turno.TurnoId,
                     fecha,

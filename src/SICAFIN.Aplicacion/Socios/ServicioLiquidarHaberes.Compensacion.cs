@@ -18,7 +18,7 @@ public sealed partial class ServicioLiquidarHaberes
     private const string OperacionCompensar = "D3.CompensarCargosLiquidacion";
 
     private sealed record PlanCompensacion(
-        Guid TipoId, Guid ComponenteId, Guid? ProductoId,
+        Guid TipoId, Guid VersionProductoId, Guid? ProductoId,
         Guid? SolicitudPendienteId = null, Guid? SolicitudAprobadaId = null);
 
     private async Task<Resultado<PlanCompensacion>> PrepararCompensacion(
@@ -32,13 +32,12 @@ public sealed partial class ServicioLiquidarHaberes
             return Error.Funcional("E-TES-TIPO-NO-CONFIGURADO", "Configure la compensación de cargos sin efectivo y su matriz contable antes de liquidar.");
         }
 
-        var producto = await _cuentas.ObtenerProductoAhorroVigente(tx, fecha, ct).ConfigureAwait(false);
-        var componente = ResolverComponenteCuenta(cuenta, producto?.Componente.ComponenteId ?? Guid.Empty);
-        var plan = new PlanCompensacion(tipo.Value, componente, cuenta.ProductoId ?? producto?.Producto.ProductoId);
+        var versionId = cuenta.Contrato?.VersionProductoId ?? Guid.Empty;
+        var plan = new PlanCompensacion(tipo.Value, versionId, cuenta.ProductoId);
         var regla = await _cuentas.ObtenerReglaDobleFirmaTipoTransaccion(tx, plan.TipoId, ct).ConfigureAwait(false);
-        if (regla is null || componente == Guid.Empty)
+        if (regla is null || versionId == Guid.Empty)
         {
-            return Error.Funcional(CodigosError.Tes013, "No se pudo determinar el componente o la regla de firma para compensar.");
+            return Error.Funcional(CodigosError.Tes013, "No se pudo determinar el versionId o la regla de firma para compensar.");
         }
 
         var monto = liquidacion.DeudasCompensadas.Centavos;
@@ -67,7 +66,7 @@ public sealed partial class ServicioLiquidarHaberes
             cuenta.CuentaAhorroId,
             cuenta.SocioId,
             plan.TipoId,
-            plan.ComponenteId,
+            plan.VersionProductoId,
             plan.ProductoId,
             montoCentavos = monto,
             fechaOperativa = fecha,
@@ -96,7 +95,7 @@ public sealed partial class ServicioLiquidarHaberes
             if (firma.Operacion != OperacionCompensar || firma.Tabla != TablaTransaccion || firma.RegistroId != referencia
                 || firma.IntencionFinancieraId is null || firma.TipoOperacionIntencion != OperacionCompensar
                 || firma.SolicitanteIdIntencion != actorId || firma.CuentaIdIntencion != cuenta.CuentaAhorroId
-                || firma.ComponenteIdIntencion != componente || firma.TurnoIdIntencion.HasValue
+                || firma.VersionProductoIdIntencion != versionId || firma.TurnoIdIntencion.HasValue
                 || firma.FechaOperativaIntencion != fecha || firma.MontoCentavosIntencion != monto || firma.HuellaIntencion != huella)
             {
                 return Error.Funcional(CodigoErrorIntencionDistinta, "La compensación ha cambiado. Solicite una nueva firma.");
@@ -110,7 +109,7 @@ public sealed partial class ServicioLiquidarHaberes
         var ahora = _reloj.GetUtcNow();
         await _cuentas.RegistrarIntencionYSolicitudAprobacion(tx,
             new IntencionFinancieraRetiroEntrada(intencionId, 1, OperacionCompensar, cuenta.CuentaAhorroId,
-                componente, monto, null, fecha, actorId, payload, huella, ahora),
+                versionId, monto, null, fecha, actorId, payload, huella, ahora),
             new SolicitudAprobacionRetiroEntrada(pendiente, OperacionCompensar, TablaTransaccion,
                 referencia, actorId, ahora, intencionId), ct).ConfigureAwait(false);
         return plan with { SolicitudPendienteId = pendiente };
@@ -134,7 +133,7 @@ public sealed partial class ServicioLiquidarHaberes
         }
 
         var debito = cuenta.AplicarCompensacionLiquidacion(
-            Guid.CreateVersion7(), contable.Valor.TransaccionId, plan.ComponenteId, monto, fecha);
+            Guid.CreateVersion7(), contable.Valor.TransaccionId, plan.VersionProductoId, monto, fecha);
         if (debito.EsFallo)
         {
             return debito.Error;

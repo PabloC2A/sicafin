@@ -9,7 +9,7 @@ public sealed record MovimientoAhorro(
     Guid MovimientoId,
     Guid TransaccionId,
     Guid CuentaAhorroId,
-    Guid ComponenteId,
+    Guid VersionProductoId,
     string Naturaleza,
     Dinero Valor,
     Dinero SaldoResultante,

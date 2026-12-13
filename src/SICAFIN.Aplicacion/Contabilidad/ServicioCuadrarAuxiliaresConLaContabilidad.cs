@@ -28,7 +28,7 @@ public sealed record TransaccionSinAsientoDto(
 /// <summary>Proyección libre de dominio de una discrepancia interna en <c>v_aho_conciliacion_saldos</c>.</summary>
 public sealed record DiscrepanciaSaldoAhorroDto(
     Guid CuentaAhorroId,
-    Guid ComponenteId,
+    Guid VersionProductoId,
     long SaldoGuardadoCentavos,
     long SaldoMovimientosCentavos,
     long DiferenciaCentavos);
@@ -228,7 +228,7 @@ public sealed class ServicioCuadrarAuxiliaresConLaContabilidad(
             resultado.DiscrepanciasAhorro
                 .Select(static d => new DiscrepanciaSaldoAhorroDto(
                     d.CuentaAhorroId,
-                    d.ComponenteId,
+                    d.VersionProductoId,
                     d.SaldoGuardado.Centavos,
                     d.SaldoMovimientos.Centavos,
                     d.Diferencia.Centavos))

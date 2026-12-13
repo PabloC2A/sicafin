@@ -573,7 +573,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         var rolId = conexion.ExecuteScalar<string>(
             "SELECT rol_id FROM aud_rol WHERE nombre = @nombreRol LIMIT 1;",
             new { nombreRol })!;
-        var sufijo = usuarioId.ToString("N")[..10];
+        var sufijo = usuarioId.ToString("N")[^16..];
         var identificacion = string.Create(CultureInfo.InvariantCulture, $"17{Math.Abs(usuarioId.GetHashCode()) % 100_000_000:D8}");
 
         EstablecerSesionSistema(conexion, () =>

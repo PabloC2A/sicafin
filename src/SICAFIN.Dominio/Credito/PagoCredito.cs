@@ -288,7 +288,6 @@ public sealed class PagoCredito
                 "El monto del pago de crédito debe ser mayor que cero.");
         }
 
-        Int128 suma = 0;
         var ids = new HashSet<Guid>();
         foreach (var d in detalles)
         {
@@ -296,18 +295,59 @@ public sealed class PagoCredito
             {
                 return Error.Funcional("E-CRE-PAGO-DETALLE-ID", "Cada detalle debe ser único y pertenecer al pago.");
             }
-
-            suma += d.Valor.Centavos;
         }
 
-        if (suma != valor.Centavos)
+        var conciliacion = ConciliacionCobro.Validar(valor.Centavos, detalles.Select(static d => d.Valor.Centavos));
+        if (conciliacion.EsFallo)
         {
-            return Error.Funcional(
-                "E-CRE-PAGO-SUMA-DETALLE",
-                "La suma de los componentes imputados debe coincidir exactamente con el valor recibido.");
+            return conciliacion.Error;
         }
 
         return new PagoCredito(pagoId, transaccionId, creditoId, canalId, valor, detalles);
+    }
+
+    public static Resultado<PagoCredito> CrearDebitoDeCuota(Guid transaccionId, Guid creditoId,
+        Guid canalId, Guid cuotaId, int numeroCuota, Dinero total, Dinero capital, Dinero interes,
+        IReadOnlyList<CargoCredito> cargosPendientes)
+    {
+        ArgumentNullException.ThrowIfNull(cargosPendientes);
+        var pagoId = Guid.CreateVersion7();
+        var detalles = new List<PagoDetalleCredito>(cargosPendientes.Count + 2);
+        var identificadores = new HashSet<Guid>();
+        foreach (var cargo in cargosPendientes)
+        {
+            if (cargo.CuotaId != cuotaId || !identificadores.Add(cargo.CargoId))
+            {
+                return Error.Funcional("E-CRE-PAGO-CARGO-MORA", "La cuota contiene cargos de mora ajenos o duplicados.");
+            }
+
+            var mora = PagoDetalleCredito.Crear(Guid.CreateVersion7(), pagoId, cuotaId, numeroCuota,
+                cargo.CargoId, ComponentePago.Mora, cargo.SaldoPendiente);
+            if (mora.EsFallo)
+            {
+                return mora.Error;
+            }
+
+            detalles.Add(mora.Valor);
+        }
+
+        foreach (var (concepto, monto) in new[] { (ComponentePago.Interes, interes), (ComponentePago.Capital, capital) })
+        {
+            if (monto.EsCero)
+            {
+                continue;
+            }
+
+            var detalle = PagoDetalleCredito.Crear(Guid.CreateVersion7(), pagoId, cuotaId, numeroCuota, null, concepto, monto);
+            if (detalle.EsFallo)
+            {
+                return detalle.Error;
+            }
+
+            detalles.Add(detalle.Valor);
+        }
+
+        return Crear(pagoId, transaccionId, creditoId, canalId, total, detalles);
     }
 
     private Dinero SumarPor(ComponentePago componente)

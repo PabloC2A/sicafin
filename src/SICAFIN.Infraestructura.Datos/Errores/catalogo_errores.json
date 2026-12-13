@@ -7,6 +7,8 @@
   "E-AHO-006": "Para actualizar el saldo debe existir un movimiento de ahorro que lo respalde. Registre primero el movimiento.",
   "E-AHO-007": "La cuenta está cancelada y no admite movimientos. Seleccione una cuenta activa.",
   "E-AHO-008": "La base de días no coincide con el parámetro vigente. Revise la configuración antes de calcular el interés.",
+  "E-AHO-009": "La versión del producto de ahorro no admite nuevas contrataciones. Seleccione una oferta vigente.",
+  "E-AHO-010": "Las condiciones de una versión de producto son inmutables. Publique una nueva versión.",
   "E-AUD-001": "El nombre de usuario no se puede modificar. Mantenga el nombre registrado.",
   "E-AUD-002": "La cuenta técnica del sistema no se puede modificar. Seleccione otra cuenta.",
   "E-AUD-003": "La sesión ya se cerró o corresponde al sistema. Inicie una nueva sesión si necesita continuar.",

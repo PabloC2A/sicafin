@@ -1857,15 +1857,15 @@
       "clausula_final": "STRICT"
     },
     {
-      "nombre": "aho_componente_ahorro",
+      "nombre": "aho_version_producto",
       "columnas": [
         {
-          "nombre": "componente_id",
-          "ddl": "componente_id TEXT PRIMARY KEY CHECK (length(componente_id) = 36)"
+          "nombre": "version_producto_id",
+          "ddl": "version_producto_id TEXT PRIMARY KEY CHECK (length(version_producto_id) = 36)"
         },
         {
           "nombre": "producto_id",
-          "ddl": "producto_id TEXT NOT NULL UNIQUE CHECK (length(producto_id) = 36)"
+          "ddl": "producto_id TEXT NOT NULL CHECK (length(producto_id) = 36)"
         },
         {
           "nombre": "codigo",
@@ -1894,9 +1894,14 @@
         {
           "nombre": "saldo_minimo",
           "ddl": "saldo_minimo INTEGER NOT NULL DEFAULT 0 CHECK (saldo_minimo >= 0 AND abs(saldo_minimo) <= 999999999999999)"
+        },
+        {
+          "nombre": "numero_version",
+          "ddl": "numero_version INTEGER NOT NULL DEFAULT 1 CHECK (numero_version >= 1)"
         }
       ],
       "restricciones": [
+        "UNIQUE (producto_id, numero_version)",
         "CHECK ((aporte_periodico IS NULL) = (periodicidad IS NULL))",
         "FOREIGN KEY (producto_id) REFERENCES cmp_producto_financiero (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
         "FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT"
@@ -1904,25 +1909,22 @@
       "clausula_final": "STRICT"
     },
     {
-      "nombre": "aho_saldo_componente",
+      "nombre": "aho_contrato_ahorro",
       "columnas": [
         {
           "nombre": "cuenta_ahorro_id",
           "ddl": "cuenta_ahorro_id TEXT NOT NULL CHECK (length(cuenta_ahorro_id) = 36)"
         },
         {
-          "nombre": "componente_id",
-          "ddl": "componente_id TEXT NOT NULL CHECK (length(componente_id) = 36)"
-        },
-        {
-          "nombre": "saldo",
-          "ddl": "saldo INTEGER NOT NULL DEFAULT 0 CHECK (saldo >= 0 AND abs(saldo) <= 999999999999999)"
+          "nombre": "version_producto_id",
+          "ddl": "version_producto_id TEXT NOT NULL CHECK (length(version_producto_id) = 36)"
         }
       ],
       "restricciones": [
-        "PRIMARY KEY (cuenta_ahorro_id, componente_id)",
+        "PRIMARY KEY (cuenta_ahorro_id)",
         "FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
-        "FOREIGN KEY (componente_id) REFERENCES aho_componente_ahorro (componente_id) ON UPDATE RESTRICT ON DELETE RESTRICT"
+        "FOREIGN KEY (version_producto_id) REFERENCES aho_version_producto (version_producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+        "UNIQUE (cuenta_ahorro_id, version_producto_id)"
       ],
       "clausula_final": "STRICT, WITHOUT ROWID"
     },
@@ -1934,8 +1936,8 @@
           "ddl": "tasa_id TEXT PRIMARY KEY CHECK (length(tasa_id) = 36)"
         },
         {
-          "nombre": "componente_id",
-          "ddl": "componente_id TEXT NOT NULL CHECK (length(componente_id) = 36)"
+          "nombre": "version_producto_id",
+          "ddl": "version_producto_id TEXT NOT NULL CHECK (length(version_producto_id) = 36)"
         },
         {
           "nombre": "tasa_nominal_anual",
@@ -1960,7 +1962,7 @@
       ],
       "restricciones": [
         "CHECK (vigente_hasta IS NULL OR vigente_hasta >= vigente_desde)",
-        "FOREIGN KEY (componente_id) REFERENCES aho_componente_ahorro (componente_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+        "FOREIGN KEY (version_producto_id) REFERENCES aho_version_producto (version_producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
         "FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT"
       ],
       "clausula_final": "STRICT"
@@ -1981,8 +1983,8 @@
           "ddl": "cuenta_ahorro_id TEXT NOT NULL CHECK (length(cuenta_ahorro_id) = 36)"
         },
         {
-          "nombre": "componente_id",
-          "ddl": "componente_id TEXT NOT NULL CHECK (length(componente_id) = 36)"
+          "nombre": "version_producto_id",
+          "ddl": "version_producto_id TEXT NOT NULL CHECK (length(version_producto_id) = 36)"
         },
         {
           "nombre": "naturaleza",
@@ -2015,8 +2017,9 @@
         "CHECK (revierte_movimiento_id IS NOT movimiento_id)",
         "FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
         "FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
-        "FOREIGN KEY (componente_id) REFERENCES aho_componente_ahorro (componente_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
-        "FOREIGN KEY (revierte_movimiento_id) REFERENCES aho_movimiento_ahorro (movimiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED"
+        "FOREIGN KEY (version_producto_id) REFERENCES aho_version_producto (version_producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT",
+        "FOREIGN KEY (revierte_movimiento_id) REFERENCES aho_movimiento_ahorro (movimiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED",
+        "FOREIGN KEY (cuenta_ahorro_id, version_producto_id) REFERENCES aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED"
       ],
       "clausula_final": "STRICT"
     },
@@ -7887,8 +7890,8 @@
           "ddl": "cuenta_id TEXT CHECK (length(cuenta_id) = 36)"
         },
         {
-          "nombre": "componente_id",
-          "ddl": "componente_id TEXT CHECK (length(componente_id) = 36)"
+          "nombre": "version_producto_id",
+          "ddl": "version_producto_id TEXT CHECK (length(version_producto_id) = 36)"
         },
         {
           "nombre": "monto_centavos",
@@ -7989,13 +7992,13 @@
     "CREATE INDEX ix_per_cargo_socio__sesion_id ON per_cargo_socio (sesion_id);",
     "CREATE INDEX ix_per_cargo_socio__resolucion_condonacion_id ON per_cargo_socio (resolucion_condonacion_id);",
     "CREATE INDEX ix_per_liquidacion_haberes__transaccion_id ON per_liquidacion_haberes (transaccion_id);",
-    "CREATE INDEX ix_aho_componente_ahorro__resolucion_id ON aho_componente_ahorro (resolucion_id);",
-    "CREATE INDEX ix_aho_saldo_componente__componente_id ON aho_saldo_componente (componente_id);",
-    "CREATE INDEX ix_aho_tasa_ahorro__componente_id ON aho_tasa_ahorro (componente_id);",
+    "CREATE INDEX ix_aho_version_producto__resolucion_id ON aho_version_producto (resolucion_id);",
+    "CREATE INDEX ix_aho_contrato_ahorro__version_producto_id ON aho_contrato_ahorro (version_producto_id);",
+    "CREATE INDEX ix_aho_tasa_ahorro__version_producto_id ON aho_tasa_ahorro (version_producto_id);",
     "CREATE INDEX ix_aho_tasa_ahorro__resolucion_id ON aho_tasa_ahorro (resolucion_id);",
     "CREATE INDEX ix_aho_movimiento_ahorro__transaccion_id ON aho_movimiento_ahorro (transaccion_id);",
     "CREATE INDEX ix_aho_movimiento_ahorro__cuenta_ahorro_id ON aho_movimiento_ahorro (cuenta_ahorro_id);",
-    "CREATE INDEX ix_aho_movimiento_ahorro__componente_id ON aho_movimiento_ahorro (componente_id);",
+    "CREATE INDEX ix_aho_movimiento_ahorro__version_producto_id ON aho_movimiento_ahorro (version_producto_id);",
     "CREATE INDEX ix_aho_interes_ahorro_diario__capitalizacion_id ON aho_interes_ahorro_diario (capitalizacion_id);",
     "CREATE INDEX ix_aho_capitalizacion_ahorro__movimiento_id ON aho_capitalizacion_ahorro (movimiento_id);",
     "CREATE INDEX ix_aho_corte_cuenta_ahorro__periodo_contable_id ON aho_corte_cuenta_ahorro (periodo_contable_id);",
@@ -8284,7 +8287,6 @@
     "CREATE INDEX ix_pla_oficial_cumplimiento__archivo_aviso_salida_seps_id ON pla_oficial_cumplimiento (archivo_aviso_salida_seps_id);",
     "CREATE INDEX ix_pla_oficial_cumplimiento__archivo_aviso_salida_uafe_id ON pla_oficial_cumplimiento (archivo_aviso_salida_uafe_id);",
     "CREATE UNIQUE INDEX uq_cmp_producto_financiero_codigo_vigente ON cmp_producto_financiero (codigo) WHERE vigente_hasta IS NULL;",
-    "CREATE UNIQUE INDEX uq_cmp_producto_financiero_ahorro_activo ON cmp_producto_financiero (tipo) WHERE tipo = 'AHORRO' AND estado = 'ACTIVO';",
     "CREATE UNIQUE INDEX uq_reg_norma_numero_vigente ON reg_norma (numero) WHERE vigente_hasta IS NULL;",
     "CREATE UNIQUE INDEX uq_con_plan_cuenta_codigo_vigente ON con_plan_cuenta (codigo) WHERE vigente_hasta IS NULL;",
     "CREATE UNIQUE INDEX uq_con_matriz_contable_regla_vigente ON con_matriz_contable (tipo_id, COALESCE(componente, ''), COALESCE(producto_id, ''), COALESCE(segmento_id, ''), COALESCE(estado_cartera, ''), vigente_desde);",
@@ -8295,6 +8297,7 @@
     "CREATE INDEX ix_aud_intencion_financiera__solicitante_id ON aud_intencion_financiera (solicitante_id);",
     "CREATE INDEX ix_aud_intencion_financiera__fecha_operativa ON aud_intencion_financiera (fecha_operativa);",
     "CREATE UNIQUE INDEX uq_tes_transaccion_solicitud_aprobacion ON tes_transaccion (solicitud_aprobacion_id) WHERE solicitud_aprobacion_id IS NOT NULL;",
-    "CREATE UNIQUE INDEX uq_aud_solicitud_aprobacion_intencion ON aud_solicitud_aprobacion (intencion_financiera_id) WHERE intencion_financiera_id IS NOT NULL;"
+    "CREATE UNIQUE INDEX uq_aud_solicitud_aprobacion_intencion ON aud_solicitud_aprobacion (intencion_financiera_id) WHERE intencion_financiera_id IS NOT NULL;",
+    "CREATE UNIQUE INDEX uq_aho_version_ofertada ON aho_version_producto (producto_id) WHERE activo = 1;"
   ]
 }

@@ -20,14 +20,37 @@ public sealed class ActualizadorBase : IActualizadorBase
     /// <summary>Crea el actualizador sin scripts externos adicionales.</summary>
     /// <param name="fabrica">Fábrica de conexiones con soporte de administración técnica.</param>
     public ActualizadorBase(FabricaConexiones fabrica)
-        : this(fabrica, new Dictionary<int, string>(), null)
+        : this(fabrica, MigracionesIncluidas(), null)
     {
     }
 
     /// <summary>Crea el actualizador con comprobación de respaldo vigente.</summary>
     public ActualizadorBase(FabricaConexiones fabrica, IRespaldoBase respaldo)
-        : this(fabrica, new Dictionary<int, string>(), respaldo ?? throw new ArgumentNullException(nameof(respaldo)))
+        : this(fabrica, MigracionesIncluidas(), respaldo ?? throw new ArgumentNullException(nameof(respaldo)))
     {
+    }
+
+    private static Dictionary<int, string> MigracionesIncluidas()
+    {
+        using var recurso = typeof(ActualizadorBase).Assembly.GetManifestResourceStream("SICAFIN.Migraciones.ContratosAhorro.sql")
+            ?? throw new InvalidOperationException("Falta la migración de contratos de ahorro.");
+        using var lector = new StreamReader(recurso);
+        return new Dictionary<int, string> { [5] = lector.ReadToEnd() };
+    }
+
+    public static ActualizadorBase ConMigracionesIncluidas(FabricaConexiones fabrica,
+        IReadOnlyDictionary<int, string> adicionales, IRespaldoBase respaldo)
+    {
+        var scripts = MigracionesIncluidas();
+        foreach (var (version, sql) in adicionales)
+        {
+            if (!scripts.TryAdd(version, sql))
+            {
+                throw new InvalidOperationException($"La migración {version} ya forma parte de la aplicación.");
+            }
+        }
+
+        return new ActualizadorBase(fabrica, scripts, respaldo);
     }
 
     private ActualizadorBase(FabricaConexiones fabrica, IReadOnlyDictionary<int, string> scriptsPorVersion, IRespaldoBase? respaldo)
@@ -228,6 +251,12 @@ public sealed class ActualizadorBase : IActualizadorBase
         catch (ErrorConexion error)
         {
             return Error.Tecnico("E-OPE-MIGRACION-CONEXION", error.Message);
+        }
+        catch (SqliteException error) when (error.SqliteErrorCode == 19 &&
+            error.Message.Contains("contrato_unico_y_conciliado", StringComparison.Ordinal))
+        {
+            return Error.Funcional("E-OPE-MIGRACION-CONTRATO",
+                "Hay cuentas sin una asociación única o con saldos sin conciliar. Revise el diario antes de migrar.");
         }
         catch (SqliteException error)
         {

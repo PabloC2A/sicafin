@@ -63,6 +63,7 @@ public sealed class ServicioCapitalizarInteresesPruebas : BaseDePrueba
         Assert.Equal(1_000_067L, cn.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @cuentaId;", new { cuentaId }));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT interes_acumulado FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @cuentaId;", new { cuentaId }));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_tes_no_contabilizadas;"));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aho_conciliacion_saldos;"));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
         Assert.True(cn.ExecuteScalar<long>("SELECT COUNT(*) FROM pla_alerta_lavado;") >= 1);
     }
@@ -142,6 +143,7 @@ public sealed class ServicioCapitalizarInteresesPruebas : BaseDePrueba
         var cpOf = Guid.CreateVersion7();
         var ofId = Guid.CreateVersion7();
         var tipoCap = cn.ExecuteScalar<Guid>("SELECT tipo_id FROM tes_tipo_transaccion WHERE codigo = 'CAPITALIZACION' LIMIT 1;");
+        var tipoDep = cn.ExecuteScalar<Guid>("SELECT tipo_id FROM tes_tipo_transaccion WHERE codigo = 'NOTA_CREDITO' LIMIT 1;");
 
         cn.Execute(
             """
@@ -164,15 +166,29 @@ public sealed class ServicioCapitalizarInteresesPruebas : BaseDePrueba
 
             INSERT INTO cmp_producto_financiero(producto_id,tipo,codigo,nombre,estado,vigente_desde)
             VALUES(@prod,'AHORRO','AHO-VISTA-60','Ahorro Vista','EN_EVALUACION','2025-01-01');
-            INSERT INTO aho_componente_ahorro(componente_id,producto_id,codigo,activo,retirable,saldo_minimo)
+            INSERT INTO pla_evaluacion_riesgo_producto(evaluacion_riesgo_id,producto_id,riesgos_identificados,nivel_riesgo,controles,fecha)
+            VALUES(@prod,@prod,'Riesgo','BAJO','Control','2025-01-01');
+            UPDATE cmp_producto_financiero SET estado='ACTIVO', evaluacion_riesgo_id=@prod WHERE producto_id=@prod;
+            INSERT INTO aho_version_producto(version_producto_id,producto_id,codigo,activo,retirable,saldo_minimo)
             VALUES(@comp,@prod,'VISTA',1,1,0);
             INSERT INTO aho_cuenta_ahorro(cuenta_ahorro_id,socio_id,numero_cuenta,tipo_cuenta,tipo_deposito,fecha_apertura,saldo_contable,interes_acumulado,estado)
             VALUES(@c,@s,'CTA-D152-001','V','DA','2025-01-10',@saldo,167,'ACTIVA');
+            INSERT INTO aho_contrato_ahorro(cuenta_ahorro_id,version_producto_id) VALUES (@c,@comp);
 
             INSERT INTO con_ejercicio(ejercicio_id,anio,estado) VALUES(@ej,2026,'ABIERTO');
             INSERT INTO con_periodo_contable(periodo_contable_id,ejercicio_id,mes,estado) VALUES(@per,@ej,11,'ABIERTO');
             INSERT INTO con_matriz_contable(matriz_id,tipo_id,cuenta_debe_id,cuenta_haber_id,vigente_desde)
             VALUES(@mat,@tipoCap,@ctaDebe,@ctaHaber,'2026-01-01');
+            INSERT INTO con_asiento_contable(asiento_id,numero,periodo_contable_id,fecha,tipo,origen,glosa,total_debe,total_haber,estado,elaborado_por,hash_registro)
+            VALUES(@asIni,'ASI-INICIAL',@per,'2026-11-01','DIARIO','AUTOMATICO','Saldo inicial ahorro',@saldo,@saldo,'BORRADOR',@sys,'0000000000000000000000000000000000000000000000000000000000000001');
+            INSERT INTO con_asiento_detalle(detalle_id,asiento_id,cuenta_contable_id,debe,haber)
+            VALUES(@d1,@asIni,@ctaDebe,@saldo,0),
+                  (@d2,@asIni,@ctaHaber,0,@saldo);
+            UPDATE con_asiento_contable SET estado = 'APROBADO', aprobado_por = @sys WHERE asiento_id = @asIni;
+            INSERT INTO tes_transaccion(transaccion_id,comprobante,tipo_id,socio_id,fecha_contable,fecha_hora_real,valor,estado,registrado_por,asiento_id,hash_registro)
+            VALUES(@txIni,'CMP-INICIAL',@tipoDep,@s,'2026-11-01','2026-11-01T10:00:00.000Z',@saldo,'V',@sys,@asIni,'0000000000000000000000000000000000000000000000000000000000000002');
+            INSERT INTO aho_movimiento_ahorro(movimiento_id,transaccion_id,cuenta_ahorro_id,version_producto_id,naturaleza,valor,saldo_resultante,fecha_valor,secuencia_movimiento)
+            VALUES(@movIni,@txIni,@c,@comp,'C',@saldo,@saldo,'2026-11-01',1);
             """,
             new
             {
@@ -193,6 +209,12 @@ public sealed class ServicioCapitalizarInteresesPruebas : BaseDePrueba
                 fop = Guid.CreateVersion7(),
                 sys = SesionActual.UsuarioSistemaId,
                 mat = Guid.CreateVersion7(),
+                tipoDep,
+                asIni = Guid.CreateVersion7(),
+                txIni = Guid.CreateVersion7(),
+                movIni = Guid.CreateVersion7(),
+                d1 = Guid.CreateVersion7(),
+                d2 = Guid.CreateVersion7(),
                 tipoCap,
                 ctaDebe = SemillaContablePrueba.CuentaBancos110310,
                 ctaHaber = SemillaContablePrueba.CuentaEfectivo110105,

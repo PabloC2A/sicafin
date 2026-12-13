@@ -332,7 +332,7 @@ public sealed class ServicioAprobarOperacionConDobleFirmaPruebas : BaseDePrueba
         using var cn = AbrirConexion();
         cn.Execute(
             """
-            INSERT INTO aud_intencion_financiera SELECT @intencion,version,tipo_operacion,cuenta_id,componente_id,
+            INSERT INTO aud_intencion_financiera SELECT @intencion,version,tipo_operacion,cuenta_id,version_producto_id,
                 monto_centavos,turno_id,fecha_operativa,solicitante_id,payload_canonico_json,huella_intencion,creada_en
                 FROM aud_intencion_financiera WHERE intencion_financiera_id=@anterior;
             INSERT INTO aud_solicitud_aprobacion SELECT @pendiente,operacion,tabla,registro_id,solicitante_id,

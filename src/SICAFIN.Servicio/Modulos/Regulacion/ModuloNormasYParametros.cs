@@ -25,7 +25,7 @@ public sealed class ModuloNormasYParametros : IModuloServicio
         servicios.TryAddScoped<EjecutorComandoIdempotente>();
         servicios.TryAddScoped<IArchivoDigitalRepositorio, ArchivoDigitalRepositorio>();
         servicios.AddScoped<IProductoFinancieroRepositorio, ProductoFinancieroRepositorio>();
-        servicios.AddScoped<IComponenteAhorroRepositorio, ComponenteAhorroRepositorio>();
+        servicios.AddScoped<ICondicionesAhorroRepositorio, CondicionesAhorroRepositorio>();
         servicios.AddScoped<ICanalPagoRepositorio, CanalPagoRepositorio>();
         servicios.AddScoped<IParametroNormativoRepositorio, ParametroNormativoRepositorio>();
         servicios.AddScoped<ISegmentoCreditoRepositorio, SegmentoCreditoRepositorio>();

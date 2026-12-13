@@ -35,13 +35,13 @@ public sealed record MovimientoAhorroOriginalDatos(
     string EstadoCuenta,
     long SaldoContableCuentaCentavos,
     long SaldoBloqueadoCuentaCentavos,
-    Guid ComponenteId,
+    Guid VersionProductoId,
     string Naturaleza,
     long ValorCentavos,
     long SaldoResultanteOriginalCentavos,
     DateOnly FechaValor,
     long SecuenciaMovimiento,
-    long SaldoMinimoComponenteCentavos = 0L);
+    long SaldoMinimoContratoCentavos = 0L);
 
 /// <summary>Datos de un pago de crédito original y su estado actual.</summary>
 public sealed record PagoCreditoOriginalDatos(
@@ -167,11 +167,11 @@ public interface IReversoOperacionRepositorio
         Guid transaccionOriginalId,
         CancellationToken ct = default);
 
-    /// <summary>Obtiene el saldo vigente del último movimiento de un componente de ahorro.</summary>
-    Task<long> ObtenerSaldoActualComponente(
+    /// <summary>Obtiene el saldo vigente del último movimiento del contrato de ahorro.</summary>
+    Task<long> ObtenerSaldoActualCuenta(
         ITransaccionUnidadDeTrabajo tx,
         Guid cuentaAhorroId,
-        Guid componenteId,
+        Guid versionProductoId,
         CancellationToken ct = default);
 
     /// <summary>Obtiene la siguiente secuencia de movimiento para una cuenta de ahorro.</summary>
@@ -186,10 +186,10 @@ public interface IReversoOperacionRepositorio
         Guid movimientoId,
         Guid transaccionId,
         Guid cuentaAhorroId,
-        Guid componenteId,
+        Guid versionProductoId,
         string naturaleza,
         long valorCentavos,
-        long saldoResultanteComponenteCentavos,
+        long saldoResultanteCentavos,
         long deltaSaldoContableCentavos,
         DateOnly fechaValor,
         long secuenciaMovimiento,
@@ -296,8 +296,8 @@ public interface IReversoOperacionRepositorio
         Guid cuentaAhorroId,
         CancellationToken ct = default);
 
-    /// <summary>Resuelve el componente de ahorro donde se acreditó el desembolso o el primero con saldo suficiente.</summary>
-    Task<Guid?> ResolverComponenteParaDebitoAnulacion(
+    /// <summary>Resuelve el contrato en el que se acreditó el desembolso.</summary>
+    Task<Guid?> ResolverVersionDeDesembolso(
         ITransaccionUnidadDeTrabajo tx,
         Guid transaccionDesembolsoId,
         Guid cuentaAhorroId,

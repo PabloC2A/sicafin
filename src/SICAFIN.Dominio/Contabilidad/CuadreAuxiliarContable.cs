@@ -13,10 +13,10 @@ public sealed record TransaccionSinAsiento(
     string? EstadoAsiento,
     Dinero? TotalDebeAsiento);
 
-/// <summary>Diferencia interna entre <c>aho_saldo_componente</c> y movimientos netos en <c>v_aho_conciliacion_saldos</c>.</summary>
+/// <summary>Diferencia interna entre <c>aho_cuenta_ahorro</c> y movimientos netos en <c>v_aho_conciliacion_saldos</c>.</summary>
 public sealed record DiscrepanciaSaldoAhorro(
     Guid CuentaAhorroId,
-    Guid ComponenteId,
+    Guid VersionProductoId,
     Dinero SaldoGuardado,
     Dinero SaldoMovimientos)
 {
@@ -117,7 +117,7 @@ public static class EvaluadorCuadreAuxiliares
 
         var ordenDiscrepancias = discrepanciasAhorro
             .OrderBy(static d => d.CuentaAhorroId)
-            .ThenBy(static d => d.ComponenteId)
+            .ThenBy(static d => d.VersionProductoId)
             .ToArray();
 
         var cuadraTodo = ordenDiscrepancias.Length == 0 && diferencias.Count == 0;

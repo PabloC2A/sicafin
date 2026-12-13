@@ -43,6 +43,25 @@ public sealed class PropiedadesIntegridadPruebas
             && esperado == RevisionCartera.CalcularIndicadores([dos, uno]);
     }
 
+    [Property(MaxTest = 250)]
+    public bool UnaVersionAjenaNuncaModificaElDiario(ushort centavos)
+    {
+        var id = Guid.CreateVersion7();
+        var producto = Guid.CreateVersion7();
+        var version = Guid.CreateVersion7();
+        var cuenta = CuentaAhorro.Reconstruir(id, Guid.CreateVersion7(), "001", "V", "DA", Fecha, Monto(100),
+            default, default, default, null, EstadoCuentaAhorro.Activa, null, null, producto,
+            versionProductoId: version);
+        var ajena = Guid.CreateVersion7();
+        var monto = Monto(1L + centavos);
+        var deposito = cuenta.Depositar(Guid.CreateVersion7(), Guid.CreateVersion7(), ajena, monto, Fecha);
+        var retiro = cuenta.Retirar(Guid.CreateVersion7(), Guid.CreateVersion7(), ajena, Monto(1), Fecha,
+            cuenta.SaldoDisponible, Dinero.Cero);
+
+        return deposito.EsFallo && retiro.EsFallo && cuenta.SaldoContable == Monto(100)
+            && cuenta.Movimientos.Count == 0 && cuenta.UltimaSecuenciaMovimiento == 0;
+    }
+
     [Property(MaxTest = 300)]
     public bool AhorroSigueModeloDeSaldosYDiario(byte[] pasos)
     {
@@ -50,7 +69,7 @@ public sealed class PropiedadesIntegridadPruebas
         var componente = Guid.CreateVersion7();
         var cuenta = CuentaAhorro.Reconstruir(id, Guid.CreateVersion7(), "001", "V", "DA", Fecha, Monto(100),
             default, default, default, null, EstadoCuentaAhorro.Activa, null, null,
-            saldosComponentes: [new(id, componente, Monto(100))]);
+            productoId: Guid.CreateVersion7(), versionProductoId: componente);
         long saldo = 100, retenido = 0;
         var secuencia = 0;
         foreach (var paso in pasos)
@@ -103,7 +122,7 @@ public sealed class PropiedadesIntegridadPruebas
             }
 
             if (cuenta.SaldoContable != Monto(saldo) || cuenta.SaldoBloqueado != Monto(retenido)
-                || cuenta.SaldoDisponible != Monto(saldo - retenido) || cuenta.SaldosComponentes[0].Saldo != Monto(saldo)
+                || cuenta.SaldoDisponible != Monto(saldo - retenido) || cuenta.Contrato?.VersionProductoId != componente
                 || cuenta.UltimaSecuenciaMovimiento != secuencia || cuenta.Movimientos.Count != secuencia
                 || (secuencia > 0 && cuenta.Movimientos[^1].SecuenciaMovimiento != secuencia))
             {
@@ -171,13 +190,13 @@ public sealed class PropiedadesIntegridadPruebas
         var componente = Guid.CreateVersion7();
         var cuenta = CuentaAhorro.Reconstruir(id, Guid.CreateVersion7(), "001", "V", "DA", Fecha, Monto(100),
             default, default, default, null, EstadoCuentaAhorro.Activa, null, null,
-            saldosComponentes: [new(id, componente, Monto(100))]);
+            productoId: Guid.CreateVersion7(), versionProductoId: componente);
         var anterior = Fecha.AddDays(-1);
         Assert.True(cuenta.Depositar(Guid.CreateVersion7(), Guid.CreateVersion7(), componente, Monto(10), anterior).EsFallo);
         Assert.True(cuenta.Retirar(Guid.CreateVersion7(), Guid.CreateVersion7(), componente, Monto(10), anterior, Monto(100), default).EsFallo);
         Assert.True(cuenta.Inactivar(Fecha, int.MaxValue).EsFallo);
         Assert.Equal(Monto(100), cuenta.SaldoContable);
-        Assert.Equal(Monto(100), Assert.Single(cuenta.SaldosComponentes).Saldo);
+        Assert.Equal(componente, cuenta.Contrato!.VersionProductoId);
         Assert.Empty(cuenta.Movimientos);
     }
 

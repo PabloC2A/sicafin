@@ -2,6 +2,7 @@
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
+using SICAFIN.Aplicacion.Puertos.Credito;
 using SICAFIN.Aplicacion.Puertos.ProcesosProgramados;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Contabilidad;
@@ -38,6 +39,7 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidas(
     IParametrosVigentes parametros,
     ICuentaAhorroRepositorio cuentasAhorro,
     IProcesosFinancierosRepositorio financieros,
+    IPagoCreditoRepositorio pagos,
     Contabilizar contabilizar)
 {
     public const string PermisoGenerarMora = "d15.generar_mora_y_debitar_cuotas_vencidas";
@@ -145,7 +147,6 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidas(
                 await financieros.MarcarCuotaVencidaYRegistrarMora(
                     tx,
                     cuota.CuotaId,
-                    cuota.CargoMoraExistenteId,
                     capitalVencido,
                     moraAcumulada,
                     ct).ConfigureAwait(false);
@@ -175,10 +176,7 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidas(
                     continue;
                 }
 
-                // Débito automático solo sobre el disponible real respetando saldo bloqueado y saldo mínimo del componente.
-                var disponibleCuenta = cuentaDebito.SaldoContableCentavos - cuentaDebito.SaldoBloqueadoCentavos - cuentaDebito.SaldoMinimoCentavos;
-                var disponibleComponente = cuentaDebito.SaldoComponenteCentavos - cuentaDebito.SaldoMinimoCentavos;
-                var disponible = Math.Min(disponibleCuenta, disponibleComponente);
+            var disponible = cuentaDebito.SaldoContableCentavos - cuentaDebito.SaldoBloqueadoCentavos - cuentaDebito.SaldoMinimoCentavos;
                 if (disponible < montoVencidoCuota)
                 {
                     omitidosSaldo++;
@@ -247,26 +245,21 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidas(
                     return contabRes.Error;
                 }
 
-                await financieros.RegistrarDebitoAutomaticoCuota(
-                    tx,
-                    cuota.CreditoId,
-                    cuota.CuotaId,
-                    cuota.CargoMoraExistenteId,
-                    cuentaDebito.CuentaAhorroId,
-                    cuentaDebito.ComponenteId,
-                    contabRes.Valor.TransaccionId,
-                    Guid.CreateVersion7(),
-                    Guid.CreateVersion7(),
-                    canalDebitoId.Value,
-                    comando.FechaCorte,
-                    montoVencidoCuota,
-                    moraPendiente,
-                    interesPendiente,
-                    capitalVencido,
-                    cuentaDebito.SaldoComponenteCentavos - montoVencidoCuota,
-                    cuentaDebito.UltimaSecuenciaMovimiento + 1,
-                    cuotaQuedaPagada: true,
-                    ct).ConfigureAwait(false);
+                var cargos = await pagos.ListarCargosPorCredito(tx, cuota.CreditoId, ct).ConfigureAwait(false);
+                var pendientes = cargos.Where(c => c.CuotaId == cuota.CuotaId && c.SaldoPendiente.EsPositivo).ToArray();
+                var pago = PagoCredito.CrearDebitoDeCuota(contabRes.Valor.TransaccionId, cuota.CreditoId,
+                    canalDebitoId.Value, cuota.CuotaId, cuota.Numero, Dinero.DeCentavos(montoVencidoCuota),
+                    Dinero.DeCentavos(capitalVencido), Dinero.DeCentavos(interesPendiente), pendientes);
+                if (pago.EsFallo)
+                {
+                    return pago.Error;
+                }
+
+                await pagos.InsertarPagoYDetalles(tx, pago.Valor, ct).ConfigureAwait(false);
+                await financieros.RegistrarDebitoAutomaticoCuota(tx, pago.Valor, cuentaDebito.CuentaAhorroId,
+                    cuentaDebito.VersionProductoId, comando.FechaCorte,
+                    cuentaDebito.SaldoContableCentavos - montoVencidoCuota,
+                    checked(cuentaDebito.UltimaSecuenciaMovimiento + 1), ct).ConfigureAwait(false);
 
                 cuotasDebitadas++;
                 totalDebitado += montoVencidoCuota;

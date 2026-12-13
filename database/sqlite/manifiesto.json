@@ -1,6 +1,6 @@
 {
   "esquema": "SICAFIN",
-  "user_version": 4,
+  "user_version": 5,
   "application_id": 1129463873,
   "conteos": {
     "tablas": 183,
@@ -14,11 +14,11 @@
   },
   "sha256": {
     "00_pragmas.sql": "99e772d158a9b9643991b4a4ae8ec5ff06e08e7a7235ef61e51f505503f28f44",
-    "01_tablas.sql": "560403215ce184c230d26c04f6180c2f1aa0413f24009137e1f498ea798800a6",
-    "02_indices.sql": "440f12b25499873765c77dc6533b7ab153309bd2442480c94acb434c9aed7226",
-    "03_disparadores.sql": "0bcce779043b0825dfc40f062972b5657650e3dfecf9e0e773d2ccd56e51fb27",
-    "04_vistas.sql": "d3b27069685ece0260c5e6dc4c91be4027557e88386cb21ae9fae36ff56eca1f",
+    "01_tablas.sql": "c20e4804e2b76984bd64adb353bd03bfca09cabc5466343a151bb08fd55993cc",
+    "02_indices.sql": "8757ff1fcbac3ff2177a51427b5c7414b8c7ab4e62492303f38371685adbf5be",
+    "03_disparadores.sql": "14da113314086df1004c6941d56e30f8d15a5a67e58174ee1977b55dc62080c8",
+    "04_vistas.sql": "c6595ba56f0ee3cc9e5ec3eb3f56fbbbbd97a0ecf7868c5cf0830987f086a75c",
     "05_semilla.sql": "5c7a9b8ad960af745ea1f5e9a27b3a1199857f8d4ece9912abbd071d0951f23e",
-    "schema_completo.sql": "1d5e9fe33128bd43487d1863ebfed20c90738f2eb80b6d32af1518aba81c492d"
+    "schema_completo.sql": "320db769f0d2fe3c9c9cce9646cbfbd08e2cc9d5f7f273a42adfddc39a29cd2e"
   }
 }

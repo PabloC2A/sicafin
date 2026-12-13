@@ -1,11 +1,14 @@
 -- Modelo fisico SQLite · Caja de ahorro / caja comunal · generado desde el diccionario de datos v1.7
--- Saldo disponible de cada cuenta: suma de componentes retirables menos bloqueos vigentes
+-- Disponible de la cuenta bajo las condiciones contratadas.
 CREATE VIEW v_aho_saldo_disponible AS
 SELECT c.cuenta_ahorro_id, c.socio_id,
-       COALESCE((SELECT sum(sc.saldo) FROM aho_saldo_componente sc JOIN aho_componente_ahorro ca ON ca.componente_id = sc.componente_id
-                 WHERE sc.cuenta_ahorro_id = c.cuenta_ahorro_id AND ca.retirable = 1), 0)
-     - COALESCE((SELECT sum(b.valor) FROM aho_bloqueo_ahorro b WHERE b.cuenta_ahorro_id = c.cuenta_ahorro_id AND b.estado = 'VIGENTE' AND b.hasta IS NULL), 0) AS saldo_disponible
-FROM aho_cuenta_ahorro c;
+       CASE WHEN v.retirable = 1 THEN max(0, c.saldo_contable
+          - COALESCE((SELECT sum(b.valor) FROM aho_bloqueo_ahorro b
+                      WHERE b.cuenta_ahorro_id = c.cuenta_ahorro_id AND b.estado = 'VIGENTE'), 0))
+          ELSE 0 END AS saldo_disponible
+FROM aho_cuenta_ahorro c
+JOIN aho_contrato_ahorro a USING (cuenta_ahorro_id)
+JOIN aho_version_producto v USING (version_producto_id);
 
 -- Control de deteccion (proceso 40): transacciones sin asiento aprobado que las respalde. Con contabilizacion atomica debe estar vacia
 CREATE VIEW v_tes_no_contabilizadas AS
@@ -181,21 +184,13 @@ SELECT cuenta_ahorro_id, fecha, saldo FROM (
 
 -- Conciliacion de saldos de ahorro contra movimientos netos: devuelve cero filas en estado consistente
 CREATE VIEW v_aho_conciliacion_saldos AS
-WITH pares AS (
-  SELECT cuenta_ahorro_id, componente_id FROM aho_saldo_componente
-  UNION
-  SELECT cuenta_ahorro_id, componente_id FROM aho_movimiento_ahorro
-),
-calc AS (
-  SELECT p.cuenta_ahorro_id, p.componente_id,
-         COALESCE(sc.saldo, 0) AS saldo_guardado,
+WITH calc AS (
+  SELECT c.cuenta_ahorro_id, a.version_producto_id, c.saldo_contable AS saldo_guardado,
          COALESCE((SELECT sum(CASE WHEN m.naturaleza = 'C' THEN m.valor ELSE -m.valor END)
-                   FROM aho_movimiento_ahorro m
-                   WHERE m.cuenta_ahorro_id = p.cuenta_ahorro_id AND m.componente_id = p.componente_id), 0) AS saldo_movimientos
-  FROM pares p
-  LEFT JOIN aho_saldo_componente sc ON sc.cuenta_ahorro_id = p.cuenta_ahorro_id AND sc.componente_id = p.componente_id
+                   FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = c.cuenta_ahorro_id), 0) AS saldo_movimientos
+  FROM aho_cuenta_ahorro c LEFT JOIN aho_contrato_ahorro a USING (cuenta_ahorro_id)
 )
-SELECT cuenta_ahorro_id, componente_id, saldo_guardado, saldo_movimientos,
+SELECT cuenta_ahorro_id, version_producto_id, saldo_guardado, saldo_movimientos,
        saldo_guardado - saldo_movimientos AS diferencia
 FROM calc
 WHERE saldo_guardado <> saldo_movimientos;

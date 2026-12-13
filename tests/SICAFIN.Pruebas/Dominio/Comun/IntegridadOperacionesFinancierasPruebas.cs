@@ -255,8 +255,8 @@ public sealed class IntegridadOperacionesFinancierasPruebas
             EstadoCuentaAhorro.Inactiva,
             null,
             null,
-            null,
-            [new SaldoComponenteAhorro(cuentaId, compId, Dinero.DeDolares(100m))],
+            Guid.CreateVersion7(),
+            compId,
             1);
 
         var capRes = cuenta.CapitalizarInteres(Guid.CreateVersion7(), Guid.CreateVersion7(), compId, Dinero.DeDolares(2m), fecha);

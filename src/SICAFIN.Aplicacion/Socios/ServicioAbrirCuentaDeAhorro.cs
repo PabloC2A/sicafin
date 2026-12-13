@@ -23,7 +23,9 @@ public sealed record AbrirCuentaDeAhorroComando(
     Guid SocioId,
     long? DepositoInicialCentavos = null,
     Guid? TurnoId = null,
-    string? DocumentoSoporte = null);
+    string? DocumentoSoporte = null,
+    Guid? ProductoId = null,
+    Guid? VersionEsperadaId = null);
 
 /// <summary>Proyección DTO de la cuenta de ahorro abierta o existente (<c>aho_cuenta_ahorro</c>).</summary>
 public sealed record CuentaAhorroDto(
@@ -77,6 +79,8 @@ public sealed class ServicioAbrirCuentaDeAhorro
     private const string TablaCuentaAhorro = "aho_cuenta_ahorro";
     private const string UnidadUsdCentavos = "USD_CENTAVOS";
 
+    private readonly IUnidadDeTrabajo _unidad;
+    private readonly ITraductorErrores _traductor;
     private readonly EjecutorComandoIdempotente _ejecutor;
     private readonly ISesion _sesion;
     private readonly ISesionUsuarioRepositorio _sesiones;
@@ -95,7 +99,9 @@ public sealed class ServicioAbrirCuentaDeAhorro
         ISocioRepositorio socios,
         ICuentaAhorroRepositorio cuentas,
         IParametrosVigentes parametrosVigentes,
-        Contabilizar contabilizar)
+        Contabilizar contabilizar,
+        IUnidadDeTrabajo unidad,
+        ITraductorErrores traductor)
     {
         ArgumentNullException.ThrowIfNull(ejecutor);
         ArgumentNullException.ThrowIfNull(sesion);
@@ -106,6 +112,8 @@ public sealed class ServicioAbrirCuentaDeAhorro
         ArgumentNullException.ThrowIfNull(parametrosVigentes);
         ArgumentNullException.ThrowIfNull(contabilizar);
 
+        _unidad = unidad ?? throw new ArgumentNullException(nameof(unidad));
+        _traductor = traductor ?? throw new ArgumentNullException(nameof(traductor));
         _ejecutor = ejecutor;
         _sesion = sesion;
         _sesiones = sesiones;
@@ -114,6 +122,40 @@ public sealed class ServicioAbrirCuentaDeAhorro
         _cuentas = cuentas;
         _parametrosVigentes = parametrosVigentes;
         _contabilizar = contabilizar;
+    }
+
+    public async Task<RespuestaAplicacion<IReadOnlyList<OfertaAhorro>>> ListarOfertasParaServicio(CancellationToken ct)
+    {
+        var actor = ValidarSesionBasica();
+        if (actor.EsFallo)
+        {
+            return RespuestaAplicacion.Desde<IReadOnlyList<OfertaAhorro>>(actor.Error);
+        }
+
+        try
+        {
+            await using var tx = await _unidad.Iniciar(ct).ConfigureAwait(false);
+            var permiso = await AutorizarActorEnTransaccionAsync(tx, actor.Valor, ct).ConfigureAwait(false);
+            if (permiso.EsFallo)
+            {
+                return RespuestaAplicacion.Desde<IReadOnlyList<OfertaAhorro>>(permiso.Error);
+            }
+
+            var fecha = await _socios.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false);
+            if (fecha is null)
+            {
+                return RespuestaAplicacion.Fallo<IReadOnlyList<OfertaAhorro>>("E-OP-FECHA-NO-ABIERTA",
+                    "Abra una fecha operativa para consultar las ofertas de ahorro.");
+            }
+
+            var ofertas = await _cuentas.ListarOfertas(tx, fecha.Value, ct).ConfigureAwait(false);
+            await tx.Deshacer(ct).ConfigureAwait(false);
+            return RespuestaAplicacion.Exito(ofertas);
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            return RespuestaAplicacion.Desde<IReadOnlyList<OfertaAhorro>>(_traductor.Traducir(error));
+        }
     }
 
     /// <summary>Ejecuta la apertura de cuenta devolviendo <see cref="RespuestaAplicacion{T}"/> libre de tipos de dominio.</summary>
@@ -234,6 +276,12 @@ public sealed class ServicioAbrirCuentaDeAhorro
         var cuentaExistente = await _cuentas.ObtenerPorSocioId(tx, socio.SocioId, ct).ConfigureAwait(false);
         if (cuentaExistente is not null)
         {
+            if (comando.ProductoId is { } solicitado && cuentaExistente.ProductoId != solicitado)
+            {
+                return Error.Funcional("E-AHO-CONTRATO-DISTINTO",
+                    "La cuenta existente pertenece a otro producto. Verifique el contrato del socio.");
+            }
+
             var dtoExistente = new CuentaAhorroAbiertaDto(
                 MapearCuenta(cuentaExistente),
                 YaExistia: true,
@@ -251,13 +299,19 @@ public sealed class ServicioAbrirCuentaDeAhorro
         }
 
         var productoCtx = await _cuentas
-            .ObtenerProductoAhorroVigente(tx, fechaOperativa.Value, ct)
+            .ObtenerOfertaAhorro(tx, comando.ProductoId, fechaOperativa.Value, ct)
             .ConfigureAwait(false);
         if (productoCtx is null)
         {
             return Error.Funcional(
                 "E-AHO-PRODUCTO-NO-VIGENTE",
-                "No existe un producto de ahorro a la vista activo vigente para abrir la cuenta.");
+                "Seleccione un producto de ahorro activo con condiciones vigentes para abrir la cuenta.");
+        }
+
+        if (comando.VersionEsperadaId is { } version && version != productoCtx.Condiciones.VersionProductoId)
+        {
+            return Error.Funcional("E-AHO-VERSION-OBSOLETA",
+                "Las condiciones han cambiado. Consulte la oferta vigente antes de confirmar la apertura.");
         }
 
         var montoMinimoRes = await ResolverMontoMinimoAperturaAsync(
@@ -284,7 +338,7 @@ public sealed class ServicioAbrirCuentaDeAhorro
             Guid.CreateVersion7(),
             socio,
             productoCtx.Producto,
-            productoCtx.Componente,
+            productoCtx.Condiciones,
             numeroCuentaRes.Valor,
             fechaOperativa.Value,
             depositoInicialPrevisto: depositoInicial,
@@ -303,7 +357,7 @@ public sealed class ServicioAbrirCuentaDeAhorro
                 tx,
                 socio,
                 cuenta,
-                productoCtx.Componente.ComponenteId,
+                productoCtx.Condiciones.VersionProductoId,
                 montoDeposito,
                 comando.TurnoId,
                 comando.DocumentoSoporte,
@@ -358,7 +412,7 @@ public sealed class ServicioAbrirCuentaDeAhorro
         ITransaccionUnidadDeTrabajo tx,
         Socio socio,
         CuentaAhorro cuenta,
-        Guid componenteId,
+        Guid versionProductoId,
         Dinero montoDeposito,
         Guid? turnoIdSolicitado,
         string? documentoSoporte,
@@ -428,7 +482,7 @@ public sealed class ServicioAbrirCuentaDeAhorro
         var movRes = cuenta.Depositar(
             Guid.CreateVersion7(),
             contab.TransaccionId,
-            componenteId,
+            versionProductoId,
             montoDeposito,
             fechaOperativa);
         if (movRes.EsFallo)
@@ -565,7 +619,9 @@ public sealed class ServicioAbrirCuentaDeAhorro
                 : comando.DocumentoSoporte.Trim(),
         };
 
-        var json = JsonSerializer.Serialize(carga);
+        var json = comando.ProductoId is null && comando.VersionEsperadaId is null
+            ? JsonSerializer.Serialize(carga)
+            : JsonSerializer.Serialize(new { comando.ProductoId, comando.VersionEsperadaId, Solicitud = carga });
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
     }
 

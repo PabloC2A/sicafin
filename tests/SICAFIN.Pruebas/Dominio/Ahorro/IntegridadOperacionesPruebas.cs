@@ -21,7 +21,7 @@ public sealed class IntegridadOperacionesPruebas
         var id = Guid.CreateVersion7();
         return CuentaAhorro.Reconstruir(id, Guid.CreateVersion7(), "AHO-01", "V", "DA", Fecha, Cien,
             Dinero.DeCentavos(40), default, default, null, EstadoCuentaAhorro.Activa, null, null,
-            saldosComponentes: [new(id, Guid.CreateVersion7(), Cien)], ultimaSecuenciaMovimiento: secuencia);
+            productoId: Guid.CreateVersion7(), versionProductoId: Guid.CreateVersion7(), ultimaSecuenciaMovimiento: secuencia);
     }
 
     [Fact]
@@ -41,22 +41,22 @@ public sealed class IntegridadOperacionesPruebas
     public void RetiroYTrasladoNoConsumenOtrasRetenciones()
     {
         var cuenta = Cuenta();
-        var comp = cuenta.SaldosComponentes[0].ComponenteId;
+        var comp = cuenta.Contrato!.VersionProductoId;
         Assert.True(cuenta.Retirar(Guid.CreateVersion7(), Guid.CreateVersion7(), comp, Cien, Fecha, Cien, default).EsFallo);
         Assert.True(cuenta.DebitarPorTrasladoJudicial(Guid.CreateVersion7(), Guid.CreateVersion7(), comp, Cien, Fecha).EsFallo);
         Assert.Empty(cuenta.Movimientos);
         Assert.Equal(Cien, cuenta.SaldoContable);
-        Assert.Equal(Cien, cuenta.SaldosComponentes[0].Saldo);
+        Assert.Equal(comp, cuenta.Contrato!.VersionProductoId);
     }
 
     [Fact]
     public void SecuenciaAgotadaNoMutaSaldos()
     {
         var cuenta = Cuenta(int.MaxValue);
-        var comp = cuenta.SaldosComponentes[0].ComponenteId;
+        var comp = cuenta.Contrato!.VersionProductoId;
         var resultado = cuenta.Depositar(Guid.CreateVersion7(), Guid.CreateVersion7(), comp, Cien, Fecha);
         Assert.Equal("E-AHO-SECUENCIA-LIMITE", resultado.Error.Codigo);
-        Assert.Equal(Cien, cuenta.SaldosComponentes[0].Saldo);
+        Assert.Equal(comp, cuenta.Contrato!.VersionProductoId);
         Assert.Equal(Cien, cuenta.SaldoContable);
         Assert.Empty(cuenta.Movimientos);
     }

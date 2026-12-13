@@ -72,7 +72,7 @@
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Código del componente (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                <TextBox Text="{Binding CodigoComponente, Mode=TwoWay}" MaxLength="200"
+                <TextBox Text="{Binding CodigoModalidad, Mode=TwoWay}" MaxLength="200"
                          PlaceholderText="AHORRO_VISTA" AutomationProperties.Name="Código del componente" />
               </StackPanel>
               <StackPanel Spacing="4">

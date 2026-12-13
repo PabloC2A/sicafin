@@ -5,7 +5,7 @@ using SICAFIN.Dominio.Comun;
 namespace SICAFIN.Pruebas.Dominio.Ahorro;
 
 [Trait("Historia", "SCRUM-38")]
-public sealed class ComponenteAhorroPruebas
+public sealed class CondicionesAhorroPruebas
 {
     private static readonly DateOnly FechaInicio = new(2026, 11, 1);
 
@@ -13,7 +13,7 @@ public sealed class ComponenteAhorroPruebas
     [Trait("Criterio", "SCRUM-38/CA-5")]
     public void Crear_SaldoMinimoYAportePeriodicoNuloEnVista_AplicaReglasAhorro()
     {
-        var resultado = ComponenteAhorro.Crear(
+        var resultado = CondicionesAhorro.Crear(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             "AHORRO_VISTA",
@@ -34,7 +34,7 @@ public sealed class ComponenteAhorroPruebas
     [Trait("Criterio", "SCRUM-38/CA-5")]
     public void Crear_AporteSinPeriodicidadOSaldoMinimoNegativo_Rechaza()
     {
-        var saldoNegativo = ComponenteAhorro.Crear(
+        var saldoNegativo = CondicionesAhorro.Crear(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             "AHORRO_VISTA",
@@ -47,7 +47,7 @@ public sealed class ComponenteAhorroPruebas
         Assert.True(saldoNegativo.EsFallo);
         Assert.Equal("E-AHO-SALDO-MINIMO", saldoNegativo.Error.Codigo);
 
-        var periodicidadIncoherente = ComponenteAhorro.Crear(
+        var periodicidadIncoherente = CondicionesAhorro.Crear(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             "AHORRO_VISTA",
@@ -60,7 +60,7 @@ public sealed class ComponenteAhorroPruebas
         Assert.True(periodicidadIncoherente.EsFallo);
         Assert.Equal("E-AHO-APORTE-PERIODICO", periodicidadIncoherente.Error.Codigo);
 
-        var soloPeriodicidad = ComponenteAhorro.Crear(
+        var soloPeriodicidad = CondicionesAhorro.Crear(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             "AHORRO_VISTA",
@@ -78,7 +78,7 @@ public sealed class ComponenteAhorroPruebas
     [Trait("Criterio", "SCRUM-38/CA-6")]
     public void Crear_FondoSolidarioYEncajeObligatorio_Rechaza()
     {
-        var fondoSolidario = ComponenteAhorro.Crear(
+        var fondoSolidario = CondicionesAhorro.Crear(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             "FONDO_SOLIDARIO",
@@ -91,7 +91,7 @@ public sealed class ComponenteAhorroPruebas
         Assert.True(fondoSolidario.EsFallo);
         Assert.Equal("E-AHO-FUERA-ALCANCE", fondoSolidario.Error.Codigo);
 
-        var encaje = ComponenteAhorro.Crear(
+        var encaje = CondicionesAhorro.Crear(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             "ENCAJE",
@@ -102,9 +102,9 @@ public sealed class ComponenteAhorroPruebas
             null,
             Guid.CreateVersion7());
         Assert.True(encaje.EsFallo);
-        Assert.Equal("E-AHO-COMPONENTE-INVALIDO", encaje.Error.Codigo);
+        Assert.Equal("E-AHO-CONDICIONES-INVALIDO", encaje.Error.Codigo);
 
-        var obligatorio = ComponenteAhorro.Crear(
+        var obligatorio = CondicionesAhorro.Crear(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             "OBLIGATORIO",
@@ -115,14 +115,14 @@ public sealed class ComponenteAhorroPruebas
             null,
             Guid.CreateVersion7());
         Assert.True(obligatorio.EsFallo);
-        Assert.Equal("E-AHO-COMPONENTE-INVALIDO", obligatorio.Error.Codigo);
+        Assert.Equal("E-AHO-CONDICIONES-INVALIDO", obligatorio.Error.Codigo);
     }
 
     [Fact]
     [Trait("Criterio", "SCRUM-38/CA-5")]
     public void FijarTasa_PermiteCeroCierraAnteriorYRechazaSolape()
     {
-        var componente = ComponenteAhorro.Crear(
+        var condiciones = CondicionesAhorro.Crear(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             "AHORRO_VISTA",
@@ -133,28 +133,28 @@ public sealed class ComponenteAhorroPruebas
             null,
             Guid.CreateVersion7()).Valor;
 
-        var tasaNegativa = componente.FijarTasa(Guid.CreateVersion7(), Tasa.DeMillonesimas(-1), FechaInicio, Guid.CreateVersion7());
+        var tasaNegativa = condiciones.FijarTasa(Guid.CreateVersion7(), Tasa.DeMillonesimas(-1), FechaInicio, Guid.CreateVersion7());
         Assert.True(tasaNegativa.EsFallo);
         Assert.Equal("E-AHO-TASA-INVALIDA", tasaNegativa.Error.Codigo);
 
         // Libre contratación >= 0 (tasa cero admitida por).
-        var primera = componente.FijarTasa(Guid.CreateVersion7(), Tasa.Cero, FechaInicio, Guid.CreateVersion7());
+        var primera = condiciones.FijarTasa(Guid.CreateVersion7(), Tasa.Cero, FechaInicio, Guid.CreateVersion7());
         Assert.True(primera.EsExito);
         Assert.Null(primera.Valor.TasaAnteriorCerrada);
         Assert.Equal(0L, primera.Valor.NuevaTasa.TasaNominalAnual.Millonesimas);
 
         // Solape con misma fecha o anterior debe rechazarse.
-        var solape = componente.FijarTasa(Guid.CreateVersion7(), Tasa.DePorcentaje(2m), FechaInicio, Guid.CreateVersion7());
+        var solape = condiciones.FijarTasa(Guid.CreateVersion7(), Tasa.DePorcentaje(2m), FechaInicio, Guid.CreateVersion7());
         Assert.True(solape.EsFallo);
         Assert.Equal(CodigosError.Dat006, solape.Error.Codigo);
 
         // Nueva tasa posterior cierra la anterior el día previo.
         var fechaCambio = FechaInicio.AddDays(30);
-        var segunda = componente.FijarTasa(Guid.CreateVersion7(), Tasa.DePorcentaje(3.5m), fechaCambio, Guid.CreateVersion7());
+        var segunda = condiciones.FijarTasa(Guid.CreateVersion7(), Tasa.DePorcentaje(3.5m), fechaCambio, Guid.CreateVersion7());
         Assert.True(segunda.EsExito);
         Assert.NotNull(segunda.Valor.TasaAnteriorCerrada);
         Assert.Equal(fechaCambio.AddDays(-1), segunda.Valor.TasaAnteriorCerrada!.VigenteHasta);
-        Assert.Equal(0L, componente.TasaVigente(FechaInicio.AddDays(5))!.TasaNominalAnual.Millonesimas);
-        Assert.Equal(35_000L, componente.TasaVigente(fechaCambio)!.TasaNominalAnual.Millonesimas);
+        Assert.Equal(0L, condiciones.TasaVigente(FechaInicio.AddDays(5))!.TasaNominalAnual.Millonesimas);
+        Assert.Equal(35_000L, condiciones.TasaVigente(fechaCambio)!.TasaNominalAnual.Millonesimas);
     }
 }

@@ -108,24 +108,12 @@ public sealed class LiquidacionHaberesRepositorio : ILiquidacionHaberesRepositor
 
     private const string SqlInsertarMovimientoAhorro = """
         INSERT INTO aho_movimiento_ahorro (
-            movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id, naturaleza,
+            movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id, naturaleza,
             valor, saldo_resultante, fecha_valor, secuencia_movimiento, revierte_movimiento_id
         ) VALUES (
-            @movimientoId, @transaccionId, @cuentaAhorroId, @componenteId, @naturaleza,
+            @movimientoId, @transaccionId, @cuentaAhorroId, @versionProductoId, @naturaleza,
             @valor, @saldoResultante, @fechaValor, @secuenciaMovimiento, @revierteMovimientoId
         );
-        """;
-
-    private const string SqlActualizarSaldoComponente = """
-        UPDATE aho_saldo_componente
-        SET saldo = @saldo
-        WHERE cuenta_ahorro_id = @cuentaAhorroId
-          AND componente_id = @componenteId;
-        """;
-
-    private const string SqlInsertarSaldoComponente = """
-        INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo)
-        VALUES (@cuentaAhorroId, @componenteId, @saldo);
         """;
 
     private const string SqlObtenerCapitalizacionPeriodo = """
@@ -398,7 +386,7 @@ public sealed class LiquidacionHaberesRepositorio : ILiquidacionHaberesRepositor
         ArgumentNullException.ThrowIfNull(movimiento);
         ArgumentNullException.ThrowIfNull(devengoIds);
 
-        await InsertarMovimientoYActualizarSaldoComponenteAsync(transaccion, cuenta, movimiento, ct).ConfigureAwait(false);
+        await InsertarMovimientoAsync(transaccion, movimiento, ct).ConfigureAwait(false);
 
         var cuentaTexto = cuenta.CuentaAhorroId.ToString("D", CultureInfo.InvariantCulture);
         var existenteTexto = await transaccion.Conexion.ExecuteScalarAsync<string?>(
@@ -483,7 +471,7 @@ public sealed class LiquidacionHaberesRepositorio : ILiquidacionHaberesRepositor
 
         if (movimientoDebito is not null)
         {
-            await InsertarMovimientoYActualizarSaldoComponenteAsync(transaccion, cuenta, movimientoDebito, ct)
+            await InsertarMovimientoAsync(transaccion, movimientoDebito, ct)
                 .ConfigureAwait(false);
         }
 
@@ -565,7 +553,7 @@ public sealed class LiquidacionHaberesRepositorio : ILiquidacionHaberesRepositor
             return Error.Funcional("E-PER-LIQ-CARGO", "Los cargos pendientes no cubren el débito de compensación.");
         }
 
-        await InsertarMovimientoYActualizarSaldoComponenteAsync(transaccion, cuenta, movimiento, ct).ConfigureAwait(false);
+        await InsertarMovimientoAsync(transaccion, movimiento, ct).ConfigureAwait(false);
         var actualizadas = await transaccion.Conexion.ExecuteAsync(new CommandDefinition(
             """
             UPDATE aho_cuenta_ahorro
@@ -583,9 +571,8 @@ public sealed class LiquidacionHaberesRepositorio : ILiquidacionHaberesRepositor
             : Error.Funcional("E-PER-LIQ-SALDO", "El saldo cambió antes de aplicar la compensación.");
     }
 
-    private static async Task InsertarMovimientoYActualizarSaldoComponenteAsync(
+    private static async Task InsertarMovimientoAsync(
         ITransaccionUnidadDeTrabajo transaccion,
-        CuentaAhorro cuenta,
         MovimientoAhorro movimiento,
         CancellationToken ct)
     {
@@ -597,7 +584,7 @@ public sealed class LiquidacionHaberesRepositorio : ILiquidacionHaberesRepositor
                     movimientoId = movimiento.MovimientoId,
                     transaccionId = movimiento.TransaccionId,
                     cuentaAhorroId = movimiento.CuentaAhorroId,
-                    componenteId = movimiento.ComponenteId,
+                    versionProductoId = movimiento.VersionProductoId,
                     naturaleza = movimiento.Naturaleza,
                     valor = movimiento.Valor,
                     saldoResultante = movimiento.SaldoResultante,
@@ -607,29 +594,6 @@ public sealed class LiquidacionHaberesRepositorio : ILiquidacionHaberesRepositor
                 },
                 transaccion.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
-
-        var saldoComponente = cuenta.SaldosComponentes
-            .FirstOrDefault(s => s.ComponenteId == movimiento.ComponenteId)?.Saldo
-            ?? movimiento.SaldoResultante;
-
-        await GuardarSaldoComponenteAsync(transaccion, cuenta.CuentaAhorroId,
-            movimiento.ComponenteId, saldoComponente, ct).ConfigureAwait(false);
-    }
-
-    private static async Task GuardarSaldoComponenteAsync(
-        ITransaccionUnidadDeTrabajo transaccion, Guid cuentaAhorroId, Guid componenteId, Dinero saldo, CancellationToken ct)
-    {
-        var parametros = new { cuentaAhorroId, componenteId, saldo };
-        var filas = await transaccion.Conexion.ExecuteAsync(
-            new CommandDefinition(SqlActualizarSaldoComponente, parametros, transaccion.Transaccion, cancellationToken: ct))
-            .ConfigureAwait(false);
-
-        if (filas == 0)
-        {
-            await transaccion.Conexion.ExecuteAsync(
-                new CommandDefinition(SqlInsertarSaldoComponente, parametros, transaccion.Transaccion, cancellationToken: ct))
-                .ConfigureAwait(false);
-        }
     }
 
     private static LiquidacionHaberes MapearLiquidacion(FilaLiquidacion f)

@@ -233,19 +233,19 @@ public sealed class ServicioAnularDesembolso
                 "El neto del desembolso ya no está disponible en la cuenta de ahorro del socio (R-02).");
         }
 
-        var componenteId = await _repositorio
-            .ResolverComponenteParaDebitoAnulacion(
+        var versionProductoId = await _repositorio
+            .ResolverVersionDeDesembolso(
                 tx,
                 desembolso.TransaccionDesembolsoId,
                 desembolso.CuentaAhorroId,
                 desembolso.ValorNetoCentavos,
                 ct)
             .ConfigureAwait(false);
-        if (componenteId is null)
+        if (versionProductoId is null)
         {
             return Error.Funcional(
                 "E-AHO-SALDO-INSUFICIENTE",
-                "No existe saldo suficiente en el componente de ahorro para debitar el neto del desembolso.");
+                "No existe saldo suficiente en la cuenta de ahorro para debitar el neto del desembolso.");
         }
 
         var tipoAnulacion = await _repositorio
@@ -329,15 +329,15 @@ public sealed class ServicioAnularDesembolso
         var contab = contabRes.Valor;
 
         // Paso 4: debitar el neto de la cuenta de ahorro del socio (operación nueva, revierte_movimiento_id = NULL).
-        var saldoComponenteActual = await _repositorio
-            .ObtenerSaldoActualComponente(tx, desembolso.CuentaAhorroId, componenteId.Value, ct)
+        var saldoCuentaActual = await _repositorio
+            .ObtenerSaldoActualCuenta(tx, desembolso.CuentaAhorroId, versionProductoId.Value, ct)
             .ConfigureAwait(false);
-        var saldoComponenteResultante = checked(saldoComponenteActual - desembolso.ValorNetoCentavos);
-        if (saldoComponenteResultante < 0)
+        var saldoResultante = checked(saldoCuentaActual - desembolso.ValorNetoCentavos);
+        if (saldoResultante < 0)
         {
             return Error.Funcional(
                 CodigosError.Aho004,
-                "El saldo del componente de ahorro es insuficiente para debitar el neto del desembolso.");
+                "El saldo de la cuenta de ahorro es insuficiente para debitar el neto del desembolso.");
         }
 
         var secuencia = await _repositorio
@@ -351,10 +351,10 @@ public sealed class ServicioAnularDesembolso
                 movimientoDebitoId,
                 contab.TransaccionId,
                 desembolso.CuentaAhorroId,
-                componenteId.Value,
+                versionProductoId.Value,
                 "D",
                 desembolso.ValorNetoCentavos,
-                saldoComponenteResultante,
+                saldoResultante,
                 deltaSaldoContableCentavos: -desembolso.ValorNetoCentavos,
                 contab.FechaContable,
                 secuencia,

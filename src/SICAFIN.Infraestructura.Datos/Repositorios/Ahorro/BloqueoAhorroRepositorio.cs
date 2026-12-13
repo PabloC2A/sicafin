@@ -111,24 +111,12 @@ public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
 
     private const string SqlInsertarMovimiento = """
         INSERT INTO aho_movimiento_ahorro (
-            movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id, naturaleza,
+            movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id, naturaleza,
             valor, saldo_resultante, fecha_valor, secuencia_movimiento, revierte_movimiento_id
         ) VALUES (
-            @movimientoId, @transaccionId, @cuentaAhorroId, @componenteId, @naturaleza,
+            @movimientoId, @transaccionId, @cuentaAhorroId, @versionProductoId, @naturaleza,
             @valor, @saldoResultante, @fechaValor, @secuenciaMovimiento, @revierteMovimientoId
         );
-        """;
-
-    private const string SqlActualizarSaldoComponente = """
-        UPDATE aho_saldo_componente
-        SET saldo = @saldo
-        WHERE cuenta_ahorro_id = @cuentaAhorroId
-          AND componente_id = @componenteId;
-        """;
-
-    private const string SqlInsertarSaldoComponente = """
-        INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo)
-        VALUES (@cuentaAhorroId, @componenteId, @saldo);
         """;
 
     private const string SqlActualizarCuentaTrasTraslado = """
@@ -369,7 +357,7 @@ public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
                     movimientoId = movimiento.MovimientoId,
                     transaccionId = movimiento.TransaccionId,
                     cuentaAhorroId = movimiento.CuentaAhorroId,
-                    componenteId = movimiento.ComponenteId,
+                    versionProductoId = movimiento.VersionProductoId,
                     naturaleza = movimiento.Naturaleza,
                     valor = movimiento.Valor,
                     saldoResultante = movimiento.SaldoResultante,
@@ -379,33 +367,6 @@ public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
                 },
                 transaccion.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
-
-        var filas = await transaccion.Conexion.ExecuteAsync(
-            new CommandDefinition(
-                SqlActualizarSaldoComponente,
-                new
-                {
-                    cuentaAhorroId = cuenta.CuentaAhorroId,
-                    componenteId = movimiento.ComponenteId,
-                    saldo = movimiento.SaldoResultante,
-                },
-                transaccion.Transaccion,
-                cancellationToken: ct)).ConfigureAwait(false);
-
-        if (filas == 0)
-        {
-            await transaccion.Conexion.ExecuteAsync(
-                new CommandDefinition(
-                    SqlInsertarSaldoComponente,
-                    new
-                    {
-                        cuentaAhorroId = cuenta.CuentaAhorroId,
-                        componenteId = movimiento.ComponenteId,
-                        saldo = movimiento.SaldoResultante,
-                    },
-                    transaccion.Transaccion,
-                    cancellationToken: ct)).ConfigureAwait(false);
-        }
 
         await transaccion.Conexion.ExecuteAsync(
             new CommandDefinition(

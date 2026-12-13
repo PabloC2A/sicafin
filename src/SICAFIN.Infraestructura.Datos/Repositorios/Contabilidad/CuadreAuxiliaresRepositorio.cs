@@ -126,11 +126,11 @@ public sealed class CuadreAuxiliaresRepositorio : ICuadreAuxiliaresRepositorio
 
         const string sql = """
             SELECT cuenta_ahorro_id AS CuentaAhorroId,
-                   componente_id AS ComponenteId,
+                   version_producto_id AS VersionProductoId,
                    saldo_guardado AS SaldoGuardadoCentavos,
                    saldo_movimientos AS SaldoMovimientosCentavos
             FROM v_aho_conciliacion_saldos
-            ORDER BY cuenta_ahorro_id ASC, componente_id ASC;
+            ORDER BY cuenta_ahorro_id ASC, version_producto_id ASC;
             """;
 
         var filas = await transaccion.Conexion.QueryAsync<FilaDiscrepanciaAhorro>(
@@ -140,7 +140,7 @@ public sealed class CuadreAuxiliaresRepositorio : ICuadreAuxiliaresRepositorio
         return filas
             .Select(static f => new DiscrepanciaSaldoAhorro(
                 f.CuentaAhorroId,
-                f.ComponenteId,
+                f.VersionProductoId,
                 Dinero.DeCentavos(f.SaldoGuardadoCentavos),
                 Dinero.DeCentavos(f.SaldoMovimientosCentavos)))
             .ToArray();
@@ -180,9 +180,8 @@ public sealed class CuadreAuxiliaresRepositorio : ICuadreAuxiliaresRepositorio
                      WHERE c.estado <> 'CANCELADA'
                        AND m.fecha_valor <= @fechaCorte)
                 ELSE
-                    (SELECT COALESCE(SUM(sc.saldo), 0)
-                     FROM aho_saldo_componente sc
-                     JOIN aho_cuenta_ahorro c ON c.cuenta_ahorro_id = sc.cuenta_ahorro_id
+                (SELECT COALESCE(SUM(c.saldo_contable), 0)
+                 FROM aho_cuenta_ahorro c
                      WHERE c.estado <> 'CANCELADA')
             END;
             """,
@@ -447,7 +446,7 @@ public sealed class CuadreAuxiliaresRepositorio : ICuadreAuxiliaresRepositorio
     private sealed class FilaDiscrepanciaAhorro
     {
         public Guid CuentaAhorroId { get; init; }
-        public Guid ComponenteId { get; init; }
+        public Guid VersionProductoId { get; init; }
         public long SaldoGuardadoCentavos { get; init; }
         public long SaldoMovimientosCentavos { get; init; }
     }

@@ -11,6 +11,8 @@ public static class CodigosError
     public const string Aho006 = "E-AHO-006";
     public const string Aho007 = "E-AHO-007";
     public const string Aho008 = "E-AHO-008";
+    public const string Aho009 = "E-AHO-009";
+    public const string Aho010 = "E-AHO-010";
     public const string Aud001 = "E-AUD-001";
     public const string Aud002 = "E-AUD-002";
     public const string Aud003 = "E-AUD-003";

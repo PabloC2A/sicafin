@@ -223,7 +223,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
             """, new { id = esc.CuentaId.ToString("D") });
         Assert.Equal((30_000L, 30_000L, 0L, "APROBADO"), movimiento);
         Assert.Equal(0L, cn.ExecuteScalar<long>(
-            "SELECT SUM(saldo) FROM aho_saldo_componente WHERE cuenta_ahorro_id = @id;",
+            "SELECT SUM(saldo_contable) FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;",
             new { id = esc.CuentaId.ToString("D") }));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
@@ -796,7 +796,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
         var socioId = Guid.CreateVersion7();
         var cuentaId = Guid.CreateVersion7();
         var productoId = Guid.CreateVersion7();
-        var componenteId = Guid.CreateVersion7();
+        var versionProductoId = Guid.CreateVersion7();
         var evaluacionId = Guid.CreateVersion7();
         var ejercicioId = Guid.CreateVersion7();
         var periodoOctId = Guid.CreateVersion7();
@@ -895,7 +895,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
             ) VALUES (
                 @eval, @producto, 'Riesgo bajo de captacion a la vista', 'BAJO', 'Control de umbrales PLA', '2026-01-01'
             );
-            INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, saldo_minimo)
+            INSERT INTO aho_version_producto (version_producto_id, producto_id, codigo, activo, retirable, saldo_minimo)
             VALUES (@componente, @producto, 'VISTA', 1, 1, 500);
             INSERT INTO aho_cuenta_ahorro (
                 cuenta_ahorro_id, socio_id, numero_cuenta, tipo_cuenta, tipo_deposito, fecha_apertura,
@@ -918,7 +918,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
                 socio = socioId.ToString("D"),
                 producto = productoId.ToString("D"),
                 eval = evaluacionId.ToString("D"),
-                componente = componenteId.ToString("D"),
+                componente = versionProductoId.ToString("D"),
                 cuenta = cuentaId.ToString("D"),
                 saldoInicial = saldoInicialCentavos,
                 interesDevengado = interesDevengadoCentavos,
@@ -972,15 +972,14 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
                     @txId, @tipoCap, @asiento, 'CMP-SEED-0001', @monto, @fechaSeed,
                     '2026-10-15T10:00:00.000Z', 'V', @socio, @cajero, @hashTx
                 );
+                INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) VALUES (@cuenta, @componente);
                 INSERT INTO aho_movimiento_ahorro (
-                    movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id, naturaleza,
+                    movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id, naturaleza,
                     valor, saldo_resultante, fecha_valor, secuencia_movimiento
                 ) VALUES (
                     @movId, @txId, @cuenta, @componente, 'C',
                     @monto, @monto, @fechaSeed, 1
                 );
-                INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo)
-                VALUES (@cuenta, @componente, @monto);
                 """,
                 new
                 {
@@ -994,7 +993,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
                     hashTx = Convert.ToHexStringLower(SHA256.HashData(txSeedId.ToByteArray())),
                     movId = movSeedId.ToString("D"),
                     cuenta = cuentaId.ToString("D"),
-                    componente = componenteId.ToString("D"),
+                    componente = versionProductoId.ToString("D"),
                 },
                 tx);
             SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
@@ -1002,8 +1001,8 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
         else
         {
             cn.Execute(
-                "INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo) VALUES (@cuenta, @componente, 0);",
-                new { cuenta = cuentaId.ToString("D"), componente = componenteId.ToString("D") },
+                "INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) VALUES (@cuenta, @componente);",
+                new { cuenta = cuentaId.ToString("D"), componente = versionProductoId.ToString("D") },
                 tx);
         }
 

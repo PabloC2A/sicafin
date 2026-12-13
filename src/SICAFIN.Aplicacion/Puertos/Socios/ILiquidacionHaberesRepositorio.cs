@@ -87,7 +87,7 @@ public interface ILiquidacionHaberesRepositorio
         CancellationToken ct = default);
 
     /// <summary>
-    /// Persiste el débito opcional de liquidación (<c>aho_movimiento_ahorro</c> y <c>aho_saldo_componente</c>)
+    /// Persiste el débito opcional de liquidación (<c>aho_movimiento_ahorro</c> y <c>aho_cuenta_ahorro</c>)
     /// y actualiza <c>aho_cuenta_ahorro</c> a estado <c>CANCELADA</c> con su fecha y causal de cierre.
     /// </summary>
     Task RegistrarDebitoYCierreCuenta(

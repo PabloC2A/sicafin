@@ -175,13 +175,13 @@ public sealed class ServicioCapitalizarIntereses(
                 tx,
                 capId,
                 cuenta.CuentaAhorroId,
-                cuenta.ComponenteAhorroId,
+                cuenta.VersionProductoId,
                 contabRes.Valor.TransaccionId,
                 movId,
                 periodo,
                 comando.FechaCierreMes,
                 interes.Centavos,
-                cuenta.SaldoComponenteCentavos + interes.Centavos,
+                cuenta.SaldoContableCentavos + interes.Centavos,
                 cuenta.UltimaSecuenciaMovimiento + 1,
                 ct).ConfigureAwait(false);
 

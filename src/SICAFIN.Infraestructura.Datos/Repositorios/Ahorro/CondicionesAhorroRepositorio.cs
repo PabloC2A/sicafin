@@ -8,18 +8,18 @@ using SICAFIN.Dominio.CajaOperativa;
 namespace SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
 
 /// <summary>
-/// Repositorio SQL directo con Dapper para <see cref="ComponenteAhorro"/> (<c>aho_componente_ahorro</c>)
+/// Repositorio SQL directo con Dapper para <see cref="CondicionesAhorro"/> (<c>aho_version_producto</c>)
 /// y <see cref="TasaAhorro"/> (<c>aho_tasa_ahorro</c>).
 /// </summary>
-public sealed class ComponenteAhorroRepositorio : IComponenteAhorroRepositorio
+public sealed class CondicionesAhorroRepositorio : ICondicionesAhorroRepositorio
 {
-    public async Task<ComponenteAhorro?> ObtenerPorProductoId(
+    public async Task<CondicionesAhorro?> ObtenerPorProductoId(
         ITransaccionUnidadDeTrabajo tx,
         Guid productoId,
         CancellationToken ct)
     {
-        const string sqlComponente = """
-            SELECT componente_id AS ComponenteId,
+        const string sqlVersion = """
+            SELECT version_producto_id AS VersionProductoId,
                    producto_id AS ProductoId,
                    codigo AS Codigo,
                    activo AS Activo,
@@ -28,12 +28,13 @@ public sealed class ComponenteAhorroRepositorio : IComponenteAhorroRepositorio
                    aporte_periodico AS AportePeriodicoCentavos,
                    periodicidad AS Periodicidad,
                    resolucion_id AS ResolucionId
-            FROM aho_componente_ahorro
-            WHERE producto_id = @productoId;
+            FROM aho_version_producto
+            WHERE producto_id = @productoId
+            ORDER BY numero_version DESC LIMIT 1;
             """;
 
-        var filaComp = await tx.Conexion.QuerySingleOrDefaultAsync<FilaComponente>(new CommandDefinition(
-            sqlComponente,
+        var filaComp = await tx.Conexion.QuerySingleOrDefaultAsync<FilaVersion>(new CommandDefinition(
+            sqlVersion,
             new { productoId },
             tx.Transaccion,
             cancellationToken: ct)).ConfigureAwait(false);
@@ -45,32 +46,32 @@ public sealed class ComponenteAhorroRepositorio : IComponenteAhorroRepositorio
 
         const string sqlTasas = """
             SELECT tasa_id AS TasaId,
-                   componente_id AS ComponenteId,
+                   version_producto_id AS VersionProductoId,
                    tasa_nominal_anual AS TasaNominalAnualMillonesimas,
                    vigente_desde AS VigenteDesde,
                    vigente_hasta AS VigenteHasta,
                    resolucion_id AS ResolucionId
             FROM aho_tasa_ahorro
-            WHERE componente_id = @componenteId
+            WHERE version_producto_id = @versionProductoId
             ORDER BY vigente_desde ASC;
             """;
 
         var filasTasa = await tx.Conexion.QueryAsync<FilaTasa>(new CommandDefinition(
             sqlTasas,
-            new { componenteId = filaComp.ComponenteId },
+            new { versionProductoId = filaComp.VersionProductoId },
             tx.Transaccion,
             cancellationToken: ct)).ConfigureAwait(false);
 
         var tasas = filasTasa.Select(f => TasaAhorro.Rehidratar(
             f.TasaId,
-            f.ComponenteId,
+            f.VersionProductoId,
             f.TasaNominalAnualMillonesimas,
             f.VigenteDesde,
             f.VigenteHasta,
             f.ResolucionId));
 
-        return ComponenteAhorro.Rehidratar(
-            filaComp.ComponenteId,
+        return CondicionesAhorro.Rehidratar(
+            filaComp.VersionProductoId,
             filaComp.ProductoId,
             filaComp.Codigo,
             filaComp.Activo != 0,
@@ -82,15 +83,16 @@ public sealed class ComponenteAhorroRepositorio : IComponenteAhorroRepositorio
             tasas);
     }
 
-    public Task Insertar(ITransaccionUnidadDeTrabajo tx, ComponenteAhorro componente, CancellationToken ct)
+    public Task Insertar(ITransaccionUnidadDeTrabajo tx, CondicionesAhorro condiciones, CancellationToken ct)
     {
         const string sql = """
-            INSERT INTO aho_componente_ahorro (
-                componente_id, producto_id, codigo, activo, retirable,
-                aporte_periodico, periodicidad, resolucion_id, saldo_minimo
+            INSERT INTO aho_version_producto (
+                version_producto_id, producto_id, codigo, activo, retirable,
+                aporte_periodico, periodicidad, resolucion_id, saldo_minimo, numero_version
             ) VALUES (
-                @ComponenteId, @ProductoId, @Codigo, @Activo, @Retirable,
-                @AportePeriodicoCentavos, @Periodicidad, @ResolucionId, @SaldoMinimoCentavos
+                @VersionProductoId, @ProductoId, @Codigo, @Activo, @Retirable,
+                @AportePeriodicoCentavos, @Periodicidad, @ResolucionId, @SaldoMinimoCentavos,
+                (SELECT COALESCE(MAX(numero_version), 0) + 1 FROM aho_version_producto WHERE producto_id = @ProductoId)
             );
             """;
 
@@ -98,15 +100,15 @@ public sealed class ComponenteAhorroRepositorio : IComponenteAhorroRepositorio
             sql,
             new
             {
-                componente.ComponenteId,
-                componente.ProductoId,
-                componente.Codigo,
-                Activo = componente.Activo ? 1 : 0,
-                Retirable = componente.Retirable ? 1 : 0,
-                AportePeriodicoCentavos = componente.AportePeriodico?.Centavos,
-                componente.Periodicidad,
-                componente.ResolucionId,
-                SaldoMinimoCentavos = componente.SaldoMinimo.Centavos,
+                condiciones.VersionProductoId,
+                condiciones.ProductoId,
+                condiciones.Codigo,
+                Activo = condiciones.Activo ? 1 : 0,
+                Retirable = condiciones.Retirable ? 1 : 0,
+                AportePeriodicoCentavos = condiciones.AportePeriodico?.Centavos,
+                condiciones.Periodicidad,
+                condiciones.ResolucionId,
+                SaldoMinimoCentavos = condiciones.SaldoMinimo.Centavos,
             },
             tx.Transaccion,
             cancellationToken: ct));
@@ -114,21 +116,21 @@ public sealed class ComponenteAhorroRepositorio : IComponenteAhorroRepositorio
 
     public Task ActualizarActivo(
         ITransaccionUnidadDeTrabajo tx,
-        Guid componenteId,
+        Guid versionProductoId,
         bool activo,
         Guid? resolucionId,
         CancellationToken ct)
     {
         const string sql = """
-            UPDATE aho_componente_ahorro
+            UPDATE aho_version_producto
             SET activo = @activo,
                 resolucion_id = COALESCE(@resolucionId, resolucion_id)
-            WHERE componente_id = @componenteId;
+            WHERE version_producto_id = @versionProductoId;
             """;
 
         return tx.Conexion.ExecuteAsync(new CommandDefinition(
             sql,
-            new { componenteId, activo = activo ? 1 : 0, resolucionId },
+            new { versionProductoId, activo = activo ? 1 : 0, resolucionId },
             tx.Transaccion,
             cancellationToken: ct));
     }
@@ -156,9 +158,9 @@ public sealed class ComponenteAhorroRepositorio : IComponenteAhorroRepositorio
     {
         const string sql = """
             INSERT INTO aho_tasa_ahorro (
-                tasa_id, componente_id, tasa_nominal_anual, vigente_desde, vigente_hasta, resolucion_id
+                tasa_id, version_producto_id, tasa_nominal_anual, vigente_desde, vigente_hasta, resolucion_id
             ) VALUES (
-                @TasaId, @ComponenteId, @TasaNominalAnualMillonesimas, @VigenteDesde, @VigenteHasta, @ResolucionId
+                @TasaId, @VersionProductoId, @TasaNominalAnualMillonesimas, @VigenteDesde, @VigenteHasta, @ResolucionId
             );
             """;
 
@@ -167,7 +169,7 @@ public sealed class ComponenteAhorroRepositorio : IComponenteAhorroRepositorio
             new
             {
                 tasa.TasaId,
-                tasa.ComponenteId,
+                tasa.VersionProductoId,
                 TasaNominalAnualMillonesimas = tasa.TasaNominalAnual.Millonesimas,
                 tasa.VigenteDesde,
                 tasa.VigenteHasta,
@@ -177,9 +179,9 @@ public sealed class ComponenteAhorroRepositorio : IComponenteAhorroRepositorio
             cancellationToken: ct));
     }
 
-    private sealed class FilaComponente
+    private sealed class FilaVersion
     {
-        public Guid ComponenteId { get; init; }
+        public Guid VersionProductoId { get; init; }
         public Guid ProductoId { get; init; }
         public string Codigo { get; init; } = string.Empty;
         public int Activo { get; init; }
@@ -193,7 +195,7 @@ public sealed class ComponenteAhorroRepositorio : IComponenteAhorroRepositorio
     private sealed class FilaTasa
     {
         public Guid TasaId { get; init; }
-        public Guid ComponenteId { get; init; }
+        public Guid VersionProductoId { get; init; }
         public long TasaNominalAnualMillonesimas { get; init; }
         public DateOnly VigenteDesde { get; init; }
         public DateOnly? VigenteHasta { get; init; }

@@ -199,7 +199,7 @@ public sealed class ServicioTransferirEntreCuentas
                 resumen.SaldoContable.Centavos,
                 resumen.SaldoBloqueadoVigente.Centavos,
                 resumen.SaldoDisponibleVista.Centavos,
-                resumen.SaldoMinimoComponente.Centavos,
+                resumen.SaldoMinimoContrato.Centavos,
                 resumen.MontoMaximoRetirable.Centavos));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -349,7 +349,7 @@ public sealed class ServicioTransferirEntreCuentas
             return Error.Funcional("E-PER-SOCIO-NO-ACTIVO", "Tanto el socio titular de origen como el de destino deben estar ACTIVOS.");
         }
 
-        var productoCtx = await _cuentas.ObtenerProductoAhorroVigente(tx, fecha, ct).ConfigureAwait(false);
+        var productoCtx = await _cuentas.ObtenerProductoContratado(tx, cuentaOrigen.CuentaAhorroId, fecha, ct).ConfigureAwait(false);
         if (productoCtx is null)
         {
             return Error.Funcional("E-AHO-PRODUCTO-NO-VIGENTE", "No existe un producto de ahorro a la vista activo vigente.");
@@ -365,7 +365,7 @@ public sealed class ServicioTransferirEntreCuentas
         var (_, saldoDisponibleOrigen) = await _cuentas
             .ObtenerDisponibilidadRetiro(tx, cuentaOrigen.CuentaAhorroId, ct)
             .ConfigureAwait(false);
-        var maximoRetirable = CuentaAhorro.CalcularMontoMaximoRetirable(saldoDisponibleOrigen, productoCtx.Componente.SaldoMinimo);
+        var maximoRetirable = CuentaAhorro.CalcularMontoMaximoRetirable(saldoDisponibleOrigen, productoCtx.Condiciones.SaldoMinimo);
         if (monto.Centavos > maximoRetirable.Centavos)
         {
             return Error.Funcional(
@@ -427,9 +427,7 @@ public sealed class ServicioTransferirEntreCuentas
         var requiereDobleFirma = reglaDobleFirma is { RequiereDobleFirma: true } regla
             && (regla.MontoDobleFirma.Centavos == 0 || monto.Centavos >= regla.MontoDobleFirma.Centavos);
 
-        var componenteOrigenId = cuentaOrigen.SaldosComponentes.Any(s => s.ComponenteId == productoCtx.Componente.ComponenteId)
-            ? productoCtx.Componente.ComponenteId
-            : cuentaOrigen.SaldosComponentes[0].ComponenteId;
+        var versionOrigenId = productoCtx.Condiciones.VersionProductoId;
 
         Guid? aprobadorEfectivo = comando.AprobadoPor;
         if (requiereDobleFirma && comando.SolicitudAprobacionId is null)
@@ -450,7 +448,7 @@ public sealed class ServicioTransferirEntreCuentas
                     Version: 1,
                     OperacionTransferirEntreCuentas,
                     cuentaOrigen.CuentaAhorroId,
-                    componenteOrigenId,
+                    versionOrigenId,
                     monto.Centavos,
                     TurnoId: null,
                     fecha,
@@ -548,26 +546,27 @@ public sealed class ServicioTransferirEntreCuentas
         var movDebitoRes = cuentaOrigen.Retirar(
             Guid.CreateVersion7(),
             contab.TransaccionId,
-            componenteOrigenId,
+            versionOrigenId,
             monto,
             fecha,
             saldoDisponibleOrigen,
-            productoCtx.Componente.SaldoMinimo,
-            productoCtx.Componente.Retirable);
+            productoCtx.Condiciones.SaldoMinimo,
+            productoCtx.Condiciones.Retirable);
         if (movDebitoRes.EsFallo)
         {
             return movDebitoRes.Error;
         }
 
-        var componenteDestinoId = cuentaDestino.SaldosComponentes
-            .FirstOrDefault(s => s.ComponenteId == productoCtx.Componente.ComponenteId)?.ComponenteId
-            ?? (cuentaDestino.SaldosComponentes.Count > 0
-                ? cuentaDestino.SaldosComponentes[0].ComponenteId
-                : productoCtx.Componente.ComponenteId);
+        if (cuentaDestino.Contrato is not { } contratoDestino)
+        {
+            return Error.Funcional("E-AHO-CONTRATO", "La cuenta de destino carece de contrato.");
+        }
+
+        var versionDestinoId = contratoDestino.VersionProductoId;
         var movCreditoRes = cuentaDestino.Depositar(
             Guid.CreateVersion7(),
             contab.TransaccionId,
-            componenteDestinoId,
+            versionDestinoId,
             monto,
             fecha);
         if (movCreditoRes.EsFallo)

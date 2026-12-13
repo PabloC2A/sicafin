@@ -14,8 +14,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para el agregado <see cref="CuentaAhorro"/>
-/// (<c>aho_cuenta_ahorro</c>, <c>aho_saldo_componente</c>, <c>aho_movimiento_ahorro</c>;
-/// ).
+/// con contrato y diario de movimientos.
 /// </summary>
 public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
 {
@@ -63,13 +62,6 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
         LIMIT 1;
         """;
 
-    private const string SqlActualizarSaldoComponente = """
-        UPDATE aho_saldo_componente
-        SET saldo = @saldo
-        WHERE cuenta_ahorro_id = @cuentaAhorroId
-          AND componente_id = @componenteId;
-        """;
-
     private const string SqlActualizarCuentaTrasDeposito = """
         UPDATE aho_cuenta_ahorro
         SET saldo_contable = @saldoContable,
@@ -78,15 +70,11 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
         WHERE cuenta_ahorro_id = @cuentaAhorroId;
         """;
 
-    private const string SqlSaldosComponentes = """
-        SELECT sc.cuenta_ahorro_id AS CuentaAhorroId,
-               sc.componente_id AS ComponenteId,
-               sc.saldo AS SaldoCentavos,
-               ca.producto_id AS ProductoId
-        FROM aho_saldo_componente sc
-        JOIN aho_componente_ahorro ca ON ca.componente_id = sc.componente_id
-        WHERE sc.cuenta_ahorro_id = @cuentaAhorroId
-        ORDER BY sc.componente_id ASC;
+    private const string SqlContrato = """
+        SELECT v.version_producto_id AS VersionProductoId, v.producto_id AS ProductoId
+        FROM aho_contrato_ahorro a
+        JOIN aho_version_producto v ON v.version_producto_id = a.version_producto_id
+        WHERE a.cuenta_ahorro_id = @cuentaAhorroId;
         """;
 
     private const string SqlMaxSecuenciaMovimiento = """
@@ -111,35 +99,41 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
                e.controles AS Controles,
                e.fecha AS FechaEvaluacion,
                e.resolucion_id AS EvaluacionResolucionId,
-               ca.componente_id AS ComponenteId,
-               ca.codigo AS ComponenteCodigo,
-               ca.activo AS ComponenteActivo,
-               ca.retirable AS ComponenteRetirable,
+               ca.version_producto_id AS VersionProductoId,
+               ca.codigo AS CodigoModalidad,
+               ca.activo AS VersionActiva,
+               ca.retirable AS PermiteRetiros,
                ca.saldo_minimo AS SaldoMinimoCentavos,
                ca.aporte_periodico AS AportePeriodicoCentavos,
                ca.periodicidad AS Periodicidad,
-               ca.resolucion_id AS ComponenteResolucionId
+               ca.resolucion_id AS VersionResolucionId
         FROM cmp_producto_financiero p
-        JOIN aho_componente_ahorro ca ON ca.producto_id = p.producto_id
+        JOIN aho_version_producto ca ON ca.producto_id = p.producto_id
         LEFT JOIN pla_evaluacion_riesgo_producto e ON e.evaluacion_riesgo_id = p.evaluacion_riesgo_id
         WHERE p.tipo = 'AHORRO'
-          AND p.estado = 'ACTIVO'
-          AND p.vigente_desde <= @fechaOperativa
-          AND (p.vigente_hasta IS NULL OR p.vigente_hasta >= @fechaOperativa)
-          AND ca.activo = 1
-        ORDER BY p.vigente_desde DESC, p.rowid DESC
-        LIMIT 1;
+          AND (
+              (@cuentaAhorroId IS NULL AND (@productoId IS NULL OR p.producto_id = @productoId)
+               AND p.estado = 'ACTIVO' AND ca.activo = 1
+               AND p.vigente_desde <= @fechaOperativa
+               AND (p.vigente_hasta IS NULL OR p.vigente_hasta >= @fechaOperativa))
+              OR EXISTS (
+                  SELECT 1 FROM aho_contrato_ahorro a
+                  JOIN aho_cuenta_ahorro c USING (cuenta_ahorro_id)
+                  WHERE a.cuenta_ahorro_id = @cuentaAhorroId
+                    AND a.version_producto_id = ca.version_producto_id
+                    AND c.fecha_apertura <= @fechaOperativa))
+        ORDER BY p.codigo LIMIT @limite;
         """;
 
-    private const string SqlListarTasasComponente = """
+    private const string SqlListarTasasVersion = """
         SELECT tasa_id AS TasaId,
-               componente_id AS ComponenteId,
+               version_producto_id AS VersionProductoId,
                tasa_nominal_anual AS TasaNominalAnualMillonesimas,
                vigente_desde AS VigenteDesde,
                vigente_hasta AS VigenteHastaTexto,
                resolucion_id AS ResolucionId
         FROM aho_tasa_ahorro
-        WHERE componente_id = @componenteId
+        WHERE version_producto_id = @versionProductoId
         ORDER BY vigente_desde ASC;
         """;
 
@@ -213,20 +207,17 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
 
     private const string SqlInsertarMovimiento = """
         INSERT INTO aho_movimiento_ahorro (
-            movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id, naturaleza,
+            movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id, naturaleza,
             valor, saldo_resultante, fecha_valor, secuencia_movimiento, revierte_movimiento_id
         ) VALUES (
-            @movimientoId, @transaccionId, @cuentaAhorroId, @componenteId, @naturaleza,
+            @movimientoId, @transaccionId, @cuentaAhorroId, @versionProductoId, @naturaleza,
             @valor, @saldoResultante, @fechaValor, @secuenciaMovimiento, @revierteMovimientoId
         );
         """;
 
-    private const string SqlInsertarSaldoComponente = """
-        INSERT INTO aho_saldo_componente (
-            cuenta_ahorro_id, componente_id, saldo
-        ) VALUES (
-            @cuentaAhorroId, @componenteId, @saldo
-        );
+    private const string SqlInsertarContrato = """
+        INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id)
+        VALUES (@CuentaId, @VersionProductoId);
         """;
 
     private const string SqlIncrementarSaldoSistemaTurno = """
@@ -282,11 +273,11 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
 
     private const string SqlInsertarIntencionFinanciera = """
         INSERT INTO aud_intencion_financiera (
-            intencion_financiera_id, version, tipo_operacion, cuenta_id, componente_id,
+            intencion_financiera_id, version, tipo_operacion, cuenta_id, version_producto_id,
             monto_centavos, turno_id, fecha_operativa, solicitante_id,
             payload_canonico_json, huella_intencion, creada_en
         ) VALUES (
-            @intencionFinancieraId, @version, @tipoOperacion, @cuentaId, @componenteId,
+            @intencionFinancieraId, @version, @tipoOperacion, @cuentaId, @versionProductoId,
             @montoCentavos, @turnoId, @fechaOperativa, @solicitanteId,
             @payloadCanonicoJson, @huellaIntencion, @creadaEn
         );
@@ -315,7 +306,7 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
                sa.intencion_financiera_id AS IntencionFinancieraId,
                inf.tipo_operacion AS TipoOperacionIntencion,
                inf.cuenta_id AS CuentaIdIntencion,
-               inf.componente_id AS ComponenteIdIntencion,
+               inf.version_producto_id AS VersionProductoIdIntencion,
                inf.monto_centavos AS MontoCentavosIntencion,
                inf.turno_id AS TurnoIdIntencion,
                inf.fecha_operativa AS FechaOperativaIntencionTexto,
@@ -377,24 +368,39 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
     }
 
     /// <inheritdoc />
-    public async Task<ProductoAhorroVigenteContexto?> ObtenerProductoAhorroVigente(
-        ITransaccionUnidadDeTrabajo transaccion,
-        DateOnly fechaOperativa,
-        CancellationToken ct = default)
+    public async Task<IReadOnlyList<OfertaAhorro>> ListarOfertas(
+        ITransaccionUnidadDeTrabajo transaccion, DateOnly fechaOperativa, CancellationToken ct)
+    {
+        var filas = await ConsultaSql.ConsultarEnTransaccion<FilaProductoVigente>(
+            transaccion, SqlObtenerProductoAhorroVigente,
+            new { fechaOperativa, productoId = (Guid?)null, cuentaAhorroId = (Guid?)null, limite = -1 }, ct)
+            .ConfigureAwait(false);
+        return filas.Select(f => new OfertaAhorro(f.ProductoId, f.VersionProductoId, f.Codigo, f.Nombre,
+            f.SaldoMinimoCentavos, f.PermiteRetiros == 1)).ToArray();
+    }
+
+    public Task<ProductoAhorroVigenteContexto?> ObtenerOfertaAhorro(
+        ITransaccionUnidadDeTrabajo transaccion, Guid? productoId, DateOnly fechaOperativa, CancellationToken ct)
+        => ResolverProducto(transaccion, productoId, null, fechaOperativa, ct);
+
+    public Task<ProductoAhorroVigenteContexto?> ObtenerProductoContratado(
+        ITransaccionUnidadDeTrabajo transaccion, Guid cuentaAhorroId, DateOnly fechaOperativa, CancellationToken ct)
+        => ResolverProducto(transaccion, null, cuentaAhorroId, fechaOperativa, ct);
+
+    private static async Task<ProductoAhorroVigenteContexto?> ResolverProducto(
+        ITransaccionUnidadDeTrabajo transaccion, Guid? productoId, Guid? cuentaAhorroId,
+        DateOnly fechaOperativa, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(transaccion);
-
-        var fila = await ConsultaSql.ConsultarUnoEnTransaccion<FilaProductoVigente>(
-            transaccion,
-            SqlObtenerProductoAhorroVigente,
-            new { fechaOperativa },
-            ct).ConfigureAwait(false);
-
-        if (fila is null)
+        var ofertas = await ConsultaSql.ConsultarEnTransaccion<FilaProductoVigente>(
+            transaccion, SqlObtenerProductoAhorroVigente,
+            new { fechaOperativa, productoId, cuentaAhorroId, limite = 2 }, ct).ConfigureAwait(false);
+        if (ofertas.Count != 1)
         {
             return null;
         }
 
+        var fila = ofertas[0];
         EvaluacionRiesgoProducto? evaluacion = null;
         if (fila.EvaluacionRiesgoId is { } evalId
             && fila.RiesgosIdentificados is not null
@@ -431,13 +437,13 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
 
         var filasTasas = await ConsultaSql.ConsultarEnTransaccion<FilaTasa>(
             transaccion,
-            SqlListarTasasComponente,
-            new { componenteId = fila.ComponenteId },
+            SqlListarTasasVersion,
+            new { versionProductoId = fila.VersionProductoId },
             ct).ConfigureAwait(false);
 
         var tasas = filasTasas.Select(t => TasaAhorro.Rehidratar(
             t.TasaId,
-            t.ComponenteId,
+            t.VersionProductoId,
             t.TasaNominalAnualMillonesimas,
             t.VigenteDesde,
             string.IsNullOrWhiteSpace(t.VigenteHastaTexto)
@@ -445,19 +451,19 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
                 : DateOnly.ParseExact(t.VigenteHastaTexto, "yyyy-MM-dd", CultureInfo.InvariantCulture),
             t.ResolucionId));
 
-        var componente = ComponenteAhorro.Rehidratar(
-            fila.ComponenteId,
+        var condiciones = CondicionesAhorro.Rehidratar(
+            fila.VersionProductoId,
             fila.ProductoId,
-            fila.ComponenteCodigo,
-            fila.ComponenteActivo != 0L,
-            fila.ComponenteRetirable != 0L,
+            fila.CodigoModalidad,
+            fila.VersionActiva != 0L,
+            fila.PermiteRetiros != 0L,
             fila.SaldoMinimoCentavos,
             fila.AportePeriodicoCentavos,
             fila.Periodicidad,
-            fila.ComponenteResolucionId,
+            fila.VersionResolucionId,
             tasas);
 
-        return new ProductoAhorroVigenteContexto(producto, componente);
+        return new ProductoAhorroVigenteContexto(producto, condiciones);
     }
 
     /// <inheritdoc />
@@ -600,6 +606,10 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
                 transaccion.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
 
+        var contrato = cuenta.Contrato ?? throw new InvalidOperationException("La apertura exige un contrato.");
+        await transaccion.Conexion.ExecuteAsync(new CommandDefinition(
+            SqlInsertarContrato, contrato, transaccion.Transaccion, cancellationToken: ct)).ConfigureAwait(false);
+
         foreach (var movimiento in cuenta.Movimientos)
         {
             await transaccion.Conexion.ExecuteAsync(
@@ -610,7 +620,7 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
                         movimientoId = movimiento.MovimientoId,
                         transaccionId = movimiento.TransaccionId,
                         cuentaAhorroId = movimiento.CuentaAhorroId,
-                        componenteId = movimiento.ComponenteId,
+                        versionProductoId = movimiento.VersionProductoId,
                         naturaleza = movimiento.Naturaleza,
                         valor = movimiento.Valor,
                         saldoResultante = movimiento.SaldoResultante,
@@ -622,20 +632,6 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
                     cancellationToken: ct)).ConfigureAwait(false);
         }
 
-        foreach (var saldo in cuenta.SaldosComponentes)
-        {
-            await transaccion.Conexion.ExecuteAsync(
-                new CommandDefinition(
-                    SqlInsertarSaldoComponente,
-                    new
-                    {
-                        cuentaAhorroId = saldo.CuentaAhorroId,
-                        componenteId = saldo.ComponenteId,
-                        saldo = saldo.Saldo,
-                    },
-                    transaccion.Transaccion,
-                    cancellationToken: ct)).ConfigureAwait(false);
-        }
     }
 
     /// <inheritdoc />
@@ -717,7 +713,7 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
                     movimientoId = movimiento.MovimientoId,
                     transaccionId = movimiento.TransaccionId,
                     cuentaAhorroId = movimiento.CuentaAhorroId,
-                    componenteId = movimiento.ComponenteId,
+                    versionProductoId = movimiento.VersionProductoId,
                     naturaleza = movimiento.Naturaleza,
                     valor = movimiento.Valor,
                     saldoResultante = movimiento.SaldoResultante,
@@ -727,33 +723,6 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
                 },
                 transaccion.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
-
-        var filasActualizadas = await transaccion.Conexion.ExecuteAsync(
-            new CommandDefinition(
-                SqlActualizarSaldoComponente,
-                new
-                {
-                    cuentaAhorroId = cuenta.CuentaAhorroId,
-                    componenteId = movimiento.ComponenteId,
-                    saldo = movimiento.SaldoResultante,
-                },
-                transaccion.Transaccion,
-                cancellationToken: ct)).ConfigureAwait(false);
-
-        if (filasActualizadas == 0)
-        {
-            await transaccion.Conexion.ExecuteAsync(
-                new CommandDefinition(
-                    SqlInsertarSaldoComponente,
-                    new
-                    {
-                        cuentaAhorroId = cuenta.CuentaAhorroId,
-                        componenteId = movimiento.ComponenteId,
-                        saldo = movimiento.SaldoResultante,
-                    },
-                    transaccion.Transaccion,
-                    cancellationToken: ct)).ConfigureAwait(false);
-        }
 
         await transaccion.Conexion.ExecuteAsync(
             new CommandDefinition(
@@ -808,9 +777,14 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
             baseResumen.CuentaAhorroId,
             ct).ConfigureAwait(false);
 
-        var productoCtx = await ObtenerProductoAhorroVigente(transaccion, fechaOperativa, ct)
+        var productoCtx = await ObtenerProductoContratado(transaccion, baseResumen.CuentaAhorroId, fechaOperativa, ct)
             .ConfigureAwait(false);
-        var saldoMinimo = productoCtx?.Componente.SaldoMinimo ?? Dinero.Cero;
+        if (productoCtx is null)
+        {
+            return null;
+        }
+
+        var saldoMinimo = productoCtx.Condiciones.SaldoMinimo;
         var montoMaximoRetirable = CuentaAhorro.CalcularMontoMaximoRetirable(disponibleVista, saldoMinimo);
 
         return new CuentaRetiroResumen(
@@ -917,7 +891,7 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
                     version = intencion.Version,
                     tipoOperacion = intencion.TipoOperacion,
                     cuentaId = intencion.CuentaId,
-                    componenteId = intencion.ComponenteId,
+                    versionProductoId = intencion.VersionProductoId,
                     montoCentavos = intencion.MontoCentavos,
                     turnoId = intencion.TurnoId,
                     fechaOperativa = intencion.FechaOperativa,
@@ -986,7 +960,7 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
             fila.IntencionFinancieraId,
             fila.TipoOperacionIntencion,
             fila.CuentaIdIntencion,
-            fila.ComponenteIdIntencion,
+            fila.VersionProductoIdIntencion,
             fila.MontoCentavosIntencion,
             fila.TurnoIdIntencion,
             fechaOperativaIntencion,
@@ -1031,9 +1005,9 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
             throw new InvalidOperationException($"Estado no reconocido en aho_cuenta_ahorro: {fila.EstadoTexto}");
         }
 
-        var filasSaldos = await ConsultaSql.ConsultarEnTransaccion<FilaSaldoComponente>(
+        var contrato = await ConsultaSql.ConsultarUnoEnTransaccion<FilaContrato>(
             transaccion,
-            SqlSaldosComponentes,
+            SqlContrato,
             new { cuentaAhorroId = fila.CuentaAhorroId },
             ct).ConfigureAwait(false);
 
@@ -1051,12 +1025,6 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
             ? null
             : DateOnly.ParseExact(fila.FechaCierreTexto, "yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-        Guid? productoId = filasSaldos.Count > 0 ? filasSaldos[0].ProductoId : null;
-        var saldos = filasSaldos.Select(s => new SaldoComponenteAhorro(
-            s.CuentaAhorroId,
-            s.ComponenteId,
-            Dinero.DeCentavos(s.SaldoCentavos)));
-
         return CuentaAhorro.Reconstruir(
             fila.CuentaAhorroId,
             fila.SocioId,
@@ -1072,8 +1040,8 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
             estado.Valor,
             fechaCierre,
             fila.CausalCierre,
-            productoId,
-            saldos,
+            contrato?.ProductoId,
+            contrato?.VersionProductoId,
             maxSecuencia);
     }
 
@@ -1093,11 +1061,7 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
         string? FechaCierreTexto,
         string? CausalCierre);
 
-    private sealed record FilaSaldoComponente(
-        Guid CuentaAhorroId,
-        Guid ComponenteId,
-        long SaldoCentavos,
-        Guid ProductoId);
+    private sealed record FilaContrato(Guid VersionProductoId, Guid ProductoId);
 
     private sealed record FilaProductoVigente(
         Guid ProductoId,
@@ -1115,18 +1079,18 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
         string? Controles,
         DateOnly? FechaEvaluacion,
         Guid? EvaluacionResolucionId,
-        Guid ComponenteId,
-        string ComponenteCodigo,
-        long ComponenteActivo,
-        long ComponenteRetirable,
+        Guid VersionProductoId,
+        string CodigoModalidad,
+        long VersionActiva,
+        long PermiteRetiros,
         long SaldoMinimoCentavos,
         long? AportePeriodicoCentavos,
         string? Periodicidad,
-        Guid? ComponenteResolucionId);
+        Guid? VersionResolucionId);
 
     private sealed record FilaTasa(
         Guid TasaId,
-        Guid ComponenteId,
+        Guid VersionProductoId,
         long TasaNominalAnualMillonesimas,
         DateOnly VigenteDesde,
         string? VigenteHastaTexto,
@@ -1153,7 +1117,7 @@ public sealed class CuentaAhorroRepositorio : ICuentaAhorroRepositorio
         Guid? IntencionFinancieraId,
         string? TipoOperacionIntencion,
         Guid? CuentaIdIntencion,
-        Guid? ComponenteIdIntencion,
+        Guid? VersionProductoIdIntencion,
         long? MontoCentavosIntencion,
         Guid? TurnoIdIntencion,
         string? FechaOperativaIntencionTexto,

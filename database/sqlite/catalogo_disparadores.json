@@ -9,8 +9,8 @@
     "actor_sesion": "E-SEG-001"
   },
   "resumen": {
-    "clase_i": 864,
-    "clase_ii": 85,
+    "clase_i": 863,
+    "clase_ii": 86,
     "clase_iii": 23,
     "total": 972
   },
@@ -173,7 +173,7 @@
       "clase": "II",
       "codigo_error": "E-AHO-001",
       "unidad_propietaria": "SCRUM-46 / SCRUM-47 / SCRUM-51",
-      "regla": "aho_movimiento_ahorro: el reverso compensa un movimiento original de la misma cuenta, componente y valor, con naturaleza contraria y dentro del reverso de su transaccion"
+      "regla": "aho_movimiento_ahorro: el reverso compensa un movimiento original de la misma cuenta, versión y valor, con naturaleza contraria y dentro del reverso de su transaccion"
     },
     {
       "nombre": "trg_aho_interes_ahorro_diario__capitalizacion",
@@ -437,23 +437,7 @@
       "clase": "II",
       "codigo_error": "E-AHO-004",
       "unidad_propietaria": "SCRUM-46 / SCRUM-47 / SCRUM-51",
-      "regla": "aho_movimiento_ahorro: el saldo resultante es el saldo anterior del componente mas o menos el valor; un retiro no puede dejarlo negativo"
-    },
-    {
-      "nombre": "trg_aho_saldo_componente__protegido_ins",
-      "tabla": "aho_saldo_componente",
-      "clase": "II",
-      "codigo_error": "E-AHO-005",
-      "unidad_propietaria": "SCRUM-46 / SCRUM-47",
-      "regla": "aho_saldo_componente: el saldo solo se crea respaldado por movimientos en aho_movimiento_ahorro"
-    },
-    {
-      "nombre": "trg_aho_saldo_componente__protegido_upd",
-      "tabla": "aho_saldo_componente",
-      "clase": "II",
-      "codigo_error": "E-AHO-006",
-      "unidad_propietaria": "SCRUM-46 / SCRUM-47",
-      "regla": "aho_saldo_componente: el saldo solo cambia respaldado por movimientos en aho_movimiento_ahorro"
+      "regla": "aho_movimiento_ahorro: el saldo resultante es el saldo anterior de la cuenta mas o menos el valor; un retiro no puede dejarlo negativo"
     },
     {
       "nombre": "trg_tes_turno_caja__un_turno_por_caja",
@@ -878,6 +862,30 @@
       "codigo_error": "E-SEG-001",
       "unidad_propietaria": "SCRUM-83 / SCRUM-50",
       "regla": "tes_transaccion.aprobado_por: exige solicitud de aprobacion APROBADA vigente, no reutilizada y aprobada por un actor distinto del registrador (Issue #64)"
+    },
+    {
+      "nombre": "trg_aho_cuenta_ahorro__saldo_respaldado",
+      "tabla": "aho_cuenta_ahorro",
+      "clase": "II",
+      "codigo_error": "E-AHO-006",
+      "unidad_propietaria": "Ahorro",
+      "regla": "aho_cuenta_ahorro: saldo distinto del ultimo movimiento"
+    },
+    {
+      "nombre": "trg_aho_version_producto__inmutable",
+      "tabla": "aho_version_producto",
+      "clase": "II",
+      "codigo_error": "E-AHO-010",
+      "unidad_propietaria": "Ahorro",
+      "regla": "aho_version_producto: nuevas condiciones requieren otra version"
+    },
+    {
+      "nombre": "trg_aho_contrato_ahorro__oferta",
+      "tabla": "aho_contrato_ahorro",
+      "clase": "II",
+      "codigo_error": "E-AHO-009",
+      "unidad_propietaria": "Ahorro",
+      "regla": "aho_contrato_ahorro: la version no admite nuevas contrataciones"
     }
   ]
 }

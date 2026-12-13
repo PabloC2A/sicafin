@@ -125,7 +125,7 @@ public sealed partial class ModuloComun : IModuloServicio
             var fabrica = sp.GetRequiredService<FabricaConexiones>();
             var respaldo = sp.GetRequiredService<IRespaldoBase>();
             var scripts = CargarScriptsMigracion(configuracion["Datos:DirectorioMigraciones"]);
-            return ActualizadorBase.ConMigraciones(fabrica, scripts, respaldo);
+            return ActualizadorBase.ConMigracionesIncluidas(fabrica, scripts, respaldo);
         });
         servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
         servicios.TryAddScoped<IContextoActor, ContextoActor>();

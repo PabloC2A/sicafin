@@ -1,6 +1,7 @@
 ﻿using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.ProcesosProgramados;
+using SICAFIN.Dominio.Credito;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 
 namespace SICAFIN.Infraestructura.Datos.Repositorios.ProcesosProgramados;
@@ -24,9 +25,8 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                    COALESCE(
                        (SELECT t.tasa_nominal_anual
                         FROM aho_tasa_ahorro t
-                        JOIN aho_componente_ahorro comp ON comp.componente_id = t.componente_id
-                        WHERE comp.activo = 1
-                          AND comp.codigo <> 'FONDO_SOLIDARIO'
+                        JOIN aho_contrato_ahorro ct ON ct.version_producto_id = t.version_producto_id
+                        WHERE ct.cuenta_ahorro_id = c.cuenta_ahorro_id
                           AND t.vigente_desde <= @fecha
                           AND (t.vigente_hasta IS NULL OR t.vigente_hasta >= @fecha)
                         ORDER BY t.vigente_desde DESC, t.tasa_id DESC
@@ -108,33 +108,12 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
             SELECT DISTINCT c.cuenta_ahorro_id AS CuentaAhorroId,
                    c.socio_id AS SocioId,
                    c.saldo_contable AS SaldoContableCentavos,
-                   COALESCE(
-                       (SELECT sc.componente_id FROM aho_saldo_componente sc
-                        JOIN aho_componente_ahorro comp ON comp.componente_id = sc.componente_id
-                        WHERE sc.cuenta_ahorro_id = c.cuenta_ahorro_id AND comp.activo = 1
-                        ORDER BY comp.retirable DESC, sc.componente_id ASC LIMIT 1),
-                       (SELECT comp.componente_id FROM aho_componente_ahorro comp
-                        WHERE comp.activo = 1 AND comp.codigo <> 'FONDO_SOLIDARIO'
-                        ORDER BY comp.retirable DESC, comp.componente_id ASC LIMIT 1)
-                   ) AS ComponenteAhorroId,
-                   COALESCE(
-                       (SELECT sc.saldo FROM aho_saldo_componente sc
-                        JOIN aho_componente_ahorro comp ON comp.componente_id = sc.componente_id
-                        WHERE sc.cuenta_ahorro_id = c.cuenta_ahorro_id AND comp.activo = 1
-                        ORDER BY comp.retirable DESC, sc.componente_id ASC LIMIT 1),
-                       0
-                   ) AS SaldoComponenteCentavos,
+                   sc.version_producto_id AS VersionProductoId,
                    COALESCE((SELECT MAX(m.secuencia_movimiento) FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = c.cuenta_ahorro_id), 0) AS UltimaSecuenciaMovimiento,
-                   COALESCE(
-                       (SELECT comp.producto_id FROM aho_saldo_componente sc
-                        JOIN aho_componente_ahorro comp ON comp.componente_id = sc.componente_id
-                        WHERE sc.cuenta_ahorro_id = c.cuenta_ahorro_id AND comp.activo = 1
-                        ORDER BY comp.retirable DESC, sc.componente_id ASC LIMIT 1),
-                       (SELECT comp.producto_id FROM aho_componente_ahorro comp
-                        WHERE comp.activo = 1 AND comp.codigo <> 'FONDO_SOLIDARIO'
-                        ORDER BY comp.retirable DESC, comp.componente_id ASC LIMIT 1)
-                   ) AS ProductoId
+                   comp.producto_id AS ProductoId
             FROM aho_cuenta_ahorro c
+            JOIN aho_contrato_ahorro sc ON sc.cuenta_ahorro_id = c.cuenta_ahorro_id
+            JOIN aho_version_producto comp ON comp.version_producto_id = sc.version_producto_id
             JOIN aho_interes_ahorro_diario d ON d.cuenta_ahorro_id = c.cuenta_ahorro_id
             WHERE c.estado IN ('ACTIVA', 'INACTIVA')
               AND d.capitalizacion_id IS NULL
@@ -157,7 +136,7 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
 
         foreach (var c in cuentas)
         {
-            if (c.ComponenteAhorroId == Guid.Empty)
+            if (c.VersionProductoId == Guid.Empty)
             {
                 continue;
             }
@@ -170,8 +149,7 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                 c.CuentaAhorroId,
                 c.SocioId,
                 c.SaldoContableCentavos,
-                c.ComponenteAhorroId,
-                c.SaldoComponenteCentavos,
+                c.VersionProductoId,
                 c.UltimaSecuenciaMovimiento,
                 devengos,
                 c.ProductoId));
@@ -202,29 +180,25 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
         ITransaccionUnidadDeTrabajo tx,
         Guid capitalizacionId,
         Guid cuentaAhorroId,
-        Guid componenteId,
+        Guid versionProductoId,
         Guid transaccionId,
         Guid movimientoId,
         string periodo,
         DateOnly fechaValor,
         long interesCentavos,
-        long saldoComponenteResultante,
+        long saldoResultante,
         int nuevaSecuencia,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(tx);
         const string sql = """
             INSERT INTO aho_movimiento_ahorro (
-                movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+                movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id,
                 naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
             ) VALUES (
-                @movimientoId, @transaccionId, @cuentaAhorroId, @componenteId,
-                'C', @interesCentavos, @saldoComponenteResultante, @fechaValor, @nuevaSecuencia
+                @movimientoId, @transaccionId, @cuentaAhorroId, @versionProductoId,
+                'C', @interesCentavos, @saldoResultante, @fechaValor, @nuevaSecuencia
             );
-
-            INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo)
-            VALUES (@cuentaAhorroId, @componenteId, @saldoComponenteResultante)
-            ON CONFLICT(cuenta_ahorro_id, componente_id) DO UPDATE SET saldo = excluded.saldo;
 
             UPDATE aho_cuenta_ahorro
             SET saldo_contable = saldo_contable + @interesCentavos,
@@ -252,13 +226,13 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                 {
                     capitalizacionId,
                     cuentaAhorroId,
-                    componenteId,
+                    versionProductoId,
                     transaccionId,
                     movimientoId,
                     periodo,
                     fechaValor,
                     interesCentavos,
-                    saldoComponenteResultante,
+                    saldoResultante,
                     nuevaSecuencia,
                 },
                 tx.Transaccion,
@@ -287,7 +261,6 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                    COALESCE((SELECT SUM(cg.valor) FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA'), 0) AS MoraYaRegistradaCentavos,
                    COALESCE((SELECT SUM(cg.pagado) FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA'), 0) AS MoraPagadaCentavos,
                    COALESCE((SELECT SUM(cg.condonado) FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA'), 0) AS MoraCondonadaCentavos,
-                   (SELECT cg.cargo_id FROM cre_cargo_credito cg WHERE cg.cuota_id = q.cuota_id AND cg.tipo = 'MORA' ORDER BY cg.cargo_id DESC LIMIT 1) AS CargoMoraExistenteId,
                    c.producto_id AS ProductoId,
                    pr.segmento_id AS SegmentoId,
                    c.estado_cartera AS EstadoCartera
@@ -318,7 +291,6 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
             f.MoraYaRegistradaCentavos,
             f.MoraPagadaCentavos,
             f.MoraCondonadaCentavos,
-            f.CargoMoraExistenteId,
             f.ProductoId,
             f.SegmentoId,
             f.EstadoCartera)).ToArray();
@@ -328,7 +300,6 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
     public async Task MarcarCuotaVencidaYRegistrarMora(
         ITransaccionUnidadDeTrabajo tx,
         Guid cuotaId,
-        Guid? cargoMoraExistenteId,
         long baseCapitalVencidoCentavos,
         long moraAcumuladaCentavos,
         CancellationToken ct = default)
@@ -443,18 +414,15 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                              AND b.estado = 'VIGENTE'
                        ), 0)
                    ) AS SaldoBloqueadoCentavos,
-                   sc.componente_id AS ComponenteId,
-                   sc.saldo AS SaldoComponenteCentavos,
+                   sc.version_producto_id AS VersionProductoId,
                    COALESCE((SELECT MAX(m.secuencia_movimiento) FROM aho_movimiento_ahorro m WHERE m.cuenta_ahorro_id = c.cuenta_ahorro_id), 0) AS UltimaSecuenciaMovimiento,
                    comp.saldo_minimo AS SaldoMinimoCentavos
             FROM aho_cuenta_ahorro c
-            JOIN aho_saldo_componente sc ON sc.cuenta_ahorro_id = c.cuenta_ahorro_id
-            JOIN aho_componente_ahorro comp ON comp.componente_id = sc.componente_id
+            JOIN aho_contrato_ahorro sc ON sc.cuenta_ahorro_id = c.cuenta_ahorro_id
+            JOIN aho_version_producto comp ON comp.version_producto_id = sc.version_producto_id
             WHERE c.socio_id = @socioId
               AND c.estado = 'ACTIVA'
-              AND comp.activo = 1
               AND comp.retirable = 1
-            ORDER BY sc.saldo DESC, sc.componente_id ASC
             LIMIT 1;
             """;
         var f = await tx.Conexion.QuerySingleOrDefaultAsync<FilaCuentaParaDebito>(
@@ -466,8 +434,7 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                 f.SocioId,
                 f.SaldoContableCentavos,
                 f.SaldoBloqueadoCentavos,
-                f.ComponenteId,
-                f.SaldoComponenteCentavos,
+                f.VersionProductoId,
                 f.UltimaSecuenciaMovimiento,
                 f.SaldoMinimoCentavos);
     }
@@ -485,51 +452,34 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
     /// <inheritdoc />
     public async Task RegistrarDebitoAutomaticoCuota(
         ITransaccionUnidadDeTrabajo tx,
-        Guid creditoId,
-        Guid cuotaId,
-        Guid? cargoMoraId,
+        PagoCredito pago,
         Guid cuentaAhorroId,
-        Guid componenteId,
-        Guid transaccionId,
-        Guid movimientoId,
-        Guid pagoId,
-        Guid canalId,
+        Guid versionProductoId,
         DateOnly fechaCorte,
-        long montoTotalCentavos,
-        long abonoMoraCentavos,
-        long abonoInteresCentavos,
-        long abonoCapitalCentavos,
-        long saldoComponenteResultante,
+        long saldoResultante,
         int nuevaSecuencia,
-        bool cuotaQuedaPagada,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(tx);
         const string sql = """
             INSERT INTO aho_movimiento_ahorro (
-                movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+                movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id,
                 naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
             ) VALUES (
-                @movimientoId, @transaccionId, @cuentaAhorroId, @componenteId,
-                'D', @montoTotalCentavos, @saldoComponenteResultante, @fechaCorte, @nuevaSecuencia
+                @movimientoId, @transaccionId, @cuentaAhorroId, @versionProductoId,
+                'D', @montoTotalCentavos, @saldoResultante, @fechaCorte, @nuevaSecuencia
             );
-
-            UPDATE aho_saldo_componente
-            SET saldo = @saldoComponenteResultante
-            WHERE cuenta_ahorro_id = @cuentaAhorroId AND componente_id = @componenteId;
 
             UPDATE aho_cuenta_ahorro
             SET saldo_contable = saldo_contable - @montoTotalCentavos,
                 fecha_ultimo_movimiento = @fechaCorte
             WHERE cuenta_ahorro_id = @cuentaAhorroId;
 
-            INSERT INTO cre_pago_credito (pago_id, transaccion_id, credito_id, canal_id, valor)
-            VALUES (@pagoId, @transaccionId, @creditoId, @canalId, @montoTotalCentavos);
 
             UPDATE cre_cuota_credito
-            SET capital_pagado = capital_pagado + @abonoCapitalCentavos,
-                interes_pagado = interes_pagado + @abonoInteresCentavos,
-                estado = CASE WHEN @cuotaQuedaPagada = 1 THEN 'PAGADA' ELSE 'PARCIAL' END
+            SET capital_pagado = capital,
+                interes_pagado = interes,
+                estado = 'PAGADA'
             WHERE cuota_id = @cuotaId;
             """;
 
@@ -538,33 +488,34 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                 sql,
                 new
                 {
-                    movimientoId,
-                    transaccionId,
+                    movimientoId = Guid.CreateVersion7(),
+                    transaccionId = pago.TransaccionId,
                     cuentaAhorroId,
-                    componenteId,
-                    montoTotalCentavos,
-                    saldoComponenteResultante,
+                    versionProductoId,
+                    montoTotalCentavos = pago.Valor.Centavos,
+                    saldoResultante,
                     fechaCorte,
                     nuevaSecuencia,
-                    pagoId,
-                    creditoId,
-                    canalId,
-                    abonoCapitalCentavos,
-                    abonoInteresCentavos,
-                    cuotaQuedaPagada = cuotaQuedaPagada ? 1 : 0,
-                    cuotaId,
+                    cuotaId = pago.Detalles[0].CuotaId,
                 },
                 tx.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
 
-        if (cargoMoraId is { } cid && abonoMoraCentavos > 0)
+        foreach (var detalle in pago.Detalles.Where(static d => d.CargoId.HasValue))
         {
-            await tx.Conexion.ExecuteAsync(
-                new CommandDefinition(
-                    "UPDATE cre_cargo_credito SET pagado = pagado + @abonoMoraCentavos WHERE cargo_id = @cid;",
-                    new { cid, abonoMoraCentavos },
-                    tx.Transaccion,
-                    cancellationToken: ct)).ConfigureAwait(false);
+            var filas = await tx.Conexion.ExecuteAsync(new CommandDefinition(
+                """
+                UPDATE cre_cargo_credito
+                SET pagado = pagado + @abono
+                WHERE cargo_id = @cargoId AND cuota_id = @cuotaId
+                  AND valor - pagado - condonado = @abono;
+                """,
+                new { cargoId = detalle.CargoId, cuotaId = detalle.CuotaId, abono = detalle.Valor.Centavos },
+                tx.Transaccion, cancellationToken: ct)).ConfigureAwait(false);
+            if (filas != 1)
+            {
+                throw new InvalidOperationException("El saldo del cargo de mora cambió antes de aplicar el débito.");
+            }
         }
     }
 
@@ -573,8 +524,7 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
         public Guid CuentaAhorroId { get; init; }
         public Guid SocioId { get; init; }
         public long SaldoContableCentavos { get; init; }
-        public Guid ComponenteAhorroId { get; init; }
-        public long SaldoComponenteCentavos { get; init; }
+        public Guid VersionProductoId { get; init; }
         public int UltimaSecuenciaMovimiento { get; init; }
         public Guid? ProductoId { get; init; }
     }
@@ -595,7 +545,6 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
         public long MoraYaRegistradaCentavos { get; init; }
         public long MoraPagadaCentavos { get; init; }
         public long MoraCondonadaCentavos { get; init; }
-        public Guid? CargoMoraExistenteId { get; init; }
         public Guid ProductoId { get; init; }
         public Guid SegmentoId { get; init; }
         public string EstadoCartera { get; init; } = string.Empty;
@@ -607,8 +556,7 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
         public Guid SocioId { get; init; }
         public long SaldoContableCentavos { get; init; }
         public long SaldoBloqueadoCentavos { get; init; }
-        public Guid ComponenteId { get; init; }
-        public long SaldoComponenteCentavos { get; init; }
+        public Guid VersionProductoId { get; init; }
         public int UltimaSecuenciaMovimiento { get; init; }
         public long SaldoMinimoCentavos { get; init; }
     }

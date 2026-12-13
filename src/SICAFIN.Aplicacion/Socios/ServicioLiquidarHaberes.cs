@@ -543,7 +543,7 @@ public sealed partial class ServicioLiquidarHaberes
         // (UR-27, RF-08): capitalizar intereses devengados hasta la fecha de liquidación antes de liquidar.
         if (interesPendiente.Centavos > 0)
         {
-            var productoCtx = await _cuentas.ObtenerProductoAhorroVigente(tx, fecha, ct).ConfigureAwait(false);
+            var productoCtx = await _cuentas.ObtenerProductoContratado(tx, cuenta.CuentaAhorroId, fecha, ct).ConfigureAwait(false);
             if (productoCtx is null)
             {
                 return Error.Funcional(
@@ -588,11 +588,11 @@ public sealed partial class ServicioLiquidarHaberes
             transaccionCapId = contabCap.Valor.TransaccionId;
             asientoCapId = contabCap.Valor.AsientoId;
 
-            var componenteId = ResolverComponenteCuenta(cuenta, productoCtx.Componente.ComponenteId);
+        var versionProductoId = productoCtx.Condiciones.VersionProductoId;
             var movCapRes = cuenta.CapitalizarInteres(
                 Guid.CreateVersion7(),
                 contabCap.Valor.TransaccionId,
-                componenteId,
+                versionProductoId,
                 interesPendiente,
                 fecha);
             if (movCapRes.EsFallo)
@@ -774,7 +774,7 @@ public sealed partial class ServicioLiquidarHaberes
                 $"No existe el tipo de transacción {codigoTipoTx} configurado en tes_tipo_transaccion.");
         }
 
-        var productoCtx = await _cuentas.ObtenerProductoAhorroVigente(tx, fecha, ct).ConfigureAwait(false);
+        var productoCtx = await _cuentas.ObtenerProductoContratado(tx, cuenta.CuentaAhorroId, fecha, ct).ConfigureAwait(false);
         if (productoCtx is null)
         {
             return Error.Funcional(
@@ -846,7 +846,7 @@ public sealed partial class ServicioLiquidarHaberes
             }
         }
 
-        var componenteId = ResolverComponenteCuenta(cuenta, productoCtx.Componente.ComponenteId);
+        var versionProductoId = productoCtx.Condiciones.VersionProductoId;
 
         // (R-03): doble firma desde el monto configurado en tes_tipo_transaccion.
         var reglaDobleFirma = await _cuentas
@@ -867,7 +867,7 @@ public sealed partial class ServicioLiquidarHaberes
 
             var (payloadIntencionJson, huellaIntencion) = ConstruirIntencionFinancieraCanon(
                 cuenta.CuentaAhorroId,
-                componenteId,
+                versionProductoId,
                 montoNeto.Centavos,
                 turno.TurnoId,
                 fecha,
@@ -884,7 +884,7 @@ public sealed partial class ServicioLiquidarHaberes
                     Version: 1,
                     OperacionPagarLiquidacion,
                     cuenta.CuentaAhorroId,
-                    componenteId,
+                    versionProductoId,
                     montoNeto.Centavos,
                     turno.TurnoId,
                     fecha,
@@ -936,7 +936,7 @@ public sealed partial class ServicioLiquidarHaberes
                 actorId,
                 comando.AprobadoPor,
                 cuenta.CuentaAhorroId,
-                componenteId,
+                versionProductoId,
                 montoNeto.Centavos,
                 turno?.TurnoId,
                 fecha,
@@ -998,7 +998,7 @@ public sealed partial class ServicioLiquidarHaberes
         var debitoRes = cuenta.DebitarPorLiquidacion(
             Guid.CreateVersion7(),
             contab.TransaccionId,
-            componenteId,
+            versionProductoId,
             montoNeto,
             fecha);
         if (debitoRes.EsFallo)
@@ -1130,7 +1130,7 @@ public sealed partial class ServicioLiquidarHaberes
         Guid actorId,
         Guid? aprobadoPorExplicito,
         Guid cuentaAhorroId,
-        Guid componenteId,
+        Guid versionProductoId,
         long montoCentavos,
         Guid? turnoId,
         DateOnly fechaOperativa,
@@ -1199,7 +1199,7 @@ public sealed partial class ServicioLiquidarHaberes
         {
             var (_, huellaEsperada) = ConstruirIntencionFinancieraCanon(
                 cuentaAhorroId,
-                componenteId,
+                versionProductoId,
                 montoCentavos,
                 tid,
                 fechaOperativa,
@@ -1207,7 +1207,7 @@ public sealed partial class ServicioLiquidarHaberes
 
             if (!string.Equals(solicitud.TipoOperacionIntencion, OperacionPagarLiquidacion, StringComparison.Ordinal)
                 || solicitud.CuentaIdIntencion != cuentaAhorroId
-                || solicitud.ComponenteIdIntencion != componenteId
+                || solicitud.VersionProductoIdIntencion != versionProductoId
                 || solicitud.MontoCentavosIntencion != montoCentavos
                 || solicitud.TurnoIdIntencion != tid
                 || solicitud.FechaOperativaIntencion != fechaOperativa
@@ -1283,13 +1283,6 @@ public sealed partial class ServicioLiquidarHaberes
             archivo.Contenido,
             archivo.HuellaSha256);
     }
-
-    private static Guid ResolverComponenteCuenta(CuentaAhorro cuenta, Guid componenteDefectoId) =>
-        cuenta.SaldosComponentes.Any(s => s.ComponenteId == componenteDefectoId)
-            ? componenteDefectoId
-            : cuenta.SaldosComponentes.Count > 0
-                ? cuenta.SaldosComponentes[0].ComponenteId
-                : componenteDefectoId;
 
     private static string ResolverCausalCierre(Socio socio)
     {
@@ -1374,7 +1367,7 @@ public sealed partial class ServicioLiquidarHaberes
 
     private static (string PayloadJson, string HuellaSha256) ConstruirIntencionFinancieraCanon(
         Guid cuentaId,
-        Guid componenteId,
+        Guid versionProductoId,
         long montoCentavos,
         Guid turnoId,
         DateOnly fechaOperativa,
@@ -1385,7 +1378,8 @@ public sealed partial class ServicioLiquidarHaberes
             version = 1,
             tipoOperacion = OperacionPagarLiquidacion,
             cuentaId = cuentaId.ToString("D"),
-            componenteId = componenteId.ToString("D"),
+            // Preserve the signed JSON field of version 1, including outstanding approvals.
+            componenteId = versionProductoId.ToString("D"),
             montoCentavos,
             turnoId = turnoId.ToString("D"),
             fechaOperativa = fechaOperativa.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),

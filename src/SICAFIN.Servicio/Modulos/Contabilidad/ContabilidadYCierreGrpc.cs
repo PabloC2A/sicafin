@@ -841,7 +841,7 @@ public sealed partial class ContabilidadYCierreGrpc(
         respuesta.DiscrepanciasAhorro.AddRange(dto.DiscrepanciasAhorro.Select(static d => new DiscrepanciaSaldoAhorroResumen
         {
             CuentaAhorroId = d.CuentaAhorroId.ToString("D"),
-            ComponenteId = d.ComponenteId.ToString("D"),
+            VersionProductoId = d.VersionProductoId.ToString("D"),
             SaldoGuardado = new Dinero { Centavos = d.SaldoGuardadoCentavos },
             SaldoMovimientos = new Dinero { Centavos = d.SaldoMovimientosCentavos },
             Diferencia = new Dinero { Centavos = d.DiferenciaCentavos },

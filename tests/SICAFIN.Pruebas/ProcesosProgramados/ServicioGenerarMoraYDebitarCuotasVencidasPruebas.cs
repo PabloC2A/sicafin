@@ -95,9 +95,45 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidasPruebas : BaseDePru
         {
             Assert.Equal("PAGADA", cn.ExecuteScalar<string>("SELECT estado FROM cre_cuota_credito WHERE cuota_id = @q;", new { q = esc.CuotaId }));
             Assert.Equal(50_993L, cn.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @c;", new { c = esc.CuentaId }));
+            Assert.Equal(49_007L, cn.ExecuteScalar<long>("SELECT SUM(valor) FROM cre_pago_detalle;"));
+            Assert.Equal(3L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM cre_pago_detalle;"));
             Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_tes_no_contabilizadas;"));
             Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DebitoAutomatico_ImputaCadaCargoIncluidoElCreadoElMismoDia(bool moraPrevia)
+    {
+        ManejadoresDeTipo.Registrar();
+        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+        using var sesion = new SesionActual().AmbitoSistema();
+        var ct = TestContext.Current.CancellationToken;
+        var esc = SembrarCreditoVencidoYAhorro(100_000);
+        var servicio = CrearServicio();
+        var fecha = new DateOnly(2026, 11, 26);
+        if (moraPrevia)
+        {
+            var previa = await servicio.ProcesarVencidas(
+                new GenerarMoraYDebitarCuotasComando(Guid.CreateVersion7(), fecha.AddDays(-1)), ct);
+            Assert.True(previa.Exito);
+        }
+
+        var orden = new GenerarMoraYDebitarCuotasComando(Guid.CreateVersion7(), fecha, new HashSet<Guid> { esc.CreditoId });
+        var cobro = await servicio.ProcesarVencidas(orden, ct);
+        Assert.True(cobro.Exito, cobro.Error?.Mensaje);
+        Assert.True((await servicio.ProcesarVencidas(orden, ct)).Exito);
+        using var cn = AbrirConexion();
+        Assert.Equal(49_007L, cn.ExecuteScalar<long>("SELECT SUM(valor) FROM cre_pago_detalle;"));
+        Assert.Equal(327L, cn.ExecuteScalar<long>("SELECT SUM(pagado) FROM cre_cargo_credito;"));
+        Assert.Equal(moraPrevia ? 2L : 1L, cn.ExecuteScalar<long>("""
+            SELECT COUNT(*) FROM cre_cargo_credito c JOIN cre_pago_detalle d USING(cargo_id)
+            WHERE d.componente = 'MORA' AND d.valor = c.pagado AND c.pagado = c.valor;
+            """));
+        Assert.Equal(50_993L, cn.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro;"));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aho_conciliacion_saldos;"));
     }
 
     [Fact]
@@ -170,6 +206,7 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidasPruebas : BaseDePru
             new ParametrosVigentes(consultaSql),
             new CuentaAhorroRepositorio(),
             new ProcesosFinancierosRepositorio(),
+            new SICAFIN.Infraestructura.Datos.Repositorios.Credito.PagoCreditoRepositorio(),
             contab);
     }
 
@@ -230,7 +267,10 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidasPruebas : BaseDePru
             INSERT INTO cmp_producto_financiero(producto_id,tipo,codigo,nombre,estado,vigente_desde)
             VALUES(@prodAho,'AHORRO','AHO-V-75','Ahorro Vista','EN_EVALUACION','2025-01-01'),
                   (@prodCre,'CREDITO','CRE-M-75','Microcredito','EN_EVALUACION','2025-01-01');
-            INSERT INTO aho_componente_ahorro(componente_id,producto_id,codigo,activo,retirable,saldo_minimo)
+            INSERT INTO pla_evaluacion_riesgo_producto(evaluacion_riesgo_id,producto_id,riesgos_identificados,nivel_riesgo,controles,fecha)
+            VALUES(@prodAho,@prodAho,'Riesgo','BAJO','Control','2025-01-01');
+            UPDATE cmp_producto_financiero SET estado='ACTIVO', evaluacion_riesgo_id=@prodAho WHERE producto_id=@prodAho;
+            INSERT INTO aho_version_producto(version_producto_id,producto_id,codigo,activo,retirable,saldo_minimo)
             VALUES(@comp,@prodAho,'VISTA',1,1,0);
             INSERT INTO aho_cuenta_ahorro(cuenta_ahorro_id,socio_id,numero_cuenta,tipo_cuenta,tipo_deposito,fecha_apertura,saldo_contable,estado)
             VALUES(@cuenta,@s,'CTA-D153-001','V','DA','2025-01-10',@saldo,'ACTIVA');
@@ -243,9 +283,9 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidasPruebas : BaseDePru
             UPDATE con_asiento_contable SET estado = 'APROBADO', aprobado_por = @sys WHERE asiento_id = @asIni;
             INSERT INTO tes_transaccion(transaccion_id,comprobante,tipo_id,socio_id,fecha_contable,fecha_hora_real,valor,estado,registrado_por,asiento_id,hash_registro)
             VALUES(@txIni,'CMP-75-0001',@tipoDep,@s,'2026-11-01','2026-11-01T10:00:00.000Z',@saldo,'V',@sys,@asIni,'0000000000000000000000000000000000000000000000000000000000000002');
-            INSERT INTO aho_movimiento_ahorro(movimiento_id,transaccion_id,cuenta_ahorro_id,componente_id,naturaleza,valor,saldo_resultante,fecha_valor,secuencia_movimiento)
+            INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) VALUES (@cuenta, @comp);
+            INSERT INTO aho_movimiento_ahorro(movimiento_id,transaccion_id,cuenta_ahorro_id,version_producto_id,naturaleza,valor,saldo_resultante,fecha_valor,secuencia_movimiento)
             VALUES(@movIni,@txIni,@cuenta,@comp,'C',@saldo,@saldo,'2026-11-01',1);
-            INSERT INTO aho_saldo_componente(cuenta_ahorro_id,componente_id,saldo) VALUES(@cuenta,@comp,@saldo);
 
             INSERT INTO cre_producto_credito(producto_id,segmento_id,nombre,metodo,tasa_nominal_anual,monto_maximo,plazo_max_meses,pct_encaje,garantes_requeridos)
             VALUES(@prodCre,@segId,'Microcredito','FRANCES',160000,500000,36,0,0);

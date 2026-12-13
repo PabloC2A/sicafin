@@ -96,7 +96,7 @@ public sealed record DepositoAhorroDto(
 /// controla <c>PCT_AHO_SOCIO</c> con régimen de arranque <c>LIM5_*</c>,
 /// tope <c>UMBRAL_RESU</c>, <c>EFECTIVO_MAXIMO</c> y <c>UMBRAL_LICITUD</c>,
 /// contabiliza atómicamente con <c>Contabilizar</c> (<c>Componente = "CAPITAL"</c> y <c>ProductoId</c>),
-/// acredita <c>aho_movimiento_ahorro</c>, <c>aho_saldo_componente</c> y <c>aho_cuenta_ahorro</c> (reactivando cuentas
+/// acredita <c>aho_movimiento_ahorro</c>, <c>aho_cuenta_ahorro</c> y <c>aho_cuenta_ahorro</c> (reactivando cuentas
 /// <c>INACTIVA</c>), actualiza el turno y emite el comprobante mediante tras el <c>COMMIT</c>.
 /// </summary>
 public sealed class ServicioDepositarAhorro
@@ -404,7 +404,7 @@ public sealed class ServicioDepositarAhorro
                 "Solo un socio en estado ACTIVO puede registrar depósitos en su cuenta de ahorro.");
         }
 
-        var productoCtx = await _cuentas.ObtenerProductoAhorroVigente(tx, fecha, ct).ConfigureAwait(false);
+        var productoCtx = await _cuentas.ObtenerProductoContratado(tx, cuenta.CuentaAhorroId, fecha, ct).ConfigureAwait(false);
         if (productoCtx is null)
         {
             return Error.Funcional(
@@ -558,16 +558,12 @@ public sealed class ServicioDepositarAhorro
         }
 
         var saldoAnterior = cuenta.SaldoContable;
-        var componenteId = cuenta.SaldosComponentes.Any(s => s.ComponenteId == productoCtx.Componente.ComponenteId)
-            ? productoCtx.Componente.ComponenteId
-            : cuenta.SaldosComponentes.Count > 0
-                ? cuenta.SaldosComponentes[0].ComponenteId
-                : productoCtx.Componente.ComponenteId;
+        var versionProductoId = productoCtx.Condiciones.VersionProductoId;
 
         var movimientoRes = cuenta.Depositar(
             Guid.CreateVersion7(),
             contab.TransaccionId,
-            componenteId,
+            versionProductoId,
             monto,
             fecha);
         if (movimientoRes.EsFallo)

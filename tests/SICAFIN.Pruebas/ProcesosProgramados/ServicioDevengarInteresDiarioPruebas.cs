@@ -79,7 +79,7 @@ public sealed class ServicioDevengarInteresDiarioPruebas : BaseDePrueba
         using var cn = AbrirConexion();
 
         // FONDO_SOLIDARIO no existe ni se activa en V1
-        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aho_componente_ahorro WHERE codigo = 'FONDO_SOLIDARIO';"));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aho_version_producto WHERE codigo = 'FONDO_SOLIDARIO';"));
 
         // cualquier rechazo de disparador SQLite llega como error funcional con código, nunca texto SQL
         var ex = Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() =>
@@ -128,12 +128,16 @@ public sealed class ServicioDevengarInteresDiarioPruebas : BaseDePrueba
             VALUES(@s,@p,'SOC-D151-1','2025-01-10','ACTIVO',1);
             INSERT INTO cmp_producto_financiero(producto_id,tipo,codigo,nombre,estado,vigente_desde)
             VALUES(@prod,'AHORRO','AHO-VISTA-59','Ahorro Vista','EN_EVALUACION','2025-01-01');
-            INSERT INTO aho_componente_ahorro(componente_id,producto_id,codigo,activo,retirable,saldo_minimo)
+            INSERT INTO pla_evaluacion_riesgo_producto(evaluacion_riesgo_id,producto_id,riesgos_identificados,nivel_riesgo,controles,fecha)
+            VALUES(@prod,@prod,'Riesgo','BAJO','Control','2025-01-01');
+            UPDATE cmp_producto_financiero SET estado='ACTIVO', evaluacion_riesgo_id=@prod WHERE producto_id=@prod;
+            INSERT INTO aho_version_producto(version_producto_id,producto_id,codigo,activo,retirable,saldo_minimo)
             VALUES(@comp,@prod,'VISTA',1,1,0);
-            INSERT INTO aho_tasa_ahorro(tasa_id,componente_id,tasa_nominal_anual,vigente_desde)
+            INSERT INTO aho_tasa_ahorro(tasa_id,version_producto_id,tasa_nominal_anual,vigente_desde)
             VALUES(@tasa,@comp,40000,'2025-01-01');
             INSERT INTO aho_cuenta_ahorro(cuenta_ahorro_id,socio_id,numero_cuenta,tipo_cuenta,tipo_deposito,fecha_apertura,saldo_contable,estado)
             VALUES(@c,@s,'CTA-D151-001','V','DA','2025-01-10',@saldo,'ACTIVA');
+            INSERT INTO aho_contrato_ahorro(cuenta_ahorro_id,version_producto_id) VALUES (@c,@comp);
             """,
             new { p, s, c, prod, comp, tasa, saldo = saldoCentavos });
         return c;

@@ -7,7 +7,7 @@ using SICAFIN.Dominio.Productos;
 namespace SICAFIN.Dominio.Ahorro;
 
 /// <summary>
-/// Versión inmutable de tasa pasiva nominal anual para un componente de ahorro (<c>aho_tasa_ahorro</c>).
+/// Versión inmutable de tasa pasiva nominal anual para una versión de ahorro (<c>aho_tasa_ahorro</c>).
 /// </summary>
 public sealed record TasaAhorro
 {
@@ -15,14 +15,14 @@ public sealed record TasaAhorro
 
     private TasaAhorro(
         Guid tasaId,
-        Guid componenteId,
+        Guid versionProductoId,
         Tasa tasaNominalAnual,
         DateOnly vigenteDesde,
         DateOnly? vigenteHasta,
         Guid? resolucionId)
     {
         TasaId = tasaId;
-        ComponenteId = componenteId;
+        VersionProductoId = versionProductoId;
         TasaNominalAnual = tasaNominalAnual;
         VigenteDesde = vigenteDesde;
         VigenteHasta = vigenteHasta;
@@ -30,7 +30,7 @@ public sealed record TasaAhorro
     }
 
     public Guid TasaId { get; }
-    public Guid ComponenteId { get; }
+    public Guid VersionProductoId { get; }
     public Tasa TasaNominalAnual { get; }
     public DateOnly VigenteDesde { get; }
     public DateOnly? VigenteHasta { get; private init; }
@@ -39,13 +39,13 @@ public sealed record TasaAhorro
     /// <summary>Crea una versión de tasa pasiva nominal anual (<c>&gt;= 0</c>).</summary>
     public static Resultado<TasaAhorro> Crear(
         Guid tasaId,
-        Guid componenteId,
+        Guid versionProductoId,
         Tasa tasaNominalAnual,
         DateOnly vigenteDesde,
         DateOnly? vigenteHasta,
         Guid? resolucionId)
     {
-        if (tasaId == Guid.Empty || componenteId == Guid.Empty)
+        if (tasaId == Guid.Empty || versionProductoId == Guid.Empty)
         {
             return Error.Funcional("E-AHO-IDENTIFICADOR", "La tasa de ahorro requiere identificadores válidos.");
         }
@@ -71,20 +71,20 @@ public sealed record TasaAhorro
             return Error.Funcional("E-AHO-FECHA-INVALIDA", "La fecha fin de vigencia de la tasa no puede ser anterior al inicio.");
         }
 
-        return new TasaAhorro(tasaId, componenteId, tasaNominalAnual, vigenteDesde, vigenteHasta, resolucionId);
+        return new TasaAhorro(tasaId, versionProductoId, tasaNominalAnual, vigenteDesde, vigenteHasta, resolucionId);
     }
 
     /// <summary>Rehidrata una tasa histórica o vigente desde persistencia.</summary>
     public static TasaAhorro Rehidratar(
         Guid tasaId,
-        Guid componenteId,
+        Guid versionProductoId,
         long tasaNominalAnualMillonesimas,
         DateOnly vigenteDesde,
         DateOnly? vigenteHasta,
         Guid? resolucionId) =>
         new(
             tasaId,
-            componenteId,
+            versionProductoId,
             Tasa.DeMillonesimas(tasaNominalAnualMillonesimas),
             vigenteDesde,
             vigenteHasta,
@@ -121,11 +121,9 @@ public sealed record TasaAhorro
 public sealed record ResultadoFijarTasa(TasaAhorro NuevaTasa, TasaAhorro? TasaAnteriorCerrada);
 
 /// <summary>
-/// Configuración técnica de ahorro a la vista asociada al producto (<c>aho_componente_ahorro</c>,
-/// ). Rechaza componentes fuera de alcance (<c>FONDO_SOLIDARIO</c>) y
-/// componentes eliminados en V1 (<c>ENCAJE</c>, <c>OBLIGATORIO</c>).
+/// Condiciones de una versión de ahorro a la vista. Cada contrato conserva su versión de apertura.
 /// </summary>
-public sealed class ComponenteAhorro
+public sealed class CondicionesAhorro
 {
     public const string CodigoVistaPorDefecto = "AHORRO_VISTA";
 
@@ -147,8 +145,8 @@ public sealed class ComponenteAhorro
 
     private readonly List<TasaAhorro> _tasas;
 
-    private ComponenteAhorro(
-        Guid componenteId,
+    private CondicionesAhorro(
+        Guid versionProductoId,
         Guid productoId,
         string codigo,
         bool activo,
@@ -159,7 +157,7 @@ public sealed class ComponenteAhorro
         Guid? resolucionId,
         IEnumerable<TasaAhorro> tasas)
     {
-        ComponenteId = componenteId;
+        VersionProductoId = versionProductoId;
         ProductoId = productoId;
         Codigo = codigo;
         Activo = activo;
@@ -171,7 +169,7 @@ public sealed class ComponenteAhorro
         _tasas = [.. tasas.OrderBy(t => t.VigenteDesde)];
     }
 
-    public Guid ComponenteId { get; }
+    public Guid VersionProductoId { get; }
     public Guid ProductoId { get; }
     public string Codigo { get; }
     public bool Activo { get; private set; }
@@ -182,9 +180,9 @@ public sealed class ComponenteAhorro
     public Guid? ResolucionId { get; private set; }
     public IReadOnlyList<TasaAhorro> Tasas => _tasas.AsReadOnly();
 
-    /// <summary>Crea el componente técnico único de ahorro a la vista validando y.</summary>
-    public static Resultado<ComponenteAhorro> Crear(
-        Guid componenteId,
+    /// <summary>Crea las condiciones de ahorro a la vista validando y.</summary>
+    public static Resultado<CondicionesAhorro> Crear(
+        Guid versionProductoId,
         Guid productoId,
         string codigo,
         bool activo,
@@ -194,14 +192,14 @@ public sealed class ComponenteAhorro
         string? periodicidad,
         Guid? resolucionId)
     {
-        if (componenteId == Guid.Empty || productoId == Guid.Empty)
+        if (versionProductoId == Guid.Empty || productoId == Guid.Empty)
         {
-            return Error.Funcional("E-AHO-IDENTIFICADOR", "El componente de ahorro requiere identificadores válidos.");
+            return Error.Funcional("E-AHO-IDENTIFICADOR", "La versión de ahorro requiere identificadores válidos.");
         }
 
         if (resolucionId is { } resId && resId == Guid.Empty)
         {
-            return Error.Funcional("E-AHO-IDENTIFICADOR", "El identificador de la resolución del componente no es válido.");
+            return Error.Funcional("E-AHO-IDENTIFICADOR", "El identificador de la resolución de las condiciones no es válido.");
         }
 
         var codigoLimpio = string.IsNullOrWhiteSpace(codigo)
@@ -210,19 +208,19 @@ public sealed class ComponenteAhorro
 
         if (codigoLimpio.Length > LongitudMaximaCodigo)
         {
-            return Error.Funcional("E-AHO-COMPONENTE-INVALIDO", "El código del componente supera los 200 caracteres.");
+            return Error.Funcional("E-AHO-CONDICIONES-INVALIDO", "El código de las condiciones supera los 200 caracteres.");
         }
 
         if (ProductoFinanciero.EsFueraDeAlcance(codigoLimpio))
         {
             return Error.Funcional("E-AHO-FUERA-ALCANCE",
-                "El componente FONDO_SOLIDARIO no se implementa en la V1; todo ahorro del socio ingresa a su cuenta única.");
+                "El fondo solidario requiere sus propias condiciones y no admite retiros de ahorro a la vista.");
         }
 
         if (CodigosProhibidosV1.Contains(codigoLimpio))
         {
-            return Error.Funcional("E-AHO-COMPONENTE-INVALIDO",
-                "En V1 existe un único producto de ahorro a la vista; no se definen componentes OBLIGATORIO ni ENCAJE.");
+            return Error.Funcional("E-AHO-CONDICIONES-INVALIDO",
+                "El producto a la vista no admite las modalidades OBLIGATORIO ni ENCAJE.");
         }
 
         if (saldoMinimo.Centavos < 0 || saldoMinimo.Centavos > MontoMaximoCentavos)
@@ -253,8 +251,8 @@ public sealed class ComponenteAhorro
                 "La periodicidad permitida es MENSUAL, QUINCENAL o POR_REUNION.");
         }
 
-        return new ComponenteAhorro(
-            componenteId,
+        return new CondicionesAhorro(
+            versionProductoId,
             productoId,
             codigoLimpio,
             activo,
@@ -266,9 +264,9 @@ public sealed class ComponenteAhorro
             []);
     }
 
-    /// <summary>Rehidrata un componente de ahorro y sus tasas desde persistencia.</summary>
-    public static ComponenteAhorro Rehidratar(
-        Guid componenteId,
+    /// <summary>Rehidrata una versión de ahorro y sus tasas desde persistencia.</summary>
+    public static CondicionesAhorro Rehidratar(
+        Guid versionProductoId,
         Guid productoId,
         string codigo,
         bool activo,
@@ -279,7 +277,7 @@ public sealed class ComponenteAhorro
         Guid? resolucionId,
         IEnumerable<TasaAhorro> tasas) =>
         new(
-            componenteId,
+            versionProductoId,
             productoId,
             codigo,
             activo,
@@ -301,7 +299,7 @@ public sealed class ComponenteAhorro
             return Error.Funcional("E-AHO-IDENTIFICADOR", "Se requiere la resolución del órgano competente para fijar la tasa.");
         }
 
-        var nuevaTasaResultado = TasaAhorro.Crear(tasaId, ComponenteId, tasaNominalAnual, vigenteDesde, null, resolucionId);
+        var nuevaTasaResultado = TasaAhorro.Crear(tasaId, VersionProductoId, tasaNominalAnual, vigenteDesde, null, resolucionId);
         if (nuevaTasaResultado.EsFallo)
         {
             return nuevaTasaResultado.Error;
@@ -342,7 +340,7 @@ public sealed class ComponenteAhorro
         return new ResultadoFijarTasa(nuevaTasa, abierta);
     }
 
-    /// <summary>Actualiza el indicador operativo del componente cuando el producto cambia de estado.</summary>
+    /// <summary>Actualiza el indicador operativo de las condiciones cuando el producto cambia de estado.</summary>
     public void ActualizarEstadoActivo(bool activo, Guid? resolucionId = null)
     {
         Activo = activo;

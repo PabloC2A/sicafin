@@ -582,7 +582,7 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
         var segmentoId = tasaMaximaSegmento.HasValue ? Guid.CreateVersion7() : IdSegmentoConsumo;
         var productoCreditoId = Guid.CreateVersion7();
         var productoAhorroId = Guid.CreateVersion7();
-        var componenteAhorroId = Guid.CreateVersion7();
+        var versionProductoId = Guid.CreateVersion7();
         var personaSocioId = Guid.CreateVersion7();
         var socioId = Guid.CreateVersion7();
         var cuentaAhorroId = Guid.CreateVersion7();
@@ -814,7 +814,7 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
 
                 UPDATE cmp_producto_financiero SET estado = 'ACTIVO', evaluacion_riesgo_id = @evalAhoId WHERE producto_id = @prodAhoId;
 
-                INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, resolucion_id, saldo_minimo)
+                INSERT INTO aho_version_producto (version_producto_id, producto_id, codigo, activo, retirable, resolucion_id, saldo_minimo)
                 VALUES (@compId, @prodAhoId, 'COMP-VISTA', 1, 1, @resId, 0);
                 """,
                 new
@@ -823,7 +823,7 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
                     codAho = $"AHO-D56-{sufijo}",
                     resId = resolucionId.ToString("D"),
                     evalAhoId = evalAhoId.ToString("D"),
-                    compId = componenteAhorroId.ToString("D"),
+                    compId = versionProductoId.ToString("D"),
                 },
                 tx);
         }
@@ -861,6 +861,7 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
             ), (
                 @ctaGarId, @socioGarId, @numCtaGar, 'V', 'DA', '2025-01-15', @saldoGarante, @bloqueoGarante, 'ACTIVA'
             );
+            INSERT INTO aho_contrato_ahorro(cuenta_ahorro_id,version_producto_id) VALUES (@ctaSocioId,@versionId),(@ctaGarId,@versionId);
 
             INSERT INTO cre_solicitud_credito (
                 solicitud_id, socio_id, producto_id, version_manual_id, monto, plazo_meses,
@@ -901,6 +902,7 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
                 socioGarId = socioGaranteId.ToString("D"),
                 numSocio = $"SOC-D56-{sufijo}",
                 numGar = $"GAR-D56-{sufijo}",
+                versionId = cn.ExecuteScalar<string>("SELECT version_producto_id FROM aho_version_producto WHERE activo = 1;", transaction: tx),
                 ctaSocioId = cuentaAhorroId.ToString("D"),
                 ctaGarId = cuentaGaranteId.ToString("D"),
                 numCtaSocio = $"AHO-S-{sufijo}",

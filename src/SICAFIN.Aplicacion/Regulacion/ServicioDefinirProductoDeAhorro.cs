@@ -29,7 +29,7 @@ public sealed record DefinirProductoAhorroComando(
     long MontoMinimoAperturaCentavos,
     long SaldoMinimoCentavos,
     bool Retirable,
-    string? CodigoComponente,
+    string? CodigoModalidad,
     long? AportePeriodicoCentavos,
     string? Periodicidad,
     long TasaNominalAnualMillonesimas,
@@ -58,6 +58,17 @@ public sealed record RetirarProductoAhorroComando(
     Guid ResolucionId,
     DateOnly? VigenteHasta = null);
 
+public sealed record PublicarCondicionesAhorroComando(
+    Guid ComandoId,
+    Guid ProductoId,
+    Guid VersionEsperadaId,
+    Guid ResolucionId,
+    long SaldoMinimoCentavos,
+    bool Retirable,
+    long? AportePeriodicoCentavos,
+    string? Periodicidad,
+    long TasaNominalAnualMillonesimas);
+
 /// <summary>Comando para fijar una nueva versión de tasa pasiva nominal anual.</summary>
 public sealed record FijarTasaAhorroComando(
     Guid ComandoId,
@@ -79,15 +90,15 @@ public sealed record EvaluacionRiesgoProductoDto(
 /// <summary>Proyección libre de dominio de <see cref="TasaAhorro"/>.</summary>
 public sealed record TasaAhorroDto(
     Guid TasaId,
-    Guid ComponenteId,
+    Guid VersionProductoId,
     long TasaNominalAnualMillonesimas,
     DateOnly VigenteDesde,
     DateOnly? VigenteHasta,
     Guid? ResolucionId);
 
-/// <summary>Proyección libre de dominio de <see cref="ComponenteAhorro"/>.</summary>
-public sealed record ComponenteAhorroDto(
-    Guid ComponenteId,
+/// <summary>Proyección libre de dominio de <see cref="CondicionesAhorro"/>.</summary>
+public sealed record CondicionesAhorroDto(
+    Guid VersionProductoId,
     Guid ProductoId,
     string Codigo,
     bool Activo,
@@ -111,7 +122,7 @@ public sealed record ProductoAhorroDto(
     DateOnly VigenteDesde,
     DateOnly? VigenteHasta,
     EvaluacionRiesgoProductoDto? EvaluacionRiesgo,
-    ComponenteAhorroDto? Componente);
+    CondicionesAhorroDto? Condiciones);
 
 /// <summary>Envoltorio desacoplado de dominio para el adaptador gRPC de D12.</summary>
 public sealed record RespuestaServicioNormas<T>(
@@ -132,7 +143,6 @@ public interface IProductoFinancieroRepositorio
     /// </summary>
     Task<bool> EsResolucionDeOrganoCompetente(ITransaccionUnidadDeTrabajo tx, Guid resolucionId, CancellationToken ct);
     Task<DateOnly?> ObtenerFechaOperativaAbierta(ITransaccionUnidadDeTrabajo tx, CancellationToken ct);
-    Task<bool> ExisteProductoAhorroActivo(ITransaccionUnidadDeTrabajo tx, Guid? excluirProductoId, CancellationToken ct);
     Task<ProductoFinanciero?> ObtenerPorId(ITransaccionUnidadDeTrabajo tx, Guid productoId, CancellationToken ct);
     Task<IReadOnlyList<ProductoFinanciero>> ListarAhorro(ITransaccionUnidadDeTrabajo tx, bool soloActivos, CancellationToken ct);
     Task Insertar(ITransaccionUnidadDeTrabajo tx, ProductoFinanciero producto, CancellationToken ct);
@@ -141,12 +151,12 @@ public interface IProductoFinancieroRepositorio
     Task ActualizarEstado(ITransaccionUnidadDeTrabajo tx, ProductoFinanciero producto, CancellationToken ct);
 }
 
-/// <summary>Puerto de persistencia para <see cref="ComponenteAhorro"/> y <see cref="TasaAhorro"/>.</summary>
-public interface IComponenteAhorroRepositorio
+/// <summary>Puerto de persistencia para <see cref="CondicionesAhorro"/> y <see cref="TasaAhorro"/>.</summary>
+public interface ICondicionesAhorroRepositorio
 {
-    Task<ComponenteAhorro?> ObtenerPorProductoId(ITransaccionUnidadDeTrabajo tx, Guid productoId, CancellationToken ct);
-    Task Insertar(ITransaccionUnidadDeTrabajo tx, ComponenteAhorro componente, CancellationToken ct);
-    Task ActualizarActivo(ITransaccionUnidadDeTrabajo tx, Guid componenteId, bool activo, Guid? resolucionId, CancellationToken ct);
+    Task<CondicionesAhorro?> ObtenerPorProductoId(ITransaccionUnidadDeTrabajo tx, Guid productoId, CancellationToken ct);
+    Task Insertar(ITransaccionUnidadDeTrabajo tx, CondicionesAhorro condiciones, CancellationToken ct);
+    Task ActualizarActivo(ITransaccionUnidadDeTrabajo tx, Guid versionProductoId, bool activo, Guid? resolucionId, CancellationToken ct);
     Task CerrarTasaVigente(ITransaccionUnidadDeTrabajo tx, Guid tasaId, DateOnly vigenteHasta, CancellationToken ct);
     Task InsertarTasa(ITransaccionUnidadDeTrabajo tx, TasaAhorro tasa, CancellationToken ct);
 }
@@ -154,7 +164,7 @@ public interface IComponenteAhorroRepositorio
 /// <summary>
 /// Orquestador de Definir producto de ahorro: ciclo de vida
 /// validación de órgano competente (Asamblea u Órgano directivo, SEPS-2025-0148 Arts. 30, 31 y 35),
-/// evaluación previa de riesgos, producto de ahorro único activo en V1 e idempotencia.
+/// evaluación previa de riesgos, versiones contratables por producto e idempotencia.
 /// </summary>
 /// <remarks>
 /// Bajo (la persona decide), este servicio valida los requisitos formales y trazables de la
@@ -172,7 +182,7 @@ public sealed class ServicioDefinirProductoDeAhorro(
     ISesion sesion,
     ISesionUsuarioRepositorio sesiones,
     IProductoFinancieroRepositorio productos,
-    IComponenteAhorroRepositorio componentes,
+    ICondicionesAhorroRepositorio versiones,
     ITraductorErrores traductorErrores)
 {
     public const string RolPermitido = "REPRESENTANTE_LEGAL";
@@ -201,6 +211,11 @@ public sealed class ServicioDefinirProductoDeAhorro(
         CancellationToken ct = default) =>
         AplanarRespuesta(await RetirarProducto(comando, ct).ConfigureAwait(false));
 
+    public async Task<RespuestaServicioNormas<ProductoAhorroDto>> PublicarCondicionesParaServicio(
+        PublicarCondicionesAhorroComando comando,
+        CancellationToken ct = default) =>
+        AplanarRespuesta(await PublicarCondiciones(comando, ct).ConfigureAwait(false));
+
     public async Task<RespuestaServicioNormas<TasaAhorroDto>> FijarTasaAhorroParaServicio(
         FijarTasaAhorroComando comando,
         CancellationToken ct = default) =>
@@ -211,7 +226,7 @@ public sealed class ServicioDefinirProductoDeAhorro(
         CancellationToken ct = default) =>
         AplanarRespuesta(await ConsultarProductosAhorro(soloActivos, ct).ConfigureAwait(false));
 
-    /// <summary>Define el producto de ahorro a la vista, su componente y tasa inicial.</summary>
+    /// <summary>Define el producto de ahorro a la vista, sus condiciones y tasa inicial.</summary>
     public async Task<Resultado<ProductoAhorroDto>> DefinirProductoAhorro(
         DefinirProductoAhorroComando comando,
         CancellationToken ct = default)
@@ -258,24 +273,24 @@ public sealed class ServicioDefinirProductoDeAhorro(
                 }
 
                 var producto = productoResultado.Valor;
-                var componenteId = Guid.CreateVersion7();
-                var componenteResultado = ComponenteAhorro.Crear(
-                    componenteId,
+                var versionProductoId = Guid.CreateVersion7();
+                var condicionesResultado = CondicionesAhorro.Crear(
+                    versionProductoId,
                     productoId,
-                    comando.CodigoComponente ?? ComponenteAhorro.CodigoVistaPorDefecto,
+                    comando.CodigoModalidad ?? CondicionesAhorro.CodigoVistaPorDefecto,
                     activo: comando.ActivarAlDefinir,
                     retirable: comando.Retirable,
                     saldoMinimo: Dinero.DeCentavos(comando.SaldoMinimoCentavos),
                     aportePeriodico: comando.AportePeriodicoCentavos is { } aporte ? Dinero.DeCentavos(aporte) : null,
                     periodicidad: comando.Periodicidad,
                     resolucionId: comando.ResolucionId);
-                if (componenteResultado.EsFallo)
+                if (condicionesResultado.EsFallo)
                 {
-                    return componenteResultado.Error;
+                    return condicionesResultado.Error;
                 }
 
-                var componente = componenteResultado.Valor;
-                var fijacionTasa = componente.FijarTasa(
+                var condiciones = condicionesResultado.Valor;
+                var fijacionTasa = condiciones.FijarTasa(
                     Guid.CreateVersion7(),
                     Tasa.DeMillonesimas(comando.TasaNominalAnualMillonesimas),
                     comando.VigenteDesde,
@@ -318,14 +333,13 @@ public sealed class ServicioDefinirProductoDeAhorro(
                             "No existe una fecha operativa abierta para activar el producto de ahorro.");
                     }
 
-                    var existeActivo = await productos.ExisteProductoAhorroActivo(tx, null, token).ConfigureAwait(false);
-                    var activacion = producto.Activar(existeActivo, fechaOperativa.Value, comando.ResolucionId);
+                var activacion = producto.Activar(fechaOperativa.Value, comando.ResolucionId);
                     if (activacion.EsFallo)
                     {
                         return activacion.Error;
                     }
 
-                    if (componente.TasaVigente(fechaOperativa.Value) is null)
+                    if (condiciones.TasaVigente(fechaOperativa.Value) is null)
                     {
                         return Error.Funcional("E-AHO-TASA-NO-VIGENTE",
                             "El producto debe tener una tasa pasiva vigente en la fecha operativa abierta antes de activarse.");
@@ -346,10 +360,10 @@ public sealed class ServicioDefinirProductoDeAhorro(
                     }
                 }
 
-                await componentes.Insertar(tx, componente, token).ConfigureAwait(false);
-                await componentes.InsertarTasa(tx, fijacionTasa.Valor.NuevaTasa, token).ConfigureAwait(false);
+                await versiones.Insertar(tx, condiciones, token).ConfigureAwait(false);
+                await versiones.InsertarTasa(tx, fijacionTasa.Valor.NuevaTasa, token).ConfigureAwait(false);
 
-                return Resultado<(string, ProductoAhorroDto)>.Exito((producto.ProductoId.ToString("D"), Mapear(producto, componente)));
+                return Resultado<(string, ProductoAhorroDto)>.Exito((producto.ProductoId.ToString("D"), Mapear(producto, condiciones)));
             },
             ct).ConfigureAwait(false);
     }
@@ -386,10 +400,10 @@ public sealed class ServicioDefinirProductoDeAhorro(
                     return Error.Funcional("E-AHO-NO-ENCONTRADO", "No existe el producto de ahorro indicado.");
                 }
 
-                var componente = await componentes.ObtenerPorProductoId(tx, producto.ProductoId, token).ConfigureAwait(false);
-                if (componente is null)
+                var condiciones = await versiones.ObtenerPorProductoId(tx, producto.ProductoId, token).ConfigureAwait(false);
+                if (condiciones is null)
                 {
-                    return Error.Funcional("E-AHO-NO-ENCONTRADO", "El producto no tiene un componente de ahorro configurado.");
+                    return Error.Funcional("E-AHO-NO-ENCONTRADO", "El producto no tiene una versión de ahorro configurada.");
                 }
 
                 if (comando.EvaluacionRiesgo is not null && producto.EvaluacionRiesgoId is not null)
@@ -437,29 +451,28 @@ public sealed class ServicioDefinirProductoDeAhorro(
                         "No existe una fecha operativa abierta para activar el producto de ahorro.");
                 }
 
-                var existeOtro = await productos.ExisteProductoAhorroActivo(tx, producto.ProductoId, token).ConfigureAwait(false);
-                var activacion = producto.Activar(existeOtro, fechaOperativa.Value, comando.ResolucionId);
+                var activacion = producto.Activar(fechaOperativa.Value, comando.ResolucionId);
                 if (activacion.EsFallo)
                 {
                     return activacion.Error;
                 }
 
-                if (componente.TasaVigente(fechaOperativa.Value) is null)
+                if (condiciones.TasaVigente(fechaOperativa.Value) is null)
                 {
                     return Error.Funcional("E-AHO-TASA-NO-VIGENTE",
                         "El producto debe tener una tasa pasiva vigente en la fecha operativa abierta antes de activarse.");
                 }
 
-                componente.ActualizarEstadoActivo(true, comando.ResolucionId);
+                condiciones.ActualizarEstadoActivo(true, comando.ResolucionId);
                 if (nuevaEvaluacion is not null)
                 {
                     await productos.InsertarEvaluacionRiesgo(tx, nuevaEvaluacion, token).ConfigureAwait(false);
                 }
 
                 await productos.ActualizarEstado(tx, producto, token).ConfigureAwait(false);
-                await componentes.ActualizarActivo(tx, componente.ComponenteId, true, comando.ResolucionId, token).ConfigureAwait(false);
+                await versiones.ActualizarActivo(tx, condiciones.VersionProductoId, true, comando.ResolucionId, token).ConfigureAwait(false);
 
-                return Resultado<(string, ProductoAhorroDto)>.Exito((producto.ProductoId.ToString("D"), Mapear(producto, componente)));
+                return Resultado<(string, ProductoAhorroDto)>.Exito((producto.ProductoId.ToString("D"), Mapear(producto, condiciones)));
             },
             ct).ConfigureAwait(false);
     }
@@ -467,7 +480,7 @@ public sealed class ServicioDefinirProductoDeAhorro(
     /// <summary>
     /// Suspende un producto de ahorro activo por resolución expresa del órgano competente.
     /// Registra el <c>ResolucionId</c> seleccionado por el Representante Legal en <c>cmp_producto_financiero</c>,
-    /// <c>aho_componente_ahorro</c>, <c>aud_comando_procesado</c> y <c>aud_bitacora_auditoria</c>; la correspondencia
+    /// <c>aho_version_producto</c>, <c>aud_comando_procesado</c> y <c>aud_bitacora_auditoria</c>; la correspondencia
     /// material del texto de la resolución con la suspensión se confirma por el actor desde D4 Gobernanza en
     /// <c>PantallaNormativa</c>.
     /// </summary>
@@ -502,10 +515,10 @@ public sealed class ServicioDefinirProductoDeAhorro(
                     return Error.Funcional("E-AHO-NO-ENCONTRADO", "No existe el producto de ahorro indicado.");
                 }
 
-                var componente = await componentes.ObtenerPorProductoId(tx, producto.ProductoId, token).ConfigureAwait(false);
-                if (componente is null)
+                var condiciones = await versiones.ObtenerPorProductoId(tx, producto.ProductoId, token).ConfigureAwait(false);
+                if (condiciones is null)
                 {
-                    return Error.Funcional("E-AHO-NO-ENCONTRADO", "El producto no tiene un componente de ahorro configurado.");
+                    return Error.Funcional("E-AHO-NO-ENCONTRADO", "El producto no tiene una versión de ahorro configurada.");
                 }
 
                 var suspension = producto.Suspender(comando.ResolucionId);
@@ -514,11 +527,11 @@ public sealed class ServicioDefinirProductoDeAhorro(
                     return suspension.Error;
                 }
 
-                componente.ActualizarEstadoActivo(false, comando.ResolucionId);
+                condiciones.ActualizarEstadoActivo(false, comando.ResolucionId);
                 await productos.ActualizarEstado(tx, producto, token).ConfigureAwait(false);
-                await componentes.ActualizarActivo(tx, componente.ComponenteId, false, comando.ResolucionId, token).ConfigureAwait(false);
+                await versiones.ActualizarActivo(tx, condiciones.VersionProductoId, false, comando.ResolucionId, token).ConfigureAwait(false);
 
-                return Resultado<(string, ProductoAhorroDto)>.Exito((producto.ProductoId.ToString("D"), Mapear(producto, componente)));
+                return Resultado<(string, ProductoAhorroDto)>.Exito((producto.ProductoId.ToString("D"), Mapear(producto, condiciones)));
             },
             ct).ConfigureAwait(false);
     }
@@ -526,7 +539,7 @@ public sealed class ServicioDefinirProductoDeAhorro(
     /// <summary>
     /// Retira definitivamente un producto de ahorro activo o suspendido cerrando su vigencia.
     /// Registra el <c>ResolucionId</c> seleccionado por el Representante Legal en <c>cmp_producto_financiero</c>,
-    /// <c>aho_componente_ahorro</c>, <c>aud_comando_procesado</c> y <c>aud_bitacora_auditoria</c>; la correspondencia
+    /// <c>aho_version_producto</c>, <c>aud_comando_procesado</c> y <c>aud_bitacora_auditoria</c>; la correspondencia
     /// material del texto de la resolución con el retiro definitivo se confirma por el actor desde D4 Gobernanza en
     /// <c>PantallaNormativa</c>.
     /// </summary>
@@ -563,10 +576,10 @@ public sealed class ServicioDefinirProductoDeAhorro(
                     return Error.Funcional("E-AHO-NO-ENCONTRADO", "No existe el producto de ahorro indicado.");
                 }
 
-                var componente = await componentes.ObtenerPorProductoId(tx, producto.ProductoId, token).ConfigureAwait(false);
-                if (componente is null)
+                var condiciones = await versiones.ObtenerPorProductoId(tx, producto.ProductoId, token).ConfigureAwait(false);
+                if (condiciones is null)
                 {
-                    return Error.Funcional("E-AHO-NO-ENCONTRADO", "El producto no tiene un componente de ahorro configurado.");
+                    return Error.Funcional("E-AHO-NO-ENCONTRADO", "El producto no tiene una versión de ahorro configurada.");
                 }
 
                 var fechaOperativa = await productos.ObtenerFechaOperativaAbierta(tx, token).ConfigureAwait(false);
@@ -584,13 +597,72 @@ public sealed class ServicioDefinirProductoDeAhorro(
                     return retiro.Error;
                 }
 
-                componente.ActualizarEstadoActivo(false, comando.ResolucionId);
+                condiciones.ActualizarEstadoActivo(false, comando.ResolucionId);
                 await productos.ActualizarEstado(tx, producto, token).ConfigureAwait(false);
-                await componentes.ActualizarActivo(tx, componente.ComponenteId, false, comando.ResolucionId, token).ConfigureAwait(false);
+                await versiones.ActualizarActivo(tx, condiciones.VersionProductoId, false, comando.ResolucionId, token).ConfigureAwait(false);
 
-                return Resultado<(string, ProductoAhorroDto)>.Exito((producto.ProductoId.ToString("D"), Mapear(producto, componente)));
+                return Resultado<(string, ProductoAhorroDto)>.Exito((producto.ProductoId.ToString("D"), Mapear(producto, condiciones)));
             },
             ct).ConfigureAwait(false);
+    }
+
+    public async Task<Resultado<ProductoAhorroDto>> PublicarCondiciones(
+        PublicarCondicionesAhorroComando comando, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+        if (ValidarComandoYSesion(comando.ComandoId) is { } fallo)
+        {
+            return fallo;
+        }
+
+        return await EjecutarConIdempotencia(
+            comando.ComandoId, "PublicarCondicionesAhorro", "aho_version_producto",
+            CalcularSha256Hex(JsonSerializer.Serialize(comando)),
+            async (tx, token) =>
+            {
+                if (!await productos.EsResolucionDeOrganoCompetente(tx, comando.ResolucionId, token).ConfigureAwait(false))
+                {
+                    return Error.Funcional("E-GOB-RESOLUCION-COMPETENTE",
+                        "La publicación de condiciones requiere una resolución aprobada del órgano competente.");
+                }
+
+                var fecha = await productos.ObtenerFechaOperativaAbierta(tx, token).ConfigureAwait(false);
+                if (fecha is null)
+                {
+                    return Error.Funcional(CodigosError.Reg013, "Abra una fecha operativa para publicar las condiciones.");
+                }
+
+                var producto = await productos.ObtenerPorId(tx, comando.ProductoId, token).ConfigureAwait(false);
+                var anterior = await versiones.ObtenerPorProductoId(tx, comando.ProductoId, token).ConfigureAwait(false);
+                if (producto is not { Tipo: TipoProductoFinanciero.Ahorro, Estado: EstadoProductoFinanciero.Activo }
+                    || anterior is not { Activo: true } || anterior.VersionProductoId != comando.VersionEsperadaId)
+                {
+                    return Error.Funcional("E-AHO-VERSION-OBSOLETA",
+                        "La versión indicada ya no está en oferta. Actualice el producto antes de publicar.");
+                }
+
+                var resultado = CondicionesAhorro.Crear(Guid.CreateVersion7(), producto.ProductoId, anterior.Codigo,
+                    true, comando.Retirable, Dinero.DeCentavos(comando.SaldoMinimoCentavos),
+                    comando.AportePeriodicoCentavos is { } aporte ? Dinero.DeCentavos(aporte) : null,
+                    comando.Periodicidad, comando.ResolucionId);
+                if (resultado.EsFallo)
+                {
+                    return resultado.Error;
+                }
+
+                var nueva = resultado.Valor;
+                var tasa = nueva.FijarTasa(Guid.CreateVersion7(), Tasa.DeMillonesimas(comando.TasaNominalAnualMillonesimas),
+                    fecha.Value, comando.ResolucionId);
+                if (tasa.EsFallo)
+                {
+                    return tasa.Error;
+                }
+
+                await versiones.ActualizarActivo(tx, anterior.VersionProductoId, false, null, token).ConfigureAwait(false);
+                await versiones.Insertar(tx, nueva, token).ConfigureAwait(false);
+                await versiones.InsertarTasa(tx, tasa.Valor.NuevaTasa, token).ConfigureAwait(false);
+                return Resultado<(string, ProductoAhorroDto)>.Exito((nueva.VersionProductoId.ToString("D"), Mapear(producto, nueva)));
+            }, ct).ConfigureAwait(false);
     }
 
     /// <summary>Fija una nueva versión de tasa pasiva nominal anual sin solapamientos.</summary>
@@ -632,13 +704,13 @@ public sealed class ServicioDefinirProductoDeAhorro(
                     return Error.Funcional(CodigosError.Cmp001, "No se puede fijar tasa en un producto retirado.");
                 }
 
-                var componente = await componentes.ObtenerPorProductoId(tx, producto.ProductoId, token).ConfigureAwait(false);
-                if (componente is null)
+                var condiciones = await versiones.ObtenerPorProductoId(tx, producto.ProductoId, token).ConfigureAwait(false);
+                if (condiciones is null)
                 {
-                    return Error.Funcional("E-AHO-NO-ENCONTRADO", "El producto no tiene un componente de ahorro configurado.");
+                    return Error.Funcional("E-AHO-NO-ENCONTRADO", "El producto no tiene una versión de ahorro configurada.");
                 }
 
-                var fijacion = componente.FijarTasa(
+                var fijacion = condiciones.FijarTasa(
                     Guid.CreateVersion7(),
                     Tasa.DeMillonesimas(comando.TasaNominalAnualMillonesimas),
                     comando.VigenteDesde,
@@ -650,17 +722,17 @@ public sealed class ServicioDefinirProductoDeAhorro(
 
                 if (fijacion.Valor.TasaAnteriorCerrada is { } anterior && anterior.VigenteHasta is { } fechaCierre)
                 {
-                    await componentes.CerrarTasaVigente(tx, anterior.TasaId, fechaCierre, token).ConfigureAwait(false);
+                    await versiones.CerrarTasaVigente(tx, anterior.TasaId, fechaCierre, token).ConfigureAwait(false);
                 }
 
-                await componentes.InsertarTasa(tx, fijacion.Valor.NuevaTasa, token).ConfigureAwait(false);
+                await versiones.InsertarTasa(tx, fijacion.Valor.NuevaTasa, token).ConfigureAwait(false);
                 var dto = MapearTasa(fijacion.Valor.NuevaTasa);
                 return Resultado<(string, TasaAhorroDto)>.Exito((dto.TasaId.ToString("D"), dto));
             },
             ct).ConfigureAwait(false);
     }
 
-    /// <summary>Consulta los productos de ahorro registrados con su componente, tasas y evaluación de riesgo.</summary>
+    /// <summary>Consulta los productos de ahorro registrados con sus condiciones, tasas y evaluación de riesgo.</summary>
     public async Task<Resultado<IReadOnlyList<ProductoAhorroDto>>> ConsultarProductosAhorro(
         bool soloActivos = false,
         CancellationToken ct = default)
@@ -686,8 +758,8 @@ public sealed class ServicioDefinirProductoDeAhorro(
             var resultado = new List<ProductoAhorroDto>(lista.Count);
             foreach (var producto in lista)
             {
-                var componente = await componentes.ObtenerPorProductoId(tx, producto.ProductoId, ct).ConfigureAwait(false);
-                resultado.Add(Mapear(producto, componente));
+                var condiciones = await versiones.ObtenerPorProductoId(tx, producto.ProductoId, ct).ConfigureAwait(false);
+                resultado.Add(Mapear(producto, condiciones));
             }
 
             await tx.Deshacer(ct).ConfigureAwait(false);
@@ -800,9 +872,9 @@ public sealed class ServicioDefinirProductoDeAhorro(
             c.MontoMinimoAperturaCentavos,
             c.SaldoMinimoCentavos,
             c.Retirable,
-            CodigoComponente = string.IsNullOrWhiteSpace(c.CodigoComponente)
-                ? ComponenteAhorro.CodigoVistaPorDefecto
-                : c.CodigoComponente.Trim().ToUpperInvariant(),
+            CodigoModalidad = string.IsNullOrWhiteSpace(c.CodigoModalidad)
+                ? CondicionesAhorro.CodigoVistaPorDefecto
+                : c.CodigoModalidad.Trim().ToUpperInvariant(),
             c.AportePeriodicoCentavos,
             Periodicidad = string.IsNullOrWhiteSpace(c.Periodicidad)
                 ? null
@@ -848,7 +920,7 @@ public sealed class ServicioDefinirProductoDeAhorro(
     private static string CalcularSha256Hex(string contenido) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(contenido)));
 
-    private static ProductoAhorroDto Mapear(ProductoFinanciero producto, ComponenteAhorro? componente) => new(
+    private static ProductoAhorroDto Mapear(ProductoFinanciero producto, CondicionesAhorro? condiciones) => new(
         producto.ProductoId,
         producto.TipoComoTexto(),
         producto.Codigo,
@@ -869,23 +941,23 @@ public sealed class ServicioDefinirProductoDeAhorro(
                 eval.Fecha,
                 eval.ResolucionId)
             : null,
-        componente is null
+        condiciones is null
             ? null
-            : new ComponenteAhorroDto(
-                componente.ComponenteId,
-                componente.ProductoId,
-                componente.Codigo,
-                componente.Activo,
-                componente.Retirable,
-                componente.AportePeriodico?.Centavos,
-                componente.Periodicidad,
-                componente.ResolucionId,
-                componente.SaldoMinimo.Centavos,
-                [.. componente.Tasas.Select(MapearTasa)]));
+            : new CondicionesAhorroDto(
+                condiciones.VersionProductoId,
+                condiciones.ProductoId,
+                condiciones.Codigo,
+                condiciones.Activo,
+                condiciones.Retirable,
+                condiciones.AportePeriodico?.Centavos,
+                condiciones.Periodicidad,
+                condiciones.ResolucionId,
+                condiciones.SaldoMinimo.Centavos,
+                [.. condiciones.Tasas.Select(MapearTasa)]));
 
     private static TasaAhorroDto MapearTasa(TasaAhorro tasa) => new(
         tasa.TasaId,
-        tasa.ComponenteId,
+        tasa.VersionProductoId,
         tasa.TasaNominalAnual.Millonesimas,
         tasa.VigenteDesde,
         tasa.VigenteHasta,

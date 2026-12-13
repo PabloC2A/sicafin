@@ -26,18 +26,18 @@ public sealed class CompensarReversoPruebas : BaseDePrueba
 
         // 1) Depósito de 10000 en cuenta A (saldo 5000 -> 15000)
         var txDepOrig = InsertarTransaccionYAsiento(esc, tipoDep, 10000, esc.SocioAId, documentoSoporte: null);
-        InsertarMovimientoAhorro(esc.CuentaAId, esc.ComponenteId, txDepOrig, "C", 10000, 15000, 2);
+        InsertarMovimientoAhorro(esc.CuentaAId, esc.VersionProductoId, txDepOrig, "C", 10000, 15000, 2);
         var txDepRev = InsertarTransaccionReversoYAsientoEspejo(esc, txDepOrig, tipoDep, 10000, esc.SocioAId, "Error en depósito");
 
         // 2) Retiro de 3000 en cuenta A (saldo 15000 -> 12000)
         var txRetOrig = InsertarTransaccionYAsiento(esc, tipoRet, 3000, esc.SocioAId, documentoSoporte: null);
-        InsertarMovimientoAhorro(esc.CuentaAId, esc.ComponenteId, txRetOrig, "D", 3000, 12000, 3);
+        InsertarMovimientoAhorro(esc.CuentaAId, esc.VersionProductoId, txRetOrig, "D", 3000, 12000, 3);
         var txRetRev = InsertarTransaccionReversoYAsientoEspejo(esc, txRetOrig, tipoRet, 3000, esc.SocioAId, "Error en retiro");
 
         // 3) Transferencia de 4000 de cuenta A (12000 -> 8000) a cuenta B (2000 -> 6000)
         var txTrfOrig = InsertarTransaccionYAsiento(esc, tipoTransf, 4000, esc.SocioAId, documentoSoporte: null);
-        InsertarMovimientoAhorro(esc.CuentaAId, esc.ComponenteId, txTrfOrig, "D", 4000, 8000, 4);
-        InsertarMovimientoAhorro(esc.CuentaBId, esc.ComponenteId, txTrfOrig, "C", 4000, 6000, 2);
+        InsertarMovimientoAhorro(esc.CuentaAId, esc.VersionProductoId, txTrfOrig, "D", 4000, 8000, 4);
+        InsertarMovimientoAhorro(esc.CuentaBId, esc.VersionProductoId, txTrfOrig, "C", 4000, 6000, 2);
         var txTrfRev = InsertarTransaccionReversoYAsientoEspejo(esc, txTrfOrig, tipoTransf, 4000, esc.SocioAId, "Error en transferencia");
 
         var (uow, compensar) = CrearCompensar();
@@ -111,6 +111,35 @@ public sealed class CompensarReversoPruebas : BaseDePrueba
     }
 
     [Fact]
+    public async Task RevertirPagoConAhorro_RestauraAmbosAuxiliaresEnLaMismaTransaccion()
+    {
+        var esc = SembrarBase();
+        var deposito = InsertarTransaccionYAsiento(esc, ObtenerTipoId("DEP_AHO"), 10000, esc.SocioAId, null);
+        InsertarMovimientoAhorro(esc.CuentaAId, esc.VersionProductoId, deposito, "C", 10000, 15000, 2);
+        var (credito, cuota) = SembrarCreditoCanceladoPorPago(esc, out var pago, "TRANSF_AHO");
+        InsertarMovimientoAhorro(esc.CuentaAId, esc.VersionProductoId, pago, "D", 11000, 4000, 3);
+        var reverso = InsertarTransaccionReversoYAsientoEspejo(esc, pago, ObtenerTipoId("TRANSF_AHO"),
+            11000, esc.SocioAId, "Reverso de débito autorizado");
+        var (uow, compensar) = CrearCompensar();
+        using var sesion = SesionActual.Establecer(SesionActual.UsuarioSistemaId, "sistema",
+            SesionActual.SesionTecnicaSistemaId, ["SISTEMA"]);
+        var ct = TestContext.Current.CancellationToken;
+        await using var tx = await uow.Iniciar(ct);
+        var resultado = await compensar.EjecutarEnTransaccion(tx, new(pago, reverso, FechaOperativa), ct);
+        Assert.True(resultado.EsExito, resultado.EsFallo ? resultado.Error.Mensaje : null);
+        Assert.Equal(1, resultado.Valor.MovimientosAhorroCompensados);
+        Assert.Equal(1, resultado.Valor.CuotasRestauradas);
+        Assert.Equal(credito, resultado.Valor.CreditoRestauradoId);
+        var confirmado = await tx.Confirmar(Guid.CreateVersion7(), "PRUEBA.REVERSO", "tes_transaccion", reverso.ToString("D"), "OK", ct);
+        Assert.True(confirmado.EsExito);
+        using var cn = AbrirConexion();
+        Assert.Equal(15000L, cn.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;", new { id = esc.CuentaAId }));
+        Assert.Equal(10000L, cn.ExecuteScalar<long>("SELECT saldo_capital FROM cre_credito WHERE credito_id = @credito;", new { credito }));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT capital_pagado + interes_pagado FROM cre_cuota_credito WHERE cuota_id = @cuota;", new { cuota }));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aho_conciliacion_saldos;"));
+    }
+
+    [Fact]
     [Trait("Criterio", "SCRUM-153/CA-3")]
     public async Task CompensarCobroCargo_DevuelveCargoAPendienteConSaldoAnterior()
     {
@@ -170,7 +199,7 @@ public sealed class CompensarReversoPruebas : BaseDePrueba
         var esc = SembrarBase();
         var tipoDep = ObtenerTipoId("DEP_AHO");
         var txDepOrig = InsertarTransaccionYAsiento(esc, tipoDep, 10_000, esc.SocioAId, documentoSoporte: null);
-        InsertarMovimientoAhorro(esc.CuentaAId, esc.ComponenteId, txDepOrig, "C", 10_000, 15_000, 2);
+        InsertarMovimientoAhorro(esc.CuentaAId, esc.VersionProductoId, txDepOrig, "C", 10_000, 15_000, 2);
         var txDepRev = InsertarTransaccionReversoYAsientoEspejo(esc, txDepOrig, tipoDep, 10_000, esc.SocioAId, "Error depósito con bloqueo");
 
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
@@ -254,7 +283,7 @@ public sealed class CompensarReversoPruebas : BaseDePrueba
         var cuentaA = Guid.CreateVersion7();
         var cuentaB = Guid.CreateVersion7();
         var productoAhoId = Guid.CreateVersion7();
-        var componenteId = Guid.CreateVersion7();
+        var versionProductoId = Guid.CreateVersion7();
         var instId = Guid.CreateVersion7();
         var ofId = Guid.CreateVersion7();
         var cajaId = Guid.CreateVersion7();
@@ -308,21 +337,24 @@ public sealed class CompensarReversoPruebas : BaseDePrueba
             """
             INSERT INTO cmp_producto_financiero(producto_id,tipo,codigo,nombre,estado,monto_minimo_apertura,vigente_desde)
             VALUES(@productoAhoId,'AHORRO','AHO-C5','Ahorro Vista C5','EN_EVALUACION',0,'2026-01-01');
-            INSERT INTO aho_componente_ahorro(componente_id,producto_id,codigo,activo,retirable,saldo_minimo)
-            VALUES(@componenteId,@productoAhoId,'VISTA',1,1,0);
+            INSERT INTO pla_evaluacion_riesgo_producto(evaluacion_riesgo_id,producto_id,riesgos_identificados,nivel_riesgo,controles,fecha)
+            VALUES(@productoAhoId,@productoAhoId,'Riesgo','BAJO','Control','2025-01-01');
+            UPDATE cmp_producto_financiero SET estado='ACTIVO', evaluacion_riesgo_id=@productoAhoId WHERE producto_id=@productoAhoId;
+            INSERT INTO aho_version_producto(version_producto_id,producto_id,codigo,activo,retirable,saldo_minimo)
+            VALUES(@versionProductoId,@productoAhoId,'VISTA',1,1,0);
             INSERT INTO aho_cuenta_ahorro(cuenta_ahorro_id,socio_id,numero_cuenta,tipo_cuenta,tipo_deposito,fecha_apertura,saldo_contable,saldo_bloqueado,estado)
             VALUES(@cuentaA,@socioA,'CTA-C5-001','V','DA','2026-01-01',5000,0,'ACTIVA');
             INSERT INTO aho_cuenta_ahorro(cuenta_ahorro_id,socio_id,numero_cuenta,tipo_cuenta,tipo_deposito,fecha_apertura,saldo_contable,saldo_bloqueado,estado)
             VALUES(@cuentaB,@socioB,'CTA-C5-002','V','DA','2026-01-01',2000,0,'ACTIVA');
             """,
-            new { productoAhoId, componenteId, cuentaA, socioA, cuentaB, socioB });
+            new { productoAhoId, versionProductoId, cuentaA, socioA, cuentaB, socioB });
 
-        var esc = new EscenarioC5(periodoId, turnoId, cuentas[0], cuentas[1], socioA, socioB, cuentaA, cuentaB, componenteId);
+        var esc = new EscenarioC5(periodoId, turnoId, cuentas[0], cuentas[1], socioA, socioB, cuentaA, cuentaB, versionProductoId);
         var tipoDep = ObtenerTipoId("DEP_AHO");
         var txIniA = InsertarTransaccionYAsiento(esc, tipoDep, 5000, socioA, null);
-        InsertarMovimientoAhorro(cuentaA, componenteId, txIniA, "C", 5000, 5000, 1, actualizarCuenta: false);
+        InsertarMovimientoAhorro(cuentaA, versionProductoId, txIniA, "C", 5000, 5000, 1, actualizarCuenta: false);
         var txIniB = InsertarTransaccionYAsiento(esc, tipoDep, 2000, socioB, null);
-        InsertarMovimientoAhorro(cuentaB, componenteId, txIniB, "C", 2000, 2000, 1, actualizarCuenta: false);
+        InsertarMovimientoAhorro(cuentaB, versionProductoId, txIniB, "C", 2000, 2000, 1, actualizarCuenta: false);
 
         return esc;
     }
@@ -430,7 +462,7 @@ public sealed class CompensarReversoPruebas : BaseDePrueba
 
     private void InsertarMovimientoAhorro(
         Guid cuentaId,
-        Guid componenteId,
+        Guid versionProductoId,
         Guid txId,
         string naturaleza,
         long valor,
@@ -443,13 +475,11 @@ public sealed class CompensarReversoPruebas : BaseDePrueba
 
         cn.Execute(
             """
-            INSERT INTO aho_movimiento_ahorro(movimiento_id,transaccion_id,cuenta_ahorro_id,componente_id,naturaleza,valor,saldo_resultante,fecha_valor,secuencia_movimiento)
-            VALUES(@movId,@txId,@cuentaId,@componenteId,@naturaleza,@valor,@saldoResultante,'2026-11-26',@secuencia);
-            INSERT INTO aho_saldo_componente(cuenta_ahorro_id,componente_id,saldo)
-            VALUES(@cuentaId,@componenteId,@saldoResultante)
-            ON CONFLICT(cuenta_ahorro_id,componente_id) DO UPDATE SET saldo = excluded.saldo;
+            INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) VALUES (@cuentaId, @versionProductoId) ON CONFLICT(cuenta_ahorro_id) DO NOTHING;
+            INSERT INTO aho_movimiento_ahorro(movimiento_id,transaccion_id,cuenta_ahorro_id,version_producto_id,naturaleza,valor,saldo_resultante,fecha_valor,secuencia_movimiento)
+            VALUES(@movId,@txId,@cuentaId,@versionProductoId,@naturaleza,@valor,@saldoResultante,'2026-11-26',@secuencia);
             """,
-            new { movId = Guid.CreateVersion7(), txId, cuentaId, componenteId, naturaleza, valor, saldoResultante, secuencia });
+            new { movId = Guid.CreateVersion7(), txId, cuentaId, versionProductoId, naturaleza, valor, saldoResultante, secuencia });
 
         if (actualizarCuenta)
         {
@@ -460,9 +490,9 @@ public sealed class CompensarReversoPruebas : BaseDePrueba
         }
     }
 
-    private (Guid CreditoId, Guid CuotaId) SembrarCreditoCanceladoPorPago(EscenarioC5 esc, out Guid txPagoId)
+    private (Guid CreditoId, Guid CuotaId) SembrarCreditoCanceladoPorPago(EscenarioC5 esc, out Guid txPagoId, string codigo = "PAGO_CRE")
     {
-        var tipoPago = ObtenerTipoId("PAGO_CRE");
+        var tipoPago = ObtenerTipoId(codigo);
         txPagoId = InsertarTransaccionYAsiento(esc, tipoPago, 11000, esc.SocioAId, null);
 
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
@@ -561,5 +591,5 @@ public sealed class CompensarReversoPruebas : BaseDePrueba
         Guid SocioBId,
         Guid CuentaAId,
         Guid CuentaBId,
-        Guid ComponenteId);
+        Guid VersionProductoId);
 }

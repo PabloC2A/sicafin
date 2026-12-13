@@ -1083,17 +1083,14 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
             return Error.Funcional("E-AHO-CUENTA-NO-ENCONTRADA", "La cuenta de ahorro asociada no existe.");
         }
 
-        var productoCtx = await _cuentas.ObtenerProductoAhorroVigente(tx, fechaOperativa.Value, ct).ConfigureAwait(false);
-        if (productoCtx is null && cuenta.SaldosComponentes.Count == 0)
+        if (cuenta.Contrato is not { } contrato)
         {
             return Error.Funcional(
                 "E-AHO-PRODUCTO-NO-VIGENTE",
-                "No existe un componente de ahorro vigente asociado a la cuenta para registrar el egreso.");
+                "No existe un contrato de ahorro asociado a la cuenta para registrar el egreso.");
         }
 
-        var componenteId = cuenta.SaldosComponentes.Count > 0
-            ? cuenta.SaldosComponentes[0].ComponenteId
-            : productoCtx!.Componente.ComponenteId;
+        var versionProductoId = contrato.VersionProductoId;
 
         var archivoRes = await ArchivarOficioSiPresenteAsync(
             tx,
@@ -1205,7 +1202,7 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
         var debitoRes = cuenta.DebitarPorTrasladoJudicial(
             Guid.CreateVersion7(),
             contab.TransaccionId,
-            componenteId,
+            versionProductoId,
             montoTraslado,
             fechaOperativa.Value);
         if (debitoRes.EsFallo)

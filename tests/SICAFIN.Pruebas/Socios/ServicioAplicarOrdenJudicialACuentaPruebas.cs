@@ -502,7 +502,7 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
 
         var productoId = Guid.CreateVersion7();
         var evaluacionId = Guid.CreateVersion7();
-        var componenteId = Guid.CreateVersion7();
+        var versionProductoId = Guid.CreateVersion7();
         cn.Execute(
             """
             INSERT INTO cmp_producto_financiero (
@@ -517,22 +517,22 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
                 @evaluacionId, @productoId, 'Riesgo operativo básico', 'BAJO', 'Control general', '2026-01-01'
             );
 
-            INSERT INTO aho_componente_ahorro (
-                componente_id, producto_id, codigo, activo, retirable, saldo_minimo
+            INSERT INTO aho_version_producto (
+                version_producto_id, producto_id, codigo, activo, retirable, saldo_minimo
             ) VALUES (
-                @componenteId, @productoId, 'VISTA', 1, 1, 0
+                @versionProductoId, @productoId, 'VISTA', 1, 1, 0
             );
             """,
             new
             {
                 productoId = productoId.ToString("D"),
                 evaluacionId = evaluacionId.ToString("D"),
-                componenteId = componenteId.ToString("D"),
+                versionProductoId = versionProductoId.ToString("D"),
             },
             tx);
 
-        var cuenta1Id = SembrarSocioYCuenta(cn, tx, periodoId, componenteId, usuarioRepId, sesionSeedId, "0901020301", "SOC-000001", "AHO-000001", saldoCuenta1Centavos, estadoCuenta1);
-        var cuenta2Id = SembrarSocioYCuenta(cn, tx, periodoId, componenteId, usuarioRepId, sesionSeedId, "0901020302", "SOC-000002", "AHO-000002", saldoCuenta2Centavos, estadoCuenta2);
+        var cuenta1Id = SembrarSocioYCuenta(cn, tx, periodoId, versionProductoId, usuarioRepId, sesionSeedId, "0901020301", "SOC-000001", "AHO-000001", saldoCuenta1Centavos, estadoCuenta1);
+        var cuenta2Id = SembrarSocioYCuenta(cn, tx, periodoId, versionProductoId, usuarioRepId, sesionSeedId, "0901020302", "SOC-000002", "AHO-000002", saldoCuenta2Centavos, estadoCuenta2);
 
         cn.Execute(
             "UPDATE aud_sesion_usuario SET fin = '2026-11-26T10:01:00.000Z' WHERE sesion_usuario_id = @sesionSeedId;",
@@ -547,7 +547,7 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
         SqliteConnection cn,
         SqliteTransaction tx,
         Guid periodoId,
-        Guid componenteId,
+        Guid versionProductoId,
         Guid actorId,
         Guid sesionSeedId,
         string identificacion,
@@ -642,15 +642,14 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
                     @txId, @tipoCap, @asientoId, @comprobante, @monto, '2026-11-26',
                     '2026-11-26T10:00:00.000Z', 'V', @socioId, @actorId, @hashTx
                 );
+                INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) VALUES (@cuentaId, @versionProductoId);
                 INSERT INTO aho_movimiento_ahorro (
-                    movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id, naturaleza,
+                    movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id, naturaleza,
                     valor, saldo_resultante, fecha_valor, secuencia_movimiento
                 ) VALUES (
-                    @movId, @txId, @cuentaId, @componenteId, 'C',
+                    @movId, @txId, @cuentaId, @versionProductoId, 'C',
                     @monto, @monto, '2026-11-26', 1
                 );
-                INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo)
-                VALUES (@cuentaId, @componenteId, @monto);
                 """,
                 new
                 {
@@ -664,7 +663,7 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
                     hashTx = Convert.ToHexStringLower(SHA256.HashData(txId.ToByteArray())),
                     movId = movId.ToString("D"),
                     cuentaId = cuentaId.ToString("D"),
-                    componenteId = componenteId.ToString("D"),
+                    versionProductoId = versionProductoId.ToString("D"),
                 },
                 tx);
             SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
@@ -672,8 +671,8 @@ public sealed class ServicioAplicarOrdenJudicialACuentaPruebas : BaseDePrueba
         else
         {
             cn.Execute(
-                "INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo) VALUES (@cuentaId, @componenteId, 0);",
-                new { cuentaId = cuentaId.ToString("D"), componenteId = componenteId.ToString("D") },
+                "INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) VALUES (@cuentaId, @versionProductoId);",
+                new { cuentaId = cuentaId.ToString("D"), versionProductoId = versionProductoId.ToString("D") },
                 tx);
         }
 

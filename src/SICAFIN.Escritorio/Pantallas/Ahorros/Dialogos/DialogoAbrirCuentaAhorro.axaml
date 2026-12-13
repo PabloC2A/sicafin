@@ -54,6 +54,12 @@
             <TextBox Text="{Binding Pantalla.SocioId}" PlaceholderText="00000000-0000-7000-8000-000000000000"  AutomationProperties.Name="Identificador del socio activo"/>
           </StackPanel>
           <StackPanel Spacing="4">
+            <TextBlock Text="Producto de ahorro" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.Ofertas}" SelectedItem="{Binding Pantalla.OfertaSeleccionada}"
+                      HorizontalAlignment="Stretch" PlaceholderText="Seleccione una oferta vigente"
+                      AutomationProperties.Name="Producto de ahorro" />
+          </StackPanel>
+          <StackPanel Spacing="4">
             <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
             <TextBox Text="{Binding Pantalla.DocumentoSoporte}" MaxLength="120" PlaceholderText="Solicitud o papeleta"  AutomationProperties.Name="Documento soporte"/>
           </StackPanel>

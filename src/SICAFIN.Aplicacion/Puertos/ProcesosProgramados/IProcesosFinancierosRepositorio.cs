@@ -1,4 +1,6 @@
-﻿namespace SICAFIN.Aplicacion.Puertos.ProcesosProgramados;
+﻿using SICAFIN.Dominio.Credito;
+
+namespace SICAFIN.Aplicacion.Puertos.ProcesosProgramados;
 
 /// <summary>Cuenta de ahorro activa con tasa vigente para devengamiento diario.</summary>
 public sealed record CuentaActivaParaDevengo(
@@ -22,8 +24,7 @@ public sealed record CuentaPendienteCapitalizacion(
     Guid CuentaAhorroId,
     Guid SocioId,
     long SaldoContableCentavos,
-    Guid ComponenteAhorroId,
-    long SaldoComponenteCentavos,
+    Guid VersionProductoId,
     int UltimaSecuenciaMovimiento,
     IReadOnlyList<long> DevengosMillonesimasCentavo,
     Guid? ProductoId = null);
@@ -44,7 +45,6 @@ public sealed record CuotaParaMora(
     long MoraYaRegistradaCentavos,
     long MoraPagadaCentavos,
     long MoraCondonadaCentavos,
-    Guid? CargoMoraExistenteId,
     Guid? ProductoId = null,
     Guid? SegmentoId = null,
     string? EstadoCartera = null);
@@ -55,8 +55,7 @@ public sealed record CuentaAhorroParaDebito(
     Guid SocioId,
     long SaldoContableCentavos,
     long SaldoBloqueadoCentavos,
-    Guid ComponenteId,
-    long SaldoComponenteCentavos,
+    Guid VersionProductoId,
     int UltimaSecuenciaMovimiento,
     long SaldoMinimoCentavos = 0L);
 
@@ -100,13 +99,13 @@ public interface IProcesosFinancierosRepositorio
         ITransaccionUnidadDeTrabajo tx,
         Guid capitalizacionId,
         Guid cuentaAhorroId,
-        Guid componenteId,
+        Guid versionProductoId,
         Guid transaccionId,
         Guid movimientoId,
         string periodo,
         DateOnly fechaValor,
         long interesCentavos,
-        long saldoComponenteResultante,
+        long saldoResultante,
         int nuevaSecuencia,
         CancellationToken ct = default);
 
@@ -118,7 +117,6 @@ public interface IProcesosFinancierosRepositorio
     Task MarcarCuotaVencidaYRegistrarMora(
         ITransaccionUnidadDeTrabajo tx,
         Guid cuotaId,
-        Guid? cargoMoraExistenteId,
         long baseCapitalVencidoCentavos,
         long moraAcumuladaCentavos,
         CancellationToken ct = default);
@@ -140,22 +138,11 @@ public interface IProcesosFinancierosRepositorio
 
     Task RegistrarDebitoAutomaticoCuota(
         ITransaccionUnidadDeTrabajo tx,
-        Guid creditoId,
-        Guid cuotaId,
-        Guid? cargoMoraId,
+        PagoCredito pago,
         Guid cuentaAhorroId,
-        Guid componenteId,
-        Guid transaccionId,
-        Guid movimientoId,
-        Guid pagoId,
-        Guid canalId,
+        Guid versionProductoId,
         DateOnly fechaCorte,
-        long montoTotalCentavos,
-        long abonoMoraCentavos,
-        long abonoInteresCentavos,
-        long abonoCapitalCentavos,
-        long saldoComponenteResultante,
+        long saldoResultante,
         int nuevaSecuencia,
-        bool cuotaQuedaPagada,
         CancellationToken ct = default);
 }

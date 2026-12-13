@@ -138,7 +138,7 @@ public sealed class PagoCreditoRepositorio : IPagoCreditoRepositorio
 
     private const string SqlInsertarIntencionFinanciera = """
         INSERT INTO aud_intencion_financiera (
-            intencion_financiera_id, version, tipo_operacion, cuenta_id, componente_id,
+            intencion_financiera_id, version, tipo_operacion, cuenta_id, version_producto_id,
             monto_centavos, turno_id, fecha_operativa, solicitante_id,
             payload_canonico_json, huella_intencion, creada_en
         ) VALUES (
@@ -169,7 +169,7 @@ public sealed class PagoCreditoRepositorio : IPagoCreditoRepositorio
                sa.intencion_financiera_id AS IntencionFinancieraId,
                inf.tipo_operacion AS TipoOperacionIntencion,
                inf.cuenta_id AS CreditoIdIntencion,
-               inf.componente_id AS CanalIdIntencion,
+               inf.version_producto_id AS CanalIdIntencion,
                inf.monto_centavos AS MontoCentavosIntencion,
                inf.turno_id AS TurnoIdIntencion,
                inf.fecha_operativa AS FechaOperativaIntencionTexto,

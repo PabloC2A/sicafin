@@ -319,7 +319,7 @@ public sealed class ServicioRegistrarOrdenDePago
                     Version: 1,
                     OperacionRegistrarOrdenDePago,
                     CuentaId: null,
-                    ComponenteId: null,
+                    VersionProductoId: null,
                     monto.Centavos,
                     turno.TurnoId,
                     fecha,

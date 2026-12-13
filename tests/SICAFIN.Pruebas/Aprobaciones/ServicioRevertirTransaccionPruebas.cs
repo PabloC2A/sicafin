@@ -360,7 +360,10 @@ public sealed class ServicioRevertirTransaccionPruebas : BaseDePrueba
             """
             INSERT INTO cmp_producto_financiero(producto_id,tipo,codigo,nombre,estado,monto_minimo_apertura,vigente_desde)
             VALUES(@prodAho,'AHORRO','AHO-D22','Ahorro D22','EN_EVALUACION',0,'2026-01-01');
-            INSERT INTO aho_componente_ahorro(componente_id,producto_id,codigo,activo,retirable,saldo_minimo)
+            INSERT INTO pla_evaluacion_riesgo_producto(evaluacion_riesgo_id,producto_id,riesgos_identificados,nivel_riesgo,controles,fecha)
+            VALUES(@prodAho,@prodAho,'Riesgo','BAJO','Control','2025-01-01');
+            UPDATE cmp_producto_financiero SET estado='ACTIVO', evaluacion_riesgo_id=@prodAho WHERE producto_id=@prodAho;
+            INSERT INTO aho_version_producto(version_producto_id,producto_id,codigo,activo,retirable,saldo_minimo)
             VALUES(@compId,@prodAho,'VISTA',1,1,0);
             INSERT INTO aho_cuenta_ahorro(cuenta_ahorro_id,socio_id,numero_cuenta,tipo_cuenta,tipo_deposito,fecha_apertura,saldo_contable,saldo_bloqueado,estado)
             VALUES(@cuentaA,@socioA,'CTA-D22-001','V','DA','2026-01-01',5000,0,'ACTIVA');
@@ -384,7 +387,7 @@ public sealed class ServicioRevertirTransaccionPruebas : BaseDePrueba
         using var cn = AbrirConexion();
         var sec = cn.ExecuteScalar<long>("SELECT COALESCE(MAX(secuencia_movimiento),0)+1 FROM aho_movimiento_ahorro WHERE cuenta_ahorro_id=@c;", new { c = esc.CuentaAId });
         var saldoAnt = cn.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id=@c;", new { c = esc.CuentaAId });
-        InsertarMovimientoAhorro(esc.CuentaAId, esc.ComponenteId, txId, "C", valor, saldoAnt + valor, sec);
+        InsertarMovimientoAhorro(esc.CuentaAId, esc.VersionProductoId, txId, "C", valor, saldoAnt + valor, sec);
         return txId;
     }
 
@@ -395,7 +398,7 @@ public sealed class ServicioRevertirTransaccionPruebas : BaseDePrueba
         using var cn = AbrirConexion();
         var sec = cn.ExecuteScalar<long>("SELECT COALESCE(MAX(secuencia_movimiento),0)+1 FROM aho_movimiento_ahorro WHERE cuenta_ahorro_id=@c;", new { c = esc.CuentaAId });
         var saldoAnt = cn.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id=@c;", new { c = esc.CuentaAId });
-        InsertarMovimientoAhorro(esc.CuentaAId, esc.ComponenteId, txId, "D", valor, saldoAnt - valor, sec);
+        InsertarMovimientoAhorro(esc.CuentaAId, esc.VersionProductoId, txId, "D", valor, saldoAnt - valor, sec);
         return txId;
     }
 
@@ -406,10 +409,10 @@ public sealed class ServicioRevertirTransaccionPruebas : BaseDePrueba
         using var cn = AbrirConexion();
         var secA = cn.ExecuteScalar<long>("SELECT COALESCE(MAX(secuencia_movimiento),0)+1 FROM aho_movimiento_ahorro WHERE cuenta_ahorro_id=@c;", new { c = esc.CuentaAId });
         var saldoA = cn.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id=@c;", new { c = esc.CuentaAId });
-        InsertarMovimientoAhorro(esc.CuentaAId, esc.ComponenteId, txId, "D", valor, saldoA - valor, secA);
+        InsertarMovimientoAhorro(esc.CuentaAId, esc.VersionProductoId, txId, "D", valor, saldoA - valor, secA);
         var secB = cn.ExecuteScalar<long>("SELECT COALESCE(MAX(secuencia_movimiento),0)+1 FROM aho_movimiento_ahorro WHERE cuenta_ahorro_id=@c;", new { c = esc.CuentaBId });
         var saldoB = cn.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id=@c;", new { c = esc.CuentaBId });
-        InsertarMovimientoAhorro(esc.CuentaBId, esc.ComponenteId, txId, "C", valor, saldoB + valor, secB);
+        InsertarMovimientoAhorro(esc.CuentaBId, esc.VersionProductoId, txId, "C", valor, saldoB + valor, secB);
         return txId;
     }
 
@@ -460,7 +463,7 @@ public sealed class ServicioRevertirTransaccionPruebas : BaseDePrueba
 
     private void InsertarMovimientoAhorro(
         Guid cuentaId,
-        Guid componenteId,
+        Guid versionProductoId,
         Guid txId,
         string naturaleza,
         long valor,
@@ -473,13 +476,11 @@ public sealed class ServicioRevertirTransaccionPruebas : BaseDePrueba
 
         cn.Execute(
             """
-            INSERT INTO aho_movimiento_ahorro(movimiento_id,transaccion_id,cuenta_ahorro_id,componente_id,naturaleza,valor,saldo_resultante,fecha_valor,secuencia_movimiento)
-            VALUES(@movId,@txId,@cuentaId,@componenteId,@naturaleza,@valor,@saldoResultante,'2026-11-26',@secuencia);
-            INSERT INTO aho_saldo_componente(cuenta_ahorro_id,componente_id,saldo)
-            VALUES(@cuentaId,@componenteId,@saldoResultante)
-            ON CONFLICT(cuenta_ahorro_id,componente_id) DO UPDATE SET saldo = excluded.saldo;
+            INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) VALUES (@cuentaId, @versionProductoId) ON CONFLICT(cuenta_ahorro_id) DO NOTHING;
+            INSERT INTO aho_movimiento_ahorro(movimiento_id,transaccion_id,cuenta_ahorro_id,version_producto_id,naturaleza,valor,saldo_resultante,fecha_valor,secuencia_movimiento)
+            VALUES(@movId,@txId,@cuentaId,@versionProductoId,@naturaleza,@valor,@saldoResultante,'2026-11-26',@secuencia);
             """,
-            new { movId = Guid.CreateVersion7(), txId, cuentaId, componenteId, naturaleza, valor, saldoResultante, secuencia });
+            new { movId = Guid.CreateVersion7(), txId, cuentaId, versionProductoId, naturaleza, valor, saldoResultante, secuencia });
 
         if (actualizarCuenta)
         {
@@ -538,5 +539,5 @@ public sealed class ServicioRevertirTransaccionPruebas : BaseDePrueba
         Guid SocioBId,
         Guid CuentaAId,
         Guid CuentaBId,
-        Guid ComponenteId);
+        Guid VersionProductoId);
 }

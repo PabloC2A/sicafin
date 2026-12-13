@@ -100,7 +100,7 @@ public sealed class DesembolsoCreditoRepositorio : IDesembolsoCreditoRepositorio
 
     private const string SqlInsertarIntencionFinanciera = """
         INSERT INTO aud_intencion_financiera (
-            intencion_financiera_id, version, tipo_operacion, cuenta_id, componente_id,
+            intencion_financiera_id, version, tipo_operacion, cuenta_id, version_producto_id,
             monto_centavos, turno_id, fecha_operativa, solicitante_id,
             payload_canonico_json, huella_intencion, creada_en
         ) VALUES (

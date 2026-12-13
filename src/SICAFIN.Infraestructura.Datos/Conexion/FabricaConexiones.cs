@@ -82,7 +82,8 @@ public sealed class ErrorConexion : Exception
 public sealed partial class FabricaConexiones
 {
     /// <summary>Versión del esquema que entrega <c>database/sqlite/</c>.</summary>
-    public const int VersionEsquemaActual = 4;
+    // El esquema contractual sustituye los saldos parciales por el diario de la cuenta.
+    public const int VersionEsquemaActual = 5;
 
     /// <summary>
     /// Pragmas de cada conexión, en el orden de <c>database/sqlite/00_pragmas.sql</c>

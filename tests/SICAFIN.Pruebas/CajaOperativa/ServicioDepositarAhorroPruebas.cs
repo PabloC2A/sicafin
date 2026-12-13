@@ -85,7 +85,7 @@ public sealed class ServicioDepositarAhorroPruebas : BaseDePrueba
             new { id = esc.CuentaId.ToString("D") });
         Assert.Equal((25_000L, "ACTIVA"), saldoCuenta);
         Assert.Equal(25_000L, cn.ExecuteScalar<long>(
-            "SELECT saldo FROM aho_saldo_componente WHERE cuenta_ahorro_id = @id;",
+            "SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;",
             new { id = esc.CuentaId.ToString("D") }));
         Assert.Equal(1L, cn.ExecuteScalar<long>(
             "SELECT COUNT(*) FROM aho_movimiento_ahorro WHERE transaccion_id = @tx AND naturaleza = 'C' AND valor = 25000;",
@@ -245,7 +245,7 @@ public sealed class ServicioDepositarAhorroPruebas : BaseDePrueba
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
         using var cn = AbrirConexion();
         var ex = Assert.Throws<SqliteException>(() => cn.Execute(
-            "UPDATE aho_saldo_componente SET saldo = 99999 WHERE cuenta_ahorro_id = @id;",
+            "UPDATE aho_cuenta_ahorro SET saldo_contable = 99999 WHERE cuenta_ahorro_id = @id;",
             new { id = esc.CuentaId.ToString("D") }));
         var errorTraducido = traductor.Traducir(ex);
         Assert.Equal(CodigosError.Aho006, errorTraducido.Codigo);
@@ -489,7 +489,7 @@ public sealed class ServicioDepositarAhorroPruebas : BaseDePrueba
         var cuentaId = Guid.CreateVersion7();
         var numeroCuenta = "AHO-000001";
         var productoId = Guid.CreateVersion7();
-        var componenteId = Guid.CreateVersion7();
+        var versionProductoId = Guid.CreateVersion7();
         var evaluacionId = Guid.CreateVersion7();
         var ejercicioId = Guid.CreateVersion7();
         var periodoId = Guid.CreateVersion7();
@@ -576,7 +576,7 @@ public sealed class ServicioDepositarAhorroPruebas : BaseDePrueba
             ) VALUES (
                 @eval, @producto, 'Riesgo bajo de captacion a la vista', 'BAJO', 'Control de umbrales PLA y RESU', '2026-01-01'
             );
-            INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, saldo_minimo)
+            INSERT INTO aho_version_producto (version_producto_id, producto_id, codigo, activo, retirable, saldo_minimo)
             VALUES (@componente, @producto, 'VISTA', 1, 1, 0);
             INSERT INTO aho_cuenta_ahorro (
                 cuenta_ahorro_id, socio_id, numero_cuenta, tipo_cuenta, tipo_deposito, fecha_apertura,
@@ -585,8 +585,7 @@ public sealed class ServicioDepositarAhorroPruebas : BaseDePrueba
                 @cuenta, @socio, @numeroCuenta, 'V', 'DA', '2026-01-15',
                 0, 0, 0, 0, @estadoCuenta
             );
-            INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo)
-            VALUES (@cuenta, @componente, 0);
+            INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) VALUES (@cuenta, @componente);
             """,
             new
             {
@@ -600,7 +599,7 @@ public sealed class ServicioDepositarAhorroPruebas : BaseDePrueba
                 socio = socioId.ToString("D"),
                 producto = productoId.ToString("D"),
                 eval = evaluacionId.ToString("D"),
-                componente = componenteId.ToString("D"),
+                componente = versionProductoId.ToString("D"),
                 cuenta = cuentaId.ToString("D"),
                 numeroCuenta,
                 estadoCuenta,

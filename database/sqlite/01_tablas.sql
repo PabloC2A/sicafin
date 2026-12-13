@@ -541,9 +541,9 @@ CREATE TABLE aho_cuenta_ahorro (
     causal_cierre TEXT CHECK (length(causal_cierre) <= 30),
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-CREATE TABLE aho_componente_ahorro (
-    componente_id TEXT PRIMARY KEY CHECK (length(componente_id) = 36),
-    producto_id TEXT NOT NULL UNIQUE CHECK (length(producto_id) = 36),
+CREATE TABLE aho_version_producto (
+    version_producto_id TEXT PRIMARY KEY CHECK (length(version_producto_id) = 36),
+    producto_id TEXT NOT NULL CHECK (length(producto_id) = 36),
     codigo TEXT NOT NULL CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 200),
     activo INTEGER NOT NULL CHECK (activo IN (0, 1)),
     retirable INTEGER NOT NULL CHECK (retirable IN (0, 1)),
@@ -551,35 +551,37 @@ CREATE TABLE aho_componente_ahorro (
     periodicidad TEXT CHECK (periodicidad IN ('MENSUAL', 'QUINCENAL', 'POR_REUNION')),
     resolucion_id TEXT CHECK (length(resolucion_id) = 36),
     saldo_minimo INTEGER NOT NULL DEFAULT 0 CHECK (saldo_minimo >= 0 AND abs(saldo_minimo) <= 999999999999999),
+    numero_version INTEGER NOT NULL DEFAULT 1 CHECK (numero_version >= 1),
+    UNIQUE (producto_id, numero_version),
     CHECK ((aporte_periodico IS NULL) = (periodicidad IS NULL)),
     FOREIGN KEY (producto_id) REFERENCES cmp_producto_financiero (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
-CREATE TABLE aho_saldo_componente (
+CREATE TABLE aho_contrato_ahorro (
     cuenta_ahorro_id TEXT NOT NULL CHECK (length(cuenta_ahorro_id) = 36),
-    componente_id TEXT NOT NULL CHECK (length(componente_id) = 36),
-    saldo INTEGER NOT NULL DEFAULT 0 CHECK (saldo >= 0 AND abs(saldo) <= 999999999999999),
-    PRIMARY KEY (cuenta_ahorro_id, componente_id),
+    version_producto_id TEXT NOT NULL CHECK (length(version_producto_id) = 36),
+    PRIMARY KEY (cuenta_ahorro_id),
     FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
-    FOREIGN KEY (componente_id) REFERENCES aho_componente_ahorro (componente_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+    FOREIGN KEY (version_producto_id) REFERENCES aho_version_producto (version_producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    UNIQUE (cuenta_ahorro_id, version_producto_id)
 ) STRICT, WITHOUT ROWID;
 CREATE TABLE aho_tasa_ahorro (
     tasa_id TEXT PRIMARY KEY CHECK (length(tasa_id) = 36),
-    componente_id TEXT NOT NULL CHECK (length(componente_id) = 36),
+    version_producto_id TEXT NOT NULL CHECK (length(version_producto_id) = 36),
     tasa_nominal_anual INTEGER NOT NULL CHECK (tasa_nominal_anual >= 0 AND abs(tasa_nominal_anual) <= 999999999),
     vigente_desde TEXT NOT NULL CHECK (date(vigente_desde) IS vigente_desde),
     vigente_hasta TEXT CHECK (date(vigente_hasta) IS vigente_hasta),
     resolucion_id TEXT CHECK (length(resolucion_id) = 36),
     registrado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')) CHECK (strftime('%Y-%m-%dT%H:%M:%S', registrado_en) IS substr(registrado_en, 1, 19) AND registrado_en LIKE '%Z'),
     CHECK (vigente_hasta IS NULL OR vigente_hasta >= vigente_desde),
-    FOREIGN KEY (componente_id) REFERENCES aho_componente_ahorro (componente_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (version_producto_id) REFERENCES aho_version_producto (version_producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
 CREATE TABLE aho_movimiento_ahorro (
     movimiento_id TEXT PRIMARY KEY CHECK (length(movimiento_id) = 36),
     transaccion_id TEXT NOT NULL CHECK (length(transaccion_id) = 36),
     cuenta_ahorro_id TEXT NOT NULL CHECK (length(cuenta_ahorro_id) = 36),
-    componente_id TEXT NOT NULL CHECK (length(componente_id) = 36),
+    version_producto_id TEXT NOT NULL CHECK (length(version_producto_id) = 36),
     naturaleza TEXT NOT NULL CHECK (naturaleza IN ('C', 'D')),
     valor INTEGER NOT NULL CHECK (valor >= 0 AND abs(valor) <= 999999999999999),
     saldo_resultante INTEGER NOT NULL CHECK (saldo_resultante >= 0 AND abs(saldo_resultante) <= 999999999999999),
@@ -591,8 +593,9 @@ CREATE TABLE aho_movimiento_ahorro (
     CHECK (revierte_movimiento_id IS NOT movimiento_id),
     FOREIGN KEY (transaccion_id) REFERENCES tes_transaccion (transaccion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
-    FOREIGN KEY (componente_id) REFERENCES aho_componente_ahorro (componente_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
-    FOREIGN KEY (revierte_movimiento_id) REFERENCES aho_movimiento_ahorro (movimiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED
+    FOREIGN KEY (version_producto_id) REFERENCES aho_version_producto (version_producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (revierte_movimiento_id) REFERENCES aho_movimiento_ahorro (movimiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED,
+    FOREIGN KEY (cuenta_ahorro_id, version_producto_id) REFERENCES aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED
 ) STRICT;
 CREATE TABLE aho_interes_ahorro_diario (
     devengo_id TEXT PRIMARY KEY CHECK (length(devengo_id) = 36),
@@ -2414,7 +2417,7 @@ CREATE TABLE aud_intencion_financiera (
     version INTEGER NOT NULL DEFAULT 1 CHECK (version >= 1),
     tipo_operacion TEXT NOT NULL CHECK (length(trim(tipo_operacion)) > 0 AND length(tipo_operacion) <= 100),
     cuenta_id TEXT CHECK (length(cuenta_id) = 36),
-    componente_id TEXT CHECK (length(componente_id) = 36),
+    version_producto_id TEXT CHECK (length(version_producto_id) = 36),
     monto_centavos INTEGER NOT NULL CHECK (monto_centavos > 0 AND abs(monto_centavos) <= 999999999999999),
     turno_id TEXT CHECK (length(turno_id) = 36),
     fecha_operativa TEXT NOT NULL CHECK (date(fecha_operativa) IS fecha_operativa),

@@ -105,12 +105,6 @@ public sealed class CompensarReverso
             var movimientosAhorro = await _repositorio
                 .ListarMovimientosAhorroDeTransaccion(tx, original.TransaccionId, ct)
                 .ConfigureAwait(false);
-            if (movimientosAhorro.Count > 0)
-            {
-                return await CompensarAhorroAsync(tx, original, solicitud, movimientosAhorro, ct)
-                    .ConfigureAwait(false);
-            }
-
             var pagoCredito = await _repositorio
                 .ObtenerPagoCreditoPorTransaccion(tx, original.TransaccionId, ct)
                 .ConfigureAwait(false);
@@ -124,9 +118,41 @@ public sealed class CompensarReverso
                         "No se encontró el registro de pago de crédito asociado a la transacción a revertir.");
                 }
 
-                return await CompensarPagoCreditoAsync(tx, original, solicitud, pagoCredito, ct)
-                    .ConfigureAwait(false);
+                if (movimientosAhorro.Count == 0)
+                {
+                    return await CompensarPagoCreditoAsync(tx, original, solicitud, pagoCredito, ct).ConfigureAwait(false);
+                }
+
+                var fondeo = ConciliacionCobro.Validar(pagoCredito.ValorPagoCentavos,
+                    movimientosAhorro.Select(static m => m.Naturaleza == "D" ? m.ValorCentavos : -1L));
+                if (fondeo.EsFallo || pagoCredito.ValorPagoCentavos != original.ValorCentavos || original.AfectaEfectivo)
+                {
+                    return Error.Funcional("E-CRE-FONDEO", "El débito de ahorro no concilia con el pago de crédito.");
+                }
+
+                var credito = await CompensarPagoCreditoAsync(tx, original, solicitud, pagoCredito, ct).ConfigureAwait(false);
+                if (credito.EsFallo)
+                {
+                    return credito.Error;
+                }
+
+                var ahorro = await CompensarAhorroAsync(tx, original, solicitud, movimientosAhorro, ct).ConfigureAwait(false);
+                if (ahorro.EsFallo)
+                {
+                    return ahorro.Error;
+                }
+
+                return credito.Valor with
+                {
+                    MovimientosAhorroCompensados = ahorro.Valor.MovimientosAhorroCompensados,
+                    MovimientosCompensacionIds = ahorro.Valor.MovimientosCompensacionIds,
+                };
             }
+
+            if (movimientosAhorro.Count > 0)
+            {
+                return await CompensarAhorroAsync(tx, original, solicitud, movimientosAhorro, ct).ConfigureAwait(false);
+                }
 
             if (string.Equals(original.CodigoTipo, CodigoTipoCuotaSocio, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(original.CodigoTipo, CodigoTipoMulta, StringComparison.OrdinalIgnoreCase) ||
@@ -177,24 +203,23 @@ public sealed class CompensarReverso
                 ? mov.ValorCentavos
                 : -mov.ValorCentavos;
 
-            var saldoActualComponente = await _repositorio
-                .ObtenerSaldoActualComponente(tx, mov.CuentaAhorroId, mov.ComponenteId, ct)
+            var saldoActualCuenta = await _repositorio
+                .ObtenerSaldoActualCuenta(tx, mov.CuentaAhorroId, mov.VersionProductoId, ct)
                 .ConfigureAwait(false);
-            var nuevoSaldoComponente = checked(saldoActualComponente + delta);
+            var nuevoSaldoCuenta = checked(saldoActualCuenta + delta);
 
-            if (nuevoSaldoComponente < 0)
+            if (nuevoSaldoCuenta < 0)
             {
                 return Error.Funcional(
                     CodigosError.Aho004,
-                    "El saldo del componente de ahorro es insuficiente para compensar el movimiento original.");
+                    "El saldo de la cuenta de ahorro es insuficiente para compensar el movimiento original.");
             }
 
             if (delta < 0)
             {
-                var saldoMinimo = mov.SaldoMinimoComponenteCentavos;
-                var nuevoSaldoContable = checked(mov.SaldoContableCuentaCentavos + delta);
+                var saldoMinimo = mov.SaldoMinimoContratoCentavos;
                 var pisoProtegido = checked(mov.SaldoBloqueadoCuentaCentavos + saldoMinimo);
-                if (nuevoSaldoComponente < saldoMinimo || nuevoSaldoContable < pisoProtegido)
+                if (nuevoSaldoCuenta < pisoProtegido)
                 {
                     return Error.Funcional(
                         CodigosError.Aho004,
@@ -213,10 +238,10 @@ public sealed class CompensarReverso
                     nuevoMovimientoId,
                     solicitud.TransaccionReversoId,
                     mov.CuentaAhorroId,
-                    mov.ComponenteId,
+                    mov.VersionProductoId,
                     naturalezaContraria,
                     mov.ValorCentavos,
-                    nuevoSaldoComponente,
+                    nuevoSaldoCuenta,
                     delta,
                     solicitud.FechaOperativa,
                     secuencia,
@@ -265,6 +290,12 @@ public sealed class CompensarReverso
             return Error.Funcional(
                 "E-CRE-PAGO-SIN-DETALLE",
                 "El pago de crédito no tiene imputaciones registradas para compensar.");
+        }
+
+        var conciliacion = ConciliacionCobro.Validar(pago.ValorPagoCentavos, detalles.Select(static d => d.ValorCentavos));
+        if (conciliacion.EsFallo)
+        {
+            return conciliacion.Error;
         }
 
         long totalCapitalRevertido = 0;

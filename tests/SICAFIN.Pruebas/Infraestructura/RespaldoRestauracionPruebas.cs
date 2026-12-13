@@ -1006,6 +1006,65 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
         Assert.Equal(0L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'migracion_transaccional';"));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MigracionContratos_ConservaElDiarioORevierteAnteUnDescuadre(bool descuadrar)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var clave = ClaveAleatoria();
+        var ruta = CrearCopiaCifrada("contratos.db", clave, 4);
+        var cadena = FabricaConexiones.CadenaConexion(ruta, clave);
+        using (var anterior = new SqliteConnection(cadena))
+        {
+            anterior.Open();
+            FuncionesSql.Registrar(anterior, () => SesionInstalacion);
+            Ejecutar(anterior, "PRAGMA foreign_keys = ON;");
+            Ejecutar(anterior, File.ReadAllText(RutasRepositorio.Ruta(
+                "tests", "SICAFIN.Pruebas", "Infraestructura", "ContratosAhorroV4.sql")));
+            if (descuadrar)
+            {
+                Ejecutar(anterior, "UPDATE aho_saldo_componente SET saldo = saldo - 1;");
+            }
+        }
+
+        var fabrica = Fabrica(ruta, clave);
+        Assert.Equal(EstadoArranque.Restringido, fabrica.VerificarArranque().Estado);
+        var respaldo = new RespaldoBase(fabrica, TimeProvider.System);
+        var copia = await respaldo.GenerarCopia(Path.Combine(CarpetaTemporal, "contratos-respaldo.db"), ct);
+        Assert.True(copia.EsExito, copia.EsFallo ? copia.Error.Mensaje : string.Empty);
+        var actualizador = ActualizadorBase.ConMigracionesIncluidas(fabrica, new Dictionary<int, string>(), respaldo);
+        var resultado = await actualizador.AplicarMigraciones(5, ct);
+
+        using var conexion = new SqliteConnection(cadena);
+        conexion.Open();
+        FuncionesSql.Registrar(conexion, () => SesionInstalacion);
+        Assert.Equal(0L, Escalar(conexion, "SELECT count(*) FROM v_aud_cadena_rota;"));
+        Assert.Equal(0L, Escalar(conexion, "SELECT count(*) FROM pragma_foreign_key_check;"));
+        Assert.Equal(50000L, Escalar(conexion, "SELECT saldo_contable FROM aho_cuenta_ahorro;"));
+        if (descuadrar)
+        {
+            Assert.True(resultado.EsFallo);
+            Assert.Equal("E-OPE-MIGRACION-CONTRATO", resultado.Error.Codigo);
+            Assert.Equal(4L, Escalar(conexion, "PRAGMA user_version;"));
+            Assert.Equal(49999L, Escalar(conexion, "SELECT saldo FROM aho_saldo_componente;"));
+            Assert.Equal(0L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE name = 'aho_contrato_ahorro';"));
+            return;
+        }
+
+        Assert.True(resultado.EsExito, resultado.EsFallo ? resultado.Error.Mensaje : string.Empty);
+        Assert.Equal(5L, Escalar(conexion, "PRAGMA user_version;"));
+        Assert.Equal(0L, Escalar(conexion, "SELECT count(*) FROM v_aho_conciliacion_saldos;"));
+        Assert.Equal(1L, Escalar(conexion, """
+            SELECT count(*) FROM aho_contrato_ahorro
+            JOIN aho_movimiento_ahorro USING (cuenta_ahorro_id, version_producto_id)
+            JOIN aho_version_producto USING (version_producto_id)
+            JOIN aho_tasa_ahorro USING (version_producto_id)
+            WHERE numero_version = 1 AND saldo_resultante = 50000 AND tasa_nominal_anual = 45000
+              AND movimiento_id = '00000000-0000-0000-0000-000000000009';
+            """));
+    }
+
     private static FabricaConexiones Fabrica(string ruta, string clave, Func<Guid?>? sesionActual = null) =>
         new(new OpcionesConexion { RutaBase = ruta, ClaveBase = clave, Proteccion = ProteccionClave.Ninguna }, sesionActual ?? (() => null));
 

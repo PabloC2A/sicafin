@@ -60,7 +60,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             MontoMinimoAperturaCentavos: 1000,
             SaldoMinimoCentavos: 500,
             Retirable: true,
-            CodigoComponente: "AHORRO_VISTA",
+            CodigoModalidad: "AHORRO_VISTA",
             AportePeriodicoCentavos: null,
             Periodicidad: null,
             TasaNominalAnualMillonesimas: 25_000,
@@ -76,13 +76,13 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         Assert.True(resultado.EsExito);
         Assert.Equal("ACTIVO", resultado.Valor.Estado);
         Assert.Equal(1000L, resultado.Valor.MontoMinimoAperturaCentavos);
-        Assert.NotNull(resultado.Valor.Componente);
-        Assert.Equal(500L, resultado.Valor.Componente!.SaldoMinimoCentavos);
-        Assert.True(resultado.Valor.Componente.Activo);
-        Assert.True(resultado.Valor.Componente.Retirable);
-        Assert.Null(resultado.Valor.Componente.Periodicidad);
-        Assert.Single(resultado.Valor.Componente.Tasas);
-        Assert.Equal(25_000L, resultado.Valor.Componente.Tasas[0].TasaNominalAnualMillonesimas);
+        Assert.NotNull(resultado.Valor.Condiciones);
+        Assert.Equal(500L, resultado.Valor.Condiciones!.SaldoMinimoCentavos);
+        Assert.True(resultado.Valor.Condiciones.Activo);
+        Assert.True(resultado.Valor.Condiciones.Retirable);
+        Assert.Null(resultado.Valor.Condiciones.Periodicidad);
+        Assert.Single(resultado.Valor.Condiciones.Tasas);
+        Assert.Equal(25_000L, resultado.Valor.Condiciones.Tasas[0].TasaNominalAnualMillonesimas);
 
         var listado = await servicio.ConsultarProductosAhorro(soloActivos: true, ct);
         Assert.True(listado.EsExito);
@@ -113,7 +113,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             MontoMinimoAperturaCentavos: 2000,
             SaldoMinimoCentavos: 0,
             Retirable: true,
-            CodigoComponente: null,
+            CodigoModalidad: null,
             AportePeriodicoCentavos: null,
             Periodicidad: null,
             TasaNominalAnualMillonesimas: 0,
@@ -124,7 +124,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
 
         Assert.True(definicion.EsExito);
         Assert.Equal("ACTIVO", definicion.Valor.Estado);
-        Assert.Equal(0L, definicion.Valor.Componente!.Tasas[0].TasaNominalAnualMillonesimas);
+        Assert.Equal(0L, definicion.Valor.Condiciones!.Tasas[0].TasaNominalAnualMillonesimas);
 
         var resNuevaTasa = await SembrarResolucion(
             conexion,
@@ -145,8 +145,8 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         Assert.Equal(resNuevaTasa, nuevaTasa.Valor.ResolucionId);
 
         var tasasEnBase = await conexion.ExecuteScalarAsync<long>(
-            "SELECT COUNT(*) FROM aho_tasa_ahorro WHERE componente_id = @compId;",
-            new { compId = definicion.Valor.Componente.ComponenteId.ToString("D") });
+            "SELECT COUNT(*) FROM aho_tasa_ahorro WHERE version_producto_id = @compId;",
+            new { compId = definicion.Valor.Condiciones.VersionProductoId.ToString("D") });
         Assert.Equal(2L, tasasEnBase);
         Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
@@ -154,7 +154,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
     [Fact]
     [Trait("Criterio", "SCRUM-38/CA-2")]
     [Trait("Criterio", "SCRUM-38/CA-8")]
-    public async Task SuspenderYReactivar_ActualizaEstadoProductoYComponente()
+    public async Task SuspenderYReactivar_ActualizaEstadoProductoYVersion()
     {
         var ct = TestContext.Current.CancellationToken;
         using var conexion = AbrirConexion();
@@ -187,8 +187,8 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         Assert.True(suspendido.EsExito);
         Assert.Equal("SUSPENDIDO", suspendido.Valor.Estado);
         Assert.Equal(resSuspension, suspendido.Valor.ResolucionId);
-        Assert.False(suspendido.Valor.Componente!.Activo);
-        Assert.Equal(resSuspension, suspendido.Valor.Componente.ResolucionId);
+        Assert.False(suspendido.Valor.Condiciones!.Activo);
+        Assert.Equal(resSuspension, suspendido.Valor.Condiciones.ResolucionId);
         await VerificarTrazabilidadDecisionProducto(
             conexion,
             creado.Valor.ProductoId,
@@ -227,7 +227,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         Assert.True(reactivado.EsExito);
         Assert.Equal("ACTIVO", reactivado.Valor.Estado);
         Assert.Equal(resReactivacion, reactivado.Valor.ResolucionId);
-        Assert.True(reactivado.Valor.Componente!.Activo);
+        Assert.True(reactivado.Valor.Condiciones!.Activo);
         await VerificarTrazabilidadDecisionProducto(
             conexion,
             creado.Valor.ProductoId,
@@ -341,8 +341,8 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         Assert.Equal("RETIRADO", retirado.Valor.Estado);
         Assert.Equal(resRetiro, retirado.Valor.ResolucionId);
         Assert.Equal(fechaCierre, retirado.Valor.VigenteHasta);
-        Assert.False(retirado.Valor.Componente!.Activo);
-        Assert.Equal(resRetiro, retirado.Valor.Componente.ResolucionId);
+        Assert.False(retirado.Valor.Condiciones!.Activo);
+        Assert.Equal(resRetiro, retirado.Valor.Condiciones.ResolucionId);
         await VerificarTrazabilidadDecisionProducto(
             conexion,
             creado.Valor.ProductoId,
@@ -450,8 +450,8 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         Assert.Equal("SUSPENDIDO", suspendido.Valor.Estado);
         Assert.Equal(resSuspension, suspendido.Valor.ResolucionId);
         Assert.Null(suspendido.Valor.VigenteHasta);
-        Assert.False(suspendido.Valor.Componente!.Activo);
-        Assert.Equal(resSuspension, suspendido.Valor.Componente.ResolucionId);
+        Assert.False(suspendido.Valor.Condiciones!.Activo);
+        Assert.Equal(resSuspension, suspendido.Valor.Condiciones.ResolucionId);
         await VerificarTrazabilidadDecisionProducto(
             conexion,
             alta.Valor.ProductoId,
@@ -475,8 +475,8 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         Assert.Equal("RETIRADO", retirado.Valor.Estado);
         Assert.Equal(resRetiro, retirado.Valor.ResolucionId);
         Assert.Equal(fechaRetiro, retirado.Valor.VigenteHasta);
-        Assert.False(retirado.Valor.Componente!.Activo);
-        Assert.Equal(resRetiro, retirado.Valor.Componente.ResolucionId);
+        Assert.False(retirado.Valor.Condiciones!.Activo);
+        Assert.Equal(resRetiro, retirado.Valor.Condiciones.ResolucionId);
         await VerificarTrazabilidadDecisionProducto(
             conexion,
             alta.Valor.ProductoId,
@@ -513,7 +513,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             Guid.CreateVersion7(), "AHO_VISTA", "Encaje", 0, 0, false, "ENCAJE", null, null, 0,
             FechaHoy, ctx.ResolucionId, null, ActivarAlDefinir: false), ct);
         Assert.True(encaje.EsFallo);
-        Assert.Equal("E-AHO-COMPONENTE-INVALIDO", encaje.Error.Codigo);
+        Assert.Equal("E-AHO-CONDICIONES-INVALIDO", encaje.Error.Codigo);
         Assert.Equal(0L, await conexion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM cmp_producto_financiero;"));
     }
 
@@ -544,8 +544,50 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
     }
 
     [Fact]
+    public async Task PublicarCondiciones_ConservaLaVersionAnteriorYRechazaEdicionesObsoletas()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var conexion = AbrirConexion();
+        var ctx = await PrepararRepresentanteLegal(conexion, ct);
+        using var sesion = SesionActual.Establecer(ctx.UsuarioId, "rep.legal", ctx.SesionId, [ServicioDefinirProductoDeAhorro.RolPermitido]);
+        using var proveedor = CrearProveedor();
+        using var scope = proveedor.CreateScope();
+        var servicio = scope.ServiceProvider.GetRequiredService<ServicioDefinirProductoDeAhorro>();
+
+        var primero = await servicio.DefinirProductoAhorro(ComandoValido(ctx.ResolucionId, activar: true, codigo: "AHO_1"), ct);
+        Assert.True(primero.EsExito);
+
+        var original = primero.Valor.Condiciones!;
+        var publicar = new PublicarCondicionesAhorroComando(Guid.CreateVersion7(), primero.Valor.ProductoId,
+            original.VersionProductoId, ctx.ResolucionId, 1250, true, 2400, "MENSUAL", 32100);
+        var resultado = await servicio.PublicarCondiciones(publicar, ct);
+        Assert.True(resultado.EsExito, resultado.EsFallo ? resultado.Error.Mensaje : null);
+        var nueva = resultado.Valor.Condiciones!;
+        Assert.NotEqual(original.VersionProductoId, nueva.VersionProductoId);
+        Assert.Equal(1250, nueva.SaldoMinimoCentavos);
+        Assert.Equal(32100, Assert.Single(nueva.Tasas).TasaNominalAnualMillonesimas);
+
+        var repetida = await servicio.PublicarCondiciones(publicar, ct);
+        Assert.Equal(nueva.VersionProductoId, repetida.Valor.Condiciones!.VersionProductoId);
+        var obsoleta = await servicio.PublicarCondiciones(publicar with { ComandoId = Guid.CreateVersion7() }, ct);
+        Assert.Equal("E-AHO-VERSION-OBSOLETA", obsoleta.Error.Codigo);
+        var conflicto = await servicio.PublicarCondiciones(publicar with { Retirable = false }, ct);
+        Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", conflicto.Error.Codigo);
+        var listado = await servicio.ConsultarProductosAhorro(true, ct);
+        Assert.Equal(nueva.VersionProductoId, Assert.Single(listado.Valor).Condiciones!.VersionProductoId);
+        Assert.Equal(1L, conexion.ExecuteScalar<long>("""
+            SELECT COUNT(*) FROM aho_version_producto v JOIN aho_tasa_ahorro t USING (version_producto_id)
+            WHERE v.version_producto_id = @id AND v.numero_version = 1 AND v.activo = 0
+              AND v.saldo_minimo = @minimo AND t.tasa_nominal_anual = @tasa AND t.vigente_hasta IS NULL;
+            """, new { id = original.VersionProductoId.ToString("D"), minimo = original.SaldoMinimoCentavos,
+                tasa = Assert.Single(original.Tasas).TasaNominalAnualMillonesimas }));
+        Assert.Equal(2L, conexion.ExecuteScalar<long>("SELECT COUNT(*) FROM aho_version_producto;"));
+        Assert.Equal(0L, conexion.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
     [Trait("Criterio", "SCRUM-38/CA-9")]
-    public async Task ActivarSegundoProductoAhorro_YSegundoCandadoDisparadoresSqlite_Rechazan()
+    public async Task PermiteOfertasDistintasYConservaLaIntegridadDeLasVersiones()
     {
         var ct = TestContext.Current.CancellationToken;
         using var conexion = AbrirConexion();
@@ -559,10 +601,9 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         Assert.True(primero.EsExito);
 
         var segundoActivo = await servicio.DefinirProductoAhorro(ComandoValido(ctx.ResolucionId, activar: true, codigo: "AHO_2"), ct);
-        Assert.True(segundoActivo.EsFallo);
-        Assert.Equal("E-AHO-UNICO-ACTIVO", segundoActivo.Error.Codigo);
+        Assert.True(segundoActivo.EsExito);
+        Assert.NotEqual(primero.Valor.ProductoId, segundoActivo.Valor.ProductoId);
 
-        // Verificar también segundo candado físico en SQLite (índice único parcial y triggers versionado cierre solape no_delete).
         var traductor = scope.ServiceProvider.GetRequiredService<SICAFIN.Aplicacion.Puertos.ITraductorErrores>();
         var productoBorradorId = Guid.CreateVersion7().ToString("D");
         var evalBorradorId = Guid.CreateVersion7().ToString("D");
@@ -575,8 +616,10 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             """, new { prodId = productoBorradorId, evalId = evalBorradorId, resId = ctx.ResolucionId.ToString("D") }, cancellationToken: ct));
 
         var exUnico = Assert.Throws<SqliteException>(() => conexion.Execute(
-            "UPDATE cmp_producto_financiero SET estado = 'ACTIVO', evaluacion_riesgo_id = @evalId WHERE producto_id = @prodId;",
-            new { prodId = productoBorradorId, evalId = evalBorradorId }));
+            """
+            INSERT INTO aho_version_producto(version_producto_id,producto_id,codigo,activo,retirable,numero_version)
+            VALUES(@id,@producto,'VISTA',1,1,2);
+            """, new { id = Guid.CreateVersion7().ToString("D"), producto = primero.Valor.ProductoId.ToString("D") }));
         Assert.Equal(CodigosError.PersistenciaDuplicado, traductor.Traducir(exUnico).Codigo);
 
         var exEstado = Assert.Throws<SqliteException>(() => conexion.Execute(
@@ -599,18 +642,18 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             new { evalId = evalBorradorId }));
         Assert.Equal(CodigosError.Dat002, traductor.Traducir(exSoloInsercionEval).Codigo);
 
-        var compId = primero.Valor.Componente!.ComponenteId.ToString("D");
+        var compId = primero.Valor.Condiciones!.VersionProductoId.ToString("D");
         var exNoDeleteComp = Assert.Throws<SqliteException>(() => conexion.Execute(
-            "DELETE FROM aho_componente_ahorro WHERE componente_id = @compId;",
+            "DELETE FROM aho_version_producto WHERE version_producto_id = @compId;",
             new { compId }));
         Assert.Equal(CodigosError.Dat001, traductor.Traducir(exNoDeleteComp).Codigo);
 
         var exNoDelete = Assert.Throws<SqliteException>(() => conexion.Execute(
-            "DELETE FROM aho_tasa_ahorro WHERE componente_id = @compId;",
+            "DELETE FROM aho_tasa_ahorro WHERE version_producto_id = @compId;",
             new { compId }));
         Assert.Equal(CodigosError.Dat001, traductor.Traducir(exNoDelete).Codigo);
 
-        var tasaId = primero.Valor.Componente.Tasas[0].TasaId.ToString("D");
+        var tasaId = primero.Valor.Condiciones.Tasas[0].TasaId.ToString("D");
         var exVersionadoTasa = Assert.Throws<SqliteException>(() => conexion.Execute(
             "UPDATE aho_tasa_ahorro SET tasa_nominal_anual = 99000 WHERE tasa_id = @tasaId;",
             new { tasaId }));
@@ -630,7 +673,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
 
         var exSolape = Assert.Throws<SqliteException>(() => conexion.Execute(
             """
-            INSERT INTO aho_tasa_ahorro (tasa_id, componente_id, tasa_nominal_anual, vigente_desde, resolucion_id)
+            INSERT INTO aho_tasa_ahorro (tasa_id, version_producto_id, tasa_nominal_anual, vigente_desde, resolucion_id)
             VALUES (@tasaId, @compId, 10000, '2026-11-26', @resId);
             """,
             new { tasaId = Guid.CreateVersion7().ToString("D"), compId, resId = ctx.ResolucionId.ToString("D") }));
@@ -694,7 +737,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             ct);
         Assert.True(suspendido.EsExito);
 
-        var tasaId = vigente.Valor.Componente!.Tasas[0].TasaId.ToString("D");
+        var tasaId = vigente.Valor.Condiciones!.Tasas[0].TasaId.ToString("D");
         await conexion.ExecuteAsync(new CommandDefinition(
             "UPDATE aho_tasa_ahorro SET vigente_hasta = @cierre WHERE tasa_id = @tasaId;",
             new { cierre = FechaHoy.AddDays(-1).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), tasaId },
@@ -1305,7 +1348,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             ("monto_minimo_apertura_centavos", 1500L),
             ("saldo_minimo_centavos", 500L),
             ("retirable", true),
-            ("codigo_componente", "AHORRO_VISTA"),
+            ("codigo_modalidad", "AHORRO_VISTA"),
             ("tasa_nominal_anual_millonesimas", 40_000L),
             ("vigente_desde", "2026-11-26"),
             ("resolucion_id", ctx.ResolucionId.ToString("D")),
@@ -1321,7 +1364,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
         var productoDto = LeerCampo<IMessage>(respuesta, "producto");
         var productoIdTexto = LeerCampo<string>(productoDto, "producto_id");
         Assert.Equal("ACTIVO", LeerCampo<string>(productoDto, "estado"));
-        Assert.Equal(500L, LeerCampo<long>(LeerCampo<IMessage>(productoDto, "componente"), "saldo_minimo_centavos"));
+        Assert.Equal(500L, LeerCampo<long>(LeerCampo<IMessage>(productoDto, "condiciones"), "saldo_minimo_centavos"));
 
         var resTasaId = await SembrarResolucion(
             conexion,
@@ -1451,7 +1494,7 @@ public sealed class ServicioDefinirProductoDeAhorroPruebas : BaseDePrueba
             MontoMinimoAperturaCentavos: 1000,
             SaldoMinimoCentavos: 500,
             Retirable: true,
-            CodigoComponente: "AHORRO_VISTA",
+            CodigoModalidad: "AHORRO_VISTA",
             AportePeriodicoCentavos: null,
             Periodicidad: null,
             TasaNominalAnualMillonesimas: 25_000,
@@ -1862,7 +1905,7 @@ public sealed class NormasYParametrosTlsPruebas : BaseDePrueba
                 ("monto_minimo_apertura_centavos", 1000L),
                 ("saldo_minimo_centavos", 250L),
                 ("retirable", true),
-                ("codigo_componente", "AHORRO_VISTA"),
+                ("codigo_modalidad", "AHORRO_VISTA"),
                 ("tasa_nominal_anual_millonesimas", 30_000L),
                 ("vigente_desde", "2026-11-26"),
                 ("resolucion_id", resolucionId.ToString("D")),

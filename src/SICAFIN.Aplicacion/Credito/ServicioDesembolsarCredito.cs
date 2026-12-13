@@ -820,22 +820,19 @@ public sealed class ServicioDesembolsarCredito(
         DateOnly fecha,
         CancellationToken ct)
     {
-        var productoAhorro = await _cuentas.ObtenerProductoAhorroVigente(tx, fecha, ct).ConfigureAwait(false);
-        var componenteAhorroId = cuentaAhorro.SaldosComponentes.Count > 0
-            ? cuentaAhorro.SaldosComponentes[0].ComponenteId
-            : productoAhorro?.Componente.ComponenteId ?? Guid.Empty;
+        var versionProductoId = cuentaAhorro.Contrato?.VersionProductoId ?? Guid.Empty;
 
-        if (componenteAhorroId == Guid.Empty)
+        if (versionProductoId == Guid.Empty)
         {
             return Error.Funcional(
-                "E-AHO-COMPONENTE-NO-VIGENTE",
-                "La cuenta de ahorro del socio no tiene un componente disponible configurado para acreditar el desembolso.");
+                "E-AHO-CONDICIONES-NO-VIGENTE",
+                "La cuenta de ahorro del socio no tiene un contrato de ahorro válido para acreditar el desembolso.");
         }
 
         var movRes = cuentaAhorro.Depositar(
             Guid.CreateVersion7(),
             transaccionId,
-            componenteAhorroId,
+            versionProductoId,
             credito.Monto,
             fecha);
         if (movRes.EsFallo)

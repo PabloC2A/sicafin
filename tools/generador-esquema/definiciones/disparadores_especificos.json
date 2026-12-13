@@ -215,9 +215,9 @@
       "clase": "II",
       "momento": "BEFORE",
       "evento": "INSERT",
-      "regla": "aho_movimiento_ahorro: el reverso compensa un movimiento original de la misma cuenta, componente y valor, con naturaleza contraria y dentro del reverso de su transaccion",
+      "regla": "aho_movimiento_ahorro: el reverso compensa un movimiento original de la misma cuenta, versión y valor, con naturaleza contraria y dentro del reverso de su transaccion",
       "unidad_propietaria": "SCRUM-46 / SCRUM-47 / SCRUM-51",
-      "sql": "CREATE TRIGGER trg_aho_movimiento_ahorro__reverso BEFORE INSERT ON aho_movimiento_ahorro\nWHEN NEW.revierte_movimiento_id IS NOT NULL AND NOT EXISTS (\n  SELECT 1 FROM aho_movimiento_ahorro o JOIN tes_transaccion t ON t.transaccion_id = NEW.transaccion_id\n  WHERE o.movimiento_id = NEW.revierte_movimiento_id AND o.revierte_movimiento_id IS NULL\n    AND o.cuenta_ahorro_id = NEW.cuenta_ahorro_id AND o.componente_id IS NEW.componente_id AND o.valor = NEW.valor\n    AND o.naturaleza <> NEW.naturaleza AND t.reversa_de_id = o.transaccion_id)\nBEGIN SELECT RAISE(ABORT, 'E-AHO-001: aho_movimiento_ahorro: el reverso compensa un movimiento original de la misma cuenta, componente y valor, con naturaleza contraria y dentro del reverso de su transaccion'); END;",
+      "sql": "CREATE TRIGGER trg_aho_movimiento_ahorro__reverso BEFORE INSERT ON aho_movimiento_ahorro\nWHEN NEW.revierte_movimiento_id IS NOT NULL AND NOT EXISTS (\n  SELECT 1 FROM aho_movimiento_ahorro o JOIN tes_transaccion t ON t.transaccion_id = NEW.transaccion_id\n  WHERE o.movimiento_id = NEW.revierte_movimiento_id AND o.revierte_movimiento_id IS NULL\n    AND o.cuenta_ahorro_id = NEW.cuenta_ahorro_id AND o.version_producto_id IS NEW.version_producto_id AND o.valor = NEW.valor\n    AND o.naturaleza <> NEW.naturaleza AND t.reversa_de_id = o.transaccion_id)\nBEGIN SELECT RAISE(ABORT, 'E-AHO-001: aho_movimiento_ahorro: el reverso compensa un movimiento original de la misma cuenta, versión y valor, con naturaleza contraria y dentro del reverso de su transaccion'); END;",
       "codigo_error": "E-AHO-001"
     },
     {
@@ -585,32 +585,10 @@
       "clase": "II",
       "momento": "BEFORE",
       "evento": "INSERT",
-      "regla": "aho_movimiento_ahorro: el saldo resultante es el saldo anterior del componente mas o menos el valor; un retiro no puede dejarlo negativo",
+      "regla": "aho_movimiento_ahorro: el saldo resultante es el saldo anterior de la cuenta mas o menos el valor; un retiro no puede dejarlo negativo",
       "unidad_propietaria": "SCRUM-46 / SCRUM-47 / SCRUM-51",
-      "sql": "CREATE TRIGGER trg_aho_movimiento_ahorro__saldo_resultante BEFORE INSERT ON aho_movimiento_ahorro\nWHEN NEW.saldo_resultante IS NOT COALESCE((SELECT m.saldo_resultante FROM aho_movimiento_ahorro m\n  WHERE m.cuenta_ahorro_id = NEW.cuenta_ahorro_id AND m.componente_id = NEW.componente_id ORDER BY m.secuencia_movimiento DESC LIMIT 1), 0)\n  + CASE NEW.naturaleza WHEN 'C' THEN NEW.valor ELSE -NEW.valor END\nBEGIN SELECT RAISE(ABORT, 'E-AHO-004: aho_movimiento_ahorro: el saldo resultante es el saldo anterior del componente mas o menos el valor; un retiro no puede dejarlo negativo'); END;",
+      "sql": "CREATE TRIGGER trg_aho_movimiento_ahorro__saldo_resultante BEFORE INSERT ON aho_movimiento_ahorro\nWHEN NEW.saldo_resultante IS NOT COALESCE((SELECT m.saldo_resultante FROM aho_movimiento_ahorro m\n  WHERE m.cuenta_ahorro_id = NEW.cuenta_ahorro_id ORDER BY m.secuencia_movimiento DESC LIMIT 1), 0)\n  + CASE NEW.naturaleza WHEN 'C' THEN NEW.valor ELSE -NEW.valor END\nBEGIN SELECT RAISE(ABORT, 'E-AHO-004: aho_movimiento_ahorro: el saldo resultante es el saldo anterior de la cuenta mas o menos el valor; un retiro no puede dejarlo negativo'); END;",
       "codigo_error": "E-AHO-004"
-    },
-    {
-      "nombre": "trg_aho_saldo_componente__protegido_ins",
-      "tabla": "aho_saldo_componente",
-      "clase": "II",
-      "momento": "BEFORE",
-      "evento": "INSERT",
-      "regla": "aho_saldo_componente: el saldo solo se crea respaldado por movimientos en aho_movimiento_ahorro",
-      "unidad_propietaria": "SCRUM-46 / SCRUM-47",
-      "sql": "CREATE TRIGGER trg_aho_saldo_componente__protegido_ins BEFORE INSERT ON aho_saldo_componente\nWHEN NEW.saldo IS NOT COALESCE((SELECT sum(CASE WHEN m.naturaleza = 'C' THEN m.valor ELSE -m.valor END) FROM aho_movimiento_ahorro m\n  WHERE m.cuenta_ahorro_id = NEW.cuenta_ahorro_id AND m.componente_id = NEW.componente_id), 0)\nBEGIN SELECT RAISE(ABORT, 'E-AHO-005: aho_saldo_componente: el saldo solo se crea respaldado por movimientos en aho_movimiento_ahorro'); END;",
-      "codigo_error": "E-AHO-005"
-    },
-    {
-      "nombre": "trg_aho_saldo_componente__protegido_upd",
-      "tabla": "aho_saldo_componente",
-      "clase": "II",
-      "momento": "BEFORE",
-      "evento": "UPDATE OF cuenta_ahorro_id, componente_id, saldo",
-      "regla": "aho_saldo_componente: el saldo solo cambia respaldado por movimientos en aho_movimiento_ahorro",
-      "unidad_propietaria": "SCRUM-46 / SCRUM-47",
-      "sql": "CREATE TRIGGER trg_aho_saldo_componente__protegido_upd BEFORE UPDATE OF cuenta_ahorro_id, componente_id, saldo ON aho_saldo_componente\nWHEN NEW.saldo IS NOT COALESCE((SELECT sum(CASE WHEN m.naturaleza = 'C' THEN m.valor ELSE -m.valor END) FROM aho_movimiento_ahorro m\n  WHERE m.cuenta_ahorro_id = NEW.cuenta_ahorro_id AND m.componente_id = NEW.componente_id), 0)\nBEGIN SELECT RAISE(ABORT, 'E-AHO-006: aho_saldo_componente: el saldo solo cambia respaldado por movimientos en aho_movimiento_ahorro'); END;",
-      "codigo_error": "E-AHO-006"
     },
     {
       "nombre": "trg_tes_turno_caja__un_turno_por_caja",
@@ -1210,6 +1188,39 @@
       "unidad_propietaria": "SCRUM-83 / SCRUM-50",
       "sql": "CREATE TRIGGER trg_tes_transaccion__actor_sesion_aprobado_por_ins BEFORE INSERT ON tes_transaccion\nWHEN NEW.aprobado_por IS NOT NULL\n AND (\n   NEW.solicitud_aprobacion_id IS NULL\n   OR NEW.aprobado_por = NEW.registrado_por\n   OR NOT EXISTS (\n     SELECT 1 FROM aud_solicitud_aprobacion sa\n     WHERE sa.solicitud_aprobacion_id = NEW.solicitud_aprobacion_id\n       AND sa.estado = 'APROBADA'\n       AND sa.solicitante_id = NEW.registrado_por\n       AND sa.aprobador_id = NEW.aprobado_por\n       AND sa.aprobador_id <> NEW.registrado_por\n   )\n   OR EXISTS (\n     SELECT 1 FROM tes_transaccion t2\n     WHERE t2.solicitud_aprobacion_id = NEW.solicitud_aprobacion_id\n   )\n )\nBEGIN\n  SELECT RAISE(ABORT, 'E-SEG-001: tes_transaccion.aprobado_por: requiere solicitud de aprobacion APROBADA vigente y no reutilizada de otro usuario');\nEND;",
       "codigo_error": "E-SEG-001"
+    },
+    {
+      "nombre": "trg_aho_cuenta_ahorro__saldo_respaldado",
+      "tabla": "aho_cuenta_ahorro",
+      "clase": "II",
+      "momento": "BEFORE",
+      "evento": "UPDATE OF saldo_contable",
+      "regla": "aho_cuenta_ahorro: saldo distinto del ultimo movimiento",
+      "unidad_propietaria": "Ahorro",
+      "sql": "CREATE TRIGGER trg_aho_cuenta_ahorro__saldo_respaldado BEFORE UPDATE OF saldo_contable ON aho_cuenta_ahorro\nWHEN NEW.saldo_contable IS NOT COALESCE((SELECT m.saldo_resultante FROM aho_movimiento_ahorro m\n  WHERE m.cuenta_ahorro_id = NEW.cuenta_ahorro_id ORDER BY m.secuencia_movimiento DESC LIMIT 1), 0)\nBEGIN SELECT RAISE(ABORT, 'E-AHO-006: aho_cuenta_ahorro: saldo distinto del ultimo movimiento'); END;",
+      "codigo_error": "E-AHO-006"
+    },
+    {
+      "nombre": "trg_aho_version_producto__inmutable",
+      "tabla": "aho_version_producto",
+      "clase": "II",
+      "momento": "BEFORE",
+      "evento": "UPDATE OF producto_id, version_producto_id, numero_version, codigo, retirable, saldo_minimo, aporte_periodico, periodicidad",
+      "regla": "aho_version_producto: nuevas condiciones requieren otra version",
+      "unidad_propietaria": "Ahorro",
+      "sql": "CREATE TRIGGER trg_aho_version_producto__inmutable BEFORE UPDATE OF producto_id, version_producto_id, numero_version, codigo, retirable, saldo_minimo, aporte_periodico, periodicidad ON aho_version_producto\nWHEN 1\nBEGIN SELECT RAISE(ABORT, 'E-AHO-010: aho_version_producto: nuevas condiciones requieren otra version'); END;",
+      "codigo_error": "E-AHO-010"
+    },
+    {
+      "nombre": "trg_aho_contrato_ahorro__oferta",
+      "tabla": "aho_contrato_ahorro",
+      "clase": "II",
+      "momento": "BEFORE",
+      "evento": "INSERT",
+      "regla": "aho_contrato_ahorro: la version no admite nuevas contrataciones",
+      "unidad_propietaria": "Ahorro",
+      "sql": "CREATE TRIGGER trg_aho_contrato_ahorro__oferta BEFORE INSERT ON aho_contrato_ahorro\nWHEN NOT EXISTS (SELECT 1 FROM aho_version_producto v JOIN cmp_producto_financiero p USING (producto_id)\n  WHERE v.version_producto_id = NEW.version_producto_id AND v.activo = 1 AND p.tipo = 'AHORRO' AND p.estado = 'ACTIVO')\nBEGIN SELECT RAISE(ABORT, 'E-AHO-009: aho_contrato_ahorro: la version no admite nuevas contrataciones'); END;",
+      "codigo_error": "E-AHO-009"
     }
   ]
 }

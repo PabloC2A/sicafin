@@ -44,19 +44,14 @@ public sealed partial class ServicioActualizarVersionYMigrarLaBasePruebas
         var ct = TestContext.Current.CancellationToken;
         var rutaBaseCifrada = Path.Combine(CarpetaTemporal, "migracion-host.db");
         const string claveBase = "clave-migracion-host-scrum-140";
-        var dirMigraciones = Path.Combine(CarpetaTemporal, "migraciones");
-        Directory.CreateDirectory(dirMigraciones);
-        await File.WriteAllTextAsync(
-            Path.Combine(dirMigraciones, "v4_prueba_operativa.sql"),
-            "CREATE TABLE IF NOT EXISTS ope_migracion_v4 (id INTEGER PRIMARY KEY) STRICT;",
-            ct);
-
         var hashClave = new DerivadorClaves().Derivar("AdminMigra#2026");
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
         using (var cn = AbrirConexion())
         {
             SembrarUsuarioSinSesion(cn, Guid.CreateVersion7(), "1720000011", "admin.host.mig", hashClave, RolAdminId, asignarPermisoMigracion: true);
             SembrarUsuarioSinSesion(cn, Guid.CreateVersion7(), "1720000012", "cajero.host.mig", hashClave, RolCajeroId, asignarPermisoMigracion: false);
+            cn.Execute(File.ReadAllText(SICAFIN.Pruebas.Comun.RutasRepositorio.Ruta(
+                "tests", "SICAFIN.Pruebas", "Infraestructura", "ContratosAhorroV4.sql")));
             cn.Execute("PRAGMA wal_checkpoint(TRUNCATE);");
         }
 
@@ -92,7 +87,6 @@ public sealed partial class ServicioActualizarVersionYMigrarLaBasePruebas
             $"--Datos:RutaBase={rutaBaseCifrada}",
             $"--Datos:ClaveBase={claveBase}",
             "--Datos:Proteccion=Ninguna",
-            $"--Datos:DirectorioMigraciones={dirMigraciones}",
         ]);
         await app.StartAsync(ct);
 
@@ -134,23 +128,23 @@ public sealed partial class ServicioActualizarVersionYMigrarLaBasePruebas
             var headersAdmin = new Metadata { { "sicafin-sesion", (string)loginAdmin.TokenSesion } };
             var comandoId = ServicioDefinirProductoDeAhorroPruebas.CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")));
 
-            // Simular base en versión anterior (user_version = 3) lista para migrar a v4
+            // Simular base en versión anterior (user_version = 4) lista para migrar a v5
             var fabricaHost = app.Services.GetRequiredService<FabricaConexiones>();
             using (var cnTech = fabricaHost.AbrirAdministracionTecnica())
             {
-                cnTech.Execute("PRAGMA user_version = 3;");
+                cnTech.Execute("PRAGMA user_version = 4;");
             }
 
-            // migrar de v3 -> v4 desde el host real
+            // migrar de v4 -> v5 desde el host real
             dynamic reqMigrar = ServicioDefinirProductoDeAhorroPruebas.CrearContrato(
                 "OperacionTecnica.ActualizarVersionYMigrarBaseSolicitud",
                 ("comando_id", comandoId),
-                ("version_objetivo", 4));
+                ("version_objetivo", 5));
             dynamic resp = await d16.ActualizarVersionYMigrarBaseAsync(reqMigrar, headersAdmin, DateTime.UtcNow.AddSeconds(30), ct).ResponseAsync;
 
             Assert.True((bool)resp.Exito, (string?)resp.Error?.Mensaje);
-            Assert.Equal(3, (int)resp.VersionAnterior);
-            Assert.Equal(4, (int)resp.VersionAplicada);
+            Assert.Equal(4, (int)resp.VersionAnterior);
+            Assert.Equal(5, (int)resp.VersionAplicada);
             Assert.True((bool)resp.MigracionEjecutada);
             Assert.True((bool)resp.CadenaBitacoraIntegra);
 
@@ -158,13 +152,16 @@ public sealed partial class ServicioActualizarVersionYMigrarLaBasePruebas
             dynamic reintento = await d16.ActualizarVersionYMigrarBaseAsync(reqMigrar, headersAdmin, DateTime.UtcNow.AddSeconds(15), ct).ResponseAsync;
 
             Assert.True((bool)reintento.Exito, (string?)reintento.Error?.Mensaje);
-            Assert.Equal(3, (int)reintento.VersionAnterior);
-            Assert.Equal(4, (int)reintento.VersionAplicada);
+            Assert.Equal(4, (int)reintento.VersionAnterior);
+            Assert.Equal(5, (int)reintento.VersionAplicada);
             Assert.True((bool)reintento.CadenaBitacoraIntegra);
 
-            // Verificar físicamente en la base migrada: user_version = 4 y tabla creada
+            // Verificar físicamente en la base migrada: user_version = 5 y diario conciliado
             var actualizadorHost = app.Services.GetRequiredService<IActualizadorBase>();
-            Assert.Equal(4, await actualizadorHost.ObtenerVersionActual(ct));
+            Assert.Equal(5, await actualizadorHost.ObtenerVersionActual(ct));
+            using var verificacion = fabricaHost.AbrirAdministracionTecnica();
+            Assert.Equal(1L, verificacion.ExecuteScalar<long>("SELECT COUNT(*) FROM aho_contrato_ahorro;"));
+            Assert.Equal(0L, verificacion.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aho_conciliacion_saldos;"));
         }
         finally
         {

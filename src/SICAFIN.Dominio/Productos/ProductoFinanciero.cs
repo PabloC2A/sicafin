@@ -169,8 +169,7 @@ public sealed record EvaluacionRiesgoProducto
 
 /// <summary>
 /// Raíz de agregado de producto financiero (<c>cmp_producto_financiero</c>) que controla el ciclo
-/// de vida, la evaluación previa de riesgo y la unicidad del producto
-/// de ahorro activo en V1.
+/// de vida, la evaluación previa de riesgo y la vigencia de la oferta.
 /// </summary>
 public sealed class ProductoFinanciero
 {
@@ -344,11 +343,9 @@ public sealed class ProductoFinanciero
 
     /// <summary>
     /// Activa el producto desde <c>EN_EVALUACION</c> o <c>SUSPENDIDO</c> verificando
-    /// vigencia en la fecha operativa, evaluación de riesgo previa o coetánea
-    /// y unicidad de ahorro activo.
+    /// vigencia en la fecha operativa, y evaluación de riesgo previa o coetánea.
     /// </summary>
     public Resultado Activar(
-        bool existeOtroProductoAhorroActivo,
         DateOnly fechaEfectivaActivacion,
         Guid? resolucionId = null)
     {
@@ -385,12 +382,6 @@ public sealed class ProductoFinanciero
         {
             return Error.Funcional("E-AHO-VIGENCIA-INVALIDA",
                 "El producto solo puede activarse cuando su vigencia cubre la fecha operativa abierta.");
-        }
-
-        if (Tipo == TipoProductoFinanciero.Ahorro && existeOtroProductoAhorroActivo)
-        {
-            return Error.Funcional("E-AHO-UNICO-ACTIVO",
-                "Ya existe un producto de ahorro activo en la caja; retírelo o suspéndalo antes de activar otro.");
         }
 
         Estado = EstadoProductoFinanciero.Activo;
