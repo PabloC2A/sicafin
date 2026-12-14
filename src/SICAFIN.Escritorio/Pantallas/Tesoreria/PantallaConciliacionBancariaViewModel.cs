@@ -53,20 +53,42 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
     [ObservableProperty] public partial FilaMovimientoBancoEntrada? MovimientoSeleccionado { get; set; }
 
     // --- Tab 0: Movimientos bancarios ---
-    [ObservableProperty] public partial string CuentaInstMovimientosId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCuentaInstMovimientos))]
+    public partial string CuentaInstMovimientosId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string TipoMovimiento { get; set; } = "CREDITO";
     [ObservableProperty] public partial string FechaMovimiento { get; set; } = string.Empty;
     [ObservableProperty] public partial string ValorMovimientoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ReferenciaMovimiento { get; set; } = string.Empty;
-    [ObservableProperty] public partial string TransaccionMovimientoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenTransaccionMovimiento))]
+    public partial string TransaccionMovimientoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string ResumenMovimientos { get; private set; } = string.Empty;
 
     // --- Tab 1: Conciliar y consultar ---
-    [ObservableProperty] public partial string CuentaInstConciliacionId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCuentaInstConciliacion))]
+    public partial string CuentaInstConciliacionId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string PeriodoConciliacion { get; set; } = string.Empty;
     [ObservableProperty] public partial string SaldoEstadoCuentaTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ConciliacionConsultaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenConciliacion { get; private set; } = string.Empty;
+
+    public string ResumenCuentaInstMovimientos => string.IsNullOrWhiteSpace(CuentaInstMovimientosId)
+        ? "Sin cuenta bancaria institucional vinculada. Usa Precargar desde sesión o consulta/registra una cuenta en Entidades y cuentas."
+        : $"Cuenta bancaria institucional vinculada ({CuentaInstMovimientosId.Trim()}).";
+
+    public string ResumenTransaccionMovimiento => string.IsNullOrWhiteSpace(TransaccionMovimientoId)
+        ? "Sin transacción de caja/tesorería vinculada (opcional)."
+        : $"Transacción vinculada ({TransaccionMovimientoId.Trim()}).";
+
+    public string ResumenCuentaInstConciliacion => string.IsNullOrWhiteSpace(CuentaInstConciliacionId)
+        ? "Sin cuenta institucional vinculada. Usa Precargar desde sesión o selecciona una cuenta en Entidades y cuentas."
+        : $"Cuenta institucional vinculada ({CuentaInstConciliacionId.Trim()}).";
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
