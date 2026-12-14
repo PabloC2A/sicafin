@@ -28,6 +28,10 @@ public sealed partial class EncabezadoPagina : UserControl
     public static readonly StyledProperty<ICommand?> ComandoRutaProperty =
         AvaloniaProperty.Register<EncabezadoPagina, ICommand?>(nameof(ComandoRuta));
 
+    /// <summary>Acción opcional para abrir la guía de la pantalla activa.</summary>
+    public static readonly StyledProperty<ICommand?> ComandoGuiaProperty =
+        AvaloniaProperty.Register<EncabezadoPagina, ICommand?>(nameof(ComandoGuia));
+
     /// <summary>Propiedad del subtítulo descriptivo bajo el título.</summary>
     public static readonly StyledProperty<string> SubtituloProperty =
         AvaloniaProperty.Register<EncabezadoPagina, string>(nameof(Subtitulo), string.Empty);
@@ -88,6 +92,13 @@ public sealed partial class EncabezadoPagina : UserControl
     {
         get => GetValue(RutaNavegacionProperty);
         set => SetValue(RutaNavegacionProperty, value);
+    }
+
+    /// <summary>Comando opcional de la guía contextual.</summary>
+    public ICommand? ComandoGuia
+    {
+        get => GetValue(ComandoGuiaProperty);
+        set => SetValue(ComandoGuiaProperty, value);
     }
 
     /// <summary>Comando ejecutado al pulsar un segmento previo de <see cref="RutaNavegacion"/>.</summary>

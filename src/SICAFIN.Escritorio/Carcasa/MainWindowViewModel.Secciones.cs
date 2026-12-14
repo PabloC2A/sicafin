@@ -45,7 +45,7 @@ public sealed partial class MainWindowViewModel
 {
     /// <summary>Portada de navegación abierta en la región de contenido.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MostrarPantallaActiva))]
+    [NotifyPropertyChangedFor(nameof(MostrarPantallaActiva), nameof(ComandoGuiaPagina))]
     [NotifyPropertyChangedFor(nameof(EsModuloInstitucion), nameof(EsModuloContabilidad), nameof(EsModuloReportes), nameof(EsModuloAdministracion))]
     [NotifyPropertyChangedFor(nameof(AccesosRapidosBarraLateral), nameof(ElementosMenuLateral))]
     public partial PortadaSeccion? SeccionAbierta { get; private set; }

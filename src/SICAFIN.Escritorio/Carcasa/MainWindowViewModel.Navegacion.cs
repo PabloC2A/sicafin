@@ -29,6 +29,7 @@ public sealed partial class MainWindowViewModel
     {
         SeccionAbierta = null;
         VersionMenu++;
+        ActualizarAyudaAlCambiarPantallas();
     }
 
     /// <summary>Pantallas operativas mostradas en el menú principal de la barra lateral.</summary>
