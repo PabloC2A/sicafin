@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Cobranza;
@@ -73,6 +74,12 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     public IReadOnlyList<string> OpcionesRecalculo { get; } = ["REDUCE_PLAZO", "REDUCE_CUOTA"];
     public IReadOnlyList<string> FormasLicitud { get; } = ["EFECTIVO", "TRANSFERENCIA"];
 
+    public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } =
+        [new OpcionResolucionOrganoCatalogo(string.Empty, "Seleccione una resolución vigente")];
+
+    public ObservableCollection<OpcionUsuarioCatalogo> SupervisoresDisponibles { get; } =
+        [new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado")];
+
     public PaginadorLista<FilaCreditoMoraTabla> PaginadorMora { get; } = new(8);
 
     [ObservableProperty] public partial int IndicePestana { get; set; }
@@ -87,9 +94,13 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     // --- Tab 0: Cartera en mora y cobranza ---
     [ObservableProperty] public partial string FiltroCreditoMoraId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCorteMora { get; private set; } = string.Empty;
-    [ObservableProperty] public partial FilaCreditoMoraTabla? CreditoMoraSeleccionado { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCreditoGestion), nameof(ResumenCreditoDiferimiento))]
+    public partial FilaCreditoMoraTabla? CreditoMoraSeleccionado { get; set; }
 
-    [ObservableProperty] public partial string CreditoGestionId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCreditoGestion))]
+    public partial string CreditoGestionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string EtapaCobranza { get; set; } = "PREVENTIVA";
     [ObservableProperty] public partial string MedioCobranza { get; set; } = "RECORDATORIO_PREVIO";
     [ObservableProperty] public partial string ResultadoCobranza { get; set; } = "CONTACTADO";
@@ -97,15 +108,24 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     [ObservableProperty] public partial string NumeroJuicio { get; set; } = string.Empty;
     [ObservableProperty] public partial string AbogadoPatrocinador { get; set; } = string.Empty;
     [ObservableProperty] public partial bool EsProrrogaOJustificacion { get; set; }
-    [ObservableProperty] public partial string ArchivoRespaldoGestionId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenArchivoRespaldoGestion))]
+    public partial string ArchivoRespaldoGestionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenGestion { get; private set; } = string.Empty;
 
     // --- Tab 1: Diferimiento extraordinario ---
-    [ObservableProperty] public partial string CreditoDiferimientoId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string MedidaDiferimientoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCreditoDiferimiento))]
+    public partial string CreditoDiferimientoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenMedidaDiferimiento))]
+    public partial string MedidaDiferimientoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string DiasDiferimientoTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionDiferimientoSeleccionada { get; set; }
     [ObservableProperty] public partial string ResolucionDiferimientoId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ArchivoEvidenciaDiferimientoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenArchivoEvidenciaDiferimiento))]
+    public partial string ArchivoEvidenciaDiferimientoId { get; set; } = string.Empty;
     [ObservableProperty] public partial bool EvaluacionAfectacionRealizada { get; set; }
     [ObservableProperty] public partial bool TablaInformadaAlDeudor { get; set; }
     [ObservableProperty] public partial bool AceptacionEscritaDeudor { get; set; }
@@ -120,16 +140,99 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     [ObservableProperty] public partial bool TieneSimulacionVigente { get; private set; }
     [ObservableProperty] public partial string ResumenSimulacion { get; private set; } = string.Empty;
 
-    [ObservableProperty] public partial string TurnoPrecancelacionId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenTurnoPrecancelacion))]
+    public partial string TurnoPrecancelacionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string DocumentoSoportePrecancelacion { get; set; } = string.Empty;
-    [ObservableProperty] public partial string SolicitudAprobacionPrecancelacionId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAprobacionPrecancelacion))]
+    public partial string SolicitudAprobacionPrecancelacionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionUsuarioCatalogo? SupervisorPrecancelacionSeleccionado { get; set; }
     [ObservableProperty] public partial string AprobadoPorPrecancelacion { get; set; } = string.Empty;
     [ObservableProperty] public partial string BeneficiarioFinalLicitud { get; set; } = string.Empty;
     [ObservableProperty] public partial string OrigenFondosLicitud { get; set; } = string.Empty;
     [ObservableProperty] public partial string DestinoFondosLicitud { get; set; } = string.Empty;
     [ObservableProperty] public partial string FormaLicitud { get; set; } = "EFECTIVO";
-    [ObservableProperty] public partial string ArchivoLicitudId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenArchivoLicitud))]
+    public partial string ArchivoLicitudId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenPrecancelacion { get; private set; } = string.Empty;
+
+    public string ResumenCreditoGestion => CreditoMoraSeleccionado is { } cred
+        ? $"Operación {cred.NumeroOperacion} · {cred.NombreSocio} ({cred.EstadoCartera})"
+        : !string.IsNullOrWhiteSpace(CreditoGestionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
+            ? "Crédito seleccionado desde la sesión."
+            : "Seleccione un crédito en la tabla de mora o presione Precargar desde sesión.";
+
+    public string ResumenArchivoRespaldoGestion => string.IsNullOrWhiteSpace(ArchivoRespaldoGestionId)
+        ? "Sin archivo de respaldo vinculado (opcional)."
+        : "Archivo de respaldo vinculado desde el repositorio documental.";
+
+    public string ResumenCreditoDiferimiento => CreditoMoraSeleccionado is { } cred
+        ? $"Operación {cred.NumeroOperacion} · {cred.NombreSocio}"
+        : !string.IsNullOrWhiteSpace(CreditoDiferimientoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
+            ? "Crédito vinculado desde la sesión."
+            : "Seleccione un crédito en Mora o presione Precargar desde sesión.";
+
+    public string ResumenMedidaDiferimiento => string.IsNullOrWhiteSpace(MedidaDiferimientoId)
+        ? "Sin medida de alivio vinculada."
+        : "Medida de alivio institucional vinculada.";
+
+    public string ResumenArchivoEvidenciaDiferimiento => string.IsNullOrWhiteSpace(ArchivoEvidenciaDiferimientoId)
+        ? "Sin archivo de evidencia adjunto (opcional)."
+        : "Archivo de evidencia vinculado desde el repositorio documental.";
+
+    public string ResumenTurnoPrecancelacion => !string.IsNullOrWhiteSpace(TurnoPrecancelacionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.TurnoActivoId)
+        ? "Turno operativo activo listo en esta sesión."
+        : "Se utilizará el turno abierto de su usuario.";
+
+    public string ResumenAprobacionPrecancelacion => !string.IsNullOrWhiteSpace(SolicitudAprobacionPrecancelacionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimaSolicitudAprobacionId)
+        ? "Solicitud de doble firma vinculada desde la sesión."
+        : "Sin solicitud de doble firma vinculada.";
+
+    public string ResumenArchivoLicitud => string.IsNullOrWhiteSpace(ArchivoLicitudId)
+        ? "Sin archivo de licitud vinculado."
+        : "Archivo de licitud vinculado desde el repositorio documental.";
+
+    partial void OnResolucionDiferimientoSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionDiferimientoId)))
+        {
+            ResolucionDiferimientoId = value.ResolucionId;
+        }
+    }
+
+    partial void OnSupervisorPrecancelacionSeleccionadoChanged(OpcionUsuarioCatalogo? value) =>
+        AprobadoPorPrecancelacion = value?.UsuarioId ?? string.Empty;
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var (_, resoluciones, _) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        ResolucionesDisponibles.Clear();
+        ResolucionesDisponibles.Add(new OpcionResolucionOrganoCatalogo(string.Empty, "Seleccione una resolución vigente"));
+        foreach (var res in resoluciones)
+        {
+            ResolucionesDisponibles.Add(res);
+        }
+
+        if (string.IsNullOrWhiteSpace(ResolucionDiferimientoId))
+        {
+            ResolucionDiferimientoSeleccionada = ResolucionesDisponibles[0];
+        }
+
+        var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        SupervisoresDisponibles.Clear();
+        SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
+        foreach (var usuario in usuarios)
+        {
+            SupervisoresDisponibles.Add(usuario);
+        }
+
+        if (string.IsNullOrWhiteSpace(AprobadoPorPrecancelacion))
+        {
+            SupervisorPrecancelacionSeleccionado = SupervisoresDisponibles[0];
+        }
+    }
 
     /// <inheritdoc />
     public override void AplicarSesion(ContextoSesionCliente sesion)
@@ -421,6 +524,8 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
         PrecancelacionTotal = true;
         RecalculoActual = "REDUCE_PLAZO";
         FormaLicitud = "EFECTIVO";
+        ResolucionDiferimientoSeleccionada = ResolucionesDisponibles.FirstOrDefault();
+        SupervisorPrecancelacionSeleccionado = SupervisoresDisponibles.FirstOrDefault();
         InvalidarSimulacion();
     }
 

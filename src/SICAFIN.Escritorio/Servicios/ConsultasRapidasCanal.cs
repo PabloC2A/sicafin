@@ -1,6 +1,8 @@
 ﻿using System.Globalization;
 using Grpc.Core;
+using SICAFIN.Contratos.CajaOperativa;
 using SICAFIN.Contratos.ControlAcceso;
+using SICAFIN.Contratos.Gobierno;
 using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio.Presentacion.Formatos;
@@ -43,6 +45,18 @@ public sealed record OpcionCajaCatalogo(string CajaId, string Etiqueta, bool EsF
 
 /// <summary>Opción legible de usuario activo del sistema para selección de testigo o supervisor.</summary>
 public sealed record OpcionUsuarioCatalogo(string UsuarioId, string Etiqueta);
+
+/// <summary>Opción legible de parroquia para destino territorial del crédito.</summary>
+public sealed record OpcionParroquiaCatalogo(string ParroquiaId, string Etiqueta);
+
+/// <summary>Opción legible de sesión de órgano para resoluciones del comité.</summary>
+public sealed record OpcionSesionOrganoCatalogo(string SesionId, string Etiqueta);
+
+/// <summary>Opción legible de resolución institucional vigente.</summary>
+public sealed record OpcionResolucionOrganoCatalogo(string ResolucionId, string Etiqueta);
+
+/// <summary>Opción legible de consentimiento otorgado por la persona (incluye archivo de respaldo).</summary>
+public sealed record OpcionConsentimientoCatalogo(string ConsentimientoId, string Etiqueta, string ArchivoId);
 
 /// <summary>
 /// Consultas auxiliares no bloqueantes compartidas entre pantallas operativas (socios y productos vigentes).
@@ -239,6 +253,192 @@ internal static class ConsultasRapidasCanal
         {
             return ([], "No se pudieron consultar los usuarios en este momento.");
         }
+    }
+
+    public static async Task<(List<OpcionParroquiaCatalogo> Parroquias, string? Aviso)> ListarParroquiasAsync(
+        CanalServicio canal,
+        DateTime deadline,
+        CancellationToken ct)
+    {
+        try
+        {
+            using var llamada = canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
+                .ListarDivisionTerritorialYTiposRelacionAsync(
+                    new ListarDivisionTerritorialYTiposRelacionSolicitud(),
+                    deadline: deadline,
+                    cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            if (!respuesta.Exito)
+            {
+                return ([], respuesta.Error?.Mensaje ?? "No se pudo consultar el catálogo territorial.");
+            }
+
+            var cantones = respuesta.Cantones.ToDictionary(static c => c.CantonId, static c => c.Nombre);
+            var lista = respuesta.Parroquias
+                .OrderBy(static p => p.Nombre, StringComparer.CurrentCultureIgnoreCase)
+                .Select(p =>
+                {
+                    var canton = cantones.TryGetValue(p.CantonId, out var nombreCanton) ? nombreCanton : string.Empty;
+                    var etiqueta = string.IsNullOrWhiteSpace(canton) ? p.Nombre : $"{p.Nombre} · {canton}";
+                    return new OpcionParroquiaCatalogo(p.ParroquiaId, etiqueta);
+                })
+                .ToList();
+            return (lista, null);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.PermissionDenied)
+        {
+            return ([], "Su sesión no lista el catálogo territorial automáticamente.");
+        }
+        catch (RpcException)
+        {
+            return ([], "No se pudo consultar el catálogo territorial en este momento.");
+        }
+    }
+
+    public static async Task<(List<OpcionSesionOrganoCatalogo> Sesiones, List<OpcionResolucionOrganoCatalogo> Resoluciones, string? Aviso)> ListarSesionesYResolucionesAsync(
+        CanalServicio canal,
+        DateTime deadline,
+        CancellationToken ct)
+    {
+        try
+        {
+            using var llamada = canal.Cliente<ServicioGobierno.ServicioGobiernoClient>()
+                .ConsultarSesionesYResolucionesAsync(
+                    new ConsultarSesionesYResolucionesSolicitud(),
+                    deadline: deadline,
+                    cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            if (!respuesta.Exito)
+            {
+                return ([], [], respuesta.Error?.Mensaje ?? "No se pudieron consultar sesiones ni resoluciones.");
+            }
+
+            var sesiones = respuesta.Sesiones
+                .Select(s => new OpcionSesionOrganoCatalogo(
+                    s.SesionId,
+                    $"{FormatearTipoOrgano(s.TipoOrgano)} · {FormatearFechaCorta(s.InicioUtc)} (Conv. {s.ConvocatoriaNumero})"))
+                .ToList();
+
+            var resoluciones = respuesta.Resoluciones
+                .Select(r => new OpcionResolucionOrganoCatalogo(
+                    r.ResolucionId,
+                    $"Res. {r.Numero} · {FormatearTipoOrgano(r.TipoOrgano)} ({FormatearFechaCorta(r.SesionInicioUtc)})"))
+                .ToList();
+
+            return (sesiones, resoluciones, null);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.PermissionDenied)
+        {
+            return ([], [], "Su sesión no lista sesiones y resoluciones automáticamente.");
+        }
+        catch (RpcException)
+        {
+            return ([], [], "No se pudieron consultar sesiones ni resoluciones en este momento.");
+        }
+    }
+
+    public static async Task<(List<OpcionConsentimientoCatalogo> Consentimientos, string? Aviso)> ListarConsentimientosPersonaAsync(
+        CanalServicio canal,
+        string personaId,
+        DateTime deadline,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(personaId))
+        {
+            return ([], null);
+        }
+
+        try
+        {
+            using var llamada = canal.Cliente<ServicioSocios.ServicioSociosClient>()
+                .ConsultarConsentimientosAsync(
+                    new ConsultarConsentimientosSolicitud { PersonaId = personaId.Trim() },
+                    deadline: deadline,
+                    cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            if (!respuesta.Exito)
+            {
+                return ([], respuesta.Error?.Mensaje ?? "No se pudieron consultar los consentimientos de la persona.");
+            }
+
+            var lista = respuesta.Consentimientos
+                .Where(static c => c.Otorgado)
+                .Select(c => new OpcionConsentimientoCatalogo(
+                    c.ConsentimientoId,
+                    $"{c.Finalidad} ({FormatearFechaCorta(c.FechaUtc)})",
+                    c.ArchivoId ?? string.Empty))
+                .ToList();
+            return (lista, null);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.PermissionDenied)
+        {
+            return ([], "Su sesión no lista consentimientos automáticamente.");
+        }
+        catch (RpcException)
+        {
+            return ([], "No se pudieron consultar los consentimientos en este momento.");
+        }
+    }
+
+    public static async Task<(string? CuentaAhorroId, string Resumen, string? Aviso)> ResolverCuentaAhorroAsync(
+        CanalServicio canal,
+        string numeroCuenta,
+        DateTime deadline,
+        CancellationToken ct)
+    {
+        var clave = numeroCuenta.Trim();
+        if (clave.Length == 0)
+        {
+            return (null, string.Empty, "Ingrese el número de cuenta de ahorro.");
+        }
+
+        try
+        {
+            var solicitud = Guid.TryParse(clave, out var guid)
+                ? new ConsultarCuentaDepositoSolicitud { CuentaAhorroId = guid.ToString("D") }
+                : new ConsultarCuentaDepositoSolicitud { NumeroCuenta = clave };
+            using var llamada = canal.Cliente<ServicioVentanilla.ServicioVentanillaClient>()
+                .ConsultarCuentaDepositoAsync(solicitud, deadline: deadline, cancellationToken: ct);
+            var r = await llamada.ResponseAsync.ConfigureAwait(false);
+            if (!r.Exito || string.IsNullOrWhiteSpace(r.CuentaAhorroId))
+            {
+                return (null, string.Empty, r.Error?.Mensaje ?? "No se encontró la cuenta de ahorro.");
+            }
+
+            var resumen = $"Cuenta {r.NumeroCuenta} · {r.NombreTitular} ({r.EstadoCuenta})";
+            return (r.CuentaAhorroId, resumen, null);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.PermissionDenied)
+        {
+            return (null, string.Empty, "Su sesión no puede consultar cuentas de ahorro.");
+        }
+        catch (RpcException)
+        {
+            return (null, string.Empty, "No se pudo consultar la cuenta de ahorro en este momento.");
+        }
+    }
+
+    private static string FormatearTipoOrgano(TipoOrganoContrato tipo) => tipo switch
+    {
+        TipoOrganoContrato.TipoOrganoGobierno => "Asamblea General",
+        TipoOrganoContrato.TipoOrganoDirectivo => "Directiva",
+        TipoOrganoContrato.TipoOrganoControl => "Junta de Vigilancia",
+        TipoOrganoContrato.TipoOrganoComiteCredito => "Comité de Crédito",
+        TipoOrganoContrato.TipoOrganoElectoral => "Tribunal Electoral",
+        TipoOrganoContrato.TipoOrganoCumplimiento => "Cumplimiento",
+        _ => "Órgano",
+    };
+
+    private static string FormatearFechaCorta(string? fechaIso)
+    {
+        if (string.IsNullOrWhiteSpace(fechaIso))
+        {
+            return "sin fecha";
+        }
+
+        return DateTimeOffset.TryParse(fechaIso, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var fecha)
+            ? fecha.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+            : fechaIso;
     }
 
     private static string ConstruirIniciales(string nombre)

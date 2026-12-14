@@ -1,7 +1,8 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
@@ -98,7 +99,7 @@
         <TabItem Header="Diferimiento extraordinario" IsVisible="{Binding PuedeGestionarCobranza}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="banner-informativo">
-              <TextBlock Text="Ingrese el identificador de la medida de alivio vigente y el de la resolución del órgano. Esta pantalla no muestra una proyección antes de aplicar el diferimiento."
+              <TextBlock Text="Seleccione la resolución del órgano correspondiente y complete los datos de afectación antes de aplicar el diferimiento."
                          TextWrapping="Wrap" />
             </Border>
             <Border Classes="tarjeta">
@@ -106,24 +107,33 @@
                 <TextBlock Text="Aplicar diferimiento extraordinario (JPRFM-2026-051-F)" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del crédito" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CreditoDiferimientoId}"  AutomationProperties.Name="Identificador del crédito"/>
+                    <TextBlock Text="Crédito seleccionado" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenCreditoDiferimiento}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador de medida de alivio" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding MedidaDiferimientoId}"  AutomationProperties.Name="Identificador de medida de alivio"/>
+                    <TextBlock Text="Medida de alivio" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenMedidaDiferimiento}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Días de diferimiento (1 a 90)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding DiasDiferimientoTexto}" PlaceholderText="30"  AutomationProperties.Name="Días de diferimiento (1 a 90)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador de resolución del órgano" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ResolucionDiferimientoId}"  AutomationProperties.Name="Identificador de resolución del órgano"/>
+                    <TextBlock Text="Resolución del órgano *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" SelectedItem="{Binding ResolucionDiferimientoSeleccionada}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                              AutomationProperties.Name="Resolución del órgano" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador archivo de evidencia (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ArchivoEvidenciaDiferimientoId}"  AutomationProperties.Name="Identificador archivo de evidencia (opcional)"/>
+                    <TextBlock Text="Archivo de evidencia (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenArchivoEvidenciaDiferimiento}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Evaluación de afectación financiera realizada" IsChecked="{Binding EvaluacionAfectacionRealizada}" />
@@ -178,20 +188,27 @@
                 <TextBlock Text="Ejecutar precancelación en ventanilla" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador turno de caja (opcional / sesión)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TurnoPrecancelacionId}"  AutomationProperties.Name="Identificador turno de caja (opcional / sesión)"/>
+                    <TextBlock Text="Turno operativo" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenTurnoPrecancelacion}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Documento soporte (opcional)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding DocumentoSoportePrecancelacion}"  AutomationProperties.Name="Documento soporte (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SolicitudAprobacionPrecancelacionId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
+                    <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenAprobacionPrecancelacion}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador aprobador (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AprobadoPorPrecancelacion}"  AutomationProperties.Name="Identificador aprobador (opcional)"/>
+                    <TextBlock Text="Supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding SupervisoresDisponibles}" SelectedItem="{Binding SupervisorPrecancelacionSeleccionado}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
+                              AutomationProperties.Name="Supervisor aprobador (opcional)" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Expander Header="Licitud de fondos UAFE (si aplica)" HorizontalAlignment="Stretch">
@@ -201,11 +218,13 @@
                       <TextBox Text="{Binding BeneficiarioFinalLicitud}"  AutomationProperties.Name="Beneficiario final (licitud)"/>
                     </StackPanel>
                     <StackPanel Spacing="4">
-                      <TextBlock Text="Forma y archivo licitud (identificador opcional)" Classes="etiqueta-campo" />
-                      <Grid ColumnDefinitions="150,*" ColumnSpacing="8">
-                        <ComboBox ItemsSource="{Binding FormasLicitud}" SelectedItem="{Binding FormaLicitud}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Forma y archivo licitud (identificador opcional)"/>
-                        <TextBox Grid.Column="1" Text="{Binding ArchivoLicitudId}" PlaceholderText="Identificador archivo licitud"  AutomationProperties.Name="Identificador archivo licitud"/>
-                      </Grid>
+                      <TextBlock Text="Forma de pago y respaldo de licitud" Classes="etiqueta-campo" />
+                      <StackPanel Spacing="8">
+                        <ComboBox ItemsSource="{Binding FormasLicitud}" SelectedItem="{Binding FormaLicitud}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Forma de pago y respaldo de licitud"/>
+                        <Border Classes="resumen-operacion">
+                          <TextBlock Text="{Binding ResumenArchivoLicitud}" TextWrapping="Wrap" />
+                        </Border>
+                      </StackPanel>
                     </StackPanel>
                     <StackPanel Spacing="4">
                       <TextBlock Text="Origen de fondos (licitud)" Classes="etiqueta-campo" />
