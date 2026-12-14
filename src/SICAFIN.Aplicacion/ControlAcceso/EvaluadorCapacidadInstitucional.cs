@@ -50,17 +50,23 @@ public sealed class EvaluadorCapacidadInstitucional
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
     private readonly ICapacidadInstitucionalRepositorio _repositorio;
+    private readonly TimeProvider _reloj;
 
     /// <summary>Crea el evaluador sobre el repositorio de capacidades institucionales.</summary>
-    public EvaluadorCapacidadInstitucional(ICapacidadInstitucionalRepositorio repositorio)
+    public EvaluadorCapacidadInstitucional(
+        ICapacidadInstitucionalRepositorio repositorio,
+        TimeProvider? reloj = null)
     {
         ArgumentNullException.ThrowIfNull(repositorio);
         _repositorio = repositorio;
+        _reloj = reloj ?? TimeProvider.System;
     }
 
-    /// <summary>Exige que la capacidad esté activa en modalidad interna para permitir operaciones de escritura.</summary>
+    /// <summary>
+    /// Exige que la capacidad esté activa en modalidad interna y vigente en la fecha institucional actual.
+    /// </summary>
     public Task<Resultado> ExigirOperacionPermitida(string codigoCapacidad, CancellationToken ct = default) =>
-        ExigirOperacionPermitida(codigoCapacidad, fechaOperativa: null, ct);
+        ExigirOperacionPermitida(codigoCapacidad, FechaInstitucionalActual(), ct);
 
     /// <summary>
     /// Exige que la capacidad esté activa en modalidad interna y vigente para la <paramref name="fechaOperativa"/> indicada.
@@ -79,22 +85,22 @@ public sealed class EvaluadorCapacidadInstitucional
                 $"La capacidad institucional '{codigoCapacidad}' no se encuentra registrada.");
         }
 
-        var permitida = fechaOperativa is { } fecha
-            ? capacidad.PermiteOperacionEscrituraEn(fecha)
-            : capacidad.PermiteOperacionEscritura;
-        if (!permitida)
+        var fechaEvaluacion = fechaOperativa ?? FechaInstitucionalActual();
+        if (!capacidad.PermiteOperacionEscrituraEn(fechaEvaluacion))
         {
             return Error.Funcional(
                 "E-INS-CAPACIDAD-DESHABILITADA",
-                $"La capacidad '{capacidad.Nombre}' no está habilitada para operaciones (estado: {capacidad.Estado}, modalidad: {capacidad.Modalidad}, vigencia desde: {capacidad.VigenteDesde:yyyy-MM-dd}).");
+                $"La capacidad '{capacidad.Nombre}' no está habilitada para operaciones en {fechaEvaluacion:yyyy-MM-dd} (estado: {capacidad.Estado}, modalidad: {capacidad.Modalidad}, vigencia desde: {capacidad.VigenteDesde:yyyy-MM-dd}).");
         }
 
         return Resultado.Exito();
     }
 
-    /// <summary>Exige que la capacidad permita al menos consulta (Activa, EnLiquidacion o SoloConsulta).</summary>
+    /// <summary>
+    /// Exige que la capacidad permita al menos consulta y esté vigente en la fecha institucional actual.
+    /// </summary>
     public Task<Resultado> ExigirConsultaPermitida(string codigoCapacidad, CancellationToken ct = default) =>
-        ExigirConsultaPermitida(codigoCapacidad, fechaOperativa: null, ct);
+        ExigirConsultaPermitida(codigoCapacidad, FechaInstitucionalActual(), ct);
 
     /// <summary>
     /// Exige que la capacidad permita al menos consulta y esté vigente para la <paramref name="fechaOperativa"/> indicada.
@@ -113,18 +119,19 @@ public sealed class EvaluadorCapacidadInstitucional
                 $"La capacidad institucional '{codigoCapacidad}' no se encuentra registrada.");
         }
 
-        var permitida = fechaOperativa is { } fecha
-            ? capacidad.PermiteConsultaEn(fecha)
-            : capacidad.PermiteConsulta;
-        if (!permitida)
+        var fechaEvaluacion = fechaOperativa ?? FechaInstitucionalActual();
+        if (!capacidad.PermiteConsultaEn(fechaEvaluacion))
         {
             return Error.Funcional(
                 "E-INS-CAPACIDAD-DESHABILITADA",
-                $"La capacidad '{capacidad.Nombre}' se encuentra deshabilitada o fuera de vigencia para la institución.");
+                $"La capacidad '{capacidad.Nombre}' se encuentra deshabilitada o fuera de vigencia en {fechaEvaluacion:yyyy-MM-dd}.");
         }
 
         return Resultado.Exito();
     }
+
+    private DateOnly FechaInstitucionalActual() =>
+        DateOnly.FromDateTime(_reloj.GetUtcNow().ToOffset(TimeSpan.FromHours(-5)).DateTime);
 
     /// <summary>
     /// Valida transversalmente si un permiso funcional pertenece a una capacidad institucional habilitada y vigente.

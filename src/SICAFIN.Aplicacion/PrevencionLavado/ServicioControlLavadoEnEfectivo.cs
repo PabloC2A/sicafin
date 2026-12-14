@@ -304,6 +304,19 @@ public sealed class ServicioControlLavadoEnEfectivo(
     }
 
     /// <summary>
+    /// Registra una alerta <c>PENDIENTE</c> en una transacción independiente tras el rechazo
+    /// de una operación financiera cuya transacción principal ya fue revertida.
+    /// </summary>
+    public async Task<Resultado<Guid>> RegistrarAlertaTrasRechazo(
+        RegistrarAlertaRechazoEfectivoComando comando,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+        await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+        return await RegistrarAlertaRechazoEnSecuencial(tx, comando, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Evalúa una operación en efectivo de forma autónoma. Si resulta rechazada por
     /// <c>EFECTIVO_MAXIMO</c> o <c>FRACCIONAMIENTO</c>, ejecuta <c>ROLLBACK</c> y registra
     /// secuencialmente la alerta <c>PENDIENTE</c> antes de devolver el resultado del rechazo.

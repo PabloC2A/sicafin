@@ -17,11 +17,11 @@ namespace SICAFIN.Pruebas.ControlAcceso;
 /// Pruebas reales contra SQLite3MC para certificar la auditoría funcional transversal
 /// automática emitida atómicamente desde <see cref="UnidadDeTrabajo"/> en <c>aud_evento_operacion</c>.
 /// </summary>
-public sealed class Ola3AuditoriaTransversalUnidadDeTrabajoPruebas : BaseDePrueba
+public sealed class AtomicidadHistorialOperacionesPruebas : BaseDePrueba
 {
     private static readonly DateTimeOffset Instante = new(2026, 12, 14, 16, 30, 0, TimeSpan.Zero);
 
-    public Ola3AuditoriaTransversalUnidadDeTrabajoPruebas()
+    public AtomicidadHistorialOperacionesPruebas()
     {
         ManejadoresDeTipo.Registrar();
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
@@ -174,6 +174,24 @@ public sealed class Ola3AuditoriaTransversalUnidadDeTrabajoPruebas : BaseDePrueb
                 cancellationToken: ct));
 
         Assert.Equal(0, cantidad);
+    }
+
+    [Fact]
+    public async Task ConsultaIdempotenciaAuditoria_UsaIndiceCoveringSinFullTableScan()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var cn = AbrirConexion();
+
+        var filas = (await cn.QueryAsync<(int Id, int Parent, int NotUsed, string Detail)>(
+            new CommandDefinition(
+                "EXPLAIN QUERY PLAN SELECT 1 FROM aud_evento_operacion WHERE comando_id = @comandoId;",
+                new { comandoId = Guid.CreateVersion7().ToString("D") },
+                cancellationToken: ct))).ToList();
+
+        Assert.NotEmpty(filas);
+        var plan = string.Join(" | ", filas.Select(f => f.Detail));
+        Assert.Contains("idx_aud_evento_operacion_comando_id", plan, StringComparison.Ordinal);
+        Assert.DoesNotContain("SCAN aud_evento_operacion", plan, StringComparison.OrdinalIgnoreCase);
     }
 
     private UnidadDeTrabajo CrearUnidadDeTrabajo() =>

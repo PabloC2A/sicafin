@@ -97,10 +97,8 @@ public sealed class EvaluadorControlLavado
             return;
         }
 
-        await using var txSecuencial = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
         await _controlLavado
-            .RegistrarAlertaRechazoEnSecuencial(
-                txSecuencial,
+            .RegistrarAlertaTrasRechazo(
                 new RegistrarAlertaRechazoEfectivoComando(
                     rechazo.PersonaId,
                     rechazo.SocioId,

@@ -16,9 +16,9 @@ namespace SICAFIN.Pruebas.ControlAcceso;
 /// vigencia temporal de capacidades institucionales, bloqueo transversal por permiso y bitácora en
 /// <c>doc_politica_institucional</c>.
 /// </summary>
-public sealed class Ola1CorrectitudFinancieraYCapacidadesPruebas : BaseDePrueba
+public sealed class IdempotenciaYVigenciaCapacidadesPruebas : BaseDePrueba
 {
-    public Ola1CorrectitudFinancieraYCapacidadesPruebas()
+    public IdempotenciaYVigenciaCapacidadesPruebas()
     {
         ManejadoresDeTipo.Registrar();
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
@@ -191,5 +191,43 @@ public sealed class Ola1CorrectitudFinancieraYCapacidadesPruebas : BaseDePrueba
             cancellationToken: ct));
 
         Assert.Equal(2, eventos);
+    }
+
+    [Fact]
+    public async Task CapacidadActivaConVigenciaFutura_EsRechazadaInclusoCuandoEvaluadorSeInvocaSinFechaExplicita()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var hoy = new DateOnly(2026, 12, 14);
+        var proximoMes = new DateOnly(2027, 1, 15);
+
+        using (var conn = AbrirConexion())
+        {
+            await conn.ExecuteAsync(new CommandDefinition(
+                """
+                UPDATE cfg_capacidad_institucion
+                SET estado = 'ACTIVA',
+                    modalidad = 'INTERNA',
+                    vigente_desde = @proximoMes,
+                    vigente_hasta = NULL
+                WHERE capacidad_id = (SELECT capacidad_id FROM cfg_capacidad WHERE codigo = 'NOMINA');
+                """,
+                new { proximoMes = proximoMes.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) },
+                cancellationToken: ct));
+        }
+
+        var fabrica = CrearFabricaOperativaConSesionActual();
+        var repo = new CapacidadInstitucionalRepositorio(new ConsultaSql(fabrica));
+        var relojHoy = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(
+            new DateTimeOffset(hoy.Year, hoy.Month, hoy.Day, 15, 0, 0, TimeSpan.Zero));
+        var evaluador = new EvaluadorCapacidadInstitucional(repo, relojHoy);
+
+        // 1. Invocación SIN fecha explícita (como ServicioLiquidarRolDePagos): debe rechazar hoy
+        var rechazoSinFecha = await evaluador.ExigirOperacionPermitida(CodigosCapacidad.Nomina, ct);
+        Assert.True(rechazoSinFecha.EsFallo);
+        Assert.Equal("E-INS-CAPACIDAD-DESHABILITADA", rechazoSinFecha.Error.Codigo);
+
+        // 2. Invocación con fecha explícita del próximo mes: debe permitir
+        var permitidoEnVigencia = await evaluador.ExigirOperacionPermitida(CodigosCapacidad.Nomina, proximoMes, ct);
+        Assert.True(permitidoEnVigencia.EsExito, permitidoEnVigencia.EsFallo ? permitidoEnVigencia.Error.Mensaje : null);
     }
 }

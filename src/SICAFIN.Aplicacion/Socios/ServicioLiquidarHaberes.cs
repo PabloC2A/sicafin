@@ -1239,23 +1239,17 @@ public sealed partial class ServicioLiquidarHaberes
         return aprobadorId;
     }
 
-    private async Task RegistrarAlertaSecuencialTrasRechazoAsync(RechazoPlaPendiente rechazo, CancellationToken ct)
-    {
-        await using var txSecuencial = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
-        await _controlLavado
-            .RegistrarAlertaRechazoEnSecuencial(
-                txSecuencial,
-                new RegistrarAlertaRechazoEfectivoComando(
-                    rechazo.PersonaId,
-                    rechazo.SocioId,
-                    rechazo.FechaOperativa,
-                    rechazo.Monto.Centavos,
-                    rechazo.CodigoSenalPla,
-                    rechazo.Motivo,
-                    ComandoId: null),
-                ct)
-            .ConfigureAwait(false);
-    }
+    private Task<Resultado<Guid>> RegistrarAlertaSecuencialTrasRechazoAsync(RechazoPlaPendiente rechazo, CancellationToken ct) =>
+        _controlLavado.RegistrarAlertaTrasRechazo(
+            new RegistrarAlertaRechazoEfectivoComando(
+                rechazo.PersonaId,
+                rechazo.SocioId,
+                rechazo.FechaOperativa,
+                rechazo.Monto.Centavos,
+                rechazo.CodigoSenalPla,
+                rechazo.Motivo,
+                ComandoId: null),
+            ct);
 
     private async Task<ComprobanteLiquidacionDto?> EmitirComprobantePostCommitAsync(
         PagoLiquidacionHaberesDto datos,

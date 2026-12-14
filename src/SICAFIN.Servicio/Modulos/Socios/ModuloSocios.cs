@@ -34,24 +34,6 @@ public sealed class ModuloSocios : IModuloServicio
         servicios.TryAddScoped<UsuarioRepositorio>();
         servicios.TryAddScoped<IUsuarioAccesoRepositorio>(sp => sp.GetRequiredService<UsuarioRepositorio>());
         servicios.AddScoped<IArchivoDigitalRepositorio, ArchivoDigitalRepositorio>();
-        servicios.TryAddSingleton<IAlmacenArchivoDigital>(sp =>
-        {
-            var directorioConfigurado = configuracion["AlmacenArchivos:Directorio"];
-            if (!string.IsNullOrWhiteSpace(directorioConfigurado))
-            {
-                return new AlmacenArchivoDigitalLocal(directorioConfigurado);
-            }
-
-            var rutaBase = configuracion["Datos:RutaBase"]
-                ?? Environment.GetEnvironmentVariable("SICAFIN_RUTA_BD")
-                ?? sp.GetService<FabricaConexiones>()?.Opciones.RutaBase;
-
-            var carpetaBase = string.IsNullOrWhiteSpace(rutaBase)
-                ? AppContext.BaseDirectory
-                : Path.GetDirectoryName(Path.GetFullPath(rutaBase)) ?? AppContext.BaseDirectory;
-
-            return new AlmacenArchivoDigitalLocal(Path.Combine(carpetaBase, "archivos_digitales"));
-        });
         servicios.AddScoped<IConsentimientoDatosRepositorio, ConsentimientoDatosRepositorio>();
         servicios.AddScoped<IPersonaRepositorio, PersonaRepositorio>();
         servicios.AddScoped<ISocioRepositorio, SocioRepositorio>();

@@ -8,7 +8,7 @@ namespace SICAFIN.Pruebas.Arquitectura;
 /// Pruebas estructurales que custodian invariantes arquitectónicas, de precisión financiera
 /// y de higiene del código en todas las capas de <c>src/</c>.
 /// </summary>
-public sealed partial class Ola4InvariantesArquitecturaYCalidadPruebas
+public sealed partial class InvariantesArquitecturaYCalidadPruebas
 {
     private static readonly string RaizRepo = LocalizarRaizRepositorio();
 
