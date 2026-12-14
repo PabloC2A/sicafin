@@ -1,8 +1,9 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
@@ -37,8 +38,10 @@
                 <TextBlock Text="Cabecera del asiento manual" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del período contable" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PeriodoAsientoId}"  AutomationProperties.Name="Identificador del período contable"/>
+                    <TextBlock Text="Período contable" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenPeriodoAsiento}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha contable (DD/MM/AAAA)" Classes="etiqueta-campo" />
@@ -53,7 +56,13 @@
 
                 <TextBlock Text="Agregar línea contable" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
-                  <TextBox Text="{Binding CuentaLineaId}" PlaceholderText="Identificador de cuenta contable"  AutomationProperties.Name="Identificador de cuenta contable"/>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Cuenta contable *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}" SelectedItem="{Binding CuentaLineaSeleccionada}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
+                              AutomationProperties.Name="Cuenta contable" />
+                  </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaDebeLinea" Text="Debe (USD)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding DebeLineaTexto}" AutomationProperties.LabeledBy="{Binding #EtiquetaDebeLinea}" />
@@ -62,8 +71,18 @@
                     <TextBlock x:Name="EtiquetaHaberLinea" Text="Haber (USD)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding HaberLineaTexto}" AutomationProperties.LabeledBy="{Binding #EtiquetaHaberLinea}" />
                   </StackPanel>
-                  <TextBox Text="{Binding SocioLineaId}" PlaceholderText="Identificador socio (opcional)"  AutomationProperties.Name="Haber (USD)"/>
-                  <TextBox Text="{Binding ReferenciaLinea}" PlaceholderText="Referencia (opcional)"  AutomationProperties.Name="Referencia (opcional)"/>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Socio (opcional, cédula o RUC)" Classes="etiqueta-campo" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <TextBox Text="{Binding IdentificacionSocioLinea}" PlaceholderText="Cédula o RUC (opcional)" AutomationProperties.Name="Cédula o RUC del socio (opcional)" />
+                      <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar" Command="{Binding BuscarSocioLineaCommand}" />
+                    </Grid>
+                    <TextBlock Text="{Binding ResumenSocioLinea}" Classes="texto-secundario" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Referencia (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ReferenciaLinea}" PlaceholderText="Referencia (opcional)"  AutomationProperties.Name="Referencia (opcional)"/>
+                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Button Classes="boton-secundario" Content="Agregar línea" Command="{Binding AgregarLineaAsientoCommand}" />
@@ -76,7 +95,7 @@
                     <DataTemplate x:DataType="pan:FilaLineaAsientoEntrada">
                       <Border Classes="fila-datos">
                         <Grid ColumnDefinitions="240,110,110,*" ColumnSpacing="8">
-                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding CuentaContableId}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="0" Text="{Binding CuentaMostrar}" TextTrimming="CharacterEllipsis" />
                           <TextBlock Grid.Column="1" Text="{Binding DebeTexto}" />
                           <TextBlock Grid.Column="2" Text="{Binding HaberTexto}" />
                           <TextBlock Grid.Column="3" Text="{Binding Referencia}" TextTrimming="CharacterEllipsis" />
@@ -149,12 +168,16 @@
                 <TextBlock Text="Revisión de asiento manual" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del asiento" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AsientoRevisionId}"  AutomationProperties.Name="Identificador del asiento"/>
+                    <TextBlock Text="Asiento seleccionado" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenAsientoRevision}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador de arqueo (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ArqueoRevisionId}"  AutomationProperties.Name="Identificador de arqueo (opcional)"/>
+                    <TextBlock Text="Arqueo de caja (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenArqueoRevision}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <TextBox Text="{Binding JustificacionExcepcion}" PlaceholderText="Justificación de excepción si no hay segunda persona"  AutomationProperties.Name="Revisión de asiento manual"/>
@@ -177,16 +200,20 @@
                 <TextBlock Text="Corregir o revertir asiento contabilizado" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del asiento" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AsientoReversoId}"  AutomationProperties.Name="Identificador del asiento"/>
+                    <TextBlock Text="Asiento por revertir o corregir" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenAsientoReverso}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de reverso (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding FechaReverso, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de reverso" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador período del reverso (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PeriodoReversoId}"  AutomationProperties.Name="Identificador período del reverso (opcional)"/>
+                    <TextBlock Text="Período del reverso (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenPeriodoReverso}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Glosa del reverso (opcional)" Classes="etiqueta-campo" />

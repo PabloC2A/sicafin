@@ -39,8 +39,14 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
     public PaginadorLista<FilaDiferenciaAuxiliarTabla> PaginadorPartidas { get; } = new(8);
 
     [ObservableProperty] public partial string FechaCorte { get; set; } = string.Empty;
-    [ObservableProperty] public partial string PeriodoContableId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPeriodoCuadre))]
+    public partial string PeriodoContableId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCuadre { get; private set; } = string.Empty;
+
+    public string ResumenPeriodoCuadre => !string.IsNullOrWhiteSpace(PeriodoContableId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoPeriodoContableId)
+        ? "Período contable vinculado desde la sesión."
+        : "Opcional: si ingresa fecha de corte, el servidor identifica el período.";
 
     [RelayCommand]
     private void PrecargarDesdeSesion()

@@ -1,6 +1,7 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
@@ -30,8 +31,10 @@
                 <TextBlock Text="Cerrar período contable mensual" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del período contable" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PeriodoCierreId}"  AutomationProperties.Name="Identificador del período contable"/>
+                    <TextBlock Text="Período contable" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenPeriodoCierre}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Directorio de respaldo (opcional)" Classes="etiqueta-campo" />
@@ -54,8 +57,10 @@
                 <TextBlock Text="Calcular propuesta de cierre anual" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del ejercicio" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding EjercicioId}"  AutomationProperties.Name="Identificador del ejercicio"/>
+                    <TextBlock Text="Ejercicio contable" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenEjercicioCierre}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Base de reparto" Classes="etiqueta-campo" />
@@ -105,12 +110,17 @@
                 <TextBlock Text="Aprobar cierre de ejercicio" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador resolución asamblea (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ResolucionAsambleaId}"  AutomationProperties.Name="Identificador resolución asamblea (opcional)"/>
+                    <TextBlock Text="Resolución de asamblea (opcional)" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" SelectedItem="{Binding ResolucionAsambleaSeleccionada}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                              AutomationProperties.Name="Resolución de asamblea (opcional)" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador auditoría de control (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AuditoriaControlId}"  AutomationProperties.Name="Identificador auditoría de control (opcional)"/>
+                    <TextBlock Text="Auditoría de control (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenAuditoriaControl}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Directorio respaldo (opcional)" Classes="etiqueta-campo" />

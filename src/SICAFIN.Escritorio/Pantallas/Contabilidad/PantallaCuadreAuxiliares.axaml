@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
@@ -34,8 +34,10 @@
                 <form:CampoFecha SelectedDate="{Binding FechaCorte, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de corte" />
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador del período contable (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding PeriodoContableId}"  AutomationProperties.Name="Identificador del período contable (opcional)"/>
+                <TextBlock Text="Período contable (opcional)" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenPeriodoCuadre}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <StackPanel Orientation="Horizontal" Spacing="10">

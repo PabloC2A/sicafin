@@ -65,6 +65,9 @@ public sealed record OpcionCuentaContableCatalogo(string CuentaContableId, strin
 /// <summary>Opción legible de vínculo común institucional.</summary>
 public sealed record OpcionVinculoComunCatalogo(string VinculoId, string Etiqueta);
 
+/// <summary>Opción legible de tipo de transacción contable/operativa.</summary>
+public sealed record OpcionTipoTransaccionCatalogo(string TipoId, string Etiqueta);
+
 /// <summary>
 /// Consultas auxiliares no bloqueantes compartidas entre pantallas operativas (socios y productos vigentes).
 /// Degrada con seguridad cuando el perfil del usuario no tiene permiso de consulta transversal.
@@ -508,6 +511,40 @@ internal static class ConsultasRapidasCanal
         catch (RpcException)
         {
             return ([], "No se pudo consultar los vínculos comunes en este momento.");
+        }
+    }
+
+    public static async Task<(List<OpcionTipoTransaccionCatalogo> Tipos, string? Aviso)> ListarTiposTransaccionAsync(
+        CanalServicio canal,
+        DateTime deadline,
+        CancellationToken ct)
+    {
+        try
+        {
+            using var llamada = canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
+                .ListarCajasYTiposTransaccionAsync(
+                    new ListarCajasYTiposTransaccionSolicitud(),
+                    deadline: deadline,
+                    cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            if (!respuesta.Exito)
+            {
+                return ([], respuesta.Error?.Mensaje ?? "No se pudieron consultar los tipos de transacción.");
+            }
+
+            var lista = respuesta.TiposTransaccion
+                .OrderBy(static t => t.Codigo, StringComparer.Ordinal)
+                .Select(t => new OpcionTipoTransaccionCatalogo(t.TipoId, $"{t.Codigo} ({t.Naturaleza})"))
+                .ToList();
+            return (lista, null);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.PermissionDenied)
+        {
+            return ([], "Su sesión no lista los tipos de transacción automáticamente.");
+        }
+        catch (RpcException)
+        {
+            return ([], "No se pudieron consultar los tipos de transacción en este momento.");
         }
     }
 
