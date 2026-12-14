@@ -5,6 +5,7 @@ using SICAFIN.Contratos.Gobierno;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -39,7 +40,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
     public string Modulo => "Gobierno";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d4.posesionar_dignatario", "d4.verificar_requisitos_del_cargo"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.PosesionarDignatario, CatalogoPermisos.VerificarRequisitosDelCargo];
 
 
     private ServicioGobierno.ServicioGobiernoClient Cliente => Canal.Cliente<ServicioGobierno.ServicioGobiernoClient>();

@@ -40,7 +40,7 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
     public string Modulo => "Registro y cierre";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d8.elaborar_presupuesto_y_seguir_su_ejecucion"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.ElaborarPresupuestoYSeguirSuEjecucion];
 
 
     public ObservableCollection<FilaPartidaPresupuestoEntrada> PartidasEntrada { get; } = [];

@@ -5,6 +5,7 @@ using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -49,7 +50,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
     public string Modulo => "Sistema";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d12.registrar_norma_y_obligaciones", "d12.atender_alertas_de_cumplimiento"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarNormaYObligaciones, CatalogoPermisos.AtenderAlertasDeCumplimiento];
 
 
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
@@ -601,4 +602,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
         LimpiarConsultaNormas();
         TablaAlertas.Limpiar();
     }
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        ConsultarNormasCommand.CanExecute(null) ? ConsultarNormasCommand.ExecuteAsync(null) : Task.CompletedTask;
 }

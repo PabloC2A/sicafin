@@ -41,7 +41,7 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
     public string Modulo => "Tesorería";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d9.conciliar_cuenta_bancaria"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.ConciliarCuentaBancaria];
 
 
     public IReadOnlyList<string> TiposMovimiento { get; } = ["DEBITO", "CREDITO"];

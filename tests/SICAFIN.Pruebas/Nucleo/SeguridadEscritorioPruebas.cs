@@ -724,4 +724,67 @@ public sealed class SeguridadEscritorioPruebas
             }
         });
     }
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task AlIniciarSesion_ConPantallasAutorizadas_AterrizaEnInicioYNoEnPantallaInterna() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteInicioSesionAdmin();
+            using var composicion = new Composicion(transporte);
+            var modelo = composicion.ModeloPrincipal;
+            var acceso = Assert.IsType<PantallaAdministracionViewModel>(modelo.PantallaActiva);
+            acceso.NombreUsuario = "admin.inicio";
+            acceso.Contrasenia = "ClaveSintetica";
+
+            await acceso.IniciarSesionCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(modelo.EstaAutenticado);
+            Assert.Contains(modelo.Pantallas, p => p is PantallaDivisionTerritorialViewModel);
+            Assert.Equal("Inicio", modelo.SeccionAbierta?.Titulo);
+            Assert.False(modelo.MostrarPantallaActiva);
+
+            var rolesVm = Assert.Single(modelo.Pantallas.OfType<PantallaCrearRolViewModel>());
+            modelo.AbrirPantallaCommand.Execute(rolesVm);
+            Dispatcher.UIThread.RunJobs();
+            modelo.AbrirSeccionCommand.Execute("Inicio");
+            modelo.AbrirPantallaCommand.Execute(rolesVm);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(1, transporte.ConsultasRoles);
+        });
+
+    private sealed class TransporteInicioSesionAdmin : HttpMessageHandler
+    {
+        public int ConsultasRoles { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var metodo = request.RequestUri!.AbsolutePath;
+            if (metodo.EndsWith("/ConsultarRoles", StringComparison.Ordinal))
+            {
+                ConsultasRoles++;
+                return Task.FromResult(ContratosGrpcPrueba.Enmarcar(
+                    ContratosGrpcPrueba.Crear("ControlAcceso.ConsultarRolesRespuesta", ("exito", true))));
+            }
+
+            Assert.EndsWith("/IniciarSesion", metodo, StringComparison.Ordinal);
+            var id = Guid.CreateVersion7().ToString("D");
+            var resp = ContratosGrpcPrueba.Crear(
+                "ControlAcceso.IniciarSesionRespuesta",
+                ("exito", true),
+                ("sesion_usuario_id", id),
+                ("usuario_id", id),
+                ("nombre_usuario", "admin.inicio"),
+                ("token_sesion", "token-inicio"));
+            ContratosGrpcPrueba.AgregarTextos(resp, "roles", "ADMINISTRADOR_SISTEMA");
+            ContratosGrpcPrueba.AgregarTextos(
+                resp,
+                "permisos",
+                "d13.mantener_division_territorial_y_tipos_de_relacion",
+                "d13.administrar_usuarios_y_roles");
+            ContratosGrpcPrueba.AplicarCapacidades(resp);
+            return Task.FromResult(ContratosGrpcPrueba.Enmarcar(resp));
+        }
+    }
 }

@@ -31,7 +31,7 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
     public string Modulo => "Registro y cierre";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d8.registrar_nota_de_debito_o_de_credito"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarNotaDeDebitoODeCredito];
 
 
     public IReadOnlyList<string> TiposNota { get; } = ["DEBITO", "CREDITO"];

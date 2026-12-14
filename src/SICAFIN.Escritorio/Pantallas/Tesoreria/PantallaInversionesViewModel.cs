@@ -31,7 +31,7 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
     public string Modulo => "Tesorería";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d9.registrar_inversion"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarInversion];
 
 
     public IReadOnlyList<string> TiposInversion { get; } = ["CDP", "POLIZA", "BONO", "FONDO"];

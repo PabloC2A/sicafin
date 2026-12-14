@@ -20,8 +20,8 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d9.registrar_orden_de_pago",
-        "d9.registrar_orden_de_ingreso",
+        CatalogoPermisos.RegistrarOrdenDePago,
+        CatalogoPermisos.RegistrarOrdenDeIngreso,
     ];
 
 
@@ -67,8 +67,8 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.TieneCapacidad("d9.registrar_orden_de_pago"),
-            sesion.TieneCapacidad("d9.registrar_orden_de_ingreso"));
+            sesion.TieneCapacidad(CatalogoPermisos.RegistrarOrdenDePago),
+            sesion.TieneCapacidad(CatalogoPermisos.RegistrarOrdenDeIngreso));
     }
 
     internal void EstablecerAutorizacion(bool puedeOrdenPago, bool puedeOrdenIngreso)

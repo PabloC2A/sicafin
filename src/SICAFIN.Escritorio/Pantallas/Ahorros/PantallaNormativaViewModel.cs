@@ -7,6 +7,7 @@ using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -22,7 +23,7 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
     public string Modulo => "Normas y parámetros";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d12.definir_producto_de_ahorro"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.DefinirProductoDeAhorro];
 
 
     [ObservableProperty]
@@ -95,6 +96,9 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
         CancelarOperaciones();
         SoloActivos = false;
     }
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        ConsultarCommand.CanExecute(null) ? ConsultarCommand.ExecuteAsync(null) : Task.CompletedTask;
 
     protected override void AlLiberar() => CancelarOperaciones();
 

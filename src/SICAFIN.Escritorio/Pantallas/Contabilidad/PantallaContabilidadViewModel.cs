@@ -133,7 +133,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     /// <summary>Información de la pantalla.</summary>
     public string Modulo => "Contabilidad y cierre";
     /// <summary>Información de la pantalla.</summary>
-    public IReadOnlyList<string> Permisos { get; } = ["d8.mantener_plan_de_cuentas_y_matriz_contable"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.MantenerPlanDeCuentasYMatrizContable];
 
     /// <summary>Formulario visible, seleccionado desde las pestañas de Cuentas contables.</summary>
     [ObservableProperty]

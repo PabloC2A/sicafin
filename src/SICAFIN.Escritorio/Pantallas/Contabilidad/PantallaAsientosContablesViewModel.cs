@@ -44,8 +44,8 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d8.registrar_asiento_manual",
-        "d8.corregir_asiento",
+        CatalogoPermisos.RegistrarAsientoManual,
+        CatalogoPermisos.CorregirAsiento,
     ];
 
 
@@ -96,8 +96,8 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.TieneCapacidad("d8.registrar_asiento_manual"),
-            sesion.TieneCapacidad("d8.corregir_asiento"));
+            sesion.TieneCapacidad(CatalogoPermisos.RegistrarAsientoManual),
+            sesion.TieneCapacidad(CatalogoPermisos.CorregirAsiento));
     }
 
     internal void EstablecerAutorizacion(bool puedeAsientoManual, bool puedeCorregirAsiento)

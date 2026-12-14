@@ -31,7 +31,7 @@ public sealed record FilaUsuarioTabla(
 /// <summary>Captura y administración visual de usuarios y asignaciones de roles.</summary>
 public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
-    internal const string PermisoGestionarAcceso = "d13.desbloquear_o_dar_de_baja_a_un_usuario";
+    internal const string PermisoGestionarAcceso = CatalogoPermisos.DesbloquearODarDeBajaAUsuario;
 
     private readonly List<FilaUsuarioTabla> _usuariosEnTabla = [];
     private GestionarAccesoUsuarioSolicitud? _accesoPendiente;
@@ -79,7 +79,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
     public string Modulo => "Seguridad y administración";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d13.administrar_usuarios_y_roles"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.AdministrarUsuariosYRoles];
 
     /// <summary>Paginador de cuentas consultadas o confirmadas por el servidor.</summary>
     public PaginadorLista<FilaUsuarioTabla> PaginadorUsuarios { get; } = new(8);

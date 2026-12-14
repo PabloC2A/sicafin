@@ -5,6 +5,7 @@ using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -24,7 +25,7 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     public string Modulo => "Productos";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d12.mantener_manual_de_credito"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.MantenerManualDeCredito];
 
 
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
@@ -301,4 +302,7 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
         QuitarArchivoManual();
         LimpiarConsulta();
     }
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        ConsultarManualCommand.CanExecute(null) ? ConsultarManualCommand.ExecuteAsync(null) : Task.CompletedTask;
 }

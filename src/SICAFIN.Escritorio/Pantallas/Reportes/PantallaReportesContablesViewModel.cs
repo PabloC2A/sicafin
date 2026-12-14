@@ -34,9 +34,9 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d10.consultar_reportes_contables_basicos",
-        "d10.consultar_otros_reportes_contables",
-        "d10.emitir_estados_financieros",
+        CatalogoPermisos.ConsultarReportesContablesBasicos,
+        CatalogoPermisos.ConsultarOtrosReportesContables,
+        CatalogoPermisos.EmitirEstadosFinancieros,
     ];
 
 
@@ -106,13 +106,13 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        var puedeBasicos = sesion.TieneCapacidad("d10.consultar_reportes_contables_basicos");
-        var puedeOtros = sesion.TieneCapacidad("d10.consultar_otros_reportes_contables");
-        var puedeEmitirEstados = sesion.TieneCapacidad("d10.emitir_estados_financieros");
+        var puedeBasicos = sesion.TieneCapacidad(CatalogoPermisos.ConsultarReportesContablesBasicos);
+        var puedeOtros = sesion.TieneCapacidad(CatalogoPermisos.ConsultarOtrosReportesContables);
+        var puedeEmitirEstados = sesion.TieneCapacidad(CatalogoPermisos.EmitirEstadosFinancieros);
         var puedeStreaming = puedeBasicos
             || puedeOtros
             || puedeEmitirEstados
-            || sesion.TieneCapacidad("d8.mantener_plan_de_cuentas_y_matriz_contable");
+            || sesion.TieneCapacidad(CatalogoPermisos.MantenerPlanDeCuentasYMatrizContable);
         EstablecerAutorizacion(puedeBasicos, puedeOtros, puedeStreaming);
     }
 

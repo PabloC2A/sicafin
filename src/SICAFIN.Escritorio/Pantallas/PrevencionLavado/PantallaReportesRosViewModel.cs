@@ -38,7 +38,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
     public string Modulo => "Cumplimiento";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d11.generar_ros_y_registrar_su_envio_manual"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.GenerarRosYRegistrarSuEnvioManual];
 
 
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>

@@ -26,6 +26,9 @@ public sealed partial class PantallaSuplenciaViewModel
         return ConsultarSuplenciasAsync(string.Empty, soloVigentes: false, ct);
     }
 
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        BuscarSuplenciasCommand.CanExecute(null) ? BuscarSuplenciasCommand.ExecuteAsync(null) : Task.CompletedTask;
+
     protected override void AlLiberar() => CancelarConsultaSuplencias();
 
     private bool PuedeConsultarSuplencias() =>

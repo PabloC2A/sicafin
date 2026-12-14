@@ -45,8 +45,8 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d6.gestionar_cobranza",
-        "d6.precancelar_credito",
+        CatalogoPermisos.GestionarCobranza,
+        CatalogoPermisos.PrecancelarCredito,
     ];
 
 
@@ -135,9 +135,9 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        var puedeGestionarCobranza = sesion.TieneCapacidad("d6.gestionar_cobranza");
-        var puedePrecancelar = sesion.TieneCapacidad("d6.precancelar_credito");
-        var soloLectura = sesion.TieneCapacidad("d6.cobranza:lectura");
+        var puedeGestionarCobranza = sesion.TieneCapacidad(CatalogoPermisos.GestionarCobranza);
+        var puedePrecancelar = sesion.TieneCapacidad(CatalogoPermisos.PrecancelarCredito);
+        var soloLectura = sesion.TieneCapacidad(CatalogoPermisos.CobranzaLectura);
         EstablecerAutorizacion(
             soloLectura || puedeGestionarCobranza,
             puedeGestionarCobranza,

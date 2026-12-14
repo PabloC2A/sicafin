@@ -37,7 +37,7 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
     public string Modulo => "Registro y cierre";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d8.liquidar_rol_de_pagos"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.LiquidarRolDePagos];
 
 
     public ObservableCollection<FilaAjusteNominaEntrada> AjustesManuales { get; } = [];

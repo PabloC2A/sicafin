@@ -100,7 +100,7 @@ public sealed class CatalogosExternosEscritorioPruebas
                 await consultar.ExecuteAsync(null);
                 Assert.IsType<PantallaAdministracionViewModel>(modelo.PantallaActiva);
                 Assert.False(modelo.EstaAutenticado);
-                Assert.Equal(["", "BCE", "BCE", "BCE"], transporte.Filtros);
+                Assert.Equal(["", "", "BCE", "BCE", "BCE"], transporte.Filtros);
             }
             finally
             {

@@ -1,6 +1,7 @@
 ﻿using System.Collections.Frozen;
 using Material.Icons;
 using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Navegacion;
 
@@ -19,7 +20,7 @@ public static class RegistroDescriptoresPantallas
         // ---------- Institución · Socios ----------
         new(typeof(PantallaSociosViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 0, MaterialIconKind.AccountMultipleOutline,
             (s, p) => s.TieneAlgunaCapacidad(p.Permisos)
-                || s.TieneAlgunaCapacidad(["d3.liquidar_haberes.calcular", "d3.liquidar_haberes.pagar"]),
+                || s.TieneAlgunaCapacidad([CatalogoPermisos.LiquidarHaberesCalcular, CatalogoPermisos.LiquidarHaberesPagar]),
             OrdenAccesoRapido: 5, TituloAccesoRapido: "Personas y socios"),
         new(typeof(PantallaConsentimientoViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 1, MaterialIconKind.ShieldCheckOutline,
             EvaluarDefecto),
@@ -56,7 +57,7 @@ public static class RegistroDescriptoresPantallas
         new(typeof(PantallaGarantiasYGarantesViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Créditos", 17, MaterialIconKind.ShieldLockOutline,
             EvaluarDefecto),
         new(typeof(PantallaCobranzaYPrecancelacionViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Créditos", 18, MaterialIconKind.CalendarCheckOutline,
-            (s, p) => s.TieneAccesoOperativoOLectura(p.Permisos) || s.TieneCapacidad("d6.cobranza:lectura"),
+            (s, p) => s.TieneAccesoOperativoOLectura(p.Permisos) || s.TieneCapacidad(CatalogoPermisos.CobranzaLectura),
             OrdenAccesoRapido: 3, TituloAccesoRapido: "Cobranza y mora"),
 
         // ---------- Institución · Gobierno ----------
@@ -92,7 +93,7 @@ public static class RegistroDescriptoresPantallas
 
         // ---------- Institución · Auditoría interna ----------
         new(typeof(PantallaAuditoriasYHallazgosViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Auditoría interna", 50, MaterialIconKind.ScaleBalance,
-            (s, _) => s.TieneCapacidad("d14.auditoria_interna"),
+            (s, _) => s.TieneCapacidad(CatalogoPermisos.AuditoriaInterna),
             OrdenAccesoRapido: 9, TituloAccesoRapido: "Auditorías y hallazgos"),
         new(typeof(PantallaPlanesAccionAuditoriaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Auditoría interna", 51, MaterialIconKind.ScaleBalance,
             EvaluarDefecto),
@@ -137,28 +138,28 @@ public static class RegistroDescriptoresPantallas
         // ---------- Reportes ----------
         new(typeof(PantallaReportesContablesViewModel), ModuloMenuSuperior.Reportes, GrupoAdministracion.Ninguno, "Reportes", 0, MaterialIconKind.FileDocumentOutline,
             (s, _) => s.TieneAlgunaCapacidad([
-                "d10.consultar_reportes_contables_basicos",
-                "d10.consultar_otros_reportes_contables",
-                "d10.emitir_estados_financieros",
-                "d8.mantener_plan_de_cuentas_y_matriz_contable",
+                CatalogoPermisos.ConsultarReportesContablesBasicos,
+                CatalogoPermisos.ConsultarOtrosReportesContables,
+                CatalogoPermisos.EmitirEstadosFinancieros,
+                CatalogoPermisos.MantenerPlanDeCuentasYMatrizContable,
             ]),
             OrdenAccesoRapido: 7, TituloAccesoRapido: "Reportes contables"),
         new(typeof(PantallaEstadosFinancierosViewModel), ModuloMenuSuperior.Reportes, GrupoAdministracion.Ninguno, "Reportes", 1, MaterialIconKind.BookSearchOutline,
-            (s, _) => s.TieneCapacidad("d10.emitir_estados_financieros")),
+            (s, _) => s.TieneCapacidad(CatalogoPermisos.EmitirEstadosFinancieros)),
         new(typeof(PantallaEstructurasReporteViewModel), ModuloMenuSuperior.Reportes, GrupoAdministracion.Ninguno, "Reportes", 2, MaterialIconKind.UploadOutline,
-            (s, p) => s.TieneAccesoOperativoOLectura(p.Permisos) || s.TieneCapacidad("d10.estructuras_reporte:lectura")),
+            (s, p) => s.TieneAccesoOperativoOLectura(p.Permisos) || s.TieneCapacidad(CatalogoPermisos.EstructurasReporteLectura)),
 
         // ---------- Administración · Seguridad ----------
         new(typeof(PantallaUsuariosViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Seguridad, "Usuarios", 0, MaterialIconKind.AccountGroupOutline,
-            (s, p) => s.TieneCapacidad("d13.usuarios.ver") || s.TieneAlgunaCapacidad(p.Permisos)),
+            (s, p) => s.TieneCapacidad(CatalogoPermisos.UsuariosVer) || s.TieneAlgunaCapacidad(p.Permisos)),
         new(typeof(PantallaCrearRolViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Seguridad, "Usuarios", 1, MaterialIconKind.ShieldAccountOutline,
-            (s, p) => s.TieneCapacidad("d13.roles.ver") || s.TieneAlgunaCapacidad(p.Permisos)),
+            (s, p) => s.TieneCapacidad(CatalogoPermisos.RolesVer) || s.TieneAlgunaCapacidad(p.Permisos)),
         new(typeof(PantallaSuplenciaViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Seguridad, "Usuarios", 2, MaterialIconKind.CalendarCheckOutline,
-            (s, _) => s.TieneCapacidad("d13.suplencia.registrar") || s.TieneCapacidad("d13.suplencia.cerrar")),
+            (s, _) => s.TieneCapacidad(CatalogoPermisos.SuplenciaRegistrar) || s.TieneCapacidad(CatalogoPermisos.SuplenciaCerrar)),
 
         // ---------- Administración · Organización ----------
         new(typeof(PantallaInstitucionViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Organizacion, "Organización", 0, MaterialIconKind.OfficeBuildingOutline,
-            (s, _) => s.TieneCapacidad("d13.institucion.ver")),
+            (s, _) => s.TieneCapacidad(CatalogoPermisos.InstitucionVer)),
         new(typeof(PantallaCajasViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Organizacion, "Organización", 1, MaterialIconKind.CashRegister,
             EvaluarDefecto),
         new(typeof(PantallaDivisionTerritorialViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Organizacion, "Organización", 2, MaterialIconKind.CogOutline,

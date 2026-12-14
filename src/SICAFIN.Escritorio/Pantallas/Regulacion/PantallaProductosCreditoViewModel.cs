@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -38,7 +39,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
     public string Modulo => "Productos";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d12.definir_producto_de_credito"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.DefinirProductoDeCredito];
 
 
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
@@ -500,4 +501,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
         SoloActivos = UsarNuevoSegmento = ActivarAlDefinir = false;
         TablaProductos.Limpiar();
     }
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        ConsultarProductosCommand.CanExecute(null) ? ConsultarProductosCommand.ExecuteAsync(null) : Task.CompletedTask;
 }

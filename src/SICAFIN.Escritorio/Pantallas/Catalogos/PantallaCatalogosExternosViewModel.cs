@@ -5,6 +5,7 @@ using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -18,7 +19,7 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
     public string Modulo => "Seguridad y administración";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d13.mantener_catalogos_externos"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.MantenerCatalogosExternos];
 
 
     [ObservableProperty]
@@ -107,6 +108,9 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
         Catalogos = [];
         LimpiarReferencia();
     }
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        ConsultarCommand.CanExecute(null) ? ConsultarCommand.ExecuteAsync(null) : Task.CompletedTask;
 
     private void CancelarOperacionesCatalogos()
     {

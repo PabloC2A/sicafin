@@ -146,7 +146,7 @@ public sealed class CajasEscritorioPruebas
                 Assert.Equal(8, paginador.TotalRegistros);
                 Assert.Equal(1, paginador.TotalPaginas);
                 Assert.DoesNotContain("MULTA", Textos());
-                Assert.Equal(1, transporte.ConsultasListar);
+                Assert.Equal(2, transporte.ConsultasListar);
                 Assert.Equal(0, transporte.ConsultasOficina);
                 Assert.Empty(transporte.Altas);
                 if (editar)
@@ -215,7 +215,7 @@ public sealed class CajasEscritorioPruebas
                 Dispatcher.UIThread.RunJobs();
                 Button Boton(string nombre) => Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), b => b.Name == nombre);
                 var consultar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Boton("ConsultarCajas").Command);
-                Assert.False(Boton("NuevaCaja").IsEffectivelyEnabled);
+                Assert.True(Boton("NuevaCaja").IsEffectivelyEnabled);
                 await consultar.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
                 var tabla = Assert.Single(ventana.GetVisualDescendants().OfType<TablaEstandar>());
@@ -255,7 +255,7 @@ public sealed class CajasEscritorioPruebas
                     await modelo.VerificarCapturaCommand.ExecuteAsync(null);
                     Assert.False(modelo.PuedeVerificarCaptura);
                     Assert.Single(transporte.Altas);
-                    Assert.Equal(2, transporte.ConsultasListar);
+                    Assert.Equal(3, transporte.ConsultasListar);
                 }
 
                 Dispatcher.UIThread.RunJobs();

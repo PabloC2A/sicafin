@@ -47,9 +47,9 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d5.recibir_solicitud_de_credito",
-        "d5.completar_expediente_de_credito",
-        "d5.analizar_capacidad_de_pago",
+        CatalogoPermisos.RecibirSolicitudDeCredito,
+        CatalogoPermisos.CompletarExpedienteDeCredito,
+        CatalogoPermisos.AnalizarCapacidadDePago,
     ];
 
 
@@ -147,9 +147,9 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.TieneCapacidad("d5.recibir_solicitud_de_credito"),
-            sesion.TieneCapacidad("d5.completar_expediente_de_credito"),
-            sesion.TieneCapacidad("d5.analizar_capacidad_de_pago"));
+            sesion.TieneCapacidad(CatalogoPermisos.RecibirSolicitudDeCredito),
+            sesion.TieneCapacidad(CatalogoPermisos.CompletarExpedienteDeCredito),
+            sesion.TieneCapacidad(CatalogoPermisos.AnalizarCapacidadDePago));
     }
 
     internal void EstablecerAutorizacion(bool puedeRecibir, bool puedeExpediente, bool puedeAnalizar)

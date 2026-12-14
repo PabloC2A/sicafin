@@ -594,5 +594,8 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         PublicarAviso(TipoNotificacion.Error, string.IsNullOrWhiteSpace(mensaje) ? "No se pudo completar la operación. Compruebe la conexión." : mensaje, codigo);
     }
 
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        ConsultarCommand.CanExecute(null) ? ConsultarCommand.ExecuteAsync(null) : Task.CompletedTask;
+
     private sealed record Respuesta(bool Exito, Error? Error);
 }

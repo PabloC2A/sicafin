@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -46,7 +47,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
     public string Modulo => "Organización";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d13.mantener_division_territorial_y_tipos_de_relacion"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.MantenerDivisionTerritorialYTiposDeRelacion];
 
 
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient Cliente =>
@@ -302,4 +303,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
         TipoParroquia = null;
         LimpiarConsulta();
     }
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        ListarCatalogosCommand.CanExecute(null) ? ListarCatalogosCommand.ExecuteAsync(null) : Task.CompletedTask;
 }

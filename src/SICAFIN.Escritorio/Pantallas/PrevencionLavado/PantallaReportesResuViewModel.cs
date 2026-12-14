@@ -5,6 +5,7 @@ using SICAFIN.Contratos.PrevencionLavado;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -37,7 +38,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
     public string Modulo => "Cumplimiento";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d11.generar_resu_y_registrar_su_envio_manual"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.GenerarResuYRegistrarSuEnvioManual];
 
 
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>

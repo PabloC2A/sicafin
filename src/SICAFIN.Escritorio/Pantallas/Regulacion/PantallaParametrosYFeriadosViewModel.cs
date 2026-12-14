@@ -5,6 +5,7 @@ using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -30,7 +31,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     public string Modulo => "Sistema";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d12.versionar_parametro_normativo"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.VersionarParametroNormativo];
 
 
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
@@ -547,4 +548,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
         TablaParametros.Limpiar();
         TablaFeriados.Limpiar();
     }
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        ConsultarParametrosCommand.CanExecute(null) ? ConsultarParametrosCommand.ExecuteAsync(null) : Task.CompletedTask;
 }

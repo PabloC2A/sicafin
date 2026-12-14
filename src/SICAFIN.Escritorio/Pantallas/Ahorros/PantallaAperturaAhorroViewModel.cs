@@ -33,7 +33,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     public string Modulo => "Ahorros";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d3.abrir_cuenta_de_ahorro"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.AbrirCuentaDeAhorro];
 
 
     /// <summary>Paginador local de cuentas abiertas en esta sesión (8 filas por hoja).</summary>

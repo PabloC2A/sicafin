@@ -19,7 +19,7 @@ public sealed partial class PantallaCargarCatalogoViewModel(CanalServicio canal)
     public string Modulo => "Seguridad y administración";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d13.mantener_catalogos_externos"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.MantenerCatalogosExternos];
 
 
     [ObservableProperty] public partial string? EnteCodigo { get; set; }

@@ -53,7 +53,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     public string Modulo => "Socios";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d3.registrar_consentimiento_de_datos"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarConsentimientoDeDatos];
 
     /// <summary>Identifica a la persona titular registrada.</summary>
     [ObservableProperty]

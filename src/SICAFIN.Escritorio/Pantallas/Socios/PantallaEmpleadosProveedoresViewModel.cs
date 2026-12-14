@@ -19,7 +19,7 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
     public string Modulo => "Socios";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d3.registrar_empleado_o_proveedor"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarEmpleadoOProveedor];
 
 
     public IReadOnlyList<OpcionTexto> TiposIdentificacion { get; } =

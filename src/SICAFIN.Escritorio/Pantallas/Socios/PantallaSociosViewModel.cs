@@ -24,10 +24,10 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d3.registrar_persona",
-        "d3.admitir_socio",
-        "d3.dar_de_baja_socio",
-        "d3.liquidar_haberes",
+        CatalogoPermisos.RegistrarPersona,
+        CatalogoPermisos.AdmitirSocio,
+        CatalogoPermisos.DarDeBajaSocio,
+        CatalogoPermisos.LiquidarHaberes,
     ];
 
 

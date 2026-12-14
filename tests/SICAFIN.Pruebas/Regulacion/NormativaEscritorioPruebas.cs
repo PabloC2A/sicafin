@@ -159,7 +159,7 @@ public sealed class NormativaEscritorioPruebas
                 await consultar.ExecuteAsync(null);
                 Assert.IsType<PantallaAdministracionViewModel>(modelo.PantallaActiva);
                 Assert.False(modelo.EstaAutenticado);
-                Assert.Equal([false, true, true, true], transporte.Filtros);
+                Assert.Equal([false, false, true, true, true], transporte.Filtros);
             });
         });
 

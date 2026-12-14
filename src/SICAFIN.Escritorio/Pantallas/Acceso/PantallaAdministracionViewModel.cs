@@ -45,7 +45,7 @@ public sealed partial class PantallaAdministracionViewModel : ObservableObject, 
     public string Modulo => "Seguridad y administración";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d13.iniciar_sesion"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.IniciarSesion];
 
     /// <summary>Nombre de usuario ingresado en la estación.</summary>
     [ObservableProperty]

@@ -45,9 +45,9 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d7.calificar_y_provisionar_cartera",
-        "d7.calificar_otros_activos_de_riesgo",
-        "d7.elaborar_informe_de_calificacion",
+        CatalogoPermisos.CalificarYProvisionarCartera,
+        CatalogoPermisos.CalificarOtrosActivosDeRiesgo,
+        CatalogoPermisos.ElaborarInformeDeCalificacion,
     ];
 
 
@@ -102,9 +102,9 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.TieneCapacidad("d7.calificar_y_provisionar_cartera"),
-            sesion.TieneCapacidad("d7.calificar_otros_activos_de_riesgo"),
-            sesion.TieneCapacidad("d7.elaborar_informe_de_calificacion"));
+            sesion.TieneCapacidad(CatalogoPermisos.CalificarYProvisionarCartera),
+            sesion.TieneCapacidad(CatalogoPermisos.CalificarOtrosActivosDeRiesgo),
+            sesion.TieneCapacidad(CatalogoPermisos.ElaborarInformeDeCalificacion));
     }
 
     internal void EstablecerAutorizacion(bool puedeCalificarCartera, bool puedeCalificarOtros, bool puedeInforme)

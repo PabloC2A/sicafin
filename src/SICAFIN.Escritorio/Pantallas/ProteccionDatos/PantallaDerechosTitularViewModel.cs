@@ -5,6 +5,7 @@ using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -36,7 +37,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     public string Modulo => "Privacidad y seguridad";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d13.atender_derechos_del_titular"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.AtenderDerechosDelTitular];
 
 
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient Cliente =>

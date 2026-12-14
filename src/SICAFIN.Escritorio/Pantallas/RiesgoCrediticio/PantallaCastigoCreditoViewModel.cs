@@ -18,7 +18,7 @@ public sealed partial class PantallaCastigoCreditoViewModel(CanalServicio canal)
     public string Modulo => "Riesgo de cartera";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d7.castigar_credito"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.CastigarCredito];
 
 
     [ObservableProperty] public partial string CreditoId { get; set; } = string.Empty;

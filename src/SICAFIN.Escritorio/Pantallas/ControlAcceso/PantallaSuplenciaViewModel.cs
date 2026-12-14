@@ -101,8 +101,8 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.TieneCapacidad("d13.suplencia.registrar"),
-            sesion.TieneCapacidad("d13.suplencia.cerrar"));
+            sesion.TieneCapacidad(CatalogoPermisos.SuplenciaRegistrar),
+            sesion.TieneCapacidad(CatalogoPermisos.SuplenciaCerrar));
     }
 
     internal void EstablecerAutorizacion(bool puedeRegistrar, bool puedeCerrar)

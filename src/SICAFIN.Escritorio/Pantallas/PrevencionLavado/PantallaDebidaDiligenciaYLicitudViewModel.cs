@@ -19,7 +19,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
     public string Modulo => "Cumplimiento";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d11.aplicar_debida_diligencia"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.AplicarDebidaDiligencia];
 
 
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>

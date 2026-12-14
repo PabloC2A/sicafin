@@ -39,7 +39,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
     public string Modulo => "Tesorería";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d9.conciliar_cuenta_bancaria"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.ConciliarCuentaBancaria];
 
 
     public IReadOnlyList<string> TiposEntidadSfn { get; } = ["BANCO", "COOPERATIVA", "MUTUALISTA"];

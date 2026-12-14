@@ -18,7 +18,7 @@ public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio can
     public string Modulo => "Caja y ventanilla";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d1.mover_efectivo_con_la_boveda"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.MoverEfectivoConLaBoveda];
 
 
     public IReadOnlyList<OpcionSentidoBoveda> Sentidos { get; } =

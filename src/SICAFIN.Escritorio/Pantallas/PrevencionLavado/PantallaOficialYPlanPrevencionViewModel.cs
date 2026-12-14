@@ -5,6 +5,7 @@ using SICAFIN.Contratos.PrevencionLavado;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -32,7 +33,7 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
     public string Modulo => "Cumplimiento";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d11.planificar_y_capacitar_en_prevencion"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.PlanificarYCapacitarEnPrevencion];
 
 
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>

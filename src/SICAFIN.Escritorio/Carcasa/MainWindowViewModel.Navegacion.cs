@@ -277,6 +277,10 @@ public sealed partial class MainWindowViewModel
         {
             SeccionAbierta = null;
             PantallaActiva = pantalla;
+            if (pantalla is PantallaEscrituraViewModel escritura)
+            {
+                escritura.NotificarApertura();
+            }
         }
     }
 

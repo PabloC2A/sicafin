@@ -23,6 +23,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
     private bool _escrituraActiva;
     private bool _consultando;
     private bool _cargandoArchivo;
+    private bool _cargaInicialIntentada;
     private CancellationTokenSource? _cancelacionArchivo;
     private int _generacionArchivo;
     private Func<Guid, CancellationToken, Task>? _verificarPersonalizado;
@@ -127,6 +128,32 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
     {
     }
 
+    /// <summary>Ejecuta la carga inicial del catálogo cuando la pantalla se abre por primera vez en la sesión.</summary>
+    protected virtual Task CargarInicialAlAbrirAsync(CancellationToken ct) => Task.CompletedTask;
+
+    internal void NotificarApertura()
+    {
+        if (_cargaInicialIntentada || ConsultaRealizada || Ocupado || _usuarioId is null || Volatile.Read(ref _liberado) != 0)
+        {
+            return;
+        }
+
+        _cargaInicialIntentada = true;
+        _ = EjecutarCargaInicialSeguraAsync();
+    }
+
+    private async Task EjecutarCargaInicialSeguraAsync()
+    {
+        try
+        {
+            await CargarInicialAlAbrirAsync(CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or RpcException)
+        {
+            // La carga inicial automática es oportunista y nunca interrumpe la navegación.
+        }
+    }
+
     /// <summary>Notifica al modelo principal un rechazo de sesión.</summary>
     public event Action<string?>? ErrorSesion;
 
@@ -135,6 +162,8 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
         CancelarCargaArchivoActiva();
         MostrarFormularioFlotante = false;
         ModeloFormularioFlotante = null;
+        ConsultaRealizada = false;
+        _cargaInicialIntentada = false;
         AlCambiarUsuario();
         _usuarioId = usuarioId;
         _versionSesion++;

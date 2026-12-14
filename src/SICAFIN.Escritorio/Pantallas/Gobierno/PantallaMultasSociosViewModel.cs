@@ -4,6 +4,7 @@ using SICAFIN.Contratos.Gobierno;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -19,7 +20,7 @@ public sealed partial class PantallaMultasSociosViewModel(CanalServicio canal) :
     public string Modulo => "Gobierno";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d4.multar_socio"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.MultarSocio];
 
 
     private ServicioGobierno.ServicioGobiernoClient Cliente => Canal.Cliente<ServicioGobierno.ServicioGobiernoClient>();

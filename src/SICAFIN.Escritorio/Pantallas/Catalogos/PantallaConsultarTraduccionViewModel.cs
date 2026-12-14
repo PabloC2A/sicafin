@@ -6,6 +6,7 @@ using Grpc.Core;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -19,7 +20,7 @@ public sealed partial class PantallaConsultarTraduccionViewModel(CanalServicio c
     public string Modulo => "Seguridad y administración";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d13.mantener_catalogos_externos"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.MantenerCatalogosExternos];
 
 
     [ObservableProperty] public partial string? ListaInterna { get; set; }

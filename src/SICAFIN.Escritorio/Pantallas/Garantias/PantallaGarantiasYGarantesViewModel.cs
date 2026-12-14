@@ -49,7 +49,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
     public string Modulo => "Créditos";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d6.registrar_garantia"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarGarantia];
 
 
     private static readonly OpcionTipoGarantia[] TiposGarantiaRealFijos =

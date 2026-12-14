@@ -58,9 +58,9 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d1.depositar_ahorro",
-        "d1.retirar_ahorro",
-        "d1.transferir_entre_cuentas",
+        CatalogoPermisos.DepositarAhorro,
+        CatalogoPermisos.RetirarAhorro,
+        CatalogoPermisos.TransferirEntreCuentas,
     ];
 
 
@@ -110,9 +110,9 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.TieneCapacidad("d1.depositar_ahorro"),
-            sesion.TieneCapacidad("d1.retirar_ahorro"),
-            sesion.TieneCapacidad("d1.transferir_entre_cuentas"));
+            sesion.TieneCapacidad(CatalogoPermisos.DepositarAhorro),
+            sesion.TieneCapacidad(CatalogoPermisos.RetirarAhorro),
+            sesion.TieneCapacidad(CatalogoPermisos.TransferirEntreCuentas));
     }
 
     internal void EstablecerAutorizacion(bool puedeDepositar, bool puedeRetirar, bool puedeTransferir)

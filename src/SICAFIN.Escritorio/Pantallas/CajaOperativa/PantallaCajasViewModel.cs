@@ -26,7 +26,7 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
     public string Modulo => "Seguridad y administración";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d13.configurar_cajas_y_tipos_de_transaccion"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.ConfigurarCajasYTiposDeTransaccion];
 
 
     public IReadOnlyList<OpcionTipoCaja> TiposCaja { get; } =
@@ -174,6 +174,9 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
             PublicarAviso(TipoNotificacion.Advertencia, $"{confirmacion} {Mensaje}");
         }
     }
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        ConsultarCommand.CanExecute(null) ? ConsultarCommand.ExecuteAsync(null) : Task.CompletedTask;
 
     protected override void AlCambiarUsuario() => CancelarConsulta();
     protected override void AlLiberar() => CancelarConsulta();

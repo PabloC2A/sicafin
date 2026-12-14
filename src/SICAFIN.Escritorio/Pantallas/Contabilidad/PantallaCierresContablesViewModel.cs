@@ -31,8 +31,8 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d8.cerrar_periodo_contable",
-        "d8.cerrar_ejercicio_y_abrir_el_siguiente",
+        CatalogoPermisos.CerrarPeriodoContable,
+        CatalogoPermisos.CerrarEjercicioYAbrirElSiguiente,
     ];
 
 
@@ -65,8 +65,8 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.TieneCapacidad("d8.cerrar_periodo_contable"),
-            sesion.TieneCapacidad("d8.cerrar_ejercicio_y_abrir_el_siguiente"));
+            sesion.TieneCapacidad(CatalogoPermisos.CerrarPeriodoContable),
+            sesion.TieneCapacidad(CatalogoPermisos.CerrarEjercicioYAbrirElSiguiente));
     }
 
     internal void EstablecerAutorizacion(bool puedeCerrarPeriodo, bool puedeCerrarEjercicio)

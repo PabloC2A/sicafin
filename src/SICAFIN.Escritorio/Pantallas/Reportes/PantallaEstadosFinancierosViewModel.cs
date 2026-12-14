@@ -31,7 +31,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
     public string Modulo => "Reportes";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d10.emitir_estados_financieros"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.EmitirEstadosFinancieros];
 
 
     public IReadOnlyList<string> TiposEstado { get; } =

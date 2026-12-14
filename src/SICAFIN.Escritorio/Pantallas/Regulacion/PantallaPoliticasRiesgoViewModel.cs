@@ -5,6 +5,7 @@ using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -33,7 +34,7 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
     public string Modulo => "Sistema";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d12.fijar_politicas_de_riesgo_y_cumplimiento"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.FijarPoliticasDeRiesgoYCumplimiento];
 
 
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
@@ -384,4 +385,7 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
         SoloVigentes = CerrarVersionAnterior = true;
         LimpiarConsulta();
     }
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        ConsultarPoliticasCommand.CanExecute(null) ? ConsultarPoliticasCommand.ExecuteAsync(null) : Task.CompletedTask;
 }

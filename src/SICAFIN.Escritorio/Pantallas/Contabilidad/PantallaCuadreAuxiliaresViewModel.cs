@@ -5,6 +5,7 @@ using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -32,7 +33,7 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
     public string Modulo => "Registro y cierre";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d8.cuadrar_auxiliares_con_la_contabilidad"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.CuadrarAuxiliaresConLaContabilidad];
 
 
     public PaginadorLista<FilaDiferenciaAuxiliarTabla> PaginadorPartidas { get; } = new(8);

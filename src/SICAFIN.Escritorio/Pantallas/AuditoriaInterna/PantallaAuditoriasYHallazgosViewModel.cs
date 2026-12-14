@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.AuditoriaInterna;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -28,7 +29,7 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
     public string Modulo => "Auditoría interna";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d14.planificar_y_ejecutar_auditoria"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.PlanificarYEjecutarAuditoria];
 
 
     private ServicioAuditoriaInterna.ServicioAuditoriaInternaClient Cliente =>

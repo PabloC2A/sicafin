@@ -49,9 +49,9 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d5.resolver_solicitud_en_comite",
-        "d5.conceder_credito",
-        "d5.desembolsar_credito",
+        CatalogoPermisos.ResolverSolicitudEnComite,
+        CatalogoPermisos.ConcederCredito,
+        CatalogoPermisos.DesembolsarCredito,
     ];
 
 
@@ -156,9 +156,9 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.TieneCapacidad("d5.resolver_solicitud_en_comite"),
-            sesion.TieneCapacidad("d5.conceder_credito"),
-            sesion.TieneCapacidad("d5.desembolsar_credito"));
+            sesion.TieneCapacidad(CatalogoPermisos.ResolverSolicitudEnComite),
+            sesion.TieneCapacidad(CatalogoPermisos.ConcederCredito),
+            sesion.TieneCapacidad(CatalogoPermisos.DesembolsarCredito));
     }
 
     internal void EstablecerAutorizacion(bool puedeComite, bool puedeConceder, bool puedeDesembolsar)

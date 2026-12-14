@@ -73,8 +73,8 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d10.configurar_estructuras_de_reporte",
-        "d10.generar_estructura_y_registrar_su_envio_manual",
+        CatalogoPermisos.ConfigurarEstructurasDeReporte,
+        CatalogoPermisos.GenerarEstructuraYRegistrarSuEnvioManual,
     ];
 
 
@@ -148,9 +148,9 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        var puedeConfigurar = sesion.TieneCapacidad("d10.configurar_estructuras_de_reporte");
-        var puedePreparar = sesion.TieneCapacidad("d10.generar_estructura_y_registrar_su_envio_manual");
-        var puedeListar = sesion.TieneCapacidad("d10.estructuras_reporte:lectura") || puedeConfigurar || puedePreparar;
+        var puedeConfigurar = sesion.TieneCapacidad(CatalogoPermisos.ConfigurarEstructurasDeReporte);
+        var puedePreparar = sesion.TieneCapacidad(CatalogoPermisos.GenerarEstructuraYRegistrarSuEnvioManual);
+        var puedeListar = sesion.TieneCapacidad(CatalogoPermisos.EstructurasReporteLectura) || puedeConfigurar || puedePreparar;
         EstablecerAutorizacion(puedeListar, puedeConfigurar, puedePreparar);
     }
 

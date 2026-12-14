@@ -101,6 +101,9 @@ public sealed partial class PantallaContabilidadViewModel
     private Task BuscarPlanCuentasAsync(CancellationToken ct) =>
         ConsultarPlanCuentasAsync(BusquedaPlanCuentas.Trim(), SoloVigentesPlan, SoloMovimientoPlan, ct);
 
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        BuscarPlanCuentasCommand.CanExecute(null) ? BuscarPlanCuentasCommand.ExecuteAsync(null) : Task.CompletedTask;
+
     [RelayCommand]
     private Task LimpiarPlanCuentasAsync(CancellationToken ct)
     {

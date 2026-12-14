@@ -4,6 +4,7 @@ using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -19,7 +20,7 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
     public string Modulo => "Productos";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d12.configurar_canales_de_pago"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.ConfigurarCanalesDePago];
 
 
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
@@ -202,4 +203,7 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
         OrdenImputacionTexto = "MORA, INTERES, CAPITAL";
         TablaCanales.Limpiar();
     }
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        ConsultarCanalesCommand.CanExecute(null) ? ConsultarCanalesCommand.ExecuteAsync(null) : Task.CompletedTask;
 }

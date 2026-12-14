@@ -25,10 +25,10 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d2.aprobar_operacion_con_doble_firma",
-        "d2.hacer_arqueo_sorpresivo",
-        "d2.revertir_transaccion",
-        "d2.anular_desembolso",
+        CatalogoPermisos.AprobarOperacionConDobleFirma,
+        CatalogoPermisos.HacerArqueoSorpresivo,
+        CatalogoPermisos.RevertirTransaccion,
+        CatalogoPermisos.AnularDesembolso,
     ];
 
 
@@ -85,10 +85,10 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.TieneCapacidad("d2.aprobar_operacion_con_doble_firma"),
-            sesion.TieneCapacidad("d2.hacer_arqueo_sorpresivo"),
-            sesion.TieneCapacidad("d2.revertir_transaccion"),
-            sesion.TieneCapacidad("d2.anular_desembolso"));
+            sesion.TieneCapacidad(CatalogoPermisos.AprobarOperacionConDobleFirma),
+            sesion.TieneCapacidad(CatalogoPermisos.HacerArqueoSorpresivo),
+            sesion.TieneCapacidad(CatalogoPermisos.RevertirTransaccion),
+            sesion.TieneCapacidad(CatalogoPermisos.AnularDesembolso));
     }
 
     internal void EstablecerAutorizacion(

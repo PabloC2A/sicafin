@@ -42,7 +42,7 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
     public string Modulo => "Socios";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d3.aplicar_orden_judicial_a_una_cuenta"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.AplicarOrdenJudicialAUnaCuenta];
 
 
     public IReadOnlyList<OpcionBloqueo> TiposMedida { get; } =

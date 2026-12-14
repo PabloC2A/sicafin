@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Gobierno;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -19,7 +20,7 @@ public sealed partial class PantallaAdoptarResolucionViewModel(CanalServicio can
     public string Modulo => "Gobierno";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d4.registrar_sesion_y_resoluciones"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarSesionYResoluciones];
 
 
     public IReadOnlyList<OpcionMateriaResolucion> Materias { get; } =

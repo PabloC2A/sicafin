@@ -13,7 +13,7 @@ public abstract partial class PantallaCatalogoPrevencionViewModel(CanalServicio 
 {
     private const string Operacion = "D11.MantenerElementoDeLavado";
 
-    public IReadOnlyList<string> Permisos { get; } = ["d11.mantener_listas_factores_y_senales_de_alerta"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.MantenerListasFactoresYSenalesDeAlerta];
     protected abstract EntidadComando EntidadComprobante { get; }
     protected abstract string Entidad { get; }
     protected virtual string DetalleComprobanteInvalido => "El servicio no devolvió un comprobante válido.";

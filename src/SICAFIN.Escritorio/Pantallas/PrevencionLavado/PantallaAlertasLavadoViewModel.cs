@@ -4,6 +4,7 @@ using SICAFIN.Contratos.PrevencionLavado;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -30,7 +31,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
     public string Modulo => "Cumplimiento";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d11.analizar_alerta"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.AnalizarAlerta];
 
 
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>

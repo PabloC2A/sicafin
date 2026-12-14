@@ -5,6 +5,7 @@ using SICAFIN.Contratos.AuditoriaInterna;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -19,7 +20,7 @@ public sealed partial class PantallaIntegridadAuditoriaViewModel(CanalServicio c
     public string Modulo => "Auditoría interna";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d14.verificar_bitacora_y_documentos"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.VerificarBitacoraYDocumentos];
 
 
     private ServicioAuditoriaInterna.ServicioAuditoriaInternaClient Cliente =>

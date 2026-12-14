@@ -6,6 +6,7 @@ using SICAFIN.Contratos.ProcesosProgramados;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -22,14 +23,14 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d15.sellar_bitacora",
-        "d15.marcar_cuentas_inactivas",
-        "d15.reclasificar_grupo_de_la_caja",
-        "d15.evaluar_reglas_de_cumplimiento",
-        "d15.devengar_interes_diario",
-        "d15.capitalizar_intereses",
-        "d15.generar_mora_y_debitar_cuotas_vencidas",
-        "d16.actualizar_version_y_migrar_la_base",
+        CatalogoPermisos.SellarBitacora,
+        CatalogoPermisos.MarcarCuentasInactivas,
+        CatalogoPermisos.ReclasificarGrupoDeLaCaja,
+        CatalogoPermisos.EvaluarReglasDeCumplimiento,
+        CatalogoPermisos.DevengarInteresDiario,
+        CatalogoPermisos.CapitalizarIntereses,
+        CatalogoPermisos.GenerarMoraYDebitarCuotasVencidas,
+        CatalogoPermisos.ActualizarVersionYMigrarLaBase,
     ];
 
 
@@ -89,14 +90,14 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.TieneCapacidad("d15.sellar_bitacora"),
-            sesion.TieneCapacidad("d15.marcar_cuentas_inactivas"),
-            sesion.TieneCapacidad("d15.reclasificar_grupo_de_la_caja"),
-            sesion.TieneCapacidad("d15.evaluar_reglas_de_cumplimiento"),
-            sesion.TieneCapacidad("d15.devengar_interes_diario"),
-            sesion.TieneCapacidad("d15.capitalizar_intereses"),
-            sesion.TieneCapacidad("d15.generar_mora_y_debitar_cuotas_vencidas"),
-            sesion.TieneCapacidad("d16.actualizar_version_y_migrar_la_base"));
+            sesion.TieneCapacidad(CatalogoPermisos.SellarBitacora),
+            sesion.TieneCapacidad(CatalogoPermisos.MarcarCuentasInactivas),
+            sesion.TieneCapacidad(CatalogoPermisos.ReclasificarGrupoDeLaCaja),
+            sesion.TieneCapacidad(CatalogoPermisos.EvaluarReglasDeCumplimiento),
+            sesion.TieneCapacidad(CatalogoPermisos.DevengarInteresDiario),
+            sesion.TieneCapacidad(CatalogoPermisos.CapitalizarIntereses),
+            sesion.TieneCapacidad(CatalogoPermisos.GenerarMoraYDebitarCuotasVencidas),
+            sesion.TieneCapacidad(CatalogoPermisos.ActualizarVersionYMigrarLaBase));
     }
 
     internal void EstablecerAutorizacion(
