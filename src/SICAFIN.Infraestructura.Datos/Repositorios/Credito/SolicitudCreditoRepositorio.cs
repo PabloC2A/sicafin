@@ -22,6 +22,7 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
                socio_id AS SocioId,
                producto_id AS ProductoId,
                version_manual_id AS VersionManualId,
+               version_politica_id AS VersionPoliticaId,
                monto AS Monto,
                plazo_meses AS PlazoMeses,
                destino AS Destino,
@@ -66,10 +67,10 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
 
     private const string SqlInsertarSolicitud = """
         INSERT INTO cre_solicitud_credito (
-            solicitud_id, socio_id, producto_id, version_manual_id, monto, plazo_meses,
+            solicitud_id, socio_id, producto_id, version_manual_id, version_politica_id, monto, plazo_meses,
             destino, capacidad_pago, pct_sobre_activos, socio_es_dignatario, resolucion_id, estado
         ) VALUES (
-            @solicitudId, @socioId, @productoId, @versionManualId, @monto, @plazoMeses,
+            @solicitudId, @socioId, @productoId, @versionManualId, @versionPoliticaId, @monto, @plazoMeses,
             @destino, @capacidadPago, @pctSobreActivos, @socioEsDignatario, @resolucionId, @estado
         );
         """;
@@ -134,6 +135,18 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
         WHERE m.tipo = 'CREDITO'
           AND vm.vigente_desde <= @fechaOperativa
         ORDER BY vm.vigente_desde DESC, vm.version DESC
+        LIMIT 1;
+        """;
+
+    private const string SqlObtenerVersionPoliticaCreditoVigente = """
+        SELECT vp.version_politica_id
+        FROM doc_version_politica vp
+        JOIN doc_politica_institucional p ON p.politica_id = vp.politica_id
+        WHERE p.ambito = 'CREDITO'
+          AND p.estado = 'ACTIVA'
+          AND vp.vigente_desde <= @fechaOperativa
+          AND (vp.vigente_hasta IS NULL OR vp.vigente_hasta >= @fechaOperativa)
+        ORDER BY vp.vigente_desde DESC, vp.numero_version DESC
         LIMIT 1;
         """;
 
@@ -224,7 +237,9 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
             fila.PctSobreActivos,
             fila.SocioEsDignatarioEntero == 1L,
             fila.ResolucionId,
-            estado.Valor);
+            estado.Valor,
+            expediente: null,
+            versionPoliticaId: fila.VersionPoliticaId);
     }
 
     /// <inheritdoc />
@@ -246,6 +261,7 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
                     socioId = solicitud.SocioId,
                     productoId = solicitud.ProductoId,
                     versionManualId = solicitud.VersionManualId,
+                    versionPoliticaId = solicitud.VersionPoliticaId,
                     monto = solicitud.Monto.Centavos,
                     plazoMeses = solicitud.PlazoMeses,
                     destino = solicitud.Destino,
@@ -321,6 +337,22 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
         return ConsultaSql.ConsultarUnoEnTransaccion<Guid?>(
             transaccion,
             SqlObtenerVersionManualCreditoVigente,
+            new { fechaOperativa },
+            ct);
+    }
+
+    /// <inheritdoc />
+    public Task<Guid?> ObtenerVersionPoliticaCreditoVigente(
+        ITransaccionUnidadDeTrabajo transaccion,
+        DateOnly fechaOperativa,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ManejadoresDeTipo.Registrar();
+
+        return ConsultaSql.ConsultarUnoEnTransaccion<Guid?>(
+            transaccion,
+            SqlObtenerVersionPoliticaCreditoVigente,
             new { fechaOperativa },
             ct);
     }
@@ -502,7 +534,8 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
         public Guid SolicitudId { get; init; }
         public Guid SocioId { get; init; }
         public Guid ProductoId { get; init; }
-        public Guid VersionManualId { get; init; }
+        public Guid? VersionManualId { get; init; }
+        public Guid? VersionPoliticaId { get; init; }
         public Dinero Monto { get; init; }
         public long PlazoMeses { get; init; }
         public string Destino { get; init; } = string.Empty;

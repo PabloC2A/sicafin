@@ -226,7 +226,7 @@ public sealed class ParametrosPoliticasYDocumentosV14Pruebas : BaseDePrueba
         Directory.CreateDirectory(carpetaRespaldos);
         var resultado = await ActualizadorBase.MigrarConRespaldoPrevioParaServicio(
             fabrica,
-            14,
+            FabricaConexiones.VersionEsquemaActual,
             carpetaRespaldos,
             new RelojPrueba(Instante),
             ct);

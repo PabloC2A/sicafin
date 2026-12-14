@@ -140,7 +140,7 @@ public sealed class CreditoGrpc(
             ExpedienteCreditoId = datos.ExpedienteCreditoId.ToString("D"),
             SocioId = datos.SocioId.ToString("D"),
             ProductoId = datos.ProductoId.ToString("D"),
-            VersionManualId = datos.VersionManualId.ToString("D"),
+            VersionManualId = datos.VersionManualId?.ToString("D") ?? string.Empty,
             MontoCentavos = datos.MontoCentavos,
             PlazoMeses = datos.PlazoMeses,
             Destino = datos.Destino,

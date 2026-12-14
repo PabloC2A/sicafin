@@ -35,7 +35,7 @@ public sealed record SolicitudCreditoRecibidaDto(
     Guid ExpedienteCreditoId,
     Guid SocioId,
     Guid ProductoId,
-    Guid VersionManualId,
+    Guid? VersionManualId,
     long MontoCentavos,
     int PlazoMeses,
     string Destino,
@@ -47,7 +47,8 @@ public sealed record SolicitudCreditoRecibidaDto(
     string EstadoExpediente,
     bool AlertaConcentracionNoventaPorCiento,
     string? MensajeAlertaConcentracion,
-    IReadOnlyList<RequisitoDocumentalDto> DocumentosPorEntregar);
+    IReadOnlyList<RequisitoDocumentalDto> DocumentosPorEntregar,
+    Guid? VersionPoliticaId = null);
 
 /// <summary>
 /// Caso de uso Recibir solicitud de crédito:
@@ -211,13 +212,20 @@ public sealed class ServicioRecibirSolicitudDeCredito(
             return Error.Funcional("E-CRE-PRODUCTO-NO-ENCONTRADO", "El producto de crédito indicado no existe.");
         }
 
-        var versionManualId = await _solicitudes.ObtenerVersionManualCreditoVigente(tx, fechaOperativa.Value, ct)
+        var versionPoliticaId = await _solicitudes.ObtenerVersionPoliticaCreditoVigente(tx, fechaOperativa.Value, ct)
             .ConfigureAwait(false);
-        if (!versionManualId.HasValue)
+        Guid? versionManualId = null;
+        if (!versionPoliticaId.HasValue)
+        {
+            versionManualId = await _solicitudes.ObtenerVersionManualCreditoVigente(tx, fechaOperativa.Value, ct)
+                .ConfigureAwait(false);
+        }
+
+        if (!versionPoliticaId.HasValue && !versionManualId.HasValue)
         {
             return Error.Funcional(
                 "E-CRE-MANUAL-NO-VIGENTE",
-                "No existe una versión vigente del manual de crédito para registrar la solicitud.");
+                "No existe una versión vigente de política o manual de crédito para registrar la solicitud.");
         }
 
         var pctCreditoSocioRes = await _parametrosVigentes.PctMaxCreditoSocio(fechaOperativa.Value, ct)
@@ -276,7 +284,7 @@ public sealed class ServicioRecibirSolicitudDeCredito(
             datosSocio.IngresoMensual,
             datosSocio.EsDignatarioVigente,
             producto,
-            versionManualId.Value,
+            versionManualId,
             Dinero.DeCentavos(comando.MontoCentavos),
             comando.PlazoMeses,
             comando.Destino,
@@ -289,7 +297,8 @@ public sealed class ServicioRecibirSolicitudDeCredito(
             pctMaxCreditoSocio,
             fechaOperativa.Value,
             antiguedadMinimaMeses,
-            maxCreditosSimultaneos);
+            maxCreditosSimultaneos,
+            versionPoliticaId);
 
         if (presentadaRes.EsFallo)
         {
@@ -329,7 +338,8 @@ public sealed class ServicioRecibirSolicitudDeCredito(
             expediente.EstadoComoTexto(),
             presentada.AlertaConcentracionNoventaPorCiento,
             presentada.MensajeAlertaConcentracion,
-            documentosPorEntregar);
+            documentosPorEntregar,
+            solicitud.VersionPoliticaId);
 
         return new SalidaComando<SolicitudCreditoRecibidaDto>(solicitud.SolicitudId.ToString("D"), dto);
     }

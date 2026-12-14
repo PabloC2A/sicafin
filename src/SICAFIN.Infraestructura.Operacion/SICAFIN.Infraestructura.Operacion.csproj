@@ -16,6 +16,7 @@
     <EmbeddedResource Include="Migraciones/012_capacidades_institucionales.sql" LogicalName="SICAFIN.Migraciones.CapacidadesInstitucionales.sql" />
     <EmbeddedResource Include="Migraciones/013_autorizaciones_externas_y_historial_auditoria.sql" LogicalName="SICAFIN.Migraciones.AutorizacionesExternasYHistorialAuditoria.sql" />
     <EmbeddedResource Include="Migraciones/014_parametros_politicas_y_documentos.sql" LogicalName="SICAFIN.Migraciones.ParametrosPoliticasYDocumentos.sql" />
+    <EmbeddedResource Include="Migraciones/015_desacople_credito_politica_y_auditoria.sql" LogicalName="SICAFIN.Migraciones.DesacopleCreditoPoliticaYAuditoria.sql" />
     <ProjectReference Include="..\SICAFIN.Aplicacion\SICAFIN.Aplicacion.csproj" />
     <ProjectReference Include="..\SICAFIN.Dominio\SICAFIN.Dominio.csproj" />
     <ProjectReference Include="..\SICAFIN.Infraestructura.Datos\SICAFIN.Infraestructura.Datos.csproj" />

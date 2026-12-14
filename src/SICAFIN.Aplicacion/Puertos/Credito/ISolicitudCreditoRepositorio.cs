@@ -53,11 +53,20 @@ public interface ISolicitudCreditoRepositorio
         Guid socioId,
         CancellationToken ct = default);
 
-    /// <summary>Obtiene el identificador de la versión del manual de crédito vigente a la fecha operativa.</summary>
+    /// <summary>Obtiene el identificador de la versión del manual de crédito vigente a la fecha operativa (legado PLA).</summary>
     Task<Guid?> ObtenerVersionManualCreditoVigente(
         ITransaccionUnidadDeTrabajo transaccion,
         DateOnly fechaOperativa,
         CancellationToken ct = default);
+
+    /// <summary>
+    /// Obtiene el identificador de la versión vigente de política institucional de crédito (<c>doc_version_politica</c>)
+    /// a la fecha operativa, sin depender de <c>pla_version_manual</c> ni de <c>gob_resolucion_organo</c>.
+    /// </summary>
+    Task<Guid?> ObtenerVersionPoliticaCreditoVigente(
+        ITransaccionUnidadDeTrabajo transaccion,
+        DateOnly fechaOperativa,
+        CancellationToken ct = default) => Task.FromResult<Guid?>(null);
 
     /// <summary>Obtiene el total de activos del último balance contable registrado.</summary>
     Task<Dinero?> ObtenerActivosUltimoBalance(

@@ -722,7 +722,8 @@ CREATE TABLE cre_solicitud_credito (
     solicitud_id TEXT PRIMARY KEY CHECK (length(solicitud_id) = 36),
     socio_id TEXT NOT NULL CHECK (length(socio_id) = 36),
     producto_id TEXT NOT NULL CHECK (length(producto_id) = 36),
-    version_manual_id TEXT NOT NULL CHECK (length(version_manual_id) = 36),
+    version_manual_id TEXT CHECK (version_manual_id IS NULL OR length(version_manual_id) = 36),
+    version_politica_id TEXT CHECK (version_politica_id IS NULL OR length(version_politica_id) = 36),
     monto INTEGER NOT NULL CHECK (monto >= 0 AND abs(monto) <= 999999999999999),
     plazo_meses INTEGER NOT NULL CHECK (plazo_meses >= 0),
     destino TEXT NOT NULL CHECK (length(trim(destino)) > 0 AND length(destino) <= 200),
@@ -732,9 +733,11 @@ CREATE TABLE cre_solicitud_credito (
     resolucion_id TEXT CHECK (length(resolucion_id) = 36),
     estado TEXT NOT NULL DEFAULT 'INGRESADA' CHECK (estado IN ('INGRESADA', 'EN_ANALISIS', 'APROBADA', 'NEGADA', 'DESISTIDA')),
     autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),
+    CHECK (version_manual_id IS NOT NULL OR version_politica_id IS NOT NULL),
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (producto_id) REFERENCES cre_producto_credito (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (version_manual_id) REFERENCES pla_version_manual (version_manual_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (version_politica_id) REFERENCES doc_version_politica (version_politica_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
@@ -2697,6 +2700,7 @@ CREATE INDEX ix_cre_orden_imputacion__canal_id ON cre_orden_imputacion (canal_id
 CREATE INDEX ix_cre_solicitud_credito__socio_id ON cre_solicitud_credito (socio_id);
 CREATE INDEX ix_cre_solicitud_credito__producto_id ON cre_solicitud_credito (producto_id);
 CREATE INDEX ix_cre_solicitud_credito__version_manual_id ON cre_solicitud_credito (version_manual_id);
+CREATE INDEX ix_cre_solicitud_credito__version_politica_id ON cre_solicitud_credito (version_politica_id);
 CREATE INDEX ix_cre_solicitud_credito__resolucion_id ON cre_solicitud_credito (resolucion_id);
 CREATE INDEX ix_cre_credito__solicitud_id ON cre_credito (solicitud_id);
 CREATE INDEX ix_cre_credito__socio_id ON cre_credito (socio_id);
@@ -9249,7 +9253,7 @@ BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aho_interes_ahorro_diario: registro inmuta
 CREATE TRIGGER trg_aho_capitalizacion_ahorro__solo_insercion BEFORE UPDATE OF capitalizacion_id, cuenta_ahorro_id, periodo, interes_total, movimiento_id ON aho_capitalizacion_ahorro
 BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aho_capitalizacion_ahorro: registro inmutable; corregir con reverso o ajuste'); END;
 
-CREATE TRIGGER trg_cre_solicitud_credito__solo_insercion BEFORE UPDATE OF solicitud_id, socio_id, producto_id, version_manual_id, monto, plazo_meses, destino, capacidad_pago, pct_sobre_activos, socio_es_dignatario ON cre_solicitud_credito
+CREATE TRIGGER trg_cre_solicitud_credito__solo_insercion BEFORE UPDATE OF solicitud_id, socio_id, producto_id, version_manual_id, version_politica_id, monto, plazo_meses, destino, capacidad_pago, pct_sobre_activos, socio_es_dignatario ON cre_solicitud_credito
 BEGIN SELECT RAISE(ABORT, 'E-DAT-002: cre_solicitud_credito: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_cre_titulo_credito__solo_insercion BEFORE UPDATE OF titulo_id, credito_id, tipo, numero, fecha_suscripcion, archivo_id ON cre_titulo_credito

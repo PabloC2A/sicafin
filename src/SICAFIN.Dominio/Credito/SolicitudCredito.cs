@@ -52,7 +52,8 @@ public sealed class SolicitudCredito
         Guid solicitudId,
         Guid socioId,
         Guid productoId,
-        Guid versionManualId,
+        Guid? versionManualId,
+        Guid? versionPoliticaId,
         Dinero monto,
         int plazoMeses,
         string destino,
@@ -67,6 +68,7 @@ public sealed class SolicitudCredito
         SocioId = socioId;
         ProductoId = productoId;
         VersionManualId = versionManualId;
+        VersionPoliticaId = versionPoliticaId;
         Monto = monto;
         PlazoMeses = plazoMeses;
         Destino = destino;
@@ -87,8 +89,11 @@ public sealed class SolicitudCredito
     /// <summary>Identificador del producto de crédito.</summary>
     public Guid ProductoId { get; }
 
-    /// <summary>Identificador de la versión del manual de crédito vigente al ingreso.</summary>
-    public Guid VersionManualId { get; }
+    /// <summary>Identificador histórico de la versión del manual de crédito (legado PLA, nullable desde v15).</summary>
+    public Guid? VersionManualId { get; }
+
+    /// <summary>Identificador de la versión de política institucional de crédito vigente (<c>doc_version_politica</c>).</summary>
+    public Guid? VersionPoliticaId { get; }
 
     /// <summary>Monto solicitado expresado en centavos enteros.</summary>
     public Dinero Monto { get; }
@@ -125,14 +130,15 @@ public sealed class SolicitudCredito
         Guid solicitudId,
         Guid socioId,
         Guid productoId,
-        Guid versionManualId,
+        Guid? versionManualId,
         Dinero monto,
         int plazoMeses,
         string destino,
         Dinero capacidadPago,
         Tasa pctSobreActivos,
         bool socioEsDignatario,
-        ExpedienteCredito? expediente = null)
+        ExpedienteCredito? expediente = null,
+        Guid? versionPoliticaId = null)
     {
         if (solicitudId == Guid.Empty)
         {
@@ -149,9 +155,11 @@ public sealed class SolicitudCredito
             return Error.Funcional("E-CRE-PRODUCTO-ID", "El identificador del producto de crédito es obligatorio.");
         }
 
-        if (versionManualId == Guid.Empty)
+        var manualValido = versionManualId is { } mid && mid != Guid.Empty ? mid : (Guid?)null;
+        var politicaValida = versionPoliticaId is { } pid && pid != Guid.Empty ? pid : (Guid?)null;
+        if (manualValido is null && politicaValida is null)
         {
-            return Error.Funcional("E-CRE-MANUAL-ID", "La versión del manual de crédito es obligatoria.");
+            return Error.Funcional("E-CRE-MANUAL-ID", "Debe existir una versión vigente de política o manual de crédito.");
         }
 
         if (monto.Centavos <= 0)
@@ -184,7 +192,8 @@ public sealed class SolicitudCredito
             solicitudId,
             socioId,
             productoId,
-            versionManualId,
+            manualValido,
+            politicaValida,
             monto,
             plazoMeses,
             destinoLimpio,
@@ -213,7 +222,7 @@ public sealed class SolicitudCredito
         Dinero ingresoMensualSocio,
         bool socioEsDignatario,
         ProductoCredito producto,
-        Guid versionManualId,
+        Guid? versionManualId,
         Dinero monto,
         int plazoMeses,
         string destino,
@@ -226,7 +235,8 @@ public sealed class SolicitudCredito
         Tasa pctMaxCreditoSocio,
         DateOnly fechaOperativa,
         int antiguedadMinimaMeses = ProductoCredito.AntiguedadMinimaMesesDefecto,
-        int maxCreditosSimultaneos = ProductoCredito.MaxCreditosSimultaneosDefecto)
+        int maxCreditosSimultaneos = ProductoCredito.MaxCreditosSimultaneosDefecto,
+        Guid? versionPoliticaId = null)
     {
         ArgumentNullException.ThrowIfNull(producto);
 
@@ -328,7 +338,8 @@ public sealed class SolicitudCredito
             capacidadPago,
             pctSobreActivos,
             socioEsDignatario,
-            expedienteRes.Valor);
+            expedienteRes.Valor,
+            versionPoliticaId);
         if (solicitudRes.EsFallo)
         {
             return solicitudRes.Error;
@@ -382,7 +393,7 @@ public sealed class SolicitudCredito
         Guid solicitudId,
         Guid socioId,
         Guid productoId,
-        Guid versionManualId,
+        Guid? versionManualId,
         Dinero monto,
         int plazoMeses,
         string destino,
@@ -391,12 +402,14 @@ public sealed class SolicitudCredito
         bool socioEsDignatario,
         Guid? resolucionId,
         EstadoSolicitudCredito estado,
-        ExpedienteCredito? expediente = null) =>
+        ExpedienteCredito? expediente = null,
+        Guid? versionPoliticaId = null) =>
         new(
             solicitudId,
             socioId,
             productoId,
             versionManualId,
+            versionPoliticaId,
             monto,
             plazoMeses,
             destino,
