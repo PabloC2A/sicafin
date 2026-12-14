@@ -6,7 +6,7 @@
         Title="Acerca de SICAFIN"
         Icon="/Assets/Conexion/SicafinIcono.ico"
         Width="760" Height="600"
-        MinWidth="620" MinHeight="480"
+        MinWidth="480" MinHeight="380"
         Background="{DynamicResource ColorSuperficiePagina}"
         WindowStartupLocation="CenterOwner">
   <!-- Licencias de terceros que distribuye el escritorio. -->

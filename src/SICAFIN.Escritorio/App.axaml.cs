@@ -71,6 +71,12 @@ public sealed partial class App : Application
         panel.Children.Add(boton);
 
         ventana.Content = panel;
+        ventana.Opened += (_, _) => AdaptadorPantallaVentana.AplicarADialogo(
+            ventana,
+            anchoDeseadoDip: 540,
+            altoDeseadoDip: 260,
+            anchoMinimoDeseadoDip: 360,
+            altoMinimoDeseadoDip: 200);
         ventana.Closed += (_, _) => alCerrar();
         return ventana;
     }

@@ -265,9 +265,36 @@ public sealed partial class MainWindowViewModel
     /// <summary>Nombre del módulo al que pertenece la pantalla activa.</summary>
     public string ModuloPantallaActiva => PantallaActiva?.Modulo ?? "Sistema financiero";
 
+    private bool _preferenciaManualBarraLateral;
+
     /// <summary>Alterna entre barra lateral expandida y compacta.</summary>
     [RelayCommand]
-    private void AlternarBarraLateral() => BarraLateralColapsada = !BarraLateralColapsada;
+    private void AlternarBarraLateral()
+    {
+        _preferenciaManualBarraLateral = true;
+        BarraLateralColapsada = !BarraLateralColapsada;
+    }
+
+    /// <summary>
+    /// Ajusta automáticamente el colapso de la barra lateral según el ancho visible de la ventana
+    /// mientras el usuario no haya fijado una preferencia manual en la sesión actual.
+    /// </summary>
+    internal void AjustarBarraLateralPorAncho(double anchoVentanaDip)
+    {
+        if (_preferenciaManualBarraLateral || !double.IsFinite(anchoVentanaDip) || anchoVentanaDip <= 0)
+        {
+            return;
+        }
+
+        if (anchoVentanaDip < AdaptadorPantallaVentana.UmbralColapsoBarraLateralDip)
+        {
+            BarraLateralColapsada = true;
+        }
+        else if (anchoVentanaDip >= AdaptadorPantallaVentana.UmbralExpansionBarraLateralDip)
+        {
+            BarraLateralColapsada = false;
+        }
+    }
 
     /// <summary>Activa la pantalla seleccionada en la región de contenido si está autorizada.</summary>
     [RelayCommand]
