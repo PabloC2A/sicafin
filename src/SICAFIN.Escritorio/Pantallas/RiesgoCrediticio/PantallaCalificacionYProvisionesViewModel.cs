@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.RiesgoCrediticio;
@@ -53,6 +54,15 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
 
     public IReadOnlyList<string> TiposOtroActivo { get; } = ["INVERSION", "CUENTA_POR_COBRAR", "DACION_PAGO", "OTRO"];
 
+    public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } =
+        [new OpcionCuentaContableCatalogo(string.Empty, "Seleccione una cuenta contable")];
+
+    public ObservableCollection<OpcionUsuarioCatalogo> UsuariosDisponibles { get; } =
+        [new OpcionUsuarioCatalogo(string.Empty, "Seleccione un representante")];
+
+    public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } =
+        [new OpcionResolucionOrganoCatalogo(string.Empty, "Seleccione una resolución")];
+
     public PaginadorLista<FilaCategoriaCarteraTabla> PaginadorCategorias { get; } = new(8);
     public PaginadorLista<FilaLineaInformeRiesgoTabla> PaginadorRenglones { get; } = new(8);
 
@@ -69,12 +79,17 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
     // --- Tab 1: Otros activos ---
     [ObservableProperty] public partial string FechaCorteActivo { get; set; } = string.Empty;
     [ObservableProperty] public partial string TipoActivo { get; set; } = "INVERSION";
+    [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaActivoSeleccionada { get; set; }
     [ObservableProperty] public partial string CuentaActivoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string SaldoActivoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string DiasMoraActivoTexto { get; set; } = "0";
     [ObservableProperty] public partial string FechaExigibilidadActivo { get; set; } = string.Empty;
-    [ObservableProperty] public partial string InversionActivoId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string DacionActivoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenInversionActivo))]
+    public partial string InversionActivoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenDacionActivo))]
+    public partial string DacionActivoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ReferenciaActivo { get; set; } = string.Empty;
     [ObservableProperty] public partial string CategoriaCualitativa { get; set; } = string.Empty;
     [ObservableProperty] public partial bool ExentoActivo { get; set; }
@@ -88,14 +103,116 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
     [ObservableProperty] public partial bool GenerarAsientoAjuste { get; set; }
     [ObservableProperty] public partial string GlosaAjusteInforme { get; set; } = string.Empty;
     [ObservableProperty] public partial string InformeId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionUsuarioCatalogo? RepresentanteFirmanteSeleccionado { get; set; }
     [ObservableProperty] public partial string FirmadoRepresentanteId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionDirectivoSeleccionada { get; set; }
     [ObservableProperty] public partial string ResolucionDirectivoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionControlSeleccionada { get; set; }
     [ObservableProperty] public partial string ResolucionControlId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ArchivoInformeId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string AsientoInformeId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenArchivoInforme))]
+    public partial string ArchivoInformeId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAsientoInforme))]
+    public partial string AsientoInformeId { get; set; } = string.Empty;
     [ObservableProperty] public partial string RecomendacionesInforme { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaPresentacionInforme { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenInforme { get; private set; } = string.Empty;
+
+    public string ResumenInversionActivo => string.IsNullOrWhiteSpace(InversionActivoId)
+        ? "Sin inversión vinculada (opcional)."
+        : "Inversión de tesorería vinculada desde la sesión.";
+
+    public string ResumenDacionActivo => string.IsNullOrWhiteSpace(DacionActivoId)
+        ? "Sin dación en pago vinculada (opcional)."
+        : "Dación en pago vinculada desde la sesión.";
+
+    public string ResumenArchivoInforme => string.IsNullOrWhiteSpace(ArchivoInformeId)
+        ? "Sin archivo adjunto vinculado."
+        : "Archivo de informe vinculado desde el repositorio documental.";
+
+    public string ResumenAsientoInforme => !string.IsNullOrWhiteSpace(AsientoInformeId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoAsientoId)
+        ? "Asiento contable de ajuste vinculado desde la sesión."
+        : "Sin asiento de ajuste vinculado (opcional).";
+
+    partial void OnCuentaActivoSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.CuentaContableId) || string.IsNullOrWhiteSpace(CuentaActivoId)))
+        {
+            CuentaActivoId = value.CuentaContableId;
+        }
+    }
+
+    partial void OnRepresentanteFirmanteSeleccionadoChanged(OpcionUsuarioCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.UsuarioId) || string.IsNullOrWhiteSpace(FirmadoRepresentanteId)))
+        {
+            FirmadoRepresentanteId = value.UsuarioId;
+        }
+    }
+
+    partial void OnResolucionDirectivoSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionDirectivoId)))
+        {
+            ResolucionDirectivoId = value.ResolucionId;
+        }
+    }
+
+    partial void OnResolucionControlSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionControlId)))
+        {
+            ResolucionControlId = value.ResolucionId;
+        }
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var (cuentas, _) = await ConsultasRapidasCanal.ListarCuentasContablesAsync(Canal, Plazo(), ct);
+        CuentasContablesDisponibles.Clear();
+        CuentasContablesDisponibles.Add(new OpcionCuentaContableCatalogo(string.Empty, "Seleccione una cuenta contable"));
+        foreach (var cuenta in cuentas)
+        {
+            CuentasContablesDisponibles.Add(cuenta);
+        }
+
+        if (string.IsNullOrWhiteSpace(CuentaActivoId))
+        {
+            CuentaActivoSeleccionada = CuentasContablesDisponibles[0];
+        }
+
+        var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        UsuariosDisponibles.Clear();
+        UsuariosDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Seleccione un representante"));
+        foreach (var usuario in usuarios)
+        {
+            UsuariosDisponibles.Add(usuario);
+        }
+
+        if (string.IsNullOrWhiteSpace(FirmadoRepresentanteId))
+        {
+            RepresentanteFirmanteSeleccionado = UsuariosDisponibles[0];
+        }
+
+        var (_, resoluciones, _) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        ResolucionesDisponibles.Clear();
+        ResolucionesDisponibles.Add(new OpcionResolucionOrganoCatalogo(string.Empty, "Seleccione una resolución"));
+        foreach (var resolucion in resoluciones)
+        {
+            ResolucionesDisponibles.Add(resolucion);
+        }
+
+        if (string.IsNullOrWhiteSpace(ResolucionDirectivoId))
+        {
+            ResolucionDirectivoSeleccionada = ResolucionesDisponibles[0];
+        }
+
+        if (string.IsNullOrWhiteSpace(ResolucionControlId))
+        {
+            ResolucionControlSeleccionada = ResolucionesDisponibles[0];
+        }
+    }
 
     /// <inheritdoc />
     public override void AplicarSesion(ContextoSesionCliente sesion)
@@ -461,6 +578,10 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
         DiasMoraActivoTexto = "0";
         ProvisionManualTexto = "0.00";
         ExentoActivo = TieneProvisionManual = GenerarAsientoAjuste = false;
+        CuentaActivoSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
+        RepresentanteFirmanteSeleccionado = UsuariosDisponibles.FirstOrDefault();
+        ResolucionDirectivoSeleccionada = ResolucionesDisponibles.FirstOrDefault();
+        ResolucionControlSeleccionada = ResolucionesDisponibles.FirstOrDefault();
         _categorias.Clear();
         PaginadorCategorias.RefrescarFuente(_categorias);
         LimpiarInforme();

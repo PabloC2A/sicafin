@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.RiesgoCrediticio;
@@ -21,14 +22,74 @@ public sealed partial class PantallaCastigoCreditoViewModel(CanalServicio canal)
     public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.CastigarCredito];
 
 
-    [ObservableProperty] public partial string CreditoId { get; set; } = string.Empty;
+    public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } =
+        [new OpcionResolucionOrganoCatalogo(string.Empty, "Seleccione una resolución aprobada")];
+
+    public ObservableCollection<OpcionUsuarioCatalogo> SupervisoresDisponibles { get; } =
+        [new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado")];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCreditoCastigo))]
+    public partial string CreditoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionSeleccionada { get; set; }
     [ObservableProperty] public partial string ResolucionId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string SolicitudAprobacionId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAprobacionCastigo))]
+    public partial string SolicitudAprobacionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionUsuarioCatalogo? SupervisorSeleccionado { get; set; }
     [ObservableProperty] public partial string AprobadoPor { get; set; } = string.Empty;
     [ObservableProperty] public partial bool PorIncobrabilidad { get; set; } = true;
     [ObservableProperty] public partial string DocumentoSoporte { get; set; } = string.Empty;
     [ObservableProperty] public partial string Glosa { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCastigo { get; private set; } = string.Empty;
+
+    public string ResumenCreditoCastigo => !string.IsNullOrWhiteSpace(CreditoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
+        ? "Crédito en categoría E vinculado desde la sesión."
+        : "Consulte o seleccione el crédito previamente y presione Precargar desde sesión.";
+
+    public string ResumenAprobacionCastigo => !string.IsNullOrWhiteSpace(SolicitudAprobacionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimaSolicitudAprobacionId)
+        ? "Solicitud de doble firma vinculada desde la sesión."
+        : "Sin solicitud de doble firma vinculada.";
+
+    partial void OnResolucionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionId)))
+        {
+            ResolucionId = value.ResolucionId;
+        }
+    }
+
+    partial void OnSupervisorSeleccionadoChanged(OpcionUsuarioCatalogo? value) =>
+        AprobadoPor = value?.UsuarioId ?? string.Empty;
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var (_, resoluciones, _) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        ResolucionesDisponibles.Clear();
+        ResolucionesDisponibles.Add(new OpcionResolucionOrganoCatalogo(string.Empty, "Seleccione una resolución aprobada"));
+        foreach (var res in resoluciones)
+        {
+            ResolucionesDisponibles.Add(res);
+        }
+
+        if (string.IsNullOrWhiteSpace(ResolucionId))
+        {
+            ResolucionSeleccionada = ResolucionesDisponibles[0];
+        }
+
+        var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        SupervisoresDisponibles.Clear();
+        SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
+        foreach (var usuario in usuarios)
+        {
+            SupervisoresDisponibles.Add(usuario);
+        }
+
+        if (string.IsNullOrWhiteSpace(AprobadoPor))
+        {
+            SupervisorSeleccionado = SupervisoresDisponibles[0];
+        }
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -113,5 +174,7 @@ public sealed partial class PantallaCastigoCreditoViewModel(CanalServicio canal)
         CancelarConfirmacion();
         CreditoId = ResolucionId = SolicitudAprobacionId = AprobadoPor = DocumentoSoporte = Glosa = ResumenCastigo = string.Empty;
         PorIncobrabilidad = true;
+        ResolucionSeleccionada = ResolucionesDisponibles.FirstOrDefault();
+        SupervisorSeleccionado = SupervisoresDisponibles.FirstOrDefault();
     }
 }

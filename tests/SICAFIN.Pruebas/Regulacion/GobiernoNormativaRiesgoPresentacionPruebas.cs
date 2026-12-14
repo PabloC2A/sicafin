@@ -66,7 +66,7 @@ public sealed class GobiernoNormativaRiesgoPresentacionPruebas
                     .ToArray();
                 Assert.Contains(
                     textos,
-                    texto => texto.Text == "Ingrese el identificador del crédito en categoría E y el identificador de la resolución aprobada. Esta pantalla no lista los créditos elegibles.");
+                    texto => texto.Text == "Seleccione la resolución aprobada y verifique el crédito en categoría E vinculado desde la sesión antes de confirmar el castigo. Esta pantalla no lista los créditos elegibles.");
                 Assert.DoesNotContain(textos, texto => texto.Text?.Contains("D7 aún no expone", StringComparison.Ordinal) == true);
             });
 }

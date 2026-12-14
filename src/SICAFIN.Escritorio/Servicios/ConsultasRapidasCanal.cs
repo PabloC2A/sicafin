@@ -1,6 +1,7 @@
 ﻿using System.Globalization;
 using Grpc.Core;
 using SICAFIN.Contratos.CajaOperativa;
+using SICAFIN.Contratos.Contabilidad;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Contratos.Gobierno;
 using SICAFIN.Contratos.Regulacion;
@@ -57,6 +58,9 @@ public sealed record OpcionResolucionOrganoCatalogo(string ResolucionId, string 
 
 /// <summary>Opción legible de consentimiento otorgado por la persona (incluye archivo de respaldo).</summary>
 public sealed record OpcionConsentimientoCatalogo(string ConsentimientoId, string Etiqueta, string ArchivoId);
+
+/// <summary>Opción legible de cuenta contable vigente de movimiento.</summary>
+public sealed record OpcionCuentaContableCatalogo(string CuentaContableId, string Etiqueta);
 
 /// <summary>
 /// Consultas auxiliares no bloqueantes compartidas entre pantallas operativas (socios y productos vigentes).
@@ -415,6 +419,40 @@ internal static class ConsultasRapidasCanal
         catch (RpcException)
         {
             return (null, string.Empty, "No se pudo consultar la cuenta de ahorro en este momento.");
+        }
+    }
+
+    public static async Task<(List<OpcionCuentaContableCatalogo> Cuentas, string? Aviso)> ListarCuentasContablesAsync(
+        CanalServicio canal,
+        DateTime deadline,
+        CancellationToken ct)
+    {
+        try
+        {
+            using var llamada = canal.Cliente<ServicioContabilidadYCierre.ServicioContabilidadYCierreClient>()
+                .ConsultarPlanCuentasAsync(
+                    new ConsultarPlanCuentasSolicitud { SoloVigentes = true, SoloMovimiento = true },
+                    deadline: deadline,
+                    cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            if (!respuesta.Exito)
+            {
+                return ([], respuesta.Error?.Mensaje ?? "No se pudo consultar el plan de cuentas.");
+            }
+
+            var lista = respuesta.Cuentas
+                .OrderBy(static c => c.Codigo, StringComparer.Ordinal)
+                .Select(c => new OpcionCuentaContableCatalogo(c.CuentaContableId, $"{c.Codigo} · {c.Nombre}"))
+                .ToList();
+            return (lista, null);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.PermissionDenied)
+        {
+            return ([], "Su sesión no lista el plan de cuentas automáticamente.");
+        }
+        catch (RpcException)
+        {
+            return ([], "No se pudo consultar el plan de cuentas en este momento.");
         }
     }
 

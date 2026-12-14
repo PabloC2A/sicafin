@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -18,7 +18,12 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
         <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-          <form:CampoTexto Etiqueta="Identificador del crédito *" Texto="{Binding Pantalla.CreditoGarantiaId}" LongitudMaxima="36" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Crédito *" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenCreditoGarantia}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de garantía *" Classes="etiqueta-campo" />
             <ComboBox ItemsSource="{Binding Pantalla.TiposGarantiaReal}" SelectedItem="{Binding Pantalla.TipoGarantiaActual}"
@@ -26,7 +31,14 @@
                       DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaGarantiasYGarantesViewModel+OpcionTipoGarantia}"  AutomationProperties.Name="Tipo de garantía"/>
           </StackPanel>
           <form:CampoTexto Etiqueta="Número de registro *" Texto="{Binding Pantalla.NumeroRegistro}" />
-          <form:CampoTexto Etiqueta="Identificador de persona propietaria *" Texto="{Binding Pantalla.PersonaPropietariaId}" LongitudMaxima="36" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Persona propietaria (cédula o RUC) *" Classes="etiqueta-campo" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox Text="{Binding Pantalla.IdentificacionPropietariaBusqueda}" PlaceholderText="Cédula o RUC" AutomationProperties.Name="Cédula o RUC de persona propietaria" />
+              <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar" Command="{Binding Pantalla.BuscarPersonaPropietariaCommand}" />
+            </Grid>
+            <TextBlock Text="{Binding Pantalla.ResumenPersonaPropietaria}" Classes="texto-secundario" TextWrapping="Wrap" />
+          </StackPanel>
           <form:CampoTexto Etiqueta="Valor de avalúo (USD) *" Texto="{Binding Pantalla.ValorAvaluoTexto}" Marcador="0.00" />
           <form:CampoTexto Etiqueta="Valor de realización (USD) *" Texto="{Binding Pantalla.ValorRealizacionTexto}" Marcador="0.00" />
           <form:CampoTexto Etiqueta="Valor cubierto (USD) *" Texto="{Binding Pantalla.ValorCubiertoTexto}" Marcador="0.00" />
@@ -36,7 +48,12 @@
                              AutomationProperties.Name="Fecha de avalúo" />
           </StackPanel>
           <form:CampoTexto Etiqueta="Perito valuador *" Texto="{Binding Pantalla.Perito}" />
-          <form:CampoTexto Etiqueta="Identificador garantía existente (opcional)" Texto="{Binding Pantalla.GarantiaExistenteId}" LongitudMaxima="36" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Garantía existente (opcional)" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenGarantiaExistente}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
         </diseno:GrillaCamposAdaptativa>
         <form:CampoTexto Etiqueta="Descripción detallada del bien en garantía *" Texto="{Binding Pantalla.DescripcionGarantia}" Multilinea="True" LongitudMaxima="400" />
       </StackPanel>

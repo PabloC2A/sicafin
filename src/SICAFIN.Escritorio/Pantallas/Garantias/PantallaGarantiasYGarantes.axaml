@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
@@ -91,8 +91,10 @@
                 <TextBlock Text="Revaluar garantía real" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador de la garantía real" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding GarantiaRevaluoId}"  AutomationProperties.Name="Identificador de la garantía real"/>
+                    <TextBlock Text="Garantía real seleccionada" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenGarantiaRevaluo}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Nueva fecha de avalúo (DD/MM/AAAA)" Classes="etiqueta-campo" />
@@ -132,12 +134,18 @@
                 <TextBlock Text="Registrar garante solidario y bloqueo de ahorro" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del crédito" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CreditoGaranteId}"  AutomationProperties.Name="Identificador del crédito"/>
+                    <TextBlock Text="Crédito vinculado" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenCreditoGarante}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del socio garante" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SocioGaranteId}"  AutomationProperties.Name="Identificador del socio garante"/>
+                    <TextBlock Text="Socio garante (cédula o RUC)" Classes="etiqueta-campo" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <TextBox Text="{Binding IdentificacionGaranteBusqueda}" PlaceholderText="Cédula o RUC del garante" AutomationProperties.Name="Cédula o RUC del socio garante" />
+                      <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar" Command="{Binding BuscarSocioGaranteCommand}" />
+                    </Grid>
+                    <TextBlock Text="{Binding ResumenSocioGarante}" Classes="texto-secundario" TextWrapping="Wrap" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Porcentaje de bloqueo (%)" Classes="etiqueta-campo" />
@@ -195,8 +203,10 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Liberar garantías y bloqueos de crédito cancelado" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Identificador del crédito cancelado" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding CreditoLiberacionId}"  AutomationProperties.Name="Identificador del crédito cancelado"/>
+                  <TextBlock Text="Crédito cancelado" Classes="etiqueta-campo" />
+                  <Border Classes="resumen-operacion">
+                    <TextBlock Text="{Binding ResumenCreditoLiberacion}" TextWrapping="Wrap" />
+                  </Border>
                 </StackPanel>
                 <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Liberar garantías del crédito"
                         Command="{Binding LiberarGarantiasCreditoCommand}" />
