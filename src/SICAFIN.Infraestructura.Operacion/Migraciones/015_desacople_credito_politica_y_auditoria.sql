@@ -19,7 +19,7 @@ CREATE TABLE cre_solicitud_credito_v15 (
     resolucion_id TEXT CHECK (length(resolucion_id) = 36),
     estado TEXT NOT NULL DEFAULT 'INGRESADA' CHECK (estado IN ('INGRESADA', 'EN_ANALISIS', 'APROBADA', 'NEGADA', 'DESISTIDA')),
     autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),
-    CHECK (version_manual_id IS NOT NULL OR version_politica_id IS NOT NULL),
+    CHECK ((version_manual_id IS NOT NULL AND version_politica_id IS NULL) OR (version_manual_id IS NULL AND version_politica_id IS NOT NULL)),
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (producto_id) REFERENCES cre_producto_credito (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (version_manual_id) REFERENCES pla_version_manual (version_manual_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
@@ -60,7 +60,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'cre_solicitud_credito', x.rid, 'INSERT', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|cre_solicitud_credito|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.solicitud_id AS TEXT) AS rid,
-               NULL AS ant, json_object('solicitud_id', NEW.solicitud_id, 'socio_id', NEW.socio_id, 'producto_id', NEW.producto_id, 'version_manual_id', NEW.version_manual_id, 'version_politica_id', NEW.version_politica_id, 'monto', NEW.monto, 'plazo_meses', NEW.plazo_meses, 'destino', NEW.destino, 'capacidad_pago', NEW.capacidad_pago, 'pct_sobre_activos', NEW.pct_sobre_activos, 'socio_es_dignatario', NEW.socio_es_dignatario, 'resolucion_id', NEW.resolucion_id, 'estado', NEW.estado) AS nue,
+               NULL AS ant, json_object('solicitud_id', NEW.solicitud_id, 'socio_id', NEW.socio_id, 'producto_id', NEW.producto_id, 'version_manual_id', NEW.version_manual_id, 'version_politica_id', NEW.version_politica_id, 'monto', NEW.monto, 'plazo_meses', NEW.plazo_meses, 'destino', NEW.destino, 'capacidad_pago', NEW.capacidad_pago, 'pct_sobre_activos', NEW.pct_sobre_activos, 'socio_es_dignatario', NEW.socio_es_dignatario, 'resolucion_id', NEW.resolucion_id, 'autorizacion_id', NEW.autorizacion_id, 'estado', NEW.estado) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -70,8 +70,8 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'cre_solicitud_credito', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|cre_solicitud_credito|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.solicitud_id AS TEXT) AS rid,
-               json_object('solicitud_id', OLD.solicitud_id, 'socio_id', OLD.socio_id, 'producto_id', OLD.producto_id, 'version_manual_id', OLD.version_manual_id, 'version_politica_id', OLD.version_politica_id, 'monto', OLD.monto, 'plazo_meses', OLD.plazo_meses, 'destino', OLD.destino, 'capacidad_pago', OLD.capacidad_pago, 'pct_sobre_activos', OLD.pct_sobre_activos, 'socio_es_dignatario', OLD.socio_es_dignatario, 'resolucion_id', OLD.resolucion_id, 'estado', OLD.estado) AS ant,
-               json_object('solicitud_id', NEW.solicitud_id, 'socio_id', NEW.socio_id, 'producto_id', NEW.producto_id, 'version_manual_id', NEW.version_manual_id, 'version_politica_id', NEW.version_politica_id, 'monto', NEW.monto, 'plazo_meses', NEW.plazo_meses, 'destino', NEW.destino, 'capacidad_pago', NEW.capacidad_pago, 'pct_sobre_activos', NEW.pct_sobre_activos, 'socio_es_dignatario', NEW.socio_es_dignatario, 'resolucion_id', NEW.resolucion_id, 'estado', NEW.estado) AS nue,
+               json_object('solicitud_id', OLD.solicitud_id, 'socio_id', OLD.socio_id, 'producto_id', OLD.producto_id, 'version_manual_id', OLD.version_manual_id, 'version_politica_id', OLD.version_politica_id, 'monto', OLD.monto, 'plazo_meses', OLD.plazo_meses, 'destino', OLD.destino, 'capacidad_pago', OLD.capacidad_pago, 'pct_sobre_activos', OLD.pct_sobre_activos, 'socio_es_dignatario', OLD.socio_es_dignatario, 'resolucion_id', OLD.resolucion_id, 'autorizacion_id', OLD.autorizacion_id, 'estado', OLD.estado) AS ant,
+               json_object('solicitud_id', NEW.solicitud_id, 'socio_id', NEW.socio_id, 'producto_id', NEW.producto_id, 'version_manual_id', NEW.version_manual_id, 'version_politica_id', NEW.version_politica_id, 'monto', NEW.monto, 'plazo_meses', NEW.plazo_meses, 'destino', NEW.destino, 'capacidad_pago', NEW.capacidad_pago, 'pct_sobre_activos', NEW.pct_sobre_activos, 'socio_es_dignatario', NEW.socio_es_dignatario, 'resolucion_id', NEW.resolucion_id, 'autorizacion_id', NEW.autorizacion_id, 'estado', NEW.estado) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -81,7 +81,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'cre_solicitud_credito', x.rid, 'DELETE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|cre_solicitud_credito|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.solicitud_id AS TEXT) AS rid,
-               json_object('solicitud_id', OLD.solicitud_id, 'socio_id', OLD.socio_id, 'producto_id', OLD.producto_id, 'version_manual_id', OLD.version_manual_id, 'version_politica_id', OLD.version_politica_id, 'monto', OLD.monto, 'plazo_meses', OLD.plazo_meses, 'destino', OLD.destino, 'capacidad_pago', OLD.capacidad_pago, 'pct_sobre_activos', OLD.pct_sobre_activos, 'socio_es_dignatario', OLD.socio_es_dignatario, 'resolucion_id', OLD.resolucion_id, 'estado', OLD.estado) AS ant, NULL AS nue,
+               json_object('solicitud_id', OLD.solicitud_id, 'socio_id', OLD.socio_id, 'producto_id', OLD.producto_id, 'version_manual_id', OLD.version_manual_id, 'version_politica_id', OLD.version_politica_id, 'monto', OLD.monto, 'plazo_meses', OLD.plazo_meses, 'destino', OLD.destino, 'capacidad_pago', OLD.capacidad_pago, 'pct_sobre_activos', OLD.pct_sobre_activos, 'socio_es_dignatario', OLD.socio_es_dignatario, 'resolucion_id', OLD.resolucion_id, 'autorizacion_id', OLD.autorizacion_id, 'estado', OLD.estado) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 

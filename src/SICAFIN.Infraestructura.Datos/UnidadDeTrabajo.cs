@@ -428,21 +428,6 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
             string registroId,
             CancellationToken ct)
         {
-            const string sqlExisteTabla = """
-                SELECT 1
-                FROM sqlite_master
-                WHERE type = 'table' AND name = 'aud_evento_operacion'
-                LIMIT 1;
-                """;
-
-            var existe = await _conexion.ExecuteScalarAsync<int?>(
-                new CommandDefinition(sqlExisteTabla, transaction: _transaccion, cancellationToken: ct))
-                .ConfigureAwait(false);
-            if (!existe.HasValue)
-            {
-                return;
-            }
-
             const string sqlInsertEvento = """
                 INSERT INTO aud_evento_operacion (
                     evento_operacion_id, sesion_usuario_id, usuario_id, comando_id,
@@ -461,23 +446,39 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
             var entidadAcotada = Acotar(entidadTabla, 80);
             var recursoAcotado = Acotar(string.IsNullOrWhiteSpace(registroId) ? comandoId.ToString("D") : registroId, 80);
 
-            await _conexion.ExecuteAsync(new CommandDefinition(
-                sqlInsertEvento,
-                new
+            try
+            {
+                await _conexion.ExecuteAsync(new CommandDefinition(
+                    sqlInsertEvento,
+                    new
+                    {
+                        eventoId = Guid.CreateVersion7(),
+                        sesionId,
+                        usuarioId,
+                        comandoId,
+                        fechaHoraUtc = procesadoEn,
+                        modulo,
+                        operacion = operacionAcotada,
+                        entidad = entidadAcotada,
+                        recursoId = recursoAcotado,
+                        detalleResumen = $"Operación {operacionAcotada} confirmada sobre {entidadAcotada}.",
+                    },
+                    _transaccion,
+                    cancellationToken: ct)).ConfigureAwait(false);
+            }
+            catch (SqliteException ex) when (ex.SqliteErrorCode == 1
+                && ex.Message.Contains("no such table: aud_evento_operacion", StringComparison.OrdinalIgnoreCase))
+            {
+                var versionEsquema = await _conexion.ExecuteScalarAsync<int>(
+                    new CommandDefinition("PRAGMA user_version;", transaction: _transaccion, cancellationToken: ct))
+                    .ConfigureAwait(false);
+                if (versionEsquema >= 13)
                 {
-                    eventoId = Guid.CreateVersion7(),
-                    sesionId,
-                    usuarioId,
-                    comandoId,
-                    fechaHoraUtc = procesadoEn,
-                    modulo,
-                    operacion = operacionAcotada,
-                    entidad = entidadAcotada,
-                    recursoId = recursoAcotado,
-                    detalleResumen = $"Operación {operacionAcotada} confirmada sobre {entidadAcotada}.",
-                },
-                _transaccion,
-                cancellationToken: ct)).ConfigureAwait(false);
+                    throw new InvalidOperationException(
+                        $"Infraestructura de auditoría incompleta en esquema v{versionEsquema}: falta la tabla obligatoria 'aud_evento_operacion'.",
+                        ex);
+                }
+            }
         }
 
         private static string ResolverModuloDesdeEntidad(string entidadTabla)
