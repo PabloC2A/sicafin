@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Reportes;
@@ -38,23 +39,111 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
         ["SITUACION_FINANCIERA", "RESULTADOS", "CAMBIOS_PATRIMONIO", "FLUJO_EFECTIVO", "NOTAS"];
 
     public PaginadorLista<FilaEstadoFinancieroTabla> PaginadorEstados { get; } = new(8);
+    public ObservableCollection<OpcionUsuarioCatalogo> UsuariosDisponibles { get; } = [];
 
     [ObservableProperty] public partial int IndicePestana { get; set; }
     [ObservableProperty] public partial FilaEstadoFinancieroTabla? EstadoSeleccionado { get; set; }
+    [ObservableProperty] public partial OpcionUsuarioCatalogo? ContadorUsuarioSeleccionado { get; set; }
 
     // --- Tab 0: Emisión ---
-    [ObservableProperty] public partial string PeriodoEmisionId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPeriodoEmision))]
+    public partial string PeriodoEmisionId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string TipoEstado { get; set; } = "SITUACION_FINANCIERA";
-    [ObservableProperty] public partial string ArchivoEmisionId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenArchivoEmision))]
+    public partial string ArchivoEmisionId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string ResumenEmision { get; private set; } = string.Empty;
 
     // --- Tab 1: Firmas y reemplazo ---
-    [ObservableProperty] public partial string ReporteFirmarId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string RepresentanteDignatarioId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenReporteFirmar))]
+    public partial string ReporteFirmarId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenRepresentanteDignatario))]
+    public partial string RepresentanteDignatarioId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string ContadorUsuarioId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string EmisionAnteriorId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ArchivoReemplazoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenEmisionAnterior))]
+    public partial string EmisionAnteriorId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenArchivoReemplazo))]
+    public partial string ArchivoReemplazoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string ResumenFirmaReemplazo { get; private set; } = string.Empty;
+
+    public string ResumenPeriodoEmision => FormatearResumen(
+        PeriodoEmisionId,
+        "Sin período contable vinculado. Usa Precargar desde sesión.",
+        "Período contable");
+
+    public string ResumenArchivoEmision => FormatearResumen(
+        ArchivoEmisionId,
+        "Sin archivo adjunto (opcional).",
+        "Archivo adjunto");
+
+    public string ResumenReporteFirmar => FormatearResumen(
+        ReporteFirmarId,
+        "Sin estado financiero seleccionado. Elige uno emitido o usa Precargar desde sesión.",
+        "Estado emitido");
+
+    public string ResumenRepresentanteDignatario => FormatearResumen(
+        RepresentanteDignatarioId,
+        "Sin dignatario representante vinculado.",
+        "Dignatario representante");
+
+    public string ResumenEmisionAnterior => FormatearResumen(
+        EmisionAnteriorId,
+        "Sin emisión anterior seleccionada. Elige una fila o usa Precargar desde sesión.",
+        "Emisión anterior");
+
+    public string ResumenArchivoReemplazo => FormatearResumen(
+        ArchivoReemplazoId,
+        "Sin archivo de reemplazo adjunto (opcional).",
+        "Archivo adjunto");
+
+    private static string FormatearResumen(string valor, string vacio, string etiqueta) =>
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
+
+    partial void OnContadorUsuarioSeleccionadoChanged(OpcionUsuarioCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.UsuarioId) || string.IsNullOrWhiteSpace(ContadorUsuarioId)))
+        {
+            ContadorUsuarioId = value.UsuarioId;
+        }
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var (usuarios, aviso) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        UsuariosDisponibles.Clear();
+        UsuariosDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin usuario contador asignado"));
+        foreach (var usuario in usuarios)
+        {
+            UsuariosDisponibles.Add(usuario);
+        }
+
+        ContadorUsuarioSeleccionado = string.IsNullOrWhiteSpace(ContadorUsuarioId)
+            ? UsuariosDisponibles.FirstOrDefault()
+            : UsuariosDisponibles.FirstOrDefault(x => string.Equals(x.UsuarioId, ContadorUsuarioId, StringComparison.OrdinalIgnoreCase));
+
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
 
     partial void OnEstadoSeleccionadoChanged(FilaEstadoFinancieroTabla? value)
     {
@@ -290,6 +379,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
             ContadorUsuarioId = EmisionAnteriorId = ArchivoReemplazoId = ResumenFirmaReemplazo = string.Empty;
         TipoEstado = "SITUACION_FINANCIERA";
         EstadoSeleccionado = null;
+        ContadorUsuarioSeleccionado = UsuariosDisponibles.FirstOrDefault();
         _estados.Clear();
         PaginadorEstados.RefrescarFuente(_estados);
     }
