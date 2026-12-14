@@ -30,7 +30,8 @@ public sealed record RegistrarAdministradorInicialComando(
     string? OrigenFondos,
     string? RucPersonaNatural,
     string TipoIdentificacion = "P",
-    bool OmitirSiYaExiste = false);
+    bool OmitirSiYaExiste = false,
+    bool IncluirOperadorIntegral = false);
 
 /// <summary>Proyección libre de secretos y tipos de dominio del administrador inicial aprovisionado.</summary>
 public sealed record AdministradorInicialDto(
@@ -220,6 +221,24 @@ public sealed class ServicioAprovisionarAdministradorInicial
             await _personas.Insertar(tx, personaResultado.Valor, ct).ConfigureAwait(false);
             await _usuarios.Insertar(tx, usuario, ct).ConfigureAwait(false);
             await _usuarios.GuardarAsignacionRol(tx, usuario.UsuarioId, asignacionResultado.Valor, ct).ConfigureAwait(false);
+
+            if (comando.IncluirOperadorIntegral)
+            {
+                var rolOperadorIntegralId = Guid.Parse("01920000-0000-7000-8000-00000000a100");
+                var asignacionIntegral = usuario.AsignarRol(
+                    rolOperadorIntegralId,
+                    desde: fechaOperativa,
+                    hasta: null,
+                    asignadoPor: Usuario.UsuarioSistemaId,
+                    rolesIncompatibles: new HashSet<Guid>());
+                if (asignacionIntegral.EsFallo)
+                {
+                    await tx.Deshacer(ct).ConfigureAwait(false);
+                    return asignacionIntegral.Error;
+                }
+
+                await _usuarios.GuardarAsignacionRol(tx, usuario.UsuarioId, asignacionIntegral.Valor, ct).ConfigureAwait(false);
+            }
 
             await tx.Confirmar(ct).ConfigureAwait(false);
             return new AdministradorInicialDto(

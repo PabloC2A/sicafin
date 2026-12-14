@@ -252,7 +252,7 @@ $rngAdmin = [System.Security.Cryptography.RandomNumberGenerator]::Create()
 try { $rngAdmin.GetBytes($bytesClaveAdmin) } finally { $rngAdmin.Dispose() }
 $claveAdminGenerada = 'Dev!' + [System.BitConverter]::ToString($bytesClaveAdmin).Replace('-', '').ToLowerInvariant()
 
-$salidaAdmin = @($claveAdminGenerada | & $exeServicio --crear-administrador-inicial --OmitirSiYaExiste `
+$salidaAdmin = @($claveAdminGenerada | & $exeServicio --crear-administrador-inicial --OmitirSiYaExiste --OperadorIntegral `
     '--environment=Development' `
     "--Datos:RutaBase=$rutaBaseDev" `
     "--Datos:ClaveBase=$claveBaseDpapi" `
@@ -295,7 +295,7 @@ Write-Host "[dev-local] Huella TLS hoja:   $($certHoja.Thumbprint)" -ForegroundC
 Write-Host "[dev-local] Huella SPKI CA:    $huellaSpki" -ForegroundColor Green
 Write-Host "[dev-local] escritorio.json:   $rutaConfigEscritorio" -ForegroundColor Green
 if ($adminRecienCreado) {
-    Write-Host "[dev-local] Usuario admin dev: $UsuarioAdmin (rol ADMINISTRADOR_SISTEMA)" -ForegroundColor Yellow
+    Write-Host "[dev-local] Usuario admin dev: $UsuarioAdmin (roles ADMINISTRADOR_SISTEMA + OPERADOR_INTEGRAL)" -ForegroundColor Yellow
     Write-Host "[dev-local] Clave inicial dev: $claveAdminGenerada (se muestra una sola vez; use -ReiniciarBase para regenerar)" -ForegroundColor Yellow
 }
 else {

@@ -200,7 +200,11 @@ public static class RegistroDescriptoresPantallas
         new(typeof(PantallaSenalesAlertaViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 7, MaterialIconKind.ShieldCheckOutline,
             EvaluarDefecto),
         new(typeof(PantallaParametrosYFeriadosViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 8, MaterialIconKind.CogOutline,
-            EvaluarDefecto),
+            (s, p) => s.TieneAlgunaCapacidad([
+                CatalogoPermisos.VersionarParametroNormativo,
+                CatalogoPermisos.InstitucionVer,
+                CatalogoPermisos.ConfigurarCapacidadesInstitucionales,
+            ]) || EvaluarDefecto(s, p)),
         new(typeof(PantallaPoliticasRiesgoViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 9, MaterialIconKind.ShieldCheckOutline,
             EvaluarDefecto),
         new(typeof(PantallaNormasYAlertasViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 10, MaterialIconKind.ShieldCheckOutline,

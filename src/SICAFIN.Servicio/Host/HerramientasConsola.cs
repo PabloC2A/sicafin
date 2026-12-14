@@ -202,7 +202,8 @@ internal static class HerramientasConsola
         CancellationToken ct)
     {
         var omitirSiYaExiste = args.Any(static a => string.Equals(a, "--OmitirSiYaExiste", StringComparison.OrdinalIgnoreCase));
-        var filtrados = FiltrarBanderas(args, "--crear-administrador-inicial", "--OmitirSiYaExiste");
+        var incluirOperadorIntegral = args.Any(static a => string.Equals(a, "--OperadorIntegral", StringComparison.OrdinalIgnoreCase));
+        var filtrados = FiltrarBanderas(args, "--crear-administrador-inicial", "--OmitirSiYaExiste", "--OperadorIntegral");
 
         var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
         {
@@ -296,7 +297,8 @@ internal static class HerramientasConsola
                     OrigenFondos: builder.Configuration["OrigenFondos"],
                     RucPersonaNatural: builder.Configuration["RucPersonaNatural"],
                     TipoIdentificacion: tipoIdentificacion,
-                    OmitirSiYaExiste: omitirSiYaExiste),
+                    OmitirSiYaExiste: omitirSiYaExiste,
+                    IncluirOperadorIntegral: incluirOperadorIntegral),
                 ct).ConfigureAwait(false);
 
             if (!respuesta.Exito)
