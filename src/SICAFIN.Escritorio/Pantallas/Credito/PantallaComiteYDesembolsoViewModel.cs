@@ -54,7 +54,6 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
         "d5.desembolsar_credito",
     ];
 
-    internal override string RolRequerido => "OFICIAL_CREDITO";
 
     public IReadOnlyList<OpcionDecisionVoto> DecisionesVoto { get; } =
     [
@@ -157,9 +156,9 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.resolver_solicitud_en_comite"),
-            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.conceder_credito"),
-            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.desembolsar_credito"));
+            sesion.TieneCapacidad("d5.resolver_solicitud_en_comite"),
+            sesion.TieneCapacidad("d5.conceder_credito"),
+            sesion.TieneCapacidad("d5.desembolsar_credito"));
     }
 
     internal void EstablecerAutorizacion(bool puedeComite, bool puedeConceder, bool puedeDesembolsar)

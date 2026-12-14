@@ -30,7 +30,6 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
         "d3.liquidar_haberes",
     ];
 
-    internal override string? RolRequerido => null;
 
     public IReadOnlyList<Opcion> TiposIdentificacion { get; } =
         [new("C", "Cédula"), new("R", "RUC"), new("P", "Pasaporte"), new("F", "Refugiado")];

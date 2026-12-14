@@ -60,7 +60,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        EstablecerAutorizacionAcceso(sesion.PuedeOperar(sesion.EsAdministrador, PermisoGestionarAcceso));
+        EstablecerAutorizacionAcceso(sesion.TieneCapacidad(PermisoGestionarAcceso));
     }
 
     internal void EstablecerAutorizacionAcceso(bool autorizada)

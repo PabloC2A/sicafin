@@ -12,7 +12,6 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOperativaViewModel, IPantalla
 {
     /// <inheritdoc />
-    protected override bool PermiteLecturaAuditor => true;
     public PantallaOficialYPlanPrevencionViewModel(CanalServicio canal) : base(canal)
     {
         AnioPlanTexto = Canal.Reloj.GetLocalNow().Year.ToString(CultureInfo.InvariantCulture);
@@ -35,7 +34,6 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d11.planificar_y_capacitar_en_prevencion"];
 
-    internal override string RolRequerido => "OFICIAL_CUMPLIMIENTO";
 
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>
         Canal.Cliente<ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient>();

@@ -41,7 +41,6 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d9.conciliar_cuenta_bancaria"];
 
-    internal override string RolRequerido => "CONTADOR";
 
     public IReadOnlyList<string> TiposEntidadSfn { get; } = ["BANCO", "COOPERATIVA", "MUTUALISTA"];
     public IReadOnlyList<string> TiposCuentaBancaria { get; } = ["CORRIENTE", "AHORROS", "RECAUDACION"];

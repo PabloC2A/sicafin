@@ -28,7 +28,6 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d13.configurar_cajas_y_tipos_de_transaccion"];
 
-    internal override string RolRequerido => "ADMINISTRADOR_SISTEMA";
 
     public IReadOnlyList<OpcionTipoCaja> TiposCaja { get; } =
         [new(TipoCajaContrato.TipoCajaVentanilla, "Caja de ventanilla"), new(TipoCajaContrato.TipoCajaFondo, "Fondo")];

@@ -20,7 +20,6 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d13.mantener_catalogos_externos"];
 
-    internal override string RolRequerido => "ADMINISTRADOR_SISTEMA";
 
     [ObservableProperty]
     public partial string CodigoEnte { get; set; } = string.Empty;

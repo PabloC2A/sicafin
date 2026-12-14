@@ -12,7 +12,6 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOperativaViewModel, IPantalla
 {
     /// <inheritdoc />
-    protected override bool PermiteLecturaAuditor => true;
     public PantallaParametrosYFeriadosViewModel(CanalServicio canal) : base(canal)
     {
         TablaFeriados.FilaSeleccionada += fila =>
@@ -33,7 +32,6 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d12.versionar_parametro_normativo"];
 
-    internal override string RolRequerido => "REPRESENTANTE_LEGAL";
 
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
         Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();

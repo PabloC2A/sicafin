@@ -18,7 +18,7 @@ public sealed class ConsultarSuplenciasEscritorioPruebas
             canal.EstablecerSesion("sesion-de-prueba");
             using var pantalla = new PantallaSuplenciaViewModel(canal);
             pantalla.CambiarUsuario(Guid.CreateVersion7());
-            pantalla.EstablecerAutorizacion(esRepresentante: true, esAdministrador: false);
+            pantalla.EstablecerAutorizacion(puedeRegistrar: true, puedeCerrar: true);
             pantalla.BusquedaSuplencias = "  vacaciones  ";
             pantalla.SoloVigentes = true;
 
@@ -49,7 +49,7 @@ public sealed class ConsultarSuplenciasEscritorioPruebas
             canal.EstablecerSesion("sesion-de-prueba");
             using var pantalla = new PantallaSuplenciaViewModel(canal);
             pantalla.CambiarUsuario(Guid.CreateVersion7());
-            pantalla.EstablecerAutorizacion(esRepresentante: true, esAdministrador: false);
+            pantalla.EstablecerAutorizacion(puedeRegistrar: true, puedeCerrar: true);
 
             await pantalla.BuscarSuplenciasCommand.ExecuteAsync(null);
             Assert.Equal(8, pantalla.PaginadorSuplencias.Elementos.Count);

@@ -11,7 +11,6 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaViewModel, IPantalla
 {
     /// <inheritdoc />
-    protected override bool PermiteLecturaAuditor => true;
     public PantallaAlertasLavadoViewModel(CanalServicio canal) : base(canal)
     {
         TablaAlertas.FilaSeleccionada += fila =>
@@ -33,7 +32,6 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d11.analizar_alerta"];
 
-    internal override string RolRequerido => "OFICIAL_CUMPLIMIENTO";
 
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>
         Canal.Cliente<ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient>();

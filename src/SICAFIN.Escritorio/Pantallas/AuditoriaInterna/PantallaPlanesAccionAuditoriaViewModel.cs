@@ -26,7 +26,6 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d14.seguir_plan_de_accion"];
 
-    internal override string RolRequerido => "AUDITOR";
 
     private ServicioAuditoriaInterna.ServicioAuditoriaInternaClient Cliente =>
         Canal.Cliente<ServicioAuditoriaInterna.ServicioAuditoriaInternaClient>();

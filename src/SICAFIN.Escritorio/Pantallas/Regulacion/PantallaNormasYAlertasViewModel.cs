@@ -51,7 +51,6 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d12.registrar_norma_y_obligaciones", "d12.atender_alertas_de_cumplimiento"];
 
-    internal override string RolRequerido => "REPRESENTANTE_LEGAL";
 
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
         Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();

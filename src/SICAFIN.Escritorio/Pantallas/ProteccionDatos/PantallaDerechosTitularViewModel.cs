@@ -38,7 +38,6 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d13.atender_derechos_del_titular"];
 
-    internal override string RolRequerido => "ADMINISTRADOR_SISTEMA";
 
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient Cliente =>
         Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();

@@ -33,7 +33,6 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d10.emitir_estados_financieros"];
 
-    internal override string? RolRequerido => null;
 
     public IReadOnlyList<string> TiposEstado { get; } =
         ["SITUACION_FINANCIERA", "RESULTADOS", "CAMBIOS_PATRIMONIO", "FLUJO_EFECTIVO", "NOTAS"];

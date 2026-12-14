@@ -44,7 +44,6 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d3.aplicar_orden_judicial_a_una_cuenta"];
 
-    internal override string RolRequerido => "REPRESENTANTE_LEGAL";
 
     public IReadOnlyList<OpcionBloqueo> TiposMedida { get; } =
     [

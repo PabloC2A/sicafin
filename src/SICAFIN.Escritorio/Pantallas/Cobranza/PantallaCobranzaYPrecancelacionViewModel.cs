@@ -49,7 +49,6 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
         "d6.precancelar_credito",
     ];
 
-    internal override string? RolRequerido => null;
 
     public IReadOnlyList<string> EtapasCobranza { get; } = ["PREVENTIVA", "EXTRAJUDICIAL", "JUDICIAL"];
 
@@ -136,12 +135,13 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        var puedeGestionarCobranza = sesion.PuedeOperar(sesion.EsOficialCredito, "d6.gestionar_cobranza");
-        var puedePrecancelar = sesion.PuedeOperar(sesion.EsOficialCredito || sesion.EsCajero, "d6.precancelar_credito");
+        var puedeGestionarCobranza = sesion.TieneCapacidad("d6.gestionar_cobranza");
+        var puedePrecancelar = sesion.TieneCapacidad("d6.precancelar_credito");
+        var soloLectura = sesion.TieneCapacidad("d6.cobranza:lectura");
         EstablecerAutorizacion(
-            sesion.EsAuditor || puedeGestionarCobranza,
+            soloLectura || puedeGestionarCobranza,
             puedeGestionarCobranza,
-            sesion.EsAuditor || puedePrecancelar,
+            soloLectura || puedePrecancelar,
             puedePrecancelar);
     }
 

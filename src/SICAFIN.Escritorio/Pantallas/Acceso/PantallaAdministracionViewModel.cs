@@ -16,7 +16,8 @@ public sealed record ResultadoInicioSesionCliente(
     string NombreUsuario,
     string TokenSesion,
     IReadOnlyList<string> Roles,
-    IReadOnlyList<string> Permisos);
+    IReadOnlyList<string> Permisos,
+    IReadOnlyList<string>? Capacidades = null);
 
 /// <summary>
 /// Pantalla de inicio de sesión Seguridad y administración
@@ -126,7 +127,8 @@ public sealed partial class PantallaAdministracionViewModel : ObservableObject, 
                 respuesta.NombreUsuario,
                 respuesta.TokenSesion,
                 respuesta.Roles.ToArray(),
-                respuesta.Permisos.ToArray()));
+                respuesta.Permisos.ToArray(),
+                respuesta.Capacidades.ToArray()));
         }
         catch (RpcException ex) when (ex.StatusCode is StatusCode.Unavailable or StatusCode.DeadlineExceeded)
         {

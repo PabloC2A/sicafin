@@ -30,7 +30,6 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d14.planificar_y_ejecutar_auditoria"];
 
-    internal override string RolRequerido => "AUDITOR";
 
     private ServicioAuditoriaInterna.ServicioAuditoriaInternaClient Cliente =>
         Canal.Cliente<ServicioAuditoriaInterna.ServicioAuditoriaInternaClient>();

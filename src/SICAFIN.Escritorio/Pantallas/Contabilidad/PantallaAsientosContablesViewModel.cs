@@ -48,7 +48,6 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
         "d8.corregir_asiento",
     ];
 
-    internal override string RolRequerido => "CONTADOR";
 
     public IReadOnlyList<string> TiposAsiento { get; } = ["DIARIO", "AJUSTE", "CIERRE", "APERTURA"];
 
@@ -97,8 +96,8 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsContador, "d8.registrar_asiento_manual"),
-            sesion.PuedeOperar(sesion.EsContador, "d8.corregir_asiento"));
+            sesion.TieneCapacidad("d8.registrar_asiento_manual"),
+            sesion.TieneCapacidad("d8.corregir_asiento"));
     }
 
     internal void EstablecerAutorizacion(bool puedeAsientoManual, bool puedeCorregirAsiento)

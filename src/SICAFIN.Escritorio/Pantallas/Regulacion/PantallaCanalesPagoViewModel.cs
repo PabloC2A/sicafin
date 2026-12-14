@@ -12,7 +12,6 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
     : PantallaOperativaViewModel(canal), IPantalla
 {
     /// <inheritdoc />
-    protected override bool PermiteLecturaAuditor => true;
     /// <inheritdoc />
     public string Titulo => "Canales de pago";
 
@@ -22,7 +21,6 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d12.configurar_canales_de_pago"];
 
-    internal override string RolRequerido => "REPRESENTANTE_LEGAL";
 
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
         Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();

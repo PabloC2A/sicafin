@@ -20,7 +20,6 @@ public sealed partial class PantallaCastigoCreditoViewModel(CanalServicio canal)
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d7.castigar_credito"];
 
-    internal override string RolRequerido => "CONTADOR";
 
     [ObservableProperty] public partial string CreditoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResolucionId { get; set; } = string.Empty;

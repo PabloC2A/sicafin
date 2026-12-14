@@ -180,7 +180,6 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         }
     }
 
-    internal override string RolRequerido => "CONTADOR";
     /// <summary>Opciones disponibles para el formulario.</summary>
     public IReadOnlyList<OpcionContable> Naturalezas { get; } = [new("D", "Deudora"), new("A", "Acreedora")];
     /// <summary>Opciones disponibles para el formulario.</summary>

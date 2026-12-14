@@ -40,7 +40,6 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d12.definir_producto_de_credito"];
 
-    internal override string RolRequerido => "REPRESENTANTE_LEGAL";
 
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
         Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();

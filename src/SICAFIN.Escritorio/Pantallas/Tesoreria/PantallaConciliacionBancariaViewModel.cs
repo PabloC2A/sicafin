@@ -43,7 +43,6 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d9.conciliar_cuenta_bancaria"];
 
-    internal override string RolRequerido => "CONTADOR";
 
     public IReadOnlyList<string> TiposMovimiento { get; } = ["DEBITO", "CREDITO"];
 

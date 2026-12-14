@@ -21,7 +21,6 @@ public sealed partial class PantallaAdoptarResolucionViewModel(CanalServicio can
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d4.registrar_sesion_y_resoluciones"];
 
-    internal override string RolRequerido => "SECRETARIO";
 
     public IReadOnlyList<OpcionMateriaResolucion> Materias { get; } =
     [

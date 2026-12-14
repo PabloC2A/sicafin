@@ -301,6 +301,7 @@ public sealed class ServicioRegistrarPersonaPruebas
                     Leer<IList>(acceso, "permisos").Add("d3.registrar_persona");
                 }
 
+                ContratosGrpcPrueba.AplicarCapacidades(acceso);
                 return Responder(acceso);
             }
 

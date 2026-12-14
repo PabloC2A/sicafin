@@ -35,7 +35,6 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
         "d8.cerrar_ejercicio_y_abrir_el_siguiente",
     ];
 
-    internal override string RolRequerido => "CONTADOR";
 
     public IReadOnlyList<string> BasesReparto { get; } = ["OPERACIONES", "APORTACIONES", "SALDO_AHORRO"];
 
@@ -66,8 +65,8 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsContador, "d8.cerrar_periodo_contable"),
-            sesion.PuedeOperar(sesion.EsContador, "d8.cerrar_ejercicio_y_abrir_el_siguiente"));
+            sesion.TieneCapacidad("d8.cerrar_periodo_contable"),
+            sesion.TieneCapacidad("d8.cerrar_ejercicio_y_abrir_el_siguiente"));
     }
 
     internal void EstablecerAutorizacion(bool puedeCerrarPeriodo, bool puedeCerrarEjercicio)

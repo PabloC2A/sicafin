@@ -52,7 +52,6 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
         "d5.analizar_capacidad_de_pago",
     ];
 
-    internal override string RolRequerido => "OFICIAL_CREDITO";
 
     public IReadOnlyList<OpcionTipoDocumentoCredito> TiposDocumento { get; } =
     [
@@ -148,9 +147,9 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.recibir_solicitud_de_credito"),
-            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.completar_expediente_de_credito"),
-            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.analizar_capacidad_de_pago"));
+            sesion.TieneCapacidad("d5.recibir_solicitud_de_credito"),
+            sesion.TieneCapacidad("d5.completar_expediente_de_credito"),
+            sesion.TieneCapacidad("d5.analizar_capacidad_de_pago"));
     }
 
     internal void EstablecerAutorizacion(bool puedeRecibir, bool puedeExpediente, bool puedeAnalizar)

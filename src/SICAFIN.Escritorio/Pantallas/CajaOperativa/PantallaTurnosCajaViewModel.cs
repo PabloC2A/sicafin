@@ -30,7 +30,6 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d1.abrir_turno", "d1.cerrar_turno_con_arqueo"];
 
-    internal override string RolRequerido => "CAJERO";
 
     public ObservableCollection<OpcionCajaVentanilla> CajasDisponibles { get; } = [];
 
@@ -60,8 +59,8 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsCajero, "d1.abrir_turno"),
-            sesion.PuedeOperar(sesion.EsCajero, "d1.cerrar_turno_con_arqueo"));
+            sesion.TieneCapacidad("d1.abrir_turno"),
+            sesion.TieneCapacidad("d1.cerrar_turno_con_arqueo"));
     }
 
     internal void EstablecerAutorizacion(bool puedeAbrir, bool puedeCerrar)

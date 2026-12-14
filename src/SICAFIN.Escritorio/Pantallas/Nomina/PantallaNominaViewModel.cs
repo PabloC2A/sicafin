@@ -39,7 +39,6 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d8.liquidar_rol_de_pagos"];
 
-    internal override string RolRequerido => "CONTADOR";
 
     public ObservableCollection<FilaAjusteNominaEntrada> AjustesManuales { get; } = [];
     public PaginadorLista<FilaDetalleRolPagosTabla> PaginadorDetalles { get; } = new(8);

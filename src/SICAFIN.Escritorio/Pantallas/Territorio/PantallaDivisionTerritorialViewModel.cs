@@ -48,7 +48,6 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d13.mantener_division_territorial_y_tipos_de_relacion"];
 
-    internal override string RolRequerido => "ADMINISTRADOR_SISTEMA";
 
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient Cliente =>
         Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();

@@ -22,7 +22,6 @@ public sealed partial class PantallaRevisionCarteraAuditoriaViewModel(CanalServi
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d14.revisar_cartera"];
 
-    internal override string RolRequerido => "AUDITOR";
 
     private ServicioAuditoriaInterna.ServicioAuditoriaInternaClient Cliente =>
         Canal.Cliente<ServicioAuditoriaInterna.ServicioAuditoriaInternaClient>();

@@ -51,7 +51,6 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d6.registrar_garantia"];
 
-    internal override string RolRequerido => "OFICIAL_CREDITO";
 
     private static readonly OpcionTipoGarantia[] TiposGarantiaRealFijos =
     [

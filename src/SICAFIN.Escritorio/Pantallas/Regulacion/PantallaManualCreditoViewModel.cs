@@ -26,7 +26,6 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d12.mantener_manual_de_credito"];
 
-    internal override string RolRequerido => "REPRESENTANTE_LEGAL";
 
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
         Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();

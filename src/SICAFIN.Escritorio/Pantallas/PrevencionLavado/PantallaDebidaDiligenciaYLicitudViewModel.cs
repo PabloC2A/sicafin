@@ -21,7 +21,6 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d11.aplicar_debida_diligencia"];
 
-    internal override string RolRequerido => "OFICIAL_CUMPLIMIENTO";
 
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>
         Canal.Cliente<ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient>();

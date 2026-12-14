@@ -77,7 +77,6 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
         "d10.generar_estructura_y_registrar_su_envio_manual",
     ];
 
-    internal override string? RolRequerido => null;
 
     public IReadOnlyList<string> FormatosEstructura { get; } = ["XML", "TXT", "CSV", "EXCEL", "JSON"];
 
@@ -149,9 +148,9 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        var puedeConfigurar = !sesion.EsAuditor && sesion.TienePermiso("d10.configurar_estructuras_de_reporte");
-        var puedePreparar = !sesion.EsAuditor && sesion.TienePermiso("d10.generar_estructura_y_registrar_su_envio_manual");
-        var puedeListar = sesion.EsAuditor || sesion.EsContador || puedeConfigurar || puedePreparar;
+        var puedeConfigurar = sesion.TieneCapacidad("d10.configurar_estructuras_de_reporte");
+        var puedePreparar = sesion.TieneCapacidad("d10.generar_estructura_y_registrar_su_envio_manual");
+        var puedeListar = sesion.TieneCapacidad("d10.estructuras_reporte:lectura") || puedeConfigurar || puedePreparar;
         EstablecerAutorizacion(puedeListar, puedeConfigurar, puedePreparar);
     }
 

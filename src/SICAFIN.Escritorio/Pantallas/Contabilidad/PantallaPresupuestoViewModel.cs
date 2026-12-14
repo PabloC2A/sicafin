@@ -42,7 +42,6 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d8.elaborar_presupuesto_y_seguir_su_ejecucion"];
 
-    internal override string RolRequerido => "CONTADOR";
 
     public ObservableCollection<FilaPartidaPresupuestoEntrada> PartidasEntrada { get; } = [];
     public PaginadorLista<FilaEjecucionPresupuestoTabla> PaginadorEjecucion { get; } = new(8);

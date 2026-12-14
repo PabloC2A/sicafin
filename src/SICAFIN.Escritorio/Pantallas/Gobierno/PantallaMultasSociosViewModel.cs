@@ -21,7 +21,6 @@ public sealed partial class PantallaMultasSociosViewModel(CanalServicio canal) :
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d4.multar_socio"];
 
-    internal override string RolRequerido => "SECRETARIO";
 
     private ServicioGobierno.ServicioGobiernoClient Cliente => Canal.Cliente<ServicioGobierno.ServicioGobiernoClient>();
 

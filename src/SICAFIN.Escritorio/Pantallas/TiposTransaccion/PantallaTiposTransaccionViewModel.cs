@@ -25,7 +25,6 @@ public sealed partial class PantallaTiposTransaccionViewModel(CanalServicio cana
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d13.configurar_cajas_y_tipos_de_transaccion"];
 
-    internal override string RolRequerido => "ADMINISTRADOR_SISTEMA";
 
     /// <summary>Paginación del catálogo después de aplicar los filtros.</summary>
     public PaginadorLista<FilaTipoTransaccion> PaginadorTipos { get; } = new();

@@ -312,6 +312,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
                 ("token_sesion", "token-prueba"));
             ContratosGrpcPrueba.AgregarTextos(resp, "roles", rol);
             ContratosGrpcPrueba.AgregarTextos(resp, "permisos", permisos);
+            ContratosGrpcPrueba.AplicarCapacidades(resp);
             return Task.FromResult(ContratosGrpcPrueba.Enmarcar(resp));
         }
     }

@@ -24,7 +24,6 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d12.definir_producto_de_ahorro"];
 
-    internal override string RolRequerido => "REPRESENTANTE_LEGAL";
 
     [ObservableProperty]
     public partial bool SoloActivos { get; set; }

@@ -374,6 +374,7 @@ public sealed class NormativaEscritorioPruebas
                     Repetido(acceso, "permisos").Add(Permiso);
                 }
 
+                ContratosGrpcPrueba.AplicarCapacidades(acceso);
                 return Grpc(acceso);
             }
 

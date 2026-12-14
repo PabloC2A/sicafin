@@ -96,11 +96,11 @@ public sealed partial class PantallaSociosViewModel
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsSecretario, "d3.registrar_persona"),
-            sesion.PuedeOperar(sesion.EsSecretario, "d3.admitir_socio"),
-            sesion.PuedeOperar(sesion.EsSecretario, "d3.dar_de_baja_socio"),
-            sesion.PuedeOperar(sesion.EsSecretario, "d3.liquidar_haberes"),
-            sesion.PuedeOperar(sesion.EsSecretario || sesion.EsCajero, "d3.liquidar_haberes"));
+            sesion.TieneCapacidad("d3.registrar_persona"),
+            sesion.TieneCapacidad("d3.admitir_socio"),
+            sesion.TieneCapacidad("d3.dar_de_baja_socio"),
+            sesion.TieneCapacidad("d3.liquidar_haberes.calcular"),
+            sesion.TieneCapacidad("d3.liquidar_haberes.pagar"));
     }
 
     internal void EstablecerAutorizacion(

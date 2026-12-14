@@ -18,176 +18,155 @@ public static class RegistroDescriptoresPantallas
 
         // ---------- Institución · Socios ----------
         new(typeof(PantallaSociosViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 0, MaterialIconKind.AccountMultipleOutline,
-            (s, _) => s.PuedeOperar(s.EsSecretario, "d3.registrar_persona")
-                || s.PuedeOperar(s.EsSecretario, "d3.admitir_socio")
-                || s.PuedeOperar(s.EsSecretario, "d3.dar_de_baja_socio")
-                || s.PuedeOperar(s.EsSecretario || s.EsCajero, "d3.liquidar_haberes"),
+            (s, p) => s.TieneAlgunaCapacidad(p.Permisos)
+                || s.TieneAlgunaCapacidad(["d3.liquidar_haberes.calcular", "d3.liquidar_haberes.pagar"]),
             OrdenAccesoRapido: 5, TituloAccesoRapido: "Personas y socios"),
         new(typeof(PantallaConsentimientoViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 1, MaterialIconKind.ShieldCheckOutline,
             EvaluarDefecto),
         new(typeof(PantallaEmpleadosProveedoresViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 4, MaterialIconKind.BadgeAccountOutline,
-            (s, p) => s.PuedeOperarPantalla(s.EsSecretario, p)),
+            EvaluarDefecto),
 
         // ---------- Institución · Ahorros ----------
         new(typeof(PantallaAperturaAhorroViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Ahorros", 2, MaterialIconKind.PiggyBankOutline,
-            (s, p) => s.PuedeOperarPantalla(s.EsSecretario, p)),
+            EvaluarDefecto),
         new(typeof(PantallaBloqueosCuentaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Ahorros", 3, MaterialIconKind.ShieldLockOutline,
-            (s, p) => s.PuedeOperarPantalla(s.EsRepresentante, p)),
+            EvaluarDefecto),
         new(typeof(PantallaOperacionesAhorroViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Ahorros", 11, MaterialIconKind.SwapHorizontal,
-            (s, _) => s.PuedeOperar(s.EsCajero, "d1.depositar_ahorro")
-                || s.PuedeOperar(s.EsCajero, "d1.retirar_ahorro")
-                || s.PuedeOperar(s.EsCajero, "d1.transferir_entre_cuentas"),
+            EvaluarDefecto,
             OrdenAccesoRapido: 4, TituloAccesoRapido: "Depósitos y retiros"),
 
         // ---------- Institución · Caja y ventanilla ----------
         new(typeof(PantallaTurnosCajaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Caja y ventanilla", 10, MaterialIconKind.CashRegister,
-            (s, _) => s.PuedeOperar(s.EsCajero, "d1.abrir_turno")
-                || s.PuedeOperar(s.EsCajero, "d1.cerrar_turno_con_arqueo"),
+            EvaluarDefecto,
             OrdenAccesoRapido: 0, TituloAccesoRapido: "Turnos de caja"),
         new(typeof(PantallaCobrosVentanillaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Caja y ventanilla", 12, MaterialIconKind.CashCheck,
-            (s, _) => s.PuedeOperar(s.EsCajero, "d1.cobrar_cuota_de_credito")
-                || s.PuedeOperar(s.EsCajero, "d1.cobrar_cargo_del_socio"),
+            EvaluarDefecto,
             OrdenAccesoRapido: 1, TituloAccesoRapido: "Cobros de ventanilla"),
         new(typeof(PantallaMovimientosBovedaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Caja y ventanilla", 13, MaterialIconKind.SafeSquareOutline,
-            (s, p) => s.PuedeOperarPantalla(s.EsCajero, p)),
+            EvaluarDefecto),
         new(typeof(PantallaSupervisionCajaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Caja y ventanilla", 14, MaterialIconKind.ShieldAccountOutline,
-            (s, _) => s.PuedeOperar(s.EsSupervisor, "d2.aprobar_operacion_con_doble_firma")
-                || s.PuedeOperar(s.EsSupervisor, "d2.hacer_arqueo_sorpresivo")
-                || (!s.EsAuditor && s.TienePermiso("d2.revertir_transaccion"))
-                || (!s.EsAuditor && s.TienePermiso("d2.anular_desembolso"))),
+            EvaluarDefecto),
 
         // ---------- Institución · Créditos ----------
         new(typeof(PantallaSolicitudCreditoViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Créditos", 15, MaterialIconKind.FileDocumentOutline,
-            (s, _) => s.PuedeOperar(s.EsOficialCredito, "d5.recibir_solicitud_de_credito")
-                || s.PuedeOperar(s.EsOficialCredito, "d5.completar_expediente_de_credito")
-                || s.PuedeOperar(s.EsOficialCredito, "d5.analizar_capacidad_de_pago"),
+            EvaluarDefecto,
             OrdenAccesoRapido: 2, TituloAccesoRapido: "Solicitud de crédito"),
         new(typeof(PantallaComiteYDesembolsoViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Créditos", 16, MaterialIconKind.CashCheck,
-            (s, _) => s.PuedeOperar(s.EsOficialCredito, "d5.resolver_solicitud_en_comite")
-                || s.PuedeOperar(s.EsOficialCredito, "d5.conceder_credito")
-                || s.PuedeOperar(s.EsOficialCredito, "d5.desembolsar_credito")),
+            EvaluarDefecto),
         new(typeof(PantallaGarantiasYGarantesViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Créditos", 17, MaterialIconKind.ShieldLockOutline,
-            (s, _) => s.PuedeOperar(s.EsOficialCredito, "d6.registrar_garantia")),
+            EvaluarDefecto),
         new(typeof(PantallaCobranzaYPrecancelacionViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Créditos", 18, MaterialIconKind.CalendarCheckOutline,
-            (s, _) => s.EsAuditor
-                || s.PuedeOperar(s.EsOficialCredito, "d6.gestionar_cobranza")
-                || s.PuedeOperar(s.EsOficialCredito || s.EsCajero, "d6.precancelar_credito"),
+            (s, p) => s.TieneAccesoOperativoOLectura(p.Permisos) || s.TieneCapacidad("d6.cobranza:lectura"),
             OrdenAccesoRapido: 3, TituloAccesoRapido: "Cobranza y mora"),
 
         // ---------- Institución · Gobierno ----------
         new(typeof(PantallaRegistroOrganoViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Gobierno", 20, MaterialIconKind.OfficeBuildingOutline,
-            (s, p) => s.PuedeOperarPantalla(s.EsSecretario, p)),
+            EvaluarDefecto),
         new(typeof(PantallaRegistroSesionViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Gobierno", 21, MaterialIconKind.CalendarCheckOutline,
-            (s, p) => s.PuedeOperarPantalla(s.EsSecretario, p)),
+            EvaluarDefecto),
         new(typeof(PantallaAdoptarResolucionViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Gobierno", 22, MaterialIconKind.FileDocumentOutline,
-            (s, p) => s.PuedeOperarPantalla(s.EsSecretario, p)),
+            EvaluarDefecto),
         new(typeof(PantallaDignatariosYRequisitosViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Gobierno", 23, MaterialIconKind.BadgeAccountOutline,
-            (s, p) => s.PuedeOperarPantalla(s.EsSecretario, p)),
+            EvaluarDefecto),
         new(typeof(PantallaMultasSociosViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Gobierno", 24, MaterialIconKind.CashCheck,
-            (s, p) => s.PuedeOperarPantalla(s.EsSecretario, p)),
+            EvaluarDefecto),
 
         // ---------- Institución · Cumplimiento ----------
         new(typeof(PantallaDebidaDiligenciaYLicitudViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Cumplimiento", 30, MaterialIconKind.ShieldCheckOutline,
-            (s, p) => s.PuedeOperarPantalla(s.EsOficialCumplimiento, p)),
+            EvaluarDefecto),
         new(typeof(PantallaAlertasLavadoViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Cumplimiento", 31, MaterialIconKind.ShieldCheckOutline,
-            (s, p) => s.PuedeOperarOAuditarPantalla(s.EsOficialCumplimiento, p),
+            EvaluarDefecto,
             OrdenAccesoRapido: 8, TituloAccesoRapido: "Alertas de lavado"),
         new(typeof(PantallaReportesRosViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Cumplimiento", 32, MaterialIconKind.FileDocumentOutline,
-            (s, p) => s.PuedeOperarOAuditarPantalla(s.EsOficialCumplimiento, p)),
+            EvaluarDefecto),
         new(typeof(PantallaReportesResuViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Cumplimiento", 33, MaterialIconKind.FileDocumentOutline,
-            (s, p) => s.PuedeOperarOAuditarPantalla(s.EsOficialCumplimiento, p)),
+            EvaluarDefecto),
         new(typeof(PantallaOficialYPlanPrevencionViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Cumplimiento", 34, MaterialIconKind.BadgeAccountOutline,
-            (s, p) => s.PuedeOperarOAuditarPantalla(s.EsOficialCumplimiento, p)),
+            EvaluarDefecto),
 
         // ---------- Institución · Privacidad y seguridad ----------
         new(typeof(PantallaDerechosTitularViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Privacidad y seguridad", 40, MaterialIconKind.ShieldLockOutline,
-            (s, p) => s.PuedeOperarPantalla(s.EsAdministrador, p)),
+            EvaluarDefecto),
         new(typeof(PantallaIncidentesSeguridadViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Privacidad y seguridad", 41, MaterialIconKind.ShieldLockOutline,
-            (s, p) => s.PuedeOperarOAuditarPantalla(s.EsAdministrador, p)),
+            EvaluarDefecto),
 
         // ---------- Institución · Auditoría interna ----------
         new(typeof(PantallaAuditoriasYHallazgosViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Auditoría interna", 50, MaterialIconKind.ScaleBalance,
-            (s, _) => s.EsAuditorExclusivo,
+            (s, _) => s.TieneCapacidad("d14.auditoria_interna"),
             OrdenAccesoRapido: 9, TituloAccesoRapido: "Auditorías y hallazgos"),
         new(typeof(PantallaPlanesAccionAuditoriaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Auditoría interna", 51, MaterialIconKind.ScaleBalance,
-            (s, p) => s.EsAuditorExclusivo && s.TieneAlgunPermiso(p.Permisos)),
+            EvaluarDefecto),
         new(typeof(PantallaIntegridadAuditoriaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Auditoría interna", 52, MaterialIconKind.ScaleBalance,
-            (s, p) => s.EsAuditorExclusivo && s.TieneAlgunPermiso(p.Permisos)),
+            EvaluarDefecto),
         new(typeof(PantallaRevisionCarteraAuditoriaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Auditoría interna", 53, MaterialIconKind.ScaleBalance,
-            (s, p) => s.EsAuditorExclusivo && s.TieneAlgunPermiso(p.Permisos)),
+            EvaluarDefecto),
 
         // ---------- Contabilidad · Registro y cierre ----------
         new(typeof(PantallaContabilidadViewModel), ModuloMenuSuperior.Contabilidad, GrupoAdministracion.Ninguno, "Registro y cierre", 0, MaterialIconKind.BookSearchOutline,
-            (s, p) => s.PuedeOperarPantalla(s.EsContador, p)),
+            EvaluarDefecto),
         new(typeof(PantallaAsientosContablesViewModel), ModuloMenuSuperior.Contabilidad, GrupoAdministracion.Ninguno, "Registro y cierre", 1, MaterialIconKind.FileDocumentOutline,
-            (s, _) => s.PuedeOperar(s.EsContador, "d8.registrar_asiento_manual")
-                || s.PuedeOperar(s.EsContador, "d8.corregir_asiento"),
+            EvaluarDefecto,
             OrdenAccesoRapido: 6, TituloAccesoRapido: "Asientos contables"),
         new(typeof(PantallaCuadreAuxiliaresViewModel), ModuloMenuSuperior.Contabilidad, GrupoAdministracion.Ninguno, "Registro y cierre", 2, MaterialIconKind.ScaleBalance,
-            (s, _) => s.PuedeOperar(s.EsContador, "d8.cuadrar_auxiliares_con_la_contabilidad")),
+            EvaluarDefecto),
         new(typeof(PantallaCierresContablesViewModel), ModuloMenuSuperior.Contabilidad, GrupoAdministracion.Ninguno, "Registro y cierre", 3, MaterialIconKind.CalendarCheckOutline,
-            (s, _) => s.PuedeOperar(s.EsContador, "d8.cerrar_periodo_contable")
-                || s.PuedeOperar(s.EsContador, "d8.cerrar_ejercicio_y_abrir_el_siguiente")),
+            EvaluarDefecto),
         new(typeof(PantallaNominaViewModel), ModuloMenuSuperior.Contabilidad, GrupoAdministracion.Ninguno, "Registro y cierre", 4, MaterialIconKind.AccountGroupOutline,
-            (s, _) => s.PuedeOperar(s.EsContador, "d8.liquidar_rol_de_pagos")),
+            EvaluarDefecto),
         new(typeof(PantallaPresupuestoViewModel), ModuloMenuSuperior.Contabilidad, GrupoAdministracion.Ninguno, "Registro y cierre", 5, MaterialIconKind.ChartLine,
-            (s, _) => s.PuedeOperar(s.EsContador, "d8.elaborar_presupuesto_y_seguir_su_ejecucion")),
+            EvaluarDefecto),
         new(typeof(PantallaNotasDebitoCreditoViewModel), ModuloMenuSuperior.Contabilidad, GrupoAdministracion.Ninguno, "Registro y cierre", 6, MaterialIconKind.SwapHorizontal,
-            (s, _) => s.PuedeOperar(s.EsContador, "d8.registrar_nota_de_debito_o_de_credito")),
+            EvaluarDefecto),
 
         // ---------- Contabilidad · Tesorería ----------
         new(typeof(PantallaEntidadesYCuentasViewModel), ModuloMenuSuperior.Contabilidad, GrupoAdministracion.Ninguno, "Tesorería", 10, MaterialIconKind.BankOutline,
-            (s, _) => s.PuedeOperar(s.EsContador, "d9.conciliar_cuenta_bancaria")),
+            EvaluarDefecto),
         new(typeof(PantallaConciliacionBancariaViewModel), ModuloMenuSuperior.Contabilidad, GrupoAdministracion.Ninguno, "Tesorería", 11, MaterialIconKind.CashCheck,
-            (s, _) => s.PuedeOperar(s.EsContador, "d9.conciliar_cuenta_bancaria")),
+            EvaluarDefecto),
         new(typeof(PantallaInversionesViewModel), ModuloMenuSuperior.Contabilidad, GrupoAdministracion.Ninguno, "Tesorería", 12, MaterialIconKind.SafeSquareOutline,
-            (s, _) => s.PuedeOperar(s.EsContador, "d9.registrar_inversion")),
+            EvaluarDefecto),
         new(typeof(PantallaOrdenesTesoreriaViewModel), ModuloMenuSuperior.Contabilidad, GrupoAdministracion.Ninguno, "Tesorería", 13, MaterialIconKind.CashRegister,
-            (s, _) => s.PuedeOperar(s.EsCajero, "d9.registrar_orden_de_pago")
-                || s.PuedeOperar(s.EsCajero, "d9.registrar_orden_de_ingreso")),
+            EvaluarDefecto),
 
         // ---------- Contabilidad · Riesgo de cartera ----------
         new(typeof(PantallaCalificacionYProvisionesViewModel), ModuloMenuSuperior.Contabilidad, GrupoAdministracion.Ninguno, "Riesgo de cartera", 20, MaterialIconKind.ShieldCheckOutline,
-            (s, _) => s.PuedeOperar(s.EsContador, "d7.calificar_y_provisionar_cartera")
-                || s.PuedeOperar(s.EsContador, "d7.calificar_otros_activos_de_riesgo")
-                || s.PuedeOperar(s.EsContador, "d7.elaborar_informe_de_calificacion")),
+            EvaluarDefecto),
         new(typeof(PantallaCastigoCreditoViewModel), ModuloMenuSuperior.Contabilidad, GrupoAdministracion.Ninguno, "Riesgo de cartera", 21, MaterialIconKind.ShieldLockOutline,
-            (s, _) => s.PuedeOperar(s.EsContador, "d7.castigar_credito")),
+            EvaluarDefecto),
 
         // ---------- Reportes ----------
         new(typeof(PantallaReportesContablesViewModel), ModuloMenuSuperior.Reportes, GrupoAdministracion.Ninguno, "Reportes", 0, MaterialIconKind.FileDocumentOutline,
-            (s, _) => s.TienePermiso("d10.consultar_reportes_contables_basicos")
-                || s.TienePermiso("d10.consultar_otros_reportes_contables")
-                || (!s.EsAuditor && s.TienePermiso("d10.emitir_estados_financieros"))
-                || s.PuedeOperar(s.EsContador, "d8.mantener_plan_de_cuentas_y_matriz_contable"),
+            (s, _) => s.TieneAlgunaCapacidad([
+                "d10.consultar_reportes_contables_basicos",
+                "d10.consultar_otros_reportes_contables",
+                "d10.emitir_estados_financieros",
+                "d8.mantener_plan_de_cuentas_y_matriz_contable",
+            ]),
             OrdenAccesoRapido: 7, TituloAccesoRapido: "Reportes contables"),
         new(typeof(PantallaEstadosFinancierosViewModel), ModuloMenuSuperior.Reportes, GrupoAdministracion.Ninguno, "Reportes", 1, MaterialIconKind.BookSearchOutline,
-            (s, _) => !s.EsAuditor && s.TienePermiso("d10.emitir_estados_financieros")),
+            (s, _) => s.TieneCapacidad("d10.emitir_estados_financieros")),
         new(typeof(PantallaEstructurasReporteViewModel), ModuloMenuSuperior.Reportes, GrupoAdministracion.Ninguno, "Reportes", 2, MaterialIconKind.UploadOutline,
-            (s, _) => s.EsAuditor
-                || s.EsContador
-                || (!s.EsAuditor && s.TienePermiso("d10.configurar_estructuras_de_reporte"))
-                || (!s.EsAuditor && s.TienePermiso("d10.generar_estructura_y_registrar_su_envio_manual"))),
+            (s, p) => s.TieneAccesoOperativoOLectura(p.Permisos) || s.TieneCapacidad("d10.estructuras_reporte:lectura")),
 
         // ---------- Administración · Seguridad ----------
         new(typeof(PantallaUsuariosViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Seguridad, "Usuarios", 0, MaterialIconKind.AccountGroupOutline,
-            (s, p) => s.EsAdministrador || (!s.EsAuditor && s.TieneAlgunPermiso(p.Permisos))),
+            (s, p) => s.TieneCapacidad("d13.usuarios.ver") || s.TieneAlgunaCapacidad(p.Permisos)),
         new(typeof(PantallaCrearRolViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Seguridad, "Usuarios", 1, MaterialIconKind.ShieldAccountOutline,
-            (s, p) => s.EsAdministrador || (!s.EsAuditor && s.TieneAlgunPermiso(p.Permisos))),
+            (s, p) => s.TieneCapacidad("d13.roles.ver") || s.TieneAlgunaCapacidad(p.Permisos)),
         new(typeof(PantallaSuplenciaViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Seguridad, "Usuarios", 2, MaterialIconKind.CalendarCheckOutline,
-            (s, _) => s.EsRepresentante || s.EsAdministrador),
+            (s, _) => s.TieneCapacidad("d13.suplencia.registrar") || s.TieneCapacidad("d13.suplencia.cerrar")),
 
         // ---------- Administración · Organización ----------
         new(typeof(PantallaInstitucionViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Organizacion, "Organización", 0, MaterialIconKind.OfficeBuildingOutline,
-            EvaluarDefecto),
+            (s, _) => s.TieneCapacidad("d13.institucion.ver")),
         new(typeof(PantallaCajasViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Organizacion, "Organización", 1, MaterialIconKind.CashRegister,
-            (s, p) => s.PuedeOperarPantalla(s.EsAdministrador, p)),
+            EvaluarDefecto),
         new(typeof(PantallaDivisionTerritorialViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Organizacion, "Organización", 2, MaterialIconKind.CogOutline,
-            (s, p) => s.PuedeOperarPantalla(s.EsAdministrador, p)),
+            EvaluarDefecto),
 
         // ---------- Administración · Sistema y Catálogos ----------
         new(typeof(PantallaTiposTransaccionViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 1, MaterialIconKind.SwapHorizontal,
-            (s, p) => s.PuedeOperarPantalla(s.EsAdministrador, p)),
+            EvaluarDefecto),
         new(typeof(PantallaCatalogosExternosViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Catálogos", 2, MaterialIconKind.CogOutline,
             EvaluarDefecto),
         new(typeof(PantallaCargarCatalogoViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Catálogos", 3, MaterialIconKind.UploadOutline,
@@ -201,23 +180,23 @@ public static class RegistroDescriptoresPantallas
         new(typeof(PantallaSenalesAlertaViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 7, MaterialIconKind.ShieldCheckOutline,
             EvaluarDefecto),
         new(typeof(PantallaParametrosYFeriadosViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 8, MaterialIconKind.CogOutline,
-            (s, p) => s.PuedeOperarOAuditarPantalla(s.EsRepresentante, p)),
+            EvaluarDefecto),
         new(typeof(PantallaPoliticasRiesgoViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 9, MaterialIconKind.ShieldCheckOutline,
-            (s, p) => s.PuedeOperarPantalla(s.EsRepresentante, p)),
+            EvaluarDefecto),
         new(typeof(PantallaNormasYAlertasViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 10, MaterialIconKind.ShieldCheckOutline,
-            (s, p) => s.PuedeOperarPantalla(s.EsRepresentante, p)),
+            EvaluarDefecto),
         new(typeof(PantallaOperacionTecnicaViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 11, MaterialIconKind.CogOutline,
-            (s, p) => s.PuedeOperarPantalla(s.EsAdministrador, p)),
+            EvaluarDefecto),
 
         // ---------- Administración · Productos ----------
         new(typeof(PantallaNormativaViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Productos, "Productos", 0, MaterialIconKind.PiggyBankOutline,
             EvaluarDefecto),
         new(typeof(PantallaProductosCreditoViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Productos, "Productos", 1, MaterialIconKind.PiggyBankOutline,
-            (s, p) => s.PuedeOperarPantalla(s.EsRepresentante, p)),
+            EvaluarDefecto),
         new(typeof(PantallaCanalesPagoViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Productos, "Productos", 2, MaterialIconKind.CashCheck,
-            (s, p) => s.PuedeOperarOAuditarPantalla(s.EsRepresentante, p)),
+            EvaluarDefecto),
         new(typeof(PantallaManualCreditoViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Productos, "Productos", 3, MaterialIconKind.FileDocumentOutline,
-            (s, p) => s.PuedeOperarPantalla(s.EsRepresentante, p)),
+            EvaluarDefecto),
     ];
 
     private static readonly FrozenDictionary<Type, DescriptorPantalla> PorTipo =
@@ -279,6 +258,5 @@ public static class RegistroDescriptoresPantallas
             .Select(x => x.Pantalla)];
 
     private static bool EvaluarDefecto(ContextoSesionCliente sesion, IPantalla pantalla) =>
-        (pantalla is not PantallaEscrituraViewModel { RolRequerido: { } rol } || sesion.TieneRol(rol))
-        && (pantalla.Permisos.Count == 0 || sesion.TieneAlgunPermiso(pantalla.Permisos));
+        pantalla.Permisos.Count == 0 || sesion.TieneAccesoOperativoOLectura(pantalla.Permisos);
 }

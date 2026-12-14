@@ -35,7 +35,6 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d3.abrir_cuenta_de_ahorro"];
 
-    internal override string RolRequerido => "SECRETARIO";
 
     /// <summary>Paginador local de cuentas abiertas en esta sesión (8 filas por hoja).</summary>
     public PaginadorLista<FilaCuentaAhorroAbierta> PaginadorCuentas { get; } = new(8);

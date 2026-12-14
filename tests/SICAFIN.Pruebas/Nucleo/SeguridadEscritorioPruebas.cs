@@ -220,7 +220,7 @@ public sealed class SeguridadEscritorioPruebas
                 var opacidadMenu = menu.Opacity;
 
                 suplencia.CambiarUsuario(Guid.CreateVersion7());
-                suplencia.EstablecerAutorizacion(esRepresentante: true, esAdministrador: false);
+                suplencia.EstablecerAutorizacion(puedeRegistrar: true, puedeCerrar: true);
                 suplencia.AbrirCierreCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(modal.IsVisible);

@@ -337,6 +337,7 @@ public sealed class CajasEscritorioPruebas
                 {
                     Campo<IList>(sesion, "permisos").Add(Permiso);
                 }
+                ContratosGrpcPrueba.AplicarCapacidades(sesion);
                 return Responder(sesion);
             }
 

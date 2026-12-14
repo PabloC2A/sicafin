@@ -35,7 +35,6 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d12.fijar_politicas_de_riesgo_y_cumplimiento"];
 
-    internal override string RolRequerido => "REPRESENTANTE_LEGAL";
 
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
         Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();

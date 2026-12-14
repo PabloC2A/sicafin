@@ -41,7 +41,6 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d4.posesionar_dignatario", "d4.verificar_requisitos_del_cargo"];
 
-    internal override string RolRequerido => "SECRETARIO";
 
     private ServicioGobierno.ServicioGobiernoClient Cliente => Canal.Cliente<ServicioGobierno.ServicioGobiernoClient>();
 

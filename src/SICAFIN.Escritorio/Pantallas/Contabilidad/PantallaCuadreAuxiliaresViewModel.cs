@@ -34,7 +34,6 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d8.cuadrar_auxiliares_con_la_contabilidad"];
 
-    internal override string RolRequerido => "CONTADOR";
 
     public PaginadorLista<FilaDiferenciaAuxiliarTabla> PaginadorPartidas { get; } = new(8);
 

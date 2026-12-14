@@ -16,7 +16,6 @@ public sealed record FormularioGenerarRos(PantallaReportesRosViewModel Pantalla)
 public sealed partial class PantallaReportesRosViewModel : PantallaOperativaViewModel, IPantalla
 {
     /// <inheritdoc />
-    protected override bool PermiteLecturaAuditor => true;
     private string _nombreSugerido = "ros.txt";
     private string _contenidoExpediente = string.Empty;
 
@@ -41,7 +40,6 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d11.generar_ros_y_registrar_su_envio_manual"];
 
-    internal override string RolRequerido => "OFICIAL_CUMPLIMIENTO";
 
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>
         Canal.Cliente<ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient>();

@@ -24,7 +24,6 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
         "d9.registrar_orden_de_ingreso",
     ];
 
-    internal override string RolRequerido => "CAJERO";
 
     public IReadOnlyList<string> FormasLicitud { get; } = ["EFECTIVO", "TRANSFERENCIA"];
 
@@ -68,8 +67,8 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsCajero, "d9.registrar_orden_de_pago"),
-            sesion.PuedeOperar(sesion.EsCajero, "d9.registrar_orden_de_ingreso"));
+            sesion.TieneCapacidad("d9.registrar_orden_de_pago"),
+            sesion.TieneCapacidad("d9.registrar_orden_de_ingreso"));
     }
 
     internal void EstablecerAutorizacion(bool puedeOrdenPago, bool puedeOrdenIngreso)

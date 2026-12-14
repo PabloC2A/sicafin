@@ -33,7 +33,6 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d9.registrar_inversion"];
 
-    internal override string RolRequerido => "CONTADOR";
 
     public IReadOnlyList<string> TiposInversion { get; } = ["CDP", "POLIZA", "BONO", "FONDO"];
     public IReadOnlyList<string> BasesDias { get; } = ["360", "365"];

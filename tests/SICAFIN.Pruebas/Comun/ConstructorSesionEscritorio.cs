@@ -1,5 +1,6 @@
 ﻿using System.Net.Http;
 using Microsoft.Extensions.Time.Testing;
+using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
@@ -15,6 +16,7 @@ public sealed class ConstructorSesionEscritorio
 {
     private readonly List<string> _roles = [];
     private readonly List<string> _permisos = [];
+    private readonly List<string> _capacidades = [];
     private HttpMessageHandler? _manejador;
     private FakeTimeProvider? _reloj;
     private Guid _usuarioId = Guid.CreateVersion7();
@@ -49,6 +51,13 @@ public sealed class ConstructorSesionEscritorio
         return this;
     }
 
+    /// <summary>Agrega capacidades explícitas emitidas por el servidor para la sesión simulada.</summary>
+    public ConstructorSesionEscritorio ConCapacidades(params string[] capacidades)
+    {
+        _capacidades.AddRange(capacidades);
+        return this;
+    }
+
     /// <summary>Asigna identificador y nombre de usuario de la sesión.</summary>
     public ConstructorSesionEscritorio ConUsuario(Guid usuarioId, string nombreUsuario)
     {
@@ -69,15 +78,22 @@ public sealed class ConstructorSesionEscritorio
         return canal;
     }
 
-    /// <summary>Construye un <see cref="ContextoSesionCliente"/> con los roles y permisos configurados.</summary>
-    public ContextoSesionCliente ConstruirContextoSesion() =>
-        new(new ResultadoInicioSesionCliente(
+    /// <summary>Construye un <see cref="ContextoSesionCliente"/> con los roles, permisos y capacidades configurados.</summary>
+    public ContextoSesionCliente ConstruirContextoSesion()
+    {
+        IReadOnlyList<string> capacidades = _capacidades.Count > 0
+            ? [.. _capacidades]
+            : EvaluadorCapacidadesSesion.Calcular(_roles, _permisos);
+
+        return new(new ResultadoInicioSesionCliente(
             Guid.CreateVersion7(),
             _usuarioId,
             _nombreUsuario,
             _tokenSesion,
             [.. _roles],
-            [.. _permisos]));
+            [.. _permisos],
+            capacidades));
+    }
 
     /// <summary>Prepara una pantalla de escritura con usuario autenticado y permisos aplicados.</summary>
     public TPantalla PrepararPantalla<TPantalla>(TPantalla pantalla)

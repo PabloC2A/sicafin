@@ -63,7 +63,6 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
         "d1.transferir_entre_cuentas",
     ];
 
-    internal override string RolRequerido => "CAJERO";
 
     [ObservableProperty] public partial int IndicePestana { get; set; }
     [ObservableProperty] public partial bool PuedeDepositar { get; private set; } = true;
@@ -111,9 +110,9 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsCajero, "d1.depositar_ahorro"),
-            sesion.PuedeOperar(sesion.EsCajero, "d1.retirar_ahorro"),
-            sesion.PuedeOperar(sesion.EsCajero, "d1.transferir_entre_cuentas"));
+            sesion.TieneCapacidad("d1.depositar_ahorro"),
+            sesion.TieneCapacidad("d1.retirar_ahorro"),
+            sesion.TieneCapacidad("d1.transferir_entre_cuentas"));
     }
 
     internal void EstablecerAutorizacion(bool puedeDepositar, bool puedeRetirar, bool puedeTransferir)

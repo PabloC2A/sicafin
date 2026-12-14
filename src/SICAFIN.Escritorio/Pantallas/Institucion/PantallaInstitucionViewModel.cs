@@ -50,7 +50,6 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos => [];
 
-    internal override string RolRequerido => "ADMINISTRADOR_SISTEMA";
     /// <summary>RUC de la caja.</summary>
     [ObservableProperty]
     public partial string Ruc { get; set; } = string.Empty;

@@ -335,6 +335,7 @@ public sealed class ResolucionEscritorioPruebas
                 {
                     Campo<IList>(sesion, "permisos").Add("d4.registrar_sesion_y_resoluciones");
                 }
+                ContratosGrpcPrueba.AplicarCapacidades(sesion);
                 return Responder(sesion);
             }
 

@@ -15,7 +15,6 @@ public sealed record FormularioGenerarResu(PantallaReportesResuViewModel Pantall
 public sealed partial class PantallaReportesResuViewModel : PantallaOperativaViewModel, IPantalla
 {
     /// <inheritdoc />
-    protected override bool PermiteLecturaAuditor => true;
     private string _nombreArchivo = "resu.txt";
     private string _contenidoArchivo = string.Empty;
 
@@ -40,7 +39,6 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d11.generar_resu_y_registrar_su_envio_manual"];
 
-    internal override string RolRequerido => "OFICIAL_CUMPLIMIENTO";
 
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>
         Canal.Cliente<ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient>();

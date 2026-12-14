@@ -21,7 +21,6 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d3.registrar_empleado_o_proveedor"];
 
-    internal override string RolRequerido => "SECRETARIO";
 
     public IReadOnlyList<OpcionTexto> TiposIdentificacion { get; } =
         [new("C", "Cédula"), new("R", "RUC"), new("P", "Pasaporte"), new("F", "Refugiado")];

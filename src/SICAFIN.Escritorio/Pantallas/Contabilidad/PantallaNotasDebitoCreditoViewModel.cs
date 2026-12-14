@@ -33,7 +33,6 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d8.registrar_nota_de_debito_o_de_credito"];
 
-    internal override string RolRequerido => "CONTADOR";
 
     public IReadOnlyList<string> TiposNota { get; } = ["DEBITO", "CREDITO"];
 

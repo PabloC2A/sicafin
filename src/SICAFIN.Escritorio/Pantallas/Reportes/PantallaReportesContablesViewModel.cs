@@ -39,7 +39,6 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         "d10.emitir_estados_financieros",
     ];
 
-    internal override string? RolRequerido => null;
 
     public IReadOnlyList<string> TiposBasicos { get; } =
         ["BALANCE_GENERAL", "ESTADO_RESULTADOS", "BALANCE_COMPROBACION", "MAYOR_GENERAL"];
@@ -107,13 +106,13 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        var puedeBasicos = sesion.TienePermiso("d10.consultar_reportes_contables_basicos");
-        var puedeOtros = sesion.TienePermiso("d10.consultar_otros_reportes_contables");
-        var puedeEmitirEstados = !sesion.EsAuditor && sesion.TienePermiso("d10.emitir_estados_financieros");
+        var puedeBasicos = sesion.TieneCapacidad("d10.consultar_reportes_contables_basicos");
+        var puedeOtros = sesion.TieneCapacidad("d10.consultar_otros_reportes_contables");
+        var puedeEmitirEstados = sesion.TieneCapacidad("d10.emitir_estados_financieros");
         var puedeStreaming = puedeBasicos
             || puedeOtros
             || puedeEmitirEstados
-            || sesion.PuedeOperar(sesion.EsContador, "d8.mantener_plan_de_cuentas_y_matriz_contable");
+            || sesion.TieneCapacidad("d8.mantener_plan_de_cuentas_y_matriz_contable");
         EstablecerAutorizacion(puedeBasicos, puedeOtros, puedeStreaming);
     }
 

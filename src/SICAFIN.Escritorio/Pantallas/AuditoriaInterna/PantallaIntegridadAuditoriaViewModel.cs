@@ -21,7 +21,6 @@ public sealed partial class PantallaIntegridadAuditoriaViewModel(CanalServicio c
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d14.verificar_bitacora_y_documentos"];
 
-    internal override string RolRequerido => "AUDITOR";
 
     private ServicioAuditoriaInterna.ServicioAuditoriaInternaClient Cliente =>
         Canal.Cliente<ServicioAuditoriaInterna.ServicioAuditoriaInternaClient>();

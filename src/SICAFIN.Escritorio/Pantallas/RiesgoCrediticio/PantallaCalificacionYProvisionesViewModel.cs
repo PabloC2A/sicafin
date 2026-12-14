@@ -50,7 +50,6 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
         "d7.elaborar_informe_de_calificacion",
     ];
 
-    internal override string RolRequerido => "CONTADOR";
 
     public IReadOnlyList<string> TiposOtroActivo { get; } = ["INVERSION", "CUENTA_POR_COBRAR", "DACION_PAGO", "OTRO"];
 
@@ -103,9 +102,9 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsContador, "d7.calificar_y_provisionar_cartera"),
-            sesion.PuedeOperar(sesion.EsContador, "d7.calificar_otros_activos_de_riesgo"),
-            sesion.PuedeOperar(sesion.EsContador, "d7.elaborar_informe_de_calificacion"));
+            sesion.TieneCapacidad("d7.calificar_y_provisionar_cartera"),
+            sesion.TieneCapacidad("d7.calificar_otros_activos_de_riesgo"),
+            sesion.TieneCapacidad("d7.elaborar_informe_de_calificacion"));
     }
 
     internal void EstablecerAutorizacion(bool puedeCalificarCartera, bool puedeCalificarOtros, bool puedeInforme)

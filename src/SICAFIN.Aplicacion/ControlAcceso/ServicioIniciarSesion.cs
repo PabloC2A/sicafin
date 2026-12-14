@@ -29,7 +29,8 @@ public sealed record SesionIniciada(
     string? TokenSesion,
     IReadOnlyList<string> Roles,
     IReadOnlyList<string> Permisos,
-    DateTimeOffset InicioUtc);
+    DateTimeOffset InicioUtc,
+    IReadOnlyList<string> Capacidades);
 
 /// <summary>Respuesta libre de tipos de dominio para adaptadores externos de transporte.</summary>
 public sealed record RespuestaIniciarSesion(
@@ -49,7 +50,8 @@ internal sealed record SesionIniciadaPersistida(
     string NombreUsuario,
     IReadOnlyList<string> Roles,
     IReadOnlyList<string> Permisos,
-    DateTimeOffset InicioUtc);
+    DateTimeOffset InicioUtc,
+    IReadOnlyList<string>? Capacidades = null);
 
 /// <summary>
 /// Caso de uso Iniciar sesión: valida usuario
@@ -267,6 +269,7 @@ public sealed class ServicioIniciarSesion
 
                 await _sesiones.Insertar(tx, creacion.Valor, ct).ConfigureAwait(false);
                 var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, usuario.UsuarioId, ct).ConfigureAwait(false);
+                var capacidades = EvaluadorCapacidadesSesion.Calcular(rolesYPermisos.Roles, rolesYPermisos.Permisos);
 
                 var persistida = new SesionIniciadaPersistida(
                     sesionId,
@@ -274,7 +277,8 @@ public sealed class ServicioIniciarSesion
                     usuario.NombreUsuario,
                     rolesYPermisos.Roles,
                     rolesYPermisos.Permisos,
-                    inicioUtc);
+                    inicioUtc,
+                    capacidades);
 
                 var confirmacion = await tx.Confirmar(
                     comando.ComandoId,
@@ -297,7 +301,8 @@ public sealed class ServicioIniciarSesion
                     emitidaOriginalmente ? tokenOpaco : null,
                     confirmacion.Valor.Roles,
                     confirmacion.Valor.Permisos,
-                    confirmacion.Valor.InicioUtc);
+                    confirmacion.Valor.InicioUtc,
+                    confirmacion.Valor.Capacidades ?? capacidades);
             }
             finally
             {
@@ -325,6 +330,9 @@ public sealed class ServicioIniciarSesion
                 "El identificador del comando ya fue utilizado para un usuario distinto.");
         }
 
+        var capacidades = recuperado.Capacidades
+            ?? EvaluadorCapacidadesSesion.Calcular(recuperado.Roles, recuperado.Permisos);
+
         return new SesionIniciada(
             recuperado.SesionUsuarioId,
             recuperado.UsuarioId,
@@ -332,7 +340,8 @@ public sealed class ServicioIniciarSesion
             TokenSesion: null,
             recuperado.Roles,
             recuperado.Permisos,
-            recuperado.InicioUtc);
+            recuperado.InicioUtc,
+            capacidades);
     }
 
     private async Task<Resultado<SesionIniciada>> RegistrarFalloOBloqueo(

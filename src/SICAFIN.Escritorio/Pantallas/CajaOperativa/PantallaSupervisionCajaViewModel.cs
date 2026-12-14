@@ -31,7 +31,6 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
         "d2.anular_desembolso",
     ];
 
-    internal override string? RolRequerido => null;
 
     public IReadOnlyList<FilaDenominacionArqueo> Denominaciones { get; } = FilaDenominacionArqueo.CrearTablaEcuador();
 
@@ -86,10 +85,10 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsSupervisor, "d2.aprobar_operacion_con_doble_firma"),
-            sesion.PuedeOperar(sesion.EsSupervisor, "d2.hacer_arqueo_sorpresivo"),
-            !sesion.EsAuditor && sesion.TienePermiso("d2.revertir_transaccion"),
-            !sesion.EsAuditor && sesion.TienePermiso("d2.anular_desembolso"));
+            sesion.TieneCapacidad("d2.aprobar_operacion_con_doble_firma"),
+            sesion.TieneCapacidad("d2.hacer_arqueo_sorpresivo"),
+            sesion.TieneCapacidad("d2.revertir_transaccion"),
+            sesion.TieneCapacidad("d2.anular_desembolso"));
     }
 
     internal void EstablecerAutorizacion(

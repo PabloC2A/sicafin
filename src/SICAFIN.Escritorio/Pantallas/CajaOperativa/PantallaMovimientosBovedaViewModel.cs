@@ -20,7 +20,6 @@ public sealed partial class PantallaMovimientosBovedaViewModel(CanalServicio can
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d1.mover_efectivo_con_la_boveda"];
 
-    internal override string RolRequerido => "CAJERO";
 
     public IReadOnlyList<OpcionSentidoBoveda> Sentidos { get; } =
     [

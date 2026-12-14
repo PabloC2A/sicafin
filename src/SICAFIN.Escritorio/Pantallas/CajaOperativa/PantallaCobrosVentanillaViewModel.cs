@@ -50,7 +50,6 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d1.cobrar_cuota_de_credito", "d1.cobrar_cargo_del_socio"];
 
-    internal override string RolRequerido => "CAJERO";
 
     public PaginadorLista<FilaCuotaCobroTabla> PaginadorCuotas { get; } = new(8);
     public PaginadorLista<FilaCargoSocioTabla> PaginadorCargos { get; } = new(8);
@@ -87,8 +86,8 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsCajero, "d1.cobrar_cuota_de_credito"),
-            sesion.PuedeOperar(sesion.EsCajero, "d1.cobrar_cargo_del_socio"));
+            sesion.TieneCapacidad("d1.cobrar_cuota_de_credito"),
+            sesion.TieneCapacidad("d1.cobrar_cargo_del_socio"));
     }
 
     internal void EstablecerAutorizacion(bool puedeCobrarCuota, bool puedeCobrarCargo)

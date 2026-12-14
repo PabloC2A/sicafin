@@ -32,7 +32,6 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
         "d16.actualizar_version_y_migrar_la_base",
     ];
 
-    internal override string RolRequerido => "ADMINISTRADOR_SISTEMA";
 
     private ServicioProcesosProgramados.ServicioProcesosProgramadosClient ClienteProcesos =>
         Canal.Cliente<ServicioProcesosProgramados.ServicioProcesosProgramadosClient>();
@@ -90,14 +89,14 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsAdministrador, "d15.sellar_bitacora"),
-            sesion.PuedeOperar(sesion.EsAdministrador, "d15.marcar_cuentas_inactivas"),
-            sesion.PuedeOperar(sesion.EsAdministrador, "d15.reclasificar_grupo_de_la_caja"),
-            sesion.PuedeOperar(sesion.EsAdministrador, "d15.evaluar_reglas_de_cumplimiento"),
-            sesion.PuedeOperar(sesion.EsAdministrador, "d15.devengar_interes_diario"),
-            sesion.PuedeOperar(sesion.EsAdministrador, "d15.capitalizar_intereses"),
-            sesion.PuedeOperar(sesion.EsAdministrador, "d15.generar_mora_y_debitar_cuotas_vencidas"),
-            sesion.PuedeOperar(sesion.EsAdministrador, "d16.actualizar_version_y_migrar_la_base"));
+            sesion.TieneCapacidad("d15.sellar_bitacora"),
+            sesion.TieneCapacidad("d15.marcar_cuentas_inactivas"),
+            sesion.TieneCapacidad("d15.reclasificar_grupo_de_la_caja"),
+            sesion.TieneCapacidad("d15.evaluar_reglas_de_cumplimiento"),
+            sesion.TieneCapacidad("d15.devengar_interes_diario"),
+            sesion.TieneCapacidad("d15.capitalizar_intereses"),
+            sesion.TieneCapacidad("d15.generar_mora_y_debitar_cuotas_vencidas"),
+            sesion.TieneCapacidad("d16.actualizar_version_y_migrar_la_base"));
     }
 
     internal void EstablecerAutorizacion(

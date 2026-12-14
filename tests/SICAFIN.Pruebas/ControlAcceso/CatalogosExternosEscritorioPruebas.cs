@@ -392,6 +392,7 @@ public sealed class CatalogosExternosEscritorioPruebas
                     ((IList)Campo(acceso, "permisos")).Add(Permiso);
                 }
 
+                ContratosGrpcPrueba.AplicarCapacidades(acceso);
                 return Grpc(acceso);
             }
 

@@ -14,7 +14,6 @@ public sealed record FormularioRegistrarIncidente(PantallaIncidentesSeguridadVie
 public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOperativaViewModel, IPantalla
 {
     /// <inheritdoc />
-    protected override bool PermiteLecturaAuditor => true;
     public PantallaIncidentesSeguridadViewModel(CanalServicio canal) : base(canal)
     {
         TablaIncidentes.FilaSeleccionada += fila =>
@@ -36,7 +35,6 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = ["d13.gestionar_incidente_de_seguridad"];
 
-    internal override string RolRequerido => "ADMINISTRADOR_SISTEMA";
 
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient Cliente =>
         Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();

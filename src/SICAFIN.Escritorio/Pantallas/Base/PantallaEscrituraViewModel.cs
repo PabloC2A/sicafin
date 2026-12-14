@@ -45,9 +45,6 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
     /// <summary>Generación vigente de consultas para descartar respuestas de sesiones previas.</summary>
     protected int GeneracionConsultaActual => _generacionConsulta;
 
-    /// <summary>Rol adicional requerido para abrir la pantalla desde el menú.</summary>
-    internal virtual string? RolRequerido => null;
-
     /// <summary>Resultado de la última acción.</summary>
     public string? Mensaje
     {
