@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
@@ -25,6 +25,7 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
     public IReadOnlyList<string> Permisos { get; } =
     [
         "d3.registrar_persona",
+        PermisoConsultarPadron,
         "d3.admitir_socio",
         "d3.dar_de_baja_socio",
         "d3.liquidar_haberes",
@@ -179,6 +180,7 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
 
     protected override void AlCambiarUsuario()
     {
+        ActualizarAccesoPadron(false);
         _generacion++;
         if (Canal.ComandoPendienteId is null)
         {
@@ -189,6 +191,7 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
 
     protected override void AlLiberar()
     {
+        ActualizarAccesoPadron(false);
         _generacion++;
         _seleccionarSolicitudAdmision = null;
         _seleccionarEvidenciaAdmision = null;

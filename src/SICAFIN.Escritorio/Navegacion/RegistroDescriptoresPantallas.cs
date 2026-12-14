@@ -1,4 +1,4 @@
-﻿using System.Collections.Frozen;
+using System.Collections.Frozen;
 using Material.Icons;
 using SICAFIN.Escritorio.Pantallas;
 
@@ -19,6 +19,7 @@ public static class RegistroDescriptoresPantallas
         // ---------- Institución · Socios ----------
         new(typeof(PantallaSociosViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 0, MaterialIconKind.AccountMultipleOutline,
             (s, _) => s.PuedeOperar(s.EsSecretario, "d3.registrar_persona")
+                || PantallaSociosViewModel.SesionPuedeConsultarPadron(s)
                 || s.PuedeOperar(s.EsSecretario, "d3.admitir_socio")
                 || s.PuedeOperar(s.EsSecretario, "d3.dar_de_baja_socio")
                 || s.PuedeOperar(s.EsSecretario || s.EsCajero, "d3.liquidar_haberes"),

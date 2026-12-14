@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using Google.Protobuf;
 using Grpc.Core;
 using SICAFIN.Aplicacion.Socios;
@@ -20,7 +20,8 @@ public sealed class SociosGrpc(
     ServicioRegistrarEmpleadoOProveedor? servicioRegistrarEmpleadoOProveedor = null,
     ServicioDarDeBajaSocio? servicioDarDeBajaSocio = null,
     ServicioLiquidarHaberes? servicioLiquidarHaberes = null,
-    ServicioAplicarOrdenJudicialACuenta? servicioOrdenJudicial = null) : ServicioSocios.ServicioSociosBase
+    ServicioAplicarOrdenJudicialACuenta? servicioOrdenJudicial = null,
+    ServicioConsultarSocios? servicioPadron = null) : ServicioSocios.ServicioSociosBase
 {
     /// <summary>Registra el otorgamiento de consentimiento con respaldo digital firmado.</summary>
     public override Task<ConsentimientoDatosRespuesta> OtorgarConsentimiento(
@@ -96,6 +97,51 @@ public sealed class SociosGrpc(
         }
 
         return salida;
+    }
+
+    /// <summary>Consulta una página del padrón sin exponer datos de la ficha de la persona.</summary>
+    public override async Task<ConsultarSociosRespuesta> ConsultarSocios(
+        ConsultarSociosSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (servicioPadron is null)
+        {
+            return new ConsultarSociosRespuesta
+            {
+                Error = CrearError("E-SOC-PADRON-NO-DISPONIBLE", "No se pudo consultar el padrón de socios.", true),
+            };
+        }
+
+        var pagina = await servicioPadron
+            .Consultar(request.TamanoPagina, request.Cursor, context.CancellationToken)
+            .ConfigureAwait(false);
+        if (pagina.EsFallo)
+        {
+            var error = pagina.Error;
+            return new ConsultarSociosRespuesta
+            {
+                Error = CrearError(error.Codigo, error.Mensaje, error.Tipo == SICAFIN.Dominio.Comun.TipoError.Tecnico),
+            };
+        }
+
+        var respuesta = new ConsultarSociosRespuesta
+        {
+            Exito = true,
+            SiguienteCursor = pagina.Valor.SiguienteCursor,
+        };
+        respuesta.Socios.AddRange(pagina.Valor.Socios.Select(socio => new SocioPadronResumen
+        {
+            NumeroSocio = socio.NumeroSocio,
+            Nombre = socio.Nombre,
+            Estado = socio.Estado,
+            FechaIngreso = socio.FechaIngreso,
+            Canton = socio.Canton,
+            Celular = socio.Celular,
+        }));
+        return respuesta;
     }
 
     /// <summary>Busca una persona por su identificación para editar sus contactos.</summary>

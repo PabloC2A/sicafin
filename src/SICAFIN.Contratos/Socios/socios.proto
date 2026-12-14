@@ -656,6 +656,33 @@ message ConsultarBloqueosCuentaRespuesta {
   sicafin.comun.v1.Error error = 9;
 }
 
+// Consulta paginada de solo lectura del padrón para Secretaría.
+message ConsultarSociosSolicitud {
+  // Cero equivale al tamaño predeterminado (8); máximo 100.
+  int32 tamano_pagina = 1;
+  // Vacío para la primera página; use el cursor devuelto para continuar.
+  string cursor = 2;
+}
+
+// Solo los datos necesarios para mostrar una fila del padrón.
+message SocioPadronResumen {
+  string numero_socio = 1;
+  string nombre = 2;
+  string estado = 3;
+  // Fecha de ingreso registrada en formato yyyy-MM-dd.
+  string fecha_ingreso = 4;
+  string canton = 5;
+  string celular = 6;
+}
+
+message ConsultarSociosRespuesta {
+  bool exito = 1;
+  repeated SocioPadronResumen socios = 2;
+  // Vacío si no quedan más resultados.
+  string siguiente_cursor = 3;
+  sicafin.comun.v1.Error error = 4;
+}
+
 // Servicio gRPC del módulo Socios.
 service ServicioSocios {
   rpc OtorgarConsentimiento (OtorgarConsentimientoSolicitud) returns (ConsentimientoDatosRespuesta);
@@ -663,6 +690,7 @@ service ServicioSocios {
   rpc ConsultarConsentimientos (ConsultarConsentimientosSolicitud) returns (ConsultarConsentimientosRespuesta);
   rpc ObtenerRespaldoConsentimiento (ObtenerRespaldoConsentimientoSolicitud) returns (ObtenerRespaldoConsentimientoRespuesta);
   rpc BuscarPersona (BuscarPersonaSolicitud) returns (BuscarPersonaRespuesta);
+  rpc ConsultarSocios (ConsultarSociosSolicitud) returns (ConsultarSociosRespuesta);
   rpc RegistrarPersona (RegistrarPersonaSolicitud) returns (RegistrarPersonaRespuesta);
   rpc ActualizarContactosPersona (ActualizarContactosPersonaSolicitud) returns (ActualizarContactosPersonaRespuesta);
   rpc AdmitirSocio (AdmitirSocioSolicitud) returns (AdmitirSocioRespuesta);

@@ -1,20 +1,32 @@
-﻿using System.Collections;
-using System.Reflection;
-using System.Security.Cryptography;
-using System.Text;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Dapper;
 using Grpc.Core;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Catalogos;
 using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Aplicacion.Socios;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.GestionDocumental;
 using SICAFIN.Dominio.Gobierno;
 using SICAFIN.Dominio.Identidad;
+using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
@@ -24,8 +36,15 @@ using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Pruebas.Comun;
+using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Modulos.Socios;
 using SICAFIN.Servicio.Sesion;
+using System.Collections;
+using System.Net;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
 
 namespace SICAFIN.Pruebas.Socios;
 
@@ -723,6 +742,316 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
             [new DatosDireccionPersona(ParroquiaPruebaId, "DOMICILIO", "Calle Sucre 100", null, new DateOnly(2026, 11, 1))],
             [new DatosContactoPersona("CELULAR", "0990001122", true)],
             []);
+
+    [Theory]
+    [InlineData("secretario.personas", true, true)]
+    [InlineData("secretario.personas", false, false)]
+    [InlineData("cajero.personas", true, false)]
+    public async Task ConsultarSocios_ExigeRolYPermisoYPaginaSoloLosDatosDelPadron(
+        string usuario, bool tienePermiso, bool autorizado)
+    {
+        const string clave = "Clave!Padron-Prueba#2026";
+        var ct = TestContext.Current.CancellationToken;
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 29, 20, 45, 0, TimeSpan.Zero));
+        var derivador = new DerivadorClaves();
+        var personaId = PrepararEscenarioBase(derivador.Derivar(clave), otorgarPermisoSecretario: true);
+        using (var cn = AbrirConexion())
+        {
+            cn.Execute(
+                """
+                INSERT INTO per_socio (socio_id, persona_id, numero_socio, fecha_ingreso, estado, es_fundador)
+                VALUES (@socioId, @personaId, 'PADRON-0001', '2026-01-01', 'ACTIVO', 1);
+                INSERT INTO per_socio (socio_id, persona_id, numero_socio, fecha_ingreso, estado, es_fundador)
+                SELECT @otroSocioId, persona_id, 'PADRON-0002', '2026-01-01', 'ACTIVO', 1
+                FROM aud_usuario WHERE nombre_usuario = 'secretario.personas';
+                INSERT INTO per_persona_direccion (direccion_id, persona_id, parroquia_id, tipo, direccion, vigente_desde, vigente_hasta)
+                VALUES (@direccionId, @personaId, '010150', 'DOMICILIO', 'Domicilio ficticio', '2026-11-29', '2026-11-29');
+                INSERT INTO per_persona_contacto (contacto_id, persona_id, tipo, valor, principal)
+                VALUES (@contactoId, @personaId, 'CELULAR', '0990000001', 0),
+                       (@principalId, @personaId, 'CELULAR', '0990000002', 1);
+                """,
+                new
+                {
+                    direccionId = Guid.CreateVersion7().ToString("D"),
+                    contactoId = Guid.CreateVersion7().ToString("D"),
+                    principalId = Guid.CreateVersion7().ToString("D"),
+                    socioId = Guid.CreateVersion7().ToString("D"),
+                    otroSocioId = Guid.CreateVersion7().ToString("D"),
+                    personaId = personaId.ToString("D"),
+                });
+            if (tienePermiso)
+            {
+                cn.Execute(
+                    """
+                    INSERT INTO aud_rol (rol_id, nombre) VALUES (@rolId, 'CONSULTA_PADRON_SOCIOS');
+                    INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite)
+                    VALUES (@rolId, 'd3.consultar_socios', 0);
+                    INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, asignado_por)
+                    SELECT usuario_id, @rolId, '2026-01-01', @asignadoPor
+                    FROM aud_usuario WHERE nombre_usuario = @usuario;
+                    """,
+                    new
+                    {
+                        rolId = Guid.CreateVersion7().ToString("D"),
+                        asignadoPor = SesionActual.UsuarioSistemaId.ToString("D"),
+                        usuario,
+                    });
+            }
+        }
+
+        var traductor = new TraductorErrores();
+        var grpc = new SociosGrpc(
+            CrearServicioConsentimientos(reloj),
+            CrearServicioRegistrarPersona(reloj),
+            servicioPadron: new ServicioConsultarSocios(
+                new UnidadDeTrabajo(CrearFabrica(), traductor, reloj),
+                new SesionUsuarioRepositorio(), new SesionActual(), new PadronSociosRepositorio(), traductor, reloj));
+        var contexto = new ContextoLlamadaGrpcPrueba(ct);
+        var solicitud = new SICAFIN.Contratos.Socios.ConsultarSociosSolicitud { TamanoPagina = 1 };
+        var sinSesion = await grpc.ConsultarSocios(solicitud, contexto);
+        Assert.Equal("E-SEG-SESION", sinSesion.Error.Codigo);
+        Assert.Empty(sinSesion.Socios);
+        Assert.Empty(sinSesion.SiguienteCursor);
+
+        var sesion = await IniciarSesionAsync(CrearServicioIniciarSesion(reloj, derivador), usuario, clave, ct);
+        using var ambito = SesionActual.Establecer(sesion.UsuarioId, sesion.NombreUsuario, sesion.SesionUsuarioId, sesion.Roles);
+        var primera = await grpc.ConsultarSocios(solicitud, contexto);
+        if (!autorizado)
+        {
+            Assert.False(primera.Exito);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", primera.Error.Codigo);
+            Assert.Empty(primera.Socios);
+            Assert.Empty(primera.SiguienteCursor);
+            return;
+        }
+
+        Assert.True(primera.Exito);
+        var socio = Assert.Single(primera.Socios);
+        Assert.Equal("PADRON-0001", socio.NumeroSocio);
+        Assert.Equal("Ana Salazar", socio.Nombre);
+        Assert.Equal("2026-01-01", socio.FechaIngreso);
+        Assert.Equal("Cuenca", socio.Canton);
+        Assert.Equal("0990000002", socio.Celular);
+        Assert.Equal("ACTIVO", socio.Estado);
+        Assert.Equal(socio.NumeroSocio, primera.SiguienteCursor);
+
+        solicitud.Cursor = primera.SiguienteCursor;
+        var segunda = await grpc.ConsultarSocios(solicitud, contexto);
+        Assert.True(segunda.Exito);
+        Assert.Equal("PADRON-0002", Assert.Single(segunda.Socios).NumeroSocio);
+        Assert.Empty(segunda.Socios[0].Canton);
+        Assert.Empty(segunda.Socios[0].Celular);
+        Assert.Empty(segunda.SiguienteCursor);
+
+        solicitud.TamanoPagina = 101;
+        var invalida = await grpc.ConsultarSocios(solicitud, contexto);
+        Assert.Equal("E-SOC-PAGINA-INVALIDA", invalida.Error.Codigo);
+        Assert.Empty(invalida.Socios);
+        Assert.Empty(invalida.SiguienteCursor);
+
+        Assert.Equal("numero_socio,nombre,estado,fecha_ingreso,canton,celular", string.Join(",",
+            SICAFIN.Contratos.Socios.SocioPadronResumen.Descriptor.Fields.InFieldNumberOrder()
+                .Select(campo => campo.Name)));
+
+        solicitud.Cursor = string.Empty;
+        solicitud.TamanoPagina = 0;
+        Assert.Equal(2, (await grpc.ConsultarSocios(solicitud, contexto)).Socios.Count);
+
+        solicitud.Cursor = new string('x', 201);
+        var cursorInvalido = await grpc.ConsultarSocios(solicitud, contexto);
+        Assert.Equal("E-SOC-PAGINA-INVALIDA", cursorInvalido.Error.Codigo);
+        Assert.Empty(cursorInvalido.Socios);
+
+        using (var cn = AbrirConexion())
+        {
+            cn.Execute(
+                """
+                UPDATE aud_usuario_rol SET hasta = '2026-01-02'
+                WHERE usuario_id = @usuarioId
+                  AND rol_id = (SELECT rol_id FROM aud_rol WHERE nombre = 'CONSULTA_PADRON_SOCIOS');
+                """,
+                new { usuarioId = sesion.UsuarioId.ToString("D") });
+        }
+
+        solicitud.Cursor = string.Empty;
+        var huella = Huella(RutaBase);
+        var revocada = await grpc.ConsultarSocios(solicitud, contexto);
+        Assert.False(revocada.Exito);
+        Assert.Equal("E-SEG-PERMISO-DENEGADO", revocada.Error.Codigo);
+        Assert.Empty(revocada.Socios);
+        Assert.Empty(revocada.SiguienteCursor);
+        Assert.Equal(huella, Huella(RutaBase));
+    }
+
+    [Fact]
+    public async Task PadronEscritorio_ConsultaPorTlsUnaBaseTemporalConSesionReal()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string clave = "Clave!Padron-Local#2026";
+        var personaId = PrepararEscenarioBase(new DerivadorClaves().Derivar(clave), otorgarPermisoSecretario: false);
+        PrepararPadronHost(personaId);
+
+        using var rsaCa = RSA.Create(2048);
+        using var certCa = PresentarReportePruebas.CrearCaHost(rsaCa);
+        using var rsaServidor = RSA.Create(2048);
+        using var emitido = PresentarReportePruebas.CrearCertificadoHost("CN=localhost", rsaServidor, certCa);
+        var pfx = emitido.Export(X509ContentType.Pfx);
+        using var certServidor = X509CertificateLoader.LoadPkcs12(pfx, password: null);
+        CryptographicOperations.ZeroMemory(pfx);
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            Args = [],
+            EnvironmentName = "Development",
+            ContentRootPath = CarpetaTemporal,
+        });
+        // Únicamente para esta prueba: sin valores heredados de la máquina ni endpoints fuera de loopback.
+        builder.Configuration.Sources.Clear();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["AlmacenArchivos:Directorio"] = Path.Combine(CarpetaTemporal, "archivos"),
+        });
+        builder.WebHost.ConfigureKestrel(opciones => opciones.Listen(IPAddress.Loopback, 0, punto =>
+        {
+            punto.Protocols = HttpProtocols.Http2;
+            punto.UseHttps(https =>
+            {
+                https.ServerCertificate = certServidor;
+                https.ServerCertificateChain = new X509Certificate2Collection(certCa);
+            });
+        }));
+        _ = ServidorGrpc.Configurar(builder);
+        var modulos = RegistroServicios.Registrar(builder.Services, builder.Configuration);
+        var tareasProgramadas = Assert.Single(builder.Services,
+            registro => registro.ImplementationType?.Name == "ServicioSegundoPlanoProcesos");
+        builder.Services.Remove(tareasProgramadas);
+        builder.Services.Replace(ServiceDescriptor.Singleton(_ => CrearFabrica()));
+
+        await using var app = builder.Build();
+        app.UseRateLimiter();
+        RegistroServicios.Mapear(app, modulos);
+        await app.StartAsync(ct);
+        try
+        {
+            var direccion = Assert.Single(app.Services.GetRequiredService<IServer>()
+                .Features.GetRequiredFeature<IServerAddressesFeature>().Addresses);
+            Assert.StartsWith("https://127.0.0.1:", direccion, StringComparison.Ordinal);
+            using var canal = new CanalServicio(new OpcionesCanalServicio
+            {
+                DireccionServidor = direccion,
+                CertificadoCaInterna = certCa,
+                HuellaSpkiCaSha256 = CanalServicio.CalcularHuellaSpki(certCa),
+            });
+            using var llamada = canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
+                .IniciarSesionAsync(new IniciarSesionSolicitud
+                {
+                    ComandoId = new SICAFIN.Contratos.Comun.ComandoId { Valor = Guid.CreateVersion7().ToString("D") },
+                    NombreUsuario = "secretario.personas",
+                    Contrasenia = clave,
+                    Dispositivo = "QA-Padron-Loopback",
+                }, deadline: DateTime.UtcNow.AddSeconds(30), cancellationToken: ct);
+            var login = await llamada.ResponseAsync;
+            Assert.True(login.Exito, login.Error?.Mensaje);
+            canal.EstablecerSesion(login.TokenSesion);
+            var sesion = new ContextoSesionCliente(new ResultadoInicioSesionCliente(
+                Guid.Parse(login.SesionUsuarioId), Guid.Parse(login.UsuarioId), login.NombreUsuario,
+                login.TokenSesion, login.Roles.ToArray(), login.Permisos.ToArray()));
+
+            async Task VerificarVistaAsync()
+            {
+                using var modelo = new PantallaSociosViewModel(canal);
+                modelo.CambiarUsuario(sesion.UsuarioId);
+                modelo.AplicarSesion(sesion);
+                Assert.True(modelo.PuedeConsultarPadron);
+                Assert.False(modelo.PuedeGestionarPersona);
+                var vista = new PantallaSocios { DataContext = modelo };
+                var ventana = new Window
+                {
+                    Title = "SICAFIN QA - Padron ficticio",
+                    Content = vista,
+                    Width = 1200,
+                    Height = 760,
+                };
+                try
+                {
+                    ventana.Show();
+                    Dispatcher.UIThread.RunJobs();
+                    var boton = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                        control => control.Name == "BotonConsultarPadron" && control.IsEffectivelyVisible);
+                    await Assert.IsAssignableFrom<CommunityToolkit.Mvvm.Input.IAsyncRelayCommand>(boton.Command)
+                        .ExecuteAsync(boton.CommandParameter);
+                    Dispatcher.UIThread.RunJobs();
+
+                    Assert.Equal(8, modelo.FilasPadron.Count);
+                    Assert.True(modelo.PuedeAvanzarPadron);
+                    Assert.Contains(vista.GetVisualDescendants().OfType<TextBlock>(),
+                        texto => texto.IsEffectivelyVisible && texto.Text == "Caso Ficticio 1");
+                    Assert.Contains(vista.GetVisualDescendants().OfType<TextBlock>(),
+                        texto => texto.IsEffectivelyVisible && texto.Text == "Ingreso: 01/01/2026");
+
+                    await modelo.ConsultarPadronCommand.ExecuteAsync("Siguiente");
+                    Assert.Equal("QA-0009", Assert.Single(modelo.FilasPadron).NumeroSocio);
+                    Assert.False(modelo.PuedeAvanzarPadron);
+                    await modelo.ConsultarPadronCommand.ExecuteAsync("Anterior");
+                    Assert.Equal("QA-0001", modelo.FilasPadron[0].NumeroSocio);
+                }
+                finally
+                {
+                    ventana.Close();
+                }
+            }
+
+            await SesionAvalonia.EjecutarAsync(VerificarVistaAsync);
+        }
+        finally
+        {
+            await app.StopAsync(CancellationToken.None);
+        }
+    }
+
+    private void PrepararPadronHost(Guid modeloPersonaId)
+    {
+        using var cn = AbrirConexion();
+        using var tx = cn.BeginTransaction(deferred: false);
+        cn.Execute(
+            """
+            INSERT INTO aud_rol (rol_id, nombre) VALUES (@rol, 'CONSULTA_PADRON_SOCIOS');
+            INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite)
+            VALUES (@rol, 'd3.consultar_socios', 0);
+            INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, asignado_por)
+            SELECT usuario_id, @rol, '2026-01-01', @sistema
+            FROM aud_usuario WHERE nombre_usuario = 'secretario.personas';
+            """,
+            new { rol = Guid.CreateVersion7().ToString("D"), sistema = SesionActual.UsuarioSistemaId.ToString("D") },
+            tx);
+
+        for (var i = 1; i <= 9; i++)
+        {
+            cn.Execute(
+                """
+                INSERT INTO per_persona (
+                    persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos,
+                    fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
+                    actividad_sujeto, actividad_economica, ingreso_mensual, en_registro_emprendimiento)
+                SELECT @persona, 'N', 'P', @numero, 'Caso', @apellido,
+                    fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
+                    actividad_sujeto, actividad_economica, 0, 0
+                FROM per_persona WHERE persona_id = @modelo;
+                INSERT INTO per_socio (socio_id, persona_id, numero_socio, fecha_ingreso, estado, es_fundador)
+                VALUES (@socio, @persona, @numero, '2026-01-01', 'ACTIVO', 1);
+                """,
+                new
+                {
+                    persona = Guid.CreateVersion7().ToString("D"),
+                    socio = Guid.CreateVersion7().ToString("D"),
+                    modelo = modeloPersonaId.ToString("D"),
+                    numero = FormattableString.Invariant($"QA-{i:0000}"),
+                    apellido = FormattableString.Invariant($"Ficticio {i}"),
+                },
+                tx);
+        }
+
+        tx.Commit();
+    }
 
     private Guid PrepararEscenarioBase(string hashClave, bool otorgarPermisoSecretario)
     {

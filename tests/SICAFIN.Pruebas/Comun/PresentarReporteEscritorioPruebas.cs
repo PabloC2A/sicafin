@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Runtime.Versioning;
@@ -300,7 +300,7 @@ public sealed partial class PresentarReportePruebas
             });
     }
 
-    private static X509Certificate2 CrearCaHost(RSA rsaCa)
+    internal static X509Certificate2 CrearCaHost(RSA rsaCa)
     {
         var req = new CertificateRequest("CN=SICAFIN CA Reportes Test", rsaCa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         req.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
@@ -308,7 +308,7 @@ public sealed partial class PresentarReportePruebas
         return req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
     }
 
-    private static X509Certificate2 CrearCertificadoHost(string sujeto, RSA rsaSrv, X509Certificate2 certCa)
+    internal static X509Certificate2 CrearCertificadoHost(string sujeto, RSA rsaSrv, X509Certificate2 certCa)
     {
         var req = new CertificateRequest(sujeto, rsaSrv, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         var san = new SubjectAlternativeNameBuilder();

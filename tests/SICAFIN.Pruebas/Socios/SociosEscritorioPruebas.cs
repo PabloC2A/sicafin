@@ -1,4 +1,4 @@
-﻿using System.Net.Http;
+using System.Net.Http;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Threading;
@@ -14,6 +14,54 @@ namespace SICAFIN.Pruebas.Socios;
 [Trait("Categoria", "Escritorio")]
 public sealed class SociosEscritorioPruebas
 {
+    [Theory]
+    [InlineData("SOC-0007", "Socio n.º SOC-0007")]
+    [InlineData("", null)]
+    public Task LaFichaPresentaElDocumentoYElNumeroDeSocioDevueltosPorLaConsulta(
+        string numeroSocio, string? textoSocio) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteSocios { NumeroSocioConsulta = numeroSocio };
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-de-prueba");
+            using var modelo = new PantallaSociosViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            modelo.EstablecerAutorizacion(
+                puedePersona: true, puedeAdmitir: false, puedeDarBaja: false, puedeLiquidar: false,
+                puedePagarLiquidacion: false);
+            var vista = new PantallaSocios { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1200, Height = 760 };
+            try
+            {
+                ventana.Show();
+                modelo.TipoIdentificacion = modelo.TiposIdentificacion[0];
+                modelo.Identificacion = "1710034065";
+                var buscador = Assert.Single(vista.GetVisualDescendants().OfType<CampoBusqueda>());
+                await Assert.IsAssignableFrom<CommunityToolkit.Mvvm.Input.IAsyncRelayCommand>(buscador.ComandoBuscar)
+                    .ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+
+                var textos = vista.GetVisualDescendants().OfType<TextBlock>()
+                    .Where(texto => texto.IsEffectivelyVisible)
+                    .Select(texto => texto.Text)
+                    .ToArray();
+                Assert.Contains("Ana Pérez", textos);
+                Assert.Contains("Identificación: 1710034065", textos);
+                if (textoSocio is null)
+                {
+                    Assert.DoesNotContain(textos, texto => texto?.StartsWith("Socio n.º", StringComparison.Ordinal) == true);
+                }
+                else
+                {
+                    Assert.Contains(textoSocio, textos);
+                }
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
     [Fact]
     public Task BuscadorDeEmpleadosYProveedoresNoRestringeElRotuloACedulaORuc() =>
         SesionAvalonia.EjecutarAsync(() =>
@@ -32,6 +80,59 @@ public sealed class SociosEscritorioPruebas
                 Assert.Equal("Número de identificación", buscador.MarcadorPosicion);
                 Assert.Contains(modelo.TiposIdentificacion, tipo => tipo.Etiqueta == "Pasaporte");
                 Assert.Contains(modelo.TiposIdentificacion, tipo => tipo.Etiqueta == "Refugiado");
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
+        });
+
+    [Theory]
+    [InlineData(1, "Admitir socio", 560)]
+    [InlineData(1, "Admitir socio", 1200)]
+    [InlineData(2, "Registrar baja de socio", 720)]
+    [InlineData(3, "Calcular liquidación", 720)]
+    [InlineData(3, "Pagar liquidación", 720)]
+    public Task CicloSocio_MantieneSuAccionPrincipalVisibleYAlineada(int indice, string texto, int ancho) =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var transporte = new TransporteSocios();
+            using var canal = new CanalServicio(transporte);
+            using var modelo = new PantallaSociosViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            modelo.EstablecerAutorizacion(
+                puedePersona: true, puedeAdmitir: true, puedeDarBaja: true, puedeLiquidar: true,
+                puedePagarLiquidacion: true);
+            modelo.IndicePestana = indice;
+            var vista = new PantallaSocios { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = ancho, Height = 760 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                var boton = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                    control => control.IsEffectivelyVisible && Equals(control.Content, texto));
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, boton.HorizontalAlignment);
+                System.Windows.Input.ICommand comando = texto switch
+                {
+                    "Admitir socio" => modelo.AdmitirSocioCommand,
+                    "Registrar baja de socio" => modelo.DarDeBajaSocioCommand,
+                    "Calcular liquidación" => modelo.LiquidarHaberesCommand,
+                    _ => modelo.PagarLiquidacionCommand,
+                };
+                Assert.Same(comando, boton.Command);
+
+                if (indice == 1)
+                {
+                    var adjuntos = Assert.Single(vista.GetVisualDescendants().OfType<Grid>(),
+                        control => control.Name == "AdjuntosAdmision" && control.IsEffectivelyVisible);
+                    var columnasEsperadas = ancho == 1200 ? 2 : 1;
+                    Assert.Equal(columnasEsperadas, adjuntos.ColumnDefinitions.Count);
+                    Assert.Equal(columnasEsperadas == 2 ? 1 : 0, Grid.GetColumn(adjuntos.Children[1]));
+                    Assert.Equal(columnasEsperadas == 2 ? 0 : 1, Grid.GetRow(adjuntos.Children[1]));
+                }
             }
             finally
             {
@@ -158,6 +259,8 @@ public sealed class SociosEscritorioPruebas
 
     private sealed class TransporteSocios : HttpMessageHandler
     {
+        public string NumeroSocioConsulta { get; init; } = string.Empty;
+
         public string PersonaId { get; } = Guid.CreateVersion7().ToString("D");
         public string SocioId { get; } = Guid.CreateVersion7().ToString("D");
         public string LiquidacionId { get; } = Guid.CreateVersion7().ToString("D");
@@ -309,6 +412,8 @@ public sealed class SociosEscritorioPruebas
                     ("persona", ContratosGrpcPrueba.Crear(
                         "Socios.PersonaResumen",
                         ("persona_id", PersonaId),
+                        ("identificacion", "1710034065"),
+                        ("numero_socio", NumeroSocioConsulta),
                         ("nombres", "Ana"),
                         ("apellidos", "Pérez")))));
             }

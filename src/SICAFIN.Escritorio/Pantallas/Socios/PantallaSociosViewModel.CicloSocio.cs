@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
@@ -95,6 +95,7 @@ public sealed partial class PantallaSociosViewModel
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
+        ActualizarAccesoPadron(SesionPuedeConsultarPadron(sesion));
         EstablecerAutorizacion(
             sesion.PuedeOperar(sesion.EsSecretario, "d3.registrar_persona"),
             sesion.PuedeOperar(sesion.EsSecretario, "d3.admitir_socio"),
@@ -115,7 +116,8 @@ public sealed partial class PantallaSociosViewModel
         PuedeDarDeBajaSocio = puedeDarBaja;
         PuedeLiquidarHaberes = puedeLiquidar;
         PuedePagarLiquidacion = puedePagarLiquidacion;
-        IndicePestana = puedePersona ? 0 : puedeAdmitir ? 1 : puedeDarBaja ? 2 : 3;
+        IndicePestana = puedePersona ? 0 : puedeAdmitir ? 1 : puedeDarBaja ? 2
+            : PuedeVerLiquidacion ? 3 : PuedeConsultarPadron ? IndicePestanaPadron : 3;
     }
 
     internal void ConectarSelectoresCicloSocio(

@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
@@ -60,6 +60,8 @@ public sealed class ModuloSocios : IModuloServicio
         servicios.AddScoped<IBloqueoAhorroRepositorio, BloqueoAhorroRepositorio>();
         servicios.AddScoped<ServicioRegistrarConsentimientoDeDatos>();
         servicios.AddScoped<ServicioRegistrarPersona>();
+        servicios.AddScoped<IPadronSociosRepositorio, PadronSociosRepositorio>();
+        servicios.AddScoped<ServicioConsultarSocios>();
         servicios.AddScoped<ServicioAdmitirSocio>();
         servicios.AddScoped<ServicioAbrirCuentaDeAhorro>();
         servicios.AddScoped<ServicioDarDeBajaSocio>();
