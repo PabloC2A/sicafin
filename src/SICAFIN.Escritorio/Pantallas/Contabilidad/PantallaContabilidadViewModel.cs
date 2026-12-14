@@ -1,4 +1,5 @@
 ﻿using System.Buffers;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -133,7 +134,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     /// <summary>Información de la pantalla.</summary>
     public string Modulo => "Contabilidad y cierre";
     /// <summary>Información de la pantalla.</summary>
-    public IReadOnlyList<string> Permisos { get; } = ["d8.mantener_plan_de_cuentas_y_matriz_contable"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.MantenerPlanDeCuentasYMatrizContable];
 
     /// <summary>Formulario visible, seleccionado desde las pestañas de Cuentas contables.</summary>
     [ObservableProperty]
@@ -180,7 +181,6 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         }
     }
 
-    internal override string RolRequerido => "CONTADOR";
     /// <summary>Opciones disponibles para el formulario.</summary>
     public IReadOnlyList<OpcionContable> Naturalezas { get; } = [new("D", "Deudora"), new("A", "Acreedora")];
     /// <summary>Opciones disponibles para el formulario.</summary>
@@ -224,6 +224,107 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     /// <summary>Valor de ResolucionCsvId.</summary>
     [ObservableProperty]
     public partial string ResolucionCsvId { get; set; } = "";
+
+    public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } =
+        [new OpcionCuentaContableCatalogo(string.Empty, "Seleccione una cuenta contable")];
+
+    public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } =
+        [new OpcionResolucionOrganoCatalogo(string.Empty, "Sin resolución vinculada")];
+
+    public ObservableCollection<OpcionTipoTransaccionCatalogo> TiposTransaccionDisponibles { get; } =
+        [new OpcionTipoTransaccionCatalogo(string.Empty, "Seleccione tipo de transacción")];
+
+    public ObservableCollection<OpcionProductoCreditoCatalogo> ProductosCreditoDisponibles { get; } =
+        [new OpcionProductoCreditoCatalogo(string.Empty, string.Empty, "Opcional: todos los productos", "FRANCES", 0, 0, 0, 0, 0)];
+
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionCuentaSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionTipoTransaccionCatalogo? TipoMatrizSeleccionado { get; set; }
+    [ObservableProperty] public partial OpcionProductoCreditoCatalogo? ProductoMatrizSeleccionado { get; set; }
+    [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaDebeMatrizSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaHaberMatrizSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaDebeConceptoSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaHaberConceptoSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionCsvSeleccionada { get; set; }
+
+    public string ResumenSegmentoMatriz => string.IsNullOrWhiteSpace(Matriz.SegmentoId)
+        ? "Sin segmento específico (aplica general)."
+        : "Segmento de crédito vinculado.";
+
+    public string ResumenArticuloConcepto => string.IsNullOrWhiteSpace(Concepto.ArticuloId)
+        ? "Sin artículo de catálogo vinculado (opcional)."
+        : "Artículo de catálogo vinculado.";
+
+    partial void OnResolucionCuentaSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value) =>
+        Cuenta.ResolucionId = value?.ResolucionId ?? string.Empty;
+
+    partial void OnTipoMatrizSeleccionadoChanged(OpcionTipoTransaccionCatalogo? value) =>
+        Matriz.TipoId = value?.TipoId ?? string.Empty;
+
+    partial void OnProductoMatrizSeleccionadoChanged(OpcionProductoCreditoCatalogo? value) =>
+        Matriz.ProductoId = value?.ProductoId ?? string.Empty;
+
+    partial void OnCuentaDebeMatrizSeleccionadaChanged(OpcionCuentaContableCatalogo? value) =>
+        Matriz.CuentaDebeId = value?.CuentaContableId ?? string.Empty;
+
+    partial void OnCuentaHaberMatrizSeleccionadaChanged(OpcionCuentaContableCatalogo? value) =>
+        Matriz.CuentaHaberId = value?.CuentaContableId ?? string.Empty;
+
+    partial void OnCuentaDebeConceptoSeleccionadaChanged(OpcionCuentaContableCatalogo? value) =>
+        Concepto.CuentaDebeId = value?.CuentaContableId ?? string.Empty;
+
+    partial void OnCuentaHaberConceptoSeleccionadaChanged(OpcionCuentaContableCatalogo? value) =>
+        Concepto.CuentaHaberId = value?.CuentaContableId ?? string.Empty;
+
+    partial void OnResolucionCsvSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value) =>
+        ResolucionCsvId = value?.ResolucionId ?? string.Empty;
+
+    private async Task CargarCatalogosFormularioAsync(CancellationToken ct)
+    {
+        var plazo = _canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15));
+        var (cuentas, _) = await ConsultasRapidasCanal.ListarCuentasContablesAsync(_canal, plazo, ct);
+        CuentasContablesDisponibles.Clear();
+        CuentasContablesDisponibles.Add(new OpcionCuentaContableCatalogo(string.Empty, "Seleccione una cuenta contable"));
+        foreach (var c in cuentas)
+        {
+            CuentasContablesDisponibles.Add(c);
+        }
+
+        if (string.IsNullOrWhiteSpace(Matriz.CuentaDebeId)) { CuentaDebeMatrizSeleccionada = CuentasContablesDisponibles[0]; }
+        if (string.IsNullOrWhiteSpace(Matriz.CuentaHaberId)) { CuentaHaberMatrizSeleccionada = CuentasContablesDisponibles[0]; }
+        if (string.IsNullOrWhiteSpace(Concepto.CuentaDebeId)) { CuentaDebeConceptoSeleccionada = CuentasContablesDisponibles[0]; }
+        if (string.IsNullOrWhiteSpace(Concepto.CuentaHaberId)) { CuentaHaberConceptoSeleccionada = CuentasContablesDisponibles[0]; }
+
+        var (_, resoluciones, _) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(_canal, plazo, ct);
+        ResolucionesDisponibles.Clear();
+        ResolucionesDisponibles.Add(new OpcionResolucionOrganoCatalogo(string.Empty, "Sin resolución vinculada"));
+        foreach (var r in resoluciones)
+        {
+            ResolucionesDisponibles.Add(r);
+        }
+
+        if (string.IsNullOrWhiteSpace(Cuenta.ResolucionId)) { ResolucionCuentaSeleccionada = ResolucionesDisponibles[0]; }
+        if (string.IsNullOrWhiteSpace(ResolucionCsvId)) { ResolucionCsvSeleccionada = ResolucionesDisponibles[0]; }
+
+        var (tipos, _) = await ConsultasRapidasCanal.ListarTiposTransaccionAsync(_canal, plazo, ct);
+        TiposTransaccionDisponibles.Clear();
+        TiposTransaccionDisponibles.Add(new OpcionTipoTransaccionCatalogo(string.Empty, "Seleccione tipo de transacción"));
+        foreach (var t in tipos)
+        {
+            TiposTransaccionDisponibles.Add(t);
+        }
+
+        if (string.IsNullOrWhiteSpace(Matriz.TipoId)) { TipoMatrizSeleccionado = TiposTransaccionDisponibles[0]; }
+
+        var (productos, _) = await ConsultasRapidasCanal.ListarProductosCreditoActivosAsync(_canal, plazo, ct);
+        ProductosCreditoDisponibles.Clear();
+        ProductosCreditoDisponibles.Add(new OpcionProductoCreditoCatalogo(string.Empty, string.Empty, "Opcional: todos los productos", "FRANCES", 0, 0, 0, 0, 0));
+        foreach (var p in productos)
+        {
+            ProductosCreditoDisponibles.Add(p);
+        }
+
+        if (string.IsNullOrWhiteSpace(Matriz.ProductoId)) { ProductoMatrizSeleccionado = ProductosCreditoDisponibles[0]; }
+    }
     /// <summary>Información de la pantalla.</summary>
     public bool TieneErrores => Errores.Count > 0;
     /// <summary>Información de la pantalla.</summary>
@@ -250,6 +351,16 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         OnPropertyChanged(nameof(Concepto));
         _csv = null;
         ArchivoCsv = ResolucionCsvId = "";
+        ResolucionCuentaSeleccionada = ResolucionesDisponibles.FirstOrDefault();
+        ResolucionCsvSeleccionada = ResolucionesDisponibles.FirstOrDefault();
+        TipoMatrizSeleccionado = TiposTransaccionDisponibles.FirstOrDefault();
+        ProductoMatrizSeleccionado = ProductosCreditoDisponibles.FirstOrDefault();
+        CuentaDebeMatrizSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
+        CuentaHaberMatrizSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
+        CuentaDebeConceptoSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
+        CuentaHaberConceptoSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
+        OnPropertyChanged(nameof(ResumenSegmentoMatriz));
+        OnPropertyChanged(nameof(ResumenArticuloConcepto));
         Errores = [];
         RegistrosId = [];
         EvidenciaAprobacion = null;

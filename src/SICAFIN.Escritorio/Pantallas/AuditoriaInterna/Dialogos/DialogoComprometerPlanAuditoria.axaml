@@ -1,4 +1,5 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -17,8 +18,20 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
         <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-          <form:CampoTexto Etiqueta="Identificador del hallazgo *" Texto="{Binding Pantalla.HallazgoId}" LongitudMaxima="36" />
-          <form:CampoTexto Etiqueta="Identificador del responsable *" Texto="{Binding Pantalla.ResponsableId}" LongitudMaxima="36" />
+          <Border Classes="resumen-operacion">
+            <TextBlock Text="{Binding Pantalla.ResumenHallazgo}" TextWrapping="Wrap" />
+          </Border>
+          <ComboBox ItemsSource="{Binding Pantalla.ResponsablesDisponibles}" SelectedItem="{Binding Pantalla.ResponsableSeleccionado, Mode=TwoWay}"
+                    PlaceholderText="Responsable del plan" AutomationProperties.Name="Responsable del plan" HorizontalAlignment="Stretch">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="serv:OpcionUsuarioCatalogo">
+                <TextBlock Text="{Binding Etiqueta}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <Expander Header="Responsable no disponible en la consulta" IsVisible="{Binding Pantalla.MostrarCapturaResponsable}">
+            <form:CampoTexto Etiqueta="Identificador del responsable" Texto="{Binding Pantalla.ResponsableId}" LongitudMaxima="36" />
+          </Expander>
           <StackPanel Spacing="4">
             <TextBlock Text="Fecha compromiso (DD/MM/AAAA) *" Classes="etiqueta-campo" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.FechaCompromiso, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"

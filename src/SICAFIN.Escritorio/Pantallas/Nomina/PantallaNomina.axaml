@@ -1,4 +1,5 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -33,7 +34,9 @@
             <TextBlock Text="Liquidar rol de pagos" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <StackPanel Spacing="4">
               <TextBlock Text="Identificador del período contable" Classes="etiqueta-campo" />
-              <TextBox Text="{Binding PeriodoNominaId}"  AutomationProperties.Name="Identificador del período contable"/>
+              <Border Classes="resumen-operacion">
+                <TextBlock Text="{Binding ResumenPeriodoNomina}" TextWrapping="Wrap" />
+              </Border>
             </StackPanel>
             <TextBlock Text="Ajustes manuales por concepto (opcional)" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
@@ -113,15 +116,26 @@
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Identificador del rol de pagos" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding RolPagosAprobarId}"  AutomationProperties.Name="Identificador del rol de pagos"/>
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenRolPagosAprobar}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Identificador solicitud doble firma (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding SolicitudAprobacionRolId}"  AutomationProperties.Name="Identificador solicitud doble firma (opcional)"/>
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenSolicitudAprobacionRol}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Identificador tipo de transacción (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding TipoTransaccionRolId}"  AutomationProperties.Name="Identificador tipo de transacción (opcional)"/>
+                <ComboBox ItemsSource="{Binding TiposTransaccionDisponibles}" SelectedItem="{Binding TipoTransaccionSeleccionado, Mode=TwoWay}"
+                          PlaceholderText="Tipo de transacción" AutomationProperties.Name="Tipo de transacción" HorizontalAlignment="Stretch">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="serv:OpcionTipoTransaccionCatalogo">
+                      <TextBlock Text="{Binding Etiqueta}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Glosa contable (opcional)" Classes="etiqueta-campo" />

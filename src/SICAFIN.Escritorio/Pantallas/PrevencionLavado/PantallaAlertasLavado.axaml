@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -47,7 +47,12 @@
           <StackPanel Spacing="12">
             <TextBlock Text="Revisión y cierre" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-              <form:CampoTexto Etiqueta="Identificador de alerta *" Texto="{Binding AlertaLavadoId}" LongitudMaxima="36" />
+              <StackPanel Spacing="4">
+                <TextBlock Text="Alerta de lavado *" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenAlertaLavado}" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Decisión para cierre" Classes="etiqueta-campo" />
                 <ComboBox ItemsSource="{Binding Decisiones}" SelectedItem="{Binding DecisionCierre}" HorizontalAlignment="Stretch"

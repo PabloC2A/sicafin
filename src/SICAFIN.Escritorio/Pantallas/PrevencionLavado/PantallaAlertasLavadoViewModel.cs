@@ -4,6 +4,7 @@ using SICAFIN.Contratos.PrevencionLavado;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -11,7 +12,6 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaViewModel, IPantalla
 {
     /// <inheritdoc />
-    protected override bool PermiteLecturaAuditor => true;
     public PantallaAlertasLavadoViewModel(CanalServicio canal) : base(canal)
     {
         TablaAlertas.FilaSeleccionada += fila =>
@@ -31,9 +31,8 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
     public string Modulo => "Cumplimiento";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d11.analizar_alerta"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.AnalizarAlerta];
 
-    internal override string RolRequerido => "OFICIAL_CUMPLIMIENTO";
 
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>
         Canal.Cliente<ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient>();
@@ -52,10 +51,18 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
 
     [ObservableProperty] public partial string FiltroEstado { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionContrato? FiltroDecision { get; set; }
-    [ObservableProperty] public partial string AlertaLavadoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAlertaLavado))]
+    public partial string AlertaLavadoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string Analisis { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionContrato? DecisionCierre { get; set; }
     [ObservableProperty] public partial string ResumenAlerta { get; private set; } = string.Empty;
+
+    public string ResumenAlertaLavado => string.IsNullOrWhiteSpace(AlertaLavadoId)
+        ? "Sin alerta seleccionada. Elige una fila de la tabla o usa Precargar desde sesión."
+        : $"Alerta de lavado seleccionada ({AlertaLavadoId.Trim()}).";
 
     [RelayCommand]
     private void PrecargarDesdeSesion() =>

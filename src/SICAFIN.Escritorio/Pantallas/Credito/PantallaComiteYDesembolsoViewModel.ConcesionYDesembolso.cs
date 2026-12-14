@@ -19,10 +19,16 @@ public sealed partial class PantallaComiteYDesembolsoViewModel
             return;
         }
 
+        var etiqueta = GaranteEncontrado is { EsSocio: true } encontrado
+            ? $"{encontrado.NombreCompleto} ({encontrado.Identificacion})"
+            : string.Empty;
         GarantesPropuestos.Add(new FilaGarantePropuesto(
             socioId.ToString("D"),
             millonesimas,
-            FormatosOperativos.FormatearPorcentaje(millonesimas)));
+            FormatosOperativos.FormatearPorcentaje(millonesimas),
+            etiqueta));
+        GaranteEncontrado = null;
+        IdentificacionGaranteBusqueda = string.Empty;
         SocioGarantePropuestoId = PctBloqueoGaranteTexto = string.Empty;
     }
 

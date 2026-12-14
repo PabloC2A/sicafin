@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -16,10 +16,11 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <StackPanel Spacing="6">
-          <TextBlock Text="Identificador de la suplencia" Classes="etiqueta-campo" />
-          <TextBox x:Name="CampoSuplenciaId" Text="{Binding SuplenciaId}" MaxLength="36"
-                   AutomationProperties.Name="Identificador de la suplencia" />
-          <TextBlock Text="Si selecciona una fila antes de abrir el diálogo, el identificador se completa automáticamente."
+          <TextBlock Text="Suplencia" Classes="etiqueta-campo" />
+          <Border Classes="resumen-operacion">
+            <TextBlock Text="{Binding ResumenSuplencia}" TextWrapping="Wrap" />
+          </Border>
+          <TextBlock Text="Verifique la suplencia antes de indicar la fecha de cierre."
                      Classes="texto-secundario" TextWrapping="Wrap" />
         </StackPanel>
         <StackPanel Spacing="6">

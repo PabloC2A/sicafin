@@ -73,11 +73,10 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d10.configurar_estructuras_de_reporte",
-        "d10.generar_estructura_y_registrar_su_envio_manual",
+        CatalogoPermisos.ConfigurarEstructurasDeReporte,
+        CatalogoPermisos.GenerarEstructuraYRegistrarSuEnvioManual,
     ];
 
-    internal override string? RolRequerido => null;
 
     public IReadOnlyList<string> FormatosEstructura { get; } = ["XML", "TXT", "CSV", "EXCEL", "JSON"];
 
@@ -86,11 +85,13 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
     public ObservableCollection<FilaValorReglaEntrada> ValoresReglaEntrada { get; } = [];
     public PaginadorLista<FilaEstructuraCatalogoTabla> PaginadorEstructuras { get; } = new(8);
     public PaginadorLista<FilaResultadoCuadreTabla> PaginadorCuadres { get; } = new(8);
+    public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } = [];
 
     [ObservableProperty] public partial int IndicePestana { get; set; }
     [ObservableProperty] public partial bool PuedeListar { get; private set; } = true;
     [ObservableProperty] public partial bool PuedeConfigurar { get; private set; } = true;
     [ObservableProperty] public partial bool PuedePrepararYEnviar { get; private set; } = true;
+    [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaReglaSeleccionada { get; set; }
 
     // --- Tab 0: Catálogo ---
     [ObservableProperty] public partial string FiltroCodigo { get; set; } = string.Empty;
@@ -99,7 +100,10 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
     [ObservableProperty] public partial FilaEstructuraCatalogoTabla? EstructuraSeleccionada { get; set; }
 
     // --- Tab 1: Configurar estructura ---
-    [ObservableProperty] public partial string EnteId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenEnte))]
+    public partial string EnteId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string CodigoEstructuraConfig { get; set; } = string.Empty;
     [ObservableProperty] public partial string VersionManual { get; set; } = string.Empty;
     [ObservableProperty] public partial string FormatoEstructura { get; set; } = "XML";
@@ -107,7 +111,11 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
     [ObservableProperty] public partial string Aplicabilidad { get; set; } = string.Empty;
     [ObservableProperty] public partial string VigenteDesde { get; set; } = string.Empty;
     [ObservableProperty] public partial string VigenteHasta { get; set; } = string.Empty;
-    [ObservableProperty] public partial string RequiereEstructuraId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenRequiereEstructura))]
+    public partial string RequiereEstructuraId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string CerrarEstructuraAnteriorId { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaCierreAnterior { get; set; } = string.Empty;
 
@@ -117,7 +125,11 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
     [ObservableProperty] public partial string LongitudCampoTexto { get; set; } = "50";
     [ObservableProperty] public partial bool CampoObligatorio { get; set; } = true;
     [ObservableProperty] public partial string OrigenCampo { get; set; } = string.Empty;
-    [ObservableProperty] public partial string CatalogoCampoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCatalogoCampo))]
+    public partial string CatalogoCampoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial FilaCampoEstructuraEntrada? CampoSeleccionado { get; set; }
 
     [ObservableProperty] public partial string DescripcionRegla { get; set; } = string.Empty;
@@ -128,30 +140,92 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
     [ObservableProperty] public partial string ResumenConfiguracion { get; private set; } = string.Empty;
 
     // --- Tab 2: Preparar y enviar ---
-    [ObservableProperty] public partial string PeriodoPrepararId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPeriodoPreparar))]
+    public partial string PeriodoPrepararId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string CodigoEstructuraPreparar { get; set; } = string.Empty;
     [ObservableProperty] public partial bool EsCargaInicial { get; set; }
-    [ObservableProperty] public partial string ReemplazaEmisionId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ReglaValorId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenReemplazaEmision))]
+    public partial string ReemplazaEmisionId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenReglaValor))]
+    public partial string ReglaValorId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string ValorReglaTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial FilaValorReglaEntrada? ValorReglaSeleccionado { get; set; }
     [ObservableProperty] public partial bool TieneArchivoGenerado { get; private set; }
     [ObservableProperty] public partial string ResumenPreparacion { get; private set; } = string.Empty;
 
-    [ObservableProperty] public partial string ReporteEnvioId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenReporteEnvio))]
+    public partial string ReporteEnvioId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string FechaEnvioUtc { get; set; } = string.Empty;
     [ObservableProperty] public partial bool AcuseAceptado { get; set; } = true;
     [ObservableProperty] public partial string AcuseRecibo { get; set; } = string.Empty;
-    [ObservableProperty] public partial string AcuseArchivoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAcuseArchivo))]
+    public partial string AcuseArchivoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string ResumenEnvio { get; private set; } = string.Empty;
+
+    public string ResumenEnte => FormatearResumenOpcional(EnteId, "Sin ente regulador vinculado.", "Ente regulador");
+    public string ResumenRequiereEstructura => FormatearResumenOpcional(RequiereEstructuraId, "Sin estructura previa requerida (opcional). Elige una fila del catálogo.", "Estructura requerida");
+    public string ResumenCatalogoCampo => FormatearResumenOpcional(CatalogoCampoId, "Sin catálogo de campo vinculado (opcional).", "Catálogo vinculado");
+    public string ResumenPeriodoPreparar => FormatearResumenOpcional(PeriodoPrepararId, "Sin período contable vinculado. Usa Precargar desde sesión.", "Período contable");
+    public string ResumenReemplazaEmision => FormatearResumenOpcional(ReemplazaEmisionId, "Sin emisión anterior a reemplazar (opcional).", "Emisión reemplazada");
+    public string ResumenReglaValor => FormatearResumenOpcional(ReglaValorId, "Sin regla de cuadre vinculada (opcional).", "Regla de cuadre");
+    public string ResumenReporteEnvio => FormatearResumenOpcional(ReporteEnvioId, "Sin reporte emitido seleccionado. Usa Precargar desde sesión.", "Reporte emitido");
+    public string ResumenAcuseArchivo => FormatearResumenOpcional(AcuseArchivoId, "Sin archivo de acuse adjunto (opcional).", "Archivo de acuse");
+
+    private static string FormatearResumenOpcional(string valor, string vacio, string etiqueta) =>
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
+
+    partial void OnCuentaReglaSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.CuentaContableId) || string.IsNullOrWhiteSpace(CuentaReglaId)))
+        {
+            CuentaReglaId = value.CuentaContableId;
+        }
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var (cuentas, aviso) = await ConsultasRapidasCanal.ListarCuentasContablesAsync(Canal, Plazo(), ct);
+        CuentasContablesDisponibles.Clear();
+        CuentasContablesDisponibles.Add(new OpcionCuentaContableCatalogo(string.Empty, "Sin cuenta contable vinculada"));
+        foreach (var cuenta in cuentas)
+        {
+            CuentasContablesDisponibles.Add(cuenta);
+        }
+
+        CuentaReglaSeleccionada = string.IsNullOrWhiteSpace(CuentaReglaId)
+            ? CuentasContablesDisponibles.FirstOrDefault()
+            : CuentasContablesDisponibles.FirstOrDefault(x => string.Equals(x.CuentaContableId, CuentaReglaId, StringComparison.OrdinalIgnoreCase));
+
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
 
     /// <inheritdoc />
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        var puedeConfigurar = !sesion.EsAuditor && sesion.TienePermiso("d10.configurar_estructuras_de_reporte");
-        var puedePreparar = !sesion.EsAuditor && sesion.TienePermiso("d10.generar_estructura_y_registrar_su_envio_manual");
-        var puedeListar = sesion.EsAuditor || sesion.EsContador || puedeConfigurar || puedePreparar;
+        var puedeConfigurar = sesion.TieneCapacidad(CatalogoPermisos.ConfigurarEstructurasDeReporte);
+        var puedePreparar = sesion.TieneCapacidad(CatalogoPermisos.GenerarEstructuraYRegistrarSuEnvioManual);
+        var puedeListar = sesion.TieneCapacidad(CatalogoPermisos.EstructurasReporteLectura) || puedeConfigurar || puedePreparar;
         EstablecerAutorizacion(puedeListar, puedeConfigurar, puedePreparar);
     }
 
@@ -288,6 +362,7 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
         ToleranciaReglaTexto = "0.00";
         CampoSeleccionado = null;
         ReglaSeleccionada = null;
+        CuentaReglaSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
         CamposEntrada.Clear();
         ReglasEntrada.Clear();
 

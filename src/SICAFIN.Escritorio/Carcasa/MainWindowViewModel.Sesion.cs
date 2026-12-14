@@ -167,6 +167,10 @@ public sealed partial class MainWindowViewModel
             MensajeEstado = _canal?.ObtenerEstadoActual().MensajeEstado;
             Pantallas = pantallasAutorizadas;
             PantallaActiva = pantallasAutorizadas.FirstOrDefault();
+            if (pantallasAutorizadas.Length > 0)
+            {
+                AbrirSeccion("Inicio");
+            }
         });
     }
 

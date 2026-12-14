@@ -167,6 +167,7 @@ public sealed partial class SeguridadYAdministracionGrpc
         };
         respuesta.Roles.AddRange(sesion.Roles);
         respuesta.Permisos.AddRange(sesion.Permisos);
+        respuesta.Capacidades.AddRange(sesion.Capacidades);
         return respuesta;
     }
 

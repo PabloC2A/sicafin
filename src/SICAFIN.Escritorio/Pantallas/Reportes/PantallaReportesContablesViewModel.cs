@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Security.Cryptography;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -34,12 +35,11 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d10.consultar_reportes_contables_basicos",
-        "d10.consultar_otros_reportes_contables",
-        "d10.emitir_estados_financieros",
+        CatalogoPermisos.ConsultarReportesContablesBasicos,
+        CatalogoPermisos.ConsultarOtrosReportesContables,
+        CatalogoPermisos.EmitirEstadosFinancieros,
     ];
 
-    internal override string? RolRequerido => null;
 
     public IReadOnlyList<string> TiposBasicos { get; } =
         ["BALANCE_GENERAL", "ESTADO_RESULTADOS", "BALANCE_COMPROBACION", "MAYOR_GENERAL"];
@@ -61,11 +61,14 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     public PaginadorLista<FilaReporteTabular> PaginadorBasico { get; } = new(10);
     public PaginadorLista<FilaReporteTabular> PaginadorOtro { get; } = new(10);
     public PaginadorLista<FilaReporteTabular> PaginadorStreaming { get; } = new(10);
+    public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } = [];
 
     [ObservableProperty] public partial int IndicePestana { get; set; }
     [ObservableProperty] public partial bool PuedeBasicos { get; private set; } = true;
     [ObservableProperty] public partial bool PuedeOtros { get; private set; } = true;
     [ObservableProperty] public partial bool PuedeStreaming { get; private set; } = true;
+    [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaBasicoSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaStreamingSeleccionada { get; set; }
 
     // --- Pestaña 0: Reportes contables básicos ---
     [ObservableProperty] public partial string TipoBasico { get; set; } = "BALANCE_GENERAL";
@@ -80,7 +83,11 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     [ObservableProperty] public partial string FechaDesdeOtro { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaCorteOtro { get; set; } = string.Empty;
     [ObservableProperty] public partial string GruposContablesTexto { get; set; } = string.Empty;
-    [ObservableProperty] public partial string EjercicioOtroId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenEjercicioOtro))]
+    public partial string EjercicioOtroId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string ResumenOtro { get; private set; } = string.Empty;
 
     // --- Tab 2: Streaming Comun (VistaPreviaReporteViewModel) ---
@@ -90,6 +97,55 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     [ObservableProperty] public partial string NivelStreamingTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string CuentaStreamingId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenStreaming { get; private set; } = string.Empty;
+
+    public string ResumenEjercicioOtro => string.IsNullOrWhiteSpace(EjercicioOtroId)
+        ? "Todos los ejercicios o corte actual (opcional)."
+        : $"Ejercicio contable vinculado ({EjercicioOtroId.Trim()}).";
+
+    partial void OnCuentaBasicoSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.CuentaContableId) || string.IsNullOrWhiteSpace(CuentaBasicoId)))
+        {
+            CuentaBasicoId = value.CuentaContableId;
+        }
+    }
+
+    partial void OnCuentaStreamingSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.CuentaContableId) || string.IsNullOrWhiteSpace(CuentaStreamingId)))
+        {
+            CuentaStreamingId = value.CuentaContableId;
+        }
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var (cuentas, aviso) = await ConsultasRapidasCanal.ListarCuentasContablesAsync(Canal, Plazo(), ct);
+        CuentasContablesDisponibles.Clear();
+        CuentasContablesDisponibles.Add(new OpcionCuentaContableCatalogo(string.Empty, "Todas las cuentas contables"));
+        foreach (var cuenta in cuentas)
+        {
+            CuentasContablesDisponibles.Add(cuenta);
+        }
+
+        CuentaBasicoSeleccionada = SeleccionarCuenta(CuentaBasicoId);
+        CuentaStreamingSeleccionada = SeleccionarCuenta(CuentaStreamingId);
+
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
+
+    private OpcionCuentaContableCatalogo? SeleccionarCuenta(string cuentaId) =>
+        string.IsNullOrWhiteSpace(cuentaId)
+            ? CuentasContablesDisponibles.FirstOrDefault()
+            : CuentasContablesDisponibles.FirstOrDefault(x => string.Equals(x.CuentaContableId, cuentaId, StringComparison.OrdinalIgnoreCase));
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TituloVistaPreviaVacia), nameof(MensajeVistaPreviaVacia))]
@@ -107,13 +163,13 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        var puedeBasicos = sesion.TienePermiso("d10.consultar_reportes_contables_basicos");
-        var puedeOtros = sesion.TienePermiso("d10.consultar_otros_reportes_contables");
-        var puedeEmitirEstados = !sesion.EsAuditor && sesion.TienePermiso("d10.emitir_estados_financieros");
+        var puedeBasicos = sesion.TieneCapacidad(CatalogoPermisos.ConsultarReportesContablesBasicos);
+        var puedeOtros = sesion.TieneCapacidad(CatalogoPermisos.ConsultarOtrosReportesContables);
+        var puedeEmitirEstados = sesion.TieneCapacidad(CatalogoPermisos.EmitirEstadosFinancieros);
         var puedeStreaming = puedeBasicos
             || puedeOtros
             || puedeEmitirEstados
-            || sesion.PuedeOperar(sesion.EsContador, "d8.mantener_plan_de_cuentas_y_matriz_contable");
+            || sesion.TieneCapacidad(CatalogoPermisos.MantenerPlanDeCuentasYMatrizContable);
         EstablecerAutorizacion(puedeBasicos, puedeOtros, puedeStreaming);
     }
 
@@ -525,6 +581,8 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         TipoBasico = "BALANCE_GENERAL";
         TipoOtro = "DIARIO_GENERAL";
         TipoStreaming = TiposStreaming[0];
+        CuentaBasicoSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
+        CuentaStreamingSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
         LimpiarBasico();
         LimpiarOtro();
         LimpiarStreaming();

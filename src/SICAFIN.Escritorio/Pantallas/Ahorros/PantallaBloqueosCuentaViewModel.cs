@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -42,9 +43,8 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
     public string Modulo => "Socios";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d3.aplicar_orden_judicial_a_una_cuenta"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.AplicarOrdenJudicialAUnaCuenta];
 
-    internal override string RolRequerido => "REPRESENTANTE_LEGAL";
 
     public IReadOnlyList<OpcionBloqueo> TiposMedida { get; } =
     [
@@ -56,8 +56,12 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
     /// <summary>Paginador de bloqueos consultados (8 filas por hoja).</summary>
     public PaginadorLista<FilaBloqueoTabla> PaginadorBloqueos { get; } = new(8);
 
+    public IReadOnlyList<OpcionPoliticaRetencion> PoliticasRetencion { get; } = CatalogoPoliticasRetencion.Predeterminadas;
+
     [ObservableProperty] public partial string BusquedaCuenta { get; set; } = string.Empty;
-    [ObservableProperty] public partial FilaBloqueoTabla? BloqueoSeleccionado { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenBloqueoSeleccionado))]
+    public partial FilaBloqueoTabla? BloqueoSeleccionado { get; set; }
     [ObservableProperty] public partial string ResumenCuenta { get; private set; } = string.Empty;
 
     [ObservableProperty] public partial string CuentaDestino { get; set; } = string.Empty;
@@ -66,10 +70,27 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
     [ObservableProperty] public partial string OrdenNumero { get; set; } = string.Empty;
     [ObservableProperty] public partial string OrdenAutoridad { get; set; } = string.Empty;
     [ObservableProperty] public partial string OrdenRecibidaUtc { get; set; } = canal.Reloj.GetUtcNow().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
-    [ObservableProperty] public partial string BloqueoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenBloqueoSeleccionado))]
+    public partial string BloqueoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string NumeroActuacion { get; set; } = string.Empty;
-    [ObservableProperty] public partial string PoliticaRetencionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionPoliticaRetencion? PoliticaRetencionSeleccionada { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital;
+    [ObservableProperty] public partial string PoliticaRetencionId { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
     [ObservableProperty] public partial string NombreOficio { get; private set; } = string.Empty;
+
+    public string ResumenBloqueoSeleccionado => BloqueoSeleccionado is { } bloqueo
+        ? $"Orden {bloqueo.NumeroOrden} · {bloqueo.Tipo} ({bloqueo.Estado}) · Retenido {bloqueo.ValorRetenido}"
+        : !string.IsNullOrWhiteSpace(BloqueoId)
+            ? "Bloqueo seleccionado."
+            : "Seleccione un bloqueo en la tabla superior.";
+
+    partial void OnPoliticaRetencionSeleccionadaChanged(OpcionPoliticaRetencion? value)
+    {
+        if (value is not null)
+        {
+            PoliticaRetencionId = value.PoliticaId;
+        }
+    }
 
     internal void ConectarSelectorOficio(Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> seleccionar) =>
         _seleccionarOficio = seleccionar;
@@ -460,7 +481,9 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
     protected override void LimpiarFormulario()
     {
         BusquedaCuenta = ResumenCuenta = CuentaDestino = MontoTexto = OrdenNumero = OrdenAutoridad =
-            BloqueoId = NumeroActuacion = PoliticaRetencionId = NombreOficio = string.Empty;
+            BloqueoId = NumeroActuacion = NombreOficio = string.Empty;
+        PoliticaRetencionSeleccionada = CatalogoPoliticasRetencion.PorDefectoDigital;
+        PoliticaRetencionId = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
         OrdenRecibidaUtc = Canal.Reloj.GetUtcNow().ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
         TipoMedida = null;
         _oficio = null;

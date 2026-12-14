@@ -22,6 +22,9 @@ public sealed partial class PantallaCrearRolViewModel
         return ConsultarRolesAsync(string.Empty, ct);
     }
 
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        BuscarRolesCommand.CanExecute(null) ? BuscarRolesCommand.ExecuteAsync(null) : Task.CompletedTask;
+
     protected override void AlLiberar() => CancelarConsultaRoles();
 
     private bool PuedeConsultarRoles() => UsuarioActualId is not null && PuedeEditar && !MostrarFormulario;

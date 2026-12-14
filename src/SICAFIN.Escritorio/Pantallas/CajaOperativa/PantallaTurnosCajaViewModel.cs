@@ -28,11 +28,15 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
     public string Modulo => "Caja y ventanilla";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d1.abrir_turno", "d1.cerrar_turno_con_arqueo"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.AbrirTurno, CatalogoPermisos.CerrarTurnoConArqueo];
 
-    internal override string RolRequerido => "CAJERO";
 
     public ObservableCollection<OpcionCajaVentanilla> CajasDisponibles { get; } = [];
+
+    public ObservableCollection<OpcionUsuarioCatalogo> TestigosDisponibles { get; } =
+        [new OpcionUsuarioCatalogo(string.Empty, "Sin testigo")];
+
+    public IReadOnlyList<OpcionPoliticaRetencion> PoliticasRetencion { get; } = CatalogoPoliticasRetencion.Predeterminadas;
 
     public IReadOnlyList<FilaDenominacionArqueo> Denominaciones { get; } = FilaDenominacionArqueo.CrearTablaEcuador();
 
@@ -47,21 +51,31 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
     [ObservableProperty] public partial string SaldoInicialTexto { get; set; } = "0.00";
     [ObservableProperty] public partial string ResumenTurno { get; private set; } = string.Empty;
 
-    [ObservableProperty] public partial string TurnoCierreId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenTurnoCierre))]
+    public partial string TurnoCierreId { get; set; } = string.Empty;
+
+    [ObservableProperty] public partial OpcionUsuarioCatalogo? TestigoSeleccionado { get; set; }
     [ObservableProperty] public partial string TestigoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string Justificacion { get; set; } = string.Empty;
     [ObservableProperty] public partial string ClasificacionActa { get; set; } = "CONFIDENCIAL";
-    [ObservableProperty] public partial string PoliticaRetencionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionPoliticaRetencion? PoliticaRetencionSeleccionada { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital;
+    [ObservableProperty] public partial string PoliticaRetencionId { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
     [ObservableProperty] public partial string NombreActa { get; private set; } = string.Empty;
     [ObservableProperty] public partial string ResumenArqueo { get; private set; } = string.Empty;
+
+    /// <summary>Resumen legible del turno que se cerrará o arqueará automáticamente.</summary>
+    public string ResumenTurnoCierre => !string.IsNullOrWhiteSpace(TurnoCierreId) || !string.IsNullOrWhiteSpace(Canal.Operativo.TurnoActivoId)
+        ? "Turno operativo activo listo en esta sesión."
+        : "Se utilizará el turno abierto de su usuario (o pulse Precargar turno de sesión).";
 
     /// <inheritdoc />
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsCajero, "d1.abrir_turno"),
-            sesion.PuedeOperar(sesion.EsCajero, "d1.cerrar_turno_con_arqueo"));
+            sesion.TieneCapacidad(CatalogoPermisos.AbrirTurno),
+            sesion.TieneCapacidad(CatalogoPermisos.CerrarTurnoConArqueo));
     }
 
     internal void EstablecerAutorizacion(bool puedeAbrir, bool puedeCerrar)
@@ -82,6 +96,31 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
         }
     }
 
+    partial void OnTestigoSeleccionadoChanged(OpcionUsuarioCatalogo? value) =>
+        TestigoId = value?.UsuarioId ?? string.Empty;
+
+    partial void OnPoliticaRetencionSeleccionadaChanged(OpcionPoliticaRetencion? value)
+    {
+        if (value is not null)
+        {
+            PoliticaRetencionId = value.PoliticaId;
+        }
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        await CargarCajasAsync(ct);
+        var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        TestigosDisponibles.Clear();
+        TestigosDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin testigo"));
+        foreach (var usuario in usuarios)
+        {
+            TestigosDisponibles.Add(usuario);
+        }
+
+        TestigoSeleccionado = TestigosDisponibles[0];
+    }
+
     [RelayCommand]
     private void PrecargarTurnoSesion()
     {
@@ -93,7 +132,10 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
         if (!string.IsNullOrWhiteSpace(Canal.Operativo.CajaActivaId))
         {
             CajaId = Canal.Operativo.CajaActivaId;
+            CajaSeleccionada = CajasDisponibles.FirstOrDefault(c => string.Equals(c.CajaId, CajaId, StringComparison.OrdinalIgnoreCase));
         }
+
+        OnPropertyChanged(nameof(ResumenTurnoCierre));
     }
 
     [RelayCommand]
@@ -114,11 +156,15 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
             r =>
             {
                 CajasDisponibles.Clear();
+                var ventanillas = 0;
+                var fondos = 0;
                 foreach (var caja in r.Cajas)
                 {
+                    var numero = caja.Tipo == TipoCajaContrato.TipoCajaFondo ? ++fondos : ++ventanillas;
+                    var tipo = caja.Tipo == TipoCajaContrato.TipoCajaFondo ? "Fondo" : "Ventanilla";
                     CajasDisponibles.Add(new OpcionCajaVentanilla(
                         caja.CajaId,
-                        $"{caja.Tipo} · Límite {FormatosOperativos.FormatearDolares(caja.LimiteEfectivo?.Centavos ?? 0)} · {caja.CajaId}"));
+                        $"{tipo} #{numero} · Límite {FormatosOperativos.FormatearDolares(caja.LimiteEfectivo?.Centavos ?? 0)}"));
                 }
 
                 if (CajasDisponibles.Count > 0 && CajaSeleccionada is null)
@@ -128,7 +174,7 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
             },
             () => CajasDisponibles.Clear(),
             () => CajasDisponibles.Count > 0,
-            "No se pudieron consultar las cajas (puede ingresar el identificador manualmente si no posee permiso de configuración de cajas).",
+            "No se pudieron consultar las cajas disponibles.",
             ct);
 
     [RelayCommand]
@@ -338,7 +384,12 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
     {
         CajasDisponibles.Clear();
         CajaSeleccionada = null;
-        CajaId = TurnoCierreId = TestigoId = Justificacion = PoliticaRetencionId = NombreActa = ResumenTurno = ResumenArqueo = string.Empty;
+        TestigosDisponibles.Clear();
+        TestigosDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin testigo"));
+        TestigoSeleccionado = TestigosDisponibles[0];
+        PoliticaRetencionSeleccionada = CatalogoPoliticasRetencion.PorDefectoDigital;
+        CajaId = TurnoCierreId = TestigoId = Justificacion = NombreActa = ResumenTurno = ResumenArqueo = string.Empty;
+        PoliticaRetencionId = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
         SaldoInicialTexto = "0.00";
         ClasificacionActa = "CONFIDENCIAL";
         _acta = null;

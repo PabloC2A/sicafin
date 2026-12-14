@@ -41,6 +41,9 @@ public sealed partial class PantallaRegistroOrganoViewModel
         return ConsultarOrganosAsync(string.Empty, ct);
     }
 
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        BuscarOrganosCommand.CanExecute(null) ? BuscarOrganosCommand.ExecuteAsync(null) : Task.CompletedTask;
+
     protected override void AlLiberar() => CancelarConsultaOrganos();
 
     private bool PuedeConsultarOrganos() => UsuarioActualId is not null && PuedeEditar;

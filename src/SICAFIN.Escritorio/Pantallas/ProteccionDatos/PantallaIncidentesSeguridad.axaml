@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -59,7 +59,9 @@
                 <SelectableTextBlock Text="{Binding ResumenIncidente}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenIncidente, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Identificador del incidente *" Texto="{Binding IncidenteId}" LongitudMaxima="36" />
+                  <Border Classes="resumen-operacion">
+                    <TextBlock Text="{Binding ResumenIncidenteSeleccionado}" TextWrapping="Wrap" />
+                  </Border>
                   <form:CampoTexto Etiqueta="Fecha y hora de conocimiento (opcional)" Texto="{Binding FechaConocimientoContencionUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}" Marcador="DD/MM/AAAA HH:mm:ssZ" />
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Medidas de contención" Texto="{Binding MedidasContencion}" Multilinea="True" />

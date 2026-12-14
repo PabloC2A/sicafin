@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
@@ -19,9 +20,8 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
     public string Modulo => "Cumplimiento";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d11.aplicar_debida_diligencia"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.AplicarDebidaDiligencia];
 
-    internal override string RolRequerido => "OFICIAL_CUMPLIMIENTO";
 
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>
         Canal.Cliente<ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient>();
@@ -53,8 +53,17 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
         OpcionContrato.De(FormaLicitudContrato.FormaLicitudTransferencia, "Transferencia"),
     ];
 
+    public ObservableCollection<OpcionTipoTransaccionCatalogo> TiposTransaccionDisponibles { get; } = [];
+
+    [ObservableProperty] public partial OpcionTipoTransaccionCatalogo? EvalTipoTransaccionSeleccionado { get; set; }
+
     // Tab 0: Iniciar diligencia
-    [ObservableProperty] public partial string PersonaId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPersona))]
+    public partial string PersonaId { get; set; } = string.Empty;
+
+    [ObservableProperty] public partial string IdentificacionPersonaBusqueda { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NombrePersonaEncontrada { get; private set; } = string.Empty;
     [ObservableProperty] public partial OpcionContrato? RolContraparte { get; set; }
     [ObservableProperty] public partial OpcionContrato? TipoDiligencia { get; set; }
     [ObservableProperty] public partial string Disparador { get; set; } = string.Empty;
@@ -62,13 +71,23 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
     [ObservableProperty] public partial string DiasProrrogaTexto { get; set; } = "0";
     [ObservableProperty] public partial string FrecuenciaMesesTexto { get; set; } = "12";
     [ObservableProperty] public partial bool ExisteSospecha { get; set; }
-    [ObservableProperty] public partial string ListaId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenLista))]
+    public partial string ListaId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial bool CoincidenciaLista { get; set; }
-    [ObservableProperty] public partial string ArchivoListaId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenArchivoLista))]
+    public partial string ArchivoListaId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string ResumenDiligencia { get; private set; } = string.Empty;
 
     // Tab 1: Conozca + PEP
-    [ObservableProperty] public partial string DdId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenDiligenciaVinculada))]
+    public partial string DdId { get; set; } = string.Empty;
     [ObservableProperty] public partial string CiudadInicio { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaInicio { get; set; } = string.Empty;
     [ObservableProperty] public partial string CodigoCiiu { get; set; } = string.Empty;
@@ -86,7 +105,10 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
     [ObservableProperty] public partial string ConyugeNombres { get; set; } = string.Empty;
     [ObservableProperty] public partial string ConyugeIdentificacion { get; set; } = string.Empty;
     [ObservableProperty] public partial string VersionFormato { get; set; } = "1.0";
-    [ObservableProperty] public partial string ArchivoConozcaId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenArchivoConozca))]
+    public partial string ArchivoConozcaId { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionContrato? CategoriaPep { get; set; }
     [ObservableProperty] public partial string PepCargo { get; set; } = string.Empty;
     [ObservableProperty] public partial string PepInstitucion { get; set; } = string.Empty;
@@ -100,23 +122,192 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
     [ObservableProperty] public partial string ResumenConozca { get; private set; } = string.Empty;
 
     // Tab 2: Control de efectivo y licitud
-    [ObservableProperty] public partial string EvalSocioId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string EvalPersonaId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenEvalSocio))]
+    public partial string EvalSocioId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenEvalPersona))]
+    public partial string EvalPersonaId { get; set; } = string.Empty;
+
+    [ObservableProperty] public partial string IdentificacionEvalBusqueda { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NombreEvalPersonaEncontrada { get; private set; } = string.Empty;
     [ObservableProperty] public partial string EvalTipoTransaccionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string EvalCodigoTipoTx { get; set; } = string.Empty;
     [ObservableProperty] public partial string EvalMontoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string EvalDescripcion { get; set; } = string.Empty;
-    [ObservableProperty] public partial string EvalCuentaAhorroId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenEvalCuentaAhorro))]
+    public partial string EvalCuentaAhorroId { get; set; } = string.Empty;
+
+    [ObservableProperty] public partial string NumeroCuentaAhorroEvalBusqueda { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenCuentaAhorroEncontrada { get; private set; } = string.Empty;
     [ObservableProperty] public partial bool EvaluarTopeResu { get; set; }
     [ObservableProperty] public partial string ResumenControlEfectivo { get; private set; } = string.Empty;
-    [ObservableProperty] public partial string LicitudTransaccionId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string LicitudContraparteId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenLicitudTransaccion))]
+    public partial string LicitudTransaccionId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenLicitudContraparte))]
+    public partial string LicitudContraparteId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string LicitudBeneficiarioFinal { get; set; } = string.Empty;
     [ObservableProperty] public partial string LicitudOrigenFondos { get; set; } = string.Empty;
     [ObservableProperty] public partial string LicitudDestinoFondos { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionContrato? FormaLicitud { get; set; }
-    [ObservableProperty] public partial string LicitudArchivoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenLicitudArchivo))]
+    public partial string LicitudArchivoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string ResumenLicitud { get; private set; } = string.Empty;
+
+    public string ResumenPersona => FormatearResumenConNombre(PersonaId, NombrePersonaEncontrada, "Sin persona vinculada. Busca por cédula o RUC.");
+    public string ResumenLista => FormatearResumenOpcional(ListaId, "Sin lista de control vinculada (opcional).", "Lista de control");
+    public string ResumenArchivoLista => FormatearResumenOpcional(ArchivoListaId, "Sin archivo de consulta de lista (opcional).", "Archivo de consulta");
+    public string ResumenDiligenciaVinculada => FormatearResumenOpcional(DdId, "Sin diligencia vinculada. Inicia una o usa Precargar desde sesión.", "Diligencia vinculada");
+    public string ResumenArchivoConozca => FormatearResumenOpcional(ArchivoConozcaId, "Sin archivo Conozca adjunto (opcional).", "Archivo Conozca");
+    public string ResumenEvalSocio => FormatearResumenConNombre(EvalSocioId, NombreEvalPersonaEncontrada, "Opcional: busca por cédula o RUC o usa Precargar desde sesión.");
+    public string ResumenEvalPersona => FormatearResumenConNombre(EvalPersonaId, NombreEvalPersonaEncontrada, "Opcional: busca por cédula o RUC.");
+    public string ResumenEvalCuentaAhorro => FormatearResumenConNombre(EvalCuentaAhorroId, ResumenCuentaAhorroEncontrada, "Opcional: busca por número de cuenta de ahorro o usa Precargar desde sesión.");
+    public string ResumenLicitudTransaccion => FormatearResumenOpcional(LicitudTransaccionId, "Sin transacción vinculada.", "Transacción vinculada");
+    public string ResumenLicitudContraparte => FormatearResumenOpcional(LicitudContraparteId, "Sin contraparte vinculada. Usa Precargar desde sesión.", "Contraparte vinculada");
+    public string ResumenLicitudArchivo => FormatearResumenOpcional(LicitudArchivoId, "Sin archivo de respaldo vinculado (opcional).", "Archivo de respaldo");
+
+    private static string FormatearResumenOpcional(string valor, string vacio, string etiqueta) =>
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
+
+    private static string FormatearResumenConNombre(string id, string detalle, string vacio)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return vacio;
+        }
+
+        return string.IsNullOrWhiteSpace(detalle)
+            ? $"Vinculado ({id.Trim()})."
+            : $"{detalle} ({id.Trim()}).";
+    }
+
+    partial void OnNombrePersonaEncontradaChanged(string value) => OnPropertyChanged(nameof(ResumenPersona));
+    partial void OnNombreEvalPersonaEncontradaChanged(string value)
+    {
+        OnPropertyChanged(nameof(ResumenEvalSocio));
+        OnPropertyChanged(nameof(ResumenEvalPersona));
+    }
+
+    partial void OnResumenCuentaAhorroEncontradaChanged(string value) => OnPropertyChanged(nameof(ResumenEvalCuentaAhorro));
+
+    partial void OnEvalTipoTransaccionSeleccionadoChanged(OpcionTipoTransaccionCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.TipoId) || string.IsNullOrWhiteSpace(EvalTipoTransaccionId)))
+        {
+            EvalTipoTransaccionId = value.TipoId;
+        }
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var (tipos, aviso) = await ConsultasRapidasCanal.ListarTiposTransaccionAsync(Canal, Plazo(), ct);
+        TiposTransaccionDisponibles.Clear();
+        TiposTransaccionDisponibles.Add(new OpcionTipoTransaccionCatalogo(string.Empty, "Sin tipo de transacción asignado"));
+        foreach (var tipo in tipos)
+        {
+            TiposTransaccionDisponibles.Add(tipo);
+        }
+
+        EvalTipoTransaccionSeleccionado = string.IsNullOrWhiteSpace(EvalTipoTransaccionId)
+            ? TiposTransaccionDisponibles.FirstOrDefault()
+            : TiposTransaccionDisponibles.FirstOrDefault(x => string.Equals(x.TipoId, EvalTipoTransaccionId, StringComparison.OrdinalIgnoreCase));
+
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
+
+    [RelayCommand]
+    private Task BuscarPersonaAsync(CancellationToken ct) =>
+        BuscarPersonaPorDocumentoAsync(
+            IdentificacionPersonaBusqueda,
+            socio =>
+            {
+                PersonaId = socio.PersonaId;
+                NombrePersonaEncontrada = socio.NombreCompleto;
+            },
+            ct);
+
+    [RelayCommand]
+    private Task BuscarEvalPersonaOSocioAsync(CancellationToken ct) =>
+        BuscarPersonaPorDocumentoAsync(
+            IdentificacionEvalBusqueda,
+            socio =>
+            {
+                EvalPersonaId = socio.PersonaId;
+                if (socio.EsSocio && !string.IsNullOrWhiteSpace(socio.SocioId))
+                {
+                    EvalSocioId = socio.SocioId;
+                }
+
+                NombreEvalPersonaEncontrada = socio.NombreCompleto;
+            },
+            ct);
+
+    private async Task BuscarPersonaPorDocumentoAsync(
+        string identificacion,
+        Action<SocioRapidoEncontrado> asignarResultado,
+        CancellationToken ct)
+    {
+        var documento = identificacion.Trim();
+        if (documento.Length < 5)
+        {
+            AvisarError("Ingrese un número de cédula o RUC válido para buscar.");
+            return;
+        }
+
+        var tipoDocumento = documento.Length == 13 ? "R" : "C";
+        var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
+            Canal,
+            tipoDocumento,
+            documento,
+            Plazo(),
+            ct);
+        if (socio is null)
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró ninguna persona registrada con esa identificación.");
+            return;
+        }
+
+        asignarResultado(socio);
+        AvisarExito($"Persona seleccionada: {socio.NombreCompleto}.");
+    }
+
+    [RelayCommand]
+    private async Task BuscarCuentaAhorroEvalAsync(CancellationToken ct)
+    {
+        var (cuentaId, resumen, aviso) = await ConsultasRapidasCanal.ResolverCuentaAhorroAsync(
+            Canal,
+            NumeroCuentaAhorroEvalBusqueda,
+            Plazo(),
+            ct);
+        if (string.IsNullOrWhiteSpace(cuentaId))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró la cuenta de ahorro.");
+            return;
+        }
+
+        EvalCuentaAhorroId = cuentaId;
+        ResumenCuentaAhorroEncontrada = resumen;
+        AvisarExito($"Cuenta seleccionada: {resumen}.");
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -435,20 +626,23 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
 
     protected override void LimpiarFormulario()
     {
-        PersonaId = Disparador = Medidas = ListaId = ArchivoListaId = ResumenDiligencia =
+        PersonaId = IdentificacionPersonaBusqueda = NombrePersonaEncontrada =
+            Disparador = Medidas = ListaId = ArchivoListaId = ResumenDiligencia =
             DdId = CiudadInicio = FechaInicio = CodigoCiiu = ActividadEconomica =
             IngresoMensualTexto = ActivosTexto = PasivosTexto = PatrimonioTexto = OrigenFondos =
             BeneficiarioFinal = ConyugeNombres = ConyugeIdentificacion = ArchivoConozcaId =
             PepCargo = PepInstitucion = PepOrigenPatrimonio = PepDesde = PepHasta = PepRelacionados =
-            CalificacionesTexto = ResumenConozca = EvalSocioId = EvalPersonaId = EvalTipoTransaccionId =
-            EvalCodigoTipoTx = EvalMontoTexto = EvalDescripcion = EvalCuentaAhorroId = ResumenControlEfectivo =
-            LicitudTransaccionId = LicitudContraparteId = LicitudBeneficiarioFinal = LicitudOrigenFondos =
-            LicitudDestinoFondos = LicitudArchivoId = ResumenLicitud = string.Empty;
+            CalificacionesTexto = ResumenConozca = EvalSocioId = EvalPersonaId = IdentificacionEvalBusqueda =
+            NombreEvalPersonaEncontrada = EvalTipoTransaccionId = EvalCodigoTipoTx = EvalMontoTexto =
+            EvalDescripcion = EvalCuentaAhorroId = NumeroCuentaAhorroEvalBusqueda = ResumenCuentaAhorroEncontrada =
+            ResumenControlEfectivo = LicitudTransaccionId = LicitudContraparteId = LicitudBeneficiarioFinal =
+            LicitudOrigenFondos = LicitudDestinoFondos = LicitudArchivoId = ResumenLicitud = string.Empty;
         DiasProrrogaTexto = "0";
         FrecuenciaMesesTexto = "12";
         VersionFormato = "1.0";
         MetodologiaVersionTexto = "1";
         RolContraparte = TipoDiligencia = CategoriaPep = FormaLicitud = null;
+        EvalTipoTransaccionSeleccionado = TiposTransaccionDisponibles.FirstOrDefault();
         ExisteSospecha = CoincidenciaLista = EsPep = DeclaraConflictoInteres = ConObservaciones = EvaluarTopeResu = false;
         AutorizaVerificacion = DeclaracionVeracidad = true;
     }

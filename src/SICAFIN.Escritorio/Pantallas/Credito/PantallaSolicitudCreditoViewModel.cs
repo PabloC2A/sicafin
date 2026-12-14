@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
@@ -47,12 +48,11 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d5.recibir_solicitud_de_credito",
-        "d5.completar_expediente_de_credito",
-        "d5.analizar_capacidad_de_pago",
+        CatalogoPermisos.RecibirSolicitudDeCredito,
+        CatalogoPermisos.CompletarExpedienteDeCredito,
+        CatalogoPermisos.AnalizarCapacidadDePago,
     ];
 
-    internal override string RolRequerido => "OFICIAL_CREDITO";
 
     public IReadOnlyList<OpcionTipoDocumentoCredito> TiposDocumento { get; } =
     [
@@ -72,6 +72,10 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
         new(ClasificacionDocumentoCreditoContrato.ClasificacionDocumentoCreditoPublica, "Pública"),
     ];
 
+    public IReadOnlyList<OpcionPoliticaRetencion> PoliticasRetencion { get; } = CatalogoPoliticasRetencion.Predeterminadas;
+    public ObservableCollection<OpcionConsentimientoCatalogo> ConsentimientosBuroDisponibles { get; } =
+        [new OpcionConsentimientoCatalogo(string.Empty, "Sin consentimiento registrado", string.Empty)];
+
     public PaginadorLista<FilaDocumentoAdjuntoTabla> PaginadorAdjuntos { get; } = new(8);
     public PaginadorLista<FilaRequisitoFaltanteTabla> PaginadorFaltantes { get; } = new(8);
 
@@ -84,15 +88,23 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
     public IReadOnlyList<string> TiposIdentificacionBusqueda { get; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda;
     [ObservableProperty] public partial string TipoIdentificacionBusqueda { get; set; } = "Cédula";
     [ObservableProperty] public partial string IdentificacionBusqueda { get; set; } = string.Empty;
-    [ObservableProperty] public partial SocioRapidoEncontrado? SocioEncontrado { get; private set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSocioSeleccionado))]
+    public partial SocioRapidoEncontrado? SocioEncontrado { get; private set; }
     [ObservableProperty] public partial string AvisoBusquedaSocio { get; private set; } = string.Empty;
 
     [ObservableProperty] public partial IReadOnlyList<OpcionProductoCreditoCatalogo> ProductosDisponibles { get; private set; } = [];
-    [ObservableProperty] public partial OpcionProductoCreditoCatalogo? ProductoSeleccionadoCatalogo { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenProductoSeleccionado))]
+    public partial OpcionProductoCreditoCatalogo? ProductoSeleccionadoCatalogo { get; set; }
     [ObservableProperty] public partial string AvisoCatalogoProductos { get; private set; } = string.Empty;
 
-    [ObservableProperty] public partial string SocioId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ProductoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSocioSeleccionado))]
+    public partial string SocioId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenProductoSeleccionado))]
+    public partial string ProductoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string MontoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string PlazoMesesTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string Destino { get; set; } = string.Empty;
@@ -114,16 +126,23 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
     // --- Tab 1: Expediente ---
     [ObservableProperty] public partial string SolicitudExpedienteId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenExpediente { get; private set; } = string.Empty;
-    [ObservableProperty] public partial FilaRequisitoFaltanteTabla? RequisitoSeleccionado { get; set; }
-    [ObservableProperty] public partial string RequisitoDocumentalId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenRequisitoSeleccionado))]
+    public partial FilaRequisitoFaltanteTabla? RequisitoSeleccionado { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenRequisitoSeleccionado))]
+    public partial string RequisitoDocumentalId { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionTipoDocumentoCredito? TipoDocumento { get; set; }
     [ObservableProperty] public partial OpcionClasificacionDocumentoCredito? ClasificacionDocumento { get; set; }
-    [ObservableProperty] public partial string PoliticaRetencionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionPoliticaRetencion? PoliticaRetencionSeleccionada { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital;
+    [ObservableProperty] public partial string PoliticaRetencionId { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
     [ObservableProperty] public partial string ConservarHasta { get; set; } = string.Empty;
     [ObservableProperty] public partial string NombreArchivoAdjunto { get; private set; } = string.Empty;
 
     // --- Tab 2: Análisis 5C y desistimiento ---
-    [ObservableProperty] public partial string SolicitudAnalisisId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSolicitudAnalisis))]
+    public partial string SolicitudAnalisisId { get; set; } = string.Empty;
     [ObservableProperty] public partial string IngresosTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string GastosTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string DeudasMensualesTexto { get; set; } = "0.00";
@@ -138,19 +157,65 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
     [ObservableProperty] public partial string BuroPuntajeTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string BuroDeudaSistemaTexto { get; set; } = "0.00";
     [ObservableProperty] public partial string BuroMaxDiasMoraTexto { get; set; } = "0";
+    [ObservableProperty] public partial OpcionConsentimientoCatalogo? ConsentimientoBuroSeleccionado { get; set; }
     [ObservableProperty] public partial string BuroConsentimientoId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string BuroArchivoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenArchivoBuro))]
+    public partial string BuroArchivoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenAnalisis { get; private set; } = string.Empty;
     [ObservableProperty] public partial string MotivoDesistimiento { get; set; } = string.Empty;
+
+    public string ResumenSocioSeleccionado => SocioEncontrado is { EsSocio: true } s
+        ? $"{s.NombreCompleto} · ID {s.Identificacion}"
+        : !string.IsNullOrWhiteSpace(SocioId)
+            ? "Socio vinculado desde la sesión."
+            : "Busque un socio por identificación o presione Precargar desde sesión.";
+
+    public string ResumenProductoSeleccionado => ProductoSeleccionadoCatalogo is { } p
+        ? p.Etiqueta
+        : !string.IsNullOrWhiteSpace(ProductoId)
+            ? "Línea de crédito seleccionada."
+            : "Seleccione un producto vigente del catálogo superior.";
+
+    public string ResumenRequisitoSeleccionado => RequisitoSeleccionado is { } req
+        ? $"{req.Documento} ({req.Obligatorio})"
+        : !string.IsNullOrWhiteSpace(RequisitoDocumentalId)
+            ? "Requisito documental vinculado."
+            : "Seleccione un requisito faltante en la tabla superior.";
+
+    public string ResumenSolicitudAnalisis => !string.IsNullOrWhiteSpace(SolicitudAnalisisId)
+        ? "Solicitud de crédito lista para análisis."
+        : "Presente una solicitud o precargue desde sesión.";
+
+    public string ResumenArchivoBuro => !string.IsNullOrWhiteSpace(BuroArchivoId)
+        ? "Archivo de respaldo vinculado al consentimiento."
+        : "Sin archivo de respaldo vinculado.";
+
+    partial void OnPoliticaRetencionSeleccionadaChanged(OpcionPoliticaRetencion? value)
+    {
+        if (value is not null)
+        {
+            PoliticaRetencionId = value.PoliticaId;
+        }
+    }
+
+    partial void OnConsentimientoBuroSeleccionadoChanged(OpcionConsentimientoCatalogo? value)
+    {
+        BuroConsentimientoId = value?.ConsentimientoId ?? string.Empty;
+        BuroArchivoId = value?.ArchivoId ?? string.Empty;
+    }
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        CargarProductosCatalogoAsync(ct);
 
     /// <inheritdoc />
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.recibir_solicitud_de_credito"),
-            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.completar_expediente_de_credito"),
-            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.analizar_capacidad_de_pago"));
+            sesion.TieneCapacidad(CatalogoPermisos.RecibirSolicitudDeCredito),
+            sesion.TieneCapacidad(CatalogoPermisos.CompletarExpedienteDeCredito),
+            sesion.TieneCapacidad(CatalogoPermisos.AnalizarCapacidadDePago));
     }
 
     internal void EstablecerAutorizacion(bool puedeRecibir, bool puedeExpediente, bool puedeAnalizar)
@@ -205,7 +270,25 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
             {
                 AvisoBusquedaSocio = "La persona encontrada aún no está admitida como socio. Registre primero su admisión.";
             }
+
+            await CargarConsentimientosBuroAsync(socio.PersonaId, ct);
         }
+    }
+
+    private async Task CargarConsentimientosBuroAsync(string personaId, CancellationToken ct)
+    {
+        var (consentimientos, _) = await ConsultasRapidasCanal.ListarConsentimientosPersonaAsync(Canal, personaId, Plazo(), ct);
+        ConsentimientosBuroDisponibles.Clear();
+        ConsentimientosBuroDisponibles.Add(new OpcionConsentimientoCatalogo(string.Empty, "Sin consentimiento registrado", string.Empty));
+        foreach (var item in consentimientos)
+        {
+            ConsentimientosBuroDisponibles.Add(item);
+        }
+
+        var preferido = consentimientos.FirstOrDefault(static c =>
+            c.Etiqueta.Contains("BURO", StringComparison.OrdinalIgnoreCase)
+            || c.Etiqueta.Contains("CREDITO", StringComparison.OrdinalIgnoreCase));
+        ConsentimientoBuroSeleccionado = preferido ?? (ConsentimientosBuroDisponibles.Count > 1 ? ConsentimientosBuroDisponibles[1] : ConsentimientosBuroDisponibles[0]);
     }
 
     [RelayCommand]
@@ -395,8 +478,13 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
             UbicacionFisica = AntiguedadMinimaMesesTexto = MaxCreditosSimultaneosTexto = ResumenSolicitudRecibida = string.Empty;
         CantidadGarantesTexto = "0";
 
-        SolicitudExpedienteId = ResumenExpediente = RequisitoDocumentalId = PoliticaRetencionId =
+        SolicitudExpedienteId = ResumenExpediente = RequisitoDocumentalId =
             ConservarHasta = NombreArchivoAdjunto = string.Empty;
+        PoliticaRetencionSeleccionada = CatalogoPoliticasRetencion.PorDefectoDigital;
+        PoliticaRetencionId = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
+        ConsentimientosBuroDisponibles.Clear();
+        ConsentimientosBuroDisponibles.Add(new OpcionConsentimientoCatalogo(string.Empty, "Sin consentimiento registrado", string.Empty));
+        ConsentimientoBuroSeleccionado = ConsentimientosBuroDisponibles[0];
         TipoDocumento = null;
         ClasificacionDocumento = null;
         _archivoAdjunto = null;

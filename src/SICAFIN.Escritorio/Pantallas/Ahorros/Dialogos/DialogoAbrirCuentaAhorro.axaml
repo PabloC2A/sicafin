@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -50,8 +50,10 @@
 
         <diseno:GrillaCamposAdaptativa AnchoColapso="540" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
-            <TextBlock Text="Identificador del socio activo *" Classes="etiqueta-campo" />
-            <TextBox Text="{Binding Pantalla.SocioId}" PlaceholderText="00000000-0000-7000-8000-000000000000"  AutomationProperties.Name="Identificador del socio activo"/>
+            <TextBlock Text="Socio titular seleccionado *" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenSocioSeleccionado}" TextWrapping="Wrap" />
+            </Border>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Producto de ahorro" Classes="etiqueta-campo" />
@@ -74,8 +76,10 @@
             </WrapPanel>
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Identificador de turno de caja (si hay depósito inicial)" Classes="etiqueta-campo" />
-            <TextBox Text="{Binding Pantalla.TurnoId}"  AutomationProperties.Name="Identificador de turno de caja (si hay depósito inicial)"/>
+            <TextBlock Text="Turno operativo (si hay depósito inicial)" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenTurnoApertura}" TextWrapping="Wrap" />
+            </Border>
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
 

@@ -126,6 +126,7 @@ public sealed partial class PantallaAdoptarResolucionViewModel
 
     protected override void AlCambiarUsuario()
     {
+        PoliticasDisponibles = SICAFIN.Escritorio.Presentacion.CatalogoPoliticasRetencion.Predeterminadas;
         AdoptarCommand.Cancel();
         ElegirActaCommand.Cancel();
         InvalidarAdjunto();

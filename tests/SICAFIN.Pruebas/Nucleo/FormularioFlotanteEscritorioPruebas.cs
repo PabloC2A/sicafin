@@ -194,6 +194,7 @@ public sealed class FormularioFlotanteEscritorioPruebas
                 "d5.desembolsar_credito",
                 "d6.registrar_garantia",
                 "d6.gestionar_cobranza");
+            ContratosGrpcPrueba.AplicarCapacidades(resp);
             return Task.FromResult(ContratosGrpcPrueba.Enmarcar(resp));
         }
     }

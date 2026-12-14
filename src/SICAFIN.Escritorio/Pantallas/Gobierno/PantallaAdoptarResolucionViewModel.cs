@@ -1,8 +1,10 @@
 ﻿using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Gobierno;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -19,9 +21,8 @@ public sealed partial class PantallaAdoptarResolucionViewModel(CanalServicio can
     public string Modulo => "Gobierno";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d4.registrar_sesion_y_resoluciones"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarSesionYResoluciones];
 
-    internal override string RolRequerido => "SECRETARIO";
 
     public IReadOnlyList<OpcionMateriaResolucion> Materias { get; } =
     [
@@ -153,6 +154,8 @@ public sealed partial class PantallaAdoptarResolucionViewModel(CanalServicio can
 
     protected override void LimpiarFormulario()
     {
+        PoliticaSeleccionada = null;
+        SesionSeleccionada = null;
         SesionId = Numero = Texto = VotosFavor = VotosContra = Abstenciones = PoliticaId = null;
         Materia = null;
         Clasificacion = null;
@@ -160,6 +163,35 @@ public sealed partial class PantallaAdoptarResolucionViewModel(CanalServicio can
         VotoSecreto = VotoDirimente = false;
         InvalidarAdjunto();
     }
+
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<OpcionPoliticaRetencion> PoliticasDisponibles { get; private set; } = CatalogoPoliticasRetencion.Predeterminadas;
+
+    /// <summary>Opción elegida en el formulario.</summary>
+    [ObservableProperty]
+    public partial OpcionPoliticaRetencion? PoliticaSeleccionada { get; set; }
+
+    partial void OnPoliticaSeleccionadaChanged(OpcionPoliticaRetencion? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.PoliticaId) || string.IsNullOrWhiteSpace(PoliticaId)))
+        {
+            PoliticaId = value.PoliticaId;
+        }
+    }
+
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var politicas = await ConsultasRapidasCanal.ListarPoliticasRetencionAsync(Canal, Plazo(), ct);
+        if (EsSesionVigente(version))
+        {
+            PoliticasDisponibles = politicas;
+        }
+    }
+
+
 }
 
 public sealed record OpcionMateriaResolucion(MateriaResolucionContrato Codigo, string Literal, string Etiqueta);

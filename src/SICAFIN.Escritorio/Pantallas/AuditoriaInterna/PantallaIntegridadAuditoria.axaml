@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -30,8 +30,17 @@
               <form:CampoTexto Etiqueta="Evento hasta (opcional)" Texto="{Binding EventoHastaTexto}" />
               <form:CampoTexto Etiqueta="Tamaño muestra documentos (opcional)" Texto="{Binding TamanoMuestraTexto}" />
             </diseno:GrillaCamposAdaptativa>
-            <form:CampoTexto Etiqueta="Identificador de archivos específicos (opcional)" Texto="{Binding ArchivoIdsTexto}"
-                             Ayuda="Separe varios identificador por coma o salto de línea." />
+            <Border Classes="resumen-operacion">
+              <StackPanel Spacing="6">
+                <TextBlock Text="{Binding ResumenArchivosEspecificos}" TextWrapping="Wrap" />
+                <Button Content="Verificar por muestra" Command="{Binding UsarMuestraCompletaCommand}"
+                        AutomationProperties.Name="Quitar el archivo seleccionado y verificar por muestra" />
+                <Expander Header="Verificar archivos fuera de la muestra">
+                  <form:CampoTexto Etiqueta="Identificadores de archivos" Texto="{Binding ArchivoIdsTexto}"
+                                   Ayuda="Separe los identificadores por coma o salto de línea." />
+                </Expander>
+              </StackPanel>
+            </Border>
             <CheckBox Content="Verificar sellos criptográficos" IsChecked="{Binding VerificarSellos}" />
             <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Ejecutar verificación"
                     Command="{Binding VerificarIntegridadCommand}" />

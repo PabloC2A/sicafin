@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Gobierno;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
@@ -19,9 +20,8 @@ public sealed partial class PantallaMultasSociosViewModel(CanalServicio canal) :
     public string Modulo => "Gobierno";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d4.multar_socio"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.MultarSocio];
 
-    internal override string RolRequerido => "SECRETARIO";
 
     private ServicioGobierno.ServicioGobiernoClient Cliente => Canal.Cliente<ServicioGobierno.ServicioGobiernoClient>();
 
@@ -35,6 +35,7 @@ public sealed partial class PantallaMultasSociosViewModel(CanalServicio canal) :
 
     [ObservableProperty] public partial string SesionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ConceptoId { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(ResumenSociosMulta))]
     [ObservableProperty] public partial string SociosIdsTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionContrato? Causal { get; set; }
     [ObservableProperty] public partial string MontoBaseTexto { get; set; } = string.Empty;
@@ -155,8 +156,132 @@ public sealed partial class PantallaMultasSociosViewModel(CanalServicio canal) :
 
     protected override void LimpiarFormulario()
     {
+        SesionSeleccionada = null;
+        LimpiarSociosSeleccionados();
         SesionId = ConceptoId = SociosIdsTexto = MontoBaseTexto = Observacion = ResumenMulta = string.Empty;
         Causal = null;
         TablaCargos.Limpiar();
     }
+
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<OpcionSesionOrganoCatalogo> SesionesDisponibles { get; private set; } = [];
+
+    /// <summary>Opción elegida en el formulario.</summary>
+    [ObservableProperty]
+    public partial OpcionSesionOrganoCatalogo? SesionSeleccionada { get; set; }
+
+    partial void OnSesionSeleccionadaChanged(OpcionSesionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.SesionId) || string.IsNullOrWhiteSpace(SesionId)))
+        {
+            SesionId = value.SesionId;
+        }
+    }
+
+
+    partial void OnSesionIdChanged(string value) =>
+        SesionSeleccionada = SesionesDisponibles.FirstOrDefault(opcion => opcion.SesionId == value);
+
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var (sesiones, _, aviso) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        SesionesDisponibles = sesiones;
+        SesionSeleccionada = SesionesDisponibles.FirstOrDefault(opcion => opcion.SesionId == SesionId);
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
+
+
+    private readonly Dictionary<string, string> _sociosMulta = new(StringComparer.OrdinalIgnoreCase);
+
+    [ObservableProperty]
+    public partial string IdentificacionSocioBusqueda { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool MostrarCapturaSocios { get; private set; }
+
+    /// <summary>Personas incorporadas al formulario de multa.</summary>
+    public string ResumenSociosMulta
+    {
+        get
+        {
+            var socios = ParsearSocios(SociosIdsTexto);
+            if (socios is not { Count: > 0 })
+            {
+                return "Agregue al menos un socio.";
+            }
+
+            return string.Join(Environment.NewLine, socios.Select((id, indice) =>
+                _sociosMulta.TryGetValue(id, out var nombre) ? nombre : $"Socio incorporado ({indice + 1})"));
+        }
+    }
+
+    partial void OnIdentificacionSocioBusquedaChanged(string value) => AgregarSocioCommand.Cancel();
+
+    [RelayCommand]
+    private async Task AgregarSocioAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var documento = IdentificacionSocioBusqueda.Trim();
+        if (documento.Length is not (10 or 13) || !documento.All(char.IsAsciiDigit))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, "Ingrese una cédula o RUC válido.");
+            return;
+        }
+
+        var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
+            Canal, documento.Length == 13 ? "R" : "C", documento, Plazo(), ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        if (socio is not { EsSocio: true, SocioId: { Length: > 0 } id })
+        {
+            MostrarCapturaSocios = aviso is not null;
+            PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró un socio con esa identificación.");
+            return;
+        }
+
+        _sociosMulta[id] = socio.NombreCompleto;
+        var ids = ParsearSocios(SociosIdsTexto) ?? [];
+        SociosIdsTexto = string.Join(", ", ids.Append(id).Distinct(StringComparer.OrdinalIgnoreCase));
+        OnPropertyChanged(nameof(ResumenSociosMulta));
+        IdentificacionSocioBusqueda = string.Empty;
+    }
+
+    [RelayCommand]
+    private void QuitarUltimoSocio()
+    {
+        var socios = ParsearSocios(SociosIdsTexto);
+        if (socios is { Count: > 0 })
+        {
+            SociosIdsTexto = string.Join(", ", socios.Take(socios.Count - 1));
+        }
+    }
+
+    private void LimpiarSociosSeleccionados()
+    {
+        AgregarSocioCommand.Cancel();
+        _sociosMulta.Clear();
+        IdentificacionSocioBusqueda = string.Empty;
+        MostrarCapturaSocios = false;
+    }
+
+    protected override void AlCambiarUsuario()
+    {
+        SesionesDisponibles = [];
+        base.AlCambiarUsuario();
+    }
+
 }

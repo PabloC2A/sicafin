@@ -280,6 +280,7 @@ public sealed class ListasDeControlEscritorioPruebas
                     ((IList)Campo(acceso, "permisos")!).Add(Permiso);
                 }
 
+                ContratosGrpcPrueba.AplicarCapacidades(acceso);
                 return Grpc(acceso);
             }
 

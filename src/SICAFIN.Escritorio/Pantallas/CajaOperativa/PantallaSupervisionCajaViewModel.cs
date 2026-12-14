@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Aprobaciones;
 using SICAFIN.Contratos.Comun;
@@ -25,13 +26,20 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d2.aprobar_operacion_con_doble_firma",
-        "d2.hacer_arqueo_sorpresivo",
-        "d2.revertir_transaccion",
-        "d2.anular_desembolso",
+        CatalogoPermisos.AprobarOperacionConDobleFirma,
+        CatalogoPermisos.HacerArqueoSorpresivo,
+        CatalogoPermisos.RevertirTransaccion,
+        CatalogoPermisos.AnularDesembolso,
     ];
 
-    internal override string? RolRequerido => null;
+
+    public ObservableCollection<OpcionCajaCatalogo> CajasDisponibles { get; } =
+        [new OpcionCajaCatalogo(string.Empty, "Seleccione una caja", false)];
+
+    public ObservableCollection<OpcionUsuarioCatalogo> UsuariosDisponibles { get; } =
+        [new OpcionUsuarioCatalogo(string.Empty, "Sin testigo")];
+
+    public IReadOnlyList<OpcionPoliticaRetencion> PoliticasRetencion { get; } = CatalogoPoliticasRetencion.Predeterminadas;
 
     public IReadOnlyList<FilaDenominacionArqueo> Denominaciones { get; } = FilaDenominacionArqueo.CrearTablaEcuador();
 
@@ -59,37 +67,130 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
     [ObservableProperty] public partial string ResumenResolucion { get; private set; } = string.Empty;
 
     // --- Arqueo sorpresivo ---
+    [ObservableProperty] public partial OpcionCajaCatalogo? CajaSorpresivoSeleccionada { get; set; }
     [ObservableProperty] public partial string CajaSorpresivoId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string TurnoSorpresivoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenTurnoSorpresivo))]
+    public partial string TurnoSorpresivoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionUsuarioCatalogo? TestigoSorpresivoSeleccionado { get; set; }
     [ObservableProperty] public partial string TestigoSorpresivoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string JustificacionSorpresivo { get; set; } = string.Empty;
     [ObservableProperty] public partial string ClasificacionActa { get; set; } = "CONFIDENCIAL";
-    [ObservableProperty] public partial string PoliticaRetencionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionPoliticaRetencion? PoliticaRetencionSeleccionada { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital;
+    [ObservableProperty] public partial string PoliticaRetencionId { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
     [ObservableProperty] public partial string NombreActaSorpresiva { get; private set; } = string.Empty;
     [ObservableProperty] public partial string ResumenArqueoSorpresivo { get; private set; } = string.Empty;
 
     // --- Reversos y anulación ---
-    [ObservableProperty] public partial string TransaccionOriginalId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenTransaccionOriginal))]
+    public partial string TransaccionOriginalId { get; set; } = string.Empty;
     [ObservableProperty] public partial string MotivoReverso { get; set; } = string.Empty;
-    [ObservableProperty] public partial string TurnoReversoId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string SolicitudReversoId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string CargoSocioReversoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenTurnoReverso))]
+    public partial string TurnoReversoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSolicitudReverso))]
+    public partial string SolicitudReversoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCargoSocioReverso))]
+    public partial string CargoSocioReversoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenReverso { get; private set; } = string.Empty;
 
-    [ObservableProperty] public partial string CreditoAnularId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCreditoAnular))]
+    public partial string CreditoAnularId { get; set; } = string.Empty;
     [ObservableProperty] public partial string MotivoAnulacion { get; set; } = string.Empty;
-    [ObservableProperty] public partial string SolicitudAnulacionId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSolicitudAnulacion))]
+    public partial string SolicitudAnulacionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenAnulacion { get; private set; } = string.Empty;
+
+    public string ResumenTurnoSorpresivo => !string.IsNullOrWhiteSpace(TurnoSorpresivoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.TurnoActivoId)
+        ? "Turno operativo activo listo en esta sesión."
+        : "Si selecciona caja, se usará su turno abierto vigente.";
+
+    public string ResumenTransaccionOriginal => !string.IsNullOrWhiteSpace(TransaccionOriginalId)
+        ? "Transacción seleccionada para reverso."
+        : "No hay transacción seleccionada en esta sesión.";
+
+    public string ResumenTurnoReverso => !string.IsNullOrWhiteSpace(TurnoReversoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.TurnoActivoId)
+        ? "Turno operativo activo listo en esta sesión."
+        : "Si involucra efectivo, se utilizará el turno abierto vigente.";
+
+    public string ResumenSolicitudReverso => string.IsNullOrWhiteSpace(SolicitudReversoId)
+        ? "Sin solicitud de doble firma vinculada."
+        : "Solicitud de doble firma vinculada desde la sesión.";
+
+    public string ResumenCargoSocioReverso => string.IsNullOrWhiteSpace(CargoSocioReversoId)
+        ? "Sin cargo de socio a restaurar (opcional)."
+        : "Cargo de socio vinculado para restauración.";
+
+    public string ResumenCreditoAnular => !string.IsNullOrWhiteSpace(CreditoAnularId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
+        ? "Crédito vinculado para anulación de desembolso."
+        : "No hay crédito vinculado en esta sesión.";
+
+    public string ResumenSolicitudAnulacion => string.IsNullOrWhiteSpace(SolicitudAnulacionId)
+        ? "Sin solicitud de doble firma vinculada."
+        : "Solicitud de doble firma vinculada desde la sesión.";
+
+    partial void OnCajaSorpresivoSeleccionadaChanged(OpcionCajaCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.CajaId) || string.IsNullOrWhiteSpace(CajaSorpresivoId)))
+        {
+            CajaSorpresivoId = value.CajaId;
+        }
+    }
+
+    partial void OnTestigoSorpresivoSeleccionadoChanged(OpcionUsuarioCatalogo? value) =>
+        TestigoSorpresivoId = value?.UsuarioId ?? string.Empty;
+
+    partial void OnPoliticaRetencionSeleccionadaChanged(OpcionPoliticaRetencion? value)
+    {
+        if (value is not null)
+        {
+            PoliticaRetencionId = value.PoliticaId;
+        }
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var (cajas, _) = await ConsultasRapidasCanal.ListarCajasDisponiblesAsync(Canal, Plazo(), ct);
+        CajasDisponibles.Clear();
+        CajasDisponibles.Add(new OpcionCajaCatalogo(string.Empty, "Seleccione una caja", false));
+        foreach (var caja in cajas)
+        {
+            CajasDisponibles.Add(caja);
+        }
+
+        if (string.IsNullOrWhiteSpace(CajaSorpresivoId))
+        {
+            CajaSorpresivoSeleccionada = CajasDisponibles.Count > 1 ? CajasDisponibles[1] : CajasDisponibles[0];
+        }
+
+        var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        UsuariosDisponibles.Clear();
+        UsuariosDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin testigo"));
+        foreach (var u in usuarios)
+        {
+            UsuariosDisponibles.Add(u);
+        }
+
+        if (string.IsNullOrWhiteSpace(TestigoSorpresivoId))
+        {
+            TestigoSorpresivoSeleccionado = UsuariosDisponibles[0];
+        }
+    }
 
     /// <inheritdoc />
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsSupervisor, "d2.aprobar_operacion_con_doble_firma"),
-            sesion.PuedeOperar(sesion.EsSupervisor, "d2.hacer_arqueo_sorpresivo"),
-            !sesion.EsAuditor && sesion.TienePermiso("d2.revertir_transaccion"),
-            !sesion.EsAuditor && sesion.TienePermiso("d2.anular_desembolso"));
+            sesion.TieneCapacidad(CatalogoPermisos.AprobarOperacionConDobleFirma),
+            sesion.TieneCapacidad(CatalogoPermisos.HacerArqueoSorpresivo),
+            sesion.TieneCapacidad(CatalogoPermisos.RevertirTransaccion),
+            sesion.TieneCapacidad(CatalogoPermisos.AnularDesembolso));
     }
 
     internal void EstablecerAutorizacion(
@@ -465,7 +566,11 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
     {
         SolicitudId = ResumenSolicitud = MotivoRechazo = ResumenResolucion = string.Empty;
         CajaSorpresivoId = TurnoSorpresivoId = TestigoSorpresivoId = JustificacionSorpresivo =
-            PoliticaRetencionId = NombreActaSorpresiva = ResumenArqueoSorpresivo = string.Empty;
+            NombreActaSorpresiva = ResumenArqueoSorpresivo = string.Empty;
+        CajaSorpresivoSeleccionada = CajasDisponibles.FirstOrDefault();
+        TestigoSorpresivoSeleccionado = UsuariosDisponibles.FirstOrDefault();
+        PoliticaRetencionSeleccionada = CatalogoPoliticasRetencion.PorDefectoDigital;
+        PoliticaRetencionId = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
         ClasificacionActa = "CONFIDENCIAL";
         _actaSorpresiva = null;
         FilaDenominacionArqueo.Reiniciar(Denominaciones);

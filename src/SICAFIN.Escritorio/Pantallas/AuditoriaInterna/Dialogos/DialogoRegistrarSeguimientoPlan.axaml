@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -17,7 +17,9 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
         <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-          <form:CampoTexto Etiqueta="Identificador del plan *" Texto="{Binding Pantalla.SeguimientoPlanId}" LongitudMaxima="36" />
+          <Border Classes="resumen-operacion">
+            <TextBlock Text="{Binding Pantalla.ResumenSeguimientoPlan}" TextWrapping="Wrap" />
+          </Border>
           <StackPanel Spacing="4">
             <TextBlock Text="Fecha (DD/MM/AAAA) *" Classes="etiqueta-campo" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.FechaSeguimiento, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"

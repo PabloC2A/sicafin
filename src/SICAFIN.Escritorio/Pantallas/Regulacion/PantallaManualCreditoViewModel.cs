@@ -1,10 +1,12 @@
-﻿using System.Globalization;
+﻿using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -24,9 +26,8 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     public string Modulo => "Productos";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d12.mantener_manual_de_credito"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.MantenerManualDeCredito];
 
-    internal override string RolRequerido => "REPRESENTANTE_LEGAL";
 
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
         Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();
@@ -36,19 +37,37 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     public TablaTextoViewModel TablaNiveles { get; } = new("DESDE", "HASTA", "RIESGO MÁX.", "ÓRGANO", "FIRMAS");
     public TablaTextoViewModel TablaRequisitos { get; } = new("PRODUCTO", "DOCUMENTO", "OBLIGATORIO", "GARANTE", string.Empty);
     public TablaTextoViewModel TablaHistorial { get; } = new("VERSIÓN", "VIGENTE DESDE", "RESOLUCIÓN", "ARCHIVO", "ENVÍO SEPS");
+    public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } = [];
 
     [ObservableProperty] public partial string FechaReferencia { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenManual { get; private set; } = string.Empty;
 
     [ObservableProperty] public partial string ResolucionAprobacionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionAprobacionSeleccionada { get; set; }
     [ObservableProperty] public partial string VigenteDesde { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaUltimaRevision { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaEnvioSeps { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ArchivoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenArchivo))]
+    public partial string ArchivoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string ClasificacionArchivo { get; set; } = "INTERNA";
     [ObservableProperty] public partial string? NombreArchivoCargado { get; private set; }
     [ObservableProperty] public partial string NivelesTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string RequisitosTexto { get; set; } = string.Empty;
+
+    public string ResumenArchivo => string.IsNullOrWhiteSpace(ArchivoId)
+        ? "Sin archivo existente referenciado. Adjunta un archivo nuevo abajo si corresponde."
+        : $"Archivo existente vinculado ({ArchivoId.Trim()}).";
+
+    partial void OnResolucionAprobacionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionAprobacionId)))
+        {
+            ResolucionAprobacionId = value.ResolucionId;
+        }
+    }
 
     [RelayCommand]
     private void AbrirVersionarManual()
@@ -299,7 +318,36 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
         FechaReferencia = ResolucionAprobacionId = VigenteDesde = FechaUltimaRevision =
             FechaEnvioSeps = ArchivoId = NivelesTexto = RequisitosTexto = string.Empty;
         ClasificacionArchivo = "INTERNA";
+        ResolucionAprobacionSeleccionada = null;
         QuitarArchivoManual();
         LimpiarConsulta();
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var organosTask = ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        var consultaTask = ConsultarManualCommand.CanExecute(null) ? ConsultarManualCommand.ExecuteAsync(null) : Task.CompletedTask;
+        await Task.WhenAll(organosTask, consultaTask);
+
+        var (_, resoluciones, aviso) = organosTask.Result;
+        ResolucionesDisponibles.Clear();
+        foreach (var resolucion in resoluciones)
+        {
+            ResolucionesDisponibles.Add(resolucion);
+        }
+
+        ResolucionAprobacionSeleccionada = !string.IsNullOrWhiteSpace(ResolucionAprobacionId)
+            ? ResolucionesDisponibles.FirstOrDefault(x => string.Equals(x.ResolucionId, ResolucionAprobacionId, StringComparison.OrdinalIgnoreCase))
+            : ResolucionesDisponibles.FirstOrDefault();
+
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
     }
 }

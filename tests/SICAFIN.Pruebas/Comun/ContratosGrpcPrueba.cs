@@ -6,6 +6,7 @@ using System.Net.Http.Headers;
 using System.Reflection;
 using Google.Protobuf;
 using Google.Protobuf.Reflection;
+using SICAFIN.Aplicacion.ControlAcceso;
 
 namespace SICAFIN.Pruebas.Comun;
 
@@ -58,6 +59,18 @@ internal static class ContratosGrpcPrueba
             lista.Add(valor);
         }
     }
+
+    public static void AplicarCapacidades(IMessage respuestaInicioSesion)
+    {
+        ArgumentNullException.ThrowIfNull(respuestaInicioSesion);
+        var roles = LeerTextos(respuestaInicioSesion, "roles");
+        var permisos = LeerTextos(respuestaInicioSesion, "permisos");
+        var capacidades = EvaluadorCapacidadesSesion.Calcular(roles, permisos);
+        AgregarTextos(respuestaInicioSesion, "capacidades", [.. capacidades]);
+    }
+
+    private static string[] LeerTextos(IMessage mensaje, string campoLista) =>
+        [.. ((IList)BuscarCampo(mensaje, campoLista).Accessor.GetValue(mensaje)!).Cast<string>()];
 
     public static void Insertar(IMessage mensaje, string campoLista, int indice, IMessage elemento)
     {

@@ -1,7 +1,8 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
@@ -35,16 +36,20 @@
                 <TextBlock Text="Emitir estado financiero o juego completo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del período contable" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PeriodoEmisionId}"  AutomationProperties.Name="Identificador del período contable"/>
+                    <TextBlock Text="Período contable" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenPeriodoEmision}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Tipo de estado financiero" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposEstado}" SelectedItem="{Binding TipoEstado}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de estado financiero"/>
+                    <ComboBox ItemsSource="{Binding TiposEstado}" SelectedItem="{Binding TipoEstado}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de estado financiero"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador archivo adjunto (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ArchivoEmisionId}"  AutomationProperties.Name="Identificador archivo adjunto (opcional)"/>
+                    <TextBlock Text="Archivo adjunto (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenArchivoEmision}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Orientation="Horizontal" Spacing="10">
@@ -108,16 +113,24 @@
                 <TextBlock Text="Firmar estado financiero emitido" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del reporte emitido" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ReporteFirmarId}"  AutomationProperties.Name="Identificador del reporte emitido"/>
+                    <TextBlock Text="Reporte emitido" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenReporteFirmar}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador dignatario representante" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding RepresentanteDignatarioId}"  AutomationProperties.Name="Identificador dignatario representante"/>
+                    <TextBlock Text="Dignatario representante" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenRepresentanteDignatario}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador usuario contador (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ContadorUsuarioId}"  AutomationProperties.Name="Identificador usuario contador (opcional)"/>
+                    <TextBlock Text="Usuario contador (opcional)" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding UsuariosDisponibles}"
+                              SelectedItem="{Binding ContadorUsuarioSeleccionado}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
+                              AutomationProperties.Name="Usuario contador (opcional)" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Firmar estado financiero"
@@ -130,12 +143,16 @@
                 <TextBlock Text="Reemplazar emisión anterior" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador emisión anterior" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding EmisionAnteriorId}"  AutomationProperties.Name="Identificador emisión anterior"/>
+                    <TextBlock Text="Emisión anterior" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenEmisionAnterior}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador archivo adjunto (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ArchivoReemplazoId}"  AutomationProperties.Name="Identificador archivo adjunto (opcional)"/>
+                    <TextBlock Text="Archivo adjunto (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenArchivoReemplazo}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Reemplazar estado financiero"

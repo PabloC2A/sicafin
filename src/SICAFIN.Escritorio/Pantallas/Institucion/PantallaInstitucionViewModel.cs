@@ -50,7 +50,6 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos => [];
 
-    internal override string RolRequerido => "ADMINISTRADOR_SISTEMA";
     /// <summary>RUC de la caja.</summary>
     [ObservableProperty]
     public partial string Ruc { get; set; } = string.Empty;
@@ -215,6 +214,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
     /// <inheritdoc />
     protected override void AlCambiarUsuario()
     {
+        ParroquiasDisponibles = [];
         ConsultarCommand.Cancel();
     }
 
@@ -228,6 +228,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
     /// <inheritdoc />
     protected override void LimpiarFormulario()
     {
+        ParroquiaSeleccionada = null;
         _generacion++;
         ConsultarCommand.Cancel();
         Consultado = false;
@@ -595,5 +596,51 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         PublicarAviso(TipoNotificacion.Error, string.IsNullOrWhiteSpace(mensaje) ? "No se pudo completar la operación. Compruebe la conexión." : mensaje, codigo);
     }
 
+
     private sealed record Respuesta(bool Exito, Error? Error);
+
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<OpcionParroquiaCatalogo> ParroquiasDisponibles { get; private set; } = [];
+
+    /// <summary>Opción elegida en el formulario.</summary>
+    [ObservableProperty]
+    public partial OpcionParroquiaCatalogo? ParroquiaSeleccionada { get; set; }
+
+    partial void OnParroquiaSeleccionadaChanged(OpcionParroquiaCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ParroquiaId) || string.IsNullOrWhiteSpace(ParroquiaId)))
+        {
+            ParroquiaId = value.ParroquiaId;
+        }
+    }
+
+
+    partial void OnParroquiaIdChanged(string value) =>
+        ParroquiaSeleccionada = ParroquiasDisponibles.FirstOrDefault(opcion => opcion.ParroquiaId == value);
+
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        await (ConsultarCommand.CanExecute(null) ? ConsultarCommand.ExecuteAsync(null) : Task.CompletedTask);
+        if (!EsSesionVigente(version))
+        {
+            return;
+        }
+
+        var (parroquias, aviso) = await ConsultasRapidasCanal.ListarParroquiasAsync(Canal, Plazo(), ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        ParroquiasDisponibles = parroquias;
+        ParroquiaSeleccionada = ParroquiasDisponibles.FirstOrDefault(opcion => opcion.ParroquiaId == ParroquiaId);
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
+
 }

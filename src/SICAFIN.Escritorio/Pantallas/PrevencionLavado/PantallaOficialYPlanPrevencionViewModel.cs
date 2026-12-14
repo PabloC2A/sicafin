@@ -1,10 +1,12 @@
-﻿using System.Globalization;
+﻿using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.PrevencionLavado;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -12,7 +14,6 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOperativaViewModel, IPantalla
 {
     /// <inheritdoc />
-    protected override bool PermiteLecturaAuditor => true;
     public PantallaOficialYPlanPrevencionViewModel(CanalServicio canal) : base(canal)
     {
         AnioPlanTexto = Canal.Reloj.GetLocalNow().Year.ToString(CultureInfo.InvariantCulture);
@@ -33,9 +34,8 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
     public string Modulo => "Cumplimiento";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d11.planificar_y_capacitar_en_prevencion"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.PlanificarYCapacitarEnPrevencion];
 
-    internal override string RolRequerido => "OFICIAL_CUMPLIMIENTO";
 
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>
         Canal.Cliente<ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient>();
@@ -44,14 +44,26 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
     public IReadOnlyList<string> Calidades { get; } = ["TITULAR", "TEMPORAL"];
 
     public TablaTextoViewModel TablaPlanes { get; } = new("PLAN", "AÑO", "OFICIAL", "RESOLUCIÓN", "CAPACITACIONES");
+    public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } = [];
+
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionDesignacionSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionAprobacionSeleccionada { get; set; }
 
     // Consulta
     [ObservableProperty] public partial string FiltroAnioTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string LimiteTexto { get; set; } = "50";
 
     // Oficial de cumplimiento
-    [ObservableProperty] public partial string ContraparteId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string PersonaId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenContraparte))]
+    public partial string ContraparteId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPersona))]
+    public partial string PersonaId { get; set; } = string.Empty;
+
+    [ObservableProperty] public partial string IdentificacionPersonaBusqueda { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NombrePersonaEncontrada { get; private set; } = string.Empty;
     [ObservableProperty] public partial string Modalidad { get; set; } = "INTERNO";
     [ObservableProperty] public partial string Calidad { get; set; } = "TITULAR";
     [ObservableProperty] public partial string ResolucionDesignacionId { get; set; } = string.Empty;
@@ -67,17 +79,126 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
     // Plan anual
     [ObservableProperty] public partial string AnioPlanTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResolucionAprobacionId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ArchivoInformeAnualId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenArchivoInformeAnual))]
+    public partial string ArchivoInformeAnualId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial bool IncluirOficialEnPlan { get; set; }
     [ObservableProperty] public partial string ResumenPlan { get; private set; } = string.Empty;
 
     // Capacitación
-    [ObservableProperty] public partial string CapPlanId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCapPlan))]
+    public partial string CapPlanId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string Tema { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaCapacitacion { get; set; } = string.Empty;
     [ObservableProperty] public partial string HorasCapacitacionTexto { get; set; } = "4";
     [ObservableProperty] public partial string AsistentesTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCapacitacion { get; private set; } = string.Empty;
+
+    public string ResumenContraparte => FormatearResumenOpcional(
+        ContraparteId,
+        "Opcional: usa Precargar desde sesión o busca por persona abajo.",
+        "Contraparte vinculada");
+
+    public string ResumenPersona => string.IsNullOrWhiteSpace(PersonaId)
+        ? "Opcional: busca por cédula o RUC a la persona designada."
+        : string.IsNullOrWhiteSpace(NombrePersonaEncontrada)
+            ? $"Persona vinculada ({PersonaId.Trim()})."
+            : $"{NombrePersonaEncontrada} ({PersonaId.Trim()}).";
+
+    public string ResumenArchivoInformeAnual => FormatearResumenOpcional(
+        ArchivoInformeAnualId,
+        "Sin archivo de informe anual adjunto (opcional).",
+        "Archivo informe anual");
+
+    public string ResumenCapPlan => FormatearResumenOpcional(
+        CapPlanId,
+        "Sin plan seleccionado. Elige un plan de la tabla o usa Precargar desde sesión.",
+        "Plan PLA seleccionado");
+
+    private static string FormatearResumenOpcional(string valor, string vacio, string etiqueta) =>
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
+
+    partial void OnNombrePersonaEncontradaChanged(string value) => OnPropertyChanged(nameof(ResumenPersona));
+
+    partial void OnResolucionDesignacionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionDesignacionId)))
+        {
+            ResolucionDesignacionId = value.ResolucionId;
+        }
+    }
+
+    partial void OnResolucionAprobacionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionAprobacionId)))
+        {
+            ResolucionAprobacionId = value.ResolucionId;
+        }
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var organosTask = ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        var consultaTask = ConsultarPlanesCommand.CanExecute(null) ? ConsultarPlanesCommand.ExecuteAsync(null) : Task.CompletedTask;
+        await Task.WhenAll(organosTask, consultaTask);
+
+        var (_, resoluciones, aviso) = organosTask.Result;
+        ResolucionesDisponibles.Clear();
+        foreach (var resolucion in resoluciones)
+        {
+            ResolucionesDisponibles.Add(resolucion);
+        }
+
+        ResolucionDesignacionSeleccionada = !string.IsNullOrWhiteSpace(ResolucionDesignacionId)
+            ? ResolucionesDisponibles.FirstOrDefault(x => string.Equals(x.ResolucionId, ResolucionDesignacionId, StringComparison.OrdinalIgnoreCase))
+            : ResolucionesDisponibles.FirstOrDefault();
+
+        ResolucionAprobacionSeleccionada = !string.IsNullOrWhiteSpace(ResolucionAprobacionId)
+            ? ResolucionesDisponibles.FirstOrDefault(x => string.Equals(x.ResolucionId, ResolucionAprobacionId, StringComparison.OrdinalIgnoreCase))
+            : ResolucionesDisponibles.FirstOrDefault();
+
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
+
+    [RelayCommand]
+    private async Task BuscarPersonaAsync(CancellationToken ct)
+    {
+        var documento = IdentificacionPersonaBusqueda.Trim();
+        if (documento.Length < 5)
+        {
+            AvisarError("Ingrese un número de cédula o RUC válido para buscar.");
+            return;
+        }
+
+        var tipoDocumento = documento.Length == 13 ? "R" : "C";
+        var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
+            Canal,
+            tipoDocumento,
+            documento,
+            Plazo(),
+            ct);
+        if (socio is null)
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró ninguna persona registrada con esa identificación.");
+            return;
+        }
+
+        PersonaId = socio.PersonaId;
+        NombrePersonaEncontrada = socio.NombreCompleto;
+        AvisarExito($"Persona seleccionada: {socio.NombreCompleto}.");
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -328,7 +449,8 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
 
     protected override void LimpiarFormulario()
     {
-        FiltroAnioTexto = ContraparteId = PersonaId = ResolucionDesignacionId = NumeroCalificacionSeps =
+        FiltroAnioTexto = ContraparteId = PersonaId = IdentificacionPersonaBusqueda =
+            NombrePersonaEncontrada = ResolucionDesignacionId = NumeroCalificacionSeps =
             FechaCalificacion = CodigoUafe = FechaImpedimentos = FechaSeparacionAnterior = ResumenOficial =
             ResolucionAprobacionId = ArchivoInformeAnualId = ResumenPlan = CapPlanId = Tema =
             FechaCapacitacion = AsistentesTexto = ResumenCapacitacion = string.Empty;
@@ -339,6 +461,8 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
         Modalidad = "INTERNO";
         Calidad = "TITULAR";
         SepararAnterior = IncluirOficialEnPlan = false;
+        ResolucionDesignacionSeleccionada = null;
+        ResolucionAprobacionSeleccionada = null;
         TablaPlanes.Limpiar();
     }
 }

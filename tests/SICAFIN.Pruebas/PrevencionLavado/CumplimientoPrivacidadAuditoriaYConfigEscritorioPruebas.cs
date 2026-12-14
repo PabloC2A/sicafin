@@ -673,6 +673,7 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 ("token_sesion", "token-fase5"));
             ContratosGrpcPrueba.AgregarTextos(resp, "roles", roles);
             ContratosGrpcPrueba.AgregarTextos(resp, "permisos", permisos);
+            ContratosGrpcPrueba.AplicarCapacidades(resp);
             return Task.FromResult(ContratosGrpcPrueba.Enmarcar(resp));
         }
     }
@@ -737,6 +738,7 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                         "d12.atender_alertas_de_cumplimiento");
                 }
 
+                ContratosGrpcPrueba.AplicarCapacidades(sesion);
                 return Task.FromResult(ContratosGrpcPrueba.Enmarcar(sesion));
             }
 

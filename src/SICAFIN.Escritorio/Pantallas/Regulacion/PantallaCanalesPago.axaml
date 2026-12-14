@@ -1,6 +1,7 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
@@ -39,8 +40,22 @@
             <TextBlock Text="Configurar canal y orden de imputación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
               <form:CampoTexto Etiqueta="Código de canal *" Texto="{Binding CodigoCanal}" />
-              <form:CampoTexto Etiqueta="Identificador de producto *" Texto="{Binding ProductoId}" LongitudMaxima="36" />
-              <form:CampoTexto Etiqueta="Identificador de resolución *" Texto="{Binding ResolucionId}" LongitudMaxima="36" />
+              <StackPanel Spacing="4">
+                <TextBlock Text="Producto de crédito *" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding ProductosDisponibles}"
+                          SelectedItem="{Binding ProductoSeleccionado}"
+                          HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionProductoCreditoCatalogo}"
+                          AutomationProperties.Name="Producto de crédito" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding ResolucionesDisponibles}"
+                          SelectedItem="{Binding ResolucionSeleccionada}"
+                          HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                          AutomationProperties.Name="Resolución aprobatoria" />
+              </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <form:CampoTexto Etiqueta="Orden de imputación *" Texto="{Binding OrdenImputacionTexto}"
                              Ayuda="Separe en orden con coma: MORA, INTERES, CAPITAL" />
@@ -55,8 +70,25 @@
           <StackPanel Spacing="12">
             <TextBlock Text="Validar descuento por rol de pagos" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-              <form:CampoTexto Etiqueta="Identificador de socio *" Texto="{Binding SocioId}" LongitudMaxima="36" />
-              <form:CampoTexto Etiqueta="Identificador archivo autorización escrita *" Texto="{Binding AutorizacionArchivoId}" LongitudMaxima="36" />
+              <StackPanel Spacing="4">
+                <TextBlock Text="Socio (cédula o RUC) *" Classes="etiqueta-campo" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <TextBox Grid.Column="0" Text="{Binding IdentificacionSocioBusqueda}" PlaceholderText="Cédula o RUC del socio"
+                           AutomationProperties.Name="Cédula o RUC del socio" />
+                  <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar socio"
+                          Command="{Binding BuscarSocioCommand}"
+                          AutomationProperties.Name="Buscar socio" />
+                </Grid>
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenSocio}" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Archivo de autorización escrita *" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenAutorizacionArchivo}" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
               <form:CampoTexto Etiqueta="Remuneración informada (USD) *" Texto="{Binding RemuneracionTexto}" Marcador="0.00" />
               <form:CampoTexto Etiqueta="Descuento solicitado (USD) *" Texto="{Binding DescuentoSolicitadoTexto}" Marcador="0.00" />
             </diseno:GrillaCamposAdaptativa>

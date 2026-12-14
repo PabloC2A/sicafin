@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Tesoreria;
@@ -31,20 +32,28 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
     public string Modulo => "Tesorería";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d9.registrar_inversion"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarInversion];
 
-    internal override string RolRequerido => "CONTADOR";
 
     public IReadOnlyList<string> TiposInversion { get; } = ["CDP", "POLIZA", "BONO", "FONDO"];
     public IReadOnlyList<string> BasesDias { get; } = ["360", "365"];
     public IReadOnlyList<string> PeriodicidadesPago { get; } = ["MENSUAL", "TRIMESTRAL", "SEMESTRAL", "AL_VENCIMIENTO"];
 
     public PaginadorLista<FilaCuotaInversionTabla> PaginadorCronograma { get; } = new(10);
+    public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } = [];
+    public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } = [];
+    public ObservableCollection<OpcionTipoTransaccionCatalogo> TiposTransaccionDisponibles { get; } = [];
 
     [ObservableProperty] public partial int IndicePestana { get; set; }
+    [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaContableSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionTipoTransaccionCatalogo? TipoTransaccionSeleccionado { get; set; }
 
     // --- Tab 0: Registrar ---
-    [ObservableProperty] public partial string EntidadSfnId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenEntidadSfn))]
+    public partial string EntidadSfnId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string TipoInversion { get; set; } = "CDP";
     [ObservableProperty] public partial string MontoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string TasaTexto { get; set; } = string.Empty;
@@ -55,7 +64,11 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
     [ObservableProperty] public partial string PeriodicidadPago { get; set; } = "AL_VENCIMIENTO";
     [ObservableProperty] public partial string CuentaContableId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResolucionId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string SolicitudAprobacionId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSolicitudAprobacion))]
+    public partial string SolicitudAprobacionId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string TipoTransaccionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string Glosa { get; set; } = string.Empty;
     [ObservableProperty] public partial string DocumentoSoporte { get; set; } = string.Empty;
@@ -63,6 +76,95 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
     // --- Tab 1: Consultar + cronograma compartido ---
     [ObservableProperty] public partial string InversionConsultaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenInversion { get; private set; } = string.Empty;
+
+    public string ResumenEntidadSfn => string.IsNullOrWhiteSpace(EntidadSfnId)
+        ? "Sin entidad SFN vinculada. Regístrala en Entidades y cuentas o usa Precargar desde sesión."
+        : $"Entidad SFN vinculada ({EntidadSfnId.Trim()}).";
+
+    public string ResumenSolicitudAprobacion => string.IsNullOrWhiteSpace(SolicitudAprobacionId)
+        ? "Sin solicitud de doble firma previa (se generará si supera umbral)."
+        : $"Solicitud de doble firma ({SolicitudAprobacionId.Trim()}).";
+
+    partial void OnCuentaContableSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.CuentaContableId) || string.IsNullOrWhiteSpace(CuentaContableId)))
+        {
+            CuentaContableId = value.CuentaContableId;
+        }
+    }
+
+    partial void OnResolucionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionId)))
+        {
+            ResolucionId = value.ResolucionId;
+        }
+    }
+
+    partial void OnTipoTransaccionSeleccionadoChanged(OpcionTipoTransaccionCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.TipoId) || string.IsNullOrWhiteSpace(TipoTransaccionId)))
+        {
+            TipoTransaccionId = value.TipoId;
+        }
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var cuentasTask = ConsultasRapidasCanal.ListarCuentasContablesAsync(Canal, Plazo(), ct);
+        var organosTask = ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        var tiposTask = ConsultasRapidasCanal.ListarTiposTransaccionAsync(Canal, Plazo(), ct);
+        await Task.WhenAll(cuentasTask, organosTask, tiposTask);
+
+        var (cuentas, avisoCuentas) = cuentasTask.Result;
+        CuentasContablesDisponibles.Clear();
+        foreach (var cuenta in cuentas)
+        {
+            CuentasContablesDisponibles.Add(cuenta);
+        }
+
+        CuentaContableSeleccionada = !string.IsNullOrWhiteSpace(CuentaContableId)
+            ? CuentasContablesDisponibles.FirstOrDefault(
+                x => string.Equals(x.CuentaContableId, CuentaContableId, StringComparison.OrdinalIgnoreCase))
+            : CuentasContablesDisponibles.FirstOrDefault();
+
+        var (_, resoluciones, avisoOrganos) = organosTask.Result;
+        ResolucionesDisponibles.Clear();
+        ResolucionesDisponibles.Add(new OpcionResolucionOrganoCatalogo(string.Empty, "Sin resolución vinculada"));
+        foreach (var resolucion in resoluciones)
+        {
+            ResolucionesDisponibles.Add(resolucion);
+        }
+
+        ResolucionSeleccionada = string.IsNullOrWhiteSpace(ResolucionId)
+            ? ResolucionesDisponibles.FirstOrDefault()
+            : ResolucionesDisponibles.FirstOrDefault(
+                x => string.Equals(x.ResolucionId, ResolucionId, StringComparison.OrdinalIgnoreCase));
+
+        var (tipos, avisoTipos) = tiposTask.Result;
+        TiposTransaccionDisponibles.Clear();
+        TiposTransaccionDisponibles.Add(new OpcionTipoTransaccionCatalogo(string.Empty, "Sin tipo de transacción asignado"));
+        foreach (var tipo in tipos)
+        {
+            TiposTransaccionDisponibles.Add(tipo);
+        }
+
+        TipoTransaccionSeleccionado = string.IsNullOrWhiteSpace(TipoTransaccionId)
+            ? TiposTransaccionDisponibles.FirstOrDefault()
+            : TiposTransaccionDisponibles.FirstOrDefault(
+                x => string.Equals(x.TipoId, TipoTransaccionId, StringComparison.OrdinalIgnoreCase));
+
+        var aviso = avisoCuentas ?? avisoOrganos ?? avisoTipos;
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
 
     [RelayCommand]
     private void AbrirRegistrarInversion()
@@ -241,6 +343,9 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
         TipoInversion = "CDP";
         BaseDiasTexto = "360";
         PeriodicidadPago = "AL_VENCIMIENTO";
+        CuentaContableSeleccionada = null;
+        ResolucionSeleccionada = ResolucionesDisponibles.FirstOrDefault();
+        TipoTransaccionSeleccionado = TiposTransaccionDisponibles.FirstOrDefault();
         LimpiarConsulta();
     }
 }

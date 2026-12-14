@@ -1,7 +1,8 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
@@ -35,8 +36,20 @@
             <form:CampoFecha SelectedDate="{Binding Pantalla.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                              AutomationProperties.Name="Vigente desde" />
           </StackPanel>
-          <form:CampoTexto Etiqueta="Identificador de resolución *" Texto="{Binding Pantalla.ResolucionId}" LongitudMaxima="36" />
-          <form:CampoTexto Etiqueta="Identificador segmento existente" Texto="{Binding Pantalla.SegmentoId}" LongitudMaxima="36" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.ResolucionesDisponibles}"
+                      SelectedItem="{Binding Pantalla.ResolucionDefinicionSeleccionada}"
+                      HorizontalAlignment="Stretch"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                      AutomationProperties.Name="Resolución aprobatoria" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Segmento existente" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenSegmento}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
         </diseno:GrillaCamposAdaptativa>
 
         <CheckBox Content="Crear segmento nuevo en este mismo paso" IsChecked="{Binding Pantalla.UsarNuevoSegmento}" />
@@ -45,7 +58,14 @@
             <form:CampoTexto Etiqueta="Código segmento *" Texto="{Binding Pantalla.NuevoSegmentoCodigo}" />
             <form:CampoTexto Etiqueta="Nombre segmento *" Texto="{Binding Pantalla.NuevoSegmentoNombre}" />
             <form:CampoTexto Etiqueta="Tasa efectiva máxima (%)" Texto="{Binding Pantalla.NuevoSegmentoTasaMaxTexto}" />
-            <form:CampoTexto Etiqueta="Identificador norma respaldo *" Texto="{Binding Pantalla.NuevoSegmentoNormaId}" LongitudMaxima="36" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Norma de respaldo *" Classes="etiqueta-campo" />
+              <ComboBox ItemsSource="{Binding Pantalla.NormasDisponibles}"
+                        SelectedItem="{Binding Pantalla.NuevoSegmentoNormaSeleccionada}"
+                        HorizontalAlignment="Stretch"
+                        DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionNormaCatalogo}"
+                        AutomationProperties.Name="Norma de respaldo del segmento" />
+            </StackPanel>
             <StackPanel Spacing="4">
               <TextBlock Text="Segmento vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
               <form:CampoFecha SelectedDate="{Binding Pantalla.NuevoSegmentoDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"

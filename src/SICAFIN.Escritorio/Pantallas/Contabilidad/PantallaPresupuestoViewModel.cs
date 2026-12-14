@@ -14,7 +14,11 @@ public sealed record FilaPartidaPresupuestoEntrada(
     string CuentaContableId,
     int Mes,
     long ValorCentavos,
-    string ValorTexto);
+    string ValorTexto,
+    string EtiquetaCuenta = "")
+{
+    public string CuentaMostrar => string.IsNullOrWhiteSpace(EtiquetaCuenta) ? CuentaContableId : EtiquetaCuenta;
+}
 
 /// <summary>Fila de ejecución presupuestaria comparada por cuenta y mes.</summary>
 public sealed record FilaEjecucionPresupuestoTabla(
@@ -40,9 +44,14 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
     public string Modulo => "Registro y cierre";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d8.elaborar_presupuesto_y_seguir_su_ejecucion"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.ElaborarPresupuestoYSeguirSuEjecucion];
 
-    internal override string RolRequerido => "CONTADOR";
+
+    public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } =
+        [new OpcionCuentaContableCatalogo(string.Empty, "Seleccione una cuenta contable")];
+
+    public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } =
+        [new OpcionResolucionOrganoCatalogo(string.Empty, "Seleccione una resolución")];
 
     public ObservableCollection<FilaPartidaPresupuestoEntrada> PartidasEntrada { get; } = [];
     public PaginadorLista<FilaEjecucionPresupuestoTabla> PaginadorEjecucion { get; } = new(8);
@@ -51,26 +60,128 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
     [ObservableProperty] public partial FilaPartidaPresupuestoEntrada? PartidaSeleccionada { get; set; }
 
     // --- Tab 0: Ejecución ---
-    [ObservableProperty] public partial string EjercicioEjecucionId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenEjercicioEjecucion))]
+    public partial string EjercicioEjecucionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string MesEjecucionTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaEjecucionSeleccionada { get; set; }
     [ObservableProperty] public partial string CuentaEjecucionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenEjecucion { get; private set; } = string.Empty;
 
     // --- Tab 1: Registrar y reformar ---
-    [ObservableProperty] public partial string EjercicioRegistroId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenEjercicioRegistro))]
+    public partial string EjercicioRegistroId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionRegistroSeleccionada { get; set; }
     [ObservableProperty] public partial string ResolucionRegistroId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaPartidaSeleccionada { get; set; }
     [ObservableProperty] public partial string CuentaPartidaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string MesPartidaTexto { get; set; } = "1";
     [ObservableProperty] public partial string ValorPartidaTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenRegistro { get; private set; } = string.Empty;
 
-    [ObservableProperty] public partial string EjercicioReformaId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenEjercicioReforma))]
+    public partial string EjercicioReformaId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionReformaSeleccionada { get; set; }
     [ObservableProperty] public partial string ResolucionReformaId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaReformaSeleccionada { get; set; }
     [ObservableProperty] public partial string CuentaReformaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string MesReformaTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string NuevoValorReformaTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string MotivoReforma { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenReforma { get; private set; } = string.Empty;
+
+    public string ResumenEjercicioEjecucion => !string.IsNullOrWhiteSpace(EjercicioEjecucionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoEjercicioId)
+        ? "Ejercicio contable vinculado desde la sesión."
+        : "Presione Precargar desde sesión tras consultar cierres contables.";
+
+    public string ResumenEjercicioRegistro => !string.IsNullOrWhiteSpace(EjercicioRegistroId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoEjercicioId)
+        ? "Ejercicio contable vinculado desde la sesión."
+        : "Presione Precargar desde sesión o consulte la ejecución primero.";
+
+    public string ResumenEjercicioReforma => !string.IsNullOrWhiteSpace(EjercicioReformaId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoEjercicioId)
+        ? "Ejercicio contable vinculado desde la sesión."
+        : "Presione Precargar desde sesión o registre primero un presupuesto.";
+
+    partial void OnCuentaEjecucionSeleccionadaChanged(OpcionCuentaContableCatalogo? value) =>
+        CuentaEjecucionId = value?.CuentaContableId ?? string.Empty;
+
+    partial void OnCuentaPartidaSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.CuentaContableId) || string.IsNullOrWhiteSpace(CuentaPartidaId)))
+        {
+            CuentaPartidaId = value.CuentaContableId;
+        }
+    }
+
+    partial void OnCuentaReformaSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.CuentaContableId) || string.IsNullOrWhiteSpace(CuentaReformaId)))
+        {
+            CuentaReformaId = value.CuentaContableId;
+        }
+    }
+
+    partial void OnResolucionRegistroSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionRegistroId)))
+        {
+            ResolucionRegistroId = value.ResolucionId;
+        }
+    }
+
+    partial void OnResolucionReformaSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionReformaId)))
+        {
+            ResolucionReformaId = value.ResolucionId;
+        }
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var (cuentas, _) = await ConsultasRapidasCanal.ListarCuentasContablesAsync(Canal, Plazo(), ct);
+        CuentasContablesDisponibles.Clear();
+        CuentasContablesDisponibles.Add(new OpcionCuentaContableCatalogo(string.Empty, "Seleccione una cuenta contable"));
+        foreach (var c in cuentas)
+        {
+            CuentasContablesDisponibles.Add(c);
+        }
+
+        if (string.IsNullOrWhiteSpace(CuentaEjecucionId))
+        {
+            CuentaEjecucionSeleccionada = CuentasContablesDisponibles[0];
+        }
+
+        if (string.IsNullOrWhiteSpace(CuentaPartidaId))
+        {
+            CuentaPartidaSeleccionada = CuentasContablesDisponibles[0];
+        }
+
+        if (string.IsNullOrWhiteSpace(CuentaReformaId))
+        {
+            CuentaReformaSeleccionada = CuentasContablesDisponibles[0];
+        }
+
+        var (_, resoluciones, _) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        ResolucionesDisponibles.Clear();
+        ResolucionesDisponibles.Add(new OpcionResolucionOrganoCatalogo(string.Empty, "Seleccione una resolución"));
+        foreach (var r in resoluciones)
+        {
+            ResolucionesDisponibles.Add(r);
+        }
+
+        if (string.IsNullOrWhiteSpace(ResolucionRegistroId))
+        {
+            ResolucionRegistroSeleccionada = ResolucionesDisponibles[0];
+        }
+
+        if (string.IsNullOrWhiteSpace(ResolucionReformaId))
+        {
+            ResolucionReformaSeleccionada = ResolucionesDisponibles[0];
+        }
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -172,7 +283,9 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
             cuentaId.ToString("D"),
             mes,
             valor,
-            FormatosOperativos.FormatearDolares(valor)));
+            FormatosOperativos.FormatearDolares(valor),
+            CuentaPartidaSeleccionada?.Etiqueta ?? string.Empty));
+        CuentaPartidaSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
         CuentaPartidaId = ValorPartidaTexto = string.Empty;
     }
 
@@ -310,6 +423,11 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
             NuevoValorReformaTexto = MotivoReforma = ResumenReforma = string.Empty;
         MesPartidaTexto = "1";
         PartidaSeleccionada = null;
+        CuentaEjecucionSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
+        CuentaPartidaSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
+        CuentaReformaSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
+        ResolucionRegistroSeleccionada = ResolucionesDisponibles.FirstOrDefault();
+        ResolucionReformaSeleccionada = ResolucionesDisponibles.FirstOrDefault();
         PartidasEntrada.Clear();
         LimpiarEjecucion();
     }

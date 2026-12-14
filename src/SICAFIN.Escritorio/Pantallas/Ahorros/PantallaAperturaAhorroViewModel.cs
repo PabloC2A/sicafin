@@ -39,9 +39,8 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     public string Modulo => "Ahorros";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d3.abrir_cuenta_de_ahorro"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.AbrirCuentaDeAhorro];
 
-    internal override string RolRequerido => "SECRETARIO";
 
     /// <summary>Paginador local de cuentas abiertas en esta sesión (8 filas por hoja).</summary>
     public PaginadorLista<FilaCuentaAhorroAbierta> PaginadorCuentas { get; } = new(8);
@@ -49,11 +48,13 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     public IReadOnlyList<string> TiposIdentificacionBusqueda { get; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda;
     [ObservableProperty] public partial string TipoIdentificacionBusqueda { get; set; } = "Cédula";
     [ObservableProperty] public partial string IdentificacionBusqueda { get; set; } = string.Empty;
-    [ObservableProperty] public partial SocioRapidoEncontrado? SocioEncontrado { get; private set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPrevioApertura), nameof(ResumenSocioSeleccionado))]
+    public partial SocioRapidoEncontrado? SocioEncontrado { get; private set; }
     [ObservableProperty] public partial string AvisoBusquedaSocio { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ResumenPrevioApertura))]
+    [NotifyPropertyChangedFor(nameof(ResumenPrevioApertura), nameof(ResumenSocioSeleccionado))]
     public partial string SocioId { get; set; } = string.Empty;
 
     [ObservableProperty] public partial IReadOnlyList<OfertaApertura> Ofertas { get; private set; } = [];
@@ -66,12 +67,24 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     public partial string DepositoInicialTexto { get; set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ResumenPrevioApertura))]
+    [NotifyPropertyChangedFor(nameof(ResumenPrevioApertura), nameof(ResumenTurnoApertura))]
     public partial string TurnoId { get; set; } = string.Empty;
 
     [ObservableProperty] public partial string DocumentoSoporte { get; set; } = string.Empty;
     [ObservableProperty] public partial FilaCuentaAhorroAbierta? CuentaSeleccionada { get; set; }
     [ObservableProperty] public partial string ResumenApertura { get; private set; } = string.Empty;
+
+    /// <summary>Resumen legible del socio titular seleccionado.</summary>
+    public string ResumenSocioSeleccionado => SocioEncontrado is { EsSocio: true } s
+        ? $"{s.NombreCompleto} · ID {s.Identificacion}"
+        : !string.IsNullOrWhiteSpace(SocioId)
+            ? "Socio seleccionado desde la sesión."
+            : "Busque arriba al socio por identificación o presione Precargar.";
+
+    /// <summary>Resumen legible del turno operativo para depósito inicial.</summary>
+    public string ResumenTurnoApertura => !string.IsNullOrWhiteSpace(TurnoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.TurnoActivoId)
+        ? "Turno operativo activo listo en esta sesión."
+        : "Si no registra depósito inicial, no requiere turno abierto.";
 
     /// <summary>Vista previa legible de la apertura antes de confirmar.</summary>
     public string ResumenPrevioApertura

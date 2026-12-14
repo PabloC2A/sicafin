@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -98,12 +98,6 @@
                         SelectedItem="{Binding OrganoSeleccionado, Mode=TwoWay}"
                         PlaceholderText="Cargue y seleccione un órgano…" HorizontalAlignment="Stretch"
                         DisplayMemberBinding="{Binding Descripcion, x:DataType=pan:OpcionOrganoConsultado}"  AutomationProperties.Name="Órgano registrado (lista)"/>
-            </StackPanel>
-            <StackPanel Spacing="4">
-              <TextBlock Text="Identificador del órgano registrado *" Classes="etiqueta-campo" />
-              <TextBox x:Name="OrganoSesion" Text="{Binding OrganoId, Mode=TwoWay}" MaxLength="36"
-                       AutomationProperties.Name="Identificador del órgano registrado" />
-              <TextBlock Text="Seleccione un órgano de la lista o ingrese su identificador manualmente." Classes="ayuda-campo" TextWrapping="Wrap" />
             </StackPanel>
             <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">

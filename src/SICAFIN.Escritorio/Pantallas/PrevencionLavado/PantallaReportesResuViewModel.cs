@@ -5,6 +5,7 @@ using SICAFIN.Contratos.PrevencionLavado;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -15,7 +16,6 @@ public sealed record FormularioGenerarResu(PantallaReportesResuViewModel Pantall
 public sealed partial class PantallaReportesResuViewModel : PantallaOperativaViewModel, IPantalla
 {
     /// <inheritdoc />
-    protected override bool PermiteLecturaAuditor => true;
     private string _nombreArchivo = "resu.txt";
     private string _contenidoArchivo = string.Empty;
 
@@ -38,9 +38,8 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
     public string Modulo => "Cumplimiento";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d11.generar_resu_y_registrar_su_envio_manual"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.GenerarResuYRegistrarSuEnvioManual];
 
-    internal override string RolRequerido => "OFICIAL_CUMPLIMIENTO";
 
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>
         Canal.Cliente<ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient>();
@@ -51,13 +50,26 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
     public TablaTextoViewModel TablaLineas { get; } = new("LÍNEA", "TRANSACCIÓN", "SOCIO", "VALOR", "UMBRAL");
 
     [ObservableProperty] public partial string FiltroEstado { get; set; } = string.Empty;
-    [ObservableProperty] public partial string PeriodoContableId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ReemplazaEmisionId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ReporteEmitidoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPeriodoContable))]
+    public partial string PeriodoContableId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenReemplazaEmision))]
+    public partial string ReemplazaEmisionId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenReporteEmitido))]
+    public partial string ReporteEmitidoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string FechaEnvio { get; set; } = string.Empty;
     [ObservableProperty] public partial string AcuseRecibo { get; set; } = string.Empty;
     [ObservableProperty] public partial bool Rechazado { get; set; }
-    [ObservableProperty] public partial string AcuseArchivoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAcuseArchivo))]
+    public partial string AcuseArchivoId { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TieneArchivoLocal))]
@@ -65,6 +77,29 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
 
     /// <summary>Indica si existe un archivo RESU / NO RESU generado disponible para guardar.</summary>
     public bool TieneArchivoLocal => _contenidoArchivo.Length > 0;
+
+    public string ResumenPeriodoContable => FormatearResumenOpcional(
+        PeriodoContableId,
+        "Sin período contable vinculado. Usa Precargar desde sesión.",
+        "Período contable vinculado");
+
+    public string ResumenReemplazaEmision => FormatearResumenOpcional(
+        ReemplazaEmisionId,
+        "Sin emisión anterior reemplazada (opcional).",
+        "Emisión a reemplazar");
+
+    public string ResumenReporteEmitido => FormatearResumenOpcional(
+        ReporteEmitidoId,
+        "Sin emisión seleccionada. Elige una fila de la tabla o usa Precargar desde sesión.",
+        "Emisión RESU seleccionada");
+
+    public string ResumenAcuseArchivo => FormatearResumenOpcional(
+        AcuseArchivoId,
+        "Sin archivo de acuse adjunto (opcional).",
+        "Archivo de acuse");
+
+    private static string FormatearResumenOpcional(string valor, string vacio, string etiqueta) =>
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
 
     [RelayCommand]
     private void AbrirGenerarResu()
