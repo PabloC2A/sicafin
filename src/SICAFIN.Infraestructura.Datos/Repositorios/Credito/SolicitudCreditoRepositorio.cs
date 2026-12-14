@@ -30,6 +30,7 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
                pct_sobre_activos AS PctSobreActivos,
                socio_es_dignatario AS SocioEsDignatarioEntero,
                resolucion_id AS ResolucionId,
+               autorizacion_id AS AutorizacionExternaId,
                estado AS Estado
         FROM cre_solicitud_credito
         WHERE solicitud_id = @solicitudId
@@ -239,7 +240,8 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
             fila.ResolucionId,
             estado.Valor,
             expediente: null,
-            versionPoliticaId: fila.VersionPoliticaId);
+            versionPoliticaId: fila.VersionPoliticaId,
+            autorizacionExternaId: fila.AutorizacionExternaId);
     }
 
     /// <inheritdoc />
@@ -543,6 +545,7 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
         public Tasa PctSobreActivos { get; init; }
         public long SocioEsDignatarioEntero { get; init; }
         public Guid? ResolucionId { get; init; }
+        public Guid? AutorizacionExternaId { get; init; }
         public string Estado { get; init; } = string.Empty;
     }
 

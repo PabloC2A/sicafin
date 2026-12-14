@@ -62,7 +62,8 @@ public sealed class SolicitudCredito
         bool socioEsDignatario,
         Guid? resolucionId,
         EstadoSolicitudCredito estado,
-        ExpedienteCredito? expediente)
+        ExpedienteCredito? expediente,
+        Guid? autorizacionExternaId = null)
     {
         SolicitudId = solicitudId;
         SocioId = socioId;
@@ -76,6 +77,7 @@ public sealed class SolicitudCredito
         PctSobreActivos = pctSobreActivos;
         SocioEsDignatario = socioEsDignatario;
         ResolucionId = resolucionId;
+        AutorizacionExternaId = autorizacionExternaId;
         Estado = estado;
         Expediente = expediente;
     }
@@ -94,6 +96,14 @@ public sealed class SolicitudCredito
 
     /// <summary>Identificador de la versión de política institucional de crédito vigente (<c>doc_version_politica</c>).</summary>
     public Guid? VersionPoliticaId { get; }
+
+    /// <summary>Identificador de la autorización externa que respalda la aprobación (<c>aut_referencia_autorizacion</c>).</summary>
+    public Guid? AutorizacionExternaId { get; private set; }
+
+    /// <summary>Indica si la solicitud cuenta con un respaldo formal de aprobación (resolución interna o autorización externa).</summary>
+    public bool TieneRespaldoAprobacion =>
+        (ResolucionId is { } r && r != Guid.Empty)
+        || (AutorizacionExternaId is { } a && a != Guid.Empty);
 
     /// <summary>Monto solicitado expresado en centavos enteros.</summary>
     public Dinero Monto { get; }
@@ -157,9 +167,11 @@ public sealed class SolicitudCredito
 
         var manualValido = versionManualId is { } mid && mid != Guid.Empty ? mid : (Guid?)null;
         var politicaValida = versionPoliticaId is { } pid && pid != Guid.Empty ? pid : (Guid?)null;
-        if (manualValido is null && politicaValida is null)
+        if ((manualValido is null) == (politicaValida is null))
         {
-            return Error.Funcional("E-CRE-MANUAL-ID", "Debe existir una versión vigente de política o manual de crédito.");
+            return Error.Funcional(
+                "E-CRE-MANUAL-ID",
+                "La solicitud debe referenciar exactamente una fuente vigente: política institucional o manual de crédito, nunca ambas.");
         }
 
         if (monto.Centavos <= 0)
@@ -403,7 +415,8 @@ public sealed class SolicitudCredito
         Guid? resolucionId,
         EstadoSolicitudCredito estado,
         ExpedienteCredito? expediente = null,
-        Guid? versionPoliticaId = null) =>
+        Guid? versionPoliticaId = null,
+        Guid? autorizacionExternaId = null) =>
         new(
             solicitudId,
             socioId,
@@ -418,7 +431,8 @@ public sealed class SolicitudCredito
             socioEsDignatario,
             resolucionId,
             estado,
-            expediente);
+            expediente,
+            autorizacionExternaId);
 
     /// <summary>Vincula el expediente cargado a la solicitud verificando correspondencia de identificador.</summary>
     public Resultado AsociarExpediente(ExpedienteCredito expediente)
@@ -652,18 +666,10 @@ public sealed class SolicitudCredito
         bool socioSobreendeudado,
         ExcepcionCredito? excepcionSobreendeudamiento = null)
     {
-        if (Estado != EstadoSolicitudCredito.EnAnalisis)
+        var baseRes = ValidarPrecondicionesResolucion(esAprobacion: true);
+        if (baseRes.EsFallo)
         {
-            return Error.Funcional(
-                "E-CRE-SOLICITUD-ESTADO",
-                "Solo se puede aprobar una solicitud de crédito en estado EN_ANALISIS.");
-        }
-
-        if (!ExpedienteCompleto())
-        {
-            return Error.Funcional(
-                "E-CRE-EXPEDIENTE-INCOMPLETO",
-                "Falta al menos un documento en el expediente; no se puede aprobar la solicitud.");
+            return baseRes.Error;
         }
 
         if (resolucionId == Guid.Empty)
@@ -696,6 +702,105 @@ public sealed class SolicitudCredito
 
         ResolucionId = resolucionId;
         Estado = EstadoSolicitudCredito.Aprobada;
+        return Resultado.Exito();
+    }
+
+    /// <summary>
+    /// Aprueba la solicitud respaldada por una autorización externa registrada en
+    /// <c>aut_referencia_autorizacion</c>, exigiendo exactamente las mismas invariantes
+    /// de estado (<c>EN_ANALISIS</c>), expediente completo y control de sobreendeudamiento
+    /// que la aprobación interna.
+    /// </summary>
+    public Resultado AprobarConAutorizacionExterna(
+        Guid autorizacionId,
+        bool socioSobreendeudado,
+        string? observacion = null)
+    {
+        var baseRes = ValidarPrecondicionesResolucion(esAprobacion: true);
+        if (baseRes.EsFallo)
+        {
+            return baseRes.Error;
+        }
+
+        if (autorizacionId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-AUT-ID",
+                "El identificador de la autorización externa es obligatorio.");
+        }
+
+        var observacionLimpia = string.IsNullOrWhiteSpace(observacion) ? null : observacion.Trim();
+        if (observacionLimpia is not null && observacionLimpia.Length > 500)
+        {
+            return Error.Funcional(
+                "E-CRE-OBSERVACION-LARGA",
+                "La observación de la resolución no debe superar los 500 caracteres.");
+        }
+
+        if (socioSobreendeudado && (observacionLimpia is null || observacionLimpia.Length < 10))
+        {
+            return Error.Funcional(
+                "E-CRE-EXCEPCION-REQUERIDA",
+                "El socio está sobreendeudado; para aprobar la solicitud con autorización externa debe registrar una justificación sustantiva de al menos 10 caracteres.");
+        }
+
+        AutorizacionExternaId = autorizacionId;
+        Estado = EstadoSolicitudCredito.Aprobada;
+        return Resultado.Exito();
+    }
+
+    /// <summary>
+    /// Niega la solicitud respaldada por una autorización externa registrada en
+    /// <c>aut_referencia_autorizacion</c>, exigiendo estado <c>EN_ANALISIS</c> y expediente completo.
+    /// </summary>
+    public Resultado<string?> NegarConAutorizacionExterna(Guid autorizacionId, string? observacion = null)
+    {
+        var baseRes = ValidarPrecondicionesResolucion(esAprobacion: false);
+        if (baseRes.EsFallo)
+        {
+            return baseRes.Error;
+        }
+
+        if (autorizacionId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-AUT-ID",
+                "El identificador de la autorización externa es obligatorio.");
+        }
+
+        var observacionLimpia = string.IsNullOrWhiteSpace(observacion) ? null : observacion.Trim();
+        if (observacionLimpia is not null && observacionLimpia.Length > 500)
+        {
+            return Error.Funcional(
+                "E-CRE-MOTIVO-NEGACION",
+                "La observación de la negativa no debe superar los 500 caracteres.");
+        }
+
+        AutorizacionExternaId = autorizacionId;
+        Estado = EstadoSolicitudCredito.Negada;
+        return Resultado<string?>.Exito(observacionLimpia);
+    }
+
+    private Resultado ValidarPrecondicionesResolucion(bool esAprobacion)
+    {
+        if (Estado != EstadoSolicitudCredito.EnAnalisis)
+        {
+            return Error.Funcional(
+                "E-CRE-SOLICITUD-ESTADO",
+                esAprobacion
+                    ? "Solo se puede aprobar una solicitud de crédito en estado EN_ANALISIS."
+                    : "Solo se puede negar una solicitud de crédito en estado EN_ANALISIS.");
+        }
+
+        if (!ExpedienteCompleto())
+        {
+            return Error.Funcional(
+                "E-CRE-EXPEDIENTE-INCOMPLETO",
+                esAprobacion
+                    ? "Falta al menos un documento en el expediente; no se puede aprobar la solicitud."
+                    : "Falta al menos un documento en el expediente; no se puede resolver la solicitud.");
+        }
+
         return Resultado.Exito();
     }
 

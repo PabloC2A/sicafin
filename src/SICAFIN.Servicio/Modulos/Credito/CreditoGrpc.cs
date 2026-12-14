@@ -141,6 +141,7 @@ public sealed class CreditoGrpc(
             SocioId = datos.SocioId.ToString("D"),
             ProductoId = datos.ProductoId.ToString("D"),
             VersionManualId = datos.VersionManualId?.ToString("D") ?? string.Empty,
+            VersionPoliticaId = datos.VersionPoliticaId?.ToString("D") ?? string.Empty,
             MontoCentavos = datos.MontoCentavos,
             PlazoMeses = datos.PlazoMeses,
             Destino = datos.Destino,
@@ -779,6 +780,99 @@ public sealed class CreditoGrpc(
         {
             Exito = true,
             Resolucion = contrato,
+        };
+    }
+
+    /// <summary>Resuelve una solicitud de crédito respaldada por una autorización externa registrada.</summary>
+    public override async Task<ResolverSolicitudAutorizacionExternaRespuesta> ResolverSolicitudConAutorizacionExterna(
+        ResolverSolicitudAutorizacionExternaSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (_servicioResolverEnComite is null)
+        {
+            return new ResolverSolicitudAutorizacionExternaRespuesta
+            {
+                Exito = false,
+                Error = CrearError(
+                    "E-TEC-NO-CONFIGURADO",
+                    "El servicio de resolución de solicitudes de crédito no está configurado.",
+                    esTecnico: true),
+            };
+        }
+
+        if (!Guid.TryParse(request.ComandoId?.Valor, out var comandoId) || comandoId == Guid.Empty)
+        {
+            return new ResolverSolicitudAutorizacionExternaRespuesta
+            {
+                Exito = false,
+                Error = CrearError("E-COM-COMANDO-INVALIDO", "El identificador del comando es obligatorio.", esTecnico: false),
+            };
+        }
+
+        if (!Guid.TryParse(request.SolicitudId, out var solicitudId) || solicitudId == Guid.Empty)
+        {
+            return new ResolverSolicitudAutorizacionExternaRespuesta
+            {
+                Exito = false,
+                Error = CrearError("E-CRE-SOLICITUD-ID", "El identificador de la solicitud de crédito es obligatorio.", esTecnico: false),
+            };
+        }
+
+        if (!Guid.TryParse(request.AutorizacionExternaId, out var autorizacionExternaId) || autorizacionExternaId == Guid.Empty)
+        {
+            return new ResolverSolicitudAutorizacionExternaRespuesta
+            {
+                Exito = false,
+                Error = CrearError("E-AUT-ID", "El identificador de la autorización externa es obligatorio.", esTecnico: false),
+            };
+        }
+
+        if (!request.HasAprobada)
+        {
+            return new ResolverSolicitudAutorizacionExternaRespuesta
+            {
+                Exito = false,
+                Error = CrearError(
+                    "E-CRE-DECISION-REQUERIDA",
+                    "Debe especificar explícitamente si la solicitud es aprobada o negada.",
+                    esTecnico: false),
+            };
+        }
+
+        var comando = new ResolverSolicitudConAutorizacionExternaComando(
+            comandoId,
+            solicitudId,
+            autorizacionExternaId,
+            request.Aprobada,
+            string.IsNullOrWhiteSpace(request.Observaciones) ? null : request.Observaciones);
+
+        var respuesta = await _servicioResolverEnComite
+            .ResolverConAutorizacionExternaParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false);
+
+        if (respuesta.EsFallo || respuesta.Datos is null)
+        {
+            return new ResolverSolicitudAutorizacionExternaRespuesta
+            {
+                Exito = false,
+                Error = CrearError(
+                    respuesta.Error?.Codigo ?? "E-CRE-AUTORIZACION-EXTERNA",
+                    respuesta.Error?.Mensaje ?? "No se pudo resolver la solicitud con autorización externa.",
+                    respuesta.Error?.EsTecnico ?? false),
+            };
+        }
+
+        var datos = respuesta.Datos;
+        return new ResolverSolicitudAutorizacionExternaRespuesta
+        {
+            Exito = true,
+            SolicitudId = datos.SolicitudId.ToString("D"),
+            AutorizacionExternaId = datos.AutorizacionExternaId.ToString("D"),
+            EstadoSolicitud = MapearEstadoSolicitudAContrato(datos.EstadoSolicitud),
+            Observacion = datos.Observacion ?? string.Empty,
         };
     }
 

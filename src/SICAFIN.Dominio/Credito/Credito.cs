@@ -60,7 +60,7 @@ public sealed record SolicitudConcesionCredito(
     SolicitudCredito Solicitud,
     ProductoCredito Producto,
     SegmentoCredito Segmento,
-    ManualCredito Manual,
+    ManualCredito? Manual,
     IMetodoAmortizacion MetodoAmortizacion,
     int BaseDiasAnio,
     DateOnly FechaConcesion,
@@ -199,7 +199,6 @@ public sealed class Credito
         ArgumentNullException.ThrowIfNull(datos.Solicitud);
         ArgumentNullException.ThrowIfNull(datos.Producto);
         ArgumentNullException.ThrowIfNull(datos.Segmento);
-        ArgumentNullException.ThrowIfNull(datos.Manual);
         ArgumentNullException.ThrowIfNull(datos.MetodoAmortizacion);
         ArgumentNullException.ThrowIfNull(datos.Titulo);
         ArgumentNullException.ThrowIfNull(datos.Metadatos);
@@ -292,7 +291,7 @@ public sealed class Credito
         SolicitudCredito solicitud,
         ProductoCredito producto,
         SegmentoCredito segmento,
-        ManualCredito manual,
+        ManualCredito? manual,
         IMetodoAmortizacion metodoAmortizacion,
         int baseDiasAnio,
         DateOnly fechaConcesion,
@@ -355,11 +354,11 @@ public sealed class Credito
                 "Solo se puede conceder un crédito a partir de una solicitud en estado APROBADA.");
         }
 
-        if (datos.Solicitud.ResolucionId is null || datos.Solicitud.ResolucionId == Guid.Empty)
+        if (!datos.Solicitud.TieneRespaldoAprobacion)
         {
             return Error.Funcional(
                 "E-CRE-SIN-RESOLUCION",
-                "La solicitud aprobada requiere una resolución de comité para conceder el crédito.");
+                "La solicitud aprobada requiere una resolución de comité o una autorización externa para conceder el crédito.");
         }
 
         if (datos.Solicitud.ProductoId != datos.Producto.ProductoId)
@@ -513,21 +512,36 @@ public sealed class Credito
         SolicitudConcesionCredito datos,
         string claseGarantiaLimpia)
     {
-        var tasaNominalRes = datos.Manual.TasaPara(
-            datos.Producto,
-            datos.Solicitud.Monto,
-            datos.Solicitud.PlazoMeses,
-            claseGarantiaLimpia,
-            datos.Solicitud.Destino,
-            datos.FechaConcesion,
-            datos.Solicitud.VersionManualId,
-            datos.Segmento);
-        if (tasaNominalRes.EsFallo)
+        Tasa tasaNominal;
+        if (datos.Solicitud.VersionManualId.HasValue)
         {
-            return tasaNominalRes.Error;
-        }
+            if (datos.Manual is null)
+            {
+                return Error.Funcional(
+                    "E-CRE-MANUAL-NO-VIGENTE",
+                    "La solicitud fue registrada bajo un manual de crédito y requiere dicho manual para resolver su tasa.");
+            }
 
-        var tasaNominal = tasaNominalRes.Valor;
+            var tasaNominalRes = datos.Manual.TasaPara(
+                datos.Producto,
+                datos.Solicitud.Monto,
+                datos.Solicitud.PlazoMeses,
+                claseGarantiaLimpia,
+                datos.Solicitud.Destino,
+                datos.FechaConcesion,
+                datos.Solicitud.VersionManualId,
+                datos.Segmento);
+            if (tasaNominalRes.EsFallo)
+            {
+                return tasaNominalRes.Error;
+            }
+
+            tasaNominal = tasaNominalRes.Valor;
+        }
+        else
+        {
+            tasaNominal = datos.Producto.TasaNominalAnual;
+        }
         var encajeCentavos = datos.Solicitud.Monto.AplicarTasa(datos.Producto.PctEncaje);
         var cargos = datos.CargosIniciales ?? Dinero.Cero;
         if (cargos.Centavos < 0)

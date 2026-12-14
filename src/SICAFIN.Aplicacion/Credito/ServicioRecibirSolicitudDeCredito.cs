@@ -72,8 +72,6 @@ public sealed class ServicioRecibirSolicitudDeCredito(
 
     private const string OperacionPresentarSolicitud = "D5.PresentarSolicitudCredito";
     private const string TablaSolicitudCredito = "cre_solicitud_credito";
-    private const string RolOficialCredito = "OFICIAL_CREDITO";
-    private const string RolAuditor = "AUDITOR";
     private const string CodigoParametroAntiguedadMinima = "ANTIGUEDAD_MINIMA_CREDITO_MESES";
     private const string CodigoParametroMaxCreditosSimultaneos = "MAX_CREDITOS_SIMULTANEOS";
 

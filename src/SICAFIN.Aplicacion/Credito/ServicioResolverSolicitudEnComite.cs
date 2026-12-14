@@ -102,7 +102,9 @@ public sealed record SolicitudResueltaConAutorizacionDto(
     Guid SolicitudId,
     Guid AutorizacionExternaId,
     string EstadoSolicitud,
-    string ReferenciaAutorizacion);
+    string ReferenciaAutorizacion,
+    string? Observacion = null,
+    string? HuellaSolicitud = null);
 
 /// <summary>
 /// Caso de uso Resolver solicitud en comité:
@@ -134,8 +136,6 @@ public sealed class ServicioResolverSolicitudEnComite(
 
     private const string OperacionResolver = "D5.ResolverSolicitudEnComite";
     private const string TablaSolicitudCredito = "cre_solicitud_credito";
-    private const string RolOficialCredito = "OFICIAL_CREDITO";
-    private const string RolAuditor = "AUDITOR";
 
     private readonly EjecutorComandoIdempotente _ejecutor =
         ejecutor ?? throw new ArgumentNullException(nameof(ejecutor));
@@ -346,11 +346,13 @@ public sealed class ServicioResolverSolicitudEnComite(
         }
 
         var sesionId = _sesion.SesionId!.Value;
+        var huellaSolicitud = HuellaCanonicaComando.Calcular(comando);
         var estrategia = new EstrategiaResolverAutorizacionExterna(
             this,
             comando,
             actor.Valor,
             sesionId,
+            huellaSolicitud,
             autorizacionesExternas,
             historialAuditoria,
             reloj ?? TimeProvider.System);
@@ -358,11 +360,29 @@ public sealed class ServicioResolverSolicitudEnComite(
         return await _ejecutor.Ejecutar(estrategia, ct).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Resuelve una solicitud con autorización externa devolviendo <see cref="RespuestaAplicacion{T}"/>
+    /// para la frontera gRPC.
+    /// </summary>
+    public async Task<RespuestaAplicacion<SolicitudResueltaConAutorizacionDto>> ResolverConAutorizacionExternaParaServicio(
+        ResolverSolicitudConAutorizacionExternaComando comando,
+        CancellationToken ct = default)
+    {
+        var resultado = await ResolverConAutorizacionExterna(comando, ct).ConfigureAwait(false);
+        return resultado.EsExito
+            ? RespuestaAplicacion.Exito(resultado.Valor)
+            : RespuestaAplicacion.Fallo<SolicitudResueltaConAutorizacionDto>(
+                resultado.Error.Codigo,
+                resultado.Error.Mensaje,
+                resultado.Error.Tipo == TipoError.Tecnico);
+    }
+
     private sealed class EstrategiaResolverAutorizacionExterna(
         ServicioResolverSolicitudEnComite servicio,
         ResolverSolicitudConAutorizacionExternaComando comando,
         Guid actorId,
         Guid sesionId,
+        string huellaSolicitud,
         IReferenciaAutorizacionRepositorio autorizaciones,
         IEventoOperacionRepositorio? historial,
         TimeProvider reloj) : IEstrategiaComandoIdempotente<SolicitudResueltaConAutorizacionDto>
@@ -370,6 +390,19 @@ public sealed class ServicioResolverSolicitudEnComite(
         public Guid ComandoId => comando.ComandoId;
         public string Operacion => "creditos.resolver_con_autorizacion_externa";
         public string EntidadTabla => TablaSolicitudCredito;
+
+        public Resultado<SolicitudResueltaConAutorizacionDto> ResolverIdempotencia(ComandoProcesado existente)
+        {
+            var previo = existente.Como<SolicitudResueltaConAutorizacionDto>();
+            if (!string.Equals(previo.HuellaSolicitud, huellaSolicitud, StringComparison.Ordinal))
+            {
+                return Error.Funcional(
+                    "E-COM-IDEMPOTENCIA-CONFLICTO",
+                    "El comando ya fue procesado con una decisión, autorización u observación diferente.");
+            }
+
+            return previo;
+        }
 
         public async Task<Resultado<SalidaComando<SolicitudResueltaConAutorizacionDto>>> Ejecutar(
             ITransaccionUnidadDeTrabajo tx,
@@ -394,21 +427,77 @@ public sealed class ServicioResolverSolicitudEnComite(
                 return Error.Funcional("E-CRE-SOLICITUD-NO-ENCONTRADA", "La solicitud de crédito indicada no existe.");
             }
 
-            if (solicitud.Estado is not (EstadoSolicitudCredito.Ingresada or EstadoSolicitudCredito.EnAnalisis))
+            var producto = await servicio._productos.ObtenerPorId(tx, solicitud.ProductoId, token)
+                .ConfigureAwait(false);
+            if (producto is null)
             {
                 return Error.Funcional(
-                    "E-CRE-SOLICITUD-ESTADO",
-                    $"La solicitud ya se encuentra en estado {solicitud.EstadoComoTexto()} y no puede resolverse nuevamente.");
+                    "E-CRE-PRODUCTO-NO-ENCONTRADO",
+                    "El producto de crédito asociado a la solicitud no existe.");
             }
 
-            var nuevoEstado = comando.Aprobada ? EstadoSolicitudCredito.Aprobada : EstadoSolicitudCredito.Negada;
-            var estadoTexto = comando.Aprobada ? "APROBADA" : "NEGADA";
+            var expediente = await servicio._expedientes.ObtenerPorSolicitudId(
+                tx,
+                solicitud.SolicitudId,
+                producto.RequisitosDocumentales,
+                producto.GarantesRequeridos > 0,
+                token).ConfigureAwait(false);
+            if (expediente is not null)
+            {
+                var asociacion = solicitud.AsociarExpediente(expediente);
+                if (asociacion.EsFallo)
+                {
+                    return asociacion.Error;
+                }
+            }
+
+            var analisis = await servicio._analisisRepositorio.ObtenerPorSolicitudId(tx, solicitud.SolicitudId, token)
+                .ConfigureAwait(false);
+            if (analisis is null)
+            {
+                return Error.Funcional(
+                    "E-CRE-ANALISIS-NO-ENCONTRADO",
+                    "La solicitud debe contar con análisis de capacidad de pago previo para resolverse.");
+            }
+
+            var observacionLimpia = string.IsNullOrWhiteSpace(comando.Observacion)
+                ? null
+                : comando.Observacion.Trim();
+
+            Resultado transicion;
+            if (comando.Aprobada)
+            {
+                transicion = solicitud.AprobarConAutorizacionExterna(
+                    aut.AutorizacionId,
+                    analisis.Sobreendeudado,
+                    observacionLimpia);
+            }
+            else
+            {
+                var negacion = solicitud.NegarConAutorizacionExterna(aut.AutorizacionId, observacionLimpia);
+                transicion = negacion.EsExito ? Resultado.Exito() : negacion.Error;
+                if (negacion.EsExito)
+                {
+                    observacionLimpia = negacion.Valor;
+                }
+            }
+
+            if (transicion.EsFallo)
+            {
+                return transicion.Error;
+            }
+
+            var estadoTexto = solicitud.EstadoComoTexto();
             await servicio._solicitudes.ActualizarAutorizacionExternaYEstado(
                 tx,
                 solicitud.SolicitudId,
                 aut.AutorizacionId,
-                nuevoEstado,
+                solicitud.Estado,
                 token).ConfigureAwait(false);
+
+            var resumenEvento = string.IsNullOrWhiteSpace(observacionLimpia)
+                ? $"Solicitud {solicitud.SolicitudId:D} marcada como {estadoTexto} con {aut.Referencia}"
+                : $"Solicitud {solicitud.SolicitudId:D} marcada como {estadoTexto} con {aut.Referencia}. Observación: {observacionLimpia}";
 
             if (historial is not null)
             {
@@ -424,19 +513,24 @@ public sealed class ServicioResolverSolicitudEnComite(
                     TablaSolicitudCredito,
                     solicitud.SolicitudId.ToString("D"),
                     SICAFIN.Dominio.Bitacora.ResultadoEventoOperacion.Exito,
+                    motivo: observacionLimpia,
                     autorizacionId: aut.AutorizacionId,
-                    detalleResumen: $"Solicitud {solicitud.SolicitudId:D} marcada como {estadoTexto} con {aut.Referencia}");
-                if (evento.EsExito)
+                    detalleResumen: resumenEvento);
+                if (evento.EsFallo)
                 {
-                    await historial.Insertar(tx, evento.Valor, token).ConfigureAwait(false);
+                    return evento.Error;
                 }
+
+                await historial.Insertar(tx, evento.Valor, token).ConfigureAwait(false);
             }
 
             var dto = new SolicitudResueltaConAutorizacionDto(
                 solicitud.SolicitudId,
                 aut.AutorizacionId,
                 estadoTexto,
-                aut.Referencia);
+                aut.Referencia,
+                observacionLimpia,
+                huellaSolicitud);
             return new SalidaComando<SolicitudResueltaConAutorizacionDto>(solicitud.SolicitudId.ToString("D"), dto);
         }
     }

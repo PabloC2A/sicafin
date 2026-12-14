@@ -115,10 +115,8 @@ public sealed class ServicioConcederCredito(
     /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoConcederCredito = "d5.conceder_credito";
 
-    private const string OperacionConceder = "D5.ConcederCredito";
+    private const string OperacionConceder = "credito.conceder";
     private const string TablaCredito = "cre_credito";
-    private const string RolOficialCredito = "OFICIAL_CREDITO";
-    private const string RolAuditor = "AUDITOR";
 
     private readonly EjecutorComandoIdempotente _ejecutor =
         ejecutor ?? throw new ArgumentNullException(nameof(ejecutor));
@@ -215,23 +213,11 @@ public sealed class ServicioConcederCredito(
         }
 
         var rolesYPermisos = await _sesionesUsuario.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal)
-            && !rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-AUDITOR-SOLO-LECTURA",
-                "El rol Auditor tiene acceso de solo lectura y no puede conceder créditos.");
-        }
-
-        if (!rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoConcederCredito, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Oficial de crédito vigente con el permiso d5.conceder_credito puede ejecutar esta acción.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoConcederCredito,
+                "Se requiere el permiso vigente para conceder créditos.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<CreditoConcedidoDto>>> PersistirConcesionAsync(
@@ -330,12 +316,16 @@ public sealed class ServicioConcederCredito(
                 $"El segmento de crédito '{segmento.Codigo}' no registra una tasa efectiva máxima vigente en la fecha {fechaOperativa.Value:yyyy-MM-dd}.");
         }
 
-        var manual = await _manualesCredito.ObtenerManualCredito(tx, ct).ConfigureAwait(false);
-        if (manual is null)
+        ManualCredito? manual = null;
+        if (solicitud.VersionManualId.HasValue)
         {
-            return Error.Funcional(
-                "E-CRE-MANUAL-NO-VIGENTE",
-                "No existe un manual de crédito aprobado para obtener la tasa aplicable.");
+            manual = await _manualesCredito.ObtenerManualCredito(tx, ct).ConfigureAwait(false);
+            if (manual is null)
+            {
+                return Error.Funcional(
+                    "E-CRE-MANUAL-NO-VIGENTE",
+                    "No existe un manual de crédito aprobado para obtener la tasa aplicable.");
+            }
         }
 
         var parroquiaLimpia = (comando.ParroquiaDestinoId ?? string.Empty).Trim();

@@ -162,6 +162,7 @@ message SolicitudCreditoRecibidaContrato {
   bool alerta_concentracion_noventa_por_ciento = 15;
   string mensaje_alerta_concentracion = 16;
   repeated RequisitoDocumentalContrato documentos_por_entregar = 17;
+  string version_politica_id = 18;
 }
 
 // Respuesta de recepción de solicitud de crédito.
@@ -572,6 +573,25 @@ message AnularCreditoConcedidoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
+// Solicitud para resolver una solicitud de crédito mediante una autorización externa.
+message ResolverSolicitudAutorizacionExternaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string solicitud_id = 2;
+  string autorizacion_externa_id = 3;
+  optional bool aprobada = 4;
+  string observaciones = 5;
+}
+
+// Respuesta de resolución de solicitud de crédito con autorización externa.
+message ResolverSolicitudAutorizacionExternaRespuesta {
+  bool exito = 1;
+  string solicitud_id = 2;
+  string autorizacion_externa_id = 3;
+  EstadoSolicitudCreditoContrato estado_solicitud = 4;
+  sicafin.comun.v1.Error error = 5;
+  string observacion = 6;
+}
+
 // Contrato gRPC del módulo Originación de crédito.
 service ServicioCredito {
   rpc PresentarSolicitudCredito (PresentarSolicitudCreditoSolicitud) returns (PresentarSolicitudCreditoRespuesta);
@@ -581,6 +601,7 @@ service ServicioCredito {
   rpc DesistirSolicitudCredito (DesistirSolicitudCreditoSolicitud) returns (DesistirSolicitudCreditoRespuesta);
   rpc PresentarSolicitudAComite (PresentarSolicitudAComiteSolicitud) returns (PresentarSolicitudAComiteRespuesta);
   rpc ResolverSolicitudEnComite (ResolverSolicitudEnComiteSolicitud) returns (ResolverSolicitudEnComiteRespuesta);
+  rpc ResolverSolicitudConAutorizacionExterna (ResolverSolicitudAutorizacionExternaSolicitud) returns (ResolverSolicitudAutorizacionExternaRespuesta);
   rpc ConcederCredito (ConcederCreditoSolicitud) returns (ConcederCreditoRespuesta);
   rpc DesembolsarCredito (DesembolsarCreditoSolicitud) returns (DesembolsarCreditoRespuesta);
   rpc AnularCreditoConcedido (AnularCreditoConcedidoSolicitud) returns (AnularCreditoConcedidoRespuesta);
