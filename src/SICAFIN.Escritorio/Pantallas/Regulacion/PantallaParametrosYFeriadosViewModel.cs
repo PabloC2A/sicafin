@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Regulacion;
@@ -42,6 +43,12 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
 
     public TablaTextoViewModel TablaParametros { get; } = new("CÓDIGO", "VALOR", "UNIDAD", "DESDE", "HASTA");
     public TablaTextoViewModel TablaFeriados { get; } = new("FECHA", "NOMBRE", "ÁMBITO", "DESDE", "HASTA");
+    public ObservableCollection<OpcionNormaCatalogo> NormasDisponibles { get; } = [];
+    public ObservableCollection<OpcionNormaCatalogo> NormasOpcionalesDisponibles { get; } = [];
+
+    [ObservableProperty] public partial OpcionNormaCatalogo? TasaMaxNormaSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionNormaCatalogo? AlivioNormaSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionNormaCatalogo? FeriadoNormaSeleccionada { get; set; }
 
     // Parámetros normativos
     [ObservableProperty] public partial string FiltroCodigo { get; set; } = string.Empty;
@@ -52,16 +59,29 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     [ObservableProperty] public partial string ValorParametroTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string UnidadParametro { get; set; } = string.Empty;
     [ObservableProperty] public partial string VigenteDesdeParametro { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ArticuloParametroId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ParametroSuperiorId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenArticuloParametro))]
+    public partial string ArticuloParametroId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenParametroSuperior))]
+    public partial string ParametroSuperiorId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string SentidoValidacion { get; set; } = string.Empty;
 
     // Tasa máxima, alivio y requisitos
-    [ObservableProperty] public partial string SegmentoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSegmento))]
+    public partial string SegmentoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string TasaMaxTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string TasaMaxDesde { get; set; } = string.Empty;
     [ObservableProperty] public partial string TasaMaxNormaId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string TasaMaxArticuloId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenTasaMaxArticulo))]
+    public partial string TasaMaxArticuloId { get; set; } = string.Empty;
 
     [ObservableProperty] public partial string AlivioNormaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string AlivioCodigoReporte { get; set; } = string.Empty;
@@ -70,11 +90,17 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     [ObservableProperty] public partial string AlivioReportarHasta { get; set; } = string.Empty;
     [ObservableProperty] public partial string AlivioTerritoriosTexto { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial string ReqGrupoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenReqGrupo))]
+    public partial string ReqGrupoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string ReqCargo { get; set; } = string.Empty;
     [ObservableProperty] public partial string ReqTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ReqDesde { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ReqArticuloId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenReqArticulo))]
+    public partial string ReqArticuloId { get; set; } = string.Empty;
 
     // Feriados
     [ObservableProperty] public partial string FiltroAnioFeriados { get; set; } = string.Empty;
@@ -88,11 +114,55 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     [ObservableProperty] public partial string FeriadoDesde { get; set; } = string.Empty;
     [ObservableProperty] public partial string FeriadoHasta { get; set; } = string.Empty;
     [ObservableProperty] public partial string FeriadoNormaId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string FeriadoAnteriorId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenFeriadoAnterior))]
+    public partial string FeriadoAnteriorId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string FechaCierreAnterior { get; set; } = string.Empty;
-    [ObservableProperty] public partial string BajaFeriadoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenBajaFeriado))]
+    public partial string BajaFeriadoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string BajaFeriadoHasta { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenOperacion { get; private set; } = string.Empty;
+
+    public string ResumenArticuloParametro => FormatearResumen(ArticuloParametroId, "Sin artículo normativo vinculado. Usa Precargar desde sesión.", "Artículo normativo");
+    public string ResumenParametroSuperior => FormatearResumen(ParametroSuperiorId, "Sin parámetro superior vinculado (opcional).", "Parámetro superior");
+    public string ResumenSegmento => FormatearResumen(SegmentoId, "Sin segmento vinculado. Usa Precargar desde sesión.", "Segmento vinculado");
+    public string ResumenTasaMaxArticulo => FormatearResumen(TasaMaxArticuloId, "Sin artículo específico vinculado (opcional).", "Artículo normativo");
+    public string ResumenReqGrupo => FormatearResumen(ReqGrupoId, "Sin grupo de caja vinculado.", "Grupo de caja");
+    public string ResumenReqArticulo => FormatearResumen(ReqArticuloId, "Sin artículo normativo vinculado. Usa Precargar desde sesión.", "Artículo normativo");
+    public string ResumenFeriadoAnterior => FormatearResumen(FeriadoAnteriorId, "Solo para corregir: selecciona un feriado de la tabla.", "Feriado a corregir");
+    public string ResumenBajaFeriado => FormatearResumen(BajaFeriadoId, "Selecciona un feriado de la tabla para darlo de baja.", "Feriado seleccionado");
+
+    private static string FormatearResumen(string valor, string vacio, string etiqueta) =>
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
+
+    partial void OnTasaMaxNormaSeleccionadaChanged(OpcionNormaCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.NormaId) || string.IsNullOrWhiteSpace(TasaMaxNormaId)))
+        {
+            TasaMaxNormaId = value.NormaId;
+        }
+    }
+
+    partial void OnAlivioNormaSeleccionadaChanged(OpcionNormaCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.NormaId) || string.IsNullOrWhiteSpace(AlivioNormaId)))
+        {
+            AlivioNormaId = value.NormaId;
+        }
+    }
+
+    partial void OnFeriadoNormaSeleccionadaChanged(OpcionNormaCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.NormaId) || string.IsNullOrWhiteSpace(FeriadoNormaId)))
+        {
+            FeriadoNormaId = value.NormaId;
+        }
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -545,10 +615,49 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             FechaCierreAnterior = BajaFeriadoId = BajaFeriadoHasta = AvisoFeriados = ResumenOperacion = string.Empty;
         FeriadoAmbito = "NACIONAL";
         SoloVigentesParametros = SoloVigentesFeriados = true;
+        TasaMaxNormaSeleccionada = null;
+        AlivioNormaSeleccionada = null;
+        FeriadoNormaSeleccionada = NormasOpcionalesDisponibles.FirstOrDefault();
         TablaParametros.Limpiar();
         TablaFeriados.Limpiar();
     }
 
-    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
-        ConsultarParametrosCommand.CanExecute(null) ? ConsultarParametrosCommand.ExecuteAsync(null) : Task.CompletedTask;
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var normasTask = ConsultasRapidasCanal.ListarNormasAsync(Canal, Plazo(), ct);
+        var consultaTask = ConsultarParametrosCommand.CanExecute(null) ? ConsultarParametrosCommand.ExecuteAsync(null) : Task.CompletedTask;
+        await Task.WhenAll(normasTask, consultaTask);
+
+        var (normas, aviso) = normasTask.Result;
+        NormasDisponibles.Clear();
+        NormasOpcionalesDisponibles.Clear();
+        NormasOpcionalesDisponibles.Add(new OpcionNormaCatalogo(string.Empty, "Sin norma vinculada"));
+        foreach (var norma in normas)
+        {
+            NormasDisponibles.Add(norma);
+            NormasOpcionalesDisponibles.Add(norma);
+        }
+
+        TasaMaxNormaSeleccionada = !string.IsNullOrWhiteSpace(TasaMaxNormaId)
+            ? NormasDisponibles.FirstOrDefault(x => string.Equals(x.NormaId, TasaMaxNormaId, StringComparison.OrdinalIgnoreCase))
+            : NormasDisponibles.FirstOrDefault();
+
+        AlivioNormaSeleccionada = !string.IsNullOrWhiteSpace(AlivioNormaId)
+            ? NormasDisponibles.FirstOrDefault(x => string.Equals(x.NormaId, AlivioNormaId, StringComparison.OrdinalIgnoreCase))
+            : NormasDisponibles.FirstOrDefault();
+
+        FeriadoNormaSeleccionada = string.IsNullOrWhiteSpace(FeriadoNormaId)
+            ? NormasOpcionalesDisponibles.FirstOrDefault()
+            : NormasOpcionalesDisponibles.FirstOrDefault(x => string.Equals(x.NormaId, FeriadoNormaId, StringComparison.OrdinalIgnoreCase));
+
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
 }

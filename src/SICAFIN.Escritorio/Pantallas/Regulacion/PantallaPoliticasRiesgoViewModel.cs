@@ -1,4 +1,5 @@
 ﻿using System.Collections.Frozen;
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Regulacion;
@@ -50,12 +51,25 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
     public TablaTextoViewModel TablaBandas { get; } = new("CATEGORÍA", "ACTIVO", "MÉTODO", "RANGO", "DESDE");
     public TablaTextoViewModel TablaProvisiones { get; } = new("POLÍTICA", "MATRIZ", "% PROVISIÓN", "DESDE", "HASTA");
     public TablaTextoViewModel TablaReglas { get; } = new("CÓDIGO", "DESCRIPCIÓN", "CONTROL", "MOMENTO", "SEVERIDAD");
+    public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } = [];
+
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionSeleccionada { get; set; }
 
     // Filtros
     [ObservableProperty] public partial string FiltroTipoActivo { get; set; } = string.Empty;
-    [ObservableProperty] public partial string FiltroSegmentoId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string FiltroMatrizId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string FiltroGrupoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenFiltroSegmento))]
+    public partial string FiltroSegmentoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenFiltroMatriz))]
+    public partial string FiltroMatrizId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenFiltroGrupo))]
+    public partial string FiltroGrupoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial bool SoloVigentes { get; set; } = true;
     [ObservableProperty] public partial string FechaReferencia { get; set; } = string.Empty;
 
@@ -68,9 +82,16 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
     [ObservableProperty] public partial bool CerrarVersionAnterior { get; set; } = true;
 
     // Banda
-    [ObservableProperty] public partial string BandaArticuloId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenBandaArticulo))]
+    public partial string BandaArticuloId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string BandaTipoActivo { get; set; } = "CARTERA";
-    [ObservableProperty] public partial string BandaSegmentoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenBandaSegmento))]
+    public partial string BandaSegmentoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string BandaCategoria { get; set; } = string.Empty;
     [ObservableProperty] public partial string BandaMetodo { get; set; } = "DIAS_MORA";
     [ObservableProperty] public partial string BandaDiasDesdeTexto { get; set; } = string.Empty;
@@ -80,14 +101,26 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
     [ObservableProperty] public partial string BandaDesde { get; set; } = string.Empty;
 
     // Provisión
-    [ObservableProperty] public partial string ProvMatrizId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenProvMatriz))]
+    public partial string ProvMatrizId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string ProvPctTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ProvDesde { get; set; } = string.Empty;
 
     // Regla
-    [ObservableProperty] public partial string ReglaArticuloId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ReglaParametroId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ReglaGrupoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenReglaArticulo))]
+    public partial string ReglaArticuloId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenReglaParametro))]
+    public partial string ReglaParametroId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenReglaGrupo))]
+    public partial string ReglaGrupoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string ReglaCodigo { get; set; } = string.Empty;
     [ObservableProperty] public partial string ReglaDescripcion { get; set; } = string.Empty;
     [ObservableProperty] public partial string ReglaTipoControl { get; set; } = "PREVENTIVO";
@@ -96,6 +129,27 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
     [ObservableProperty] public partial string ReglaSeveridad { get; set; } = "BLOQUEO";
 
     [ObservableProperty] public partial string ResumenPolitica { get; private set; } = string.Empty;
+
+    public string ResumenFiltroSegmento => FormatearResumen(FiltroSegmentoId, "Todos los segmentos (opcional).", "Segmento filtrado");
+    public string ResumenFiltroMatriz => FormatearResumen(FiltroMatrizId, "Todas las matrices (opcional).", "Matriz filtrada");
+    public string ResumenFiltroGrupo => FormatearResumen(FiltroGrupoId, "Todos los grupos de caja (opcional).", "Grupo filtrado");
+    public string ResumenBandaArticulo => FormatearResumen(BandaArticuloId, "Sin artículo normativo vinculado.", "Artículo normativo");
+    public string ResumenBandaSegmento => FormatearResumen(BandaSegmentoId, "Sin segmento vinculado (solo CARTERA).", "Segmento vinculado");
+    public string ResumenProvMatriz => FormatearResumen(ProvMatrizId, "Sin banda seleccionada. Elige una banda de la tabla.", "Banda seleccionada");
+    public string ResumenReglaArticulo => FormatearResumen(ReglaArticuloId, "Sin artículo normativo vinculado.", "Artículo normativo");
+    public string ResumenReglaParametro => FormatearResumen(ReglaParametroId, "Sin parámetro vinculado (opcional).", "Parámetro vinculado");
+    public string ResumenReglaGrupo => FormatearResumen(ReglaGrupoId, "Sin grupo de caja vinculado (opcional).", "Grupo vinculado");
+
+    private static string FormatearResumen(string valor, string vacio, string etiqueta) =>
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
+
+    partial void OnResolucionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionId)))
+        {
+            ResolucionId = value.ResolucionId;
+        }
+    }
 
     public bool EsBanda => TipoElemento == "BANDA_CALIFICACION";
     public bool EsProvision => TipoElemento == "POLITICA_PROVISION";
@@ -383,9 +437,35 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
         ReglaMomento = "TRANSACCION";
         ReglaSeveridad = "BLOQUEO";
         SoloVigentes = CerrarVersionAnterior = true;
+        ResolucionSeleccionada = null;
         LimpiarConsulta();
     }
 
-    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
-        ConsultarPoliticasCommand.CanExecute(null) ? ConsultarPoliticasCommand.ExecuteAsync(null) : Task.CompletedTask;
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var organosTask = ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        var consultaTask = ConsultarPoliticasCommand.CanExecute(null) ? ConsultarPoliticasCommand.ExecuteAsync(null) : Task.CompletedTask;
+        await Task.WhenAll(organosTask, consultaTask);
+
+        var (_, resoluciones, aviso) = organosTask.Result;
+        ResolucionesDisponibles.Clear();
+        foreach (var resolucion in resoluciones)
+        {
+            ResolucionesDisponibles.Add(resolucion);
+        }
+
+        ResolucionSeleccionada = !string.IsNullOrWhiteSpace(ResolucionId)
+            ? ResolucionesDisponibles.FirstOrDefault(x => string.Equals(x.ResolucionId, ResolucionId, StringComparison.OrdinalIgnoreCase))
+            : ResolucionesDisponibles.FirstOrDefault();
+
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
 }

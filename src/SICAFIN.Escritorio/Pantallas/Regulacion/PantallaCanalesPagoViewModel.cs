@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Navegacion;
@@ -27,6 +28,8 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
         Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();
 
     public TablaTextoViewModel TablaCanales { get; } = new("CANAL", "CÓDIGO", "IMPUTACIÓN", string.Empty, string.Empty);
+    public ObservableCollection<OpcionProductoCreditoCatalogo> ProductosDisponibles { get; } = [];
+    public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } = [];
 
     // Consulta
     [ObservableProperty] public partial string FiltroProductoId { get; set; } = string.Empty;
@@ -34,16 +37,83 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
     // Configurar canal
     [ObservableProperty] public partial string CodigoCanal { get; set; } = string.Empty;
     [ObservableProperty] public partial string ProductoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionProductoCreditoCatalogo? ProductoSeleccionado { get; set; }
     [ObservableProperty] public partial string OrdenImputacionTexto { get; set; } = "MORA, INTERES, CAPITAL";
     [ObservableProperty] public partial string ResolucionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionSeleccionada { get; set; }
     [ObservableProperty] public partial string ResumenCanal { get; private set; } = string.Empty;
 
     // Validación rol de pagos
-    [ObservableProperty] public partial string SocioId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string AutorizacionArchivoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSocio))]
+    public partial string SocioId { get; set; } = string.Empty;
+
+    [ObservableProperty] public partial string IdentificacionSocioBusqueda { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NombreSocioEncontrado { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAutorizacionArchivo))]
+    public partial string AutorizacionArchivoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string RemuneracionTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string DescuentoSolicitadoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenValidacionRol { get; private set; } = string.Empty;
+
+    public string ResumenSocio => string.IsNullOrWhiteSpace(SocioId)
+        ? "Sin socio vinculado. Busca por cédula o RUC."
+        : string.IsNullOrWhiteSpace(NombreSocioEncontrado)
+            ? $"Socio vinculado ({SocioId.Trim()})."
+            : $"{NombreSocioEncontrado} ({SocioId.Trim()}).";
+
+    public string ResumenAutorizacionArchivo => string.IsNullOrWhiteSpace(AutorizacionArchivoId)
+        ? "Sin archivo de autorización escrita vinculado."
+        : $"Archivo de autorización vinculado ({AutorizacionArchivoId.Trim()}).";
+
+    partial void OnProductoSeleccionadoChanged(OpcionProductoCreditoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ProductoId) || string.IsNullOrWhiteSpace(ProductoId)))
+        {
+            ProductoId = value.ProductoId;
+        }
+    }
+
+    partial void OnResolucionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionId)))
+        {
+            ResolucionId = value.ResolucionId;
+        }
+    }
+
+    partial void OnNombreSocioEncontradoChanged(string value) => OnPropertyChanged(nameof(ResumenSocio));
+
+    [RelayCommand]
+    private async Task BuscarSocioAsync(CancellationToken ct)
+    {
+        var documento = IdentificacionSocioBusqueda.Trim();
+        if (documento.Length < 5)
+        {
+            AvisarError("Ingrese un número de cédula o RUC válido para buscar al socio.");
+            return;
+        }
+
+        var tipoDocumento = documento.Length == 13 ? "R" : "C";
+        var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
+            Canal,
+            tipoDocumento,
+            documento,
+            Plazo(),
+            ct);
+        if (socio is null || !socio.EsSocio || string.IsNullOrWhiteSpace(socio.SocioId))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró un socio activo con esa identificación.");
+            return;
+        }
+
+        SocioId = socio.SocioId;
+        NombreSocioEncontrado = socio.NombreCompleto;
+        AvisarExito($"Socio seleccionado: {socio.NombreCompleto}.");
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -199,11 +269,52 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
     protected override void LimpiarFormulario()
     {
         FiltroProductoId = CodigoCanal = ProductoId = ResolucionId = ResumenCanal =
-            SocioId = AutorizacionArchivoId = RemuneracionTexto = DescuentoSolicitadoTexto = ResumenValidacionRol = string.Empty;
+            SocioId = IdentificacionSocioBusqueda = NombreSocioEncontrado =
+            AutorizacionArchivoId = RemuneracionTexto = DescuentoSolicitadoTexto = ResumenValidacionRol = string.Empty;
         OrdenImputacionTexto = "MORA, INTERES, CAPITAL";
+        ProductoSeleccionado = null;
+        ResolucionSeleccionada = null;
         TablaCanales.Limpiar();
     }
 
-    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
-        ConsultarCanalesCommand.CanExecute(null) ? ConsultarCanalesCommand.ExecuteAsync(null) : Task.CompletedTask;
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var productosTask = ConsultasRapidasCanal.ListarProductosCreditoActivosAsync(Canal, Plazo(), ct);
+        var organosTask = ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        var consultaTask = ConsultarCanalesCommand.CanExecute(null) ? ConsultarCanalesCommand.ExecuteAsync(null) : Task.CompletedTask;
+        await Task.WhenAll(productosTask, organosTask, consultaTask);
+
+        var (productos, avisoProductos) = productosTask.Result;
+        ProductosDisponibles.Clear();
+        foreach (var producto in productos)
+        {
+            ProductosDisponibles.Add(producto);
+        }
+
+        ProductoSeleccionado = !string.IsNullOrWhiteSpace(ProductoId)
+            ? ProductosDisponibles.FirstOrDefault(x => string.Equals(x.ProductoId, ProductoId, StringComparison.OrdinalIgnoreCase))
+            : ProductosDisponibles.FirstOrDefault();
+
+        var (_, resoluciones, avisoOrganos) = organosTask.Result;
+        ResolucionesDisponibles.Clear();
+        foreach (var resolucion in resoluciones)
+        {
+            ResolucionesDisponibles.Add(resolucion);
+        }
+
+        ResolucionSeleccionada = !string.IsNullOrWhiteSpace(ResolucionId)
+            ? ResolucionesDisponibles.FirstOrDefault(x => string.Equals(x.ResolucionId, ResolucionId, StringComparison.OrdinalIgnoreCase))
+            : ResolucionesDisponibles.FirstOrDefault();
+
+        var aviso = avisoProductos ?? avisoOrganos;
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
 }

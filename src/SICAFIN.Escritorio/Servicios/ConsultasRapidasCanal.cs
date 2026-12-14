@@ -68,6 +68,9 @@ public sealed record OpcionVinculoComunCatalogo(string VinculoId, string Etiquet
 /// <summary>Opción legible de tipo de transacción contable/operativa.</summary>
 public sealed record OpcionTipoTransaccionCatalogo(string TipoId, string Etiqueta);
 
+/// <summary>Opción legible de norma regulatoria vigente.</summary>
+public sealed record OpcionNormaCatalogo(string NormaId, string Etiqueta);
+
 /// <summary>
 /// Consultas auxiliares no bloqueantes compartidas entre pantallas operativas (socios y productos vigentes).
 /// Degrada con seguridad cuando el perfil del usuario no tiene permiso de consulta transversal.
@@ -545,6 +548,44 @@ internal static class ConsultasRapidasCanal
         catch (RpcException)
         {
             return ([], "No se pudieron consultar los tipos de transacción en este momento.");
+        }
+    }
+
+    public static async Task<(List<OpcionNormaCatalogo> Normas, string? Aviso)> ListarNormasAsync(
+        CanalServicio canal,
+        DateTime deadline,
+        CancellationToken ct)
+    {
+        try
+        {
+            using var llamada = canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>()
+                .ConsultarNormasYObligacionesAsync(
+                    new ConsultarNormasYObligacionesSolicitud { SoloVigentes = true },
+                    deadline: deadline,
+                    cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            if (!respuesta.Exito)
+            {
+                return ([], respuesta.Error?.Mensaje ?? "No se pudieron consultar las normas vigentes.");
+            }
+
+            var lista = respuesta.Normas
+                .OrderBy(static n => n.Numero, StringComparer.Ordinal)
+                .Select(n => new OpcionNormaCatalogo(
+                    n.NormaId,
+                    string.IsNullOrWhiteSpace(n.Numero)
+                        ? $"{n.TipoNorma} · {n.Titulo}".Trim(' ', '·')
+                        : $"{n.Numero} · {n.Titulo}"))
+                .ToList();
+            return (lista, null);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.PermissionDenied)
+        {
+            return ([], "Su sesión no lista las normas vigentes automáticamente.");
+        }
+        catch (RpcException)
+        {
+            return ([], "No se pudieron consultar las normas vigentes en este momento.");
         }
     }
 
