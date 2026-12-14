@@ -84,7 +84,7 @@ public sealed class JornadaUnipersonalValidacionIntegralPruebas : BaseDePrueba
         var descriptorAuditoriaInterna = RegistroDescriptoresPantallas.Obtener(typeof(PantallaAuditoriasYHallazgosViewModel))!;
 
         Assert.Equal("Historial de auditoría", descriptorIntegridad.Seccion);
-        Assert.True(descriptorIntegridad.PuedeAcceder(sesionCliente, new PantallaPrueba(["d14.verificar_integridad_de_bitacora_y_documentos"])));
+        Assert.True(descriptorIntegridad.PuedeAcceder(sesionCliente, new PantallaPrueba(["d14.verificar_bitacora_y_documentos"])));
         Assert.True(descriptorAsientos.PuedeAcceder(sesionCliente, new PantallaPrueba(["d8.registrar_asiento_manual"])));
 
         // Módulos deshabilitados por defecto ocultos automáticamente en el escritorio

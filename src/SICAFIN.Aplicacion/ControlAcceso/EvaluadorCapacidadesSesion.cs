@@ -195,6 +195,7 @@ public static class EvaluadorCapacidadesSesion
                     "d13.atender_derechos_del_titular",
                     "d13.gestionar_incidente_de_seguridad",
                     "d13.administrar_usuarios_y_roles",
+                    "d13.desbloquear_o_dar_de_baja_a_un_usuario",
                     "d13.configurar_cajas_y_tipos_de_transaccion",
                     "d13.mantener_division_territorial_y_tipos_de_relacion",
                     "d13.mantener_catalogos_externos",

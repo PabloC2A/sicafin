@@ -561,7 +561,7 @@ public sealed class ServicioMoverEfectivoConLaBovedaPruebas : BaseDePrueba
             UPDATE tes_tipo_transaccion
             SET requiere_doble_firma = @requiereDobleFirma,
                 monto_doble_firma = @montoDobleFirma
-            WHERE tipo_id = @tipoOrdenIngreso;
+            WHERE tipo_id IN (@tipoOrdenIngreso, '01920000-0000-7000-8000-00000000d001');
             """,
             new
             {

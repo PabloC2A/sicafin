@@ -46,6 +46,7 @@ public sealed class ActualizadorBase : IActualizadorBase
             [14] = LeerRecurso("SICAFIN.Migraciones.ParametrosPoliticasYDocumentos.sql"),
             [15] = LeerRecurso("SICAFIN.Migraciones.DesacopleCreditoPoliticaYAuditoria.sql"),
             [16] = LeerRecurso("SICAFIN.Migraciones.ConsolidarXorYAuditoriaSolicitudCredito.sql"),
+            [17] = LeerRecurso("SICAFIN.Migraciones.RemediacionOla1IntegridadYSemilla.sql"),
         };
     }
 

@@ -249,7 +249,7 @@ public sealed class ParametrosArranqueIntegracionPruebas : BaseDePrueba
 
             var filasMatriz = await cn.ExecuteScalarAsync<long>(
                 new CommandDefinition("SELECT count(*) FROM con_matriz_contable;", cancellationToken: ct));
-            Assert.Equal(41L, filasMatriz);
+            Assert.Equal(74L, filasMatriz);
 
             var cadenaRota = await cn.ExecuteScalarAsync<long>(
                 new CommandDefinition("SELECT count(*) FROM v_aud_cadena_rota;", cancellationToken: ct));

@@ -614,7 +614,7 @@ public sealed class CicloCreditoYEquivalenciaEsquemaPruebas : BaseDePrueba
         var esquemaV16 = LeerRecursoEmbebido("SICAFIN.Esquema.schema.sql");
         var semilla = LeerRecursoEmbebido("SICAFIN.Esquema.semilla.sql");
 
-        FabricaConexiones.CrearBaseCifradaConSqlParaPruebas(rutaNueva, clavePrueba, esquemaV16, semilla, versionEsquema: 16);
+        FabricaConexiones.CrearBaseCifradaConSqlParaPruebas(rutaNueva, clavePrueba, esquemaV16, semilla, versionEsquema: FabricaConexiones.VersionEsquemaActual);
         FabricaConexiones.CrearBaseCifradaConSqlParaPruebas(rutaV14, clavePrueba, ConstruirEsquemaV14DesdeActual(esquemaV16), semilla, versionEsquema: 14);
         FabricaConexiones.CrearBaseCifradaConSqlParaPruebas(rutaV15Anterior, clavePrueba, ConstruirEsquemaV15Anterior(esquemaV16), semilla, versionEsquema: 15);
 
@@ -642,7 +642,7 @@ public sealed class CicloCreditoYEquivalenciaEsquemaPruebas : BaseDePrueba
             Assert.Equal(EstadoArranque.Operativo, fabricaOrigen.VerificarArranque().Estado);
 
             using var cnMigrada = fabricaOrigen.Abrir();
-            Assert.Equal(16, await cnMigrada.ExecuteScalarAsync<int>("PRAGMA user_version;"));
+            Assert.Equal(FabricaConexiones.VersionEsquemaActual, await cnMigrada.ExecuteScalarAsync<int>("PRAGMA user_version;"));
             Assert.Equal("ok", await cnMigrada.ExecuteScalarAsync<string>("PRAGMA integrity_check;"));
             Assert.Empty(await cnMigrada.QueryAsync("PRAGMA foreign_key_check;"));
 
@@ -997,7 +997,7 @@ public sealed class CicloCreditoYEquivalenciaEsquemaPruebas : BaseDePrueba
             SesionActual.ObtenerSesionSql);
 
     private static string ConstruirEsquemaV15Anterior(string esquemaV16) =>
-        esquemaV16
+        ConstruirEsquemaV16DesdeActual(esquemaV16)
             .Replace(
                 "CHECK ((version_manual_id IS NOT NULL AND version_politica_id IS NULL) OR (version_manual_id IS NULL AND version_politica_id IS NOT NULL))",
                 "CHECK (version_manual_id IS NOT NULL OR version_politica_id IS NOT NULL)",
@@ -1009,7 +1009,7 @@ public sealed class CicloCreditoYEquivalenciaEsquemaPruebas : BaseDePrueba
 
     private static string ConstruirEsquemaV14DesdeActual(string esquemaActual)
     {
-        var esquemaV14 = esquemaActual
+        var esquemaV14 = ConstruirEsquemaV16DesdeActual(esquemaActual)
             .Replace(
                 "    version_manual_id TEXT CHECK (version_manual_id IS NULL OR length(version_manual_id) = 36),\n    version_politica_id TEXT CHECK (version_politica_id IS NULL OR length(version_politica_id) = 36),\n",
                 "    version_manual_id TEXT NOT NULL CHECK (length(version_manual_id) = 36),\n",
@@ -1051,6 +1051,38 @@ public sealed class CicloCreditoYEquivalenciaEsquemaPruebas : BaseDePrueba
         var indiceTriggerPolitica = esquemaV14.IndexOf("CREATE TRIGGER trg_doc_politica_institucional__aud_insert", StringComparison.Ordinal);
         return indiceTriggerPolitica > 0 ? esquemaV14[..indiceTriggerPolitica] : esquemaV14;
     }
+
+    private static string ConstruirEsquemaV16DesdeActual(string sql) =>
+        sql.Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace("    solicitud_archivo_id TEXT CHECK (solicitud_archivo_id IS NULL OR length(solicitud_archivo_id) = 36),\n", string.Empty, StringComparison.Ordinal)
+            .Replace("    FOREIGN KEY (solicitud_archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,\n", string.Empty, StringComparison.Ordinal)
+            .Replace("    resolucion_id TEXT CHECK (length(resolucion_id) = 36),\n    autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),\n    archivo_id TEXT CHECK (archivo_id IS NULL OR length(archivo_id) = 36),\n", "    resolucion_id TEXT CHECK (length(resolucion_id) = 36),\n    autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),\n", StringComparison.Ordinal)
+            .Replace("    levantamiento_numero TEXT CHECK (length(trim(levantamiento_numero)) > 0 AND length(levantamiento_numero) <= 200),\n    archivo_id TEXT CHECK (archivo_id IS NULL OR length(archivo_id) = 36),\n", "    levantamiento_numero TEXT CHECK (length(trim(levantamiento_numero)) > 0 AND length(levantamiento_numero) <= 200),\n", StringComparison.Ordinal)
+            .Replace("    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,\n    FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n", "    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n", StringComparison.Ordinal)
+            .Replace("    FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT,\n    FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n", "    FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n", StringComparison.Ordinal)
+            .Replace("    revierte_asiento_id TEXT CHECK (length(revierte_asiento_id) = 36),\n", "    revierte_asiento_id TEXT UNIQUE CHECK (length(revierte_asiento_id) = 36),\n", StringComparison.Ordinal)
+            .Replace("    medidas_correctivas TEXT CHECK (medidas_correctivas IS NULL OR (length(trim(medidas_correctivas)) > 0 AND length(medidas_correctivas) <= 2000)),\n", string.Empty, StringComparison.Ordinal)
+            .Replace("    cerrado INTEGER NOT NULL DEFAULT 0 CHECK (cerrado IN (0, 1)),\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE INDEX ix_per_verificacion_vinculo__solicitud_archivo_id ON per_verificacion_vinculo (solicitud_archivo_id);\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE INDEX ix_per_verificacion_vinculo__certificado_por_usuario_id ON per_verificacion_vinculo (certificado_por_usuario_id);\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE INDEX ix_per_socio_estado_hist__archivo_id ON per_socio_estado_hist (archivo_id);\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE INDEX ix_aho_bloqueo_ahorro__archivo_id ON aho_bloqueo_ahorro (archivo_id);\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE UNIQUE INDEX uq_con_asiento_contable__revierte_activo ON con_asiento_contable (revierte_asiento_id) WHERE revierte_asiento_id IS NOT NULL AND estado <> 'ANULADO';\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE UNIQUE INDEX uq_rep_reporte_emitido__version_inicial ON rep_reporte_emitido (clase, tipo, COALESCE(estructura_id, ''), COALESCE(tipo_estado, ''), COALESCE(obligacion_id, ''), periodo_contable_id, fecha_corte) WHERE reemplaza_emision_id IS NULL AND estado <> 'GENERADO';\n", string.Empty, StringComparison.Ordinal)
+            .Replace(", 'solicitud_archivo_id', NEW.solicitud_archivo_id, 'certificado_por', NEW.certificado_por, 'certificado_por_usuario_id', NEW.certificado_por_usuario_id", ", 'certificado_por', NEW.certificado_por", StringComparison.Ordinal)
+            .Replace(", 'solicitud_archivo_id', OLD.solicitud_archivo_id, 'certificado_por', OLD.certificado_por, 'certificado_por_usuario_id', OLD.certificado_por_usuario_id", ", 'certificado_por', OLD.certificado_por", StringComparison.Ordinal)
+            .Replace("'resolucion_id', NEW.resolucion_id, 'autorizacion_id', NEW.autorizacion_id, 'archivo_id', NEW.archivo_id", "'resolucion_id', NEW.resolucion_id, 'autorizacion_id', NEW.autorizacion_id", StringComparison.Ordinal)
+            .Replace("'resolucion_id', OLD.resolucion_id, 'autorizacion_id', OLD.autorizacion_id, 'archivo_id', OLD.archivo_id", "'resolucion_id', OLD.resolucion_id, 'autorizacion_id', OLD.autorizacion_id", StringComparison.Ordinal)
+            .Replace("'levantamiento_numero', NEW.levantamiento_numero, 'archivo_id', NEW.archivo_id", "'levantamiento_numero', NEW.levantamiento_numero", StringComparison.Ordinal)
+            .Replace("'levantamiento_numero', OLD.levantamiento_numero, 'archivo_id', OLD.archivo_id", "'levantamiento_numero', OLD.levantamiento_numero", StringComparison.Ordinal)
+            .Replace(", 'medidas_correctivas', NEW.medidas_correctivas, 'cerrado', NEW.cerrado", string.Empty, StringComparison.Ordinal)
+            .Replace(", 'medidas_correctivas', OLD.medidas_correctivas, 'cerrado', OLD.cerrado", string.Empty, StringComparison.Ordinal)
+            .Replace(", solicitud_archivo_id, certificado_por, certificado_por_usuario_id,", ", certificado_por,", StringComparison.Ordinal)
+            .Replace(", resolucion_id, autorizacion_id, archivo_id ", ", resolucion_id ", StringComparison.Ordinal)
+            .Replace("CREATE TRIGGER trg_aud_incidente_seguridad__inmutable_cerrado BEFORE UPDATE ON aud_incidente_seguridad\nWHEN OLD.cerrado = 1\nBEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_incidente_seguridad: un incidente cerrado es inmutable'); END;\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE TRIGGER trg_aud_solicitud_derecho_datos__respuesta_congelada BEFORE UPDATE OF respondida, resultado ON aud_solicitud_derecho_datos\nWHEN OLD.respondida IS NOT NULL\nBEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_solicitud_derecho_datos: una solicitud ya respondida no puede modificarse'); END;\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE TRIGGER trg_rep_reporte_emitido__envio_congelado BEFORE UPDATE OF enviado ON rep_reporte_emitido\nWHEN OLD.enviado IS NOT NULL AND NEW.enviado IS NOT OLD.enviado\nBEGIN SELECT RAISE(ABORT, 'E-DAT-002: rep_reporte_emitido: el registro de envio ya fue fijado y es inmutable'); END;\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE TRIGGER trg_rep_reporte_emitido__acuse_congelado BEFORE UPDATE OF acuse_recibo, acuse_archivo_id ON rep_reporte_emitido\nWHEN OLD.acuse_recibo IS NOT NULL AND (NEW.acuse_recibo IS NOT OLD.acuse_recibo OR NEW.acuse_archivo_id IS NOT OLD.acuse_archivo_id)\nBEGIN SELECT RAISE(ABORT, 'E-DAT-002: rep_reporte_emitido: el acuse de recibo ya fue registrado y es inmutable'); END;\n", string.Empty, StringComparison.Ordinal);
 
     private static async Task<DatosHistoricosSolicitud> SembrarSolicitudHistoricaAsync(
         FabricaConexiones fabrica,

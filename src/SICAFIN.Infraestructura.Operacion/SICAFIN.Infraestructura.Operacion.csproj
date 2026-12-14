@@ -18,6 +18,7 @@
     <EmbeddedResource Include="Migraciones/014_parametros_politicas_y_documentos.sql" LogicalName="SICAFIN.Migraciones.ParametrosPoliticasYDocumentos.sql" />
     <EmbeddedResource Include="Migraciones/015_desacople_credito_politica_y_auditoria.sql" LogicalName="SICAFIN.Migraciones.DesacopleCreditoPoliticaYAuditoria.sql" />
     <EmbeddedResource Include="Migraciones/016_consolidar_xor_y_auditoria_solicitud_credito.sql" LogicalName="SICAFIN.Migraciones.ConsolidarXorYAuditoriaSolicitudCredito.sql" />
+    <EmbeddedResource Include="Migraciones/017_remediacion_ola1_integridad_y_semilla.sql" LogicalName="SICAFIN.Migraciones.RemediacionOla1IntegridadYSemilla.sql" />
     <ProjectReference Include="..\SICAFIN.Aplicacion\SICAFIN.Aplicacion.csproj" />
     <ProjectReference Include="..\SICAFIN.Dominio\SICAFIN.Dominio.csproj" />
     <ProjectReference Include="..\SICAFIN.Infraestructura.Datos\SICAFIN.Infraestructura.Datos.csproj" />

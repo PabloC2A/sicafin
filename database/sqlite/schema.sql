@@ -467,6 +467,7 @@ CREATE TABLE per_verificacion_vinculo (
     vinculo_id TEXT NOT NULL CHECK (length(vinculo_id) = 36),
     evidencia TEXT NOT NULL CHECK (length(trim(evidencia)) > 0 AND length(evidencia) <= 2000),
     archivo_id TEXT CHECK (length(archivo_id) = 36),
+    solicitud_archivo_id TEXT CHECK (solicitud_archivo_id IS NULL OR length(solicitud_archivo_id) = 36),
     certificado_por TEXT CHECK (certificado_por IS NULL OR length(certificado_por) = 36),
     certificado_por_usuario_id TEXT CHECK (certificado_por_usuario_id IS NULL OR length(certificado_por_usuario_id) = 36),
     fecha TEXT NOT NULL CHECK (date(fecha) IS fecha),
@@ -475,6 +476,7 @@ CREATE TABLE per_verificacion_vinculo (
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (vinculo_id) REFERENCES reg_vinculo_comun (vinculo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (solicitud_archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (certificado_por) REFERENCES gob_dignatario (dignatario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (certificado_por_usuario_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
@@ -488,9 +490,11 @@ CREATE TABLE per_socio_estado_hist (
     fecha_efecto TEXT NOT NULL CHECK (date(fecha_efecto) IS fecha_efecto),
     resolucion_id TEXT CHECK (length(resolucion_id) = 36),
     autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),
+    archivo_id TEXT CHECK (archivo_id IS NULL OR length(archivo_id) = 36),
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
-    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
 CREATE TABLE per_concepto_cargo (
     concepto_id TEXT PRIMARY KEY CHECK (length(concepto_id) = 36),
@@ -664,6 +668,7 @@ CREATE TABLE aho_bloqueo_ahorro (
     orden_recibida_en TEXT CHECK (strftime('%Y-%m-%dT%H:%M:%S', orden_recibida_en) IS substr(orden_recibida_en, 1, 19) AND orden_recibida_en LIKE '%Z'),
     ratificacion_numero TEXT CHECK (length(trim(ratificacion_numero)) > 0 AND length(ratificacion_numero) <= 200),
     levantamiento_numero TEXT CHECK (length(trim(levantamiento_numero)) > 0 AND length(levantamiento_numero) <= 200),
+    archivo_id TEXT CHECK (archivo_id IS NULL OR length(archivo_id) = 36),
     CHECK (hasta IS NULL OR hasta >= desde),
     CHECK ((estado = 'VIGENTE' AND hasta IS NULL) OR (estado = 'LIBERADO' AND hasta IS NOT NULL)),
     CHECK (tipo NOT IN ('JUDICIAL', 'RETENCION_PLA') OR (orden_numero IS NOT NULL AND orden_autoridad IS NOT NULL AND orden_recibida_en IS NOT NULL)),
@@ -671,7 +676,8 @@ CREATE TABLE aho_bloqueo_ahorro (
     CHECK (ratificacion_numero IS NULL OR tipo = 'RETENCION_PLA'),
     CHECK (estado = 'VIGENTE' OR tipo NOT IN ('JUDICIAL', 'RETENCION_PLA') OR levantamiento_numero IS NOT NULL),
     FOREIGN KEY (cuenta_ahorro_id) REFERENCES aho_cuenta_ahorro (cuenta_ahorro_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
-    FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+    FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
 CREATE TABLE cre_segmento_credito (
     segmento_id TEXT PRIMARY KEY CHECK (length(segmento_id) = 36),
@@ -1585,7 +1591,7 @@ CREATE TABLE con_asiento_contable (
     total_debe INTEGER NOT NULL CHECK (total_debe >= 0 AND abs(total_debe) <= 999999999999999),
     total_haber INTEGER NOT NULL CHECK (total_haber >= 0 AND abs(total_haber) <= 999999999999999),
     estado TEXT NOT NULL DEFAULT 'BORRADOR' CHECK (estado IN ('BORRADOR', 'APROBADO', 'ANULADO')),
-    revierte_asiento_id TEXT UNIQUE CHECK (length(revierte_asiento_id) = 36),
+    revierte_asiento_id TEXT CHECK (length(revierte_asiento_id) = 36),
     motivo_reverso TEXT CHECK (length(motivo_reverso) <= 2000),
     elaborado_por TEXT NOT NULL CHECK (length(elaborado_por) = 36),
     aprobado_por TEXT CHECK (length(aprobado_por) = 36),
@@ -1764,6 +1770,8 @@ CREATE TABLE aud_incidente_seguridad (
     riesgo_improbable INTEGER NOT NULL DEFAULT 0 CHECK (riesgo_improbable IN (0, 1)),
     justificacion_riesgo TEXT CHECK (justificacion_riesgo IS NULL OR (length(trim(justificacion_riesgo)) > 0 AND length(justificacion_riesgo) <= 2000)),
     medidas TEXT NOT NULL CHECK (length(trim(medidas)) > 0 AND length(medidas) <= 2000),
+    medidas_correctivas TEXT CHECK (medidas_correctivas IS NULL OR (length(trim(medidas_correctivas)) > 0 AND length(medidas_correctivas) <= 2000)),
+    cerrado INTEGER NOT NULL DEFAULT 0 CHECK (cerrado IN (0, 1)),
     CHECK (riesgo_improbable = 0 OR justificacion_riesgo IS NOT NULL)
 ) STRICT;
 CREATE TABLE aud_evidencia_incidente (
@@ -2671,9 +2679,12 @@ CREATE INDEX ix_per_consentimiento_datos__archivo_id ON per_consentimiento_datos
 CREATE INDEX ix_per_verificacion_vinculo__socio_id ON per_verificacion_vinculo (socio_id);
 CREATE INDEX ix_per_verificacion_vinculo__vinculo_id ON per_verificacion_vinculo (vinculo_id);
 CREATE INDEX ix_per_verificacion_vinculo__archivo_id ON per_verificacion_vinculo (archivo_id);
+CREATE INDEX ix_per_verificacion_vinculo__solicitud_archivo_id ON per_verificacion_vinculo (solicitud_archivo_id);
 CREATE INDEX ix_per_verificacion_vinculo__certificado_por ON per_verificacion_vinculo (certificado_por);
+CREATE INDEX ix_per_verificacion_vinculo__certificado_por_usuario_id ON per_verificacion_vinculo (certificado_por_usuario_id);
 CREATE INDEX ix_per_socio_estado_hist__socio_id ON per_socio_estado_hist (socio_id);
 CREATE INDEX ix_per_socio_estado_hist__resolucion_id ON per_socio_estado_hist (resolucion_id);
+CREATE INDEX ix_per_socio_estado_hist__archivo_id ON per_socio_estado_hist (archivo_id);
 CREATE INDEX ix_per_concepto_cargo__resolucion_id ON per_concepto_cargo (resolucion_id);
 CREATE INDEX ix_per_cargo_socio__socio_id ON per_cargo_socio (socio_id);
 CREATE INDEX ix_per_cargo_socio__concepto_id ON per_cargo_socio (concepto_id);
@@ -2692,6 +2703,7 @@ CREATE INDEX ix_aho_capitalizacion_ahorro__movimiento_id ON aho_capitalizacion_a
 CREATE INDEX ix_aho_corte_cuenta_ahorro__periodo_contable_id ON aho_corte_cuenta_ahorro (periodo_contable_id);
 CREATE INDEX ix_aho_bloqueo_ahorro__cuenta_ahorro_id ON aho_bloqueo_ahorro (cuenta_ahorro_id);
 CREATE INDEX ix_aho_bloqueo_ahorro__credito_id ON aho_bloqueo_ahorro (credito_id);
+CREATE INDEX ix_aho_bloqueo_ahorro__archivo_id ON aho_bloqueo_ahorro (archivo_id);
 CREATE INDEX ix_cre_tasa_maxima__segmento_id ON cre_tasa_maxima (segmento_id);
 CREATE INDEX ix_cre_tasa_maxima__norma_id ON cre_tasa_maxima (norma_id);
 CREATE INDEX ix_cre_producto_credito__segmento_id ON cre_producto_credito (segmento_id);
@@ -2822,6 +2834,7 @@ CREATE INDEX ix_con_periodo_contable__cerrado_por ON con_periodo_contable (cerra
 CREATE INDEX ix_con_asiento_contable__periodo_contable_id ON con_asiento_contable (periodo_contable_id);
 CREATE INDEX ix_con_asiento_contable__elaborado_por ON con_asiento_contable (elaborado_por);
 CREATE INDEX ix_con_asiento_contable__aprobado_por ON con_asiento_contable (aprobado_por);
+CREATE UNIQUE INDEX uq_con_asiento_contable__revierte_activo ON con_asiento_contable (revierte_asiento_id) WHERE revierte_asiento_id IS NOT NULL AND estado <> 'ANULADO';
 CREATE INDEX ix_con_asiento_detalle__asiento_id ON con_asiento_detalle (asiento_id);
 CREATE INDEX ix_con_asiento_detalle__cuenta_contable_id ON con_asiento_detalle (cuenta_contable_id);
 CREATE INDEX ix_con_asiento_detalle__socio_id ON con_asiento_detalle (socio_id);
@@ -2943,6 +2956,7 @@ CREATE INDEX ix_rep_reporte_emitido__firmado_contador ON rep_reporte_emitido (fi
 CREATE INDEX ix_rep_reporte_emitido__firmado_representante ON rep_reporte_emitido (firmado_representante);
 CREATE INDEX ix_rep_reporte_emitido__sesion_id ON rep_reporte_emitido (sesion_id);
 CREATE INDEX ix_rep_reporte_emitido__acuse_archivo_id ON rep_reporte_emitido (acuse_archivo_id);
+CREATE UNIQUE INDEX uq_rep_reporte_emitido__version_inicial ON rep_reporte_emitido (clase, tipo, COALESCE(estructura_id, ''), COALESCE(tipo_estado, ''), COALESCE(obligacion_id, ''), periodo_contable_id, fecha_corte) WHERE reemplaza_emision_id IS NULL AND estado <> 'GENERADO';
 CREATE INDEX ix_rep_reporte_emitido_linea__cuenta_contable_id ON rep_reporte_emitido_linea (cuenta_contable_id);
 CREATE INDEX ix_rep_reporte_emitido_linea__indicador_id ON rep_reporte_emitido_linea (indicador_id);
 CREATE INDEX ix_rep_reporte_emitido_linea__regla_cuadre_id ON rep_reporte_emitido_linea (regla_cuadre_id);
@@ -4654,7 +4668,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'per_verificacion_vinculo', x.rid, 'INSERT', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|per_verificacion_vinculo|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.verificacion_vinculo_id AS TEXT) AS rid,
-               NULL AS ant, json_object('verificacion_vinculo_id', NEW.verificacion_vinculo_id, 'socio_id', NEW.socio_id, 'vinculo_id', NEW.vinculo_id, 'evidencia', NEW.evidencia, 'archivo_id', NEW.archivo_id, 'certificado_por', NEW.certificado_por, 'fecha', NEW.fecha, 'proxima_revision', NEW.proxima_revision) AS nue,
+               NULL AS ant, json_object('verificacion_vinculo_id', NEW.verificacion_vinculo_id, 'socio_id', NEW.socio_id, 'vinculo_id', NEW.vinculo_id, 'evidencia', NEW.evidencia, 'archivo_id', NEW.archivo_id, 'solicitud_archivo_id', NEW.solicitud_archivo_id, 'certificado_por', NEW.certificado_por, 'certificado_por_usuario_id', NEW.certificado_por_usuario_id, 'fecha', NEW.fecha, 'proxima_revision', NEW.proxima_revision) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -4664,7 +4678,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'per_verificacion_vinculo', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|per_verificacion_vinculo|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.verificacion_vinculo_id AS TEXT) AS rid,
-               json_object('verificacion_vinculo_id', OLD.verificacion_vinculo_id, 'socio_id', OLD.socio_id, 'vinculo_id', OLD.vinculo_id, 'evidencia', OLD.evidencia, 'archivo_id', OLD.archivo_id, 'certificado_por', OLD.certificado_por, 'fecha', OLD.fecha, 'proxima_revision', OLD.proxima_revision) AS ant, json_object('verificacion_vinculo_id', NEW.verificacion_vinculo_id, 'socio_id', NEW.socio_id, 'vinculo_id', NEW.vinculo_id, 'evidencia', NEW.evidencia, 'archivo_id', NEW.archivo_id, 'certificado_por', NEW.certificado_por, 'fecha', NEW.fecha, 'proxima_revision', NEW.proxima_revision) AS nue,
+               json_object('verificacion_vinculo_id', OLD.verificacion_vinculo_id, 'socio_id', OLD.socio_id, 'vinculo_id', OLD.vinculo_id, 'evidencia', OLD.evidencia, 'archivo_id', OLD.archivo_id, 'solicitud_archivo_id', OLD.solicitud_archivo_id, 'certificado_por', OLD.certificado_por, 'certificado_por_usuario_id', OLD.certificado_por_usuario_id, 'fecha', OLD.fecha, 'proxima_revision', OLD.proxima_revision) AS ant, json_object('verificacion_vinculo_id', NEW.verificacion_vinculo_id, 'socio_id', NEW.socio_id, 'vinculo_id', NEW.vinculo_id, 'evidencia', NEW.evidencia, 'archivo_id', NEW.archivo_id, 'solicitud_archivo_id', NEW.solicitud_archivo_id, 'certificado_por', NEW.certificado_por, 'certificado_por_usuario_id', NEW.certificado_por_usuario_id, 'fecha', NEW.fecha, 'proxima_revision', NEW.proxima_revision) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -4674,7 +4688,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'per_verificacion_vinculo', x.rid, 'DELETE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|per_verificacion_vinculo|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.verificacion_vinculo_id AS TEXT) AS rid,
-               json_object('verificacion_vinculo_id', OLD.verificacion_vinculo_id, 'socio_id', OLD.socio_id, 'vinculo_id', OLD.vinculo_id, 'evidencia', OLD.evidencia, 'archivo_id', OLD.archivo_id, 'certificado_por', OLD.certificado_por, 'fecha', OLD.fecha, 'proxima_revision', OLD.proxima_revision) AS ant, NULL AS nue,
+               json_object('verificacion_vinculo_id', OLD.verificacion_vinculo_id, 'socio_id', OLD.socio_id, 'vinculo_id', OLD.vinculo_id, 'evidencia', OLD.evidencia, 'archivo_id', OLD.archivo_id, 'solicitud_archivo_id', OLD.solicitud_archivo_id, 'certificado_por', OLD.certificado_por, 'certificado_por_usuario_id', OLD.certificado_por_usuario_id, 'fecha', OLD.fecha, 'proxima_revision', OLD.proxima_revision) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -4684,7 +4698,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'per_socio_estado_hist', x.rid, 'INSERT', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|per_socio_estado_hist|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.hist_id AS TEXT) AS rid,
-               NULL AS ant, json_object('hist_id', NEW.hist_id, 'socio_id', NEW.socio_id, 'estado_anterior', NEW.estado_anterior, 'estado_nuevo', NEW.estado_nuevo, 'causa', NEW.causa, 'fecha_solicitud', NEW.fecha_solicitud, 'fecha_efecto', NEW.fecha_efecto, 'resolucion_id', NEW.resolucion_id) AS nue,
+               NULL AS ant, json_object('hist_id', NEW.hist_id, 'socio_id', NEW.socio_id, 'estado_anterior', NEW.estado_anterior, 'estado_nuevo', NEW.estado_nuevo, 'causa', NEW.causa, 'fecha_solicitud', NEW.fecha_solicitud, 'fecha_efecto', NEW.fecha_efecto, 'resolucion_id', NEW.resolucion_id, 'autorizacion_id', NEW.autorizacion_id, 'archivo_id', NEW.archivo_id) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -4694,7 +4708,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'per_socio_estado_hist', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|per_socio_estado_hist|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.hist_id AS TEXT) AS rid,
-               json_object('hist_id', OLD.hist_id, 'socio_id', OLD.socio_id, 'estado_anterior', OLD.estado_anterior, 'estado_nuevo', OLD.estado_nuevo, 'causa', OLD.causa, 'fecha_solicitud', OLD.fecha_solicitud, 'fecha_efecto', OLD.fecha_efecto, 'resolucion_id', OLD.resolucion_id) AS ant, json_object('hist_id', NEW.hist_id, 'socio_id', NEW.socio_id, 'estado_anterior', NEW.estado_anterior, 'estado_nuevo', NEW.estado_nuevo, 'causa', NEW.causa, 'fecha_solicitud', NEW.fecha_solicitud, 'fecha_efecto', NEW.fecha_efecto, 'resolucion_id', NEW.resolucion_id) AS nue,
+               json_object('hist_id', OLD.hist_id, 'socio_id', OLD.socio_id, 'estado_anterior', OLD.estado_anterior, 'estado_nuevo', OLD.estado_nuevo, 'causa', OLD.causa, 'fecha_solicitud', OLD.fecha_solicitud, 'fecha_efecto', OLD.fecha_efecto, 'resolucion_id', OLD.resolucion_id, 'autorizacion_id', OLD.autorizacion_id, 'archivo_id', OLD.archivo_id) AS ant, json_object('hist_id', NEW.hist_id, 'socio_id', NEW.socio_id, 'estado_anterior', NEW.estado_anterior, 'estado_nuevo', NEW.estado_nuevo, 'causa', NEW.causa, 'fecha_solicitud', NEW.fecha_solicitud, 'fecha_efecto', NEW.fecha_efecto, 'resolucion_id', NEW.resolucion_id, 'autorizacion_id', NEW.autorizacion_id, 'archivo_id', NEW.archivo_id) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -4704,7 +4718,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'per_socio_estado_hist', x.rid, 'DELETE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|per_socio_estado_hist|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.hist_id AS TEXT) AS rid,
-               json_object('hist_id', OLD.hist_id, 'socio_id', OLD.socio_id, 'estado_anterior', OLD.estado_anterior, 'estado_nuevo', OLD.estado_nuevo, 'causa', OLD.causa, 'fecha_solicitud', OLD.fecha_solicitud, 'fecha_efecto', OLD.fecha_efecto, 'resolucion_id', OLD.resolucion_id) AS ant, NULL AS nue,
+               json_object('hist_id', OLD.hist_id, 'socio_id', OLD.socio_id, 'estado_anterior', OLD.estado_anterior, 'estado_nuevo', OLD.estado_nuevo, 'causa', OLD.causa, 'fecha_solicitud', OLD.fecha_solicitud, 'fecha_efecto', OLD.fecha_efecto, 'resolucion_id', OLD.resolucion_id, 'autorizacion_id', OLD.autorizacion_id, 'archivo_id', OLD.archivo_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -5024,7 +5038,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aho_bloqueo_ahorro', x.rid, 'INSERT', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|aho_bloqueo_ahorro|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.bloqueo_id AS TEXT) AS rid,
-               NULL AS ant, json_object('bloqueo_id', NEW.bloqueo_id, 'cuenta_ahorro_id', NEW.cuenta_ahorro_id, 'tipo', NEW.tipo, 'credito_id', NEW.credito_id, 'valor', NEW.valor, 'desde', NEW.desde, 'hasta', NEW.hasta, 'estado', NEW.estado, 'orden_numero', NEW.orden_numero, 'orden_autoridad', NEW.orden_autoridad, 'orden_recibida_en', NEW.orden_recibida_en, 'ratificacion_numero', NEW.ratificacion_numero, 'levantamiento_numero', NEW.levantamiento_numero) AS nue,
+               NULL AS ant, json_object('bloqueo_id', NEW.bloqueo_id, 'cuenta_ahorro_id', NEW.cuenta_ahorro_id, 'tipo', NEW.tipo, 'credito_id', NEW.credito_id, 'valor', NEW.valor, 'desde', NEW.desde, 'hasta', NEW.hasta, 'estado', NEW.estado, 'orden_numero', NEW.orden_numero, 'orden_autoridad', NEW.orden_autoridad, 'orden_recibida_en', NEW.orden_recibida_en, 'ratificacion_numero', NEW.ratificacion_numero, 'levantamiento_numero', NEW.levantamiento_numero, 'archivo_id', NEW.archivo_id) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -5034,7 +5048,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aho_bloqueo_ahorro', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|aho_bloqueo_ahorro|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.bloqueo_id AS TEXT) AS rid,
-               json_object('bloqueo_id', OLD.bloqueo_id, 'cuenta_ahorro_id', OLD.cuenta_ahorro_id, 'tipo', OLD.tipo, 'credito_id', OLD.credito_id, 'valor', OLD.valor, 'desde', OLD.desde, 'hasta', OLD.hasta, 'estado', OLD.estado, 'orden_numero', OLD.orden_numero, 'orden_autoridad', OLD.orden_autoridad, 'orden_recibida_en', OLD.orden_recibida_en, 'ratificacion_numero', OLD.ratificacion_numero, 'levantamiento_numero', OLD.levantamiento_numero) AS ant, json_object('bloqueo_id', NEW.bloqueo_id, 'cuenta_ahorro_id', NEW.cuenta_ahorro_id, 'tipo', NEW.tipo, 'credito_id', NEW.credito_id, 'valor', NEW.valor, 'desde', NEW.desde, 'hasta', NEW.hasta, 'estado', NEW.estado, 'orden_numero', NEW.orden_numero, 'orden_autoridad', NEW.orden_autoridad, 'orden_recibida_en', NEW.orden_recibida_en, 'ratificacion_numero', NEW.ratificacion_numero, 'levantamiento_numero', NEW.levantamiento_numero) AS nue,
+               json_object('bloqueo_id', OLD.bloqueo_id, 'cuenta_ahorro_id', OLD.cuenta_ahorro_id, 'tipo', OLD.tipo, 'credito_id', OLD.credito_id, 'valor', OLD.valor, 'desde', OLD.desde, 'hasta', OLD.hasta, 'estado', OLD.estado, 'orden_numero', OLD.orden_numero, 'orden_autoridad', OLD.orden_autoridad, 'orden_recibida_en', OLD.orden_recibida_en, 'ratificacion_numero', OLD.ratificacion_numero, 'levantamiento_numero', OLD.levantamiento_numero, 'archivo_id', OLD.archivo_id) AS ant, json_object('bloqueo_id', NEW.bloqueo_id, 'cuenta_ahorro_id', NEW.cuenta_ahorro_id, 'tipo', NEW.tipo, 'credito_id', NEW.credito_id, 'valor', NEW.valor, 'desde', NEW.desde, 'hasta', NEW.hasta, 'estado', NEW.estado, 'orden_numero', NEW.orden_numero, 'orden_autoridad', NEW.orden_autoridad, 'orden_recibida_en', NEW.orden_recibida_en, 'ratificacion_numero', NEW.ratificacion_numero, 'levantamiento_numero', NEW.levantamiento_numero, 'archivo_id', NEW.archivo_id) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -5044,7 +5058,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aho_bloqueo_ahorro', x.rid, 'DELETE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|aho_bloqueo_ahorro|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.bloqueo_id AS TEXT) AS rid,
-               json_object('bloqueo_id', OLD.bloqueo_id, 'cuenta_ahorro_id', OLD.cuenta_ahorro_id, 'tipo', OLD.tipo, 'credito_id', OLD.credito_id, 'valor', OLD.valor, 'desde', OLD.desde, 'hasta', OLD.hasta, 'estado', OLD.estado, 'orden_numero', OLD.orden_numero, 'orden_autoridad', OLD.orden_autoridad, 'orden_recibida_en', OLD.orden_recibida_en, 'ratificacion_numero', OLD.ratificacion_numero, 'levantamiento_numero', OLD.levantamiento_numero) AS ant, NULL AS nue,
+               json_object('bloqueo_id', OLD.bloqueo_id, 'cuenta_ahorro_id', OLD.cuenta_ahorro_id, 'tipo', OLD.tipo, 'credito_id', OLD.credito_id, 'valor', OLD.valor, 'desde', OLD.desde, 'hasta', OLD.hasta, 'estado', OLD.estado, 'orden_numero', OLD.orden_numero, 'orden_autoridad', OLD.orden_autoridad, 'orden_recibida_en', OLD.orden_recibida_en, 'ratificacion_numero', OLD.ratificacion_numero, 'levantamiento_numero', OLD.levantamiento_numero, 'archivo_id', OLD.archivo_id) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -7605,7 +7619,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_incidente_seguridad', x.rid, 'INSERT', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_incidente_seguridad|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.incidente_id AS TEXT) AS rid,
-               NULL AS ant, json_object('incidente_id', NEW.incidente_id, 'detectado', NEW.detectado, 'fecha_conocimiento', NEW.fecha_conocimiento, 'tipo', NEW.tipo, 'afecta_datos_personales', NEW.afecta_datos_personales, 'titulares_afectados', NEW.titulares_afectados, 'notificado_autoridad', NEW.notificado_autoridad, 'notificado_seps', NEW.notificado_seps, 'notificado_csirt', NEW.notificado_csirt, 'notificado_titulares', NEW.notificado_titulares, 'notificado_desde_encargado', NEW.notificado_desde_encargado, 'riesgo_improbable', NEW.riesgo_improbable, 'justificacion_riesgo', NEW.justificacion_riesgo, 'medidas', NEW.medidas) AS nue,
+               NULL AS ant, json_object('incidente_id', NEW.incidente_id, 'detectado', NEW.detectado, 'fecha_conocimiento', NEW.fecha_conocimiento, 'tipo', NEW.tipo, 'afecta_datos_personales', NEW.afecta_datos_personales, 'titulares_afectados', NEW.titulares_afectados, 'notificado_autoridad', NEW.notificado_autoridad, 'notificado_seps', NEW.notificado_seps, 'notificado_csirt', NEW.notificado_csirt, 'notificado_titulares', NEW.notificado_titulares, 'notificado_desde_encargado', NEW.notificado_desde_encargado, 'riesgo_improbable', NEW.riesgo_improbable, 'justificacion_riesgo', NEW.justificacion_riesgo, 'medidas', NEW.medidas, 'medidas_correctivas', NEW.medidas_correctivas, 'cerrado', NEW.cerrado) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -7615,7 +7629,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_incidente_seguridad', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_incidente_seguridad|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.incidente_id AS TEXT) AS rid,
-               json_object('incidente_id', OLD.incidente_id, 'detectado', OLD.detectado, 'fecha_conocimiento', OLD.fecha_conocimiento, 'tipo', OLD.tipo, 'afecta_datos_personales', OLD.afecta_datos_personales, 'titulares_afectados', OLD.titulares_afectados, 'notificado_autoridad', OLD.notificado_autoridad, 'notificado_seps', OLD.notificado_seps, 'notificado_csirt', OLD.notificado_csirt, 'notificado_titulares', OLD.notificado_titulares, 'notificado_desde_encargado', OLD.notificado_desde_encargado, 'riesgo_improbable', OLD.riesgo_improbable, 'justificacion_riesgo', OLD.justificacion_riesgo, 'medidas', OLD.medidas) AS ant, json_object('incidente_id', NEW.incidente_id, 'detectado', NEW.detectado, 'fecha_conocimiento', NEW.fecha_conocimiento, 'tipo', NEW.tipo, 'afecta_datos_personales', NEW.afecta_datos_personales, 'titulares_afectados', NEW.titulares_afectados, 'notificado_autoridad', NEW.notificado_autoridad, 'notificado_seps', NEW.notificado_seps, 'notificado_csirt', NEW.notificado_csirt, 'notificado_titulares', NEW.notificado_titulares, 'notificado_desde_encargado', NEW.notificado_desde_encargado, 'riesgo_improbable', NEW.riesgo_improbable, 'justificacion_riesgo', NEW.justificacion_riesgo, 'medidas', NEW.medidas) AS nue,
+               json_object('incidente_id', OLD.incidente_id, 'detectado', OLD.detectado, 'fecha_conocimiento', OLD.fecha_conocimiento, 'tipo', OLD.tipo, 'afecta_datos_personales', OLD.afecta_datos_personales, 'titulares_afectados', OLD.titulares_afectados, 'notificado_autoridad', OLD.notificado_autoridad, 'notificado_seps', OLD.notificado_seps, 'notificado_csirt', OLD.notificado_csirt, 'notificado_titulares', OLD.notificado_titulares, 'notificado_desde_encargado', OLD.notificado_desde_encargado, 'riesgo_improbable', OLD.riesgo_improbable, 'justificacion_riesgo', OLD.justificacion_riesgo, 'medidas', OLD.medidas, 'medidas_correctivas', OLD.medidas_correctivas, 'cerrado', OLD.cerrado) AS ant, json_object('incidente_id', NEW.incidente_id, 'detectado', NEW.detectado, 'fecha_conocimiento', NEW.fecha_conocimiento, 'tipo', NEW.tipo, 'afecta_datos_personales', NEW.afecta_datos_personales, 'titulares_afectados', NEW.titulares_afectados, 'notificado_autoridad', NEW.notificado_autoridad, 'notificado_seps', NEW.notificado_seps, 'notificado_csirt', NEW.notificado_csirt, 'notificado_titulares', NEW.notificado_titulares, 'notificado_desde_encargado', NEW.notificado_desde_encargado, 'riesgo_improbable', NEW.riesgo_improbable, 'justificacion_riesgo', NEW.justificacion_riesgo, 'medidas', NEW.medidas, 'medidas_correctivas', NEW.medidas_correctivas, 'cerrado', NEW.cerrado) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -7625,7 +7639,7 @@ BEGIN
   SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aud_incidente_seguridad', x.rid, 'DELETE', x.ant, x.nue, x.prev,
          sha256(COALESCE(x.prev, '') || '|' || x.t || '|aud_incidente_seguridad|' || x.rid || '|DELETE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
   FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(OLD.incidente_id AS TEXT) AS rid,
-               json_object('incidente_id', OLD.incidente_id, 'detectado', OLD.detectado, 'fecha_conocimiento', OLD.fecha_conocimiento, 'tipo', OLD.tipo, 'afecta_datos_personales', OLD.afecta_datos_personales, 'titulares_afectados', OLD.titulares_afectados, 'notificado_autoridad', OLD.notificado_autoridad, 'notificado_seps', OLD.notificado_seps, 'notificado_csirt', OLD.notificado_csirt, 'notificado_titulares', OLD.notificado_titulares, 'notificado_desde_encargado', OLD.notificado_desde_encargado, 'riesgo_improbable', OLD.riesgo_improbable, 'justificacion_riesgo', OLD.justificacion_riesgo, 'medidas', OLD.medidas) AS ant, NULL AS nue,
+               json_object('incidente_id', OLD.incidente_id, 'detectado', OLD.detectado, 'fecha_conocimiento', OLD.fecha_conocimiento, 'tipo', OLD.tipo, 'afecta_datos_personales', OLD.afecta_datos_personales, 'titulares_afectados', OLD.titulares_afectados, 'notificado_autoridad', OLD.notificado_autoridad, 'notificado_seps', OLD.notificado_seps, 'notificado_csirt', OLD.notificado_csirt, 'notificado_titulares', OLD.notificado_titulares, 'notificado_desde_encargado', OLD.notificado_desde_encargado, 'riesgo_improbable', OLD.riesgo_improbable, 'justificacion_riesgo', OLD.justificacion_riesgo, 'medidas', OLD.medidas, 'medidas_correctivas', OLD.medidas_correctivas, 'cerrado', OLD.cerrado) AS ant, NULL AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
 END;
 
@@ -9233,10 +9247,10 @@ BEGIN SELECT RAISE(ABORT, 'E-DAT-002: gob_resolucion_organo: registro inmutable;
 CREATE TRIGGER trg_per_consentimiento_datos__solo_insercion BEFORE UPDATE OF consentimiento_id, persona_id, finalidad, otorgado, fecha, archivo_id ON per_consentimiento_datos
 BEGIN SELECT RAISE(ABORT, 'E-DAT-002: per_consentimiento_datos: registro inmutable; corregir con reverso o ajuste'); END;
 
-CREATE TRIGGER trg_per_verificacion_vinculo__solo_insercion BEFORE UPDATE OF verificacion_vinculo_id, socio_id, vinculo_id, evidencia, archivo_id, certificado_por, fecha, proxima_revision ON per_verificacion_vinculo
+CREATE TRIGGER trg_per_verificacion_vinculo__solo_insercion BEFORE UPDATE OF verificacion_vinculo_id, socio_id, vinculo_id, evidencia, archivo_id, solicitud_archivo_id, certificado_por, certificado_por_usuario_id, fecha, proxima_revision ON per_verificacion_vinculo
 BEGIN SELECT RAISE(ABORT, 'E-DAT-002: per_verificacion_vinculo: registro inmutable; corregir con reverso o ajuste'); END;
 
-CREATE TRIGGER trg_per_socio_estado_hist__solo_insercion BEFORE UPDATE OF hist_id, socio_id, estado_anterior, estado_nuevo, causa, fecha_solicitud, fecha_efecto, resolucion_id ON per_socio_estado_hist
+CREATE TRIGGER trg_per_socio_estado_hist__solo_insercion BEFORE UPDATE OF hist_id, socio_id, estado_anterior, estado_nuevo, causa, fecha_solicitud, fecha_efecto, resolucion_id, autorizacion_id, archivo_id ON per_socio_estado_hist
 BEGIN SELECT RAISE(ABORT, 'E-DAT-002: per_socio_estado_hist: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_per_cargo_socio__solo_insercion BEFORE UPDATE OF cargo_socio_id, socio_id, concepto_id, sesion_id, fecha, valor ON per_cargo_socio
@@ -9380,11 +9394,19 @@ BEGIN SELECT RAISE(ABORT, 'E-DAT-002: con_rol_pagos_detalle: registro inmutable;
 CREATE TRIGGER trg_aud_incidente_seguridad__solo_insercion BEFORE UPDATE OF incidente_id, detectado, tipo, afecta_datos_personales, titulares_afectados ON aud_incidente_seguridad
 BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_incidente_seguridad: registro inmutable; corregir con reverso o ajuste'); END;
 
+CREATE TRIGGER trg_aud_incidente_seguridad__inmutable_cerrado BEFORE UPDATE ON aud_incidente_seguridad
+WHEN OLD.cerrado = 1
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_incidente_seguridad: un incidente cerrado es inmutable'); END;
+
 CREATE TRIGGER trg_aud_evidencia_incidente__solo_insercion BEFORE UPDATE OF incidente_id, evidencia_id, archivo_id ON aud_evidencia_incidente
 BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_evidencia_incidente: registro inmutable; corregir con reverso o ajuste'); END;
 
 CREATE TRIGGER trg_aud_solicitud_derecho_datos__solo_insercion BEFORE UPDATE OF solicitud_derecho_id, socio_id, derecho, recibida, fecha_limite ON aud_solicitud_derecho_datos
 BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_solicitud_derecho_datos: registro inmutable; corregir con reverso o ajuste'); END;
+
+CREATE TRIGGER trg_aud_solicitud_derecho_datos__respuesta_congelada BEFORE UPDATE OF respondida, resultado ON aud_solicitud_derecho_datos
+WHEN OLD.respondida IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_solicitud_derecho_datos: una solicitud ya respondida no puede modificarse'); END;
 
 CREATE TRIGGER trg_aud_verificacion_independiente_pla__solo_insercion BEFORE UPDATE OF verificacion_pla_id, auditoria_id, anio, conclusion ON aud_verificacion_independiente_pla
 BEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_verificacion_independiente_pla: registro inmutable; corregir con reverso o ajuste'); END;
@@ -10432,6 +10454,14 @@ CREATE TRIGGER trg_rep_reporte_emitido__firma_congelada BEFORE UPDATE OF firmado
 WHEN OLD.estado NOT IN ('GENERADO', 'VALIDADO')
 BEGIN SELECT RAISE(ABORT, 'E-REP-005: rep_reporte_emitido: una emision firmada no cambia de firmantes'); END;
 
+CREATE TRIGGER trg_rep_reporte_emitido__envio_congelado BEFORE UPDATE OF enviado ON rep_reporte_emitido
+WHEN OLD.enviado IS NOT NULL AND NEW.enviado IS NOT OLD.enviado
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: rep_reporte_emitido: el registro de envio ya fue fijado y es inmutable'); END;
+
+CREATE TRIGGER trg_rep_reporte_emitido__acuse_congelado BEFORE UPDATE OF acuse_recibo, acuse_archivo_id ON rep_reporte_emitido
+WHEN OLD.acuse_recibo IS NOT NULL AND (NEW.acuse_recibo IS NOT OLD.acuse_recibo OR NEW.acuse_archivo_id IS NOT OLD.acuse_archivo_id)
+BEGIN SELECT RAISE(ABORT, 'E-DAT-002: rep_reporte_emitido: el acuse de recibo ya fue registrado y es inmutable'); END;
+
 CREATE TRIGGER trg_rep_reporte_emitido__cuadre BEFORE UPDATE OF estado ON rep_reporte_emitido
 WHEN NEW.estado = 'VALIDADO' AND OLD.estado = 'GENERADO'
   AND EXISTS (SELECT 1 FROM rep_reporte_emitido_linea l WHERE l.reporte_emitido_id = NEW.reporte_emitido_id AND l.tipo = 'CUADRE' AND l.resultado = 'NO_CUADRA')
@@ -10561,7 +10591,8 @@ WHEN EXISTS (
 BEGIN SELECT RAISE(ABORT, 'E-REG-009: reg_feriado: ya existe un feriado vigente para la misma fecha y ambito con vigencia solapada'); END;
 
 CREATE TRIGGER trg_con_matriz_contable__contexto_ins BEFORE INSERT ON con_matriz_contable
-WHEN NEW.cuenta_debe_id = NEW.cuenta_haber_id
+WHEN (NEW.cuenta_debe_id = NEW.cuenta_haber_id
+      AND NOT ((SELECT codigo FROM tes_tipo_transaccion WHERE tipo_id = NEW.tipo_id) = 'TRANSF_AHO' AND NEW.componente = 'CAPITAL'))
   OR ((SELECT modulo FROM tes_tipo_transaccion WHERE tipo_id = NEW.tipo_id) <> 'CRE'
       AND (NEW.segmento_id IS NOT NULL OR NEW.estado_cartera IS NOT NULL OR NEW.componente = 'MORA'))
   OR (NEW.producto_id IS NOT NULL AND (
@@ -10574,7 +10605,8 @@ WHEN NEW.cuenta_debe_id = NEW.cuenta_haber_id
 BEGIN SELECT RAISE(ABORT, 'E-CON-021: con_matriz_contable: combinacion contextual invalida entre tipo de transaccion, producto, segmento, estado de cartera o cuentas'); END;
 
 CREATE TRIGGER trg_con_matriz_contable__contexto_upd BEFORE UPDATE OF tipo_id, componente, producto_id, segmento_id, estado_cartera, cuenta_debe_id, cuenta_haber_id ON con_matriz_contable
-WHEN NEW.cuenta_debe_id = NEW.cuenta_haber_id
+WHEN (NEW.cuenta_debe_id = NEW.cuenta_haber_id
+      AND NOT ((SELECT codigo FROM tes_tipo_transaccion WHERE tipo_id = NEW.tipo_id) = 'TRANSF_AHO' AND NEW.componente = 'CAPITAL'))
   OR ((SELECT modulo FROM tes_tipo_transaccion WHERE tipo_id = NEW.tipo_id) <> 'CRE'
       AND (NEW.segmento_id IS NOT NULL OR NEW.estado_cartera IS NOT NULL OR NEW.componente = 'MORA'))
   OR (NEW.producto_id IS NOT NULL AND (

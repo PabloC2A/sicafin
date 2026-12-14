@@ -13,6 +13,7 @@ public static class PermisosSistema
     public const string ConfigurarCapacidades = "institucion.configurar_capacidades";
     public const string ConfigurarCajasYTipos = "institucion.configurar_cajas";
     public const string AdministrarUsuariosYRoles = "seguridad.administrar_usuarios";
+    public const string SeguridadDesbloquearODarDeBaja = "seguridad.desbloquear_o_dar_de_baja";
 
     // --- Historial de auditoría (Audit Trail) ---
     public const string AuditoriaConsultar = "auditoria.consultar";
@@ -65,7 +66,8 @@ public static class PermisosSistema
             [ConfigurarInstitucion] = "d13.configurar_institucion_y_oficinas",
             [ConfigurarCajasYTipos] = "d13.configurar_cajas_y_tipos_de_transaccion",
             [AdministrarUsuariosYRoles] = "d13.administrar_usuarios_y_roles",
-            [AuditoriaVerificarIntegridad] = "d14.verificar_integridad_de_bitacora_y_documentos",
+            [SeguridadDesbloquearODarDeBaja] = Usuario.PermisoDesbloquearODarDeBaja,
+            [AuditoriaVerificarIntegridad] = "d14.verificar_bitacora_y_documentos",
             [AhorrosDepositar] = "d1.depositar_ahorro",
             [AhorrosRetirar] = "d1.retirar_ahorro",
             [AhorrosTransferir] = "d1.transferir_entre_cuentas",

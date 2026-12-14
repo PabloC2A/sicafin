@@ -14,7 +14,7 @@ public sealed class MatrizContableRepositorio : IMatrizContableRepositorio
     public async Task<Resultado<Guid>> Guardar(ITransaccionUnidadDeTrabajo tx, MatrizContable regla, CancellationToken ct)
     {
         const string contexto = """
-            SELECT t.modulo AS Modulo, p.tipo AS TipoProducto, c.segmento_id AS SegmentoProducto
+            SELECT t.modulo AS Modulo, t.codigo AS CodigoTipo, p.tipo AS TipoProducto, c.segmento_id AS SegmentoProducto
             FROM tes_tipo_transaccion t
             LEFT JOIN cmp_producto_financiero p ON p.producto_id = @ProductoId
             LEFT JOIN cre_producto_credito c ON c.producto_id = p.producto_id
@@ -22,7 +22,7 @@ public sealed class MatrizContableRepositorio : IMatrizContableRepositorio
             """;
         var datos = await tx.Conexion.QuerySingleOrDefaultAsync<FilaContexto>(new CommandDefinition(contexto,
             new { regla.ProductoId, regla.TipoId }, tx.Transaccion, cancellationToken: ct)).ConfigureAwait(false);
-        var validacion = regla.Validar(datos?.Modulo, datos?.TipoProducto, datos?.SegmentoProducto);
+        var validacion = regla.Validar(datos?.Modulo, datos?.TipoProducto, datos?.SegmentoProducto, datos?.CodigoTipo);
         if (validacion.EsFallo)
         {
             return validacion.Error;
@@ -52,6 +52,7 @@ public sealed class MatrizContableRepositorio : IMatrizContableRepositorio
     private sealed class FilaContexto
     {
         public string Modulo { get; init; } = "";
+        public string? CodigoTipo { get; init; }
         public string? TipoProducto { get; init; }
         public Guid? SegmentoProducto { get; init; }
     }

@@ -18,10 +18,13 @@ public sealed record MatrizContable(
     Guid CuentaDebeId, Guid CuentaHaberId, DateOnly VigenteDesde)
 {
     /// <summary>Valida la coherencia con el tipo de transacción y el producto registrados.</summary>
-    public Resultado Validar(string? modulo, string? tipoProducto, Guid? segmentoProducto)
+    public Resultado Validar(string? modulo, string? tipoProducto, Guid? segmentoProducto, string? codigoTipo = null)
     {
+        var esTransferenciaInterna = string.Equals(codigoTipo, "TRANSF_AHO", StringComparison.Ordinal)
+            && string.Equals(Componente, "CAPITAL", StringComparison.Ordinal);
+
         if (modulo is null ||
-            CuentaDebeId == Guid.Empty || CuentaHaberId == Guid.Empty || CuentaDebeId == CuentaHaberId ||
+            CuentaDebeId == Guid.Empty || CuentaHaberId == Guid.Empty || (CuentaDebeId == CuentaHaberId && !esTransferenciaInterna) ||
             Componente is not (null or "CAPITAL" or "INTERES" or "MORA" or "FONDEO_EFECTIVO" or "FONDEO_AHORRO" or "FONDEO_BANCO" or "FONDEO_APORTACION" or "AHORRO" or "APORTACION_PATRIMONIAL" or "FONDO_INSTITUCIONAL" or "CARGO_SOCIO") ||
             EstadoCartera is not (null or "POR_VENCER" or "NO_DEVENGA" or "VENCIDA" or "CASTIGADA") ||
             (modulo != "CRE" && (SegmentoId is not null || EstadoCartera is not null || Componente == "MORA")) ||
