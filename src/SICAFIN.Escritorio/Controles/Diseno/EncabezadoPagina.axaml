@@ -49,6 +49,9 @@
                Orientation="Horizontal"
                VerticalAlignment="Center"
                AutomationProperties.Name="Acciones de la página">
+      <Button Classes="boton-secundario" Content="Guía de esta pantalla"
+              IsVisible="{Binding #Raiz.ComandoGuia, Converter={x:Static ObjectConverters.IsNotNull}}"
+              Command="{Binding #Raiz.ComandoGuia}" Margin="0,0,10,8" />
       <ContentControl x:Name="ContenedorAccionesAdicionales"
                       Content="{Binding #Raiz.AccionesAdicionales}"
                       IsVisible="{Binding #Raiz.AccionesAdicionales, Converter={x:Static ObjectConverters.IsNotNull}}"

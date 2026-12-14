@@ -58,15 +58,15 @@
                      Classes="texto-secundario"
                      TextWrapping="Wrap" />
 
-          <tablas:TablaEstandar x:Name="TablaSuplencias" AnchoMinimoContenido="960"
+          <tablas:TablaEstandar x:Name="TablaSuplencias" AnchoMinimoContenido="820"
                                 IsVisible="{Binding !PaginadorSuplencias.Vacio}">
             <tablas:TablaEstandar.Encabezado>
-              <Grid ColumnDefinitions="260,210,*,180,130" ColumnSpacing="12">
+              <Grid ColumnDefinitions="210,190,*,134,112" ColumnSpacing="12">
                 <TextBlock Grid.Column="0" Text="IDENTIFICADOR" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="1" Text="PERIODO" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="2" Text="MOTIVO" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="3" Text="RESOLUCIÓN" Classes="encabezado-lista-entidad" />
-                <TextBlock Grid.Column="4" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="4" Text="ESTADO" Classes="encabezado-lista-entidad" TextAlignment="Center" />
               </Grid>
             </tablas:TablaEstandar.Encabezado>
             <tablas:TablaEstandar.Filas>
@@ -76,10 +76,10 @@
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="pan:FilaSuplenciaTabla">
                     <Border Classes="fila-datos">
-                      <Grid ColumnDefinitions="260,210,*,180,130" ColumnSpacing="12">
+                      <Grid ColumnDefinitions="210,190,*,134,112" ColumnSpacing="12">
                         <TextBlock Grid.Column="0"
                                    Classes="entidad-mono"
-                                   Text="{Binding SuplenciaId}"
+                                   Text="{Binding SuplenciaId}" ToolTip.Tip="{Binding SuplenciaId}"
                                    TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1"
@@ -94,10 +94,10 @@
                                    VerticalAlignment="Center" />
                         <TextBlock Grid.Column="3"
                                    Classes="entidad-mono"
-                                   Text="{Binding Resolucion}"
+                                   Text="{Binding Resolucion}" ToolTip.Tip="{Binding Resolucion}"
                                    TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center" />
-                        <Border Grid.Column="4" Classes="insignia" VerticalAlignment="Center">
+                        <Border Grid.Column="4" Classes="insignia" HorizontalAlignment="Center" VerticalAlignment="Center">
                           <TextBlock Classes="insignia-texto" Text="{Binding Estado}" />
                         </Border>
                       </Grid>
@@ -141,45 +141,45 @@
                                            ColumnSpacing="16"
                                            RowSpacing="12">
               <StackPanel Spacing="4">
-                <TextBlock Text="Fecha de inicio" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaDesde" Text="Fecha de inicio" Classes="etiqueta-campo" TextWrapping="Wrap" />
                 <form:CampoFecha x:Name="SelectorDesde"
                                     SelectedDate="{Binding Desde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                                     HorizontalAlignment="Stretch"
-                                    AutomationProperties.Name="Fecha de inicio" />
+                                    AutomationProperties.LabeledBy="{Binding #EtiquetaDesde}" />
               </StackPanel>
 
               <StackPanel Spacing="4">
-                <TextBlock Text="Fecha de fin" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaHasta" Text="Fecha de fin" Classes="etiqueta-campo" TextWrapping="Wrap" />
                 <form:CampoFecha x:Name="SelectorHasta"
                                     SelectedDate="{Binding Hasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                                     HorizontalAlignment="Stretch"
-                                    AutomationProperties.Name="Fecha de fin" />
+                                    AutomationProperties.LabeledBy="{Binding #EtiquetaHasta}" />
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
 
             <StackPanel Spacing="4">
-              <TextBlock Text="Motivo de la suplencia" Classes="etiqueta-campo" />
+              <TextBlock x:Name="EtiquetaMotivo" Text="Motivo de la suplencia" Classes="etiqueta-campo" TextWrapping="Wrap" />
               <TextBox x:Name="CampoMotivo"
                        Text="{Binding Motivo}"
                        MaxLength="2000"
                        AcceptsReturn="True"
                        TextWrapping="Wrap"
                        MinHeight="88"
-                       AutomationProperties.Name="Motivo de la suplencia" />
+                       AutomationProperties.LabeledBy="{Binding #EtiquetaMotivo}" />
             </StackPanel>
 
             <StackPanel Spacing="4">
-              <TextBlock Text="Identificador de la resolución (opcional)" Classes="etiqueta-campo" />
+              <TextBlock x:Name="EtiquetaResolucion" Text="Identificador de la resolución (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
               <TextBox x:Name="CampoResolucion"
                        Text="{Binding ResolucionId}"
                        MaxLength="36"
-                       AutomationProperties.Name="Identificador de la resolución" />
+                       AutomationProperties.LabeledBy="{Binding #EtiquetaResolucion}" />
             </StackPanel>
 
             <Button x:Name="BotonRegistrarSuplencia"
                     Classes="boton-primario"
                     Command="{Binding RegistrarCommand}"
-                    HorizontalAlignment="Left"
+                    HorizontalAlignment="Right"
                     AutomationProperties.Name="Registrar suplencia">
               <prim:EtiquetaIcono Icono="CalendarCheckOutline" Texto="Registrar suplencia" TamanoIcono="16" />
             </Button>

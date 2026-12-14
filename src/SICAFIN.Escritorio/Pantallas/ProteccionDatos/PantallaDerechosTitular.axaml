@@ -34,9 +34,15 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar solicitudes registradas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <form:CampoBusqueda TextoBusqueda="{Binding FiltroSocioId, Mode=TwoWay}" LongitudMaxima="36"
-                                    MarcadorPosicion="Código de socio (vacío = todos)"
+                                    MarcadorPosicion="Identificador del socio (vacío para todos)"
                                     MostrarBotonLimpiar="False"
                                     ComandoBuscar="{Binding ListarSolicitudesCommand}" />
+              </StackPanel>
+            </Border>
+
+            <Border x:Name="ResultadoConsulta" Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Solicitudes registradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <tablas:TablaTexto DataContext="{Binding TablaSolicitudes}" />
               </StackPanel>
             </Border>
@@ -51,15 +57,15 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="Identificador de solicitud *" Texto="{Binding RespSolicitudDerechoId}" LongitudMaxima="36" />
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Resultado *" Classes="etiqueta-campo" />
+                    <TextBlock x:Name="EtiquetaResultadoRespuesta" Text="Resultado *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding Resultados}" SelectedItem="{Binding Resultado}" HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Resultado"/>
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.LabeledBy="{Binding #EtiquetaResultadoRespuesta}"/>
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Fecha y hora de respuesta (opcional)" Texto="{Binding RespondidaUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}" Marcador="DD/MM/AAAA HH:mm:ssZ" />
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Motivo *" Texto="{Binding Motivo}" Multilinea="True" />
                 <form:CampoTexto Etiqueta="Sustento de conservación legal (si subsiste)" Texto="{Binding SustentoConservacion}" Multilinea="True" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Responder solicitud"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Responder solicitud"
                         Command="{Binding SolicitarRespuestaCommand}" />
               </StackPanel>
             </Border>
@@ -70,9 +76,9 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="Identificador de solicitud *" Texto="{Binding ExpSolicitudDerechoId}" LongitudMaxima="36" />
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Formato *" Classes="etiqueta-campo" />
+                    <TextBlock x:Name="EtiquetaFormatoPortabilidad" Text="Formato *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding FormatosPortabilidad}" SelectedItem="{Binding FormatoExportacion}" HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Formato"/>
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.LabeledBy="{Binding #EtiquetaFormatoPortabilidad}"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <WrapPanel>
@@ -81,12 +87,12 @@
                   <CheckBox Content="Existe excepción legal" IsChecked="{Binding ExisteExcepcionLegal}" />
                 </WrapPanel>
                 <form:CampoTexto Etiqueta="Detalle de excepción legal" Texto="{Binding DetalleExcepcionLegal}" />
-                <WrapPanel>
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
                   <Button Classes="boton-primario" Content="Exportar portabilidad" Command="{Binding ExportarPortabilidadCommand}" Margin="0,0,8,4" />
                   <Button Classes="boton-secundario" Content="Guardar archivo local" Command="{Binding GuardarExportacionCommand}"
                           IsVisible="{Binding TieneArchivoExportado}" Margin="0,0,0,4" />
                 </WrapPanel>
-                <SelectableTextBlock Text="{Binding ResumenExportacion}" TextWrapping="Wrap"
+                <SelectableTextBlock Text="{Binding ResumenExportacion}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                                      IsVisible="{Binding ResumenExportacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
             </Border>

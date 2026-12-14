@@ -4,6 +4,7 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCajas"
              x:DataType="pan:PantallaCajasViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -12,11 +13,11 @@
                                Titulo="Cajas y fondos" RutaNavegacion="Inicio › Administración › Organización › Cajas y fondos"
                                Subtitulo="Consulte las cajas registradas y configure el límite de efectivo al dar de alta una caja o fondo.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <WrapPanel IsVisible="{Binding !MostrarFormulario}" IsEnabled="{Binding PuedeEditar}">
+          <WrapPanel ItemSpacing="12" LineSpacing="8" IsVisible="{Binding !MostrarFormulario}" IsEnabled="{Binding PuedeEditar}">
             <Button x:Name="ConsultarCajas" Classes="boton-secundario" Content="Consultar cajas"
                     Command="{Binding ConsultarCommand}" />
             <Button x:Name="NuevaCaja" Classes="boton-primario" Command="{Binding NuevaCajaCommand}"
-                    AutomationProperties.Name="Nueva caja" Margin="0,0,0,8"
+                    AutomationProperties.Name="Nueva caja"
                     IsEnabled="{Binding Oficina, Converter={x:Static ObjectConverters.IsNotNull}}">
               <prim:EtiquetaIcono Icono="Plus" Texto="Nueva caja" TamanoIcono="16" />
             </Button>
@@ -24,17 +25,24 @@
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
-    <Border Classes="banner-informativo"
-            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-    </Border>
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
       <StackPanel Spacing="16">
         <Border Classes="tarjeta" IsVisible="{Binding Oficina, Converter={x:Static ObjectConverters.IsNotNull}}">
-          <StackPanel Spacing="6">
-            <TextBlock Text="Oficina institucional" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <TextBlock Text="{Binding Oficina.CodigoSeps, StringFormat='Código SEPS: {0}'}" Classes="texto-secundario"
-                       TextWrapping="Wrap" IsVisible="{Binding Oficina.CodigoSeps, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <TextBlock Text="{Binding Oficina.Direccion}" TextWrapping="Wrap" />
+          <StackPanel Spacing="12">
+            <TextBlock Text="Oficina institucional" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="580" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Dirección" Classes="etiqueta-campo" />
+                <TextBlock Text="{Binding Oficina.Direccion}" TextWrapping="Wrap" />
+              </StackPanel>
+              <StackPanel Spacing="4" IsVisible="{Binding Oficina.CodigoSeps, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="Código SEPS" Classes="etiqueta-campo" />
+                <TextBlock Text="{Binding Oficina.CodigoSeps}" TextWrapping="Wrap" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
           </StackPanel>
         </Border>
         <Border Classes="tarjeta" IsVisible="{Binding MostrarFormulario}" IsEnabled="{Binding PuedeEditar}">
@@ -44,19 +52,19 @@
                        Classes="texto-secundario" TextWrapping="Wrap" />
             <diseno:GrillaCamposAdaptativa AnchoColapso="580" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
-                <TextBlock Text="Tipo de caja *" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaTipoCaja" Text="Tipo de caja *" Classes="etiqueta-campo" />
                 <ComboBox x:Name="TipoCaja" ItemsSource="{Binding TiposCaja}" SelectedItem="{Binding TipoCaja, Mode=TwoWay}"
-                          HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de caja"
+                          HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding #EtiquetaTipoCaja}"
                           DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionTipoCaja}" />
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Límite de efectivo (USD) *" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaLimiteCaja" Text="Límite de efectivo (USD) *" Classes="etiqueta-campo" />
                 <TextBox x:Name="LimiteEfectivoCaja" Text="{Binding LimiteEfectivo, Mode=TwoWay}" MaxLength="24"
-                         PlaceholderText="0,00" AutomationProperties.Name="Límite de efectivo en dólares" />
+                         PlaceholderText="0,00" AutomationProperties.LabeledBy="{Binding #EtiquetaLimiteCaja}" />
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
-            <WrapPanel HorizontalAlignment="Right">
-              <Button Classes="boton-secundario" Content="Cancelar" Command="{Binding CancelarNuevaCajaCommand}" Margin="0,0,12,4" />
+            <WrapPanel HorizontalAlignment="Right" ItemSpacing="12" LineSpacing="8">
+              <Button Classes="boton-secundario" Content="Cancelar" Command="{Binding CancelarNuevaCajaCommand}" />
               <Button x:Name="GuardarCaja" Classes="boton-primario" Content="{Binding TextoGuardar}" Command="{Binding GuardarCajaCommand}" />
             </WrapPanel>
           </StackPanel>
@@ -72,12 +80,12 @@
               <TextBlock Text="Cajas y fondos registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
               <tablas:TablaEstandar AnchoMinimoContenido="700">
                 <tablas:TablaEstandar.Encabezado>
-                  <Grid ColumnDefinitions="2*,*,*,160,100" ColumnSpacing="12">
+                  <Grid ColumnDefinitions="2*,*,*,160,88" ColumnSpacing="12">
                     <TextBlock Text="IDENTIFICADOR" Classes="encabezado-lista-entidad" />
                     <TextBlock Grid.Column="1" Text="OFICINA" Classes="encabezado-lista-entidad" />
                     <TextBlock Grid.Column="2" Text="TIPO" Classes="encabezado-lista-entidad" />
-                    <TextBlock Grid.Column="3" Text="LÍMITE DE EFECTIVO" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="4" Text="ACCIÓN" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="3" Text="LÍMITE DE EFECTIVO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                    <TextBlock Grid.Column="4" Text="ACCIÓN" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                   </Grid>
                 </tablas:TablaEstandar.Encabezado>
                 <tablas:TablaEstandar.Filas>
@@ -85,14 +93,18 @@
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="pan:FilaCaja">
                         <Border Classes="fila-datos">
-                          <Grid ColumnDefinitions="2*,*,*,160,100" ColumnSpacing="12">
+                          <Grid ColumnDefinitions="2*,*,*,160,88" ColumnSpacing="12">
                             <SelectableTextBlock Text="{Binding CajaId}" TextWrapping="Wrap" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Text="{Binding Oficina}" TextWrapping="Wrap" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="2" Text="{Binding Tipo}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Text="{Binding Limite}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                          <Button Grid.Column="4" x:Name="EditarCajaExistente" Classes="boton-secundario" Content="Editar"
+                            <TextBlock Grid.Column="3" Text="{Binding Limite}" Classes="entidad-mono" FontWeight="SemiBold" TextAlignment="Right" VerticalAlignment="Center" />
+                            <Button Grid.Column="4" x:Name="EditarCajaExistente" Classes="boton-accion-fila"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Editar caja" ToolTip.Tip="Editar caja"
                                     IsVisible="{Binding PuedeEditarCaja}" CommandParameter="{Binding}"
-                                    Command="{Binding $parent[pan:PantallaCajas].((pan:PantallaCajasViewModel)DataContext).EditarCajaCommand}" />
+                                    Command="{Binding $parent[pan:PantallaCajas].((pan:PantallaCajasViewModel)DataContext).EditarCajaCommand}">
+                              <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource ColorPrimario}" />
+                            </Button>
                           </Grid>
                         </Border>
                       </DataTemplate>

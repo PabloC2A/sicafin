@@ -57,16 +57,34 @@ public sealed class CarcasaPrincipalPruebas
             using var socios = new PantallaSociosViewModel(canal);
             using var consentimiento = new PantallaConsentimientoViewModel(canal);
 
-            Comprobar(new PantallaSocios { DataContext = socios }, "Personas y contactos", 6);
-            Comprobar(new PantallaConsentimiento { DataContext = consentimiento }, "Consentimiento de datos", 3);
+            var vistaSocios = new PantallaSocios { DataContext = socios };
+            ComprobarEstructura(vistaSocios, "Personas y contactos");
+            Assert.Collection(
+                vistaSocios.GetLogicalDescendants().OfType<TabItem>(),
+                pestana => ComprobarPestana(pestana, "Ficha y contactos", 3),
+                pestana => ComprobarPestana(pestana, "Admisión de socio", 2),
+                pestana => ComprobarPestana(pestana, "Baja de socio", 2),
+                pestana => ComprobarPestana(pestana, "Liquidación y pago", 4),
+                pestana => ComprobarPestana(pestana, "Padrón de socios", 1));
+
+            var vistaConsentimiento = new PantallaConsentimiento { DataContext = consentimiento };
+            ComprobarEstructura(vistaConsentimiento, "Consentimiento de datos");
+            Assert.Equal(3, ContarTarjetas(vistaConsentimiento));
             return true;
 
-            static void Comprobar(Control vista, string titulo, int tarjetas)
+            static void ComprobarPestana(TabItem pestana, string titulo, int tarjetas)
+            {
+                Assert.Equal(titulo, pestana.Header);
+                Assert.Equal(tarjetas, ContarTarjetas(pestana));
+            }
+
+            static int ContarTarjetas(Control vista) => vista.GetLogicalDescendants().OfType<Border>()
+                .Count(b => b.Classes.Contains("tarjeta") && !b.GetLogicalAncestors().OfType<EstadoVacio>().Any());
+
+            static void ComprobarEstructura(Control vista, string titulo)
             {
                 var encabezado = Assert.Single(vista.GetLogicalDescendants().OfType<EncabezadoPagina>());
                 Assert.Equal(titulo, encabezado.Titulo);
-                Assert.Equal(tarjetas, vista.GetLogicalDescendants().OfType<Border>()
-                    .Count(b => b.Classes.Contains("tarjeta") && !b.GetLogicalAncestors().OfType<EstadoVacio>().Any()));
                 Assert.Single(vista.GetLogicalDescendants().OfType<EstadoVacio>());
                 Assert.NotEmpty(vista.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>());
             }

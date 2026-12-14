@@ -1,4 +1,4 @@
-﻿using System.Net.Http;
+using System.Net.Http;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -16,6 +16,44 @@ namespace SICAFIN.Pruebas.CajaOperativa;
 public sealed class ConfirmacionOperacionesAhorroEscritorioPruebas
 {
     private static readonly string[] NombresBuscadores = ["BusquedaCuentaDeposito", "BusquedaCuentaRetiro", "BusquedaCuentaOrigen", "BusquedaCuentaDestino"];
+    [Theory]
+    [InlineData(1200, 2)]
+    [InlineData(560, 1)]
+    public Task Transferencia_AlineaOrigenYDestinoYConservaLosComandos(int ancho, int columnas) =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var transporte = new Transporte();
+            using var canal = new CanalServicio(transporte);
+            using var modelo = new PantallaOperacionesAhorroViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            modelo.IndicePestana = 2;
+            var vista = new PantallaOperacionesAhorro { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = ancho, Height = 760 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                var cuentas = Assert.IsAssignableFrom<Grid>(vista.FindControl<Grid>("CuentasTransferencia"));
+                Assert.True(cuentas.IsEffectivelyVisible);
+                Assert.Equal(columnas, cuentas.ColumnDefinitions.Count);
+                Assert.Equal(columnas == 2 ? 1 : 0, Grid.GetColumn(cuentas.Children[1]));
+                Assert.Equal(columnas == 2 ? 0 : 1, Grid.GetRow(cuentas.Children[1]));
+                Assert.Same(modelo.ConsultarOrigenTransferenciaCommand,
+                    vista.FindControl<CampoBusqueda>("BusquedaCuentaOrigen")!.ComandoBuscar);
+                Assert.Same(modelo.ConsultarDestinoTransferenciaCommand,
+                    vista.FindControl<CampoBusqueda>("BusquedaCuentaDestino")!.ComandoBuscar);
+                var confirmar = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                    boton => boton.IsEffectivelyVisible && Equals(boton.Content, "Transferir entre cuentas"));
+                Assert.Same(modelo.TransferirCommand, confirmar.Command);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
+        });
+
     [Fact]
     public Task ConfirmacionInstitucionalBloqueaCarcasaYPresentaLaCapturaRevisada() =>
         SesionAvalonia.EjecutarAsync(async () =>

@@ -59,6 +59,7 @@ public sealed class CatalogosExternosEscritorioPruebas
                 var boton = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), c => c.Name == "ConsultarCatalogos");
                 var filtro = Assert.Single(ventana.GetVisualDescendants().OfType<TextBox>(), c => c.Name == "CodigoEnte");
                 Assert.Equal(200, filtro.MaxLength);
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<TextBox>(ventana, "Código del ente");
                 var consultar = Assert.IsAssignableFrom<IAsyncRelayCommand>(boton.Command);
 
                 await consultar.ExecuteAsync(null);
@@ -67,6 +68,9 @@ public sealed class CatalogosExternosEscritorioPruebas
                 Assert.Contains("Superintendencia de Economía Popular y Solidaria", Textos(ventana));
                 Assert.Contains("2026.11", Textos(ventana));
                 Assert.Contains("28/11/2026", Textos(ventana));
+                Assert.All(ventana.GetVisualDescendants().OfType<TextBlock>()
+                    .Where(c => c.IsEffectivelyVisible && c.Text is "28/11/2026" or "VIGENTE DESDE"),
+                    texto => Assert.Equal(Avalonia.Media.TextAlignment.Center, texto.TextAlignment));
                 var tabla = Assert.Single(ventana.GetVisualDescendants().OfType<TablaEstandar>());
                 var filas = Assert.IsType<ItemsControl>(tabla.Filas);
                 var pie = Assert.IsType<PaginacionControl>(tabla.Pie);
@@ -130,6 +134,12 @@ public sealed class CatalogosExternosEscritorioPruebas
                 var controles = ventana.GetVisualDescendants().OfType<TextBox>()
                     .Where(c => c.Name is { } nombre && !nombre.StartsWith("PART_", StringComparison.Ordinal))
                     .ToDictionary(c => c.Name!);
+                var vista = Assert.Single(ventana.GetVisualDescendants().OfType<PantallaCargarCatalogo>(), c => c.IsEffectivelyVisible);
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
+                    "Código del ente", "Nombre del ente", "Número de catálogo", "Nombre de catálogo",
+                    "Versión de fuente", "Valores", "Homologaciones", "Lista interna", "Valor interno");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Vigente desde");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Fecha del hecho");
                 controles["EnteCodigo"].Text = "SEPS";
                 controles["EnteNombre"].Text = "Ente de prueba";
                 controles["Numero"].Text = "018";
@@ -142,8 +152,10 @@ public sealed class CatalogosExternosEscritorioPruebas
                 controles["ValorVerificacion"].Text = "P";
                 FijarFecha(ventana, "FechaVerificacion", new DateTime(2026, 11, 29));
                 var confirmar = Assert.Single(ventana.GetVisualDescendants().OfType<CheckBox>(), c => c.Name == "ConfirmarCarga");
-                var enviar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Assert.Single(
-                    ventana.GetVisualDescendants().OfType<Button>(), c => c.Name == "EnviarCarga").Command);
+                var botonCarga = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), c => c.Name == "EnviarCarga");
+                Assert.False(botonCarga.IsEffectivelyEnabled);
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, botonCarga.HorizontalAlignment);
+                var enviar = Assert.IsAssignableFrom<IAsyncRelayCommand>(botonCarga.Command);
                 await enviar.ExecuteAsync(null);
                 Assert.Equal(0, transporte.Escrituras);
                 confirmar.IsChecked = true;
@@ -199,8 +211,13 @@ public sealed class CatalogosExternosEscritorioPruebas
                 var controles = ventana.GetVisualDescendants().OfType<TextBox>()
                     .Where(c => c.Name is { } nombre && !nombre.StartsWith("PART_", StringComparison.Ordinal))
                     .ToDictionary(c => c.Name!);
-                var consultar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Assert.Single(
-                    ventana.GetVisualDescendants().OfType<Button>(), c => c.Name == "ConsultarTraduccion").Command);
+                var vista = Assert.Single(ventana.GetVisualDescendants().OfType<PantallaConsultarTraduccion>(), c => c.IsEffectivelyVisible);
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
+                    "Lista interna", "Código interno", "Código del ente (opcional)", "Número de catálogo (opcional)");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Fecha del hecho");
+                var boton = Assert.Single(vista.GetVisualDescendants().OfType<Button>(), c => c.Name == "ConsultarTraduccion");
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, boton.HorizontalAlignment);
+                var consultar = Assert.IsAssignableFrom<IAsyncRelayCommand>(boton.Command);
                 controles["ListaInterna"].Text = " DESTINOS ";
                 controles["ValorInterno"].Text = "P";
                 pantalla.FechaHecho = "2026-02-30";
@@ -218,10 +235,15 @@ public sealed class CatalogosExternosEscritorioPruebas
                 Dispatcher.UIThread.RunJobs();
                 Assert.Contains("001", Textos(ventana));
                 Assert.Contains("Crédito productivo", Textos(ventana));
+                var resultado = Assert.IsType<GrillaCamposAdaptativa>(vista.FindControl<GrillaCamposAdaptativa>("ResumenTraduccion"));
+                Assert.True(resultado.IsEffectivelyVisible);
+                Assert.Contains(resultado.GetVisualDescendants().OfType<SelectableTextBlock>(), c => c.Text == "001");
+                Assert.Contains("018", Textos(ventana));
 
                 FijarFecha(ventana, "FechaHecho", new DateTime(2026, 11, 27));
                 Dispatcher.UIThread.RunJobs();
                 Assert.DoesNotContain("001", Textos(ventana));
+                Assert.False(resultado.IsEffectivelyVisible);
                 await consultar.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Contains("No encontramos una homologación para esa fecha.", Textos(ventana));
@@ -293,6 +315,12 @@ public sealed class CatalogosExternosEscritorioPruebas
                 Assert.False(Visible<Button>("MenuAdministracion").IsEffectivelyEnabled);
                 Visible<ComboBox>("TipoReferencia").SelectedIndex = politica ? 1 : 0;
                 Dispatcher.UIThread.RunJobs();
+                var modal = Visible<DialogoRegistrarReferencia>("FormularioReferencia");
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(modal, politica
+                    ? ["Tipo de tabla *", "Tipo de registro *", "Soporte *", "Evento de inicio *", "Plazo en años *", "Identificador del artículo normativo *"]
+                    : ["Tipo de tabla *", "Nivel *", "Nombre *", "Ejemplo *"]);
+                var grilla = Visible<GrillaCamposAdaptativa>(politica ? "CamposPoliticaReferencia" : "CamposJerarquiaReferencia");
+                Assert.Equal(2, grilla.ColumnDefinitions.Count);
                 string articulo = Guid.CreateVersion7().ToString("D");
                 if (politica)
                 {

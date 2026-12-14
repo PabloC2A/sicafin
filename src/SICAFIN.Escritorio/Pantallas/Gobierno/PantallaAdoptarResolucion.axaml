@@ -47,8 +47,8 @@
                         <Grid ColumnDefinitions="150,150,180,140,*" ColumnSpacing="12">
                           <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Numero}" FontWeight="Bold" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="1" Text="{Binding Organo}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="2" Text="{Binding Materia}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="3" Text="{Binding Votacion}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="2" Text="{Binding Materia}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Materia}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="3" Text="{Binding Votacion}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Votacion}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="4" Text="{Binding Acta}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Acta}" VerticalAlignment="Center" />
                         </Grid>
                       </Border>
@@ -143,7 +143,7 @@
             <TextBlock Text="Acta firmada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <TextBlock Text="Adjunte el documento firmado completo (máximo 20 MiB). SICAFIN comprueba la huella del archivo, no la firma."
                        Classes="texto-secundario" TextWrapping="Wrap" />
-            <WrapPanel>
+            <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
               <Button Classes="boton-secundario" Content="Elegir acta" Command="{Binding ElegirActaCommand}" Margin="0,0,8,4" />
               <Button Classes="boton-secundario" Content="Quitar acta" Command="{Binding QuitarActaCommand}" Margin="0,0,0,4"
                       IsVisible="{Binding NombreActa, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

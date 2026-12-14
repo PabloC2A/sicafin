@@ -4,7 +4,6 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
-             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoNuevoUsuario"
@@ -19,29 +18,28 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Use los identificadores identificador que emite SICAFIN para la persona, el usuario y los roles."
-                     Classes="banner-informativo-texto" />
+          <TextBlock Text="Use los identificadores que emite SICAFIN para la persona y los roles."
+                     Classes="banner-informativo-texto" TextWrapping="Wrap" />
         </Border>
 
-        <diseno:GrillaCamposAdaptativa AnchoColapso="600"
-                                       AnchoMinimoColumna="220"
+        <diseno:GrillaCamposAdaptativa AnchoColapso="460"
                                        ColumnasMaximas="2"
                                        ColumnSpacing="14"
                                        RowSpacing="16">
           <StackPanel Spacing="6">
-            <TextBlock Text="Identificador de persona existente *" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaPersonaId" Text="Identificador de persona existente *" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <TextBox x:Name="CampoPersonaId"
                      Text="{Binding PersonaId, Mode=TwoWay}"
-                     AutomationProperties.Name="Identificador de persona existente" />
+                     AutomationProperties.LabeledBy="{Binding #EtiquetaPersonaId}" />
           </StackPanel>
 
           <StackPanel Spacing="6">
-            <TextBlock Text="Nombre de usuario *" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaNombreUsuario" Text="Nombre de usuario *" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <TextBox x:Name="CampoNombreUsuario"
                      Text="{Binding NombreUsuario, Mode=TwoWay}"
                      MaxLength="50"
                      PlaceholderText="Ej: jlopez"
-                     AutomationProperties.Name="Nombre de usuario" />
+                     AutomationProperties.LabeledBy="{Binding #EtiquetaNombreUsuario}" />
           </StackPanel>
 
           <StackPanel Spacing="6">
@@ -54,10 +52,10 @@
           </StackPanel>
 
           <StackPanel Spacing="6">
-            <TextBlock Text="Fecha de alta *" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaFechaAlta" Text="Fecha de alta *" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha x:Name="CampoFechaAlta"
                      SelectedDate="{Binding FechaAlta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                     AutomationProperties.Name="Fecha de alta" />
+                     AutomationProperties.LabeledBy="{Binding #EtiquetaFechaAlta}" />
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
 
@@ -66,15 +64,15 @@
                   IsChecked="{Binding SegundoFactorActivo, Mode=TwoWay}" />
 
         <StackPanel Spacing="6">
-          <TextBlock Text="Roles iniciales y vigencia *" Classes="etiqueta-campo" />
-          <TextBlock Text="Uno por línea: identificador;aaaa-MM-dd;aaaa-MM-dd. Deje vacía la fecha final si no aplica."
-                     Classes="ayuda-campo" />
+          <TextBlock x:Name="EtiquetaRolesIniciales" Text="Roles iniciales y vigencia *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+          <TextBlock Text="Uno por línea: identificador;AAAA-MM-DD;AAAA-MM-DD. Deje vacía la fecha final si no aplica."
+                     Classes="ayuda-campo" TextWrapping="Wrap" />
           <TextBox x:Name="CampoRolesIniciales"
                    Text="{Binding RolesInicialesTexto, Mode=TwoWay}"
                    AcceptsReturn="True"
                    TextWrapping="Wrap"
                    MinHeight="88"
-                   AutomationProperties.Name="Roles iniciales y vigencia" />
+                   AutomationProperties.LabeledBy="{Binding #EtiquetaRolesIniciales}" />
         </StackPanel>
       </StackPanel>
     </dialogos:DialogoFormulario.ContenidoFormulario>

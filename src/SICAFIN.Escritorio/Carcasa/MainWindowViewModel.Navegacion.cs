@@ -29,6 +29,14 @@ public sealed partial class MainWindowViewModel
     {
         SeccionAbierta = null;
         VersionMenu++;
+        if (MostrarGuiaAyuda && PantallaGuiaAyuda is { } pantalla && !value.Contains(pantalla))
+        {
+            CerrarAyuda();
+        }
+
+        OnPropertyChanged(nameof(ResultadosAyuda));
+        OnPropertyChanged(nameof(AyudaSinResultados));
+        OnPropertyChanged(nameof(ComandoGuiaPagina));
     }
 
     /// <summary>Pantallas operativas mostradas en el menú principal de la barra lateral.</summary>

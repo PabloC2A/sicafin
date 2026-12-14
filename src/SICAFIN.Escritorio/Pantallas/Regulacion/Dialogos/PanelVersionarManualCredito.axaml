@@ -3,6 +3,7 @@
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelVersionarManualCredito"
@@ -17,36 +18,53 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
-        <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+        <TextBlock Text="Datos de la versión" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <form:CampoTexto Etiqueta="Identificador resolución aprobatoria *" Texto="{Binding Pantalla.ResolucionAprobacionId}" LongitudMaxima="36" />
           <StackPanel Spacing="4">
-            <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaDesdeManual" Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                             AutomationProperties.Name="Vigente desde" />
+                             AutomationProperties.Name="Vigente desde" AutomationProperties.LabeledBy="{Binding #EtiquetaDesdeManual}" />
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Última revisión (DD/MM/AAAA)" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaRevisionManual" Text="Última revisión (DD/MM/AAAA)" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.FechaUltimaRevision, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                             AutomationProperties.Name="Última revisión" />
+                             AutomationProperties.Name="Última revisión" AutomationProperties.LabeledBy="{Binding #EtiquetaRevisionManual}" />
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Fecha envío SEPS (DD/MM/AAAA)" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaEnvioManual" Text="Fecha envío SEPS (DD/MM/AAAA)" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.FechaEnvioSeps, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                             AutomationProperties.Name="Fecha envío SEPS" />
+                             AutomationProperties.Name="Fecha envío SEPS" AutomationProperties.LabeledBy="{Binding #EtiquetaEnvioManual}" />
           </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <TextBlock Text="Archivo del manual" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <form:CampoTexto Etiqueta="Identificador archivo existente (si no adjunta)" Texto="{Binding Pantalla.ArchivoId}" LongitudMaxima="36" />
           <StackPanel Spacing="4">
             <TextBlock Text="Clasificación del archivo adjunto" Classes="etiqueta-campo" />
             <ComboBox ItemsSource="{Binding Pantalla.ClasificacionesArchivo}" SelectedItem="{Binding Pantalla.ClasificacionArchivo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Clasificación del archivo adjunto"/>
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
-        <WrapPanel ItemSpacing="8" LineSpacing="6">
-          <Button Classes="boton-secundario" Content="Elegir archivo del manual" Command="{Binding Pantalla.ElegirArchivoManualCommand}" />
-          <Button Classes="boton-secundario" Content="Quitar archivo" Command="{Binding Pantalla.QuitarArchivoManualCommand}"
-                  IsVisible="{Binding Pantalla.NombreArchivoCargado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        </WrapPanel>
-        <SelectableTextBlock Text="{Binding Pantalla.NombreArchivoCargado}" TextWrapping="Wrap"
-                             IsVisible="{Binding Pantalla.NombreArchivoCargado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <StackPanel Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="Adjunto del manual" Classes="etiqueta-campo" />
+            <SelectableTextBlock Text="{Binding Pantalla.NombreArchivoCargado}" TextWrapping="Wrap"
+                                 AutomationProperties.LiveSetting="Polite"
+                                 IsVisible="{Binding Pantalla.NombreArchivoCargado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button Classes="boton-accion-fila" Command="{Binding Pantalla.ElegirArchivoManualCommand}"
+                    AutomationProperties.Name="Elegir archivo del manual" ToolTip.Tip="Elegir archivo del manual">
+              <material:MaterialIcon Kind="Paperclip" Width="18" Height="18" Foreground="{DynamicResource ColorPrimario}" />
+            </Button>
+            <Button Classes="boton-accion-fila" Command="{Binding Pantalla.QuitarArchivoManualCommand}"
+                    AutomationProperties.Name="Quitar archivo" ToolTip.Tip="Quitar archivo"
+                    IsVisible="{Binding Pantalla.NombreArchivoCargado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <material:MaterialIcon Kind="Close" Width="18" Height="18" Foreground="{DynamicResource ColorTextoError}" />
+            </Button>
+          </StackPanel>
+        </Grid>
+        <TextBlock Text="Aprobación y requisitos" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
         <form:CampoTexto Etiqueta="Niveles de aprobación (opcional)" Texto="{Binding Pantalla.NivelesTexto}" Multilinea="True"
                          Ayuda="monto_desde_usd|monto_hasta_usd|BAJO/MEDIO/ALTO|organo_uuid|firmas" />
         <form:CampoTexto Etiqueta="Requisitos documentales (opcional)" Texto="{Binding Pantalla.RequisitosTexto}" Multilinea="True"

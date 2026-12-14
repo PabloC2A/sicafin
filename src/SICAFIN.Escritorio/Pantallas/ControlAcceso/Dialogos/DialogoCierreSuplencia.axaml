@@ -16,18 +16,18 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <StackPanel Spacing="6">
-          <TextBlock Text="Identificador de la suplencia" Classes="etiqueta-campo" />
+          <TextBlock x:Name="EtiquetaSuplenciaId" Text="Identificador de la suplencia" Classes="etiqueta-campo" TextWrapping="Wrap" />
           <TextBox x:Name="CampoSuplenciaId" Text="{Binding SuplenciaId}" MaxLength="36"
-                   AutomationProperties.Name="Identificador de la suplencia" />
+                   AutomationProperties.LabeledBy="{Binding #EtiquetaSuplenciaId}" />
           <TextBlock Text="Si selecciona una fila antes de abrir el diálogo, el identificador se completa automáticamente."
                      Classes="texto-secundario" TextWrapping="Wrap" />
         </StackPanel>
         <StackPanel Spacing="6">
-          <TextBlock Text="Fecha de cierre" Classes="etiqueta-campo" />
+          <TextBlock x:Name="EtiquetaCierre" Text="Fecha de cierre" Classes="etiqueta-campo" TextWrapping="Wrap" />
           <form:CampoFecha x:Name="SelectorFechaCierre"
                               SelectedDate="{Binding FechaCierre, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                               HorizontalAlignment="Stretch"
-                              AutomationProperties.Name="Fecha de cierre" />
+                              AutomationProperties.LabeledBy="{Binding #EtiquetaCierre}" />
         </StackPanel>
         <Border Classes.banner-informativo="{Binding !Revocar}"
                 Classes.banner-advertencia="{Binding Revocar}">

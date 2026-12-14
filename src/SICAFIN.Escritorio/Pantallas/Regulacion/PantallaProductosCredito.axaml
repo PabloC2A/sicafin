@@ -33,10 +33,16 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Catálogo de productos de crédito" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <WrapPanel>
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
                   <CheckBox Content="Solo activos" IsChecked="{Binding SoloActivos}" Margin="0,0,16,0" />
                   <Button Classes="boton-secundario" Content="Consultar productos" Command="{Binding ConsultarProductosCommand}" />
                 </WrapPanel>
+              </StackPanel>
+            </Border>
+
+            <Border x:Name="TarjetaResultado" Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Productos encontrados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <tablas:TablaTexto DataContext="{Binding TablaProductos}" />
               </StackPanel>
             </Border>
@@ -54,7 +60,7 @@
                     <ComboBox ItemsSource="{Binding NivelesRiesgo}" SelectedItem="{Binding NivelRiesgo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Nivel de riesgo"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha evaluación (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <TextBlock Text="Fecha de evaluación (DD/MM/AAAA)" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding FechaEvaluacionRiesgo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha evaluación" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
@@ -74,7 +80,7 @@
                     <form:CampoFecha SelectedDate="{Binding FechaRetiro, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente hasta retiro" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <WrapPanel>
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
                   <Button Classes="boton-primario" Content="Activar producto" Command="{Binding ActivarProductoCommand}" Margin="0,0,8,4" />
                   <Button Classes="boton-secundario" Content="Suspender producto" Command="{Binding SolicitarSuspensionCommand}" Margin="0,0,8,4" />
                   <Button Classes="boton-secundario" Content="Retirar producto" Command="{Binding SolicitarRetiroCommand}" Margin="0,0,0,4" />

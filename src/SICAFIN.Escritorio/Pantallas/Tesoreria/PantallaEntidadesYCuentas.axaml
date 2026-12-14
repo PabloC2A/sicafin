@@ -25,32 +25,28 @@
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Entidades del SFN">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <Border Classes="banner-informativo">
-              <TextBlock Text="Aquí solo se muestran las entidades y cuentas institucionales registradas o actualizadas en esta sesión."
-                         TextWrapping="Wrap" />
-            </Border>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar o actualizar entidad del SFN" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador de persona jurídica" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PersonaEntidadId}"  AutomationProperties.Name="Identificador de persona jurídica"/>
+                    <TextBlock x:Name="EtiquetaPersonaEntidadId" Text="Identificador de persona jurídica" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PersonaEntidadId}" AutomationProperties.LabeledBy="{Binding #EtiquetaPersonaEntidadId}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Tipo de entidad" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposEntidadSfn}" SelectedItem="{Binding TipoEntidad}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de entidad"/>
+                    <TextBlock x:Name="EtiquetaTipoEntidad" Text="Tipo de entidad" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposEntidadSfn}" SelectedItem="{Binding TipoEntidad}" HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding #EtiquetaTipoEntidad}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Código de entidad" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CodigoEntidad}"  AutomationProperties.Name="Código de entidad"/>
+                    <TextBlock x:Name="EtiquetaCodigoEntidad" Text="Código de entidad" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CodigoEntidad}" AutomationProperties.LabeledBy="{Binding #EtiquetaCodigoEntidad}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador entidad existente (para actualizar)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding EntidadExistenteId}"  AutomationProperties.Name="Identificador entidad existente (para actualizar)"/>
+                    <TextBlock x:Name="EtiquetaEntidadExistenteId" Text="Identificador de la entidad (para actualizar)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding EntidadExistenteId}" AutomationProperties.LabeledBy="{Binding #EtiquetaEntidadExistenteId}"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Guardar entidad SFN"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Guardar entidad SFN"
                         Command="{Binding RegistrarOActualizarEntidadSfnCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenEntidad}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenEntidad, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -59,14 +55,16 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Entidades trabajadas en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <tablas:TablaEstandar AnchoMinimoContenido="680" IsVisible="{Binding !PaginadorEntidades.Vacio}">
+                <TextBlock Text="Entidades registradas o actualizadas en esta sesión" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <TextBlock Text="Seleccione una fila para completar el identificador al actualizar la entidad o registrar una cuenta."
+                           TextWrapping="Wrap" IsVisible="{Binding !PaginadorEntidades.Vacio}" />
+                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorEntidades.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="240,120,110,*" ColumnSpacing="8">
-                      <TextBlock Grid.Column="0" Text="ENTIDAD ID" Classes="encabezado-lista-entidad" />
+                    <Grid ColumnDefinitions="284,140,126,*" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="IDENTIFICADOR DE LA ENTIDAD" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="TIPO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="3" Text="ACCIÓN" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="OPERACIÓN" Classes="encabezado-lista-entidad" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -75,8 +73,8 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaEntidadSfnTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="240,120,110,*" ColumnSpacing="8">
-                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding EntidadSfnId}" TextTrimming="CharacterEllipsis" />
+                            <Grid ColumnDefinitions="284,140,126,*" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding EntidadSfnId}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding EntidadSfnId}" />
                               <TextBlock Grid.Column="1" Text="{Binding Tipo}" />
                               <TextBlock Grid.Column="2" Text="{Binding CodigoEntidad}" />
                               <TextBlock Grid.Column="3" Text="{Binding Operacion}" />
@@ -91,7 +89,7 @@
                   </tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
                 <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin entidades en esta sesión"
-                                  Mensaje="Registre una entidad financiera para utilizar su código en cuentas o inversiones."
+                                  Mensaje="Registre una entidad financiera para seleccionarla al registrar una cuenta institucional."
                                   MostrarAccion="False" IsVisible="{Binding PaginadorEntidades.Vacio}" />
               </StackPanel>
             </Border>
@@ -105,29 +103,45 @@
                 <TextBlock Text="Registrar cuenta bancaria institucional" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador entidad SFN existente" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding EntidadCuentaId}"  AutomationProperties.Name="Identificador entidad SFN existente"/>
+                    <TextBlock x:Name="EtiquetaEntidadCuentaId" Text="Identificador de la entidad SFN existente" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding EntidadCuentaId}" AutomationProperties.LabeledBy="{Binding #EtiquetaEntidadCuentaId}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador de cuenta contable vinculada" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CuentaContableId}"  AutomationProperties.Name="Identificador de cuenta contable vinculada"/>
+                    <TextBlock x:Name="EtiquetaCuentaContableId" Text="Identificador de cuenta contable vinculada" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CuentaContableId}" AutomationProperties.LabeledBy="{Binding #EtiquetaCuentaContableId}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Número de cuenta" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NumeroCuenta}"  AutomationProperties.Name="Número de cuenta"/>
+                    <TextBlock x:Name="EtiquetaNumeroCuenta" Text="Número de cuenta" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding NumeroCuenta}" AutomationProperties.LabeledBy="{Binding #EtiquetaNumeroCuenta}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Tipo de cuenta" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposCuentaBancaria}" SelectedItem="{Binding TipoCuenta}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de cuenta"/>
+                    <TextBlock x:Name="EtiquetaTipoCuenta" Text="Tipo de cuenta" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposCuentaBancaria}" SelectedItem="{Binding TipoCuenta}" HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding #EtiquetaTipoCuenta}"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding FirmasAutorizadas}" PlaceholderText="Firmas autorizadas"  AutomationProperties.Name="Registrar cuenta bancaria institucional"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
-                  <TextBox Text="{Binding PersonaNuevaEntidadId}" PlaceholderText="Identificador persona nueva entidad (opcional)"  AutomationProperties.Name="Identificador persona nueva entidad (opcional)"/>
-                  <ComboBox ItemsSource="{Binding TiposEntidadSfn}" SelectedItem="{Binding TipoNuevaEntidad}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Registrar cuenta bancaria institucional"/>
-                  <TextBox Text="{Binding CodigoNuevaEntidad}" PlaceholderText="Código nueva entidad (opcional)"  AutomationProperties.Name="Código nueva entidad (opcional)"/>
+                <StackPanel Spacing="4">
+                  <TextBlock x:Name="EtiquetaFirmasAutorizadas" Text="Firmas autorizadas" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding FirmasAutorizadas}" AutomationProperties.LabeledBy="{Binding #EtiquetaFirmasAutorizadas}" />
+                </StackPanel>
+                <TextBlock Text="Datos para una entidad nueva" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
+                <TextBlock Text="Complete esta sección solo si la cuenta no pertenece a una entidad existente."
+                           TextWrapping="Wrap" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaPersonaNuevaEntidad" Text="Persona jurídica de la nueva entidad (ID)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding PersonaNuevaEntidadId}" AutomationProperties.LabeledBy="{Binding #EtiquetaPersonaNuevaEntidad}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaTipoNuevaEntidad" Text="Tipo de la nueva entidad" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposEntidadSfn}" SelectedItem="{Binding TipoNuevaEntidad}" HorizontalAlignment="Stretch"
+                              AutomationProperties.LabeledBy="{Binding #EtiquetaTipoNuevaEntidad}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaCodigoNuevaEntidad" Text="Código de la nueva entidad" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CodigoNuevaEntidad}" AutomationProperties.LabeledBy="{Binding #EtiquetaCodigoNuevaEntidad}" />
+                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar cuenta institucional"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar cuenta institucional"
                         Command="{Binding RegistrarCuentaInstitucionalCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenCuenta}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenCuenta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -137,10 +151,10 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Cuentas registradas en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <tablas:TablaEstandar AnchoMinimoContenido="700" IsVisible="{Binding !PaginadorCuentas.Vacio}">
+                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorCuentas.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="220,140,110,*" ColumnSpacing="8">
-                      <TextBlock Grid.Column="0" Text="CUENTA INST. ID" Classes="encabezado-lista-entidad" />
+                    <Grid ColumnDefinitions="284,142,130,*" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="IDENTIFICADOR DE LA CUENTA" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="NÚMERO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="TIPO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="3" Text="FIRMAS" Classes="encabezado-lista-entidad" />
@@ -151,8 +165,8 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaCuentaInstitucionalTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="220,140,110,*" ColumnSpacing="8">
-                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding CuentaInstId}" TextTrimming="CharacterEllipsis" />
+                            <Grid ColumnDefinitions="284,142,130,*" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding CuentaInstId}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CuentaInstId}" />
                               <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding Numero}" />
                               <TextBlock Grid.Column="2" Text="{Binding Tipo}" />
                               <TextBlock Grid.Column="3" Text="{Binding FirmasAutorizadas}" TextTrimming="CharacterEllipsis" />
@@ -167,7 +181,7 @@
                   </tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
                 <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin cuentas en esta sesión"
-                                  Mensaje="Registre una cuenta institucional para usar su código en movimientos y conciliación bancaria."
+                                  Mensaje="Registre una cuenta institucional para usarla en movimientos y conciliación bancaria."
                                   MostrarAccion="False" IsVisible="{Binding PaginadorCuentas.Vacio}" />
               </StackPanel>
             </Border>

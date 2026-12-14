@@ -98,7 +98,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(CatalogosActiva))]
     [NotifyPropertyChangedFor(nameof(TiposActiva))]
     [NotifyPropertyChangedFor(nameof(ConfirmacionCreditoActiva))]
-    [NotifyPropertyChangedFor(nameof(FormularioFlotanteActivo))]
+    [NotifyPropertyChangedFor(nameof(FormularioFlotanteActivo), nameof(ComandoGuiaPagina))]
     public partial IPantalla? PantallaActiva { get; set; }
 
     /// <summary>Pantalla de suplencias cuyo diálogo puede ocupar la ventana completa.</summary>

@@ -28,47 +28,50 @@
                 <TextBlock Text="Registrar orden de pago en ventanilla" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del turno de caja" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TurnoPagoId}"  AutomationProperties.Name="Identificador del turno de caja"/>
+                    <TextBlock x:Name="EtiquetaTurnoPagoId" Text="Identificador del turno de caja" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TurnoPagoId}" AutomationProperties.LabeledBy="{Binding #EtiquetaTurnoPagoId}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Monto a pagar (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding MontoPagoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto a pagar (USD)"/>
+                    <TextBlock x:Name="EtiquetaMontoPagoTexto" Text="Monto a pagar (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding MontoPagoTexto}" PlaceholderText="0.00" AutomationProperties.LabeledBy="{Binding #EtiquetaMontoPagoTexto}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador persona beneficiario (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PersonaBeneficiarioId}"  AutomationProperties.Name="Identificador persona beneficiario (opcional)"/>
+                    <TextBlock x:Name="EtiquetaPersonaBeneficiarioId" Text="ID de la persona beneficiaria (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PersonaBeneficiarioId}" AutomationProperties.LabeledBy="{Binding #EtiquetaPersonaBeneficiarioId}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador proveedor (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ProveedorPagoId}"  AutomationProperties.Name="Identificador proveedor (opcional)"/>
+                    <TextBlock x:Name="EtiquetaProveedorPagoId" Text="ID del proveedor (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ProveedorPagoId}" AutomationProperties.LabeledBy="{Binding #EtiquetaProveedorPagoId}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Nombre del beneficiario" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BeneficiarioNombre}"  AutomationProperties.Name="Nombre del beneficiario"/>
+                    <TextBlock x:Name="EtiquetaBeneficiarioNombre" Text="Nombre del beneficiario" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding BeneficiarioNombre}" AutomationProperties.LabeledBy="{Binding #EtiquetaBeneficiarioNombre}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Código cuenta contable (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CodigoCuentaPago}"  AutomationProperties.Name="Código cuenta contable (opcional)"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DocumentoSoportePago}"  AutomationProperties.Name="Documento soporte"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SolicitudAprobacionPagoId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador aprobador (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AprobadoPorPago}"  AutomationProperties.Name="Identificador aprobador (opcional)"/>
+                    <TextBlock x:Name="EtiquetaCodigoCuentaPago" Text="Código de cuenta contable (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CodigoCuentaPago}" AutomationProperties.LabeledBy="{Binding #EtiquetaCodigoCuentaPago}"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <StackPanel Spacing="4">
-                  <TextBlock x:Name="EtiquetaConceptoPago" Text="Concepto del pago" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding ConceptoPago}" AutomationProperties.LabeledBy="{Binding #EtiquetaConceptoPago}" />
-                </StackPanel>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar orden de pago"
+                <TextBlock Text="Respaldo y doble firma" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaDocumentoSoportePago" Text="Documento de soporte" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding DocumentoSoportePago}" AutomationProperties.LabeledBy="{Binding #EtiquetaDocumentoSoportePago}"/>
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaConceptoPago" Text="Concepto del pago" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ConceptoPago}" AutomationProperties.LabeledBy="{Binding #EtiquetaConceptoPago}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaSolicitudAprobacionPagoId" Text="ID de solicitud de doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SolicitudAprobacionPagoId}" AutomationProperties.LabeledBy="{Binding #EtiquetaSolicitudAprobacionPagoId}"/>
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaAprobadoPorPago" Text="ID del aprobador (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AprobadoPorPago}" AutomationProperties.LabeledBy="{Binding #EtiquetaAprobadoPorPago}"/>
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar orden de pago"
                         Command="{Binding RegistrarOrdenPagoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenOrdenPago}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenOrdenPago, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -84,65 +87,74 @@
                 <TextBlock Text="Registrar orden de ingreso en ventanilla" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del turno de caja" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TurnoIngresoId}"  AutomationProperties.Name="Identificador del turno de caja"/>
+                    <TextBlock x:Name="EtiquetaTurnoIngresoId" Text="Identificador del turno de caja" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding TurnoIngresoId}" AutomationProperties.LabeledBy="{Binding #EtiquetaTurnoIngresoId}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Monto recibido (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding MontoIngresoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto recibido (USD)"/>
+                    <TextBlock x:Name="EtiquetaMontoIngresoTexto" Text="Monto recibido (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding MontoIngresoTexto}" PlaceholderText="0.00" AutomationProperties.LabeledBy="{Binding #EtiquetaMontoIngresoTexto}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador persona que entrega (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PersonaEntregaId}"  AutomationProperties.Name="Identificador persona que entrega (opcional)"/>
+                    <TextBlock x:Name="EtiquetaPersonaEntregaId" Text="ID de la persona que entrega (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PersonaEntregaId}" AutomationProperties.LabeledBy="{Binding #EtiquetaPersonaEntregaId}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador socio (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SocioIngresoId}"  AutomationProperties.Name="Identificador socio (opcional)"/>
+                    <TextBlock x:Name="EtiquetaSocioIngresoId" Text="ID del socio (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SocioIngresoId}" AutomationProperties.LabeledBy="{Binding #EtiquetaSocioIngresoId}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Nombre de quien entrega" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding QuienEntregaNombre}"  AutomationProperties.Name="Nombre de quien entrega"/>
+                    <TextBlock x:Name="EtiquetaQuienEntregaNombre" Text="Nombre de quien entrega" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding QuienEntregaNombre}" AutomationProperties.LabeledBy="{Binding #EtiquetaQuienEntregaNombre}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Código cuenta contable (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CodigoCuentaIngreso}"  AutomationProperties.Name="Código cuenta contable (opcional)"/>
+                    <TextBlock x:Name="EtiquetaCodigoCuentaIngreso" Text="Código de cuenta contable (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CodigoCuentaIngreso}" AutomationProperties.LabeledBy="{Binding #EtiquetaCodigoCuentaIngreso}"/>
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <TextBlock Text="Respaldo y doble firma" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaDocumentoSoporteIngreso" Text="Documento de soporte" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding DocumentoSoporteIngreso}" AutomationProperties.LabeledBy="{Binding #EtiquetaDocumentoSoporteIngreso}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DocumentoSoporteIngreso}"  AutomationProperties.Name="Documento soporte"/>
+                    <TextBlock x:Name="EtiquetaConceptoIngreso" Text="Concepto del ingreso" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ConceptoIngreso}" AutomationProperties.LabeledBy="{Binding #EtiquetaConceptoIngreso}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SolicitudAprobacionIngresoId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
+                    <TextBlock x:Name="EtiquetaSolicitudAprobacionIngresoId" Text="ID de solicitud de doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SolicitudAprobacionIngresoId}" AutomationProperties.LabeledBy="{Binding #EtiquetaSolicitudAprobacionIngresoId}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador aprobador (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AprobadoPorIngreso}"  AutomationProperties.Name="Identificador aprobador (opcional)"/>
+                    <TextBlock x:Name="EtiquetaAprobadoPorIngreso" Text="ID del aprobador (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding AprobadoPorIngreso}" AutomationProperties.LabeledBy="{Binding #EtiquetaAprobadoPorIngreso}"/>
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <TextBlock Text="Licitud de fondos (si aplica)" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaBeneficiarioFinal" Text="Beneficiario final" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding BeneficiarioFinalLicitud}" AutomationProperties.LabeledBy="{Binding #EtiquetaBeneficiarioFinal}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Beneficiario final (licitud, si aplica)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BeneficiarioFinalLicitud}"  AutomationProperties.Name="Beneficiario final (licitud, si aplica)"/>
+                    <TextBlock x:Name="EtiquetaFormaLicitud" Text="Forma de entrega" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding FormasLicitud}" SelectedItem="{Binding FormaLicitud}" HorizontalAlignment="Stretch"
+                              AutomationProperties.LabeledBy="{Binding #EtiquetaFormaLicitud}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Origen y destino de fondos (licitud)" Classes="etiqueta-campo" />
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                      <TextBox Text="{Binding OrigenFondosLicitud}" PlaceholderText="Origen"  AutomationProperties.Name="Origen"/>
-                      <TextBox Grid.Column="1" Text="{Binding DestinoFondosLicitud}" PlaceholderText="Destino"  AutomationProperties.Name="Destino"/>
-                    </Grid>
+                    <TextBlock x:Name="EtiquetaOrigenFondos" Text="Origen de fondos" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding OrigenFondosLicitud}" AutomationProperties.LabeledBy="{Binding #EtiquetaOrigenFondos}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Forma y archivo licitud (identificador opcional)" Classes="etiqueta-campo" />
-                    <Grid ColumnDefinitions="150,*" ColumnSpacing="8">
-                      <ComboBox ItemsSource="{Binding FormasLicitud}" SelectedItem="{Binding FormaLicitud}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Forma y archivo licitud (identificador opcional)"/>
-                      <TextBox Grid.Column="1" Text="{Binding ArchivoLicitudId}" PlaceholderText="Identificador archivo"  AutomationProperties.Name="Identificador archivo"/>
-                    </Grid>
+                    <TextBlock x:Name="EtiquetaDestinoFondos" Text="Destino de fondos" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding DestinoFondosLicitud}" AutomationProperties.LabeledBy="{Binding #EtiquetaDestinoFondos}" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Spacing="4">
-                  <TextBlock x:Name="EtiquetaConceptoIngreso" Text="Concepto del ingreso" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding ConceptoIngreso}" AutomationProperties.LabeledBy="{Binding #EtiquetaConceptoIngreso}" />
+                  <TextBlock x:Name="EtiquetaArchivoLicitud" Text="ID del archivo de licitud (opcional)" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding ArchivoLicitudId}" AutomationProperties.LabeledBy="{Binding #EtiquetaArchivoLicitud}" />
                 </StackPanel>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar orden de ingreso"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar orden de ingreso"
                         Command="{Binding RegistrarOrdenIngresoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenOrdenIngreso}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenOrdenIngreso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

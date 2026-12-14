@@ -31,10 +31,14 @@
                                  MarcadorBusqueda="Código de estructura (vacío para todas)"
                                  ComandoBuscar="{Binding ListarEstructurasCommand}"
                                  ComandoLimpiar="{Binding LimpiarCatalogoFiltroCommand}" />
-            <StackPanel Orientation="Horizontal" Spacing="16">
-              <CheckBox Content="Solo vigentes" IsChecked="{Binding SoloVigentes}" />
-              <form:CampoFecha Width="180" PlaceholderText="Fecha ref. (DD/MM/AAAA)" SelectedDate="{Binding FechaReferenciaCatalogo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de referencia" />
-            </StackPanel>
+            <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <CheckBox Content="Solo vigentes" IsChecked="{Binding SoloVigentes}" VerticalAlignment="Bottom" />
+              <StackPanel Spacing="4">
+                <TextBlock x:Name="EtiquetaFechaReferencia" Text="Fecha de referencia (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                <form:CampoFecha SelectedDate="{Binding FechaReferenciaCatalogo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                                 AutomationProperties.LabeledBy="{Binding #EtiquetaFechaReferencia}" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Estructuras registradas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -46,8 +50,8 @@
                       <TextBlock Grid.Column="2" Text="FORMATO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="3" Text="APLICABILIDAD" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="4" Text="DESDE" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="5" Text="CAMPOS" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="6" Text="REGLAS" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="5" Text="CAMPOS" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="6" Text="REGLAS" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -62,8 +66,8 @@
                               <TextBlock Grid.Column="2" Text="{Binding Formato}" />
                               <TextBlock Grid.Column="3" Text="{Binding Aplicabilidad}" TextTrimming="CharacterEllipsis" />
                               <TextBlock Grid.Column="4" Text="{Binding VigenteDesde, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
-                              <TextBlock Grid.Column="5" Text="{Binding CantidadCampos}" />
-                              <TextBlock Grid.Column="6" Text="{Binding CantidadReglasCuadre}" />
+                              <TextBlock Grid.Column="5" Text="{Binding CantidadCampos}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="6" Text="{Binding CantidadReglasCuadre}" TextAlignment="Right" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -123,43 +127,81 @@
                     <form:CampoFecha SelectedDate="{Binding VigenteHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente hasta" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador estructura previa requerida (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding RequiereEstructuraId}"  AutomationProperties.Name="Identificador estructura previa requerida (opcional)"/>
+                    <TextBlock Text="ID de la estructura previa (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding RequiereEstructuraId}"  AutomationProperties.Name="ID de la estructura previa (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
 
-                <TextBlock Text="Campos de la estructura" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="10" RowSpacing="8">
-                  <TextBox Text="{Binding OrdenCampoTexto}" PlaceholderText="Orden"  AutomationProperties.Name="Orden"/>
-                  <TextBox Text="{Binding NombreCampo}" PlaceholderText="Nombre del campo"  AutomationProperties.Name="Nombre del campo"/>
-                  <TextBox Text="{Binding DominioCampo}" PlaceholderText="Dominio"  AutomationProperties.Name="Dominio"/>
-                  <TextBox Text="{Binding LongitudCampoTexto}" PlaceholderText="Longitud"  AutomationProperties.Name="Longitud"/>
-                  <TextBox Text="{Binding OrigenCampo}" PlaceholderText="Origen"  AutomationProperties.Name="Origen"/>
-                  <TextBox Text="{Binding CatalogoCampoId}" PlaceholderText="Identificador catálogo (opcional)"  AutomationProperties.Name="Identificador catálogo (opcional)"/>
-                </diseno:GrillaCamposAdaptativa>
-                <CheckBox Content="Campo obligatorio" IsChecked="{Binding CampoObligatorio}" />
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                  <Button Classes="boton-secundario" Content="Agregar campo" Command="{Binding AgregarCampoEstructuraCommand}" />
-                  <Button Classes="boton-secundario" Content="Quitar campo" Command="{Binding QuitarCampoEstructuraCommand}" />
-                </StackPanel>
-
-                <TextBlock Text="Reglas de cuadre" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="4" ColumnSpacing="10" RowSpacing="8">
-                  <TextBox Text="{Binding DescripcionRegla}" PlaceholderText="Descripción de regla"  AutomationProperties.Name="Descripción de regla"/>
-                  <TextBox Text="{Binding CuentaReglaId}" PlaceholderText="Identificador cuenta (opcional)"  AutomationProperties.Name="Identificador cuenta (opcional)"/>
-                  <TextBox Text="{Binding FiltroRegla}" PlaceholderText="Filtro (opcional)"  AutomationProperties.Name="Filtro (opcional)"/>
-                  <TextBox Text="{Binding ToleranciaReglaTexto}" PlaceholderText="Tolerancia (USD)"  AutomationProperties.Name="Tolerancia (USD)"/>
-                </diseno:GrillaCamposAdaptativa>
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                  <Button Classes="boton-secundario" Content="Agregar regla" Command="{Binding AgregarReglaCuadreCommand}" />
-                  <Button Classes="boton-secundario" Content="Quitar regla" Command="{Binding QuitarReglaCuadreCommand}" />
-                </StackPanel>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Guardar estructura"
-                        Command="{Binding ConfigurarEstructuraCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenConfiguracion}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenConfiguracion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
             </Border>
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Campos de la estructura" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaOrdenCampoTexto" Text="Orden del campo" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding OrdenCampoTexto}" AutomationProperties.LabeledBy="{Binding #EtiquetaOrdenCampoTexto}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaNombreCampo" Text="Nombre del campo" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding NombreCampo}" AutomationProperties.LabeledBy="{Binding #EtiquetaNombreCampo}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaDominioCampo" Text="Dominio" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding DominioCampo}" AutomationProperties.LabeledBy="{Binding #EtiquetaDominioCampo}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaLongitudCampoTexto" Text="Longitud" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding LongitudCampoTexto}" AutomationProperties.LabeledBy="{Binding #EtiquetaLongitudCampoTexto}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaOrigenCampo" Text="Origen" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding OrigenCampo}" AutomationProperties.LabeledBy="{Binding #EtiquetaOrigenCampo}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaCatalogoCampoId" Text="Identificador del catálogo (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding CatalogoCampoId}" AutomationProperties.LabeledBy="{Binding #EtiquetaCatalogoCampoId}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <CheckBox Content="Campo obligatorio" IsChecked="{Binding CampoObligatorio}" />
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
+                  <Button Classes="boton-secundario" Content="Agregar campo" Command="{Binding AgregarCampoEstructuraCommand}" />
+                  <Button Classes="boton-secundario" Content="Quitar campo" Command="{Binding QuitarCampoEstructuraCommand}" />
+                </WrapPanel>
+
+              </StackPanel>
+            </Border>
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Reglas de cuadre" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaDescripcionRegla" Text="Descripción de la regla" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding DescripcionRegla}" AutomationProperties.LabeledBy="{Binding #EtiquetaDescripcionRegla}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaCuentaReglaId" Text="Identificador de la cuenta (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding CuentaReglaId}" AutomationProperties.LabeledBy="{Binding #EtiquetaCuentaReglaId}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaFiltroRegla" Text="Filtro (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding FiltroRegla}" AutomationProperties.LabeledBy="{Binding #EtiquetaFiltroRegla}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaToleranciaReglaTexto" Text="Tolerancia (USD)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding ToleranciaReglaTexto}" AutomationProperties.LabeledBy="{Binding #EtiquetaToleranciaReglaTexto}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
+                  <Button Classes="boton-secundario" Content="Agregar regla" Command="{Binding AgregarReglaCuadreCommand}" />
+                  <Button Classes="boton-secundario" Content="Quitar regla" Command="{Binding QuitarReglaCuadreCommand}" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Guardar estructura"
+                    Command="{Binding ConfigurarEstructuraCommand}" />
+            <SelectableTextBlock Text="{Binding ResumenConfiguracion}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ResumenConfiguracion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
         </TabItem>
 
@@ -178,31 +220,39 @@
                     <TextBox Text="{Binding CodigoEstructuraPreparar}"  AutomationProperties.Name="Código de estructura"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador emisión anterior a reemplazar (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ReemplazaEmisionId}"  AutomationProperties.Name="Identificador emisión anterior a reemplazar (opcional)"/>
+                    <TextBlock Text="ID de la emisión anterior (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ReemplazaEmisionId}"  AutomationProperties.Name="ID de la emisión anterior (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Carga inicial" IsChecked="{Binding EsCargaInicial}" />
-                <Grid ColumnDefinitions="*,150,Auto,Auto" ColumnSpacing="10">
-                  <TextBox Text="{Binding ReglaValorId}" PlaceholderText="ID regla de cuadre (opcional)"  AutomationProperties.Name="ID regla de cuadre (opcional)"/>
-                  <TextBox Grid.Column="1" Text="{Binding ValorReglaTexto}" PlaceholderText="Valor (USD)"  AutomationProperties.Name="Valor (USD)"/>
-                  <Button Grid.Column="2" Classes="boton-secundario" Content="Agregar valor" Command="{Binding AgregarValorReglaCommand}" />
-                  <Button Grid.Column="3" Classes="boton-secundario" Content="Quitar" Command="{Binding QuitarValorReglaCommand}" />
-                </Grid>
-                <StackPanel Orientation="Horizontal" Spacing="10">
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaReglaValor" Text="Identificador de la regla de cuadre (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding ReglaValorId}" AutomationProperties.LabeledBy="{Binding #EtiquetaReglaValor}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaValorRegla" Text="Valor de cuadre (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ValorReglaTexto}" AutomationProperties.LabeledBy="{Binding #EtiquetaValorRegla}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
+                  <Button Classes="boton-secundario" Content="Agregar valor" Command="{Binding AgregarValorReglaCommand}" />
+                  <Button Classes="boton-secundario" Content="Quitar valor" Command="{Binding QuitarValorReglaCommand}" />
+                </WrapPanel>
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
                   <Button Classes="boton-primario" Content="Preparar estructura" Command="{Binding PrepararEstructuraCommand}" />
                   <Button Classes="boton-secundario" Content="Guardar archivo generado"
                           Command="{Binding GuardarArchivoEstructuraCommand}" IsVisible="{Binding TieneArchivoGenerado}" />
-                </StackPanel>
+                </WrapPanel>
                 <SelectableTextBlock Text="{Binding ResumenPreparacion}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenPreparacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="720" IsVisible="{Binding !PaginadorCuadres.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="*,110,110,110,100" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="REGLA DE CUADRE" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="1" Text="ESTRUCTURA" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="CONTABLE" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="3" Text="DIFERENCIA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="ESTRUCTURA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="2" Text="CONTABLE" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="3" Text="DIFERENCIA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                       <TextBlock Grid.Column="4" Text="RESULTADO" Classes="encabezado-lista-entidad" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
@@ -213,9 +263,9 @@
                           <Border Classes="fila-datos">
                             <Grid ColumnDefinitions="*,110,110,110,100" ColumnSpacing="8">
                               <TextBlock Grid.Column="0" Text="{Binding Descripcion}" TextTrimming="CharacterEllipsis" />
-                              <TextBlock Grid.Column="1" Text="{Binding ValorEstructura}" />
-                              <TextBlock Grid.Column="2" Text="{Binding ValorContable}" />
-                              <TextBlock Grid.Column="3" Text="{Binding Diferencia}" />
+                              <TextBlock Grid.Column="1" Text="{Binding ValorEstructura}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="2" Text="{Binding ValorContable}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="3" Text="{Binding Diferencia}" TextAlignment="Right" />
                               <TextBlock Grid.Column="4" Text="{Binding Resultado}" />
                             </Grid>
                           </Border>
@@ -233,6 +283,7 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar envío manual y acuse del regulador" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock Text="Registre aquí el envío y el acuse después de remitir el archivo por el canal correspondiente." TextWrapping="Wrap" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Identificador del reporte emitido" Classes="etiqueta-campo" />
@@ -252,10 +303,10 @@
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Acuse aceptado por el ente regulador" IsChecked="{Binding AcuseAceptado}" />
-                <StackPanel Orientation="Horizontal" Spacing="10">
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
                   <Button Classes="boton-secundario" Content="Registrar envío manual" Command="{Binding RegistrarEnvioEstructuraCommand}" />
                   <Button Classes="boton-primario" Content="Registrar acuse" Command="{Binding RegistrarAcuseEstructuraCommand}" />
-                </StackPanel>
+                </WrapPanel>
                 <SelectableTextBlock Text="{Binding ResumenEnvio}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenEnvio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>

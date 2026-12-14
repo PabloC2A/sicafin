@@ -77,6 +77,38 @@ public sealed class ServicioRegistrarPersonaPruebas
         });
 
     [Fact]
+    public Task Contactos_MuestraModalCentradoConLapizSinBorde() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var composicion = new Composicion(new Transporte("SECRETARIO", true));
+            var modelo = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaSociosViewModel>());
+            composicion.Canal.EstablecerSesion("sesion-sintetica");
+            modelo.TipoIdentificacion = modelo.TiposIdentificacion.Single(t => t.Codigo == "C");
+            modelo.Identificacion = "0901020305";
+            await modelo.BuscarCommand.ExecuteAsync(null);
+            modelo.ContactoSeleccionado = modelo.Persona!.Contactos[0];
+            var vista = new PantallaSocios { DataContext = modelo };
+            AsistentePresentacionAvalonia.EnVentana(vista, () =>
+            {
+                var editar = Assert.IsType<Button>(vista.FindControl<Button>("EditarContacto"));
+                Assert.Equal(new Avalonia.Thickness(0), editar.BorderThickness);
+                Assert.Equal("Editar contacto seleccionado", Avalonia.Automation.AutomationProperties.GetName(editar));
+                editar.Command!.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                var modal = Assert.IsType<SICAFIN.Escritorio.Controles.Dialogos.CapaDialogo>(
+                    vista.FindControl<Control>("ModalContacto"));
+                Assert.False(modal.Lateral);
+                Assert.True(modal.IsEffectivelyVisible);
+                var formulario = Assert.IsType<SICAFIN.Escritorio.Controles.Dialogos.DialogoFormulario>(
+                    vista.FindControl<Control>("FormularioContacto"));
+                Assert.Same(modelo.GuardarContactoCommand, formulario.ComandoAceptar);
+                formulario.ComandoCancelar!.Execute(null);
+                Assert.False(modal.IsVisible);
+                Assert.Equal(2, Contactos(modelo).Length);
+            });
+        });
+
+    [Fact]
     public Task Contactos_BuscaCorrigeYAgregaSinPerderLosDemas() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
@@ -177,6 +209,12 @@ public sealed class ServicioRegistrarPersonaPruebas
                 Dispatcher.UIThread.RunJobs();
                 var editor = Assert.Single(ventana.GetVisualDescendants().OfType<UserControl>(), c => c.GetType().Name == "EditorPersona");
                 Assert.True(editor.IsEffectivelyVisible);
+                Assert.DoesNotContain(editor.GetVisualAncestors(), ancestro =>
+                    ancestro is SICAFIN.Escritorio.Controles.Dialogos.CapaDialogo or TabItem);
+                var cabecera = Assert.IsType<SICAFIN.Escritorio.Controles.Diseno.EncabezadoPagina>(
+                    vista.FindControl<Control>("CabeceraSocios"));
+                Assert.True(cabecera.IsEffectivelyVisible);
+                Assert.Equal("Registrar persona", cabecera.Titulo);
                 void Texto(string campo, string valor) => Assert.IsType<TextBox>(editor.FindControl<TextBox>(campo)).Text = valor;
                 void Opcion(string campo, int indice) => Assert.IsType<ComboBox>(editor.FindControl<ComboBox>(campo)).SelectedIndex = indice;
                 void Fecha(string campo, DateTime valor) => Assert.IsType<CampoFecha>(editor.FindControl<CampoFecha>(campo)).SelectedDate = valor;

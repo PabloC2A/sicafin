@@ -30,15 +30,15 @@
                 <TextBlock Text="Cerrar período contable mensual" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del período contable" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PeriodoCierreId}"  AutomationProperties.Name="Identificador del período contable"/>
+                    <TextBlock x:Name="EtiquetaCierrePeriodo" Text="Identificador del período contable" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding PeriodoCierreId}"  AutomationProperties.LabeledBy="{Binding #EtiquetaCierrePeriodo}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Directorio de respaldo (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DirectorioRespaldoPeriodo}"  AutomationProperties.Name="Directorio de respaldo (opcional)"/>
+                    <TextBlock x:Name="EtiquetaCierreRespaldoPeriodo" Text="Directorio de respaldo (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding DirectorioRespaldoPeriodo}"  AutomationProperties.LabeledBy="{Binding #EtiquetaCierreRespaldoPeriodo}"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cerrar período contable"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Cerrar período contable"
                         Command="{Binding CerrarPeriodoContableCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenCierrePeriodo}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenCierrePeriodo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -49,33 +49,33 @@
 
         <TabItem Header="Cierre de ejercicio" IsVisible="{Binding PuedeCerrarEjercicio}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <Border Classes="tarjeta">
+            <Border x:Name="TarjetaPropuestaCierre" Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Calcular propuesta de cierre anual" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock Text="1. Calcular y revisar la propuesta anual" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del ejercicio" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding EjercicioId}"  AutomationProperties.Name="Identificador del ejercicio"/>
+                    <TextBlock x:Name="EtiquetaCierreEjercicio" Text="Identificador del ejercicio" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding EjercicioId}"  AutomationProperties.LabeledBy="{Binding #EtiquetaCierreEjercicio}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Base de reparto" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding BasesReparto}" SelectedItem="{Binding BaseReparto}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Base de reparto"/>
+                    <TextBlock x:Name="EtiquetaCierreBase" Text="Base de reparto" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <ComboBox ItemsSource="{Binding BasesReparto}" SelectedItem="{Binding BaseReparto}" HorizontalAlignment="Stretch"  AutomationProperties.LabeledBy="{Binding #EtiquetaCierreBase}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="% reserva aprobada (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PctReservaTexto}" PlaceholderText="20.00"  AutomationProperties.Name="% reserva aprobada (opcional)"/>
+                    <TextBlock x:Name="EtiquetaCierreReserva" Text="% reserva aprobada (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding PctReservaTexto}" PlaceholderText="20.00"  AutomationProperties.LabeledBy="{Binding #EtiquetaCierreReserva}"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Consultar propuesta"
+                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Consultar propuesta"
                         Command="{Binding ConsultarPropuestaCierreCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenPropuestaEjercicio}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenPropuestaEjercicio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <tablas:TablaEstandar AnchoMinimoContenido="640" IsVisible="{Binding !PaginadorSocios.Vacio}">
+                <tablas:TablaEstandar x:Name="TablaPropuestaCierre" AnchoMinimoContenido="640" IsVisible="{Binding !PaginadorSocios.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="*,140,140" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="2*,*,*" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="SOCIO ID" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="1" Text="BASE" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="EXCEDENTE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="BASE" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="2" Text="EXCEDENTE" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -83,10 +83,10 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaExcedenteSocioTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="*,140,140" ColumnSpacing="8">
-                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding SocioId}" />
-                              <TextBlock Grid.Column="1" Text="{Binding BaseSocio}" />
-                              <TextBlock Grid.Column="2" Text="{Binding Valor}" />
+                            <Grid ColumnDefinitions="2*,*,*" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding SocioId}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SocioId}" />
+                              <TextBlock Grid.Column="1" Text="{Binding BaseSocio}" Classes="entidad-mono" TextAlignment="Right" />
+                              <TextBlock Grid.Column="2" Text="{Binding Valor}" Classes="entidad-mono" TextAlignment="Right" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -100,24 +100,24 @@
               </StackPanel>
             </Border>
 
-            <Border Classes="tarjeta">
+            <Border x:Name="TarjetaAprobacionCierre" Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Aprobar cierre de ejercicio" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock Text="2. Aprobar cierre de ejercicio" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador resolución asamblea (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ResolucionAsambleaId}"  AutomationProperties.Name="Identificador resolución asamblea (opcional)"/>
+                    <TextBlock x:Name="EtiquetaCierreAsamblea" Text="Identificador de resolución de asamblea (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding ResolucionAsambleaId}"  AutomationProperties.LabeledBy="{Binding #EtiquetaCierreAsamblea}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador auditoría de control (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AuditoriaControlId}"  AutomationProperties.Name="Identificador auditoría de control (opcional)"/>
+                    <TextBlock x:Name="EtiquetaCierreAuditoria" Text="Identificador de auditoría de control (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding AuditoriaControlId}"  AutomationProperties.LabeledBy="{Binding #EtiquetaCierreAuditoria}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Directorio respaldo (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DirectorioRespaldoEjercicio}"  AutomationProperties.Name="Directorio respaldo (opcional)"/>
+                    <TextBlock x:Name="EtiquetaCierreRespaldoEjercicio" Text="Directorio de respaldo (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding DirectorioRespaldoEjercicio}"  AutomationProperties.LabeledBy="{Binding #EtiquetaCierreRespaldoEjercicio}"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Aprobar cierre de ejercicio"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Aprobar cierre de ejercicio"
                         Command="{Binding AprobarCierreEjercicioCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenAprobacionEjercicio}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenAprobacionEjercicio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

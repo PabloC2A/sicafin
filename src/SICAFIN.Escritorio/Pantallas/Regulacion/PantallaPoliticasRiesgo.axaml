@@ -29,7 +29,7 @@
       </Border>
       <Border Classes="resumen-operacion"
               IsVisible="{Binding ResumenPolitica, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding ResumenPolitica}" TextWrapping="Wrap" />
+        <SelectableTextBlock Text="{Binding ResumenPolitica}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
@@ -37,19 +37,19 @@
             <TextBlock Text="Filtros de consulta" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
-                <TextBlock Text="Tipo de activo" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding TiposActivo}" SelectedItem="{Binding FiltroTipoActivo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de activo"/>
+                <TextBlock x:Name="EtiquetaTipoActivo" Text="Tipo de activo" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding TiposActivo}" SelectedItem="{Binding FiltroTipoActivo}" HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding #EtiquetaTipoActivo}"/>
               </StackPanel>
-              <form:CampoTexto Etiqueta="Identificador segmento (opcional)" Texto="{Binding FiltroSegmentoId}" LongitudMaxima="36" />
-              <form:CampoTexto Etiqueta="Identificador matriz (opcional)" Texto="{Binding FiltroMatrizId}" LongitudMaxima="36" />
-              <form:CampoTexto Etiqueta="Identificador grupo caja (opcional)" Texto="{Binding FiltroGrupoId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="Identificador del segmento (opcional)" Texto="{Binding FiltroSegmentoId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="Identificador de la matriz (opcional)" Texto="{Binding FiltroMatrizId}" LongitudMaxima="36" />
+              <form:CampoTexto Etiqueta="Identificador del grupo de caja (opcional)" Texto="{Binding FiltroGrupoId}" LongitudMaxima="36" />
               <StackPanel Spacing="4">
-                <TextBlock Text="Fecha referencia (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                <form:CampoFecha SelectedDate="{Binding FechaReferencia, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha referencia" />
+                <TextBlock x:Name="EtiquetaFechaReferencia" Text="Fecha de referencia (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                <form:CampoFecha SelectedDate="{Binding FechaReferencia, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaReferencia}" />
               </StackPanel>
               <CheckBox VerticalAlignment="Bottom" Content="Solo vigentes" IsChecked="{Binding SoloVigentes}" />
             </diseno:GrillaCamposAdaptativa>
-            <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Consultar políticas"
+            <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Consultar políticas"
                     Command="{Binding ConsultarPoliticasCommand}" />
           </StackPanel>
         </Border>

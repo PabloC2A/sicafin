@@ -30,17 +30,21 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar movimientos del extracto bancario" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <StackPanel Spacing="4">
-                  <TextBlock Text="Identificador de cuenta bancaria institucional" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding CuentaInstMovimientosId}"  AutomationProperties.Name="Identificador de cuenta bancaria institucional"/>
-                </StackPanel>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaCuentaMovimiento" Text="Identificador de cuenta bancaria institucional" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding CuentaInstMovimientosId}" AutomationProperties.LabeledBy="{Binding #EtiquetaCuentaMovimiento}" />
+                  </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaTipoMovimiento" Text="Tipo de movimiento" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding TiposMovimiento}" SelectedItem="{Binding TipoMovimiento}" HorizontalAlignment="Stretch"
                               AutomationProperties.LabeledBy="{Binding #EtiquetaTipoMovimiento}" />
                   </StackPanel>
-                  <form:CampoFecha PlaceholderText="Fecha (DD/MM/AAAA)" SelectedDate="{Binding FechaMovimiento, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha del movimiento" />
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaFechaMovimiento" Text="Fecha del movimiento (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaMovimiento, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                                     AutomationProperties.LabeledBy="{Binding #EtiquetaFechaMovimiento}" />
+                  </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaValorMovimiento" Text="Valor (USD)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding ValorMovimientoTexto}" AutomationProperties.LabeledBy="{Binding #EtiquetaValorMovimiento}" />
@@ -54,27 +58,41 @@
                     <TextBox Text="{Binding TransaccionMovimientoId}" AutomationProperties.LabeledBy="{Binding #EtiquetaTransaccionMovimiento}" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <StackPanel Orientation="Horizontal" Spacing="10">
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
                   <Button Classes="boton-secundario" Content="Agregar movimiento" Command="{Binding AgregarMovimientoBancoCommand}" />
                   <Button Classes="boton-secundario" Content="Quitar movimiento" Command="{Binding QuitarMovimientoBancoCommand}" />
-                </StackPanel>
-                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding MovimientosEntrada}"
-                         SelectedItem="{Binding MovimientoSeleccionado, Mode=TwoWay}"
-                         IsVisible="{Binding MovimientosEntrada.Count}">
-                  <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="pan:FilaMovimientoBancoEntrada">
-                      <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="90,110,120,*" ColumnSpacing="8">
-                          <TextBlock Grid.Column="0" Text="{Binding Tipo}" />
-                          <TextBlock Grid.Column="1" Text="{Binding Fecha, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
-                          <TextBlock Grid.Column="2" Text="{Binding ValorTexto}" />
-                          <TextBlock Grid.Column="3" Text="{Binding Referencia}" TextTrimming="CharacterEllipsis" />
-                        </Grid>
-                      </Border>
-                    </DataTemplate>
-                  </ListBox.ItemTemplate>
-                </ListBox>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar lote de movimientos"
+                </WrapPanel>
+                <TextBlock Text="Movimientos preparados para registrar" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3"
+                           IsVisible="{Binding MovimientosEntrada.Count}" />
+                <tablas:TablaEstandar x:Name="TablaLoteBancario" AnchoMinimoContenido="620"
+                                      IsVisible="{Binding MovimientosEntrada.Count}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="90,110,120,*" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="TIPO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="FECHA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="VALOR (USD)" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="3" Text="REFERENCIA" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding MovimientosEntrada}"
+                             SelectedItem="{Binding MovimientoSeleccionado, Mode=TwoWay}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaMovimientoBancoEntrada">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="90,110,120,*" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Text="{Binding Tipo}" />
+                              <TextBlock Grid.Column="1" Text="{Binding Fecha, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
+                              <TextBlock Grid.Column="2" Text="{Binding ValorTexto}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="3" Text="{Binding Referencia}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Referencia}" />
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                </tablas:TablaEstandar>
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar lote de movimientos"
                         Command="{Binding RegistrarMovimientosBancariosCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenMovimientos}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenMovimientos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -94,15 +112,15 @@
                     <TextBox Text="{Binding CuentaInstConciliacionId}"  AutomationProperties.Name="Identificador de cuenta institucional"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Período (YYYY-MM)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PeriodoConciliacion}" MaxLength="7" PlaceholderText="2026-12"  AutomationProperties.Name="Período (YYYY-MM)"/>
+                    <TextBlock Text="Período (AAAA-MM)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding PeriodoConciliacion}" MaxLength="7" PlaceholderText="2026-12"  AutomationProperties.Name="Período (AAAA-MM)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Saldo estado de cuenta (USD)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SaldoEstadoCuentaTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Saldo estado de cuenta (USD)"/>
+                    <TextBlock Text="Saldo del estado de cuenta (USD)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding SaldoEstadoCuentaTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Saldo del estado de cuenta (USD)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Conciliar cuenta bancaria"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Conciliar cuenta bancaria"
                         Command="{Binding ConciliarCuentaBancariaCommand}" />
               </StackPanel>
             </Border>
@@ -111,18 +129,24 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar conciliación bancaria por identificador" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <form:CampoBusqueda TextoBusqueda="{Binding ConciliacionConsultaId, Mode=TwoWay}" LongitudMaxima="36"
-                                    MarcadorPosicion="Código de la conciliación bancaria"
+                                    MarcadorPosicion="Identificador de la conciliación bancaria"
                                     MostrarBotonLimpiar="False"
                                     AutomationProperties.Name="Consultar conciliación bancaria"
                                     ComandoBuscar="{Binding ConsultarConciliacionBancariaCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenConciliacion}" TextWrapping="Wrap"
+              </StackPanel>
+            </Border>
+            <Border x:Name="ResultadoConciliacion" Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Resultado de la conciliación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <SelectableTextBlock Text="{Binding ResumenConciliacion}" TextWrapping="Wrap" FontWeight="SemiBold"
+                                     AutomationProperties.LiveSetting="Polite"
                                      IsVisible="{Binding ResumenConciliacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorPartidas.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="90,100,110,130,130,*" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="TIPO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="FECHA" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="VALOR" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="VALOR (USD)" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                       <TextBlock Grid.Column="3" Text="REFERENCIA" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="4" Text="CATEGORÍA" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="5" Text="DESCRIPCIÓN" Classes="encabezado-lista-entidad" />
@@ -136,10 +160,10 @@
                             <Grid ColumnDefinitions="90,100,110,130,130,*" ColumnSpacing="8">
                               <TextBlock Grid.Column="0" Text="{Binding Tipo}" />
                               <TextBlock Grid.Column="1" Text="{Binding Fecha, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
-                              <TextBlock Grid.Column="2" Text="{Binding Valor}" />
-                              <TextBlock Grid.Column="3" Text="{Binding Referencia}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="2" Text="{Binding Valor}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="3" Text="{Binding Referencia}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Referencia}" />
                               <TextBlock Grid.Column="4" Text="{Binding Categoria}" />
-                              <TextBlock Grid.Column="5" Text="{Binding Descripcion}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="5" Text="{Binding Descripcion}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Descripcion}" />
                             </Grid>
                           </Border>
                         </DataTemplate>

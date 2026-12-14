@@ -32,13 +32,19 @@
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Planes de prevención registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock Text="Consultar planes de prevención" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Año (vacío = todos)" Texto="{Binding FiltroAnioTexto}" LongitudMaxima="4" />
+                  <form:CampoTexto Etiqueta="Año (opcional; vacío para todos)" Texto="{Binding FiltroAnioTexto}" LongitudMaxima="4" />
                   <form:CampoTexto Etiqueta="Límite" Texto="{Binding LimiteTexto}" LongitudMaxima="4" />
                   <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar planes"
                           Command="{Binding ConsultarPlanesCommand}" />
                 </diseno:GrillaCamposAdaptativa>
+              </StackPanel>
+            </Border>
+
+            <Border x:Name="ResultadoPlanes" Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Planes de prevención registrados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <tablas:TablaTexto DataContext="{Binding TablaPlanes}" />
               </StackPanel>
             </Border>
@@ -79,7 +85,7 @@
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Separar al oficial de cumplimiento anterior" IsChecked="{Binding SepararAnterior}" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar oficial"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar oficial"
                         Command="{Binding RegistrarOficialCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenOficial}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenOficial, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -100,7 +106,7 @@
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Registrar también un oficial nuevo usando los datos de la pestaña anterior"
                           IsChecked="{Binding IncluirOficialEnPlan}" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar plan anual"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar plan anual"
                         Command="{Binding PlanificarPrevencionCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenPlan}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenPlan, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -125,7 +131,7 @@
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Asistentes *" Texto="{Binding AsistentesTexto}" Multilinea="True"
                                  Ayuda="Una línea por asistente: contraparte_uuid|SI o contraparte_uuid|NO" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar capacitación"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar capacitación"
                         Command="{Binding CapacitarPrevencionCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenCapacitacion}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenCapacitacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

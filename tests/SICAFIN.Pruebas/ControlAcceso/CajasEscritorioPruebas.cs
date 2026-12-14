@@ -27,6 +27,43 @@ public sealed class CajasEscritorioPruebas
     private const string Permiso = "d13.configurar_cajas_y_tipos_de_transaccion";
 
     [Fact]
+    public Task Cajas_MuestraElLimiteALaDerechaYPermiteEditarConUnIconoAccesible() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var composicion = new Composicion(new Transporte("ADMINISTRADOR_SISTEMA", true, false));
+            await EntrarAsync(composicion);
+            var modelo = Assert.Single(composicion.ModeloPrincipal.Pantallas.OfType<PantallaCajasViewModel>());
+            await modelo.ConsultarCommand.ExecuteAsync(null);
+            modelo.PaginadorCajas.PaginaSiguienteCommand.Execute(null);
+            var fila = Assert.Single(modelo.PaginadorCajas.Elementos);
+            var vista = new PantallaCajas { DataContext = modelo };
+            AsistentePresentacionAvalonia.EnVentana(vista, () =>
+            {
+                var editar = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                    boton => boton.Name == "EditarCajaExistente" && boton.IsEffectivelyVisible);
+                Assert.IsAssignableFrom<Control>(editar.Content);
+                Assert.Equal(new Avalonia.Thickness(0), editar.BorderThickness);
+                Assert.Equal(Avalonia.Media.Colors.Transparent, Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(editar.Background).Color);
+                Assert.Equal("Editar caja", Avalonia.Automation.AutomationProperties.GetName(editar));
+                Assert.Equal("Editar caja", ToolTip.GetTip(editar));
+                Assert.Same(modelo.EditarCajaCommand, editar.Command);
+                Assert.Same(fila, editar.CommandParameter);
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Center, editar.HorizontalAlignment);
+
+                var montos = vista.GetVisualDescendants().OfType<TextBlock>()
+                    .Where(texto => texto.IsEffectivelyVisible && (texto.Text == "LÍMITE DE EFECTIVO" || texto.Text == fila.Limite));
+                Assert.Collection(montos,
+                    encabezado => Assert.Equal(Avalonia.Media.TextAlignment.Right, encabezado.TextAlignment),
+                    dato => Assert.Equal(Avalonia.Media.TextAlignment.Right, dato.TextAlignment));
+
+                editar.Command!.Execute(editar.CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Same(fila, modelo.CajaEnEdicion);
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista, "Tipo de caja *", "Límite de efectivo (USD) *");
+            });
+        });
+
+    [Fact]
     public Task Cajas_NoMuestraElEstadoVacioMientrasEsperaLaConsulta() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
@@ -69,6 +106,81 @@ public sealed class CajasEscritorioPruebas
                 Assert.False(modelo.Ocupado);
                 Assert.True(modelo.PaginadorCajas.HayResultados);
                 Assert.False(estado.IsEffectivelyVisible);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task Ayuda_BuscaLocalmenteYOfreceGuiaSoloACajasAutorizadas(bool autorizado) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var composicion = new Composicion(new Transporte("ADMINISTRADOR_SISTEMA", autorizado, false));
+            await EntrarAsync(composicion);
+            var ventana = composicion.CrearVentanaPrincipal();
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var abrir = Assert.IsType<Button>(ventana.GetVisualDescendants().SingleOrDefault(c => c.Name == "AbrirBusquedaGlobal"));
+                abrir.Command!.Execute(abrir.CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+                var modal = Assert.IsType<SICAFIN.Escritorio.Controles.Dialogos.CapaDialogo>(
+                    ventana.FindControl<Control>("ModalAyudaEscritorio"));
+                Assert.True(modal.IsEffectivelyVisible);
+                var consulta = Assert.Single(modal.GetVisualDescendants().OfType<TextBox>(), c => c.Name == "ConsultaGlobal");
+                Assert.True(consulta.IsFocused);
+                Assert.Contains(ventana.KeyBindings, atajo => ReferenceEquals(atajo.Command, abrir.Command));
+                consulta.Text = "configurar CAJÁ";
+                Dispatcher.UIThread.RunJobs();
+                var resultados = modal.GetVisualDescendants().OfType<Button>()
+                    .Where(b => b.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(b) == "Guía: Configurar una caja")
+                    .ToArray();
+                Assert.Equal(autorizado ? 1 : 0, resultados.Length);
+
+                if (autorizado)
+                {
+                    var guia = resultados[0];
+                    guia.Command!.Execute(guia.CommandParameter);
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.True(modal.Lateral);
+                    var siguiente = Assert.Single(modal.GetVisualDescendants().OfType<Button>(), b => b.Name == "SiguientePasoAyuda");
+                    Assert.True(siguiente.IsEffectivelyEnabled);
+                    siguiente.Command!.Execute(null);
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.Contains(modal.GetVisualDescendants().OfType<TextBlock>(),
+                        texto => texto.IsEffectivelyVisible && texto.Text == "Paso 2 de 4");
+                }
+
+                modal.ComandoCerrar!.Execute(null);
+                Assert.False(modal.IsVisible);
+                var asistente = Assert.IsType<Button>(ventana.GetVisualDescendants().SingleOrDefault(c => c.Name == "AbrirAsistenteGlobal"));
+                Assert.Equal("Asistente", Avalonia.Automation.AutomationProperties.GetName(asistente));
+
+                if (autorizado)
+                {
+                    abrir.Command.Execute(abrir.CommandParameter);
+                    Dispatcher.UIThread.RunJobs();
+                    consulta.Text = "cajas";
+                    Dispatcher.UIThread.RunJobs();
+                    var destino = Assert.Single(modal.GetVisualDescendants().OfType<Button>(), boton =>
+                        boton.IsEffectivelyVisible && boton.CommandParameter is ResultadoAyuda { EsGuia: false, Titulo: "Cajas y fondos" });
+                    destino.Command!.Execute(destino.CommandParameter);
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.False(modal.IsVisible);
+                    Assert.IsType<PantallaCajasViewModel>(composicion.ModeloPrincipal.PantallaActiva);
+                    var contextual = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(),
+                        boton => boton.IsEffectivelyVisible && Equals(boton.Content, "Guía de esta pantalla"));
+                    contextual.Command!.Execute(null);
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.Contains(modal.GetVisualDescendants().OfType<TextBlock>(),
+                        texto => texto.IsEffectivelyVisible && texto.Text == "Paso 2 de 4");
+                }
             }
             finally
             {
@@ -154,8 +266,26 @@ public sealed class CajasEscritorioPruebas
                     var boton = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), b =>
                         b.Name == "ConfigurarTipoTransaccion" && b.IsEffectivelyVisible &&
                         b.CommandParameter is FilaTipoTransaccion { Codigo: "DEPOSITO" });
+                    Assert.IsAssignableFrom<Control>(boton.Content);
+                    Assert.Equal("Configurar tipo de transacción", Avalonia.Automation.AutomationProperties.GetName(boton));
+                    Assert.Equal("Configurar tipo de transacción", ToolTip.GetTip(boton));
+                    Assert.Equal(Avalonia.Layout.HorizontalAlignment.Center, boton.HorizontalAlignment);
+                    var umbralListado = Assert.Single(ventana.GetVisualDescendants().OfType<TextBlock>(),
+                        texto => texto.IsEffectivelyVisible && texto.Text == "Desde USD 120,05");
+                    Assert.Equal(Avalonia.Media.TextAlignment.Right, umbralListado.TextAlignment);
                     boton.Command!.Execute(boton.CommandParameter);
                     Dispatcher.UIThread.RunJobs();
+                    var dialogo = Assert.Single(ventana.GetVisualDescendants().OfType<DialogoConfigurarTipo>(),
+                        control => control.IsEffectivelyVisible);
+                    var identificacion = Assert.IsType<Border>(dialogo.FindControl<Border>("IdentificacionTipo"));
+                    Assert.Contains(identificacion.GetVisualDescendants().OfType<TextBlock>(), texto => texto.Text == "DEPOSITO");
+                    AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(dialogo, "Módulo", "Naturaleza", "Umbral de doble firma (USD)");
+                    var grillaOpciones = Assert.IsType<SICAFIN.Escritorio.Controles.Diseno.GrillaCamposAdaptativa>(
+                        dialogo.FindControl<Control>("OpcionesTipoTransaccion"));
+                    Assert.Equal(2, grillaOpciones.ColumnDefinitions.Count);
+                    Assert.Collection(grillaOpciones.GetVisualDescendants().OfType<CheckBox>(),
+                        efectivo => Assert.Equal(0, Grid.GetColumn(efectivo)),
+                        firma => Assert.Equal(1, Grid.GetColumn(firma)));
                     var campo = Assert.Single(ventana.GetVisualDescendants().OfType<TextBox>(), b => b.Name == "UmbralTipoTransaccion");
                     var guardar = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), b => b.Name == "GuardarTipoTransaccion");
                     var comando = Assert.IsAssignableFrom<IAsyncRelayCommand>(guardar.Command);

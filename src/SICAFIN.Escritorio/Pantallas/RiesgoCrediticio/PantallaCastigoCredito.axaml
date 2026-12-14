@@ -30,32 +30,35 @@
             <TextBlock Text="Ejecutar castigo de crédito" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador del crédito" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding CreditoId}"  AutomationProperties.Name="Identificador del crédito"/>
+                <TextBlock x:Name="EtiquetaCreditoId" Text="Identificador del crédito" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding CreditoId}" AutomationProperties.LabeledBy="{Binding #EtiquetaCreditoId}"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador de resolución" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding ResolucionId}"  AutomationProperties.Name="Identificador de resolución"/>
+                <TextBlock x:Name="EtiquetaResolucionId" Text="Identificador de resolución" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding ResolucionId}" AutomationProperties.LabeledBy="{Binding #EtiquetaResolucionId}"/>
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <TextBlock Text="Doble firma y respaldo" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock x:Name="EtiquetaSolicitudAprobacionId" Text="ID de solicitud de doble firma aprobada (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding SolicitudAprobacionId}" AutomationProperties.LabeledBy="{Binding #EtiquetaSolicitudAprobacionId}"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding SolicitudAprobacionId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
+                <TextBlock x:Name="EtiquetaAprobadoPor" Text="ID del aprobador (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding AprobadoPor}" AutomationProperties.LabeledBy="{Binding #EtiquetaAprobadoPor}"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador aprobador (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding AprobadoPor}"  AutomationProperties.Name="Identificador aprobador (opcional)"/>
+                <TextBlock x:Name="EtiquetaDocumentoSoporte" Text="Documento de soporte (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding DocumentoSoporte}" AutomationProperties.LabeledBy="{Binding #EtiquetaDocumentoSoporte}"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Documento soporte (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding DocumentoSoporte}"  AutomationProperties.Name="Documento soporte (opcional)"/>
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Glosa contable (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding Glosa}"  AutomationProperties.Name="Glosa contable (opcional)"/>
+                <TextBlock x:Name="EtiquetaGlosa" Text="Glosa contable (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding Glosa}" AutomationProperties.LabeledBy="{Binding #EtiquetaGlosa}"/>
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <CheckBox Content="Castigo por incobrabilidad declarada" IsChecked="{Binding PorIncobrabilidad}" />
-            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Castigar crédito"
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Castigar crédito"
                     Command="{Binding CastigarCreditoCommand}" />
             <SelectableTextBlock Text="{Binding ResumenCastigo}" TextWrapping="Wrap"
                                  IsVisible="{Binding ResumenCastigo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

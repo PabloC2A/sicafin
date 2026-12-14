@@ -17,38 +17,45 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
-        <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+        <TextBlock Text="Datos de la inversión" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <form:CampoTexto Etiqueta="Identificador de entidad SFN *" Texto="{Binding Pantalla.EntidadSfnId}" LongitudMaxima="36" />
           <StackPanel Spacing="4">
-            <TextBlock Text="Tipo de inversión *" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.TiposInversion}" SelectedItem="{Binding Pantalla.TipoInversion}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de inversión"/>
+            <TextBlock x:Name="EtiquetaTipoInversion" Text="Tipo de inversión *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.TiposInversion}" SelectedItem="{Binding Pantalla.TipoInversion}" HorizontalAlignment="Stretch"  AutomationProperties.LabeledBy="{Binding #EtiquetaTipoInversion}"/>
           </StackPanel>
           <form:CampoTexto Etiqueta="Identificador de cuenta contable *" Texto="{Binding Pantalla.CuentaContableId}" LongitudMaxima="36" />
           <form:CampoTexto Etiqueta="Monto (USD) *" Texto="{Binding Pantalla.MontoTexto}" Marcador="0.00" />
+        </diseno:GrillaCamposAdaptativa>
+        <TextBlock Text="Plazo y rendimiento" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <form:CampoTexto Etiqueta="Tasa anual (%) *" Texto="{Binding Pantalla.TasaTexto}" Marcador="6.50" />
           <StackPanel Spacing="4">
-            <TextBlock Text="Fecha de apertura (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaFechaApertura" Text="Fecha de apertura (DD/MM/AAAA) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.FechaApertura, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                             AutomationProperties.Name="Fecha de apertura" />
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaFechaApertura}" />
           </StackPanel>
           <form:CampoTexto Etiqueta="Plazo (días) *" Texto="{Binding Pantalla.PlazoDiasTexto}" Marcador="90" />
           <StackPanel Spacing="4">
-            <TextBlock Text="Vencimiento (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaFechaVencimiento" Text="Vencimiento (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.FechaVencimiento, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                             AutomationProperties.Name="Fecha de vencimiento" />
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaFechaVencimiento}" />
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Base de días" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.BasesDias}" SelectedItem="{Binding Pantalla.BaseDiasTexto}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Base de días"/>
+            <TextBlock x:Name="EtiquetaBaseDias" Text="Base de días" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.BasesDias}" SelectedItem="{Binding Pantalla.BaseDiasTexto}" HorizontalAlignment="Stretch"  AutomationProperties.LabeledBy="{Binding #EtiquetaBaseDias}"/>
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Periodicidad de interés" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.PeriodicidadesPago}" SelectedItem="{Binding Pantalla.PeriodicidadPago}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Periodicidad de interés"/>
+            <TextBlock x:Name="EtiquetaPeriodicidad" Text="Periodicidad de interés" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.PeriodicidadesPago}" SelectedItem="{Binding Pantalla.PeriodicidadPago}" HorizontalAlignment="Stretch"  AutomationProperties.LabeledBy="{Binding #EtiquetaPeriodicidad}"/>
           </StackPanel>
-          <form:CampoTexto Etiqueta="Identificador resolución (opcional)" Texto="{Binding Pantalla.ResolucionId}" LongitudMaxima="36" />
-          <form:CampoTexto Etiqueta="Identificador doble firma aprobada (opcional)" Texto="{Binding Pantalla.SolicitudAprobacionId}" LongitudMaxima="36" />
-          <form:CampoTexto Etiqueta="Identificador tipo transacción (opcional)" Texto="{Binding Pantalla.TipoTransaccionId}" LongitudMaxima="36" />
-          <form:CampoTexto Etiqueta="Documento soporte (opcional)" Texto="{Binding Pantalla.DocumentoSoporte}" />
+        </diseno:GrillaCamposAdaptativa>
+        <TextBlock Text="Respaldo de la inversión" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <form:CampoTexto Etiqueta="ID de la resolución (opcional)" Texto="{Binding Pantalla.ResolucionId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="ID de la doble firma aprobada (opcional)" Texto="{Binding Pantalla.SolicitudAprobacionId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="ID del tipo de transacción (opcional)" Texto="{Binding Pantalla.TipoTransaccionId}" LongitudMaxima="36" />
+          <form:CampoTexto Etiqueta="Documento de soporte (opcional)" Texto="{Binding Pantalla.DocumentoSoporte}" />
         </diseno:GrillaCamposAdaptativa>
         <form:CampoTexto Etiqueta="Glosa contable (opcional)" Texto="{Binding Pantalla.Glosa}" />
       </StackPanel>

@@ -30,18 +30,18 @@
             <TextBlock Text="Parámetros de cuadre" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
-                <TextBlock Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                <form:CampoFecha SelectedDate="{Binding FechaCorte, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de corte" />
+                <TextBlock x:Name="EtiquetaFechaCuadre" Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                <form:CampoFecha SelectedDate="{Binding FechaCorte, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaCuadre}" />
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador del período contable (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding PeriodoContableId}"  AutomationProperties.Name="Identificador del período contable (opcional)"/>
+                <TextBlock x:Name="EtiquetaPeriodoCuadre" Text="Identificador del período contable (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                <TextBox Text="{Binding PeriodoContableId}"  AutomationProperties.LabeledBy="{Binding #EtiquetaPeriodoCuadre}"/>
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
-            <StackPanel Orientation="Horizontal" Spacing="10">
-              <Button Classes="boton-primario" Content="Ejecutar cuadre" Command="{Binding CuadrarAuxiliaresCommand}" />
+            <WrapPanel x:Name="AccionesCuadreAuxiliares" HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
               <Button Classes="boton-secundario" Content="Limpiar" Command="{Binding LimpiarCuadreCommand}" />
-            </StackPanel>
+              <Button Classes="boton-primario" Content="Ejecutar cuadre" Command="{Binding CuadrarAuxiliaresCommand}" />
+            </WrapPanel>
             <SelectableTextBlock Text="{Binding ResumenCuadre}" TextWrapping="Wrap"
                                  IsVisible="{Binding ResumenCuadre, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
@@ -50,16 +50,16 @@
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Detalle de partidas y diferencias" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <tablas:TablaEstandar AnchoMinimoContenido="800" IsVisible="{Binding !PaginadorPartidas.Vacio}">
+            <tablas:TablaEstandar x:Name="TablaCuadreAuxiliares" AnchoMinimoContenido="820" IsVisible="{Binding !PaginadorPartidas.Vacio}">
               <tablas:TablaEstandar.Encabezado>
-                <Grid ColumnDefinitions="130,90,*,110,110,110,70" ColumnSpacing="8">
+                <Grid ColumnDefinitions="118,90,*,115,115,115,70" ColumnSpacing="8">
                   <TextBlock Grid.Column="0" Text="AUXILIAR" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="CUENTA" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="2" Text="NOMBRE" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="3" Text="AUXILIAR" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="4" Text="MAYOR" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="5" Text="DIFERENCIA" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="6" Text="CUADRA" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="3" Text="SALDO AUXILIAR" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                  <TextBlock Grid.Column="4" Text="SALDO MAYOR" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                  <TextBlock Grid.Column="5" Text="DIFERENCIA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                  <TextBlock Grid.Column="6" Text="CUADRA" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
               <tablas:TablaEstandar.Filas>
@@ -67,14 +67,14 @@
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaDiferenciaAuxiliarTabla">
                       <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="130,90,*,110,110,110,70" ColumnSpacing="8">
-                          <TextBlock Grid.Column="0" Text="{Binding Auxiliar}" />
-                          <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding CodigoCuenta}" />
-                          <TextBlock Grid.Column="2" Text="{Binding NombreCuenta}" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Grid.Column="3" Text="{Binding SaldoAuxiliar}" />
-                          <TextBlock Grid.Column="4" Text="{Binding SaldoMayor}" />
-                          <TextBlock Grid.Column="5" Text="{Binding Diferencia}" />
-                          <TextBlock Grid.Column="6" Text="{Binding Cuadra}" />
+                        <Grid ColumnDefinitions="118,90,*,115,115,115,70" ColumnSpacing="8">
+                          <TextBlock Grid.Column="0" Text="{Binding Auxiliar}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Auxiliar}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding CodigoCuenta}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="2" Text="{Binding NombreCuenta}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding NombreCuenta}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="3" Text="{Binding SaldoAuxiliar}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="4" Text="{Binding SaldoMayor}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="5" Text="{Binding Diferencia}" FontWeight="SemiBold" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="6" Text="{Binding Cuadra}" TextAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                       </Border>
                     </DataTemplate>

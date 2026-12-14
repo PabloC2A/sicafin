@@ -1,4 +1,4 @@
-﻿using System.Net.Http;
+using System.Net.Http;
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
@@ -112,7 +112,14 @@ public sealed class FormularioFlotanteEscritorioPruebas
                 Assert.True(host.IsVisible);
                 Assert.False(host.Lateral);
                 Assert.Equal("50", apertura.DepositoInicialTexto);
-                Assert.Single(host.GetVisualDescendants().OfType<DialogoAbrirCuentaAhorro>());
+                var dialogoAhorro = Assert.Single(host.GetVisualDescendants().OfType<DialogoAbrirCuentaAhorro>());
+                Assert.NotNull(dialogoAhorro.FindControl<Border>("TarjetaTitularAhorro"));
+                Assert.NotNull(dialogoAhorro.FindControl<Border>("TarjetaDatosApertura"));
+                var camposApertura = Assert.IsAssignableFrom<Grid>(dialogoAhorro.FindControl<Grid>("CamposDatosApertura"));
+                Assert.Equal(2, camposApertura.ColumnDefinitions.Count);
+                var formularioAhorro = Assert.Single(dialogoAhorro.GetVisualDescendants().OfType<DialogoFormulario>());
+                Assert.Same(apertura.AbrirCuentaCommand, formularioAhorro.ComandoAceptar);
+                Assert.Same(apertura.CerrarFormularioFlotanteCommand, formularioAhorro.ComandoCancelar);
             }
             finally
             {

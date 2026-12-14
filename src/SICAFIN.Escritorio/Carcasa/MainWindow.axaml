@@ -15,9 +15,15 @@
         Width="1280" Height="800"
         MinWidth="1024" MinHeight="680"
         WindowStartupLocation="CenterScreen">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+K" Command="{Binding AbrirBusquedaAyudaCommand}"
+                CommandParameter="{Binding #CarcasaPrincipal.IsEnabled}" />
+  </Window.KeyBindings>
+
   <Window.Styles>
     <Style Selector="diseno|EncabezadoPagina">
       <Setter Property="ComandoRuta" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).AbrirSeccionCommand}" />
+      <Setter Property="ComandoGuia" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ComandoGuiaPagina}" />
     </Style>
     <Style Selector="dialogos|CapaDialogo">
       <Setter Property="Background" Value="{DynamicResource ColorVeloModal}" />
@@ -110,8 +116,13 @@
                                    ComandoAceptar="{Binding ConfirmarOperacionCommand}"
                                    ComandoCancelar="{Binding CancelarConfirmacionCommand}">
           <dialogos:DialogoFormulario.ContenidoFormulario>
-            <SelectableTextBlock Text="{Binding ResumenConfirmacion}" TextWrapping="Wrap"
-                                 AutomationProperties.Name="Resumen de la operación de crédito" />
+            <Border x:Name="ResumenOperacionCredito" Classes="banner-informativo">
+              <StackPanel Spacing="6">
+                <TextBlock Text="Resumen de la operación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <SelectableTextBlock Text="{Binding ResumenConfirmacion}" TextWrapping="Wrap"
+                                     AutomationProperties.Name="Resumen de la operación de crédito" />
+              </StackPanel>
+            </Border>
           </dialogos:DialogoFormulario.ContenidoFormulario>
         </dialogos:DialogoFormulario>
       </dialogos:SuperficieModal>
@@ -135,6 +146,62 @@
                           ComandoCerrar="{Binding CerrarAparienciaCommand}">
       <dialogos:SuperficieModal>
         <vm:DialogoApariencia x:Name="FormularioApariencia" DataContext="{Binding AparienciaModal}" />
+      </dialogos:SuperficieModal>
+    </dialogos:CapaDialogo>
+
+    <dialogos:CapaDialogo x:Name="ModalAyudaEscritorio" Lateral="{Binding MostrarGuiaAyuda}"
+                          AnchoPreferido="620" IsVisible="{Binding MostrarAyudaEscritorio}"
+                          ComandoCerrar="{Binding CerrarAyudaCommand}">
+      <dialogos:SuperficieModal>
+        <Grid Margin="24" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+          <TextBox x:Name="ConsultaGlobal" Grid.Row="1" IsVisible="{Binding MostrarBusquedaAyuda}"
+                   Text="{Binding ConsultaAyuda, Mode=TwoWay}" MaxLength="100"
+                   PlaceholderText="Buscar pantallas y guías" AutomationProperties.Name="Buscar pantallas y guías" />
+
+          <dialogos:EncabezadoDialogo Titulo="{Binding TituloAyuda}"
+                                      ComandoCerrar="{Binding CerrarAyudaCommand}" />
+          <ScrollViewer Grid.Row="2" MaxHeight="440" HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="12" Margin="0,0,12,0">
+              <StackPanel Spacing="8" IsVisible="{Binding MostrarListaAyuda}">
+                <TextBlock Text="No hay pantallas o guías disponibles para esta búsqueda."
+                           IsVisible="{Binding AyudaSinResultados}" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" />
+                <ItemsControl ItemsSource="{Binding ResultadosAyuda}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ResultadoAyuda">
+                      <Button Classes="boton-secundario" Margin="0,0,0,8" HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Left" AutomationProperties.Name="{Binding Titulo}"
+                              Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ElegirResultadoAyudaCommand}"
+                              CommandParameter="{Binding}">
+                        <StackPanel Spacing="4">
+                          <TextBlock Text="{Binding Titulo}" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Modulo}" Classes="texto-secundario" TextWrapping="Wrap" />
+                        </StackPanel>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+              <Border Classes="tarjeta" IsVisible="{Binding MostrarGuiaAyuda}">
+                <StackPanel Spacing="8">
+                  <TextBlock Text="{Binding ProgresoAyuda}" Classes="texto-secundario" AutomationProperties.LiveSetting="Polite" />
+                  <TextBlock Text="{Binding TituloPasoAyuda}" Classes="encabezado-tarjeta"
+                             TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
+                  <TextBlock Text="{Binding DetallePasoAyuda}" TextWrapping="Wrap" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+          <WrapPanel Grid.Row="3" HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8"
+                     IsVisible="{Binding MostrarGuiaAyuda}">
+            <Button Classes="boton-secundario" Content="{Binding TextoIrAPantallaAyuda}" Command="{Binding IrAPantallaDesdeAyudaCommand}" />
+            <Button Classes="boton-secundario" Content="Anterior" IsEnabled="{Binding AyudaPuedeRetroceder}"
+                    Command="{Binding RetrocederAyudaCommand}" />
+            <Button x:Name="SiguientePasoAyuda" Classes="boton-primario" Content="Siguiente"
+                    IsEnabled="{Binding AyudaPuedeAvanzar}" Command="{Binding AvanzarAyudaCommand}" />
+          </WrapPanel>
+        </Grid>
       </dialogos:SuperficieModal>
     </dialogos:CapaDialogo>
 
@@ -207,6 +274,7 @@
           <Binding Path="!#ModalConfigurarTipo.IsVisible" />
           <Binding Path="!#PanelFormularioFlotante.IsVisible" />
           <Binding Path="!#ModalApariencia.IsVisible" />
+          <Binding Path="!#ModalAyudaEscritorio.IsVisible" />
         </MultiBinding>
       </Grid.IsEnabled>
       <navc:BarraLateral x:Name="BarraLateralPrincipal"

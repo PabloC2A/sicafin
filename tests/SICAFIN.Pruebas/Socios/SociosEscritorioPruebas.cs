@@ -5,6 +5,8 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Google.Protobuf;
 using SICAFIN.Escritorio.Controles.Formularios;
+using SICAFIN.Escritorio.Controles.Primitivos;
+using SICAFIN.Escritorio.Controles.Tablas;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
@@ -123,6 +125,31 @@ public sealed class SociosEscritorioPruebas
                     _ => modelo.PagarLiquidacionCommand,
                 };
                 Assert.Same(comando, boton.Command);
+                var nombreResultado = texto switch
+                {
+                    "Admitir socio" => "ResultadoAdmision",
+                    "Registrar baja de socio" => "ResultadoBaja",
+                    "Calcular liquidación" => "ResultadoLiquidacion",
+                    _ => "ResultadoPagoLiquidacion",
+                };
+                var resultado = Assert.IsType<Border>(vista.FindControl<Border>(nombreResultado));
+                Assert.False(resultado.IsVisible);
+                Assert.DoesNotContain(boton, resultado.GetVisualDescendants());
+
+                if (indice is 1 or 2)
+                {
+                    System.Windows.Input.ICommand[] comandosAdjuntos = indice == 1
+                        ? [modelo.ElegirSolicitudAdmisionCommand, modelo.ElegirEvidenciaAdmisionCommand]
+                        : [modelo.ElegirRespaldoBajaCommand];
+                    foreach (var comandoAdjunto in comandosAdjuntos)
+                    {
+                        var adjuntar = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                            control => control.IsEffectivelyVisible && ReferenceEquals(control.Command, comandoAdjunto));
+                        Assert.Equal(new Avalonia.Thickness(0), adjuntar.BorderThickness);
+                        Assert.False(string.IsNullOrWhiteSpace(Avalonia.Automation.AutomationProperties.GetName(adjuntar)));
+                        Assert.Equal(Avalonia.Automation.AutomationProperties.GetName(adjuntar), ToolTip.GetTip(adjuntar));
+                    }
+                }
 
                 if (indice == 1)
                 {
@@ -191,6 +218,88 @@ public sealed class SociosEscritorioPruebas
             await pantalla.PagarLiquidacionCommand.ExecuteAsync(null);
             Assert.Contains("doble firma", pantalla.ResumenPagoLiquidacion);
             Assert.Equal(transporte.SolicitudAprobacionId, pantalla.PagoSolicitudAprobacionId);
+        });
+
+    [Fact]
+    public Task Apertura_DestacaElSaldoYEstadoSinCambiarLaCuentaSeleccionada() =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var transporte = new TransporteSocios();
+            using var canal = new CanalServicio(transporte);
+            using var modelo = new PantallaAperturaAhorroViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            var cuenta = new FilaCuentaAhorroAbierta(
+                transporte.CuentaAhorroId, "AHO-QA-001", transporte.SocioId, "ACTIVA", "$ 25,50", "2026-11-29");
+            modelo.PaginadorCuentas.RefrescarFuente([cuenta]);
+            var vista = new PantallaAperturaAhorro { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1000, Height = 720 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var tabla = Assert.Single(vista.GetVisualDescendants().OfType<TablaEstandar>(),
+                    control => control.IsEffectivelyVisible);
+                var importe = Assert.Single(tabla.GetVisualDescendants().OfType<TextBlock>(),
+                    control => control.Text == cuenta.SaldoDisponible);
+                Assert.Equal(Avalonia.Media.TextAlignment.Right, importe.TextAlignment);
+                var estado = Assert.Single(tabla.GetVisualDescendants().OfType<InsigniaEstado>());
+                Assert.Equal(cuenta.Estado, estado.Texto);
+                Assert.Equal(cuenta.Estado, estado.Tipo);
+                Assert.Contains(tabla.GetVisualDescendants().OfType<TextBlock>(), control => control.Text == "29/11/2026");
+                Assert.NotNull(tabla.Pie);
+                var lista = Assert.Single(tabla.GetVisualDescendants().OfType<ListBox>());
+                lista.SelectedItem = cuenta;
+                Assert.Same(cuenta, modelo.CuentaSeleccionada);
+                Assert.Equal(cuenta.CuentaAhorroId, canal.Operativo.UltimaCuentaAhorroId);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
+        });
+
+    [Fact]
+    public Task Bloqueos_MuestraMontosAlineadosYConservaSeleccionYAcciones() =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var transporte = new TransporteSocios();
+            using var canal = new CanalServicio(transporte);
+            using var modelo = new PantallaBloqueosCuentaViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            var fila = new FilaBloqueoTabla(
+                Guid.CreateVersion7().ToString("D"), "Judicial", "Parcial", "$ 40,00", "$ 20,00",
+                "ACTIVO", "QA-123", "Verifique el oficio original");
+            modelo.PaginadorBloqueos.RefrescarFuente([fila]);
+            var vista = new PantallaBloqueosCuenta { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1100, Height = 760 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                var tabla = Assert.Single(vista.GetVisualDescendants().OfType<TablaEstandar>());
+                var montos = tabla.GetVisualDescendants().OfType<TextBlock>()
+                    .Where(control => control.Text == fila.MontoOrdenado || control.Text == fila.ValorRetenido);
+                Assert.Collection(montos,
+                    ordenado => Assert.Equal(Avalonia.Media.TextAlignment.Right, ordenado.TextAlignment),
+                    retenido => Assert.Equal(Avalonia.Media.TextAlignment.Right, retenido.TextAlignment));
+                Assert.Equal(fila.Estado, Assert.Single(tabla.GetVisualDescendants().OfType<InsigniaEstado>()).Texto);
+                Assert.NotNull(tabla.Pie);
+                Assert.Single(tabla.GetVisualDescendants().OfType<ListBox>()).SelectedItem = fila;
+                Assert.Equal(fila.BloqueoId, modelo.BloqueoId);
+                var acciones = vista.GetVisualDescendants().OfType<Button>().ToArray();
+                Assert.Contains(acciones, boton => ReferenceEquals(boton.Command, modelo.RatificarUafeCommand));
+                Assert.Contains(acciones, boton => ReferenceEquals(boton.Command, modelo.LevantarOrdenCommand));
+                Assert.Contains(acciones, boton => ReferenceEquals(boton.Command, modelo.TrasladarFondosBceCommand));
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
         });
 
     [Fact]

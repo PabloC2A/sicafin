@@ -36,13 +36,13 @@
             </Border>
             <tablas:TablaEstandar AnchoMinimoContenido="860" IsVisible="{Binding !PaginadorBloqueos.Vacio}">
               <tablas:TablaEstandar.Encabezado>
-                <Grid ColumnDefinitions="120,130,110,110,110,120,*" ColumnSpacing="10">
+                <Grid ColumnDefinitions="1.2*,1.2*,1*,1*,1*,1.25*,1.7*" ColumnSpacing="10">
                   <TextBlock Grid.Column="0" Text="TIPO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="MODALIDAD" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="2" Text="ORDENADO" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="3" Text="RETENIDO" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="4" Text="ESTADO" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="5" Text="NRO ORDEN" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="2" Text="ORDENADO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                  <TextBlock Grid.Column="3" Text="RETENIDO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                  <TextBlock Grid.Column="4" Text="ESTADO" Classes="encabezado-lista-entidad" HorizontalAlignment="Center" />
+                  <TextBlock Grid.Column="5" Text="N.º DE ORDEN" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="6" Text="AVISO" Classes="encabezado-lista-entidad" />
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
@@ -52,14 +52,15 @@
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaBloqueoTabla">
                       <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="120,130,110,110,110,120,*" ColumnSpacing="10">
-                          <TextBlock Grid.Column="0" Text="{Binding Tipo}" />
-                          <TextBlock Grid.Column="1" Text="{Binding Modalidad}" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Grid.Column="2" Text="{Binding MontoOrdenado}" />
-                          <TextBlock Grid.Column="3" Text="{Binding ValorRetenido}" />
-                          <TextBlock Grid.Column="4" Text="{Binding Estado}" />
-                          <TextBlock Grid.Column="5" Classes="entidad-mono" Text="{Binding NumeroOrden}" />
-                          <TextBlock Grid.Column="6" Text="{Binding Aviso}" TextTrimming="CharacterEllipsis" />
+                        <Grid ColumnDefinitions="1.2*,1.2*,1*,1*,1*,1.25*,1.7*" ColumnSpacing="10">
+                          <TextBlock Grid.Column="0" Text="{Binding Tipo}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding Modalidad}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="2" Text="{Binding MontoOrdenado}" Classes="entidad-mono" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="3" Text="{Binding ValorRetenido}" Classes="entidad-mono" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" />
+                          <prim:InsigniaEstado Grid.Column="4" Texto="{Binding Estado}" Tipo="{Binding Estado}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="5" Classes="entidad-mono" Text="{Binding NumeroOrden}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="6" Text="{Binding Aviso}" TextWrapping="Wrap" VerticalAlignment="Center" />
                         </Grid>
                       </Border>
                     </DataTemplate>
@@ -96,11 +97,11 @@
                 <TextBox Text="{Binding PoliticaRetencionId}" MaxLength="36"  AutomationProperties.Name="Identificador de política de retención documental"/>
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
-            <StackPanel Orientation="Horizontal" Spacing="12">
+            <WrapPanel ItemSpacing="12" LineSpacing="8">
               <Button Classes="boton-secundario" Content="Adjuntar oficio digital" Command="{Binding ElegirOficioCommand}" />
-              <TextBlock Text="{Binding NombreOficio}" VerticalAlignment="Center" Classes="texto-secundario" />
-            </StackPanel>
-            <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="10">
+              <TextBlock Text="{Binding NombreOficio}" VerticalAlignment="Center" Classes="texto-secundario" TextWrapping="Wrap" />
+            </WrapPanel>
+            <WrapPanel HorizontalAlignment="Right" Orientation="Horizontal" ItemSpacing="10" LineSpacing="10">
               <Button Classes="boton-secundario" Content="Ratificar UAFE" Command="{Binding RatificarUafeCommand}" />
               <Button Classes="boton-secundario" Content="Levantar orden" Command="{Binding LevantarOrdenCommand}" />
               <Button Classes="boton-primario" Content="Trasladar fondos al BCE" Command="{Binding TrasladarFondosBceCommand}" />

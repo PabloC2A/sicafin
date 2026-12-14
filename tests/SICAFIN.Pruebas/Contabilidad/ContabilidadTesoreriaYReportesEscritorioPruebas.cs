@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
@@ -23,6 +23,426 @@ namespace SICAFIN.Pruebas.Contabilidad;
 [Trait("Categoria", "Escritorio")]
 public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
 {
+    [Theory]
+    [InlineData("canales")]
+    [InlineData("parametros")]
+    [InlineData("territorio")]
+    [InlineData("tecnica")]
+    public Task Administracion_OrdenaFiltrosResultadosYAcciones(string pantalla) =>
+        AsistentePresentacionAvalonia.EnVentanaAsync<Control>(
+            canal => pantalla switch
+            {
+                "canales" => Vincular(new PantallaCanalesPagoViewModel(canal), new PantallaCanalesPago()),
+                "parametros" => Vincular(new PantallaParametrosYFeriadosViewModel(canal), new PantallaParametrosYFeriados()),
+                "territorio" => Vincular(new PantallaDivisionTerritorialViewModel(canal), new PantallaDivisionTerritorial()),
+                "tecnica" => PrepararOperacionTecnica(canal),
+                _ => throw new ArgumentOutOfRangeException(nameof(pantalla))
+            },
+            vista =>
+            {
+                switch (vista.DataContext)
+                {
+                    case PantallaCanalesPagoViewModel m:
+                        VerificarBusqueda(m.ConsultarCanalesCommand, "ResultadoCanales");
+                        break;
+                    case PantallaParametrosYFeriadosViewModel m:
+                        AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Fecha de consulta (DD/MM/AAAA)");
+                        var consultar = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                            boton => ReferenceEquals(boton.Command, m.ConsultarParametrosCommand));
+                        Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, consultar.HorizontalAlignment);
+                        break;
+                    case PantallaDivisionTerritorialViewModel m:
+                        var listar = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                            boton => ReferenceEquals(boton.Command, m.ListarCatalogosCommand));
+                        Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, listar.HorizontalAlignment);
+                        break;
+                    case PantallaOperacionTecnicaViewModel m:
+                        VerificarBusqueda(m.ConsultarSellosCommand, "ResultadoSellos");
+                        break;
+                }
+
+                void VerificarBusqueda(System.Windows.Input.ICommand consulta, string nombreResultado)
+                {
+                    var resultado = Assert.IsType<Border>(vista.FindControl<Border>(nombreResultado));
+                    var campo = Assert.Single(vista.GetVisualDescendants().OfType<CampoBusqueda>());
+                    Assert.Same(consulta, campo.ComandoBuscar);
+                    Assert.DoesNotContain(campo, resultado.GetVisualDescendants());
+                }
+            });
+
+    [Fact]
+    public Task Acceso_AsociaEtiquetasSinExponerLaContrasenia() =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var transporte = new HttpClientHandler();
+            using var canal = new CanalServicio(transporte);
+            var vista = new PantallaAdministracion { DataContext = new PantallaAdministracionViewModel(canal) };
+            AsistentePresentacionAvalonia.EnVentana(vista, () =>
+            {
+                var campos = vista.GetVisualDescendants().OfType<TextBox>().ToArray();
+                var usuario = Assert.IsType<TextBlock>(vista.FindControl<TextBlock>("EtiquetaUsuarioAcceso"));
+                var clave = Assert.IsType<TextBlock>(vista.FindControl<TextBlock>("EtiquetaContraseniaAcceso"));
+                Assert.Equal("Usuario", usuario.Text);
+                Assert.Equal("Contraseña", clave.Text);
+                Assert.Single(campos, campo => ReferenceEquals(AutomationProperties.GetLabeledBy(campo), usuario));
+                var campoClave = Assert.Single(campos, campo => ReferenceEquals(AutomationProperties.GetLabeledBy(campo), clave));
+                Assert.Equal('•', campoClave.PasswordChar);
+            });
+            return Task.CompletedTask;
+        });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task Privacidad_SeparaResultadosYConservaAcciones(bool derechos) =>
+        AsistentePresentacionAvalonia.EnVentanaAsync<Control>(
+            canal => derechos
+                ? Vincular(new PantallaDerechosTitularViewModel(canal), new PantallaDerechosTitular())
+                : Vincular(new PantallaIncidentesSeguridadViewModel(canal), new PantallaIncidentesSeguridad()),
+            vista =>
+            {
+                var resultados = Assert.IsType<Border>(vista.FindControl<Border>("ResultadoConsulta"));
+                if (vista.DataContext is PantallaDerechosTitularViewModel solicitud)
+                {
+                    var busqueda = Assert.Single(vista.GetVisualDescendants().OfType<CampoBusqueda>());
+                    Assert.Same(solicitud.ListarSolicitudesCommand, busqueda.ComandoBuscar);
+                    Assert.DoesNotContain(busqueda, resultados.GetVisualDescendants());
+                    MostrarSegundaPestana();
+                    var acciones = Assert.IsType<WrapPanel>(Boton(solicitud.ExportarPortabilidadCommand).Parent);
+                    Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, acciones.HorizontalAlignment);
+                    AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<ComboBox>(vista, "Formato *");
+                }
+                else
+                {
+                    var incidente = Assert.IsType<PantallaIncidentesSeguridadViewModel>(vista.DataContext);
+                    Assert.DoesNotContain(Boton(incidente.ListarIncidentesCommand), resultados.GetVisualDescendants());
+                    MostrarSegundaPestana();
+                    var constancia = Assert.IsType<Border>(vista.FindControl<Border>("TarjetaConstancia"));
+                    Assert.Contains(Boton(incidente.NotificarIncidenteCommand), constancia.GetVisualDescendants());
+                    Assert.DoesNotContain(Boton(incidente.MarcarRiesgoImprobableCommand), constancia.GetVisualDescendants());
+                }
+
+                Button Boton(System.Windows.Input.ICommand comando) =>
+                    Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                        candidato => ReferenceEquals(candidato.Command, comando));
+
+                void MostrarSegundaPestana()
+                {
+                    Assert.Single(vista.GetVisualDescendants().OfType<TabControl>()).SelectedIndex = 1;
+                    Dispatcher.UIThread.RunJobs();
+                }
+            });
+
+    [Theory]
+    [InlineData("consentimiento")]
+    [InlineData("empleados")]
+    [InlineData("nomina")]
+    public Task Personal_OrdenaAccionesYConservaLosComandos(string pantalla) =>
+        AsistentePresentacionAvalonia.EnVentanaAsync<Control>(
+            canal => pantalla switch
+            {
+                "consentimiento" => Vincular(new PantallaConsentimientoViewModel(canal), new PantallaConsentimiento()),
+                "empleados" => Vincular(new PantallaEmpleadosProveedoresViewModel(canal), new PantallaEmpleadosProveedores()),
+                "nomina" => Vincular(new PantallaNominaViewModel(canal), new PantallaNomina()),
+                _ => throw new ArgumentOutOfRangeException(nameof(pantalla))
+            },
+            vista =>
+            {
+                switch (vista.DataContext)
+                {
+                    case PantallaConsentimientoViewModel m:
+                        var otorgar = Boton(m.OtorgarCommand);
+                        var acciones = Assert.IsType<WrapPanel>(otorgar.Parent);
+                        Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, acciones.HorizontalAlignment);
+                        Assert.Same(acciones, Boton(m.RevocarCommand).Parent);
+                        AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<TextBox>(vista, "Finalidad");
+                        break;
+                    case PantallaEmpleadosProveedoresViewModel m:
+                        var busqueda = Assert.Single(vista.GetVisualDescendants().OfType<CampoBusqueda>());
+                        Assert.Same(m.BuscarPersonaCommand, busqueda.ComandoBuscar);
+                        AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<ComboBox>(vista, "Tipo de identificación");
+                        Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, Boton(m.RegistrarRolCommand).HorizontalAlignment);
+                        break;
+                    case PantallaNominaViewModel m:
+                        AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<TextBox>(vista, "Valor del ajuste (USD)");
+                        Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, Boton(m.LiquidarRolDePagosCommand).HorizontalAlignment);
+                        var tabla = Assert.Single(vista.GetLogicalDescendants()
+                            .OfType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>().Distinct());
+                        var cifras = Assert.IsType<Grid>(tabla.Encabezado).Children.OfType<TextBlock>().Skip(3);
+                        Assert.All(cifras, bloque => Assert.Equal(Avalonia.Media.TextAlignment.Right, bloque.TextAlignment));
+                        break;
+                }
+
+                Button Boton(System.Windows.Input.ICommand comando) =>
+                    Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                        candidato => ReferenceEquals(candidato.Command, comando));
+            });
+
+    [Theory]
+    [InlineData("organos")]
+    [InlineData("sesiones")]
+    [InlineData("resoluciones")]
+    [InlineData("dignatarios")]
+    [InlineData("multas")]
+    public Task Gobierno_OrdenaListadoRespaldoYAcciones(string pantalla) =>
+        AsistentePresentacionAvalonia.EnVentanaAsync<Control>(
+            canal => pantalla switch
+            {
+                "organos" => Vincular(new PantallaRegistroOrganoViewModel(canal), new PantallaRegistroOrgano()),
+                "sesiones" => Vincular(new PantallaRegistroSesionViewModel(canal), new PantallaRegistroSesion()),
+                "resoluciones" => Vincular(new PantallaAdoptarResolucionViewModel(canal), new PantallaAdoptarResolucion()),
+                "dignatarios" => Vincular(new PantallaDignatariosYRequisitosViewModel(canal), new PantallaDignatariosYRequisitos()),
+                "multas" => Vincular(new PantallaMultasSociosViewModel(canal), new PantallaMultasSocios()),
+                _ => throw new ArgumentOutOfRangeException(nameof(pantalla))
+            },
+            vista =>
+            {
+                switch (vista.DataContext)
+                {
+                    case PantallaRegistroOrganoViewModel m:
+                        var tablaOrganos = Assert.Single(vista.GetLogicalDescendants()
+                            .OfType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>().Distinct());
+                        Assert.True(Assert.IsType<Grid>(tablaOrganos.Encabezado).ColumnDefinitions[3].Width.IsStar);
+                        Assert.Same(m.BuscarOrganosCommand, Assert.Single(vista.GetVisualDescendants().OfType<BarraFiltros>()).ComandoBuscar);
+                        break;
+                    case PantallaRegistroSesionViewModel m:
+                        var tablaSesiones = Assert.Single(vista.GetLogicalDescendants()
+                            .OfType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>().Distinct());
+                        var asistencia = Assert.Single(Assert.IsType<Grid>(tablaSesiones.Encabezado).Children.OfType<TextBlock>(),
+                            texto => texto.Text == "ASISTENCIA");
+                        Assert.Equal(Avalonia.Media.TextAlignment.Right, asistencia.TextAlignment);
+                        Assert.Same(m.BuscarSesionesCommand, Assert.Single(vista.GetVisualDescendants().OfType<BarraFiltros>()).ComandoBuscar);
+                        break;
+                    case PantallaAdoptarResolucionViewModel m:
+                        var acta = Assert.IsType<WrapPanel>(Boton(m.ElegirActaCommand).Parent);
+                        Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, acta.HorizontalAlignment);
+                        Assert.Same(acta, Boton(m.QuitarActaCommand).Parent);
+                        break;
+                    case PantallaDignatariosYRequisitosViewModel m:
+                        var resultado = Assert.IsType<Border>(vista.FindControl<Border>("ResultadoRequisitos"));
+                        var buscar = Assert.Single(vista.GetVisualDescendants().OfType<CampoBusqueda>());
+                        Assert.Same(m.ConsultarRequisitosCommand, buscar.ComandoBuscar);
+                        Assert.DoesNotContain(buscar, resultado.GetVisualDescendants());
+                        break;
+                    case PantallaMultasSociosViewModel m:
+                        AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<ComboBox>(vista, "Causal estatutaria *");
+                        Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, Boton(m.SolicitarMultaCommand).HorizontalAlignment);
+                        break;
+                }
+
+                Button Boton(System.Windows.Input.ICommand comando) =>
+                    Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                        candidato => ReferenceEquals(candidato.Command, comando));
+            });
+
+    [Theory]
+    [InlineData("senales")]
+    [InlineData("alertas")]
+    [InlineData("ros")]
+    [InlineData("resu")]
+    public Task Prevencion_DaEspacioALasSenalesYSeparaLaConsultaDelResultado(string pantalla) =>
+        AsistentePresentacionAvalonia.EnVentanaAsync<Control>(
+            canal => pantalla switch
+            {
+                "senales" => Vincular(new PantallaSenalesAlertaViewModel(canal), new PantallaSenalesAlerta()),
+                "alertas" => Vincular(new PantallaAlertasLavadoViewModel(canal), new PantallaAlertasLavado()),
+                "ros" => Vincular(new PantallaReportesRosViewModel(canal), new PantallaReportesRos()),
+                "resu" => Vincular(new PantallaReportesResuViewModel(canal), new PantallaReportesResu()),
+                _ => throw new ArgumentOutOfRangeException(nameof(pantalla))
+            },
+            vista =>
+            {
+                if (vista.DataContext is PantallaSenalesAlertaViewModel senales)
+                {
+                    var tabla = Assert.IsType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>(
+                        vista.FindControl<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>("TablaSenalesAlerta"));
+                    var cabecera = Assert.IsType<Grid>(tabla.Encabezado);
+                    Assert.True(cabecera.ColumnDefinitions[1].Width.Value > cabecera.ColumnDefinitions[2].Width.Value);
+                    var filtros = Assert.Single(vista.GetVisualDescendants().OfType<BarraFiltros>());
+                    Assert.Same(senales.BuscarElementosCommand, filtros.ComandoBuscar);
+                    return;
+                }
+
+                var resultado = Assert.IsType<Border>(vista.FindControl<Border>("ResultadoConsulta"));
+                System.Windows.Input.ICommand consulta = vista.DataContext switch
+                {
+                    PantallaAlertasLavadoViewModel m => m.ConsultarAlertasCommand,
+                    PantallaReportesRosViewModel m => m.ConsultarRosCommand,
+                    PantallaReportesResuViewModel m => m.ConsultarResuCommand,
+                    _ => throw new InvalidOperationException("Modelo de prueba no previsto.")
+                };
+                var boton = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                    candidato => ReferenceEquals(candidato.Command, consulta));
+                Assert.DoesNotContain(boton, resultado.GetVisualDescendants());
+            });
+
+    [Theory]
+    [InlineData("plan")]
+    [InlineData("diligencia")]
+    [InlineData("factores")]
+    [InlineData("listas")]
+    public Task Prevencion_OrdenaConsultaCapturaYTablas(string pantalla) =>
+        AsistentePresentacionAvalonia.EnVentanaAsync<Control>(
+            canal => pantalla switch
+            {
+                "plan" => Vincular(new PantallaOficialYPlanPrevencionViewModel(canal), new PantallaOficialYPlanPrevencion()),
+                "diligencia" => Vincular(new PantallaDebidaDiligenciaYLicitudViewModel(canal), new PantallaDebidaDiligenciaYLicitud()),
+                "factores" => Vincular(new PantallaFactoresRiesgoViewModel(canal), new PantallaFactoresRiesgo()),
+                "listas" => Vincular(new PantallaListasControlViewModel(canal), new PantallaListasControl()),
+                _ => throw new ArgumentOutOfRangeException(nameof(pantalla))
+            },
+            vista =>
+            {
+                switch (vista.DataContext)
+                {
+                    case PantallaOficialYPlanPrevencionViewModel m:
+                        var resultado = Assert.IsType<Border>(vista.FindControl<Border>("ResultadoPlanes"));
+                        Assert.DoesNotContain(resultado.GetVisualDescendants().OfType<Button>(),
+                            boton => ReferenceEquals(boton.Command, m.ConsultarPlanesCommand));
+                        Assert.Contains(vista.GetVisualDescendants().OfType<Button>(),
+                            boton => ReferenceEquals(boton.Command, m.ConsultarPlanesCommand));
+                        break;
+                    case PantallaDebidaDiligenciaYLicitudViewModel m:
+                        AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<ComboBox>(vista, "Tipo de diligencia *");
+                        var iniciar = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                            boton => ReferenceEquals(boton.Command, m.IniciarDiligenciaCommand));
+                        Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, iniciar.HorizontalAlignment);
+                        break;
+                    default:
+                        var tabla = Assert.Single(vista.GetLogicalDescendants()
+                            .OfType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>().Distinct());
+                        var encabezado = Assert.IsType<Grid>(tabla.Encabezado).Children.OfType<TextBlock>();
+                        Assert.Equal(Avalonia.Media.TextAlignment.Right, encabezado.Last().TextAlignment);
+                        break;
+                }
+            });
+
+    [Theory]
+    [InlineData("solicitud")]
+    [InlineData("comite")]
+    [InlineData("garantias")]
+    [InlineData("cobranza")]
+    public Task Credito_ConservaAccionesYOrdenaLosDatosDeRevision(string pantalla) =>
+        AsistentePresentacionAvalonia.EnVentanaAsync<Control>(
+            canal => pantalla switch
+            {
+                "solicitud" => Vincular(new PantallaSolicitudCreditoViewModel(canal) { IndicePestana = 1 }, new PantallaSolicitudCredito()),
+                "comite" => Vincular(new PantallaComiteYDesembolsoViewModel(canal) { IndicePestana = 1 }, new PantallaComiteYDesembolso()),
+                "garantias" => Vincular(new PantallaGarantiasYGarantesViewModel(canal), new PantallaGarantiasYGarantes()),
+                "cobranza" => Vincular(new PantallaCobranzaYPrecancelacionViewModel(canal), new PantallaCobranzaYPrecancelacion()),
+                _ => throw new ArgumentOutOfRangeException(nameof(pantalla))
+            },
+            vista =>
+            {
+                if (vista.DataContext is PantallaSolicitudCreditoViewModel solicitud)
+                {
+                    var boton = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                        candidato => ReferenceEquals(candidato.Command, solicitud.ElegirDocumentoExpedienteCommand));
+                    Assert.IsType<WrapPanel>(boton.Parent);
+                    return;
+                }
+
+                var (titulo, comando) = vista.DataContext switch
+                {
+                    PantallaComiteYDesembolsoViewModel m => ("CUOTA", (System.Windows.Input.ICommand)m.ConcederCreditoCommand),
+                    PantallaGarantiasYGarantesViewModel m => ("AVALÚO", m.RevaluarGarantiaRealCommand),
+                    PantallaCobranzaYPrecancelacionViewModel m => ("VENCIDO", m.ConsultarMoraCommand),
+                    _ => throw new InvalidOperationException("Modelo de prueba no previsto.")
+                };
+                var encabezado = Assert.Single(vista.GetLogicalDescendants()
+                    .OfType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>().Distinct()
+                    .SelectMany(tabla => Assert.IsType<Grid>(tabla.Encabezado).Children.OfType<TextBlock>()),
+                    texto => texto.Text == titulo);
+                Assert.Equal(Avalonia.Media.TextAlignment.Right, encabezado.TextAlignment);
+                Assert.Contains(vista.GetVisualDescendants(), control => control switch
+                {
+                    Button boton => ReferenceEquals(boton.Command, comando),
+                    SICAFIN.Escritorio.Controles.Diseno.BarraFiltros filtros => ReferenceEquals(filtros.ComandoBuscar, comando),
+                    _ => false
+                });
+            });
+
+    [Theory]
+    [InlineData("normas", "Normas encontradas")]
+    [InlineData("manual", "Manual consultado")]
+    [InlineData("productos", "Productos encontrados")]
+    public Task Regulacion_SeparaResultadoYConservaConsulta(string pantalla, string titulo) =>
+        AsistentePresentacionAvalonia.EnVentanaAsync<Control>(
+            canal => pantalla switch
+            {
+                "normas" => Vincular(new PantallaNormasYAlertasViewModel(canal), new PantallaNormasYAlertas()),
+                "manual" => Vincular(new PantallaManualCreditoViewModel(canal), new PantallaManualCredito()),
+                "productos" => Vincular(new PantallaProductosCreditoViewModel(canal), new PantallaProductosCredito()),
+                _ => throw new ArgumentOutOfRangeException(nameof(pantalla))
+            },
+            vista =>
+            {
+                var resultado = Assert.IsType<Border>(vista.FindControl<Border>("TarjetaResultado"));
+                Assert.Contains(resultado.GetVisualDescendants().OfType<TextBlock>(), texto => texto.Text == titulo);
+                switch (vista.DataContext)
+                {
+                    case PantallaManualCreditoViewModel modelo:
+                        var busqueda = Assert.Single(vista.GetVisualDescendants().OfType<CampoBusqueda>());
+                        Assert.Same(modelo.ConsultarManualCommand, busqueda.ComandoBuscar);
+                        Assert.DoesNotContain(busqueda, resultado.GetVisualDescendants());
+                        break;
+                    case PantallaNormasYAlertasViewModel modelo:
+                        VerificarBoton(modelo.ConsultarNormasCommand);
+                        break;
+                    case PantallaProductosCreditoViewModel modelo:
+                        VerificarBoton(modelo.ConsultarProductosCommand);
+                        break;
+                }
+
+                void VerificarBoton(System.Windows.Input.ICommand comando)
+                {
+                    var boton = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                        candidato => ReferenceEquals(candidato.Command, comando));
+                    Assert.DoesNotContain(boton, resultado.GetVisualDescendants());
+                }
+            });
+
+    [Theory]
+    [InlineData("auditorias", "Hallazgos de la auditoría")]
+    [InlineData("planes", "Plan y seguimiento")]
+    [InlineData("integridad", "Resultado de la verificación")]
+    public Task Auditoria_SeparaConsultaYResultadoSinCambiarElComando(string pantalla, string titulo) =>
+        AsistentePresentacionAvalonia.EnVentanaAsync<Control>(
+            canal => pantalla switch
+            {
+                "auditorias" => Vincular(new PantallaAuditoriasYHallazgosViewModel(canal), new PantallaAuditoriasYHallazgos()),
+                "planes" => Vincular(new PantallaPlanesAccionAuditoriaViewModel(canal), new PantallaPlanesAccionAuditoria()),
+                "integridad" => Vincular(new PantallaIntegridadAuditoriaViewModel(canal), new PantallaIntegridadAuditoria()),
+                _ => throw new ArgumentOutOfRangeException(nameof(pantalla))
+            },
+            vista =>
+            {
+                var resultado = Assert.IsType<Border>(vista.FindControl<Border>("TarjetaResultado"));
+                Assert.Contains(resultado.GetVisualDescendants().OfType<TextBlock>(), texto => texto.Text == titulo);
+                switch (vista.DataContext)
+                {
+                    case PantallaAuditoriasYHallazgosViewModel modelo:
+                        VerificarBusqueda(modelo.ConsultarAuditoriaCommand);
+                        break;
+                    case PantallaPlanesAccionAuditoriaViewModel modelo:
+                        VerificarBusqueda(modelo.ConsultarPlanCommand);
+                        break;
+                    case PantallaIntegridadAuditoriaViewModel modelo:
+                        var boton = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                            candidato => ReferenceEquals(candidato.Command, modelo.VerificarIntegridadCommand));
+                        Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, boton.HorizontalAlignment);
+                        Assert.DoesNotContain(boton, resultado.GetVisualDescendants());
+                        break;
+                }
+
+                void VerificarBusqueda(System.Windows.Input.ICommand comando)
+                {
+                    var busqueda = Assert.Single(vista.GetVisualDescendants().OfType<CampoBusqueda>());
+                    Assert.Same(comando, busqueda.ComandoBuscar);
+                    Assert.DoesNotContain(busqueda, resultado.GetVisualDescendants());
+                }
+            });
+
     [Fact]
     public Task VistaPreviaDistingueNoConsultadaDeConsultaSinFilas() =>
         SesionAvalonia.EjecutarAsync(async () =>
@@ -51,6 +471,89 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 Assert.True(modelo.PaginadorStreaming.Vacio);
                 Assert.Equal("Sin resultados en la vista previa", estado.Titulo);
                 Assert.Contains("filtros", estado.Mensaje, StringComparison.OrdinalIgnoreCase);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    [Fact]
+    public Task Reportes_AlineaAccionesYConservaConsultaYParejaDeExportacionPorPestania() =>
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                var modelo = new PantallaReportesContablesViewModel(canal);
+                modelo.EstablecerAutorizacion(puedeBasicos: true, puedeOtros: true, puedeStreaming: true);
+                return (modelo, new PantallaReportesContables { DataContext = modelo });
+            },
+            vista =>
+            {
+                var modelo = Assert.IsType<PantallaReportesContablesViewModel>(vista.DataContext);
+                Verificar(0, modelo.ConsultarBasicoCommand, modelo.ExportarBasicoPdfCommand, modelo.ExportarBasicoExcelCommand);
+                Verificar(1, modelo.ConsultarOtroCommand, modelo.ExportarOtroPdfCommand, modelo.ExportarOtroExcelCommand);
+                Verificar(2, modelo.ConsultarStreamingCommand, modelo.ExportarStreamingPdfCommand, modelo.ExportarStreamingExcelCommand);
+
+                void Verificar(int indice, System.Windows.Input.ICommand consulta, System.Windows.Input.ICommand pdf,
+                    System.Windows.Input.ICommand excel)
+                {
+                    modelo.IndicePestana = indice;
+                    Dispatcher.UIThread.RunJobs();
+                    var botones = vista.GetVisualDescendants().OfType<Button>().ToArray();
+                    var accionConsulta = Assert.Single(botones, control => ReferenceEquals(control.Command, consulta));
+                    var accionPdf = Assert.Single(botones, control => ReferenceEquals(control.Command, pdf));
+                    var accionExcel = Assert.Single(botones, control => ReferenceEquals(control.Command, excel));
+                    var barra = Assert.IsType<WrapPanel>(accionConsulta.Parent);
+                    Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, barra.HorizontalAlignment);
+                    var exportaciones = Assert.IsType<Avalonia.Controls.Primitives.UniformGrid>(accionPdf.Parent);
+                    Assert.Same(exportaciones, accionExcel.Parent);
+                    Assert.Same(barra, exportaciones.Parent);
+                    Assert.Equal(2, exportaciones.Columns);
+                    AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista,
+                        indice == 1 ? "Fecha de corte (DD/MM/AAAA, opcional)" : "Fecha de corte (DD/MM/AAAA)");
+                }
+            });
+
+    [Fact]
+    public Task VistaPrevia_SeparaFiltrosYResultadoConDatosDeLaConsulta() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteContabilidadTesoreriaYReportes();
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-reportes");
+            using var modelo = new PantallaReportesContablesViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            modelo.EstablecerAutorizacion(puedeBasicos: false, puedeOtros: false, puedeStreaming: true);
+            var vista = new PantallaReportesContables { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1080, Height = 820 };
+
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                var filtros = Assert.IsType<Border>(vista.FindControl<Border>("FiltrosVistaPrevia"));
+                var resultado = Assert.IsType<Border>(vista.FindControl<Border>("ResultadoVistaPrevia"));
+                Assert.Same(filtros.Parent, resultado.Parent);
+                Assert.Contains(filtros.GetVisualDescendants().OfType<Button>(),
+                    boton => ReferenceEquals(boton.Command, modelo.ConsultarStreamingCommand));
+
+                var resumen = Assert.Single(resultado.GetLogicalDescendants().OfType<SelectableTextBlock>());
+                var tabla = Assert.Single(resultado.GetLogicalDescendants()
+                    .OfType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>().Distinct());
+                Assert.False(resumen.IsVisible);
+                Assert.False(tabla.IsVisible);
+
+                await modelo.ConsultarStreamingCommand.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.Equal("ConsultarReporteContable", Assert.Single(transporte.Metodos));
+                Assert.True(resumen.IsVisible);
+                Assert.Contains("Balance de Comprobación", resumen.Text, StringComparison.Ordinal);
+                Assert.Contains("01/12/2026", resumen.Text, StringComparison.Ordinal);
+                Assert.True(tabla.IsVisible);
+                var filas = Assert.Single(tabla.GetVisualDescendants().OfType<ListBox>());
+                var fila = Assert.IsType<FilaReporteTabular>(Assert.Single(filas.Items));
+                Assert.Equal("Código: 1101", fila.Contenido);
             }
             finally
             {
@@ -96,6 +599,14 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 var haber = Assert.Single(campos, campo => campo.Text == "7.25");
                 Assert.Equal("Debe (USD)", Assert.IsType<TextBlock>(AutomationProperties.GetLabeledBy(debe)).Text);
                 Assert.Equal("Haber (USD)", Assert.IsType<TextBlock>(AutomationProperties.GetLabeledBy(haber)).Text);
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
+                    "Glosa descriptiva", "Identificador de cuenta contable", "Identificador de socio (opcional)",
+                    "Referencia (opcional)");
+                var totales = Assert.IsAssignableFrom<Control>(vista.FindControl<Control>("TotalesAsientoManual"));
+                Assert.Contains(totales.GetVisualDescendants().OfType<TextBlock>(), texto => texto.Text == modelo.EstadoCuadreTexto);
+                var registrar = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                    boton => ReferenceEquals(boton.Command, modelo.RegistrarAsientoManualCommand));
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, registrar.HorizontalAlignment);
             }
             finally
             {
@@ -592,6 +1103,443 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 Assert.Contains(rpc, transporte.Metodos);
             }
         });
+
+    [Fact]
+    public Task Asientos_EtiquetaMotivosYAgrupaAccionesSinCambiarSusComandos() =>
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                var modelo = new PantallaAsientosContablesViewModel(canal);
+                return (modelo, new PantallaAsientosContables { DataContext = modelo });
+            },
+            vista =>
+            {
+                var modelo = Assert.IsType<PantallaAsientosContablesViewModel>(vista.DataContext);
+                var pestanas = Assert.Single(vista.GetVisualDescendants().OfType<TabControl>());
+                pestanas.SelectedIndex = 1;
+                Dispatcher.UIThread.RunJobs();
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
+                    "Identificador del asiento", "Justificación de excepción", "Motivo de rechazo");
+                var revision = Assert.IsType<WrapPanel>(vista.FindControl<WrapPanel>("AccionesRevisionAsiento"));
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, revision.HorizontalAlignment);
+                Assert.Collection(revision.Children.OfType<Button>(),
+                    aprobar => Assert.Same(modelo.AprobarAsientoManualCommand, aprobar.Command),
+                    rechazar => Assert.Same(modelo.RechazarAsientoManualCommand, rechazar.Command));
+
+                pestanas.SelectedIndex = 2;
+                Dispatcher.UIThread.RunJobs();
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
+                    "Identificador del asiento", "Motivo de corrección o reverso", "Justificación de excepción al aprobar reverso");
+                var reversos = Assert.IsType<WrapPanel>(vista.FindControl<WrapPanel>("AccionesReversoAsiento"));
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, reversos.HorizontalAlignment);
+                Assert.Collection(reversos.Children.OfType<Button>(),
+                    corregir => Assert.Same(modelo.CorregirAsientoCommand, corregir.Command),
+                    aprobar => Assert.Same(modelo.AprobarReversoAsientoCommand, aprobar.Command));
+            });
+
+    [Fact]
+    public Task Cierres_DistinguePropuestaDeAprobacionYOrdenaLosImportes() =>
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                var modelo = new PantallaCierresContablesViewModel(canal);
+                return (modelo, new PantallaCierresContables { DataContext = modelo });
+            },
+            vista =>
+            {
+                var modelo = Assert.IsType<PantallaCierresContablesViewModel>(vista.DataContext);
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista, "Identificador del período contable", "Directorio de respaldo (opcional)");
+                var cierreMensual = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                    boton => ReferenceEquals(boton.Command, modelo.CerrarPeriodoContableCommand));
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, cierreMensual.HorizontalAlignment);
+
+                Assert.Single(vista.GetVisualDescendants().OfType<TabControl>()).SelectedIndex = 1;
+                Dispatcher.UIThread.RunJobs();
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
+                    "Identificador del ejercicio", "Base de reparto", "Identificador de resolución de asamblea (opcional)");
+                var propuesta = Assert.IsType<Border>(vista.FindControl<Border>("TarjetaPropuestaCierre"));
+                var aprobacion = Assert.IsType<Border>(vista.FindControl<Border>("TarjetaAprobacionCierre"));
+                Assert.Contains(propuesta.GetVisualDescendants().OfType<Button>(),
+                    boton => ReferenceEquals(boton.Command, modelo.ConsultarPropuestaCierreCommand));
+                Assert.Contains(aprobacion.GetVisualDescendants().OfType<Button>(),
+                    boton => ReferenceEquals(boton.Command, modelo.AprobarCierreEjercicioCommand));
+                var tabla = Assert.IsType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>(
+                    vista.FindControl<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>("TablaPropuestaCierre"));
+                var encabezado = Assert.IsType<Grid>(tabla.Encabezado);
+                Assert.Collection(encabezado.Children.OfType<TextBlock>().Skip(1),
+                    baseSocio => Assert.Equal(Avalonia.Media.TextAlignment.Right, baseSocio.TextAlignment),
+                    excedente => Assert.Equal(Avalonia.Media.TextAlignment.Right, excedente.TextAlignment));
+            });
+
+    [Fact]
+    public Task Cuadre_DistingueLosSaldosYConservaSusAcciones() =>
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                var modelo = new PantallaCuadreAuxiliaresViewModel(canal);
+                return (modelo, new PantallaCuadreAuxiliares { DataContext = modelo });
+            },
+            vista =>
+            {
+                var modelo = Assert.IsType<PantallaCuadreAuxiliaresViewModel>(vista.DataContext);
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Fecha de corte (DD/MM/AAAA)");
+                var acciones = Assert.IsType<WrapPanel>(vista.FindControl<WrapPanel>("AccionesCuadreAuxiliares"));
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, acciones.HorizontalAlignment);
+                Assert.Collection(acciones.Children.OfType<Button>(),
+                    limpiar => Assert.Same(modelo.LimpiarCuadreCommand, limpiar.Command),
+                    ejecutar => Assert.Same(modelo.CuadrarAuxiliaresCommand, ejecutar.Command));
+                var tabla = Assert.IsType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>(
+                    vista.FindControl<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>("TablaCuadreAuxiliares"));
+                var encabezado = Assert.IsType<Grid>(tabla.Encabezado).Children.OfType<TextBlock>().ToArray();
+                Assert.Equal("AUXILIAR", encabezado[0].Text);
+                Assert.Equal("SALDO AUXILIAR", encabezado[3].Text);
+                Assert.All(encabezado.Skip(3).Take(3),
+                    texto => Assert.Equal(Avalonia.Media.TextAlignment.Right, texto.TextAlignment));
+            });
+
+    [Theory]
+    [InlineData("calificacion", "Fecha de corte (DD/MM/AAAA)")]
+    [InlineData("castigo", "Identificador del crédito")]
+    [InlineData("muestreo", "Fecha desde (DD/MM/AAAA) *")]
+    [InlineData("politicas", "Fecha de referencia (DD/MM/AAAA)")]
+    public Task Riesgo_AlineaAccionesYConservaElComandoDeCadaPantalla(string pantalla, string etiqueta) =>
+        AsistentePresentacionAvalonia.EnVentanaAsync<Control>(
+            canal => pantalla switch
+            {
+                "calificacion" => Vincular(new PantallaCalificacionYProvisionesViewModel(canal), new PantallaCalificacionYProvisiones()),
+                "castigo" => Vincular(new PantallaCastigoCreditoViewModel(canal), new PantallaCastigoCredito()),
+                "muestreo" => Vincular(new PantallaRevisionCarteraAuditoriaViewModel(canal), new PantallaRevisionCarteraAuditoria()),
+                "politicas" => Vincular(new PantallaPoliticasRiesgoViewModel(canal), new PantallaPoliticasRiesgo()),
+                _ => throw new ArgumentOutOfRangeException(nameof(pantalla))
+            },
+            vista =>
+            {
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<Control>(vista, etiqueta);
+                System.Windows.Input.ICommand comando = vista.DataContext switch
+                {
+                    PantallaCalificacionYProvisionesViewModel modelo => modelo.CalificarCarteraCommand,
+                    PantallaCastigoCreditoViewModel modelo => modelo.CastigarCreditoCommand,
+                    PantallaRevisionCarteraAuditoriaViewModel modelo => modelo.SeleccionarMuestraCommand,
+                    PantallaPoliticasRiesgoViewModel modelo => modelo.ConsultarPoliticasCommand,
+                    _ => throw new InvalidOperationException("Modelo de prueba no previsto.")
+                };
+                var boton = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                    candidato => ReferenceEquals(candidato.Command, comando));
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, boton.HorizontalAlignment);
+            });
+
+    private static (IDisposable, Control) PrepararOperacionTecnica(CanalServicio canal)
+    {
+        var modelo = new PantallaOperacionTecnicaViewModel(canal);
+        modelo.EstablecerAutorizacion(true, false, false, false, false, false, false, false);
+        return Vincular(modelo, new PantallaOperacionTecnica());
+    }
+
+    private static (IDisposable, Control) Vincular(IDisposable modelo, Control vista)
+    {
+        vista.DataContext = modelo;
+        return (modelo, vista);
+    }
+
+    [Fact]
+    public Task Inversiones_DistingueCronogramaYConservaElRegistroLateral() =>
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                canal.EstablecerSesion("sesion-inversiones-qa");
+                var modelo = new PantallaInversionesViewModel(canal);
+                modelo.PaginadorCronograma.EstablecerFuente([
+                    new FilaCuotaInversionTabla(1, "2026-12-15", 30, "USD 50,00")
+                ]);
+                return (modelo, new PantallaInversiones { DataContext = modelo });
+            },
+            vista =>
+            {
+                var modelo = Assert.IsType<PantallaInversionesViewModel>(vista.DataContext);
+                var consulta = Assert.Single(vista.GetVisualDescendants().OfType<CampoBusqueda>());
+                Assert.Same(modelo.ConsultarInversionCommand, consulta.ComandoBuscar);
+                var resultado = Assert.IsType<Border>(vista.FindControl<Border>("ResultadoInversion"));
+                Assert.DoesNotContain(consulta, resultado.GetVisualDescendants());
+                var tabla = Assert.Single(resultado.GetVisualDescendants()
+                    .OfType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>());
+                var cabecera = Assert.IsType<Grid>(tabla.Encabezado).Children.OfType<TextBlock>().ToArray();
+                Assert.Equal("RENDIMIENTO ESTIMADO (USD)", cabecera[3].Text);
+                Assert.Equal(Avalonia.Media.TextAlignment.Right, cabecera[3].TextAlignment);
+
+                var abrir = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                    boton => ReferenceEquals(boton.Command, modelo.AbrirRegistrarInversionCommand));
+                Assert.True(abrir.IsEnabled);
+                modelo.AbrirRegistrarInversionCommand.Execute(null);
+                Assert.True(modelo.FormularioFlotanteEsLateral);
+                var formulario = Assert.IsType<FormularioRegistrarInversion>(modelo.ModeloFormularioFlotante);
+                Assert.Same(modelo, formulario.Pantalla);
+                var panel = new PanelRegistrarInversion { DataContext = formulario };
+                AsistentePresentacionAvalonia.EnVentana(panel, () =>
+                {
+                    var dialogo = Assert.Single(panel.GetVisualDescendants().OfType<DialogoFormulario>());
+                    Assert.Same(modelo.RegistrarInversionCommand, dialogo.ComandoAceptar);
+                    Assert.Same(modelo.CerrarFormularioFlotanteCommand, dialogo.ComandoCancelar);
+                    AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(
+                        panel, "Fecha de apertura (DD/MM/AAAA) *");
+                    Assert.Contains(panel.GetVisualDescendants().OfType<TextBlock>(),
+                        texto => texto.Text == "Respaldo de la inversión");
+                }, ancho: 620, alto: 760);
+            });
+
+    [Fact]
+    public Task Conciliacion_DistingueElLoteDelResultadoYConservaLaSeleccion() =>
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                var modelo = new PantallaConciliacionBancariaViewModel(canal);
+                modelo.MovimientosEntrada.Add(new("CREDITO", "2026-12-01", 12000, "USD 120,00", "REF-QA-01", string.Empty));
+                modelo.MovimientosEntrada.Add(new("DEBITO", "2026-12-02", 1500, "USD 15,00", "REF-QA-02", string.Empty));
+                return (modelo, new PantallaConciliacionBancaria { DataContext = modelo });
+            },
+            vista =>
+            {
+                var modelo = Assert.IsType<PantallaConciliacionBancariaViewModel>(vista.DataContext);
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Fecha del movimiento (DD/MM/AAAA)");
+                var lote = Assert.IsType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>(
+                    vista.FindControl<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>("TablaLoteBancario"));
+                VerificarValor(lote);
+                var lista = Assert.Single(lote.GetVisualDescendants().OfType<ListBox>());
+                var primero = modelo.MovimientosEntrada[0];
+                var segundo = modelo.MovimientosEntrada[1];
+                lista.SelectedItem = primero;
+                Assert.Same(primero, modelo.MovimientoSeleccionado);
+                modelo.QuitarMovimientoBancoCommand.Execute(null);
+                Assert.Same(segundo, Assert.Single(modelo.MovimientosEntrada));
+                Assert.Null(modelo.MovimientoSeleccionado);
+
+                modelo.IndicePestana = 1;
+                Dispatcher.UIThread.RunJobs();
+                var buscar = Assert.Single(vista.GetVisualDescendants().OfType<CampoBusqueda>());
+                Assert.Same(modelo.ConsultarConciliacionBancariaCommand, buscar.ComandoBuscar);
+                var resultado = Assert.IsType<Border>(vista.FindControl<Border>("ResultadoConciliacion"));
+                Assert.DoesNotContain(buscar, resultado.GetVisualDescendants());
+                VerificarValor(Assert.Single(resultado.GetLogicalDescendants()
+                    .OfType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>().Distinct()));
+
+                static void VerificarValor(SICAFIN.Escritorio.Controles.Tablas.TablaEstandar tabla)
+                {
+                    var encabezado = Assert.IsType<Grid>(tabla.Encabezado).Children.OfType<TextBlock>().ToArray();
+                    Assert.Equal("VALOR (USD)", encabezado[2].Text);
+                    Assert.Equal(Avalonia.Media.TextAlignment.Right, encabezado[2].TextAlignment);
+                }
+            });
+
+    [Fact]
+    public Task EntidadesYCuentas_IdentificaLaOperacionYConservaLaSeleccionDeEntidad() =>
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                var modelo = new PantallaEntidadesYCuentasViewModel(canal);
+                modelo.PaginadorEntidades.EstablecerFuente([
+                    new FilaEntidadSfnTabla("SFN-QA-01", "PERSONA-QA-01", "BANCO", "BAN-QA", "Registrada")
+                ]);
+                return (modelo, new PantallaEntidadesYCuentas { DataContext = modelo });
+            },
+            vista =>
+            {
+                var modelo = Assert.IsType<PantallaEntidadesYCuentasViewModel>(vista.DataContext);
+                var tabla = Assert.Single(vista.GetLogicalDescendants()
+                    .OfType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>().Distinct(),
+                    control => control.IsEffectivelyVisible);
+                var encabezado = Assert.IsType<Grid>(tabla.Encabezado).Children.OfType<TextBlock>().ToArray();
+                Assert.Equal("OPERACIÓN", encabezado[3].Text);
+                var lista = Assert.Single(tabla.GetVisualDescendants().OfType<ListBox>());
+                var entidad = Assert.Single(modelo.PaginadorEntidades.Elementos);
+                lista.SelectedItem = entidad;
+                Assert.Same(entidad, modelo.EntidadSeleccionada);
+                Assert.Equal(entidad.EntidadSfnId, modelo.EntidadExistenteId);
+                Assert.Equal(entidad.EntidadSfnId, modelo.EntidadCuentaId);
+                VerificarAccion(modelo.RegistrarOActualizarEntidadSfnCommand);
+
+                modelo.IndicePestana = 1;
+                Dispatcher.UIThread.RunJobs();
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
+                    "Firmas autorizadas", "Persona jurídica de la nueva entidad (ID)",
+                    "Tipo de la nueva entidad", "Código de la nueva entidad");
+                VerificarAccion(modelo.RegistrarCuentaInstitucionalCommand);
+
+                void VerificarAccion(System.Windows.Input.ICommand comando)
+                {
+                    var boton = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                        candidato => ReferenceEquals(candidato.Command, comando));
+                    Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, boton.HorizontalAlignment);
+                }
+            });
+
+    [Fact]
+    public Task OrdenesTesoreria_SeparaRespaldoYLicitudSinCambiarLosComandos() =>
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                var modelo = new PantallaOrdenesTesoreriaViewModel(canal);
+                return (modelo, new PantallaOrdenesTesoreria { DataContext = modelo });
+            },
+            vista =>
+            {
+                var modelo = Assert.IsType<PantallaOrdenesTesoreriaViewModel>(vista.DataContext);
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
+                    "Monto a pagar (USD)", "Documento de soporte", "Concepto del pago",
+                    "ID de solicitud de doble firma aprobada (opcional)");
+                VerificarAccion(modelo.RegistrarOrdenPagoCommand);
+
+                modelo.IndicePestana = 1;
+                Dispatcher.UIThread.RunJobs();
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
+                    "Monto recibido (USD)", "Concepto del ingreso", "Documento de soporte",
+                    "Origen de fondos", "Destino de fondos", "Forma de entrega", "ID del archivo de licitud (opcional)");
+                VerificarAccion(modelo.RegistrarOrdenIngresoCommand);
+
+                void VerificarAccion(System.Windows.Input.ICommand comando)
+                {
+                    var boton = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                        candidato => ReferenceEquals(candidato.Command, comando));
+                    Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, boton.HorizontalAlignment);
+                }
+            });
+
+    [Fact]
+    public Task Estructuras_IdentificaFiltrosYSeparaPreparacionDelRegistroManual() =>
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                var modelo = new PantallaEstructurasReporteViewModel(canal);
+                return (modelo, new PantallaEstructurasReporte { DataContext = modelo });
+            },
+            vista =>
+            {
+                var modelo = Assert.IsType<PantallaEstructurasReporteViewModel>(vista.DataContext);
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Fecha de referencia (DD/MM/AAAA)");
+                var filtros = Assert.Single(vista.GetVisualDescendants().OfType<BarraFiltros>());
+                Assert.Same(modelo.ListarEstructurasCommand, filtros.ComandoBuscar);
+                Assert.Same(modelo.LimpiarCatalogoFiltroCommand, filtros.ComandoLimpiar);
+
+                modelo.IndicePestana = 1;
+                Dispatcher.UIThread.RunJobs();
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
+                    "Nombre del campo", "Descripción de la regla", "Tolerancia (USD)");
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right,
+                    BuscarBoton(modelo.ConfigurarEstructuraCommand).HorizontalAlignment);
+
+                modelo.IndicePestana = 2;
+                Dispatcher.UIThread.RunJobs();
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
+                    "Identificador de la regla de cuadre (opcional)", "Valor de cuadre (USD)");
+                var preparar = Assert.IsType<WrapPanel>(BuscarBoton(modelo.PrepararEstructuraCommand).Parent);
+                var registro = Assert.IsType<WrapPanel>(BuscarBoton(modelo.RegistrarEnvioEstructuraCommand).Parent);
+                Assert.NotSame(preparar, registro);
+                Assert.Same(registro, BuscarBoton(modelo.RegistrarAcuseEstructuraCommand).Parent);
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, preparar.HorizontalAlignment);
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, registro.HorizontalAlignment);
+
+                Button BuscarBoton(System.Windows.Input.ICommand comando) =>
+                    Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                        boton => ReferenceEquals(boton.Command, comando));
+            });
+
+    [Fact]
+    public Task EstadosFinancieros_IdentificaLosCamposYMantieneLaSeleccionParaFirmaYReemplazo() =>
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                var modelo = new PantallaEstadosFinancierosViewModel(canal);
+                modelo.PaginadorEstados.EstablecerFuente([
+                    new FilaEstadoFinancieroTabla("ESTADO-QA-01", "RESULTADOS", "2026-12-01", 1, "EMITIDO", 8)
+                ]);
+                return (modelo, new PantallaEstadosFinancieros { DataContext = modelo });
+            },
+            vista =>
+            {
+                var modelo = Assert.IsType<PantallaEstadosFinancierosViewModel>(vista.DataContext);
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<ComboBox>(vista, "Tipo de estado financiero");
+                var accionesEmision = Assert.IsType<WrapPanel>(BuscarBoton(modelo.EmitirEstadoFinancieroCommand).Parent);
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, accionesEmision.HorizontalAlignment);
+                Assert.Same(accionesEmision, BuscarBoton(modelo.EmitirJuegoEstadosCommand).Parent);
+
+                var lista = Assert.Single(vista.GetVisualDescendants().OfType<ListBox>(),
+                    control => ReferenceEquals(control.ItemsSource, modelo.PaginadorEstados.Elementos));
+                var estado = Assert.Single(modelo.PaginadorEstados.Elementos);
+                lista.SelectedItem = estado;
+                Assert.Same(estado, modelo.EstadoSeleccionado);
+                Assert.Equal(estado.ReporteEmitidoId, modelo.ReporteFirmarId);
+                Assert.Equal(estado.ReporteEmitidoId, modelo.EmisionAnteriorId);
+
+                modelo.IndicePestana = 1;
+                Dispatcher.UIThread.RunJobs();
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
+                    "Identificador del reporte emitido", "Identificador de la emisión anterior");
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right,
+                    BuscarBoton(modelo.FirmarEstadoFinancieroCommand).HorizontalAlignment);
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right,
+                    BuscarBoton(modelo.ReemplazarEstadoFinancieroCommand).HorizontalAlignment);
+
+                Button BuscarBoton(System.Windows.Input.ICommand comando) =>
+                    Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                        boton => ReferenceEquals(boton.Command, comando));
+            });
+
+    [Fact]
+    public Task Presupuesto_OrdenaImportesYConservaLasAccionesPorPestania() =>
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                var modelo = new PantallaPresupuestoViewModel(canal);
+                return (modelo, new PantallaPresupuesto { DataContext = modelo });
+            },
+            vista =>
+            {
+                var modelo = Assert.IsType<PantallaPresupuestoViewModel>(vista.DataContext);
+                var tabla = Assert.Single(vista.GetLogicalDescendants().Distinct()
+                    .OfType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>());
+                var encabezados = Assert.IsType<Grid>(tabla.Encabezado).Children.OfType<TextBlock>().ToArray();
+                Assert.Equal(7, encabezados.Length);
+                Assert.All(encabezados.Skip(3),
+                    texto => Assert.Equal(Avalonia.Media.TextAlignment.Right, texto.TextAlignment));
+                VerificarAccion(modelo.ConsultarEjecucionPresupuestoCommand);
+
+                modelo.IndicePestana = 1;
+                Dispatcher.UIThread.RunJobs();
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
+                    "Identificador de cuenta contable", "Mes de la partida (1-12)", "Valor de la partida (USD)",
+                    "Motivo de la reforma");
+                VerificarAccion(modelo.RegistrarPresupuestoCommand);
+                VerificarAccion(modelo.ReformarPresupuestoCommand);
+
+                void VerificarAccion(System.Windows.Input.ICommand comando)
+                {
+                    var boton = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                        candidato => ReferenceEquals(candidato.Command, comando));
+                    Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, boton.HorizontalAlignment);
+                }
+            });
+
+    [Fact]
+    public Task Notas_DistingueElRespaldoYAlineaMontoYSaldo() =>
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                var modelo = new PantallaNotasDebitoCreditoViewModel(canal);
+                return (modelo, new PantallaNotasDebitoCredito { DataContext = modelo });
+            },
+            vista =>
+            {
+                var modelo = Assert.IsType<PantallaNotasDebitoCreditoViewModel>(vista.DataContext);
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
+                    "Número de cuenta de ahorro", "Tipo de nota", "Monto (USD)", "Motivo de la nota");
+                var registrar = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                    boton => ReferenceEquals(boton.Command, modelo.RegistrarNotaCommand));
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, registrar.HorizontalAlignment);
+                var tabla = Assert.IsType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>(
+                    vista.FindControl<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>("TablaNotasContables"));
+                var cabecera = Assert.IsType<Grid>(tabla.Encabezado).Children.OfType<TextBlock>();
+                Assert.Collection(cabecera.Skip(4).Take(2),
+                    monto => Assert.Equal(Avalonia.Media.TextAlignment.Right, monto.TextAlignment),
+                    saldo => Assert.Equal(Avalonia.Media.TextAlignment.Right, saldo.TextAlignment));
+            });
 
     [Fact]
     public Task CapturaFechasDeAsientosYReportes_PresentaDiaMesAnioYConservaIso() =>

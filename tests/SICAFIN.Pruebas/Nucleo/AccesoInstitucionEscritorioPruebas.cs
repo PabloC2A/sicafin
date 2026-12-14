@@ -6,7 +6,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using SICAFIN.Escritorio.Controles.Diseno;
+using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
@@ -115,6 +117,29 @@ public sealed class AccesoInstitucionEscritorioPruebas
                 Assert.NotNull(vista.FindControl<ComboBox>("ReglaSocioGaranteCaja"));
                 Assert.NotNull(vista.FindControl<TextBox>("DireccionOficina"));
                 Assert.NotNull(vista.FindControl<ComboBox>("TipoVinculoCaja"));
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
+                    "RUC", "Denominación", "Tipo de entidad", "Estado de regularización",
+                    "Código de parroquia", "Dirección", "Tipo de vínculo", "Documento legal del vínculo");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Fecha de la resolución");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Inicio de vigencia");
+                var reglas = Assert.IsType<GrillaCamposAdaptativa>(vista.FindControl<GrillaCamposAdaptativa>("ReglasConfiguracionCaja"));
+                Assert.Equal(3, reglas.Children.OfType<CheckBox>().Count());
+
+                Button Accion(System.Windows.Input.ICommand comando) => Assert.Single(
+                    vista.GetVisualDescendants().OfType<Button>(), boton => ReferenceEquals(boton.Command, comando));
+
+                var guardar = Accion(modelo.ConfigurarCommand);
+                Assert.True(guardar.IsEffectivelyVisible);
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, guardar.HorizontalAlignment);
+                modelo.Configurada = true;
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(guardar.IsEffectivelyVisible);
+                Assert.All(new[] { Accion(modelo.ActualizarOficinaCommand), Accion(modelo.CambiarVinculoCommand) },
+                    boton =>
+                    {
+                        Assert.True(boton.IsEffectivelyVisible);
+                        Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, boton.HorizontalAlignment);
+                    });
             }
             finally
             {

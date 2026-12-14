@@ -39,12 +39,18 @@
                 <TextBlock Text="Consultar incidentes" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Alcance" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding FiltrosDatosPersonales}" SelectedItem="{Binding FiltroTipoDatos}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Alcance"/>
+                    <TextBlock x:Name="EtiquetaAlcanceIncidentes" Text="Alcance" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding FiltrosDatosPersonales}" SelectedItem="{Binding FiltroTipoDatos}" HorizontalAlignment="Stretch"  AutomationProperties.LabeledBy="{Binding #EtiquetaAlcanceIncidentes}"/>
                   </StackPanel>
                   <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Listar incidentes"
                           Command="{Binding ListarIncidentesCommand}" />
                 </diseno:GrillaCamposAdaptativa>
+              </StackPanel>
+            </Border>
+
+            <Border x:Name="ResultadoConsulta" Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Incidentes registrados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <tablas:TablaTexto DataContext="{Binding TablaIncidentes}" />
               </StackPanel>
             </Border>
@@ -64,26 +70,33 @@
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Medidas de contención" Texto="{Binding MedidasContencion}" Multilinea="True" />
                 <form:CampoTexto Etiqueta="Identificador archivos evidencia" Texto="{Binding EvidenciasContencionTexto}" />
-                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Actualizar contención"
+                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Actualizar contención"
                         Command="{Binding RegistrarContencionCommand}" />
               </StackPanel>
             </Border>
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Excepción de riesgo improbable y constancia de notificación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock Text="Excepción de riesgo improbable" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <form:CampoTexto Etiqueta="Justificación de riesgo improbable" Texto="{Binding JustificacionRiesgo}" Multilinea="True" />
-                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Marcar riesgo improbable"
+                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Marcar riesgo improbable"
                         Command="{Binding MarcarRiesgoImprobableCommand}" />
+              </StackPanel>
+            </Border>
+
+            <Border x:Name="TarjetaConstancia" Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Constancia de notificación manual" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <TextBlock Text="Registre la constancia después de notificar por el canal correspondiente. Esta acción no transmite el aviso." TextWrapping="Wrap" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Destinatario de notificación" Classes="etiqueta-campo" />
+                    <TextBlock x:Name="EtiquetaDestinatarioConstancia" Text="Destinatario de notificación" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding Destinatarios}" SelectedItem="{Binding Destinatario}" HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Destinatario de notificación"/>
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.LabeledBy="{Binding #EtiquetaDestinatarioConstancia}"/>
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Fecha y hora de notificación" Texto="{Binding FechaNotificacionUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}" Marcador="DD/MM/AAAA HH:mm:ssZ" />
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Documentar notificación manual"
+                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Documentar notificación manual"
                         Command="{Binding NotificarIncidenteCommand}" />
               </StackPanel>
             </Border>
@@ -93,7 +106,7 @@
                 <TextBlock Text="Cierre definitivo del incidente" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <form:CampoTexto Etiqueta="Medidas correctivas de cierre" Texto="{Binding MedidasCorrectivasCierre}" Multilinea="True" />
                 <form:CampoTexto Etiqueta="Identificador evidencias de cierre" Texto="{Binding EvidenciasCierreTexto}" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cerrar incidente"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Cerrar incidente"
                         Command="{Binding SolicitarCierreCommand}" />
               </StackPanel>
             </Border>

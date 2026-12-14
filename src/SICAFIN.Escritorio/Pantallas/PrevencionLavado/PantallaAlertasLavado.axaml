@@ -25,20 +25,26 @@
       <StackPanel Spacing="16">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Alertas registradas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <TextBlock Text="Consultar alertas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
-                <TextBlock Text="Estado" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding EstadosFiltro}" SelectedItem="{Binding FiltroEstado}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Estado"/>
+                <TextBlock x:Name="EtiquetaEstadoAlertaFiltro" Text="Estado" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding EstadosFiltro}" SelectedItem="{Binding FiltroEstado}" HorizontalAlignment="Stretch"  AutomationProperties.LabeledBy="{Binding #EtiquetaEstadoAlertaFiltro}"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Decisión" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaDecisionAlertaFiltro" Text="Decisión" Classes="etiqueta-campo" />
                 <ComboBox ItemsSource="{Binding Decisiones}" SelectedItem="{Binding FiltroDecision}" HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Decisión"/>
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.LabeledBy="{Binding #EtiquetaDecisionAlertaFiltro}"/>
               </StackPanel>
               <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar alertas"
                       Command="{Binding ConsultarAlertasCommand}" />
             </diseno:GrillaCamposAdaptativa>
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="ResultadoConsulta" Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Alertas registradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
             <tablas:TablaTexto DataContext="{Binding TablaAlertas}" />
           </StackPanel>
         </Border>
@@ -49,13 +55,13 @@
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <form:CampoTexto Etiqueta="Identificador de alerta *" Texto="{Binding AlertaLavadoId}" LongitudMaxima="36" />
               <StackPanel Spacing="4">
-                <TextBlock Text="Decisión para cierre" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaDecisionAlertaCierre" Text="Decisión para cierre" Classes="etiqueta-campo" />
                 <ComboBox ItemsSource="{Binding Decisiones}" SelectedItem="{Binding DecisionCierre}" HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Decisión para cierre"/>
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.LabeledBy="{Binding #EtiquetaDecisionAlertaCierre}"/>
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <form:CampoTexto Etiqueta="Análisis *" Texto="{Binding Analisis}" Multilinea="True" />
-            <WrapPanel>
+            <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
               <Button Classes="boton-secundario" Content="Registrar revisión" Command="{Binding RevisarAlertaCommand}" Margin="0,0,8,4" />
               <Button Classes="boton-primario" Content="Cerrar alerta" Command="{Binding SolicitarCierreCommand}" Margin="0,0,0,4" />
             </WrapPanel>

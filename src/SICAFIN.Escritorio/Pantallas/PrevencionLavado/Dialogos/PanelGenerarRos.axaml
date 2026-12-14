@@ -17,20 +17,27 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
-        <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+        <Border Classes="banner-informativo">
+          <TextBlock Text="El expediente se genera localmente. Esta acción no envía reportes a la UAFE." TextWrapping="Wrap" />
+        </Border>
+        <TextBlock Text="Referencias del expediente" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <form:CampoTexto Etiqueta="Identificador alerta de lavado (opcional)" Texto="{Binding Pantalla.AlertaLavadoId}" LongitudMaxima="36" />
           <StackPanel Spacing="4">
-            <TextBlock Text="Fecha conocimiento (DD/MM/AAAA)" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaFechaConocimiento" Text="Fecha de conocimiento (DD/MM/AAAA)" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.FechaConocimiento, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                             AutomationProperties.Name="Fecha conocimiento" />
+                             AutomationProperties.Name="Fecha conocimiento" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaConocimiento}" />
           </StackPanel>
           <form:CampoTexto Etiqueta="Identificador sesión comité (opcional)" Texto="{Binding Pantalla.SesionComiteId}" LongitudMaxima="36" />
           <form:CampoTexto Etiqueta="Identificador reporte emitido (opcional)" Texto="{Binding Pantalla.ReporteEmitidoId}" LongitudMaxima="36" />
           <form:CampoTexto Etiqueta="Identificador contraparte (opcional)" Texto="{Binding Pantalla.ContraparteId}" LongitudMaxima="36" />
           <form:CampoTexto Etiqueta="Identificador señal de alerta (opcional)" Texto="{Binding Pantalla.SenalId}" LongitudMaxima="36" />
-          <form:CampoTexto Etiqueta="Monto manual (USD, opcional)" Texto="{Binding Pantalla.MontoManualTexto}" Marcador="0.00" />
         </diseno:GrillaCamposAdaptativa>
-        <form:CampoTexto Etiqueta="Motivo manual" Texto="{Binding Pantalla.MotivoManual}" />
+        <TextBlock Text="Detalle manual" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <form:CampoTexto Etiqueta="Monto manual (USD, opcional)" Texto="{Binding Pantalla.MontoManualTexto}" Marcador="0.00" />
+          <form:CampoTexto Etiqueta="Motivo manual" Texto="{Binding Pantalla.MotivoManual}" />
+        </diseno:GrillaCamposAdaptativa>
         <form:CampoTexto Etiqueta="Análisis manual" Texto="{Binding Pantalla.AnalisisManual}" Multilinea="True" />
       </StackPanel>
     </dialogos:DialogoFormulario.ContenidoFormulario>

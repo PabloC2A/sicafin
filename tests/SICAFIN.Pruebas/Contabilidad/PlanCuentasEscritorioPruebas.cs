@@ -144,6 +144,14 @@ public sealed class PlanCuentasEscritorioPruebas : BaseDePrueba
                     ventana.Show();
                     Dispatcher.UIThread.RunJobs();
                     var formulario = Assert.IsType<Border>(vista.FindControl<Border>("FormularioCuenta"));
+                    AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(formulario,
+                        "Código contable", "Nombre", "Naturaleza", "Nivel", "Código de la cuenta padre (según nivel)",
+                        "Identificador de la resolución de aprobación");
+                    var tabla = Assert.IsType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>(
+                        vista.FindControl<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>("TablaPlanCuentas"));
+                    Assert.Equal(840, tabla.AnchoMinimoContenido);
+                    Assert.Contains(Assert.IsType<Grid>(tabla.Encabezado).Children.OfType<TextBlock>(),
+                        texto => texto.Text == "NIVEL" && texto.TextAlignment == Avalonia.Media.TextAlignment.Center);
                     var grillas = formulario.GetVisualDescendants().OfType<GrillaCamposAdaptativa>().ToArray();
                     var campos = grillas[0];
                     var opciones = Assert.Single(grillas, grilla => grilla.Children.OfType<CheckBox>().Count() == 3);

@@ -132,12 +132,25 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<BarraFiltros>());
                 var tablaUsuarios = Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<TablaEstandar>());
                 Assert.False(tablaUsuarios.IsVisible);
+                Assert.Equal(820, tablaUsuarios.AnchoMinimoContenido);
+                var encabezadoEstado = Assert.Single(Assert.IsType<Grid>(tablaUsuarios.Encabezado).Children.OfType<TextBlock>(),
+                    texto => texto.Text == "ESTADO");
+                Assert.Equal(TextAlignment.Center, encabezadoEstado.TextAlignment);
+                var roles = Assert.IsType<Button>(vistaUsuarios.FindControl<Button>("GestionarRolesUsuarios"));
+                Assert.Same(usuariosVm.AbrirPanelRolesCommand, roles.Command);
                 const string usuarioId = "9c87f77b-deed-55a2-ac01-f70f80e03581";
-                usuariosVm.UsuarioSeleccionado = new FilaUsuarioTabla(usuarioId, "cuenta.prueba", null, string.Empty, null, "Activo", true, false);
+                var filaUsuario = new FilaUsuarioTabla(usuarioId, "cuenta.prueba", "Persona de prueba", "Cajero", null, "Activo", true, false);
+                usuariosVm.PaginadorUsuarios.EstablecerFuente([filaUsuario]);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(tablaUsuarios.IsEffectivelyVisible);
+                var lista = Assert.IsType<ListBox>(tablaUsuarios.Filas);
+                lista.SelectedItem = filaUsuario;
                 Dispatcher.UIThread.RunJobs();
                 var idUsuario = Assert.IsType<SelectableTextBlock>(vistaUsuarios.FindControl<SelectableTextBlock>("IdentificadorUsuarioSeleccionado"));
                 Assert.Equal(usuarioId, idUsuario.Text);
                 Assert.True(idUsuario.IsEffectivelyVisible);
+                Assert.Equal("cuenta.prueba", vistaUsuarios.FindControl<TextBlock>("CodigoUsuarioSeleccionado")?.Text);
+                Assert.Same(filaUsuario, usuariosVm.UsuarioSeleccionado);
                 Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<PaginacionControl>());
                 Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<EstadoVacio>());
                 Assert.IsType<Button>(vistaUsuarios.FindControl<Button>("BotonPrepararDesbloqueo"));
@@ -157,6 +170,13 @@ public sealed class SeguridadEscritorioPruebas
                 crearRolVm.AlternarFormularioCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(crearRolVm.MostrarFormulario);
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vistaCrearRol,
+                    "Nombre del rol *", "Roles incompatibles (opcional)", "Permisos y topes en centavos *");
+                var acciones = Assert.IsType<WrapPanel>(vistaCrearRol.FindControl<WrapPanel>("AccionesNuevoRol"));
+                Assert.Equal(HorizontalAlignment.Right, acciones.HorizontalAlignment);
+                Assert.Collection(acciones.Children.OfType<Button>(),
+                    cancelar => Assert.Same(crearRolVm.AlternarFormularioCommand, cancelar.Command),
+                    crear => Assert.Same(crearRolVm.CrearCommand, crear.Command));
                 Assert.Contains(vistaCrearRol.GetLogicalDescendants().OfType<TextBlock>(),
                     texto => texto.Text == "Escriba un permiso por línea: código del permiso, punto y coma y tope en centavos, sin decimales.");
                 Assert.DoesNotContain(vistaCrearRol.GetLogicalDescendants().OfType<TextBlock>(),
@@ -171,7 +191,13 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Equal("Suplencia de cumplimiento", encabezadoSuplencia.Titulo);
                 Assert.Contains(vistaSuplencia.GetLogicalDescendants().OfType<TextBlock>(),
                     texto => texto.Text == "Suplencias registradas");
-                Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<TablaEstandar>());
+                var tablaSuplencia = Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<TablaEstandar>());
+                Assert.Equal(820, tablaSuplencia.AnchoMinimoContenido);
+                var estadoSuplencia = Assert.Single(Assert.IsType<Grid>(tablaSuplencia.Encabezado).Children.OfType<TextBlock>(),
+                    texto => texto.Text == "ESTADO");
+                Assert.Equal(TextAlignment.Center, estadoSuplencia.TextAlignment);
+                Assert.Equal(HorizontalAlignment.Right,
+                    Assert.IsType<Button>(vistaSuplencia.FindControl<Button>("BotonRegistrarSuplencia")).HorizontalAlignment);
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<PaginacionControl>());
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<EstadoVacio>());
                 Assert.IsAssignableFrom<CalendarDatePicker>(vistaSuplencia.FindControl<Control>("SelectorDesde"));
@@ -233,6 +259,8 @@ public sealed class SeguridadEscritorioPruebas
                 var formulario = Assert.IsType<DialogoCierreSuplencia>(ventana.FindControl<DialogoCierreSuplencia>("FormularioCierreSuplencia"));
                 var dialogo = Assert.IsType<DialogoFormulario>(formulario.FindControl<DialogoFormulario>("DialogoCerrarSuplencia"));
                 Assert.Same(suplencia.CerrarCommand, formulario.FindControl<Button>("BotonCerrarSuplencia")!.Command);
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<TextBox>(formulario, "Identificador de la suplencia");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(formulario, "Fecha de cierre");
                 var selector = Assert.IsAssignableFrom<CalendarDatePicker>(formulario.FindControl<Control>("SelectorFechaCierre"));
                 Assert.Equal("dd/MM/yyyy", selector.CustomDateFormatString);
                 selector.SetCurrentValue(CalendarDatePicker.SelectedDateProperty, new DateTime(2026, 12, 3));
@@ -254,6 +282,10 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Equal(ventana.ClientSize, alta.Bounds.Size);
                 Assert.False(lateral.IsEffectivelyEnabled);
                 var formularioAlta = Assert.IsType<DialogoNuevoUsuario>(ventana.FindControl<DialogoNuevoUsuario>("FormularioNuevoUsuario"));
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(formularioAlta,
+                    "Identificador de persona existente *", "Nombre de usuario *", "Roles iniciales y vigencia *");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(formularioAlta, "Fecha de alta *");
+                Assert.Equal(2, Assert.Single(formularioAlta.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>()).ColumnDefinitions.Count);
                 var campoClave = Assert.IsType<CampoContrasenia>(formularioAlta.FindControl<CampoContrasenia>("CampoClaveInicial"));
                 usuarios.ContraseniaInicial = "ClaveTemporal2026";
                 Assert.Equal("ClaveTemporal2026", campoClave.Texto);
@@ -278,7 +310,11 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.False(superior.IsEffectivelyEnabled);
                 Assert.Equal(panel.Bounds.Width, superficie.Bounds.Right, precision: 1);
                 Assert.InRange(superficie.Bounds.Width, 1, 560);
-                Assert.Single(Assert.Single(roles.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>()).ColumnDefinitions);
+                Assert.Equal(2, Assert.Single(roles.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>()).ColumnDefinitions.Count);
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(roles, "Identificador de usuario", "Identificador de rol");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(roles, "Inicio de vigencia");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(roles, "Fin de vigencia (opcional)");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(roles, "Fecha de retiro");
                 ventana.Width = 1024;
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal(ventana.ClientSize, panel.Bounds.Size);

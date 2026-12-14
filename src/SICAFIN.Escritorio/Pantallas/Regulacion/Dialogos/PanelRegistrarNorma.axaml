@@ -17,32 +17,37 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
-        <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+        <TextBlock Text="Identificación de la norma" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <form:CampoTexto Etiqueta="Identificador ente regulador *" Texto="{Binding Pantalla.EnteId}" LongitudMaxima="36" />
           <form:CampoTexto Etiqueta="Nivel jerárquico (1-10) *" Texto="{Binding Pantalla.NivelJerarquicoTexto}" />
           <form:CampoTexto Etiqueta="Tipo de norma *" Texto="{Binding Pantalla.TipoNorma}" />
           <form:CampoTexto Etiqueta="Identificador norma superior (opcional)" Texto="{Binding Pantalla.NormaSuperiorId}" LongitudMaxima="36" />
           <form:CampoTexto Etiqueta="Ubicación codificación" Texto="{Binding Pantalla.UbicacionCodificacion}" />
           <form:CampoTexto Etiqueta="Número *" Texto="{Binding Pantalla.NumeroNorma}" />
-          <form:CampoTexto Etiqueta="Título *" Texto="{Binding Pantalla.TituloNorma}" />
+        </diseno:GrillaCamposAdaptativa>
+        <form:CampoTexto Etiqueta="Título *" Texto="{Binding Pantalla.TituloNorma}" />
+        <TextBlock Text="Vigencia y fuente" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
-            <TextBlock Text="Expedición (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaExpedicionNorma" Text="Expedición (DD/MM/AAAA) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.FechaExpedicion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                             AutomationProperties.Name="Expedición" />
+                             AutomationProperties.Name="Expedición" AutomationProperties.LabeledBy="{Binding #EtiquetaExpedicionNorma}" />
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaDesdeNorma" Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                             AutomationProperties.Name="Vigente desde" />
+                             AutomationProperties.Name="Vigente desde" AutomationProperties.LabeledBy="{Binding #EtiquetaDesdeNorma}" />
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Vigente hasta (DD/MM/AAAA)" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaHastaNorma" Text="Vigente hasta (DD/MM/AAAA)" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.VigenteHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                             AutomationProperties.Name="Vigente hasta" />
+                             AutomationProperties.Name="Vigente hasta" AutomationProperties.LabeledBy="{Binding #EtiquetaHastaNorma}" />
           </StackPanel>
           <form:CampoTexto Etiqueta="Registro Oficial" Texto="{Binding Pantalla.RegistroOficial}" />
           <form:CampoTexto Etiqueta="URL fuente" Texto="{Binding Pantalla.UrlFuente}" />
         </diseno:GrillaCamposAdaptativa>
+        <TextBlock Text="Artículos y obligaciones" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
         <form:CampoTexto Etiqueta="Artículos (opcional)" Texto="{Binding Pantalla.ArticulosTexto}" Multilinea="True"
                          Ayuda="numero|texto_resumen|EXPRESO_CAJAS" />
         <form:CampoTexto Etiqueta="Derogaciones (opcional)" Texto="{Binding Pantalla.DerogacionesTexto}" Multilinea="True"

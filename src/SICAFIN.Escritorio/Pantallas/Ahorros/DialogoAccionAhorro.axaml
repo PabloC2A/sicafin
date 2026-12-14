@@ -37,11 +37,12 @@
           <TextBlock Text="Si no indica una fecha, el servicio aplica la fecha de fin correspondiente."
                      Classes="ayuda-campo" TextWrapping="Wrap" />
         </StackPanel>
-        <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="185"
+        <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoColapso="400"
                                         ColumnSpacing="12" RowSpacing="10" IsVisible="{Binding MostrarFechaCambio}">
           <StackPanel Spacing="4">
-            <TextBlock Text="{Binding EtiquetaFechaCambio}" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaVigenciaCambio" Text="{Binding EtiquetaFechaCambio}" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha x:Name="FechaAccionAhorro" AutomationProperties.Name="{Binding EtiquetaFechaCambio}"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaVigenciaCambio}"
                              SelectedDate="{Binding FechaCambio, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" />
           </StackPanel>
           <StackPanel Spacing="4" IsVisible="{Binding MostrarTasaCambio}">
@@ -57,7 +58,7 @@
             <TextBox x:Name="RiesgosAhorro" Text="{Binding RiesgosEvaluacion, Mode=TwoWay}" AcceptsReturn="True"
                      MinHeight="68" TextWrapping="Wrap" AutomationProperties.Name="Riesgos identificados" />
           </StackPanel>
-          <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="185" ColumnSpacing="12" RowSpacing="10">
+          <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoColapso="400" ColumnSpacing="12" RowSpacing="10">
             <StackPanel Spacing="4">
               <TextBlock Text="Nivel de riesgo *" Classes="etiqueta-campo" />
               <ComboBox x:Name="NivelRiesgoAhorro" ItemsSource="{Binding NivelesEvaluacion}"
@@ -65,8 +66,9 @@
                         AutomationProperties.Name="Nivel de riesgo" />
             </StackPanel>
             <StackPanel Spacing="4">
-              <TextBlock Text="Fecha de evaluación *" Classes="etiqueta-campo" />
+              <TextBlock x:Name="EtiquetaEvaluacionAhorro" Text="Fecha de evaluación *" Classes="etiqueta-campo" />
               <form:CampoFecha x:Name="FechaEvaluacionAhorro" AutomationProperties.Name="Fecha de evaluación"
+                               AutomationProperties.LabeledBy="{Binding #EtiquetaEvaluacionAhorro}"
                                SelectedDate="{Binding FechaEvaluacion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" />
             </StackPanel>
           </diseno:GrillaCamposAdaptativa>
@@ -85,8 +87,8 @@
       </StackPanel>
     </dia:DialogoFormulario.ContenidoFormulario>
     <dia:DialogoFormulario.AccionesAdicionales>
-      <WrapPanel>
-        <Button x:Name="VerificarAccionAhorro" Classes="boton-secundario" Content="Verificar resultado" Margin="0,0,8,0"
+      <WrapPanel ItemSpacing="8" LineSpacing="8">
+        <Button x:Name="VerificarAccionAhorro" Classes="boton-secundario" Content="Verificar resultado"
                 IsVisible="{Binding !CapturaHabilitada}" IsEnabled="{Binding !Ocupado}" Command="{Binding VerificarCommand}" />
         <Button x:Name="ConfirmarAccionAhorro" Content="{Binding TituloCambio}"
                 Classes.boton-primario="{Binding !EsRetiro}" Classes.boton-precaucion="{Binding EsRetiro}"

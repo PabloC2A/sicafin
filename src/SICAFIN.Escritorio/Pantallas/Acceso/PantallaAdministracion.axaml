@@ -207,12 +207,12 @@
                               Height="20"
                               Foreground="{StaticResource TintaAcceso}"
                               VerticalAlignment="Center" />
-                    <TextBlock Text="Usuario" Classes="etiqueta-acceso" VerticalAlignment="Center" />
+                    <TextBlock x:Name="EtiquetaUsuarioAcceso" Text="Usuario" Classes="etiqueta-acceso" VerticalAlignment="Center" />
                   </StackPanel>
                   <TextBox Classes="campo-acceso"
                            Text="{Binding NombreUsuario, Mode=TwoWay}"
                            PlaceholderText="Nombre de usuario"
-                           AutomationProperties.Name="Nombre de usuario" />
+                           AutomationProperties.LabeledBy="{Binding #EtiquetaUsuarioAcceso}" />
                 </StackPanel>
 
                 <StackPanel Spacing="6">
@@ -222,13 +222,13 @@
                               Height="20"
                               Foreground="{StaticResource TintaAcceso}"
                               VerticalAlignment="Center" />
-                    <TextBlock Text="Contraseña" Classes="etiqueta-acceso" VerticalAlignment="Center" />
+                    <TextBlock x:Name="EtiquetaContraseniaAcceso" Text="Contraseña" Classes="etiqueta-acceso" VerticalAlignment="Center" />
                   </StackPanel>
                   <TextBox Classes="campo-acceso"
                            Text="{Binding Contrasenia, Mode=TwoWay}"
                            PasswordChar="•"
                            PlaceholderText="Contraseña"
-                           AutomationProperties.Name="Contraseña" />
+                           AutomationProperties.LabeledBy="{Binding #EtiquetaContraseniaAcceso}" />
                 </StackPanel>
               </StackPanel>
 

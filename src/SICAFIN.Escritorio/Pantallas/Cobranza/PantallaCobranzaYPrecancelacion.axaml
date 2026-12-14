@@ -47,15 +47,15 @@
                 <TextBlock Text="Cartera en mora" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <SelectableTextBlock Text="{Binding ResumenCorteMora}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenCorteMora, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <tablas:TablaEstandar AnchoMinimoContenido="820" IsVisible="{Binding !PaginadorMora.Vacio}">
+                <tablas:TablaEstandar AnchoMinimoContenido="860" IsVisible="{Binding !PaginadorMora.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="130,*,100,100,60,70,110,110" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="130,*,120,120,60,70,110,110" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="OPERACIÓN" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="SOCIO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="SALDO CAP." Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="3" Text="VENCIDO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="4" Text="DÍAS" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="5" Text="CUOTAS" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="SALDO CAP." Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="3" Text="VENCIDO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="4" Text="DÍAS" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="5" Text="CUOTAS" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                       <TextBlock Grid.Column="6" Text="ESTADO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="7" Text="ETAPA SUG." Classes="encabezado-lista-entidad" />
                     </Grid>
@@ -66,13 +66,13 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaCreditoMoraTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="130,*,100,100,60,70,110,110" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="130,*,120,120,60,70,110,110" ColumnSpacing="8">
                               <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding NumeroOperacion}" TextTrimming="CharacterEllipsis" />
-                              <TextBlock Grid.Column="1" Text="{Binding NombreSocio}" TextTrimming="CharacterEllipsis" />
-                              <TextBlock Grid.Column="2" Text="{Binding SaldoCapital}" />
-                              <TextBlock Grid.Column="3" Text="{Binding CapitalVencido}" />
-                              <TextBlock Grid.Column="4" Text="{Binding DiasMora}" />
-                              <TextBlock Grid.Column="5" Text="{Binding CuotasVencidas}" />
+                              <TextBlock Grid.Column="1" Text="{Binding NombreSocio}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding NombreSocio}" />
+                              <TextBlock Grid.Column="2" Text="{Binding SaldoCapital}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="3" Text="{Binding CapitalVencido}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="4" Text="{Binding DiasMora}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="5" Text="{Binding CuotasVencidas}" TextAlignment="Right" />
                               <TextBlock Grid.Column="6" Text="{Binding EstadoCartera}" />
                               <TextBlock Grid.Column="7" Text="{Binding EtapaSugerida}" />
                             </Grid>

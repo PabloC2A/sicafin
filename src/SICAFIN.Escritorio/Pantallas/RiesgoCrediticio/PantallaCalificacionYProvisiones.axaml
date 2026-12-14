@@ -32,27 +32,27 @@
                 <TextBlock Text="Calificar y provisionar cartera al corte" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaCorteCartera, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de corte de cartera" />
+                    <TextBlock x:Name="EtiquetaFechaCorteCartera" Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaCorteCartera, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaCorteCartera}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Glosa contable (opcional)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding GlosaCartera}"  AutomationProperties.Name="Glosa contable (opcional)"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Calificar cartera"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Calificar cartera"
                         Command="{Binding CalificarCarteraCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenCartera}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenCartera, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorCategorias.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="100,90,120,120,120,*" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="100,90,*,*,*,*" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="CATEGORÍA" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="1" Text="CRÉDITOS" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="SALDO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="3" Text="BASE PROV." Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="4" Text="REQUERIDA" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="5" Text="CONSTITUIDA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="CRÉDITOS" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="2" Text="SALDO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="3" Text="BASE PROV." Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="4" Text="REQUERIDA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="5" Text="CONSTITUIDA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -60,13 +60,13 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaCategoriaCarteraTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="100,90,120,120,120,*" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="100,90,*,*,*,*" ColumnSpacing="8">
                               <TextBlock Grid.Column="0" Text="{Binding Categoria}" />
-                              <TextBlock Grid.Column="1" Text="{Binding CantidadCreditos}" />
-                              <TextBlock Grid.Column="2" Text="{Binding SaldoTotal}" />
-                              <TextBlock Grid.Column="3" Text="{Binding BaseProvision}" />
-                              <TextBlock Grid.Column="4" Text="{Binding ProvisionRequerida}" />
-                              <TextBlock Grid.Column="5" Text="{Binding ProvisionConstituida}" />
+                              <TextBlock Grid.Column="1" Text="{Binding CantidadCreditos}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="2" Text="{Binding SaldoTotal}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="3" Text="{Binding BaseProvision}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="4" Text="{Binding ProvisionRequerida}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="5" Text="{Binding ProvisionConstituida}" TextAlignment="Right" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -92,8 +92,8 @@
                 <TextBlock Text="Calificar otros activos de riesgo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaCorteActivo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de corte del activo" />
+                    <TextBlock x:Name="EtiquetaFechaCorteActivo" Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaCorteActivo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaCorteActivo}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Tipo de activo" Classes="etiqueta-campo" />
@@ -112,8 +112,8 @@
                     <TextBox Text="{Binding DiasMoraActivoTexto}"  AutomationProperties.Name="Días de mora"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha exigibilidad (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaExigibilidadActivo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de exigibilidad" />
+                    <TextBlock x:Name="EtiquetaFechaExigibilidadActivo" Text="Fecha exigibilidad (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaExigibilidadActivo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaExigibilidadActivo}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Identificador inversión (opcional)" Classes="etiqueta-campo" />
@@ -138,8 +138,11 @@
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Activo exento de provisión" IsChecked="{Binding ExentoActivo}" />
                 <CheckBox Content="Usar provisión constituida manual" IsChecked="{Binding TieneProvisionManual}" />
-                <TextBox Text="{Binding FundamentoActivo}" PlaceholderText="Fundamento técnico / normativo"  AutomationProperties.Name="Calificar otros activos de riesgo"/>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Calificar otro activo"
+                <StackPanel Spacing="4">
+                  <TextBlock x:Name="EtiquetaFundamentoActivo" Text="Fundamento técnico o normativo" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding FundamentoActivo}" AutomationProperties.LabeledBy="{Binding #EtiquetaFundamentoActivo}" />
+                </StackPanel>
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Calificar otro activo"
                         Command="{Binding CalificarOtroActivoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenOtroActivo}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenOtroActivo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -155,8 +158,8 @@
                 <TextBlock Text="Elaborar y consultar informe de calificación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaCorteInforme, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de corte del informe" />
+                    <TextBlock x:Name="EtiquetaFechaCorteInforme" Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaCorteInforme, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaCorteInforme}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Glosa asiento de ajuste (opcional)" Classes="etiqueta-campo" />
@@ -164,7 +167,7 @@
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Generar asiento de ajuste automáticamente" IsChecked="{Binding GenerarAsientoAjuste}" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Elaborar informe"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Elaborar informe"
                         Command="{Binding ElaborarInformeCommand}" />
 
                 <form:CampoBusqueda TextoBusqueda="{Binding InformeId, Mode=TwoWay}" LongitudMaxima="36"
@@ -181,9 +184,9 @@
                       <TextBlock Grid.Column="1" Text="TIPO ACTIVO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="CAT." Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="3" Text="AGRUPACIÓN" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="4" Text="SALDO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="5" Text="REQUERIDA" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="6" Text="AJUSTE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="SALDO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="5" Text="REQUERIDA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="6" Text="AJUSTE" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -196,9 +199,9 @@
                               <TextBlock Grid.Column="1" Text="{Binding TipoActivo}" />
                               <TextBlock Grid.Column="2" Text="{Binding Categoria}" />
                               <TextBlock Grid.Column="3" Text="{Binding Agrupacion}" TextTrimming="CharacterEllipsis" />
-                              <TextBlock Grid.Column="4" Text="{Binding Saldo}" />
-                              <TextBlock Grid.Column="5" Text="{Binding ProvisionRequerida}" />
-                              <TextBlock Grid.Column="6" Text="{Binding AjusteRequerido}" />
+                              <TextBlock Grid.Column="4" Text="{Binding Saldo}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="5" Text="{Binding ProvisionRequerida}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="6" Text="{Binding AjusteRequerido}" TextAlignment="Right" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -242,15 +245,18 @@
                     <TextBox Text="{Binding AsientoInformeId}"  AutomationProperties.Name="Identificador asiento ajuste (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha presentación (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaPresentacionInforme, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de presentación" />
+                    <TextBlock x:Name="EtiquetaFechaPresentacionInforme" Text="Fecha presentación (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaPresentacionInforme, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaPresentacionInforme}" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding RecomendacionesInforme}" PlaceholderText="Recomendaciones del informe"  AutomationProperties.Name="Aprobar y presentar informe ante SEPS"/>
-                <StackPanel Orientation="Horizontal" Spacing="10">
+                <StackPanel Spacing="4">
+                  <TextBlock x:Name="EtiquetaRecomendaciones" Text="Recomendaciones del informe" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding RecomendacionesInforme}" AutomationProperties.LabeledBy="{Binding #EtiquetaRecomendaciones}" />
+                </StackPanel>
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
                   <Button Classes="boton-primario" Content="Aprobar informe" Command="{Binding AprobarInformeCommand}" />
                   <Button Classes="boton-secundario" Content="Presentar ante SEPS" Command="{Binding PresentarInformeCommand}" />
-                </StackPanel>
+                </WrapPanel>
               </StackPanel>
             </Border>
           </StackPanel>

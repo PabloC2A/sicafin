@@ -1,4 +1,8 @@
 ﻿using System.Net.Http;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using SICAFIN.Escritorio.Controles.Tablas;
 using Google.Protobuf;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
@@ -50,6 +54,81 @@ public sealed class ConsultarContabilidadEscritorioPruebas
             Assert.Empty(pantalla.PaginadorPlanCuentas.Elementos);
             Assert.Empty(pantalla.PaginadorMatrizContable.Elementos);
         });
+
+    [Fact]
+    public Task Matriz_EquilibraLasContrapartidasYEtiquetaLosCamposSinCambiarElComando() =>
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                var modelo = new PantallaContabilidadViewModel(canal);
+                return (modelo, new PantallaContabilidad { DataContext = modelo });
+            },
+            vista =>
+            {
+                var modelo = Assert.IsType<PantallaContabilidadViewModel>(vista.DataContext);
+                Assert.Single(vista.GetVisualDescendants().OfType<TabControl>()).SelectedIndex = 1;
+                Dispatcher.UIThread.RunJobs();
+                var formulario = Assert.IsType<Border>(vista.FindControl<Border>("FormularioMatriz"));
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(formulario,
+                    "Identificador del tipo de transacción", "Identificador de la cuenta del debe", "Identificador de la cuenta del haber");
+                var tabla = Assert.IsType<TablaEstandar>(vista.FindControl<TablaEstandar>("TablaMatrizContable"));
+                Assert.Equal(860, tabla.AnchoMinimoContenido);
+                var grilla = Assert.IsType<Grid>(tabla.Encabezado);
+                Assert.Equal(grilla.ColumnDefinitions[3].Width, grilla.ColumnDefinitions[4].Width);
+                var guardar = Assert.Single(formulario.GetVisualDescendants().OfType<Button>(),
+                    boton => ReferenceEquals(boton.Command, modelo.GuardarMatrizCommand));
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, guardar.HorizontalAlignment);
+            });
+
+    [Fact]
+    public Task Nomina_AgrupaSusCamposYConservaElGuardado() =>
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                var modelo = new PantallaContabilidadViewModel(canal);
+                return (modelo, new PantallaContabilidad { DataContext = modelo });
+            },
+            vista =>
+            {
+                var modelo = Assert.IsType<PantallaContabilidadViewModel>(vista.DataContext);
+                Assert.Single(vista.GetVisualDescendants().OfType<TabControl>()).SelectedIndex = 2;
+                Dispatcher.UIThread.RunJobs();
+                var formulario = Assert.IsType<Border>(vista.FindControl<Border>("FormularioNomina"));
+                AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(formulario,
+                    "Código del concepto", "Nombre del concepto", "Tipo", "Forma de cálculo",
+                    "Porcentaje en millonésimas (solo cálculo porcentual)", "Identificador del artículo (opcional)",
+                    "Identificador de la cuenta del debe", "Identificador de la cuenta del haber");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<SICAFIN.Escritorio.Controles.Formularios.CampoFecha>(
+                    formulario, "Vigente desde");
+                var guardar = Assert.Single(formulario.GetVisualDescendants().OfType<Button>(),
+                    boton => ReferenceEquals(boton.Command, modelo.GuardarConceptoCommand));
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, guardar.HorizontalAlignment);
+            });
+
+    [Fact]
+    public Task Importacion_DistingueArchivoYRespaldoSinCambiarLosComandos() =>
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                var modelo = new PantallaContabilidadViewModel(canal);
+                return (modelo, new PantallaContabilidad { DataContext = modelo });
+            },
+            vista =>
+            {
+                var modelo = Assert.IsType<PantallaContabilidadViewModel>(vista.DataContext);
+                Assert.Single(vista.GetVisualDescendants().OfType<TabControl>()).SelectedIndex = 3;
+                Dispatcher.UIThread.RunJobs();
+                var formulario = Assert.IsType<Border>(vista.FindControl<Border>("FormularioImportacion"));
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<TextBox>(formulario,
+                    "Identificador de la resolución de aprobación");
+                var archivos = Assert.IsType<WrapPanel>(vista.FindControl<WrapPanel>("AccionesArchivoPlan"));
+                Assert.Collection(archivos.Children.OfType<Button>(),
+                    plantilla => Assert.Same(modelo.GuardarPlantillaCommand, plantilla.Command),
+                    elegir => Assert.Same(modelo.ElegirCsvCommand, elegir.Command));
+                var importar = Assert.Single(formulario.GetVisualDescendants().OfType<Button>(),
+                    boton => ReferenceEquals(boton.Command, modelo.ImportarCommand));
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, importar.HorizontalAlignment);
+            });
 
     private sealed class TransporteContabilidad : HttpMessageHandler
     {

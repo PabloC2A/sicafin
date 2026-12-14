@@ -1,7 +1,11 @@
-﻿using System.Net.Http;
+using System.Net.Http;
 using System.Text;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
+using SICAFIN.Escritorio.Controles.Primitivos;
+using SICAFIN.Escritorio.Controles.Tablas;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
@@ -11,6 +15,59 @@ namespace SICAFIN.Pruebas.CajaOperativa;
 [Trait("Categoria", "Escritorio")]
 public sealed class VentanillaYSupervisionEscritorioPruebas
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Cobros_DestacaElPendienteYConservaElComandoDeConfirmacion(bool cargo) =>
+        AsistentePresentacionAvalonia.EnVentanaAsync(
+            canal =>
+            {
+                var modelo = new PantallaCobrosVentanillaViewModel(canal);
+                modelo.IndicePestana = cargo ? 1 : 0;
+                if (cargo)
+                {
+                    modelo.PaginadorCargos.RefrescarFuente([
+                        new("cargo-qa", "SERVICIO", "2026-11-29", "$ 18,00", "$ 5,00", "$ 13,00", 1300, "PENDIENTE")]);
+                }
+                else
+                {
+                    modelo.PaginadorCuotas.RefrescarFuente([
+                        new("cuota-qa", 1, "2026-11-29", "$ 10,00", "$ 2,00", "$ 1,00", "$ 13,00", "PENDIENTE")]);
+                }
+
+                return (modelo, new PantallaCobrosVentanilla { DataContext = modelo });
+            },
+            vista =>
+            {
+                var modelo = Assert.IsType<PantallaCobrosVentanillaViewModel>(vista.DataContext);
+                var tabla = Assert.Single(vista.GetVisualDescendants().OfType<TablaEstandar>(),
+                    control => control.IsEffectivelyVisible);
+                var pendiente = Assert.Single(tabla.GetVisualDescendants().OfType<TextBlock>(),
+                    control => control.Text == "$ 13,00");
+                Assert.Equal(Avalonia.Media.TextAlignment.Right, pendiente.TextAlignment);
+                Assert.Equal("PENDIENTE", Assert.Single(tabla.GetVisualDescendants().OfType<InsigniaEstado>()).Texto);
+                Assert.NotNull(tabla.Pie);
+
+                if (cargo)
+                {
+                    Assert.Single(tabla.GetVisualDescendants().OfType<ListBox>()).SelectedItem =
+                        Assert.Single(modelo.PaginadorCargos.Elementos);
+                    Assert.Same(modelo.PaginadorCargos.Elementos[0], modelo.CargoSeleccionado);
+                }
+
+                var cobrar = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                    control => control.IsEffectivelyVisible && Equals(control.Content, cargo ? "Cobrar cargo" : "Cobrar cuota"));
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, cobrar.HorizontalAlignment);
+                if (cargo)
+                {
+                    Assert.Same(modelo.CobrarCargoCommand, cobrar.Command);
+                }
+                else
+                {
+                    Assert.Same(modelo.CobrarCuotaCommand, cobrar.Command);
+                }
+            });
+
     [Fact]
     public Task SeparacionRoles_CajeroSupervisorRepresentanteYAuditorRespetanPermisos() =>
         SesionAvalonia.EjecutarAsync(async () =>
