@@ -718,6 +718,7 @@ public sealed class SocioRepositorio : ISocioRepositorio
                     fechaSolicitud = historialBaja.FechaSolicitud,
                     fechaEfecto = historialBaja.FechaEfecto,
                     resolucionId = historialBaja.ResolucionId?.ToString("D", CultureInfo.InvariantCulture),
+                    autorizacionId = historialBaja.AutorizacionId?.ToString("D", CultureInfo.InvariantCulture),
                 },
                 transaccion.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);

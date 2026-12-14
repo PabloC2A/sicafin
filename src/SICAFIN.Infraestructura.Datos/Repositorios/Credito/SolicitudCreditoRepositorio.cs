@@ -87,6 +87,13 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
         WHERE solicitud_id = @solicitudId;
         """;
 
+    private const string SqlActualizarAutorizacionExternaYEstado = """
+        UPDATE cre_solicitud_credito
+        SET autorizacion_id = @autorizacionId,
+            estado = @estado
+        WHERE solicitud_id = @solicitudId;
+        """;
+
     private const string SqlObtenerDatosSocio = """
         SELECT s.socio_id AS SocioId,
                s.estado AS EstadoSocio,
@@ -450,15 +457,7 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
         ArgumentNullException.ThrowIfNull(transaccion);
         ManejadoresDeTipo.Registrar();
 
-        var estadoTexto = nuevoEstado switch
-        {
-            EstadoSolicitudCredito.Ingresada => "INGRESADA",
-            EstadoSolicitudCredito.EnAnalisis => "EN_ANALISIS",
-            EstadoSolicitudCredito.Aprobada => "APROBADA",
-            EstadoSolicitudCredito.Negada => "NEGADA",
-            EstadoSolicitudCredito.Desistida => "DESISTIDA",
-            _ => throw new InvalidOperationException("Estado de solicitud de crédito no soportado."),
-        };
+        var estadoTexto = FormatearEstado(nuevoEstado);
 
         return transaccion.Conexion.ExecuteAsync(
             new CommandDefinition(
@@ -467,6 +466,36 @@ public sealed class SolicitudCreditoRepositorio : ISolicitudCreditoRepositorio
                 transaccion.Transaccion,
                 cancellationToken: ct));
     }
+
+    /// <inheritdoc />
+    public Task ActualizarAutorizacionExternaYEstado(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid solicitudId,
+        Guid autorizacionId,
+        EstadoSolicitudCredito nuevoEstado,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+        ManejadoresDeTipo.Registrar();
+
+        var estadoTexto = FormatearEstado(nuevoEstado);
+        return transaccion.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                SqlActualizarAutorizacionExternaYEstado,
+                new { solicitudId, autorizacionId = autorizacionId.ToString("D"), estado = estadoTexto },
+                transaccion.Transaccion,
+                cancellationToken: ct));
+    }
+
+    private static string FormatearEstado(EstadoSolicitudCredito estado) => estado switch
+    {
+        EstadoSolicitudCredito.Ingresada => "INGRESADA",
+        EstadoSolicitudCredito.EnAnalisis => "EN_ANALISIS",
+        EstadoSolicitudCredito.Aprobada => "APROBADA",
+        EstadoSolicitudCredito.Negada => "NEGADA",
+        EstadoSolicitudCredito.Desistida => "DESISTIDA",
+        _ => throw new InvalidOperationException("Estado de solicitud de crédito no soportado."),
+    };
 
     private sealed class FilaSolicitud
     {

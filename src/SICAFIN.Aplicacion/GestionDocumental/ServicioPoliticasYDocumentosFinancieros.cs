@@ -85,6 +85,29 @@ public sealed record DocumentoFinancieroDto(
     Guid RegistradoPor,
     DateTimeOffset RegistradoEn);
 
+public sealed record PoliticaInstitucionalServicioDto(
+    Guid PoliticaId,
+    string Codigo,
+    string Ambito,
+    string Nombre,
+    string Estado,
+    Guid? VersionInicialId,
+    int? NumeroVersion);
+
+public sealed record DocumentoFinancieroServicioDto(
+    Guid DocumentoId,
+    Guid ArchivoId,
+    string Categoria,
+    string Origen,
+    string EstadoCiclo,
+    Guid? DocumentoOrigenId,
+    string EntidadTipo,
+    Guid EntidadId,
+    string? NumeroDocumento,
+    string? PlantillaVersion,
+    Guid RegistradoPor,
+    DateTimeOffset RegistradoEn);
+
 /// <summary>
 /// Administra políticas institucionales fuera de PLA y el ciclo de vida documental financiero
 /// inmutable (emitido/generado -> copia firmada vinculada sin sobrescribir originales).
@@ -235,6 +258,140 @@ public sealed class ServicioPoliticasYDocumentosFinancieros
         var docs = await _documentos.ListarPorEntidad(entidadTipo, entidadId, ct).ConfigureAwait(false);
         return docs.Select(MapearDocumento).ToList();
     }
+
+    public async Task<RespuestaAplicacion<PoliticaInstitucionalServicioDto>> RegistrarPoliticaParaServicio(
+        Guid comandoId,
+        string codigo,
+        string ambitoTexto,
+        string nombre,
+        DateOnly vigenteDesde,
+        DateOnly? vigenteHasta,
+        Guid? autorizacionId,
+        Guid? archivoId,
+        string? resumenCambios,
+        CancellationToken ct = default)
+    {
+        AmbitoPolitica ambito;
+        try
+        {
+            ambito = PoliticaInstitucional.AmbitoDesdeSql(ambitoTexto.Trim().ToUpperInvariant());
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return RespuestaAplicacion<PoliticaInstitucionalServicioDto>.CrearFallo(
+                ErrorAplicacion.Funcional("E-DOC-POL-AMBITO", "El ámbito de política indicado no es válido."));
+        }
+
+        var res = await RegistrarPolitica(
+            new RegistrarPoliticaInstitucionalComando(
+                comandoId, codigo, ambito, nombre, vigenteDesde, vigenteHasta, autorizacionId, archivoId, resumenCambios),
+            ct).ConfigureAwait(false);
+        return res.EsExito
+            ? RespuestaAplicacion<PoliticaInstitucionalServicioDto>.CrearExito(MapearPoliticaServicio(res.Valor))
+            : RespuestaAplicacion.Desde<PoliticaInstitucionalServicioDto>(res.Error);
+    }
+
+    public async Task<RespuestaAplicacion<VersionPoliticaDto>> RegistrarVersionPoliticaParaServicio(
+        RegistrarVersionPoliticaComando comando,
+        CancellationToken ct = default) =>
+        RespuestaAplicacion.Desde(await RegistrarVersionPolitica(comando, ct).ConfigureAwait(false));
+
+    public async Task<RespuestaAplicacion<DocumentoFinancieroServicioDto>> RegistrarDocumentoParaServicio(
+        Guid comandoId,
+        Guid archivoId,
+        string categoriaTexto,
+        string origenTexto,
+        string estadoCicloTexto,
+        string entidadTipoTexto,
+        Guid entidadId,
+        string? numeroDocumento,
+        string? plantillaVersion,
+        CancellationToken ct = default)
+    {
+        CategoriaDocumentoFinanciero categoria;
+        OrigenDocumentoFinanciero origen;
+        EstadoCicloDocumento estadoCiclo;
+        EntidadDocumentoFinanciero entidadTipo;
+        try
+        {
+            categoria = DocumentoFinanciero.CategoriaDesdeSql(categoriaTexto.Trim().ToUpperInvariant());
+            origen = DocumentoFinanciero.OrigenDesdeSql(origenTexto.Trim().ToUpperInvariant());
+            estadoCiclo = DocumentoFinanciero.EstadoCicloDesdeSql(estadoCicloTexto.Trim().ToUpperInvariant());
+            entidadTipo = DocumentoFinanciero.EntidadDesdeSql(entidadTipoTexto.Trim().ToUpperInvariant());
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return RespuestaAplicacion<DocumentoFinancieroServicioDto>.CrearFallo(
+                ErrorAplicacion.Funcional("E-DOC-FIN-CLASIF", "La clasificación, origen, estado o entidad documental no es válida."));
+        }
+
+        var res = await RegistrarDocumentoFinanciero(
+            new RegistrarDocumentoFinancieroComando(
+                comandoId, archivoId, categoria, origen, estadoCiclo, entidadTipo, entidadId, numeroDocumento, plantillaVersion),
+            ct).ConfigureAwait(false);
+        return res.EsExito
+            ? RespuestaAplicacion<DocumentoFinancieroServicioDto>.CrearExito(MapearDocumentoServicio(res.Valor))
+            : RespuestaAplicacion.Desde<DocumentoFinancieroServicioDto>(res.Error);
+    }
+
+    public async Task<RespuestaAplicacion<DocumentoFinancieroServicioDto>> RegistrarVersionFirmadaParaServicio(
+        RegistrarVersionFirmadaDocumentoComando comando,
+        CancellationToken ct = default)
+    {
+        var res = await RegistrarVersionFirmada(comando, ct).ConfigureAwait(false);
+        return res.EsExito
+            ? RespuestaAplicacion<DocumentoFinancieroServicioDto>.CrearExito(MapearDocumentoServicio(res.Valor))
+            : RespuestaAplicacion.Desde<DocumentoFinancieroServicioDto>(res.Error);
+    }
+
+    public async Task<RespuestaAplicacion<IReadOnlyList<DocumentoFinancieroServicioDto>>> ListarExpedienteParaServicio(
+        string entidadTipoTexto,
+        Guid entidadId,
+        CancellationToken ct = default)
+    {
+        EntidadDocumentoFinanciero entidadTipo;
+        try
+        {
+            entidadTipo = DocumentoFinanciero.EntidadDesdeSql(entidadTipoTexto.Trim().ToUpperInvariant());
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return RespuestaAplicacion<IReadOnlyList<DocumentoFinancieroServicioDto>>.CrearFallo(
+                ErrorAplicacion.Funcional("E-DOC-FIN-ENT", "El tipo de entidad documental no es válido."));
+        }
+
+        var res = await ListarExpediente(entidadTipo, entidadId, ct).ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return RespuestaAplicacion.Desde<IReadOnlyList<DocumentoFinancieroServicioDto>>(res.Error);
+        }
+
+        IReadOnlyList<DocumentoFinancieroServicioDto> lista = [.. res.Valor.Select(MapearDocumentoServicio)];
+        return RespuestaAplicacion<IReadOnlyList<DocumentoFinancieroServicioDto>>.CrearExito(lista);
+    }
+
+    private static PoliticaInstitucionalServicioDto MapearPoliticaServicio(PoliticaInstitucionalDto d) => new(
+        d.PoliticaId,
+        d.Codigo,
+        PoliticaInstitucional.AmbitoASql(d.Ambito),
+        d.Nombre,
+        PoliticaInstitucional.EstadoASql(d.Estado),
+        d.VersionInicialId,
+        d.NumeroVersion);
+
+    private static DocumentoFinancieroServicioDto MapearDocumentoServicio(DocumentoFinancieroDto d) => new(
+        d.DocumentoId,
+        d.ArchivoId,
+        DocumentoFinanciero.CategoriaASql(d.Categoria),
+        DocumentoFinanciero.OrigenASql(d.Origen),
+        DocumentoFinanciero.EstadoCicloASql(d.EstadoCiclo),
+        d.DocumentoOrigenId,
+        DocumentoFinanciero.EntidadASql(d.EntidadTipo),
+        d.EntidadId,
+        d.NumeroDocumento,
+        d.PlantillaVersion,
+        d.RegistradoPor,
+        d.RegistradoEn);
 
     private Resultado<(Guid ActorId, Guid SesionId)> ValidarSesionYComando(Guid comandoId)
     {

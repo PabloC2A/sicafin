@@ -26,7 +26,8 @@ public sealed record DarDeBajaSocioComando(
     string? MotivoSalida = null,
     Guid? ResolucionId = null,
     Guid? ArchivoRespaldoId = null,
-    ArchivoAdmisionEntrada? DocumentoRespaldo = null);
+    ArchivoAdmisionEntrada? DocumentoRespaldo = null,
+    Guid? AutorizacionExternaId = null);
 
 /// <summary>
 /// Proyección DTO del socio dado de baja, su asiento histórico inmutable y alertas normativas
@@ -243,6 +244,13 @@ public sealed class ServicioDarDeBajaSocio
                 "El identificador de la resolución no puede ser vacío.");
         }
 
+        if (comando.AutorizacionExternaId is { } autIdCheck && autIdCheck == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-AUT-ID",
+                "El identificador de autorización externa no puede ser vacío.");
+        }
+
         if (comando.ArchivoRespaldoId is { } aid && aid == Guid.Empty)
         {
             return Error.Funcional(
@@ -280,14 +288,14 @@ public sealed class ServicioDarDeBajaSocio
             return evaluacionBaja.Error;
         }
 
-        // Validar resolución si es exclusión / pérdida de vínculo o si se informó explícitamente.
+        // Validar respaldo de decisión si es exclusión / pérdida de vínculo (resolución de gobierno o autorización externa).
         if (causa is CausaCambioEstadoSocio.Exclusion or CausaCambioEstadoSocio.PerdidaDeVinculo)
         {
-            if (!comando.ResolucionId.HasValue)
+            if (!comando.ResolucionId.HasValue && !comando.AutorizacionExternaId.HasValue)
             {
                 return Error.Funcional(
                     "E-PER-RESOLUCION-REQUERIDA",
-                    "La exclusión del socio requiere una resolución del órgano competente.");
+                    "La exclusión del socio requiere una resolución del órgano competente o una referencia de autorización externa.");
             }
         }
 
@@ -380,25 +388,29 @@ public sealed class ServicioDarDeBajaSocio
                 fechaOperativa.Value,
                 archivoRespaldoId ?? Guid.Empty,
                 comando.MotivoSalida,
-                comando.ResolucionId),
+                comando.ResolucionId,
+                comando.AutorizacionExternaId),
             CausaCambioEstadoSocio.Exclusion => socio.Excluir(
                 fechaSolicitud,
                 fechaOperativa.Value,
-                comando.ResolucionId ?? Guid.Empty,
+                comando.ResolucionId,
                 porPerdidaDeVinculo: false,
-                comando.MotivoSalida),
+                comando.MotivoSalida,
+                comando.AutorizacionExternaId),
             CausaCambioEstadoSocio.PerdidaDeVinculo => socio.Excluir(
                 fechaSolicitud,
                 fechaOperativa.Value,
-                comando.ResolucionId ?? Guid.Empty,
+                comando.ResolucionId,
                 porPerdidaDeVinculo: true,
-                comando.MotivoSalida),
+                comando.MotivoSalida,
+                comando.AutorizacionExternaId),
             CausaCambioEstadoSocio.Fallecimiento => socio.RegistrarFallecimiento(
                 fechaSolicitud,
                 fechaOperativa.Value,
                 archivoRespaldoId ?? Guid.Empty,
                 comando.MotivoSalida,
-                comando.ResolucionId),
+                comando.ResolucionId,
+                comando.AutorizacionExternaId),
             _ => Error.Funcional(
                 "E-PER-CAUSA-BAJA",
                 "La causa de baja indicada no es válida."),

@@ -96,4 +96,12 @@ public interface ISolicitudCreditoRepositorio
         Guid resolucionId,
         EstadoSolicitudCredito nuevoEstado,
         CancellationToken ct = default);
+
+    /// <summary>Actualiza la autorización institucional externa y el estado final de la solicitud sin requerir <c>gob_*</c>.</summary>
+    Task ActualizarAutorizacionExternaYEstado(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid solicitudId,
+        Guid autorizacionId,
+        EstadoSolicitudCredito nuevoEstado,
+        CancellationToken ct = default);
 }

@@ -111,6 +111,17 @@ public sealed class ServicioParametrosInstitucionales
         return items.Select(Mapear).ToList();
     }
 
+    public async Task<RespuestaAplicacion<ParametroInstitucionalDto>> RegistrarParaServicio(
+        RegistrarParametroInstitucionalComando comando,
+        CancellationToken ct = default) =>
+        RespuestaAplicacion.Desde(await Registrar(comando, ct).ConfigureAwait(false));
+
+    public async Task<RespuestaAplicacion<IReadOnlyList<ParametroInstitucionalDto>>> ListarParaServicio(
+        string? codigo = null,
+        int limite = 200,
+        CancellationToken ct = default) =>
+        RespuestaAplicacion.Desde(await Listar(codigo, limite, ct).ConfigureAwait(false));
+
     private sealed class EstrategiaRegistrar(
         ServicioParametrosInstitucionales servicio,
         RegistrarParametroInstitucionalComando comando,

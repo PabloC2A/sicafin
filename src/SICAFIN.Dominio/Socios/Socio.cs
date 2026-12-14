@@ -339,7 +339,8 @@ public sealed class Socio
         DateOnly fechaEfecto,
         Guid solicitudArchivoId,
         string? motivoSalida = null,
-        Guid? resolucionId = null)
+        Guid? resolucionId = null,
+        Guid? autorizacionExternaId = null)
     {
         if (solicitudArchivoId == Guid.Empty)
         {
@@ -355,26 +356,30 @@ public sealed class Socio
             fechaEfecto,
             string.IsNullOrWhiteSpace(motivoSalida) ? "RETIRO_VOLUNTARIO" : motivoSalida,
             resolucionId,
-            solicitudArchivoId);
+            solicitudArchivoId,
+            autorizacionExternaId);
     }
 
     /// <summary>
     /// Registra la exclusión del socio activo (o por pérdida de vínculo común) respaldada en una
-    /// resolución del órgano competente y agrega el asiento inmutable en <c>per_socio_estado_hist</c>
-    /// (<c>Socio.excluir</c>).
+    /// resolución del órgano competente o una referencia de autorización externa (<c>aut_referencia_autorizacion</c>)
+    /// y agrega el asiento inmutable en <c>per_socio_estado_hist</c> (<c>Socio.excluir</c>).
     /// </summary>
     public Resultado<HistorialEstadoSocio> Excluir(
         DateOnly fechaSolicitud,
         DateOnly fechaEfecto,
-        Guid resolucionId,
+        Guid? resolucionId,
         bool porPerdidaDeVinculo = false,
-        string? motivoSalida = null)
+        string? motivoSalida = null,
+        Guid? autorizacionExternaId = null)
     {
-        if (resolucionId == Guid.Empty)
+        var tieneResolucion = resolucionId is { } r && r != Guid.Empty;
+        var tieneAutorizacion = autorizacionExternaId is { } a && a != Guid.Empty;
+        if (!tieneResolucion && !tieneAutorizacion)
         {
             return Error.Funcional(
                 "E-PER-RESOLUCION-REQUERIDA",
-                "La exclusión del socio requiere una resolución del órgano competente.");
+                "La exclusión del socio requiere una resolución del órgano competente o una referencia de autorización externa.");
         }
 
         var causa = porPerdidaDeVinculo
@@ -388,7 +393,9 @@ public sealed class Socio
             fechaSolicitud,
             fechaEfecto,
             string.IsNullOrWhiteSpace(motivoSalida) ? motivoDefecto : motivoSalida,
-            resolucionId);
+            tieneResolucion ? resolucionId : null,
+            null,
+            tieneAutorizacion ? autorizacionExternaId : null);
     }
 
     /// <summary>
@@ -401,7 +408,8 @@ public sealed class Socio
         DateOnly fechaEfecto,
         Guid actaArchivoId,
         string? motivoSalida = null,
-        Guid? resolucionId = null)
+        Guid? resolucionId = null,
+        Guid? autorizacionExternaId = null)
     {
         if (actaArchivoId == Guid.Empty)
         {
@@ -417,7 +425,8 @@ public sealed class Socio
             fechaEfecto,
             string.IsNullOrWhiteSpace(motivoSalida) ? "FALLECIMIENTO" : motivoSalida,
             resolucionId,
-            actaArchivoId);
+            actaArchivoId,
+            autorizacionExternaId);
     }
 
     /// <summary>
@@ -482,7 +491,8 @@ public sealed class Socio
         DateOnly fechaEfecto,
         string motivoSalida,
         Guid? resolucionId,
-        Guid? archivoRespaldoId = null)
+        Guid? archivoRespaldoId = null,
+        Guid? autorizacionExternaId = null)
     {
         if (Estado != EstadoSocio.Activo)
         {
@@ -522,7 +532,8 @@ public sealed class Socio
             fechaSolicitud,
             fechaEfecto,
             resolucionId,
-            archivoRespaldoId);
+            archivoRespaldoId,
+            autorizacionExternaId);
         if (historial.EsFallo)
         {
             return historial.Error;

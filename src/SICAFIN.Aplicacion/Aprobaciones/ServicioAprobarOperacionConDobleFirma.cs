@@ -1,6 +1,7 @@
 ﻿using System.Data.Common;
 using System.Security.Cryptography;
 using System.Text.Json;
+using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Dominio.Comun;
@@ -175,9 +176,10 @@ public sealed class ServicioAprobarOperacionConDobleFirma(
     private async Task<Error?> Autorizar(ITransaccionUnidadDeTrabajo tx, CancellationToken ct)
     {
         var permisos = await sesiones.ObtenerRolesYPermisos(tx, sesion.UsuarioId!.Value, ct).ConfigureAwait(false);
-        return permisos.Roles.Contains("SUPERVISOR", StringComparer.Ordinal)
-            && permisos.Permisos.Contains(Permiso, StringComparer.Ordinal)
-            ? null : Error.Funcional("E-SEG-PERMISO", "Se requiere el permiso vigente de supervisor para resolver solicitudes.");
+        var autorizacion = PoliticaAutorizacion
+            .PermisoEfectivo(Permiso, "Se requiere el permiso vigente para aprobar operaciones con doble firma.")
+            .Evaluar(permisos);
+        return autorizacion.EsFallo ? Error.Funcional("E-SEG-PERMISO", autorizacion.Error.Mensaje) : null;
     }
 
     private static Error NoEncontrada() => Error.Funcional("E-AUD-SOLICITUD", "La solicitud no existe.");

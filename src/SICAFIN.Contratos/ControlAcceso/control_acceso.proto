@@ -386,6 +386,14 @@ service ServicioSeguridadYAdministracion {
   rpc ConsultarHistorialAuditoria (ConsultarHistorialAuditoriaSolicitud) returns (ConsultarHistorialAuditoriaRespuesta);
   rpc ExportarHistorialAuditoriaCsv (ConsultarHistorialAuditoriaSolicitud) returns (ExportarHistorialAuditoriaCsvRespuesta);
   rpc VerificarIntegridadHistorialAuditoria (VerificarIntegridadHistorialAuditoriaSolicitud) returns (VerificarIntegridadHistorialAuditoriaRespuesta);
+  // Parámetros institucionales versionados, políticas fuera de PLA y gestión documental financiera (v14).
+  rpc RegistrarParametroInstitucional (RegistrarParametroInstitucionalSolicitud) returns (RegistrarParametroInstitucionalRespuesta);
+  rpc ListarParametrosInstitucionales (ListarParametrosInstitucionalesSolicitud) returns (ListarParametrosInstitucionalesRespuesta);
+  rpc RegistrarPoliticaInstitucional (RegistrarPoliticaInstitucionalSolicitud) returns (RegistrarPoliticaInstitucionalRespuesta);
+  rpc RegistrarVersionPolitica (RegistrarVersionPoliticaSolicitud) returns (RegistrarVersionPoliticaRespuesta);
+  rpc RegistrarDocumentoFinanciero (RegistrarDocumentoFinancieroSolicitud) returns (RegistrarDocumentoFinancieroRespuesta);
+  rpc RegistrarVersionFirmadaDocumento (RegistrarVersionFirmadaDocumentoSolicitud) returns (RegistrarDocumentoFinancieroRespuesta);
+  rpc ListarExpedienteDocumentoFinanciero (ListarExpedienteDocumentoFinancieroSolicitud) returns (ListarExpedienteDocumentoFinancieroRespuesta);
 }
 
 // ============================================================================
@@ -1270,4 +1278,156 @@ message VerificarIntegridadHistorialAuditoriaRespuesta {
   int64 rupturas_detectadas = 3;
   string verificado_en_utc = 4;
   sicafin.comun.v1.Error error = 5;
+}
+
+// ============================================================================
+// Parámetros institucionales, políticas fuera de PLA y documentos financieros (v14)
+// ============================================================================
+
+message ParametroInstitucionalContrato {
+  string parametro_institucional_id = 1;
+  string codigo = 2;
+  int64 valor = 3;
+  string unidad = 4;
+  string vigente_desde = 5;
+  string vigente_hasta = 6;
+  string referencia_origen = 7;
+  string autorizacion_id = 8;
+  string registrado_por = 9;
+  string registrado_en_utc = 10;
+}
+
+message RegistrarParametroInstitucionalSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string codigo = 2;
+  int64 valor = 3;
+  string unidad = 4;
+  string vigente_desde = 5;
+  string vigente_hasta = 6;
+  string referencia_origen = 7;
+  string autorizacion_id = 8;
+}
+
+message RegistrarParametroInstitucionalRespuesta {
+  bool exito = 1;
+  ParametroInstitucionalContrato parametro = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ListarParametrosInstitucionalesSolicitud {
+  string codigo = 1;
+  int32 limite = 2;
+}
+
+message ListarParametrosInstitucionalesRespuesta {
+  bool exito = 1;
+  repeated ParametroInstitucionalContrato parametros = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message PoliticaInstitucionalContrato {
+  string politica_id = 1;
+  string codigo = 2;
+  string ambito = 3;
+  string nombre = 4;
+  string estado = 5;
+  string version_inicial_id = 6;
+  int32 numero_version = 7;
+}
+
+message VersionPoliticaContrato {
+  string version_politica_id = 1;
+  string politica_id = 2;
+  int32 numero_version = 3;
+  string vigente_desde = 4;
+  string vigente_hasta = 5;
+  string autorizacion_id = 6;
+  string archivo_id = 7;
+  string resumen_cambios = 8;
+  string registrado_por = 9;
+  string registrado_en_utc = 10;
+}
+
+message RegistrarPoliticaInstitucionalSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string codigo = 2;
+  string ambito = 3;
+  string nombre = 4;
+  string vigente_desde = 5;
+  string vigente_hasta = 6;
+  string autorizacion_id = 7;
+  string archivo_id = 8;
+  string resumen_cambios = 9;
+}
+
+message RegistrarPoliticaInstitucionalRespuesta {
+  bool exito = 1;
+  PoliticaInstitucionalContrato politica = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message RegistrarVersionPoliticaSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string politica_id = 2;
+  string vigente_desde = 3;
+  string vigente_hasta = 4;
+  string autorizacion_id = 5;
+  string archivo_id = 6;
+  string resumen_cambios = 7;
+}
+
+message RegistrarVersionPoliticaRespuesta {
+  bool exito = 1;
+  VersionPoliticaContrato version = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message DocumentoFinancieroContrato {
+  string documento_id = 1;
+  string archivo_id = 2;
+  string categoria_financiera = 3;
+  string origen = 4;
+  string estado_ciclo = 5;
+  string documento_origen_id = 6;
+  string entidad_tipo = 7;
+  string entidad_id = 8;
+  string numero_documento = 9;
+  string plantilla_version = 10;
+  string registrado_por = 11;
+  string registrado_en_utc = 12;
+}
+
+message RegistrarDocumentoFinancieroSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string archivo_id = 2;
+  string categoria_financiera = 3;
+  string origen = 4;
+  string estado_ciclo = 5;
+  string entidad_tipo = 6;
+  string entidad_id = 7;
+  string numero_documento = 8;
+  string plantilla_version = 9;
+}
+
+message RegistrarVersionFirmadaDocumentoSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string documento_origen_id = 2;
+  string nuevo_archivo_id = 3;
+}
+
+message RegistrarDocumentoFinancieroRespuesta {
+  bool exito = 1;
+  DocumentoFinancieroContrato documento = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
+message ListarExpedienteDocumentoFinancieroSolicitud {
+  string entidad_tipo = 1;
+  string entidad_id = 2;
+}
+
+message ListarExpedienteDocumentoFinancieroRespuesta {
+  bool exito = 1;
+  repeated DocumentoFinancieroContrato documentos = 2;
+  sicafin.comun.v1.Error error = 3;
 }

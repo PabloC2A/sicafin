@@ -200,7 +200,36 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
         using var proveedor = CrearProveedor();
         using var alcance = proveedor.CreateScope();
         var servicio = alcance.ServiceProvider.GetRequiredService<ServicioMantenerPlanDeCuentasYMatrizContable>();
-        using (SesionActual.Establecer(prueba.UsuarioId, "contabilidad-prueba", prueba.SesionId, ["CAJERO"]))
+        var cajeroId = Guid.CreateVersion7();
+        var sesionCajeroId = Guid.CreateVersion7();
+        await conexion.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO per_persona (
+                persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos,
+                fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
+                actividad_sujeto, actividad_economica, ingreso_mensual, en_registro_emprendimiento, registrado_en
+            ) VALUES (
+                @pid, 'N', 'C', '1710034999', 'Cajero', 'SinPermiso',
+                '1990-05-10', 'M', 'SOLTERO', 'ECU', 'ECU', 'SUPERIOR',
+                'EMPLEADO', 'SERVICIOS', 100000, 0, '2026-11-27T08:00:00.000Z'
+            );
+            INSERT INTO aud_usuario (usuario_id, persona_id, nombre_usuario, hash_clave, estado, segundo_factor_activo, fecha_alta)
+            VALUES (@uid, @pid, 'cajero.sinpermiso.plan', '$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHRzYWx0$aGFzaGhhc2hoYXNo', 'ACTIVO', 0, '2026-11-27');
+            INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, asignado_por)
+            VALUES (@uid, (SELECT rol_id FROM aud_rol WHERE nombre = 'CAJERO'), '2026-11-27', @sys);
+            INSERT INTO aud_sesion_usuario (sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado, huella_token)
+            VALUES (@sid, @uid, '2026-11-27T08:00:00.000Z', '127.0.0.1', 'Caja', 'EXITO', @huella);
+            """,
+            new
+            {
+                pid = Guid.CreateVersion7().ToString("D"),
+                uid = cajeroId.ToString("D"),
+                sys = SesionActual.UsuarioSistemaId.ToString("D"),
+                sid = sesionCajeroId.ToString("D"),
+                huella = SesionActual.CalcularHuellaToken(SesionActual.GenerarTokenOpaco()),
+            },
+            cancellationToken: ct));
+
+        using (SesionActual.Establecer(cajeroId, "cajero.sinpermiso.plan", sesionCajeroId, ["CAJERO"]))
         {
             var sinPermiso = await servicio.Mantener(Guid.CreateVersion7(), prueba.ResolucionId, cuenta, ct);
             Assert.Equal("E-SEG-PERMISO", sinPermiso.Error.Codigo);
@@ -217,15 +246,15 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
     }
 
     [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
+    [InlineData("CAJERO")]
+    [InlineData("AUDITOR")]
     [Trait("Criterio", "SCRUM-37/CA-5")]
-    public async Task Comandos_RechazanSinRolOPermisoVigente(bool concederPermiso, bool asignarContador)
+    public async Task Comandos_RechazanSinPermisoVigenteOSoloLectura(string rolSinPermiso)
     {
         var ct = TestContext.Current.CancellationToken;
         using var conexion = AbrirConexion();
-        var prueba = await PrepararContador(conexion, ct, concederPermiso: concederPermiso, asignarContador: asignarContador);
-        using var contexto = SesionActual.Establecer(prueba.UsuarioId, "contabilidad-prueba", prueba.SesionId, ["CONTADOR"]);
+        var prueba = await PrepararContador(conexion, ct, concederPermiso: false, asignarContador: false, rolEspecifico: rolSinPermiso);
+        using var contexto = SesionActual.Establecer(prueba.UsuarioId, "contabilidad-prueba", prueba.SesionId, [rolSinPermiso]);
         using var proveedor = CrearProveedor();
         using var alcance = proveedor.CreateScope();
         var servicio = alcance.ServiceProvider.GetRequiredService<ServicioMantenerPlanDeCuentasYMatrizContable>();
@@ -373,7 +402,7 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
     }
 
     private async Task<(Guid UsuarioId, Guid SesionId, Guid ResolucionId, Guid ActaId)> PrepararContador(
-        Microsoft.Data.Sqlite.SqliteConnection conexion, CancellationToken ct, string? alcanceAprobado = null, bool concederPermiso = true, bool asignarContador = true)
+        Microsoft.Data.Sqlite.SqliteConnection conexion, CancellationToken ct, string? alcanceAprobado = null, bool concederPermiso = true, bool asignarContador = true, string? rolEspecifico = null)
     {
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
         var persona = Guid.CreateVersion7();
@@ -423,7 +452,7 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
         }, cancellationToken: ct));
         var rol = await conexion.QuerySingleAsync<string>(new CommandDefinition(
             "SELECT rol_id FROM aud_rol WHERE nombre = @nombre;",
-            new { nombre = asignarContador ? "CONTADOR" : "SECRETARIO" }, cancellationToken: ct));
+            new { nombre = rolEspecifico ?? (asignarContador ? "CONTADOR" : "SECRETARIO") }, cancellationToken: ct));
         await conexion.ExecuteAsync(new CommandDefinition("""
             INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
             VALUES (@usuario, @rol, '2026-01-01', NULL, @sistema);

@@ -776,18 +776,14 @@ public sealed class ServicioAtenderDerechosDelTitular(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        var esAdministrador = rolesYPermisos.Roles.Contains("ADMINISTRADOR_SISTEMA", StringComparer.Ordinal);
-        var esAuditor = rolesYPermisos.Roles.Contains("AUDITOR", StringComparer.Ordinal);
-        var tienePermiso = rolesYPermisos.Permisos.Contains(PermisoAtenderDerechosDelTitular, StringComparer.Ordinal);
-
-        if (!esAdministrador || esAuditor || !tienePermiso)
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un administrador del sistema autorizado con el permiso d13.atender_derechos_del_titular puede atender derechos del titular.");
-        }
-
-        return Resultado.Exito();
+        var autorizacion = PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoAtenderDerechosDelTitular,
+                "Se requiere el permiso vigente d13.atender_derechos_del_titular para atender derechos del titular.")
+            .Evaluar(rolesYPermisos);
+        return autorizacion.EsFallo
+            ? Error.Funcional("E-SEG-PERMISO-DENEGADO", autorizacion.Error.Mensaje)
+            : Resultado.Exito();
     }
 
     private static SolicitudDerechoDto MapearSolicitud(

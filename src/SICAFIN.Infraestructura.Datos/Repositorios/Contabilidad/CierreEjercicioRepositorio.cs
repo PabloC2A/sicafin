@@ -428,7 +428,8 @@ public sealed class CierreEjercicioRepositorio : ICierreEjercicioRepositorio
                 utilidad_terceros,
                 es_excedente,
                 resolucion_asamblea_id,
-                auditoria_control_id
+                auditoria_control_id,
+                autorizacion_id
             ) VALUES (
                 @CierreId,
                 @EjercicioId,
@@ -437,7 +438,8 @@ public sealed class CierreEjercicioRepositorio : ICierreEjercicioRepositorio
                 @UtilidadTerceros,
                 @EsExcedente,
                 @ResolucionAsambleaId,
-                @AuditoriaControlId
+                @AuditoriaControlId,
+                @AutorizacionId
             );
             """;
 
@@ -454,6 +456,7 @@ public sealed class CierreEjercicioRepositorio : ICierreEjercicioRepositorio
                     EsExcedente = cierre.EsExcedente ? 1 : 0,
                     cierre.ResolucionAsambleaId,
                     cierre.AuditoriaControlId,
+                    AutorizacionId = cierre.AutorizacionId?.ToString("D"),
                 },
                 tx.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);

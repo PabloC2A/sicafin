@@ -423,6 +423,17 @@ public sealed class ServicioDarDeBajaSocioPruebas : BaseDePrueba
             },
             tx);
 
+        var rolAsignadoId = otorgarPermisoSecretario
+            ? RolSecretarioId.ToString("D")
+            : cn.QuerySingle<string>("SELECT rol_id FROM aud_rol WHERE nombre = 'CAJERO';", transaction: tx);
+
+        cn.Execute(
+            """
+            UPDATE aud_usuario_rol SET rol_id = @rolAsignadoId WHERE usuario_id = @usuarioId;
+            """,
+            new { rolAsignadoId, usuarioId = usuarioId.ToString("D") },
+            tx);
+
         if (otorgarPermisoSecretario)
         {
             cn.Execute(

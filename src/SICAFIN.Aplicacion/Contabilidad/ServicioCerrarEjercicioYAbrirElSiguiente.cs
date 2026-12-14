@@ -354,11 +354,11 @@ public sealed class ServicioCerrarEjercicioYAbrirElSiguiente(
             return Error.Funcional(CodigosError.PersistenciaValidacion, "Seleccione un ejercicio contable válido.");
         }
 
-        if (comando.ResolucionAsambleaId == Guid.Empty || comando.AuditoriaControlId == Guid.Empty)
+        if (comando.ResolucionAsambleaId == Guid.Empty || comando.AuditoriaControlId == Guid.Empty || comando.AutorizacionExternaId == Guid.Empty)
         {
             return Error.Funcional(
                 CodigosError.PersistenciaValidacion,
-                "Los identificadores de resolución de asamblea e informe de control no son válidos.");
+                "Los identificadores de resolución de asamblea, autorización externa e informe de control no son válidos.");
         }
 
         var baseRepartoResultado = CierreEjercicio.ParsearBaseReparto(comando.BaseReparto);
@@ -400,7 +400,7 @@ public sealed class ServicioCerrarEjercicioYAbrirElSiguiente(
         var cierre = prep.Cierre;
         var ejercicio = prep.Ejercicio;
 
-        var aprobacionCierre = cierre.Aprobar(comando.ResolucionAsambleaId, comando.AuditoriaControlId);
+        var aprobacionCierre = cierre.Aprobar(comando.ResolucionAsambleaId, comando.AuditoriaControlId, comando.AutorizacionExternaId);
         if (aprobacionCierre.EsFallo)
         {
             return aprobacionCierre.Error;

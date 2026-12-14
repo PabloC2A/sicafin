@@ -829,30 +829,15 @@ public sealed class ServicioGestionarIncidenteDeSeguridad(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        var esAdministrador = rolesYPermisos.Roles.Contains("ADMINISTRADOR_SISTEMA", StringComparer.Ordinal);
-        var esAuditor = rolesYPermisos.Roles.Contains("AUDITOR", StringComparer.Ordinal);
-        var tienePermiso = rolesYPermisos.Permisos.Contains(PermisoGestionarIncidenteDeSeguridad, StringComparer.Ordinal);
-
-        if (!tienePermiso)
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "El usuario no posee el permiso d13.gestionar_incidente_de_seguridad.");
-        }
-
-        if (permitirAuditorLectura && (esAdministrador || esAuditor))
-        {
-            return Resultado.Exito();
-        }
-
-        if (!esAdministrador || esAuditor)
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un administrador del sistema autorizado con el permiso d13.gestionar_incidente_de_seguridad puede ejecutar operaciones sobre incidentes.");
-        }
-
-        return Resultado.Exito();
+        var autorizacion = PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoGestionarIncidenteDeSeguridad,
+                "Se requiere el permiso vigente d13.gestionar_incidente_de_seguridad para gestionar incidentes de seguridad.",
+                excluirAuditor: !permitirAuditorLectura)
+            .Evaluar(rolesYPermisos);
+        return autorizacion.EsFallo
+            ? Error.Funcional("E-SEG-PERMISO-DENEGADO", autorizacion.Error.Mensaje)
+            : Resultado.Exito();
     }
 
     private static string CalcularHuellaRegistro(

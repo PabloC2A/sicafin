@@ -3,6 +3,7 @@ using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.ControlAcceso;
+using SICAFIN.Aplicacion.GestionDocumental;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Servicio.Host;
@@ -443,5 +444,378 @@ public sealed partial class SeguridadYAdministracionGrpc
         AsientoId = d.AsientoId?.ToString("D") ?? string.Empty,
         ComprobanteCodigo = d.ComprobanteCodigo ?? string.Empty,
         DetalleResumen = d.DetalleResumen ?? string.Empty,
+    };
+
+    /// <summary>Registra un parámetro institucional versionado sin biblioteca jurídica.</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<RegistrarParametroInstitucionalRespuesta> RegistrarParametroInstitucional(
+        RegistrarParametroInstitucionalSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (servicioParametrosInstitucionales is null)
+        {
+            return new RegistrarParametroInstitucionalRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-SRV-NO-CONFIGURADO", "El servicio de parámetros institucionales no está disponible."),
+            };
+        }
+
+        if (!TryParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return new RegistrarParametroInstitucionalRespuesta { Exito = false, Error = ErrorComandoId() };
+        }
+
+        if (!TryParsearFecha(request.VigenteDesde, out var vigenteDesde) || !TryParsearFechaOpcional(request.VigenteHasta, out var vigenteHasta))
+        {
+            return new RegistrarParametroInstitucionalRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-CFG-PAR-VIG", "Las fechas de vigencia deben tener formato yyyy-MM-dd."),
+            };
+        }
+
+        if (!TryParsearUuidOpcional(request.AutorizacionId, "E-CFG-PAR-AUT", "El identificador de autorización externa debe ser UUID.", out var autId, out var errAut))
+        {
+            return new RegistrarParametroInstitucionalRespuesta { Exito = false, Error = errAut };
+        }
+
+        var res = await servicioParametrosInstitucionales.RegistrarParaServicio(
+            new RegistrarParametroInstitucionalComando(
+                comandoId,
+                request.Codigo,
+                request.Valor,
+                request.Unidad,
+                vigenteDesde,
+                vigenteHasta,
+                NormalizarTextoOpcional(request.ReferenciaOrigen),
+                autId),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return !res.Exito || res.Datos is null
+            ? new RegistrarParametroInstitucionalRespuesta { Exito = false, Error = MapearErrorAplicacion(res) }
+            : new RegistrarParametroInstitucionalRespuesta { Exito = true, Parametro = MapearParametroContrato(res.Datos) };
+    }
+
+    /// <summary>Lista parámetros institucionales versionados.</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<ListarParametrosInstitucionalesRespuesta> ListarParametrosInstitucionales(
+        ListarParametrosInstitucionalesSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (servicioParametrosInstitucionales is null)
+        {
+            return new ListarParametrosInstitucionalesRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-SRV-NO-CONFIGURADO", "El servicio de parámetros institucionales no está disponible."),
+            };
+        }
+
+        var res = await servicioParametrosInstitucionales.ListarParaServicio(
+            NormalizarTextoOpcional(request.Codigo),
+            request.Limite > 0 ? request.Limite : 200,
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (!res.Exito || res.Datos is null)
+        {
+            return new ListarParametrosInstitucionalesRespuesta { Exito = false, Error = MapearErrorAplicacion(res) };
+        }
+
+        var respuesta = new ListarParametrosInstitucionalesRespuesta { Exito = true };
+        foreach (var item in res.Datos)
+        {
+            respuesta.Parametros.Add(MapearParametroContrato(item));
+        }
+
+        return respuesta;
+    }
+
+    /// <summary>Registra una política institucional fuera de PLA junto con su versión inicial.</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<RegistrarPoliticaInstitucionalRespuesta> RegistrarPoliticaInstitucional(
+        RegistrarPoliticaInstitucionalSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (servicioPoliticasYDocumentos is null)
+        {
+            return new RegistrarPoliticaInstitucionalRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-SRV-NO-CONFIGURADO", "El servicio documental no está disponible."),
+            };
+        }
+
+        if (!TryParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return new RegistrarPoliticaInstitucionalRespuesta { Exito = false, Error = ErrorComandoId() };
+        }
+
+        if (!TryParsearFecha(request.VigenteDesde, out var vigenteDesde) || !TryParsearFechaOpcional(request.VigenteHasta, out var vigenteHasta))
+        {
+            return new RegistrarPoliticaInstitucionalRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-DOC-VPOL-VIG", "Las fechas de vigencia deben tener formato yyyy-MM-dd."),
+            };
+        }
+
+        if (!TryParsearUuidOpcional(request.AutorizacionId, "E-DOC-VPOL-AUT", "El identificador de autorización debe ser UUID.", out var autId, out var errAut))
+        {
+            return new RegistrarPoliticaInstitucionalRespuesta { Exito = false, Error = errAut };
+        }
+
+        if (!TryParsearUuidOpcional(request.ArchivoId, "E-DOC-VPOL-ARC", "El identificador de archivo debe ser UUID.", out var arcId, out var errArc))
+        {
+            return new RegistrarPoliticaInstitucionalRespuesta { Exito = false, Error = errArc };
+        }
+
+        var res = await servicioPoliticasYDocumentos.RegistrarPoliticaParaServicio(
+            comandoId,
+            request.Codigo,
+            request.Ambito,
+            request.Nombre,
+            vigenteDesde,
+            vigenteHasta,
+            autId,
+            arcId,
+            NormalizarTextoOpcional(request.ResumenCambios),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return !res.Exito || res.Datos is null
+            ? new RegistrarPoliticaInstitucionalRespuesta { Exito = false, Error = MapearErrorAplicacion(res) }
+            : new RegistrarPoliticaInstitucionalRespuesta
+            {
+                Exito = true,
+                Politica = new PoliticaInstitucionalContrato
+                {
+                    PoliticaId = res.Datos.PoliticaId.ToString("D"),
+                    Codigo = res.Datos.Codigo,
+                    Ambito = res.Datos.Ambito,
+                    Nombre = res.Datos.Nombre,
+                    Estado = res.Datos.Estado,
+                    VersionInicialId = res.Datos.VersionInicialId?.ToString("D") ?? string.Empty,
+                    NumeroVersion = res.Datos.NumeroVersion ?? 0,
+                },
+            };
+    }
+
+    /// <summary>Registra una nueva versión fechada de una política institucional.</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<RegistrarVersionPoliticaRespuesta> RegistrarVersionPolitica(
+        RegistrarVersionPoliticaSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (servicioPoliticasYDocumentos is null)
+        {
+            return new RegistrarVersionPoliticaRespuesta
+            {
+                Exito = false,
+                Error = CrearErrorFuncional("E-SRV-NO-CONFIGURADO", "El servicio documental no está disponible."),
+            };
+        }
+
+        if (!TryParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return new RegistrarVersionPoliticaRespuesta { Exito = false, Error = ErrorComandoId() };
+        }
+
+        if (!TryParsearUuid(request.PoliticaId, out var politicaId))
+        {
+            return new RegistrarVersionPoliticaRespuesta { Exito = false, Error = CrearErrorFuncional("E-DOC-VPOL-POL", "El identificador de la política debe ser UUID.") };
+        }
+
+        if (!TryParsearFecha(request.VigenteDesde, out var vigenteDesde) || !TryParsearFechaOpcional(request.VigenteHasta, out var vigenteHasta))
+        {
+            return new RegistrarVersionPoliticaRespuesta { Exito = false, Error = CrearErrorFuncional("E-DOC-VPOL-VIG", "Las fechas de vigencia deben tener formato yyyy-MM-dd.") };
+        }
+
+        if (!TryParsearUuidOpcional(request.AutorizacionId, "E-DOC-VPOL-AUT", "El identificador de autorización debe ser UUID.", out var autId, out var errAut))
+        {
+            return new RegistrarVersionPoliticaRespuesta { Exito = false, Error = errAut };
+        }
+
+        if (!TryParsearUuidOpcional(request.ArchivoId, "E-DOC-VPOL-ARC", "El identificador de archivo debe ser UUID.", out var arcId, out var errArc))
+        {
+            return new RegistrarVersionPoliticaRespuesta { Exito = false, Error = errArc };
+        }
+
+        var res = await servicioPoliticasYDocumentos.RegistrarVersionPoliticaParaServicio(
+            new RegistrarVersionPoliticaComando(comandoId, politicaId, vigenteDesde, vigenteHasta, autId, arcId, NormalizarTextoOpcional(request.ResumenCambios)),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return !res.Exito || res.Datos is null
+            ? new RegistrarVersionPoliticaRespuesta { Exito = false, Error = MapearErrorAplicacion(res) }
+            : new RegistrarVersionPoliticaRespuesta
+            {
+                Exito = true,
+                Version = new VersionPoliticaContrato
+                {
+                    VersionPoliticaId = res.Datos.VersionPoliticaId.ToString("D"),
+                    PoliticaId = res.Datos.PoliticaId.ToString("D"),
+                    NumeroVersion = res.Datos.NumeroVersion,
+                    VigenteDesde = FormatearFecha(res.Datos.VigenteDesde),
+                    VigenteHasta = FormatearFechaOpcional(res.Datos.VigenteHasta),
+                    AutorizacionId = res.Datos.AutorizacionId?.ToString("D") ?? string.Empty,
+                    ArchivoId = res.Datos.ArchivoId?.ToString("D") ?? string.Empty,
+                    ResumenCambios = res.Datos.ResumenCambios ?? string.Empty,
+                    RegistradoPor = res.Datos.RegistradoPor.ToString("D"),
+                    RegistradoEnUtc = FormatearFechaHoraUtc(res.Datos.RegistradoEn),
+                },
+            };
+    }
+
+    /// <summary>Archiva un documento financiero recibido o generado.</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<RegistrarDocumentoFinancieroRespuesta> RegistrarDocumentoFinanciero(
+        RegistrarDocumentoFinancieroSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (servicioPoliticasYDocumentos is null)
+        {
+            return new RegistrarDocumentoFinancieroRespuesta { Exito = false, Error = CrearErrorFuncional("E-SRV-NO-CONFIGURADO", "El servicio documental no está disponible.") };
+        }
+
+        if (!TryParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return new RegistrarDocumentoFinancieroRespuesta { Exito = false, Error = ErrorComandoId() };
+        }
+
+        if (!TryParsearUuid(request.ArchivoId, out var archivoId) || !TryParsearUuid(request.EntidadId, out var entidadId))
+        {
+            return new RegistrarDocumentoFinancieroRespuesta { Exito = false, Error = CrearErrorFuncional("E-DOC-FIN-ID", "Los identificadores de archivo y entidad deben ser UUID.") };
+        }
+
+        var res = await servicioPoliticasYDocumentos.RegistrarDocumentoParaServicio(
+            comandoId,
+            archivoId,
+            request.CategoriaFinanciera,
+            request.Origen,
+            request.EstadoCiclo,
+            request.EntidadTipo,
+            entidadId,
+            NormalizarTextoOpcional(request.NumeroDocumento),
+            NormalizarTextoOpcional(request.PlantillaVersion),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return !res.Exito || res.Datos is null
+            ? new RegistrarDocumentoFinancieroRespuesta { Exito = false, Error = MapearErrorAplicacion(res) }
+            : new RegistrarDocumentoFinancieroRespuesta { Exito = true, Documento = MapearDocumentoFinancieroContrato(res.Datos) };
+    }
+
+    /// <summary>Registra la copia firmada de un documento financiero sin sobrescribir el original.</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<RegistrarDocumentoFinancieroRespuesta> RegistrarVersionFirmadaDocumento(
+        RegistrarVersionFirmadaDocumentoSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (servicioPoliticasYDocumentos is null)
+        {
+            return new RegistrarDocumentoFinancieroRespuesta { Exito = false, Error = CrearErrorFuncional("E-SRV-NO-CONFIGURADO", "El servicio documental no está disponible.") };
+        }
+
+        if (!TryParsearUuid(request.ComandoId?.Valor, out var comandoId))
+        {
+            return new RegistrarDocumentoFinancieroRespuesta { Exito = false, Error = ErrorComandoId() };
+        }
+
+        if (!TryParsearUuid(request.DocumentoOrigenId, out var origenId) || !TryParsearUuid(request.NuevoArchivoId, out var nuevoArchivoId))
+        {
+            return new RegistrarDocumentoFinancieroRespuesta { Exito = false, Error = CrearErrorFuncional("E-DOC-FIN-ID", "Los identificadores de documento origen y archivo firmado deben ser UUID.") };
+        }
+
+        var res = await servicioPoliticasYDocumentos.RegistrarVersionFirmadaParaServicio(
+            new RegistrarVersionFirmadaDocumentoComando(comandoId, origenId, nuevoArchivoId),
+            context.CancellationToken).ConfigureAwait(false);
+
+        return !res.Exito || res.Datos is null
+            ? new RegistrarDocumentoFinancieroRespuesta { Exito = false, Error = MapearErrorAplicacion(res) }
+            : new RegistrarDocumentoFinancieroRespuesta { Exito = true, Documento = MapearDocumentoFinancieroContrato(res.Datos) };
+    }
+
+    /// <summary>Lista el expediente documental completo de una entidad financiera.</summary>
+    [EnableRateLimiting(ServidorGrpc.PoliticaTasaCriticos)]
+    public override async Task<ListarExpedienteDocumentoFinancieroRespuesta> ListarExpedienteDocumentoFinanciero(
+        ListarExpedienteDocumentoFinancieroSolicitud request,
+        ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        if (servicioPoliticasYDocumentos is null)
+        {
+            return new ListarExpedienteDocumentoFinancieroRespuesta { Exito = false, Error = CrearErrorFuncional("E-SRV-NO-CONFIGURADO", "El servicio documental no está disponible.") };
+        }
+
+        if (!TryParsearUuid(request.EntidadId, out var entidadId))
+        {
+            return new ListarExpedienteDocumentoFinancieroRespuesta { Exito = false, Error = CrearErrorFuncional("E-DOC-FIN-ENT", "El identificador de la entidad debe ser UUID.") };
+        }
+
+        var res = await servicioPoliticasYDocumentos.ListarExpedienteParaServicio(
+            request.EntidadTipo,
+            entidadId,
+            context.CancellationToken).ConfigureAwait(false);
+
+        if (!res.Exito || res.Datos is null)
+        {
+            return new ListarExpedienteDocumentoFinancieroRespuesta { Exito = false, Error = MapearErrorAplicacion(res) };
+        }
+
+        var respuesta = new ListarExpedienteDocumentoFinancieroRespuesta { Exito = true };
+        foreach (var item in res.Datos)
+        {
+            respuesta.Documentos.Add(MapearDocumentoFinancieroContrato(item));
+        }
+
+        return respuesta;
+    }
+
+    private static ParametroInstitucionalContrato MapearParametroContrato(ParametroInstitucionalDto d) => new()
+    {
+        ParametroInstitucionalId = d.ParametroInstitucionalId.ToString("D"),
+        Codigo = d.Codigo,
+        Valor = d.Valor,
+        Unidad = d.Unidad,
+        VigenteDesde = FormatearFecha(d.VigenteDesde),
+        VigenteHasta = FormatearFechaOpcional(d.VigenteHasta),
+        ReferenciaOrigen = d.ReferenciaOrigen ?? string.Empty,
+        AutorizacionId = d.AutorizacionId?.ToString("D") ?? string.Empty,
+        RegistradoPor = d.RegistradoPor.ToString("D"),
+        RegistradoEnUtc = FormatearFechaHoraUtc(d.RegistradoEn),
+    };
+
+    private static DocumentoFinancieroContrato MapearDocumentoFinancieroContrato(DocumentoFinancieroServicioDto d) => new()
+    {
+        DocumentoId = d.DocumentoId.ToString("D"),
+        ArchivoId = d.ArchivoId.ToString("D"),
+        CategoriaFinanciera = d.Categoria,
+        Origen = d.Origen,
+        EstadoCiclo = d.EstadoCiclo,
+        DocumentoOrigenId = d.DocumentoOrigenId?.ToString("D") ?? string.Empty,
+        EntidadTipo = d.EntidadTipo,
+        EntidadId = d.EntidadId.ToString("D"),
+        NumeroDocumento = d.NumeroDocumento ?? string.Empty,
+        PlantillaVersion = d.PlantillaVersion ?? string.Empty,
+        RegistradoPor = d.RegistradoPor.ToString("D"),
+        RegistradoEnUtc = FormatearFechaHoraUtc(d.RegistradoEn),
     };
 }
