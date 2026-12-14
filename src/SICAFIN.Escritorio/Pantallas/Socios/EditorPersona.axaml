@@ -1,6 +1,7 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
@@ -135,10 +136,12 @@
                       DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}" />
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Código de parroquia *" Classes="etiqueta-campo" />
-            <TextBox x:Name="ParroquiaAlta" Text="{Binding AltaPersona.Direccion.ParroquiaId, Mode=TwoWay}" MaxLength="30"
-                     AutomationProperties.Name="Código de parroquia" />
-            <TextBlock Text="Ingrese el código del catálogo territorial, no el nombre de la parroquia."
+            <TextBlock Text="Parroquia *" Classes="etiqueta-campo" />
+            <ComboBox x:Name="ParroquiaAlta" ItemsSource="{Binding ParroquiasDisponibles}"
+                      SelectedItem="{Binding ParroquiaAltaSeleccionada, Mode=TwoWay}" HorizontalAlignment="Stretch"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionParroquiaCatalogo}"
+                      AutomationProperties.Name="Parroquia" />
+            <TextBlock Text="Seleccione la provincia, cantón y parroquia del catálogo territorial."
                        Classes="ayuda-campo" TextWrapping="Wrap" />
           </StackPanel>
           <StackPanel Spacing="4">

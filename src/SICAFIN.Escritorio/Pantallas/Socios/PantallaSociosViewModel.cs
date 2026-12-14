@@ -239,6 +239,7 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
     protected override void LimpiarFormulario()
     {
         AltaPersona = null;
+        ParroquiaAltaSeleccionada = null;
         TipoIdentificacion = null;
         Identificacion = string.Empty;
         LimpiarResultado();
