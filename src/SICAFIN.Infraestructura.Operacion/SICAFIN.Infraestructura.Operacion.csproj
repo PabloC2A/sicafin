@@ -13,6 +13,7 @@
     <EmbeddedResource Include="Migraciones/009_medida_alivio_territorio_ambito.sql" LogicalName="SICAFIN.Migraciones.MedidaAlivioTerritorioAmbito.sql" />
     <EmbeddedResource Include="Migraciones/010_matriz_contable_componentes_recaudacion.sql" LogicalName="SICAFIN.Migraciones.MatrizContableComponentesRecaudacion.sql" />
     <EmbeddedResource Include="Migraciones/011_triggers_auditoria_aportaciones_fondos_recaudacion.sql" LogicalName="SICAFIN.Migraciones.TriggersAuditoriaAportacionesFondosRecaudacion.sql" />
+    <EmbeddedResource Include="Migraciones/012_capacidades_institucionales.sql" LogicalName="SICAFIN.Migraciones.CapacidadesInstitucionales.sql" />
     <ProjectReference Include="..\SICAFIN.Aplicacion\SICAFIN.Aplicacion.csproj" />
     <ProjectReference Include="..\SICAFIN.Dominio\SICAFIN.Dominio.csproj" />
     <ProjectReference Include="..\SICAFIN.Infraestructura.Datos\SICAFIN.Infraestructura.Datos.csproj" />

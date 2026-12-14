@@ -1,5 +1,6 @@
 ﻿using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.ControlAcceso;
 
 namespace SICAFIN.Aplicacion.Comun;
 
@@ -42,20 +43,21 @@ public sealed class PoliticaAutorizacion
             }
 
             var tieneRol = rolesPermitidos.Any(rol => rolesYPermisos.Roles.Contains(rol, StringComparer.Ordinal));
-            var tienePermiso = permisosPermitidos.Any(permiso => rolesYPermisos.Permisos.Contains(permiso, StringComparer.Ordinal));
+            var tienePermiso = permisosPermitidos.Any(permiso => TienePermisoOEquivalente(rolesYPermisos, permiso));
             return tieneRol || tienePermiso
                 ? Resultado.Exito()
                 : Error.Funcional("E-SEG-PERMISO-DENEGADO", mensajeDenegado);
         });
     }
 
-    /// <summary>Exige el rol <c>ADMINISTRADOR_SISTEMA</c>.</summary>
+    /// <summary>Exige el rol <c>ADMINISTRADOR_SISTEMA</c> o permiso efectivo de administración institucional.</summary>
     public static PoliticaAutorizacion SoloAdministrador(string mensajeDenegado) =>
-        AlgunoDe(mensajeDenegado, ["ADMINISTRADOR_SISTEMA"], []);
+        AlgunoDe(mensajeDenegado, ["ADMINISTRADOR_SISTEMA"], [PermisosSistema.AdministrarUsuariosYRoles]);
 
     /// <summary>
     /// Exige un permiso efectivo vigente en <c>aud_rol_permiso</c> sin acoplar a nombres literales de rol,
     /// bloqueando escritura para el rol <c>AUDITOR</c> y verificando el tope monetario <c>monto_limite</c> cuando aplica.
+    /// Soporta equivalencia bidireccional entre nombres ubicuos y códigos históricos durante la migración.
     /// </summary>
     public static PoliticaAutorizacion PermisoEfectivo(
         string permiso,
@@ -75,12 +77,14 @@ public sealed class PoliticaAutorizacion
                     "El rol Auditor tiene acceso exclusivo de solo lectura evaluadora y no puede ejecutar escrituras.");
             }
 
-            if (!rolesYPermisos.Permisos.Contains(permiso, StringComparer.Ordinal))
+            var equivalentes = PermisosSistema.ExpandirEquivalentes(permiso);
+            var permisoEncontrado = equivalentes.FirstOrDefault(p => rolesYPermisos.Permisos.Contains(p, StringComparer.Ordinal));
+            if (permisoEncontrado is null)
             {
                 return Error.Funcional("E-SEG-PERMISO-DENEGADO", mensajeDenegado);
             }
 
-            if (montoCentavos is { } monto && monto > 0 && !rolesYPermisos.CumpleMontoLimite(permiso, monto))
+            if (montoCentavos is { } monto && monto > 0 && !rolesYPermisos.CumpleMontoLimite(permisoEncontrado, monto))
             {
                 return Error.Funcional(
                     "E-SEG-MONTO-LIMITE",
@@ -90,6 +94,10 @@ public sealed class PoliticaAutorizacion
             return Resultado.Exito();
         });
     }
+
+    private static bool TienePermisoOEquivalente(RolesYPermisosUsuario rolesYPermisos, string permiso) =>
+        PermisosSistema.ExpandirEquivalentes(permiso)
+            .Any(p => rolesYPermisos.Permisos.Contains(p, StringComparer.Ordinal));
 
     /// <summary>Envuelve un predicado de autorización personalizado.</summary>
     public static PoliticaAutorizacion Personalizada(Func<RolesYPermisosUsuario, Resultado> evaluador)

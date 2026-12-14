@@ -41,6 +41,7 @@ public sealed class ActualizadorBase : IActualizadorBase
             [9] = LeerRecurso("SICAFIN.Migraciones.MedidaAlivioTerritorioAmbito.sql"),
             [10] = LeerRecurso("SICAFIN.Migraciones.MatrizContableComponentesRecaudacion.sql"),
             [11] = LeerRecurso("SICAFIN.Migraciones.TriggersAuditoriaAportacionesFondosRecaudacion.sql"),
+            [12] = LeerRecurso("SICAFIN.Migraciones.CapacidadesInstitucionales.sql"),
         };
     }
 

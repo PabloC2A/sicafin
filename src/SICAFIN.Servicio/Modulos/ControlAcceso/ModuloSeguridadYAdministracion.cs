@@ -42,6 +42,9 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
         servicios.AddScoped<ISuplenciaRolRepositorio, SuplenciaRolRepositorio>();
         servicios.AddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
         servicios.AddScoped<IInstitucionRepositorio, InstitucionRepositorio>();
+        servicios.AddScoped<ICapacidadInstitucionalRepositorio, CapacidadInstitucionalRepositorio>();
+        servicios.AddScoped<EvaluadorCapacidadInstitucional>();
+        servicios.AddScoped<ServicioConfigurarCapacidadesInstitucionales>();
         servicios.AddScoped<IOficinaRepositorio, OficinaRepositorio>();
         servicios.AddScoped<IVinculoComunRepositorio, VinculoComunRepositorio>();
         servicios.AddScoped<IEnteReguladorRepositorio, EnteReguladorRepositorio>();
@@ -68,7 +71,8 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
             sp.GetRequiredService<IDerivadorClaves>(),
             sp.GetRequiredService<ISesion>(),
             sp.GetRequiredService<TimeProvider>(),
-            sp.GetRequiredService<IOptions<OpcionesSeguridad>>().Value.MaxIntentosFallidos));
+            sp.GetRequiredService<IOptions<OpcionesSeguridad>>().Value.MaxIntentosFallidos,
+            sp.GetRequiredService<ICapacidadInstitucionalRepositorio>()));
         servicios.AddScoped<ServicioAdministrarUsuariosYRoles>();
         servicios.AddScoped<ServicioAprovisionarAdministradorInicial>();
         servicios.AddScoped<ServicioDesbloquearODarDeBajaAUnUsuario>();

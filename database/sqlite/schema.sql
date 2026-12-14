@@ -10958,3 +10958,85 @@ SELECT fondo_id, saldo_guardado, saldo_movimientos,
        saldo_guardado - saldo_movimientos AS diferencia
 FROM calc
 WHERE saldo_guardado <> saldo_movimientos;
+
+-- =============================================================================
+-- v12: Sistema de Capacidades Institucionales (Core Banking modular configurable)
+-- =============================================================================
+CREATE TABLE cfg_capacidad (
+    capacidad_id TEXT PRIMARY KEY CHECK (length(capacidad_id) = 36),
+    codigo TEXT NOT NULL UNIQUE CHECK (length(trim(codigo)) > 0 AND length(codigo) <= 60),
+    nombre TEXT NOT NULL CHECK (length(trim(nombre)) > 0 AND length(nombre) <= 150),
+    categoria TEXT NOT NULL CHECK (categoria IN ('NUCLEO', 'CONFIGURABLE', 'TRANSVERSAL', 'COMPLEMENTARIA', 'EXTERNA')),
+    puede_deshabilitarse INTEGER NOT NULL CHECK (puede_deshabilitarse IN (0, 1)),
+    permite_modalidad_externa INTEGER NOT NULL CHECK (permite_modalidad_externa IN (0, 1)),
+    descripcion TEXT NOT NULL CHECK (length(trim(descripcion)) > 0 AND length(descripcion) <= 500)
+) STRICT;
+
+CREATE TABLE cfg_capacidad_institucion (
+    capacidad_institucion_id TEXT PRIMARY KEY CHECK (length(capacidad_institucion_id) = 36),
+    capacidad_id TEXT NOT NULL UNIQUE CHECK (length(capacidad_id) = 36),
+    estado TEXT NOT NULL CHECK (estado IN ('NO_CONFIGURADA', 'CONFIGURACION', 'ACTIVA', 'EN_LIQUIDACION', 'SOLO_CONSULTA', 'DESHABILITADA')),
+    modalidad TEXT NOT NULL DEFAULT 'INTERNA' CHECK (modalidad IN ('INTERNA', 'EXTERNA')),
+    vigente_desde TEXT NOT NULL CHECK (date(vigente_desde) IS vigente_desde),
+    vigente_hasta TEXT CHECK (vigente_hasta IS NULL OR (date(vigente_hasta) IS vigente_hasta AND vigente_hasta >= vigente_desde)),
+    motivo_cambio TEXT CHECK (motivo_cambio IS NULL OR length(motivo_cambio) <= 500),
+    actualizado_por TEXT CHECK (actualizado_por IS NULL OR length(actualizado_por) = 36),
+    actualizado_en TEXT NOT NULL CHECK (length(trim(actualizado_en)) > 0),
+    FOREIGN KEY (capacidad_id) REFERENCES cfg_capacidad (capacidad_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (actualizado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+) STRICT;
+
+CREATE INDEX idx_cfg_capacidad_categoria ON cfg_capacidad (categoria);
+CREATE INDEX idx_cfg_capacidad_institucion_estado ON cfg_capacidad_institucion (estado);
+
+CREATE TRIGGER trg_cfg_capacidad__no_delete BEFORE DELETE ON cfg_capacidad
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-002: no se puede eliminar registros del catálogo de capacidades');
+END;
+
+CREATE TRIGGER trg_cfg_capacidad_institucion__no_delete BEFORE DELETE ON cfg_capacidad_institucion
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-002: no se puede eliminar registros de configuración de capacidades institucionales');
+END;
+
+CREATE TRIGGER trg_cfg_capacidad__aud_insert AFTER INSERT ON cfg_capacidad
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'cfg_capacidad', x.rid, 'INSERT', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|cfg_capacidad|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.capacidad_id AS TEXT) AS rid,
+               NULL AS ant, json_object('capacidad_id', NEW.capacidad_id, 'codigo', NEW.codigo, 'nombre', NEW.nombre, 'categoria', NEW.categoria, 'puede_deshabilitarse', NEW.puede_deshabilitarse, 'permite_modalidad_externa', NEW.permite_modalidad_externa) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_cfg_capacidad__aud_update AFTER UPDATE ON cfg_capacidad
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'cfg_capacidad', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|cfg_capacidad|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.capacidad_id AS TEXT) AS rid,
+               json_object('capacidad_id', OLD.capacidad_id, 'codigo', OLD.codigo, 'nombre', OLD.nombre, 'categoria', OLD.categoria, 'puede_deshabilitarse', OLD.puede_deshabilitarse, 'permite_modalidad_externa', OLD.permite_modalidad_externa) AS ant,
+               json_object('capacidad_id', NEW.capacidad_id, 'codigo', NEW.codigo, 'nombre', NEW.nombre, 'categoria', NEW.categoria, 'puede_deshabilitarse', NEW.puede_deshabilitarse, 'permite_modalidad_externa', NEW.permite_modalidad_externa) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_cfg_capacidad_institucion__aud_insert AFTER INSERT ON cfg_capacidad_institucion
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'cfg_capacidad_institucion', x.rid, 'INSERT', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|cfg_capacidad_institucion|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.capacidad_institucion_id AS TEXT) AS rid,
+               NULL AS ant, json_object('capacidad_institucion_id', NEW.capacidad_institucion_id, 'capacidad_id', NEW.capacidad_id, 'estado', NEW.estado, 'modalidad', NEW.modalidad, 'vigente_desde', NEW.vigente_desde, 'vigente_hasta', NEW.vigente_hasta, 'motivo_cambio', NEW.motivo_cambio, 'actualizado_por', NEW.actualizado_por, 'actualizado_en', NEW.actualizado_en) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_cfg_capacidad_institucion__aud_update AFTER UPDATE ON cfg_capacidad_institucion
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'cfg_capacidad_institucion', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|cfg_capacidad_institucion|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.capacidad_institucion_id AS TEXT) AS rid,
+               json_object('capacidad_institucion_id', OLD.capacidad_institucion_id, 'capacidad_id', OLD.capacidad_id, 'estado', OLD.estado, 'modalidad', OLD.modalidad, 'vigente_desde', OLD.vigente_desde, 'vigente_hasta', OLD.vigente_hasta, 'motivo_cambio', OLD.motivo_cambio, 'actualizado_por', OLD.actualizado_por, 'actualizado_en', OLD.actualizado_en) AS ant,
+               json_object('capacidad_institucion_id', NEW.capacidad_institucion_id, 'capacidad_id', NEW.capacidad_id, 'estado', NEW.estado, 'modalidad', NEW.modalidad, 'vigente_desde', NEW.vigente_desde, 'vigente_hasta', NEW.vigente_hasta, 'motivo_cambio', NEW.motivo_cambio, 'actualizado_por', NEW.actualizado_por, 'actualizado_en', NEW.actualizado_en) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;

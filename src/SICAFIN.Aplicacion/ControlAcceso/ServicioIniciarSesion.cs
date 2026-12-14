@@ -74,6 +74,7 @@ public sealed class ServicioIniciarSesion
     private readonly ISesion _sesion;
     private readonly TimeProvider _reloj;
     private readonly int _maxIntentosFallidos;
+    private readonly ICapacidadInstitucionalRepositorio? _capacidadesInstitucionales;
 
     /// <summary>Inicializa el servicio de inicio de sesión.</summary>
     public ServicioIniciarSesion(
@@ -83,7 +84,8 @@ public sealed class ServicioIniciarSesion
         IDerivadorClaves derivadorClaves,
         ISesion sesion,
         TimeProvider reloj,
-        int maxIntentosFallidos = 5)
+        int maxIntentosFallidos = 5,
+        ICapacidadInstitucionalRepositorio? capacidadesInstitucionales = null)
     {
         ArgumentNullException.ThrowIfNull(unidadDeTrabajo);
         ArgumentNullException.ThrowIfNull(usuarios);
@@ -100,6 +102,7 @@ public sealed class ServicioIniciarSesion
         _sesion = sesion;
         _reloj = reloj;
         _maxIntentosFallidos = maxIntentosFallidos;
+        _capacidadesInstitucionales = capacidadesInstitucionales;
     }
 
     /// <summary>
@@ -269,7 +272,12 @@ public sealed class ServicioIniciarSesion
 
                 await _sesiones.Insertar(tx, creacion.Valor, ct).ConfigureAwait(false);
                 var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, usuario.UsuarioId, ct).ConfigureAwait(false);
-                var capacidades = EvaluadorCapacidadesSesion.Calcular(rolesYPermisos.Roles, rolesYPermisos.Permisos);
+                var capacidadesBase = EvaluadorCapacidadesSesion.Calcular(rolesYPermisos.Roles, rolesYPermisos.Permisos);
+                var capacidades = _capacidadesInstitucionales is null
+                    ? capacidadesBase
+                    : EvaluadorCapacidadInstitucional.FiltrarCapacidadesSesion(
+                        capacidadesBase,
+                        await _capacidadesInstitucionales.ListarTodas(ct).ConfigureAwait(false));
 
                 var persistida = new SesionIniciadaPersistida(
                     sesionId,

@@ -1,10 +1,12 @@
 ﻿using System.Globalization;
 using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Contabilidad;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Dominio.Comun;
-
+using SICAFIN.Dominio.ControlAcceso;
+using SICAFIN.Dominio.Institucion;
 using SICAFIN.Dominio.Nomina;
 
 
@@ -80,49 +82,61 @@ public sealed class ServicioLiquidarRolDePagos(
     IParametrosVigentes parametros,
     Contabilizar contabilizar,
     ISesionUsuarioRepositorio sesiones,
-    ISesion sesion)
+    ISesion sesion,
+    EvaluadorCapacidadInstitucional evaluadorCapacidades)
 {
     /// <summary>Permiso requerido para liquidar, aprobar y contabilizar el rol de pagos.</summary>
-    public const string PermisoLiquidarRolDePagos = "d8.liquidar_rol_de_pagos";
+    public const string PermisoLiquidarRolDePagos = PermisosSistema.ContabilidadNomina;
 
     /// <summary>Identificador por defecto del tipo de transacción <c>ORDEN_PAGO</c> habilitado en tesorería.</summary>
     public static readonly Guid TipoOrdenPagoPorDefectoId = Guid.Parse("2ad3fbf2-a982-51b0-8e8a-5756c50519c3");
 
-    private const string RolContador = "CONTADOR";
     private const string TablaRolPagos = "con_rol_pagos";
 
     /// <summary>Paso 1-3 del flujo: genera y liquida el borrador del rol de pagos del periodo.</summary>
-    public Task<RespuestaAplicacion<RolDePagosDto>> LiquidarRol(
+    public async Task<RespuestaAplicacion<RolDePagosDto>> LiquidarRol(
         LiquidarRolComando comando,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(comando);
 
-        if (!TryObtenerActorAutenticado(out var actorId))
+        var capacidad = await evaluadorCapacidades.ExigirOperacionPermitida(CodigosCapacidad.Nomina, ct).ConfigureAwait(false);
+        if (capacidad.EsFallo)
         {
-            return Task.FromResult(RespuestaAplicacion.Fallo<RolDePagosDto>(
-                "E-SEG-SESION",
-                "Debe iniciar sesión para liquidar el rol de pagos."));
+            return RespuestaAplicacion.Desde(Resultado<RolDePagosDto>.Fallo(capacidad.Error));
         }
 
-        return ejecutor.EjecutarParaServicio(new EstrategiaLiquidar(this, comando, actorId), ct);
+        if (!TryObtenerActorAutenticado(out var actorId))
+        {
+            return RespuestaAplicacion.Fallo<RolDePagosDto>(
+                "E-SEG-SESION",
+                "Debe iniciar sesión para liquidar el rol de pagos.");
+        }
+
+        return await ejecutor.EjecutarParaServicio(new EstrategiaLiquidar(this, comando, actorId), ct).ConfigureAwait(false);
     }
 
     /// <summary>Paso 4-6 del flujo: aprueba por segunda persona, contabiliza y paga el rol de pagos.</summary>
-    public Task<RespuestaAplicacion<RolDePagosDto>> AprobarRol(
+    public async Task<RespuestaAplicacion<RolDePagosDto>> AprobarRol(
         AprobarRolComando comando,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(comando);
 
-        if (!TryObtenerActorAutenticado(out var actorId))
+        var capacidad = await evaluadorCapacidades.ExigirOperacionPermitida(CodigosCapacidad.Nomina, ct).ConfigureAwait(false);
+        if (capacidad.EsFallo)
         {
-            return Task.FromResult(RespuestaAplicacion.Fallo<RolDePagosDto>(
-                "E-SEG-SESION",
-                "Debe iniciar sesión para aprobar y pagar el rol de pagos."));
+            return RespuestaAplicacion.Desde(Resultado<RolDePagosDto>.Fallo(capacidad.Error));
         }
 
-        return ejecutor.EjecutarParaServicio(new EstrategiaAprobar(this, comando, actorId), ct);
+        if (!TryObtenerActorAutenticado(out var actorId))
+        {
+            return RespuestaAplicacion.Fallo<RolDePagosDto>(
+                "E-SEG-SESION",
+                "Debe iniciar sesión para aprobar y pagar el rol de pagos.");
+        }
+
+        return await ejecutor.EjecutarParaServicio(new EstrategiaAprobar(this, comando, actorId), ct).ConfigureAwait(false);
     }
 
     private bool TryObtenerActorAutenticado(out Guid actorId)
@@ -148,15 +162,11 @@ public sealed class ServicioLiquidarRolDePagos(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolContador, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoLiquidarRolDePagos, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO",
-                "Se requieren el rol Contador y el permiso para liquidar el rol de pagos.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoLiquidarRolDePagos,
+                "Se requiere el permiso vigente para liquidar el rol de pagos.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<RolDePagosDto>>> EjecutarLiquidacionAsync(

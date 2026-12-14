@@ -628,7 +628,8 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
 
         Assert.True(resVigencias.EsExito);
         Assert.Equal(["CAJERO"], resVigencias.Valor.Roles);
-        Assert.Equal(["d1.abrir_turno"], resVigencias.Valor.Permisos);
+        Assert.Contains("d1.abrir_turno", resVigencias.Valor.Permisos);
+        Assert.DoesNotContain("d3.admitir_socio", resVigencias.Valor.Permisos);
 
         var resVencido = await servicio.IniciarSesion(
             new IniciarSesionComando(Guid.CreateVersion7(), "usuario.rol.vencido", clave, "127.0.0.1", "Caja"),

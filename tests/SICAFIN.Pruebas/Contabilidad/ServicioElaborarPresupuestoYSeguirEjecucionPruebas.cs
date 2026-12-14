@@ -283,11 +283,22 @@ public sealed class ServicioElaborarPresupuestoYSeguirEjecucionPruebas : BaseDeP
             new EjercicioRepositorio(),
             new PresupuestoRepositorio(),
             new SesionUsuarioRepositorio(),
-            new SesionActual());
+            new SesionActual(),
+            new SICAFIN.Aplicacion.ControlAcceso.EvaluadorCapacidadInstitucional(
+                new SICAFIN.Infraestructura.Datos.Repositorios.Regulacion.CapacidadInstitucionalRepositorio(
+                    new ConsultaSql(fabrica))));
     }
 
     private static async Task<EscenarioPrueba> PrepararEscenarioAsync(SqliteConnection conexion, CancellationToken ct)
     {
+        await conexion.ExecuteAsync(new CommandDefinition(
+            """
+            UPDATE cfg_capacidad_institucion
+            SET estado = 'ACTIVA', modalidad = 'INTERNA'
+            WHERE capacidad_id = (SELECT capacidad_id FROM cfg_capacidad WHERE codigo = 'PRESUPUESTO');
+            """,
+            cancellationToken: ct));
+
         var rolContadorId = await conexion.QuerySingleAsync<string>(new CommandDefinition(
             "SELECT rol_id FROM aud_rol WHERE nombre = 'CONTADOR' LIMIT 1;",
             cancellationToken: ct));
