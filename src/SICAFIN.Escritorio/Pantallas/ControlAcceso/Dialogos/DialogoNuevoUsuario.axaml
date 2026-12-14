@@ -19,22 +19,34 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Use los identificadores identificador que emite SICAFIN para la persona, el usuario y los roles."
+          <TextBlock Text="Busque la persona por cédula o pasaporte y seleccione los roles iniciales desde el catálogo."
                      Classes="banner-informativo-texto" />
         </Border>
+
+        <StackPanel Spacing="6">
+          <TextBlock Text="Persona (buscar por cédula o pasaporte) *" Classes="etiqueta-campo" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox x:Name="CampoBuscarPersonaIdentificacion"
+                     Grid.Column="0"
+                     Text="{Binding IdentificacionPersonaBusqueda, Mode=TwoWay}"
+                     PlaceholderText="Ej: 1710034065"
+                     AutomationProperties.Name="Identificación de persona" />
+            <Button x:Name="BotonBuscarPersonaUsuario"
+                    Grid.Column="1"
+                    Classes="boton-secundario"
+                    Content="Buscar persona"
+                    Command="{Binding BuscarPersonaParaUsuarioCommand}" />
+          </Grid>
+          <Border Classes="resumen-operacion">
+            <TextBlock Text="{Binding ResumenPersonaSeleccionada}" TextWrapping="Wrap" />
+          </Border>
+        </StackPanel>
 
         <diseno:GrillaCamposAdaptativa AnchoColapso="600"
                                        AnchoMinimoColumna="220"
                                        ColumnasMaximas="2"
                                        ColumnSpacing="14"
                                        RowSpacing="16">
-          <StackPanel Spacing="6">
-            <TextBlock Text="Identificador de persona existente *" Classes="etiqueta-campo" />
-            <TextBox x:Name="CampoPersonaId"
-                     Text="{Binding PersonaId, Mode=TwoWay}"
-                     AutomationProperties.Name="Identificador de persona existente" />
-          </StackPanel>
-
           <StackPanel Spacing="6">
             <TextBlock Text="Nombre de usuario *" Classes="etiqueta-campo" />
             <TextBox x:Name="CampoNombreUsuario"
@@ -66,14 +78,26 @@
                   IsChecked="{Binding SegundoFactorActivo, Mode=TwoWay}" />
 
         <StackPanel Spacing="6">
-          <TextBlock Text="Roles iniciales y vigencia *" Classes="etiqueta-campo" />
-          <TextBlock Text="Uno por línea: identificador;aaaa-MM-dd;aaaa-MM-dd. Deje vacía la fecha final si no aplica."
-                     Classes="ayuda-campo" />
+          <TextBlock Text="Roles iniciales *" Classes="etiqueta-campo" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <ComboBox x:Name="SelectorRolInicial"
+                      Grid.Column="0"
+                      ItemsSource="{Binding RolesDisponibles}"
+                      SelectedItem="{Binding RolInicialSeleccionado, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch"
+                      PlaceholderText="Seleccione un rol para agregar..."
+                      AutomationProperties.Name="Rol inicial" />
+            <Button x:Name="BotonAgregarRolInicial"
+                    Grid.Column="1"
+                    Classes="boton-secundario"
+                    Content="Agregar rol"
+                    Command="{Binding AgregarRolInicialCommand}" />
+          </Grid>
           <TextBox x:Name="CampoRolesIniciales"
                    Text="{Binding RolesInicialesTexto, Mode=TwoWay}"
                    AcceptsReturn="True"
                    TextWrapping="Wrap"
-                   MinHeight="88"
+                   MinHeight="68"
                    AutomationProperties.Name="Roles iniciales y vigencia" />
         </StackPanel>
       </StackPanel>
