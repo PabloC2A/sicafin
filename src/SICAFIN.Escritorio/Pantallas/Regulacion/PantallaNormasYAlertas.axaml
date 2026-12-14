@@ -1,7 +1,8 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
@@ -38,8 +39,20 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar normas y obligaciones" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Identificador ente regulador (opcional)" Texto="{Binding FiltroEnteId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Identificador norma (carga artículos)" Texto="{Binding FiltroNormaId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Ente regulador (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenFiltroEnte}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Norma (carga artículos)" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding NormasDisponibles}"
+                              SelectedItem="{Binding FiltroNormaSeleccionada}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionNormaCatalogo}"
+                              AutomationProperties.Name="Norma para filtrar artículos" />
+                  </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha referencia (DD/MM/AAAA)" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding FechaReferenciaNormas, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha referencia" />
@@ -71,12 +84,24 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Derogar artículo normativo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Identificador del artículo *" Texto="{Binding DerogarArticuloId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Artículo a derogar *" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenDerogarArticulo}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha derogación (DD/MM/AAAA) *" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding FechaDerogacion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha derogación" />
                   </StackPanel>
-                  <form:CampoTexto Etiqueta="Identificador norma derogatoria (opcional)" Texto="{Binding DerogarNormaId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Norma derogatoria (opcional)" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding NormasDisponibles}"
+                              SelectedItem="{Binding DerogarNormaSeleccionada}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionNormaCatalogo}"
+                              AutomationProperties.Name="Norma derogatoria (opcional)" />
+                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Derogar artículo"
                         Command="{Binding SolicitarDerogacionCommand}" />
@@ -95,8 +120,20 @@
                     <TextBlock Text="Estado" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding EstadosAlerta}" SelectedItem="{Binding FiltroEstadoAlerta}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Estado"/>
                   </StackPanel>
-                  <form:CampoTexto Etiqueta="Identificador responsable (opcional)" Texto="{Binding FiltroResponsableAlertaId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Identificador regla (opcional)" Texto="{Binding FiltroReglaAlertaId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Responsable (opcional)" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding UsuariosDisponibles}"
+                              SelectedItem="{Binding FiltroResponsableSeleccionado}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
+                              AutomationProperties.Name="Responsable de alerta (opcional)" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Regla de cumplimiento (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenFiltroReglaAlerta}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="Límite" Texto="{Binding LimiteAlertasTexto}" />
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Consultar alertas"
@@ -109,9 +146,26 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Gestionar y cerrar alerta" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Identificador alerta cumplimiento *" Texto="{Binding AlertaCumplimientoId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Identificador responsable *" Texto="{Binding ResponsableId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Identificador evidencia (opcional)" Texto="{Binding EvidenciaArchivoId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Alerta de cumplimiento *" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenAlertaCumplimiento}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Responsable asignado *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding UsuariosDisponibles}"
+                              SelectedItem="{Binding ResponsableSeleccionado}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
+                              AutomationProperties.Name="Responsable asignado a la alerta" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Evidencia adjunta (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenEvidenciaArchivo}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Acción correctiva" Texto="{Binding AccionCorrectiva}" Multilinea="True" />
                 <form:CampoTexto Etiqueta="Justificación de cierre" Texto="{Binding JustificacionCierre}" Multilinea="True" />

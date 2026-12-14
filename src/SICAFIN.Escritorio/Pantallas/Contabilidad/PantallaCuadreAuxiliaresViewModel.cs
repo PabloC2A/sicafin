@@ -5,6 +5,7 @@ using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -32,15 +33,20 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
     public string Modulo => "Registro y cierre";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d8.cuadrar_auxiliares_con_la_contabilidad"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.CuadrarAuxiliaresConLaContabilidad];
 
-    internal override string RolRequerido => "CONTADOR";
 
     public PaginadorLista<FilaDiferenciaAuxiliarTabla> PaginadorPartidas { get; } = new(8);
 
     [ObservableProperty] public partial string FechaCorte { get; set; } = string.Empty;
-    [ObservableProperty] public partial string PeriodoContableId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPeriodoCuadre))]
+    public partial string PeriodoContableId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCuadre { get; private set; } = string.Empty;
+
+    public string ResumenPeriodoCuadre => !string.IsNullOrWhiteSpace(PeriodoContableId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoPeriodoContableId)
+        ? "Período contable vinculado desde la sesión."
+        : "Opcional: si ingresa fecha de corte, el servidor identifica el período.";
 
     [RelayCommand]
     private void PrecargarDesdeSesion()

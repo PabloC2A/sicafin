@@ -19,9 +19,8 @@ public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal)
     public string Modulo => "Gobierno";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d4.registrar_sesion_y_resoluciones"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarSesionYResoluciones];
 
-    internal override string RolRequerido => "SECRETARIO";
 
     public IReadOnlyList<OpcionTipoOrgano> Tipos { get; } =
     [

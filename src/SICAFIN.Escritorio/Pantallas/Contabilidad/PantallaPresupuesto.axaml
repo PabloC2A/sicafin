@@ -1,6 +1,7 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
@@ -30,16 +31,21 @@
                 <TextBlock Text="Consultar ejecución presupuestaria" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del ejercicio" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding EjercicioEjecucionId}"  AutomationProperties.Name="Identificador del ejercicio"/>
+                    <TextBlock Text="Ejercicio contable" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenEjercicioEjecucion}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Mes (1-12, opcional)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding MesEjecucionTexto}"  AutomationProperties.Name="Mes (1-12, opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador cuenta contable (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CuentaEjecucionId}"  AutomationProperties.Name="Identificador cuenta contable (opcional)"/>
+                    <TextBlock Text="Cuenta contable (opcional)" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}" SelectedItem="{Binding CuentaEjecucionSeleccionada}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
+                              AutomationProperties.Name="Cuenta contable (opcional)" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Consultar ejecución"
@@ -98,16 +104,24 @@
                 <TextBlock Text="Registrar presupuesto anual" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del ejercicio" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding EjercicioRegistroId}"  AutomationProperties.Name="Identificador del ejercicio"/>
+                    <TextBlock Text="Ejercicio contable" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenEjercicioRegistro}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador de resolución" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ResolucionRegistroId}"  AutomationProperties.Name="Identificador de resolución"/>
+                    <TextBlock Text="Resolución de aprobación *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" SelectedItem="{Binding ResolucionRegistroSeleccionada}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                              AutomationProperties.Name="Resolución de aprobación" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
-                  <TextBox Text="{Binding CuentaPartidaId}" PlaceholderText="Identificador cuenta contable"  AutomationProperties.Name="Identificador cuenta contable"/>
+                  <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}" SelectedItem="{Binding CuentaPartidaSeleccionada}"
+                            HorizontalAlignment="Stretch"
+                            DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
+                            AutomationProperties.Name="Cuenta contable de la partida" />
                   <TextBox Text="{Binding MesPartidaTexto}" PlaceholderText="Mes (1-12)"  AutomationProperties.Name="Mes (1-12)"/>
                   <TextBox Text="{Binding ValorPartidaTexto}" PlaceholderText="Valor (USD)"  AutomationProperties.Name="Valor (USD)"/>
                 </diseno:GrillaCamposAdaptativa>
@@ -122,7 +136,7 @@
                     <DataTemplate x:DataType="pan:FilaPartidaPresupuestoEntrada">
                       <Border Classes="fila-datos">
                         <Grid ColumnDefinitions="*,80,140" ColumnSpacing="8">
-                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding CuentaContableId}" />
+                          <TextBlock Grid.Column="0" Text="{Binding CuentaMostrar}" TextTrimming="CharacterEllipsis" />
                           <TextBlock Grid.Column="1" Text="{Binding Mes}" />
                           <TextBlock Grid.Column="2" Text="{Binding ValorTexto}" />
                         </Grid>
@@ -142,16 +156,24 @@
                 <TextBlock Text="Reformar partida presupuestaria" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del ejercicio" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding EjercicioReformaId}"  AutomationProperties.Name="Identificador del ejercicio"/>
+                    <TextBlock Text="Ejercicio contable" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenEjercicioReforma}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador de resolución" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ResolucionReformaId}"  AutomationProperties.Name="Identificador de resolución"/>
+                    <TextBlock Text="Resolución de reforma *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" SelectedItem="{Binding ResolucionReformaSeleccionada}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                              AutomationProperties.Name="Resolución de reforma" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador cuenta contable" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CuentaReformaId}"  AutomationProperties.Name="Identificador cuenta contable"/>
+                    <TextBlock Text="Cuenta contable *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}" SelectedItem="{Binding CuentaReformaSeleccionada}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
+                              AutomationProperties.Name="Cuenta contable" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Mes (1-12)" Classes="etiqueta-campo" />

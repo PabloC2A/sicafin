@@ -1,9 +1,10 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCobrosVentanilla"
              x:DataType="pan:PantallaCobrosVentanillaViewModel">
@@ -85,8 +86,10 @@
                     <TextBox Text="{Binding MontoCuotaTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto recibido (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del turno abierto" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TurnoCuotaId}"  AutomationProperties.Name="Identificador del turno abierto"/>
+                    <TextBlock Text="Turno operativo" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenTurnoCuota}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Código de canal" Classes="etiqueta-campo" />
@@ -97,12 +100,17 @@
                     <TextBox Text="{Binding DocumentoCuota}"  AutomationProperties.Name="Documento soporte"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SolicitudAprobacionCuotaId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
+                    <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenAprobacionCuota}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador supervisor aprobador (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AprobadoPorCuota}"  AutomationProperties.Name="Identificador supervisor aprobador (opcional)"/>
+                    <TextBlock Text="Supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding SupervisoresDisponibles}" SelectedItem="{Binding SupervisorCuotaSeleccionado}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
+                              AutomationProperties.Name="Supervisor aprobador (opcional)" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cobrar cuota"
@@ -170,28 +178,37 @@
                 <TextBlock Text="Registrar cobro de cargo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del cargo seleccionado" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CargoSocioId}"  AutomationProperties.Name="Identificador del cargo seleccionado"/>
+                    <TextBlock Text="Cargo seleccionado" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenCargoSeleccionado}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Monto a cobrar (USD)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding MontoCargoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto a cobrar (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del turno abierto" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TurnoCargoId}"  AutomationProperties.Name="Identificador del turno abierto"/>
+                    <TextBlock Text="Turno operativo" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenTurnoCargo}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding DocumentoCargo}"  AutomationProperties.Name="Documento soporte"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SolicitudAprobacionCargoId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
+                    <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenAprobacionCargo}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador supervisor aprobador (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AprobadoPorCargo}"  AutomationProperties.Name="Identificador supervisor aprobador (opcional)"/>
+                    <TextBlock Text="Supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding SupervisoresDisponibles}" SelectedItem="{Binding SupervisorCargoSeleccionado}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
+                              AutomationProperties.Name="Supervisor aprobador del cargo" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cobrar cargo"

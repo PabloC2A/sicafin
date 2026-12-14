@@ -1,6 +1,7 @@
 ﻿using System.Security.Cryptography;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
@@ -36,9 +37,8 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     public string Modulo => "Privacidad y seguridad";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d13.atender_derechos_del_titular"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.AtenderDerechosDelTitular];
 
-    internal override string RolRequerido => "ADMINISTRADOR_SISTEMA";
 
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient Cliente =>
         Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
@@ -72,12 +72,14 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     [ObservableProperty] public partial string FiltroSocioId { get; set; } = string.Empty;
 
     // Registro
+    [NotifyPropertyChangedFor(nameof(ResumenSocio))]
     [ObservableProperty] public partial string SocioId { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionContrato? Derecho { get; set; }
     [ObservableProperty] public partial string RecibidaUtc { get; set; } = string.Empty;
     [ObservableProperty] public partial string SolicitudDerechoId { get; set; } = string.Empty;
 
     // Respuesta motivada
+    [NotifyPropertyChangedFor(nameof(ResumenRespSolicitudDerecho))]
     [ObservableProperty] public partial string RespSolicitudDerechoId { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionContrato? Resultado { get; set; }
     [ObservableProperty] public partial string Motivo { get; set; } = string.Empty;
@@ -85,6 +87,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     [ObservableProperty] public partial string RespondidaUtc { get; set; } = string.Empty;
 
     // Portabilidad
+    [NotifyPropertyChangedFor(nameof(ResumenExpSolicitudDerecho))]
     [ObservableProperty] public partial string ExpSolicitudDerechoId { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionContrato? FormatoExportacion { get; set; }
     [ObservableProperty] public partial bool TitularAcreditado { get; set; } = true;
@@ -112,6 +115,9 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     private void PrecargarDesdeSesion()
     {
         var op = Canal.Operativo;
+        BuscarSocioCommand.Cancel();
+        IdentificacionSocioBusqueda = NombreSocioEncontrado = string.Empty;
+        MostrarCapturaSocio = false;
         SocioId = FiltroSocioId = op.UltimoSocioId ?? string.Empty;
         SolicitudDerechoId = RespSolicitudDerechoId = ExpSolicitudDerechoId = op.UltimaSolicitudDerechoId ?? string.Empty;
     }
@@ -317,6 +323,9 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
 
     protected override void LimpiarFormulario()
     {
+        BuscarSocioCommand.Cancel();
+        IdentificacionSocioBusqueda = NombreSocioEncontrado = string.Empty;
+        MostrarCapturaSocio = false;
         FiltroSocioId = SocioId = RecibidaUtc = SolicitudDerechoId = RespSolicitudDerechoId =
             Motivo = SustentoConservacion = RespondidaUtc = ExpSolicitudDerechoId = DetalleExcepcionLegal = string.Empty;
         Derecho = Resultado = FormatoExportacion = null;
@@ -327,4 +336,79 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
         ResumenExportacion = string.Empty;
         TablaSolicitudes.Limpiar();
     }
+
+    /// <summary>Cédula o RUC para buscar en el registro de personas.</summary>
+    [ObservableProperty]
+    public partial string IdentificacionSocioBusqueda { get; set; } = string.Empty;
+
+    /// <summary>Nombre de la persona encontrada.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSocio))]
+    public partial string NombreSocioEncontrado { get; private set; } = string.Empty;
+
+    /// <summary>Persona vinculada al formulario.</summary>
+    public string ResumenSocio => string.IsNullOrWhiteSpace(SocioId)
+        ? "Busque por cédula o RUC."
+        : string.IsNullOrWhiteSpace(NombreSocioEncontrado) ? "Socio solicitante seleccionado." : NombreSocioEncontrado;
+
+    partial void OnIdentificacionSocioBusquedaChanged(string value)
+    {
+        BuscarSocioCommand.Cancel();
+        MostrarCapturaSocio = false;
+        if (!string.IsNullOrWhiteSpace(NombreSocioEncontrado))
+        {
+            NombreSocioEncontrado = string.Empty;
+            SocioId = string.Empty;
+        }
+    }
+
+    [RelayCommand]
+    private async Task BuscarSocioAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var documento = IdentificacionSocioBusqueda.Trim();
+        if (documento.Length is not (10 or 13) || !documento.All(char.IsAsciiDigit))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, "Ingrese una cédula o RUC válido.");
+            return;
+        }
+
+        SocioId = NombreSocioEncontrado = string.Empty;
+        var tipoDocumento = documento.Length == 13 ? "R" : "C";
+        var (persona, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
+            Canal, tipoDocumento, documento, Plazo(), ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        if (persona is null || !persona.EsSocio || string.IsNullOrWhiteSpace(persona.SocioId))
+        {
+            MostrarCapturaSocio = aviso is not null;
+            PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró un socio con esa identificación.");
+            return;
+        }
+
+        MostrarCapturaSocio = false;
+        SocioId = persona.SocioId;
+        NombreSocioEncontrado = persona.NombreCompleto;
+    }
+
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenRespSolicitudDerecho => string.IsNullOrWhiteSpace(RespSolicitudDerechoId)
+        ? "Seleccione una solicitud en la tabla."
+        : "Solicitud seleccionada para responder.";
+
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenExpSolicitudDerecho => string.IsNullOrWhiteSpace(ExpSolicitudDerechoId)
+        ? "Seleccione una solicitud en la tabla."
+        : "Solicitud seleccionada para exportar.";
+
+
+    /// <summary>Ofrece la referencia manual si la consulta no está disponible.</summary>
+    [ObservableProperty]
+    public partial bool MostrarCapturaSocio { get; private set; }
+
 }

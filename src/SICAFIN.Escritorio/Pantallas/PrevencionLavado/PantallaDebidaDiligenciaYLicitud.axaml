@@ -1,7 +1,8 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaDebidaDiligenciaYLicitud"
@@ -19,7 +20,7 @@
       </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
       <Border Classes="banner-informativo">
-        <TextBlock Text="El servidor todavía no expone listados generales de diligencias, contrapartes ni formularios de licitud; ingrese los identificadores o precargue los de esta sesión."
+        <TextBlock Text="El servidor no expone listados generales de diligencias, contrapartes ni formularios de licitud; busca por cédula/RUC, número de cuenta o usa Precargar desde sesión."
                    TextWrapping="Wrap" />
       </Border>
       <Border Classes="resumen-operacion"
@@ -33,7 +34,19 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Inicio de debida diligencia" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Identificador de persona *" Texto="{Binding PersonaId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Persona (cédula o RUC) *" Classes="etiqueta-campo" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <TextBox Grid.Column="0" Text="{Binding IdentificacionPersonaBusqueda}" PlaceholderText="Cédula o RUC"
+                               AutomationProperties.Name="Cédula o RUC de la persona" />
+                      <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar"
+                              Command="{Binding BuscarPersonaCommand}"
+                              AutomationProperties.Name="Buscar persona" />
+                    </Grid>
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenPersona}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Rol de contraparte *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding RolesContraparte}" SelectedItem="{Binding RolContraparte}" HorizontalAlignment="Stretch"
@@ -47,8 +60,18 @@
                   <form:CampoTexto Etiqueta="Disparador" Texto="{Binding Disparador}" />
                   <form:CampoTexto Etiqueta="Días prórroga UAFE" Texto="{Binding DiasProrrogaTexto}" />
                   <form:CampoTexto Etiqueta="Frecuencia actualización (meses)" Texto="{Binding FrecuenciaMesesTexto}" />
-                  <form:CampoTexto Etiqueta="Identificador lista control (opcional)" Texto="{Binding ListaId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Identificador archivo consulta lista (opcional)" Texto="{Binding ArchivoListaId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Lista de control (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenLista}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Archivo consulta lista (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenArchivoLista}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Medidas aplicadas" Texto="{Binding Medidas}" Multilinea="True" />
                 <WrapPanel>
@@ -70,7 +93,12 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Formulario Conozca a su socio y matriz de riesgo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Identificador de diligencia *" Texto="{Binding DdId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Diligencia vinculada *" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenDiligenciaVinculada}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="Ciudad de inicio *" Texto="{Binding CiudadInicio}" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de inicio (DD/MM/AAAA) *" Classes="etiqueta-campo" />
@@ -86,7 +114,12 @@
                   <form:CampoTexto Etiqueta="Beneficiario final" Texto="{Binding BeneficiarioFinal}" />
                   <form:CampoTexto Etiqueta="Versión de formato" Texto="{Binding VersionFormato}" />
                   <form:CampoTexto Etiqueta="Versión metodológica" Texto="{Binding MetodologiaVersionTexto}" />
-                  <form:CampoTexto Etiqueta="Identificador archivo Conozca (opcional)" Texto="{Binding ArchivoConozcaId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Archivo Conozca (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenArchivoConozca}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="Cónyuge o conviviente (opcional)" Texto="{Binding ConyugeNombres}" />
                   <form:CampoTexto Etiqueta="Identificación cónyuge" Texto="{Binding ConyugeIdentificacion}" />
                 </diseno:GrillaCamposAdaptativa>
@@ -138,12 +171,48 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Evaluar control de efectivo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Identificador socio (opcional)" Texto="{Binding EvalSocioId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Identificador persona (opcional)" Texto="{Binding EvalPersonaId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Identificador tipo transacción" Texto="{Binding EvalTipoTransaccionId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Socio / persona (cédula o RUC, opcional)" Classes="etiqueta-campo" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <TextBox Grid.Column="0" Text="{Binding IdentificacionEvalBusqueda}" PlaceholderText="Cédula o RUC"
+                               AutomationProperties.Name="Cédula o RUC para evaluación" />
+                      <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar"
+                              Command="{Binding BuscarEvalPersonaOSocioCommand}"
+                              AutomationProperties.Name="Buscar socio o persona para evaluación" />
+                    </Grid>
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenEvalSocio}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Persona evaluada (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenEvalPersona}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Tipo de transacción" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposTransaccionDisponibles}"
+                              SelectedItem="{Binding EvalTipoTransaccionSeleccionado}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionTipoTransaccionCatalogo}"
+                              AutomationProperties.Name="Tipo de transacción evaluado" />
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="Código tipo transacción" Texto="{Binding EvalCodigoTipoTx}" />
                   <form:CampoTexto Etiqueta="Monto de operación (USD) *" Texto="{Binding EvalMontoTexto}" Marcador="0.00" />
-                  <form:CampoTexto Etiqueta="Identificador cuenta de ahorro" Texto="{Binding EvalCuentaAhorroId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Cuenta de ahorro (número de cuenta)" Classes="etiqueta-campo" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <TextBox Grid.Column="0" Text="{Binding NumeroCuentaAhorroEvalBusqueda}" PlaceholderText="Número de cuenta"
+                               AutomationProperties.Name="Número de cuenta de ahorro para evaluación" />
+                      <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar"
+                              Command="{Binding BuscarCuentaAhorroEvalCommand}"
+                              AutomationProperties.Name="Buscar cuenta de ahorro" />
+                    </Grid>
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenEvalCuentaAhorro}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Descripción de operación" Texto="{Binding EvalDescripcion}" />
                 <CheckBox Content="Evaluar también tope RESU" IsChecked="{Binding EvaluarTopeResu}" />
@@ -158,17 +227,32 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar formulario de licitud de fondos" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Identificador de transacción *" Texto="{Binding LicitudTransaccionId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Identificador de contraparte *" Texto="{Binding LicitudContraparteId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Transacción *" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenLicitudTransaccion}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Contraparte *" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenLicitudContraparte}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Forma *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding FormasLicitud}" SelectedItem="{Binding FormaLicitud}" HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Forma"/>
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" AutomationProperties.Name="Forma"/>
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Beneficiario final" Texto="{Binding LicitudBeneficiarioFinal}" />
                   <form:CampoTexto Etiqueta="Origen de fondos" Texto="{Binding LicitudOrigenFondos}" />
                   <form:CampoTexto Etiqueta="Destino de fondos" Texto="{Binding LicitudDestinoFondos}" />
-                  <form:CampoTexto Etiqueta="Identificador de archivo respaldo" Texto="{Binding LicitudArchivoId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Archivo de respaldo (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenLicitudArchivo}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar formulario de licitud"
                         Command="{Binding RegistrarFormularioLicitudCommand}" />

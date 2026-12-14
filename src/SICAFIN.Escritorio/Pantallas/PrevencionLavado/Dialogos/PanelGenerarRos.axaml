@@ -1,7 +1,8 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
@@ -18,16 +19,43 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
         <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-          <form:CampoTexto Etiqueta="Identificador alerta de lavado (opcional)" Texto="{Binding Pantalla.AlertaLavadoId}" LongitudMaxima="36" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Alerta de lavado (opcional)" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenAlertaLavado}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Fecha conocimiento (DD/MM/AAAA)" Classes="etiqueta-campo" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.FechaConocimiento, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                              AutomationProperties.Name="Fecha conocimiento" />
           </StackPanel>
-          <form:CampoTexto Etiqueta="Identificador sesión comité (opcional)" Texto="{Binding Pantalla.SesionComiteId}" LongitudMaxima="36" />
-          <form:CampoTexto Etiqueta="Identificador reporte emitido (opcional)" Texto="{Binding Pantalla.ReporteEmitidoId}" LongitudMaxima="36" />
-          <form:CampoTexto Etiqueta="Identificador contraparte (opcional)" Texto="{Binding Pantalla.ContraparteId}" LongitudMaxima="36" />
-          <form:CampoTexto Etiqueta="Identificador señal de alerta (opcional)" Texto="{Binding Pantalla.SenalId}" LongitudMaxima="36" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Sesión de comité (opcional)" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.SesionesDisponibles}"
+                      SelectedItem="{Binding Pantalla.SesionComiteSeleccionada}"
+                      HorizontalAlignment="Stretch"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionSesionOrganoCatalogo}"
+                      AutomationProperties.Name="Sesión de comité (opcional)" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Reporte emitido (opcional)" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenReporteEmitido}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Contraparte (opcional)" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenContraparte}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Señal de alerta (opcional)" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenSenal}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
           <form:CampoTexto Etiqueta="Monto manual (USD, opcional)" Texto="{Binding Pantalla.MontoManualTexto}" Marcador="0.00" />
         </diseno:GrillaCamposAdaptativa>
         <form:CampoTexto Etiqueta="Motivo manual" Texto="{Binding Pantalla.MotivoManual}" />

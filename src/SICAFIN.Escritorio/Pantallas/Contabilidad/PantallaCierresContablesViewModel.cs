@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Contabilidad;
@@ -31,13 +32,15 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d8.cerrar_periodo_contable",
-        "d8.cerrar_ejercicio_y_abrir_el_siguiente",
+        CatalogoPermisos.CerrarPeriodoContable,
+        CatalogoPermisos.CerrarEjercicioYAbrirElSiguiente,
     ];
 
-    internal override string RolRequerido => "CONTADOR";
 
     public IReadOnlyList<string> BasesReparto { get; } = ["OPERACIONES", "APORTACIONES", "SALDO_AHORRO"];
+
+    public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } =
+        [new OpcionResolucionOrganoCatalogo(string.Empty, "Sin resolución vinculada")];
 
     public PaginadorLista<FilaExcedenteSocioTabla> PaginadorSocios { get; } = new(8);
 
@@ -46,28 +49,71 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
     [ObservableProperty] public partial bool PuedeCerrarEjercicio { get; private set; } = true;
 
     // --- Tab 0: Cierre de período ---
-    [ObservableProperty] public partial string PeriodoCierreId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPeriodoCierre))]
+    public partial string PeriodoCierreId { get; set; } = string.Empty;
     [ObservableProperty] public partial string DirectorioRespaldoPeriodo { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCierrePeriodo { get; private set; } = string.Empty;
 
     // --- Tab 1: Cierre de ejercicio ---
-    [ObservableProperty] public partial string EjercicioId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenEjercicioCierre))]
+    public partial string EjercicioId { get; set; } = string.Empty;
     [ObservableProperty] public partial string BaseReparto { get; set; } = "OPERACIONES";
     [ObservableProperty] public partial string PctReservaTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionAsambleaSeleccionada { get; set; }
     [ObservableProperty] public partial string ResolucionAsambleaId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string AuditoriaControlId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAuditoriaControl))]
+    public partial string AuditoriaControlId { get; set; } = string.Empty;
     [ObservableProperty] public partial string DirectorioRespaldoEjercicio { get; set; } = string.Empty;
     [ObservableProperty] public partial bool TienePropuestaVigente { get; private set; }
     [ObservableProperty] public partial string ResumenPropuestaEjercicio { get; private set; } = string.Empty;
     [ObservableProperty] public partial string ResumenAprobacionEjercicio { get; private set; } = string.Empty;
+
+    public string ResumenPeriodoCierre => !string.IsNullOrWhiteSpace(PeriodoCierreId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoPeriodoContableId)
+        ? "Período contable activo listo para cierre."
+        : "Consulte un período o presione Precargar desde sesión.";
+
+    public string ResumenEjercicioCierre => !string.IsNullOrWhiteSpace(EjercicioId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoEjercicioId)
+        ? "Ejercicio contable vinculado desde la sesión."
+        : "Cierre primero el último período o presione Precargar desde sesión.";
+
+    public string ResumenAuditoriaControl => string.IsNullOrWhiteSpace(AuditoriaControlId)
+        ? "Sin auditoría de control vinculada (opcional)."
+        : "Auditoría de control vinculada desde la sesión.";
+
+    partial void OnResolucionAsambleaSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionAsambleaId)))
+        {
+            ResolucionAsambleaId = value.ResolucionId;
+        }
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var (_, resoluciones, _) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        ResolucionesDisponibles.Clear();
+        ResolucionesDisponibles.Add(new OpcionResolucionOrganoCatalogo(string.Empty, "Sin resolución vinculada"));
+        foreach (var res in resoluciones)
+        {
+            ResolucionesDisponibles.Add(res);
+        }
+
+        if (string.IsNullOrWhiteSpace(ResolucionAsambleaId))
+        {
+            ResolucionAsambleaSeleccionada = ResolucionesDisponibles[0];
+        }
+    }
 
     /// <inheritdoc />
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsContador, "d8.cerrar_periodo_contable"),
-            sesion.PuedeOperar(sesion.EsContador, "d8.cerrar_ejercicio_y_abrir_el_siguiente"));
+            sesion.TieneCapacidad(CatalogoPermisos.CerrarPeriodoContable),
+            sesion.TieneCapacidad(CatalogoPermisos.CerrarEjercicioYAbrirElSiguiente));
     }
 
     internal void EstablecerAutorizacion(bool puedeCerrarPeriodo, bool puedeCerrarEjercicio)
@@ -348,6 +394,7 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
             EjercicioId = PctReservaTexto = ResolucionAsambleaId = AuditoriaControlId =
             DirectorioRespaldoEjercicio = ResumenAprobacionEjercicio = string.Empty;
         BaseReparto = "OPERACIONES";
+        ResolucionAsambleaSeleccionada = ResolucionesDisponibles.FirstOrDefault();
         InvalidarPropuesta();
     }
 

@@ -123,7 +123,8 @@ public sealed class ResolucionEscritorioPruebas
                 Dispatcher.UIThread.RunJobs();
                 T EnVista<T>(string nombre) where T : Control =>
                     Assert.Single(ventana.GetVisualDescendants().OfType<T>(), c => c.Name == nombre);
-                EnVista<TextBox>("SesionResolucion").Text = transporte.SesionId;
+                Assert.IsType<PantallaAdoptarResolucionViewModel>(pantalla).SesionesDisponibles.Add(new OpcionSesionConsultada(transporte.SesionId, "Sesión de prueba"));
+                EnVista<ComboBox>("SelectorSesionesRegistradas").SelectedIndex = 0;
                 EnVista<TextBox>("NumeroResolucion").Text = "RES-01";
                 EnVista<TextBox>("TextoResolucion").Text = "Registro documental de prueba";
                 EnVista<ComboBox>("MateriaResolucion").SelectedIndex = 7;
@@ -131,7 +132,12 @@ public sealed class ResolucionEscritorioPruebas
                 EnVista<TextBox>("VotosContraResolucion").Text = "1";
                 EnVista<TextBox>("AbstencionesResolucion").Text = "0";
                 EnVista<ComboBox>("ClasificacionResolucion").SelectedIndex = 2;
-                EnVista<TextBox>("PoliticaResolucion").Text = transporte.PoliticaId;
+                var politica = EnVista<ComboBox>("PoliticaResolucion");
+                politica.ItemsSource = new[]
+                {
+                    new SICAFIN.Escritorio.Presentacion.OpcionPoliticaRetencion(transporte.PoliticaId, "Política de prueba"),
+                };
+                politica.SelectedIndex = 0;
                 var boton = EnVista<Button>("GuardarResolucion");
                 var guardar = Assert.IsAssignableFrom<IAsyncRelayCommand>(boton.Command);
                 await guardar.ExecuteAsync(null);
@@ -335,6 +341,7 @@ public sealed class ResolucionEscritorioPruebas
                 {
                     Campo<IList>(sesion, "permisos").Add("d4.registrar_sesion_y_resoluciones");
                 }
+                ContratosGrpcPrueba.AplicarCapacidades(sesion);
                 return Responder(sesion);
             }
 

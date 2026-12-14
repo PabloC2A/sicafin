@@ -2,6 +2,7 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
@@ -46,9 +47,8 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
     public string Modulo => "Organización";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d13.mantener_division_territorial_y_tipos_de_relacion"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.MantenerDivisionTerritorialYTiposDeRelacion];
 
-    internal override string RolRequerido => "ADMINISTRADOR_SISTEMA";
 
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient Cliente =>
         Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
@@ -87,6 +87,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
     [ObservableProperty] public partial string ParroquiaNombre { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionContrato? TipoParroquia { get; set; }
 
+    [NotifyPropertyChangedFor(nameof(ResumenTipoRelacion))]
     [ObservableProperty] public partial string TipoRelacionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string TipoRelacionCodigo { get; set; } = string.Empty;
     [ObservableProperty] public partial string GradoMaximoTexto { get; set; } = "2";
@@ -303,4 +304,22 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
         TipoParroquia = null;
         LimpiarConsulta();
     }
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        ListarCatalogosCommand.CanExecute(null) ? ListarCatalogosCommand.ExecuteAsync(null) : Task.CompletedTask;
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenTipoRelacion => string.IsNullOrWhiteSpace(TipoRelacionId)
+        ? "Se registra un tipo de relación nuevo."
+        : "Se actualiza el tipo de relación seleccionado.";
+
+
+    [RelayCommand]
+    private void PrepararTipoRelacionNuevo()
+    {
+        TablaTiposRelacion.Seleccionada = null;
+        TipoRelacionId = string.Empty;
+        TipoRelacionCodigo = GradoMaximoTexto = string.Empty;
+    }
+
 }

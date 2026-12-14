@@ -1,7 +1,8 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
@@ -62,8 +63,10 @@
                 <TextBlock Text="{Binding AvisoBusquedaSocio}" Classes="texto-secundario" TextWrapping="Wrap"
                            IsVisible="{Binding AvisoBusquedaSocio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Identificador del socio solicitante *" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding SocioId}" PlaceholderText="00000000-0000-7000-8000-000000000000"  AutomationProperties.Name="Identificador del socio solicitante"/>
+                  <TextBlock Text="Socio solicitante *" Classes="etiqueta-campo" />
+                  <Border Classes="resumen-operacion">
+                    <TextBlock Text="{Binding ResumenSocioSeleccionado}" TextWrapping="Wrap" />
+                  </Border>
                 </StackPanel>
               </StackPanel>
             </Border>
@@ -100,8 +103,10 @@
                            IsVisible="{Binding AvisoCatalogoProductos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del producto de crédito *" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ProductoId}" PlaceholderText="00000000-0000-7000-8000-000000000000"  AutomationProperties.Name="Identificador del producto de crédito"/>
+                    <TextBlock Text="Producto seleccionado *" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenProductoSeleccionado}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Monto solicitado (USD) *" Classes="etiqueta-campo" />
@@ -170,13 +175,12 @@
                 <TextBlock Text="Estado del expediente y requisitos faltantes" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <SelectableTextBlock Text="{Binding ResumenExpediente}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenExpediente, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <tablas:TablaEstandar AnchoMinimoContenido="640" IsVisible="{Binding !PaginadorFaltantes.Vacio}">
+                <tablas:TablaEstandar AnchoMinimoContenido="560" IsVisible="{Binding !PaginadorFaltantes.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="240,*,110,120" ColumnSpacing="10">
-                      <TextBlock Grid.Column="0" Text="REQUISITO ID" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="1" Text="DOCUMENTO FALTANTE" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="OBLIGATORIO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="3" Text="GARANTE" Classes="encabezado-lista-entidad" />
+                    <Grid ColumnDefinitions="*,110,120" ColumnSpacing="10">
+                      <TextBlock Grid.Column="0" Text="DOCUMENTO FALTANTE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="OBLIGATORIO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="GARANTE" Classes="encabezado-lista-entidad" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -185,11 +189,10 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaRequisitoFaltanteTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="240,*,110,120" ColumnSpacing="10">
-                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding RequisitoDocumentalId}" TextTrimming="CharacterEllipsis" />
-                              <TextBlock Grid.Column="1" Text="{Binding Documento}" TextTrimming="CharacterEllipsis" />
-                              <TextBlock Grid.Column="2" Text="{Binding Obligatorio}" />
-                              <TextBlock Grid.Column="3" Text="{Binding AplicaGarante}" />
+                            <Grid ColumnDefinitions="*,110,120" ColumnSpacing="10">
+                              <TextBlock Grid.Column="0" Text="{Binding Documento}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="1" Text="{Binding Obligatorio}" />
+                              <TextBlock Grid.Column="2" Text="{Binding AplicaGarante}" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -251,8 +254,10 @@
                 <TextBlock Text="Adjuntar documento habilitante" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del requisito documental" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding RequisitoDocumentalId}"  AutomationProperties.Name="Identificador del requisito documental"/>
+                    <TextBlock Text="Requisito documental" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenRequisitoSeleccionado}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Tipo de documento" Classes="etiqueta-campo" />
@@ -267,8 +272,11 @@
                               DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSolicitudCreditoViewModel+OpcionClasificacionDocumentoCredito}"  AutomationProperties.Name="Clasificación"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador política de retención documental" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PoliticaRetencionId}"  AutomationProperties.Name="Identificador política de retención documental"/>
+                    <TextBlock Text="Política de retención documental" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding PoliticasRetencion}" SelectedItem="{Binding PoliticaRetencionSeleccionada}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pres:OpcionPoliticaRetencion}"
+                              AutomationProperties.Name="Política de retención documental" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Conservar hasta (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
@@ -293,8 +301,10 @@
                 <TextBlock Text="Análisis de capacidad de pago y 5C" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador de la solicitud" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding SolicitudAnalisisId}"  AutomationProperties.Name="Identificador de la solicitud"/>
+                    <TextBlock Text="Solicitud en análisis" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenSolicitudAnalisis}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Ingresos mensuales (USD)" Classes="etiqueta-campo" />
@@ -354,12 +364,17 @@
                     <TextBox Text="{Binding BuroMaxDiasMoraTexto}"  AutomationProperties.Name="Máximo días de mora"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador de consentimiento de datos (buró)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BuroConsentimientoId}"  AutomationProperties.Name="Identificador de consentimiento de datos (buró)"/>
+                    <TextBlock Text="Consentimiento de datos (buró)" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding ConsentimientosBuroDisponibles}" SelectedItem="{Binding ConsentimientoBuroSeleccionado}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionConsentimientoCatalogo}"
+                              AutomationProperties.Name="Consentimiento de datos (buró)" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador archivo de respaldo (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BuroArchivoId}"  AutomationProperties.Name="Identificador archivo de respaldo (opcional)"/>
+                    <TextBlock Text="Archivo de respaldo del consentimiento" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenArchivoBuro}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
 

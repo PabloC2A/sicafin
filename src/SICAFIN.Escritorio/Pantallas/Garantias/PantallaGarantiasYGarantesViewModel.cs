@@ -49,9 +49,8 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
     public string Modulo => "Créditos";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d6.registrar_garantia"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarGarantia];
 
-    internal override string RolRequerido => "OFICIAL_CREDITO";
 
     private static readonly OpcionTipoGarantia[] TiposGarantiaRealFijos =
     [
@@ -66,23 +65,37 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
     public PaginadorLista<FilaGaranteRegistradoTabla> PaginadorGarantes { get; } = new(8);
 
     [ObservableProperty] public partial int IndicePestana { get; set; }
-    [ObservableProperty] public partial FilaGarantiaRegistradaTabla? GarantiaSeleccionada { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenGarantiaRevaluo), nameof(ResumenCreditoGarantia), nameof(ResumenCreditoLiberacion))]
+    public partial FilaGarantiaRegistradaTabla? GarantiaSeleccionada { get; set; }
 
     // --- Tab 0: Garantías reales y revalúo ---
-    [ObservableProperty] public partial string CreditoGarantiaId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCreditoGarantia))]
+    public partial string CreditoGarantiaId { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionTipoGarantia? TipoGarantiaActual { get; set; } = TiposGarantiaRealFijos[0];
     [ObservableProperty] public partial string NumeroRegistro { get; set; } = string.Empty;
-    [ObservableProperty] public partial string PersonaPropietariaId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string IdentificacionPropietariaBusqueda { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPersonaPropietaria))]
+    public partial SocioRapidoEncontrado? PersonaPropietariaEncontrada { get; private set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPersonaPropietaria))]
+    public partial string PersonaPropietariaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string DescripcionGarantia { get; set; } = string.Empty;
     [ObservableProperty] public partial string ValorAvaluoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ValorRealizacionTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ValorCubiertoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaAvaluo { get; set; } = string.Empty;
     [ObservableProperty] public partial string Perito { get; set; } = string.Empty;
-    [ObservableProperty] public partial string GarantiaExistenteId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenGarantiaExistente))]
+    public partial string GarantiaExistenteId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenGarantia { get; private set; } = string.Empty;
 
-    [ObservableProperty] public partial string GarantiaRevaluoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenGarantiaRevaluo))]
+    public partial string GarantiaRevaluoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string NuevoValorAvaluoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string NuevoValorRealizacionTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string NuevaFechaAvaluo { get; set; } = string.Empty;
@@ -90,13 +103,96 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
     [ObservableProperty] public partial string ResumenRevaluo { get; private set; } = string.Empty;
 
     // --- Tab 1: Garantes y liberación ---
-    [ObservableProperty] public partial string CreditoGaranteId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string SocioGaranteId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCreditoGarante))]
+    public partial string CreditoGaranteId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string IdentificacionGaranteBusqueda { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSocioGarante))]
+    public partial SocioRapidoEncontrado? SocioGaranteEncontrado { get; private set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSocioGarante))]
+    public partial string SocioGaranteId { get; set; } = string.Empty;
     [ObservableProperty] public partial string PctBloqueoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenGarante { get; private set; } = string.Empty;
 
-    [ObservableProperty] public partial string CreditoLiberacionId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCreditoLiberacion))]
+    public partial string CreditoLiberacionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenLiberacion { get; private set; } = string.Empty;
+
+    public string ResumenCreditoGarantia => !string.IsNullOrWhiteSpace(CreditoGarantiaId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
+        ? "Crédito vinculado desde la sesión."
+        : "Consulte o conceda un crédito primero y presione Precargar desde sesión.";
+
+    public string ResumenPersonaPropietaria => PersonaPropietariaEncontrada is { } p
+        ? $"{p.NombreCompleto} · ID {p.Identificacion}"
+        : !string.IsNullOrWhiteSpace(PersonaPropietariaId)
+            ? "Persona propietaria vinculada desde la sesión."
+            : "Busque a la persona propietaria por cédula o RUC.";
+
+    public string ResumenGarantiaExistente => string.IsNullOrWhiteSpace(GarantiaExistenteId)
+        ? "Registro nuevo (sin garantía previa vinculada)."
+        : "Actualizando garantía real existente.";
+
+    public string ResumenGarantiaRevaluo => GarantiaSeleccionada is { } g
+        ? $"{g.Tipo} · Reg. {g.NumeroRegistro} · Avalúo {g.ValorAvaluo}"
+        : !string.IsNullOrWhiteSpace(GarantiaRevaluoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimaGarantiaId)
+            ? "Garantía real seleccionada desde la sesión."
+            : "Seleccione una garantía en la tabla superior o presione Precargar desde sesión.";
+
+    public string ResumenCreditoGarante => !string.IsNullOrWhiteSpace(CreditoGaranteId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
+        ? "Crédito vinculado desde la sesión."
+        : "Presione Precargar desde sesión tras consultar o conceder un crédito.";
+
+    public string ResumenSocioGarante => SocioGaranteEncontrado is { EsSocio: true } s
+        ? $"{s.NombreCompleto} · ID {s.Identificacion}"
+        : !string.IsNullOrWhiteSpace(SocioGaranteId)
+            ? "Socio garante vinculado."
+            : "Busque al socio garante por cédula o RUC.";
+
+    public string ResumenCreditoLiberacion => !string.IsNullOrWhiteSpace(CreditoLiberacionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
+        ? "Crédito vinculado para liberación de garantías."
+        : "Seleccione una garantía arriba o presione Precargar desde sesión.";
+
+    [RelayCommand]
+    private async Task BuscarPersonaPropietariaAsync(CancellationToken ct)
+    {
+        var entrada = IdentificacionPropietariaBusqueda.Trim();
+        var tipo = entrada.Length == 13 ? "RUC" : "Cédula";
+        var (persona, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(Canal, tipo, entrada, Plazo(), ct);
+        PersonaPropietariaEncontrada = persona;
+        if (persona is null)
+        {
+            PublicarAviso(TipoNotificacion.Error, aviso ?? "No se encontró la persona propietaria.");
+            return;
+        }
+
+        PersonaPropietariaId = persona.PersonaId;
+    }
+
+    [RelayCommand]
+    private async Task BuscarSocioGaranteAsync(CancellationToken ct)
+    {
+        var entrada = IdentificacionGaranteBusqueda.Trim();
+        var tipo = entrada.Length == 13 ? "RUC" : "Cédula";
+        var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(Canal, tipo, entrada, Plazo(), ct);
+        SocioGaranteEncontrado = socio;
+        if (socio is null)
+        {
+            PublicarAviso(TipoNotificacion.Error, aviso ?? "No se encontró el socio garante.");
+            return;
+        }
+
+        if (!socio.EsSocio)
+        {
+            SocioGaranteId = string.Empty;
+            PublicarAviso(TipoNotificacion.Advertencia, "La persona encontrada aún no está admitida como socio.");
+            return;
+        }
+
+        SocioGaranteId = socio.SocioId!;
+    }
 
     partial void OnGarantiaSeleccionadaChanged(FilaGarantiaRegistradaTabla? value)
     {
@@ -435,6 +531,8 @@ public sealed partial class PantallaGarantiasYGarantesViewModel(CanalServicio ca
     protected override void LimpiarFormulario()
     {
         CancelarConfirmacion();
+        IdentificacionPropietariaBusqueda = IdentificacionGaranteBusqueda = string.Empty;
+        PersonaPropietariaEncontrada = SocioGaranteEncontrado = null;
         CreditoGarantiaId = NumeroRegistro = PersonaPropietariaId = DescripcionGarantia =
             ValorAvaluoTexto = ValorRealizacionTexto = ValorCubiertoTexto = FechaAvaluo = Perito =
             GarantiaExistenteId = ResumenGarantia = string.Empty;

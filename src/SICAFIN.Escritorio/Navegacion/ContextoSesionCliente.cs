@@ -3,30 +3,20 @@
 namespace SICAFIN.Escritorio.Navegacion;
 
 /// <summary>
-/// Instantánea inmutable de los roles y permisos de la sesión autenticada utilizada para evaluar
-/// visibilidad y capacidades de cada pantalla sin acoplar la carcasa a cada módulo concreto.
-///</summary>
+/// Instantánea inmutable de las capacidades efectivas de la sesión autenticada emitida por el servidor
+/// para evaluar visibilidad y habilitación operativa de cada pantalla sin reglas de rol en la interfaz.
+/// </summary>
 public sealed class ContextoSesionCliente
 {
+    private const string SufijoLectura = ":lectura";
+
     /// <summary>Inicializa el contexto de autorización a partir del resultado del inicio de sesión.</summary>
     public ContextoSesionCliente(ResultadoInicioSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         UsuarioId = sesion.UsuarioId;
         NombreUsuario = sesion.NombreUsuario;
-        Roles = new HashSet<string>(sesion.Roles, StringComparer.Ordinal);
-        Permisos = new HashSet<string>(sesion.Permisos, StringComparer.Ordinal);
-
-        EsAdministrador = Roles.Contains("ADMINISTRADOR_SISTEMA");
-        EsAuditor = Roles.Contains("AUDITOR");
-        EsRepresentante = Roles.Contains("REPRESENTANTE_LEGAL");
-        EsSecretario = Roles.Contains("SECRETARIO");
-        EsCajero = Roles.Contains("CAJERO");
-        EsSupervisor = Roles.Contains("SUPERVISOR");
-        EsOficialCredito = Roles.Contains("OFICIAL_CREDITO");
-        EsContador = Roles.Contains("CONTADOR");
-        EsOficialCumplimiento = Roles.Contains("OFICIAL_CUMPLIMIENTO");
-        EsAuditorExclusivo = EsAuditor && Roles.Count == 1;
+        Capacidades = new HashSet<string>(sesion.Capacidades ?? sesion.Permisos, StringComparer.Ordinal);
     }
 
     /// <summary>Identificador del usuario autenticado.</summary>
@@ -35,59 +25,30 @@ public sealed class ContextoSesionCliente
     /// <summary>Nombre visible del usuario autenticado.</summary>
     public string NombreUsuario { get; }
 
-    /// <summary>Conjunto de códigos de rol asignados al usuario.</summary>
-    public IReadOnlySet<string> Roles { get; }
+    /// <summary>Conjunto de capacidades efectivas otorgadas por el servidor para la sesión vigente.</summary>
+    public IReadOnlySet<string> Capacidades { get; }
 
-    /// <summary>Conjunto de códigos de permiso efectivos del usuario.</summary>
-    public IReadOnlySet<string> Permisos { get; }
+    /// <summary>Construye la capacidad de solo lectura asociada a un permiso funcional.</summary>
+    public static string CapacidadLectura(string permiso) => $"{permiso}{SufijoLectura}";
 
-    /// <summary>Indica si el usuario posee el rol de administrador del sistema.</summary>
-    public bool EsAdministrador { get; }
+    /// <summary>Verifica si la sesión cuenta con una capacidad específica.</summary>
+    public bool TieneCapacidad(string capacidad) => Capacidades.Contains(capacidad);
 
-    /// <summary>Indica si el usuario posee el rol de auditor interno.</summary>
-    public bool EsAuditor { get; }
+    /// <summary>Verifica si la sesión cuenta con al menos una de las capacidades indicadas.</summary>
+    public bool TieneAlgunaCapacidad(IEnumerable<string> capacidades) => capacidades.Any(Capacidades.Contains);
 
-    /// <summary>Indica si el usuario posee el rol de representante legal.</summary>
-    public bool EsRepresentante { get; }
+    /// <summary>Verifica si la sesión cuenta con capacidad de solo lectura para un permiso específico.</summary>
+    public bool TieneCapacidadLectura(string permiso) => Capacidades.Contains(CapacidadLectura(permiso));
 
-    /// <summary>Indica si el usuario posee el rol de secretario.</summary>
-    public bool EsSecretario { get; }
+    /// <summary>Verifica si la sesión cuenta con capacidad de solo lectura para alguno de los permisos indicados.</summary>
+    public bool TieneAlgunaCapacidadLectura(IEnumerable<string> permisos) =>
+        permisos.Any(TieneCapacidadLectura);
 
-    /// <summary>Indica si el usuario posee el rol de cajero.</summary>
-    public bool EsCajero { get; }
+    /// <summary>Verifica si la sesión puede operar o consultar en solo lectura alguno de los permisos declarados.</summary>
+    public bool TieneAccesoOperativoOLectura(IEnumerable<string> permisos) =>
+        TieneAlgunaCapacidad(permisos) || TieneAlgunaCapacidadLectura(permisos);
 
-    /// <summary>Indica si el usuario posee el rol de supervisor de caja.</summary>
-    public bool EsSupervisor { get; }
-
-    /// <summary>Indica si el usuario posee el rol de oficial de crédito.</summary>
-    public bool EsOficialCredito { get; }
-
-    /// <summary>Indica si el usuario posee el rol de contador.</summary>
-    public bool EsContador { get; }
-
-    /// <summary>Indica si el usuario posee el rol de oficial de cumplimiento.</summary>
-    public bool EsOficialCumplimiento { get; }
-
-    /// <summary>Indica si la sesión corresponde exclusivamente al rol de auditor interno.</summary>
-    public bool EsAuditorExclusivo { get; }
-
-    /// <summary>Verifica si el usuario cuenta con un permiso específico.</summary>
-    public bool TienePermiso(string permiso) => Permisos.Contains(permiso);
-
-    /// <summary>Verifica si el usuario cuenta con al menos uno de los permisos declarados por la pantalla.</summary>
-    public bool TieneAlgunPermiso(IReadOnlyList<string> permisos) => permisos.Any(Permisos.Contains);
-
-    /// <summary>Verifica si el usuario posee un rol específico.</summary>
-    public bool TieneRol(string rol) => Roles.Contains(rol);
-
-    /// <summary>Evalúa si un operador no auditor con el rol requerido posee el permiso indicado.</summary>
-    public bool PuedeOperar(bool tieneRol, string permiso) => !EsAuditor && tieneRol && Permisos.Contains(permiso);
-
-    /// <summary>Evalúa si un operador no auditor con el rol requerido posee alguno de los permisos de la pantalla.</summary>
-    public bool PuedeOperarPantalla(bool tieneRol, IPantalla pantalla) =>
-        !EsAuditor && tieneRol && TieneAlgunPermiso(pantalla.Permisos);
-
-    /// <summary>Evalúa acceso operativo para el rol indicado o consulta en modo lectura para auditor.</summary>
-    public bool PuedeOperarOAuditarPantalla(bool tieneRol, IPantalla pantalla) =>
-        ((!EsAuditor && tieneRol) || EsAuditor) && TieneAlgunPermiso(pantalla.Permisos);
+    /// <summary>Indica si la sesión solo cuenta con acceso de lectura para los permisos de una pantalla.</summary>
+    public bool EsSoloLecturaPara(IEnumerable<string> permisos) =>
+        !TieneAlgunaCapacidad(permisos) && TieneAlgunaCapacidadLectura(permisos);
 }

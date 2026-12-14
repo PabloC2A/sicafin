@@ -1,6 +1,7 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -137,9 +138,11 @@
               </StackPanel>
               <diseno:GrillaCamposAdaptativa AnchoColapso="620" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="6">
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Identificador de la resolución de aprobación" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                  <TextBox Text="{Binding Cuenta.ResolucionId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="Identificador de la resolución de aprobación" />
+                  <TextBlock Text="Resolución de aprobación" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" SelectedItem="{Binding ResolucionCuentaSeleccionada}"
+                            HorizontalAlignment="Stretch"
+                            DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                            AutomationProperties.Name="Resolución de aprobación" />
                 </StackPanel>
                 <TextBlock Classes="ayuda-campo" VerticalAlignment="Center" TextWrapping="Wrap"
                            Text="Las cuentas que usa la caja requieren una resolución con acta aprobada para ese alcance." />
@@ -227,9 +230,11 @@
               <TextBlock Text="Cuentas de contrapartida" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
               <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Identificador del tipo de transacción" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                  <TextBox Text="{Binding Matriz.TipoId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="Identificador del tipo de transacción" />
+                  <TextBlock Text="Tipo de transacción *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <ComboBox ItemsSource="{Binding TiposTransaccionDisponibles}" SelectedItem="{Binding TipoMatrizSeleccionado}"
+                            HorizontalAlignment="Stretch"
+                            DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionTipoTransaccionCatalogo}"
+                            AutomationProperties.Name="Tipo de transacción" />
                 </StackPanel>
                 <StackPanel Spacing="4">
                   <TextBlock Text="Componente (opcional)" Classes="etiqueta-campo" />
@@ -241,24 +246,31 @@
                   </ComboBox>
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Identificador del producto (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                  <TextBox Text="{Binding Matriz.ProductoId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="Identificador del producto (opcional)" />
+                  <TextBlock Text="Producto de crédito (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <ComboBox ItemsSource="{Binding ProductosCreditoDisponibles}" SelectedItem="{Binding ProductoMatrizSeleccionado}"
+                            HorizontalAlignment="Stretch"
+                            DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionProductoCreditoCatalogo}"
+                            AutomationProperties.Name="Producto de crédito (opcional)" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Identificador del segmento (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                  <TextBox Text="{Binding Matriz.SegmentoId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="Identificador del segmento (opcional)" />
+                  <TextBlock Text="Segmento (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <Border Classes="resumen-operacion">
+                    <TextBlock Text="{Binding ResumenSegmentoMatriz}" TextWrapping="Wrap" />
+                  </Border>
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Identificador de la cuenta del debe" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                  <TextBox Text="{Binding Matriz.CuentaDebeId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="Identificador de la cuenta del debe" />
+                  <TextBlock Text="Cuenta del debe *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}" SelectedItem="{Binding CuentaDebeMatrizSeleccionada}"
+                            HorizontalAlignment="Stretch"
+                            DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
+                            AutomationProperties.Name="Cuenta del debe" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Identificador de la cuenta del haber" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                  <TextBox Text="{Binding Matriz.CuentaHaberId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="Identificador de la cuenta del haber" />
+                  <TextBlock Text="Cuenta del haber *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}" SelectedItem="{Binding CuentaHaberMatrizSeleccionada}"
+                            HorizontalAlignment="Stretch"
+                            DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
+                            AutomationProperties.Name="Cuenta del haber" />
                 </StackPanel>
                 <StackPanel Spacing="4">
                   <TextBlock Text="Estado de cartera (opcional)" Classes="etiqueta-campo" />
@@ -318,19 +330,24 @@
                            AutomationProperties.Name="Porcentaje en millonésimas (solo cálculo porcentual)" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Identificador del artículo (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                  <TextBox Text="{Binding Concepto.ArticuloId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="Identificador del artículo (opcional)" />
+                  <TextBlock Text="Artículo (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <Border Classes="resumen-operacion">
+                    <TextBlock Text="{Binding ResumenArticuloConcepto}" TextWrapping="Wrap" />
+                  </Border>
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Identificador de la cuenta del debe" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                  <TextBox Text="{Binding Concepto.CuentaDebeId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="Identificador de la cuenta del debe" />
+                  <TextBlock Text="Cuenta del debe *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}" SelectedItem="{Binding CuentaDebeConceptoSeleccionada}"
+                            HorizontalAlignment="Stretch"
+                            DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
+                            AutomationProperties.Name="Cuenta del debe del concepto" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Identificador de la cuenta del haber" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                  <TextBox Text="{Binding Concepto.CuentaHaberId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="Identificador de la cuenta del haber" />
+                  <TextBlock Text="Cuenta del haber *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}" SelectedItem="{Binding CuentaHaberConceptoSeleccionada}"
+                            HorizontalAlignment="Stretch"
+                            DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
+                            AutomationProperties.Name="Cuenta del haber del concepto" />
                 </StackPanel>
                 <StackPanel Spacing="4">
                   <TextBlock Text="Vigente desde" Classes="etiqueta-campo" />
@@ -353,9 +370,11 @@
               </WrapPanel>
               <SelectableTextBlock Text="{Binding ArchivoCsv}" TextWrapping="Wrap"
                                    IsVisible="{Binding ArchivoCsv, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              <TextBlock Text="Identificador de la resolución de aprobación (para cuentas usadas por la caja)" Classes="etiqueta-campo" TextWrapping="Wrap" />
-              <TextBox Text="{Binding ResolucionCsvId, Mode=TwoWay}" MaxLength="36"
-                       AutomationProperties.Name="Identificador de la resolución de aprobación del lote" />
+              <TextBlock Text="Resolución de aprobación (para cuentas usadas por la caja)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+              <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" SelectedItem="{Binding ResolucionCsvSeleccionada}"
+                        HorizontalAlignment="Stretch"
+                        DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                        AutomationProperties.Name="Resolución de aprobación del lote" />
               <Button Classes="boton-primario" HorizontalAlignment="Left" Content="Importar plan de cuentas" Command="{Binding ImportarCommand}" />
             </StackPanel>
           </Border>

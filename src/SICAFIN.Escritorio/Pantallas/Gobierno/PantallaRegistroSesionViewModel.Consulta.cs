@@ -50,7 +50,7 @@ public sealed partial class PantallaRegistroSesionViewModel
 
     partial void OnOrganoSeleccionadoChanged(OpcionOrganoConsultado? value)
     {
-        if (value is not null)
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.OrganoId) || string.IsNullOrWhiteSpace(OrganoId)))
         {
             OrganoId = value.OrganoId;
         }

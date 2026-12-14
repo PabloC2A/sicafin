@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Contabilidad;
@@ -31,23 +32,61 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
     public string Modulo => "Registro y cierre";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d8.registrar_nota_de_debito_o_de_credito"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarNotaDeDebitoODeCredito];
 
-    internal override string RolRequerido => "CONTADOR";
 
     public IReadOnlyList<string> TiposNota { get; } = ["DEBITO", "CREDITO"];
 
+    public ObservableCollection<OpcionUsuarioCatalogo> SupervisoresDisponibles { get; } =
+        [new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado")];
+
     public PaginadorLista<FilaNotaContableTabla> PaginadorNotas { get; } = new(8);
 
-    [ObservableProperty] public partial string CuentaAhorroId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string NumeroCuenta { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCuentaAhorro))]
+    public partial string CuentaAhorroId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCuentaAhorro))]
+    public partial string NumeroCuenta { get; set; } = string.Empty;
     [ObservableProperty] public partial string TipoNota { get; set; } = "DEBITO";
     [ObservableProperty] public partial string MontoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string Motivo { get; set; } = string.Empty;
     [ObservableProperty] public partial string DocumentoSoporte { get; set; } = string.Empty;
-    [ObservableProperty] public partial string SolicitudAprobacionId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAprobacionNota))]
+    public partial string SolicitudAprobacionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionUsuarioCatalogo? SupervisorSeleccionado { get; set; }
     [ObservableProperty] public partial string AprobadoPor { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenNota { get; private set; } = string.Empty;
+
+    public string ResumenCuentaAhorro => !string.IsNullOrWhiteSpace(NumeroCuenta)
+        ? $"Cuenta N.º {NumeroCuenta.Trim()}"
+        : !string.IsNullOrWhiteSpace(CuentaAhorroId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimaCuentaAhorroId)
+            ? "Cuenta de ahorro vinculada desde la sesión."
+            : "Ingrese el número de cuenta o presione Precargar desde sesión.";
+
+    public string ResumenAprobacionNota => !string.IsNullOrWhiteSpace(SolicitudAprobacionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimaSolicitudAprobacionId)
+        ? "Solicitud de doble firma vinculada desde la sesión."
+        : "Sin solicitud de doble firma vinculada.";
+
+    partial void OnSupervisorSeleccionadoChanged(OpcionUsuarioCatalogo? value) =>
+        AprobadoPor = value?.UsuarioId ?? string.Empty;
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        SupervisoresDisponibles.Clear();
+        SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
+        foreach (var u in usuarios)
+        {
+            SupervisoresDisponibles.Add(u);
+        }
+
+        if (string.IsNullOrWhiteSpace(AprobadoPor))
+        {
+            SupervisorSeleccionado = SupervisoresDisponibles[0];
+        }
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -181,6 +220,7 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
         CuentaAhorroId = NumeroCuenta = MontoTexto = Motivo = DocumentoSoporte =
             SolicitudAprobacionId = AprobadoPor = ResumenNota = string.Empty;
         TipoNota = "DEBITO";
+        SupervisorSeleccionado = SupervisoresDisponibles.FirstOrDefault();
         _notas.Clear();
         PaginadorNotas.RefrescarFuente(_notas);
     }

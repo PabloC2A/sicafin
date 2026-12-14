@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.AuditoriaInterna;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -28,9 +29,8 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
     public string Modulo => "Auditoría interna";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d14.planificar_y_ejecutar_auditoria"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.PlanificarYEjecutarAuditoria];
 
-    internal override string RolRequerido => "AUDITOR";
 
     private ServicioAuditoriaInterna.ServicioAuditoriaInternaClient Cliente =>
         Canal.Cliente<ServicioAuditoriaInterna.ServicioAuditoriaInternaClient>();
@@ -46,7 +46,9 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
     [ObservableProperty] public partial string ResumenAuditoria { get; private set; } = string.Empty;
 
     // Auditor
+    [NotifyPropertyChangedFor(nameof(ResumenAuditorSeleccionado))]
     [ObservableProperty] public partial string AuditorId { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(ResumenPersonaAuditora))]
     [ObservableProperty] public partial string AuditorPersonaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string AuditorTipo { get; set; } = "INTERNO";
     [ObservableProperty] public partial string RegistroCalificacionSeps { get; set; } = string.Empty;
@@ -65,10 +67,12 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
     [ObservableProperty] public partial string VerificacionPlaConclusion { get; set; } = string.Empty;
 
     // Hallazgo
+    [NotifyPropertyChangedFor(nameof(ResumenHallazgoAuditoria))]
     [ObservableProperty] public partial string HallazgoAuditoriaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string HallazgoTitulo { get; set; } = string.Empty;
     [ObservableProperty] public partial string HallazgoCondicion { get; set; } = string.Empty;
     [ObservableProperty] public partial string HallazgoCriterio { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(ResumenHallazgoArticulo))]
     [ObservableProperty] public partial string HallazgoArticuloId { get; set; } = string.Empty;
     [ObservableProperty] public partial string HallazgoRiesgo { get; set; } = "MEDIO";
     [ObservableProperty] public partial string HallazgoRecomendacion { get; set; } = string.Empty;
@@ -76,6 +80,7 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
     [ObservableProperty] public partial string ResumenHallazgo { get; private set; } = string.Empty;
 
     // Informe final
+    [NotifyPropertyChangedFor(nameof(ResumenInformeAuditoria))]
     [ObservableProperty] public partial string InformeAuditoriaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string InformePeriodoHasta { get; set; } = string.Empty;
     [ObservableProperty] public partial string InformeOpinion { get; set; } = string.Empty;
@@ -111,7 +116,7 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
             {
                 var a = r.Auditoria;
                 Canal.Operativo.UltimaAuditoriaId = a.AuditoriaId;
-                Canal.Operativo.UltimoAuditorId = a.AuditorId;
+                Canal.Operativo.UltimoAuditorId = AuditorId = a.AuditorId;
                 HallazgoAuditoriaId = InformeAuditoriaId = a.AuditoriaId;
                 TablaHallazgos.Cargar(a.Hallazgos.Select(h => new FilaTexto(
                     h.HallazgoId,
@@ -349,6 +354,7 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
 
     protected override void AlCambiarUsuario()
     {
+        ResolucionesDisponibles = [new(string.Empty, "Sin resolución vinculada")];
         base.AlCambiarUsuario();
         CancelarConsultaActiva(ConsultarAuditoriaCommand);
     }
@@ -361,6 +367,10 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
 
     protected override void LimpiarFormulario()
     {
+        BuscarAuditorCommand.Cancel();
+        IdentificacionAuditorBusqueda = NombreAuditorEncontrado = string.Empty;
+        MostrarCapturaAuditor = false;
+        ResolucionSeleccionada = null;
         ConsultaAuditoriaId = AuditorId = AuditorPersonaId = RegistroCalificacionSeps = ResumenAuditor =
             PeriodoDesde = PeriodoHasta = PlanControlId = PlanAnioTexto = PlanActividades = ResolucionId =
             VerificacionPlaAnioTexto = VerificacionPlaConclusion = HallazgoAuditoriaId = HallazgoTitulo =
@@ -373,4 +383,130 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
         EsVerificacionPla = false;
         LimpiarConsulta();
     }
+
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; private set; } = [new(string.Empty, "Sin resolución vinculada")];
+
+    /// <summary>Opción elegida en el formulario.</summary>
+    [ObservableProperty]
+    public partial OpcionResolucionOrganoCatalogo? ResolucionSeleccionada { get; set; }
+
+    partial void OnResolucionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? oldValue, OpcionResolucionOrganoCatalogo? newValue)
+    {
+        if (newValue is not null && (!string.IsNullOrWhiteSpace(newValue.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionId)))
+        {
+            ResolucionId = newValue.ResolucionId;
+        }
+        else if (newValue is not null && oldValue is not null && ResolucionId == oldValue.ResolucionId)
+        {
+            ResolucionId = string.Empty;
+        }
+    }
+
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var (_, resoluciones, aviso) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        ResolucionesDisponibles = [new(string.Empty, "Sin resolución vinculada"), .. resoluciones];
+        ResolucionSeleccionada = ResolucionesDisponibles.FirstOrDefault(opcion => opcion.ResolucionId == ResolucionId);
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
+
+
+    /// <summary>Cédula o RUC para buscar en el registro de personas.</summary>
+    [ObservableProperty]
+    public partial string IdentificacionAuditorBusqueda { get; set; } = string.Empty;
+
+    /// <summary>Nombre de la persona encontrada.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPersonaAuditora))]
+    public partial string NombreAuditorEncontrado { get; private set; } = string.Empty;
+
+    /// <summary>Persona vinculada al formulario.</summary>
+    public string ResumenPersonaAuditora => string.IsNullOrWhiteSpace(AuditorPersonaId)
+        ? "Busque por cédula o RUC."
+        : string.IsNullOrWhiteSpace(NombreAuditorEncontrado) ? "Persona auditora seleccionado." : NombreAuditorEncontrado;
+
+    partial void OnIdentificacionAuditorBusquedaChanged(string value)
+    {
+        BuscarAuditorCommand.Cancel();
+        MostrarCapturaAuditor = false;
+        if (!string.IsNullOrWhiteSpace(NombreAuditorEncontrado))
+        {
+            NombreAuditorEncontrado = string.Empty;
+            AuditorPersonaId = string.Empty;
+        }
+    }
+
+    [RelayCommand]
+    private async Task BuscarAuditorAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var documento = IdentificacionAuditorBusqueda.Trim();
+        if (documento.Length is not (10 or 13) || !documento.All(char.IsAsciiDigit))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, "Ingrese una cédula o RUC válido.");
+            return;
+        }
+
+        AuditorPersonaId = NombreAuditorEncontrado = string.Empty;
+        var tipoDocumento = documento.Length == 13 ? "R" : "C";
+        var (persona, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
+            Canal, tipoDocumento, documento, Plazo(), ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        if (persona is null || string.IsNullOrWhiteSpace(persona.PersonaId))
+        {
+            MostrarCapturaAuditor = aviso is not null;
+            PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró una persona con esa identificación.");
+            return;
+        }
+
+        MostrarCapturaAuditor = false;
+        AuditorPersonaId = persona.PersonaId;
+        NombreAuditorEncontrado = persona.NombreCompleto;
+    }
+
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenAuditorSeleccionado => string.IsNullOrWhiteSpace(AuditorId)
+        ? "Nuevo auditor."
+        : "Auditor existente seleccionado.";
+
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenHallazgoAuditoria => string.IsNullOrWhiteSpace(HallazgoAuditoriaId)
+        ? "Consulte una auditoría o cargue la última de la sesión."
+        : "Auditoría seleccionada para el hallazgo.";
+
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenHallazgoArticulo => string.IsNullOrWhiteSpace(HallazgoArticuloId)
+        ? "Sin artículo normativo vinculado."
+        : "Artículo normativo vinculado.";
+
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenInformeAuditoria => string.IsNullOrWhiteSpace(InformeAuditoriaId)
+        ? "Consulte una auditoría o cargue la última de la sesión."
+        : "Auditoría seleccionada para el informe.";
+
+
+    /// <summary>Ofrece la referencia manual si la consulta no está disponible.</summary>
+    [ObservableProperty]
+    public partial bool MostrarCapturaAuditor { get; private set; }
+
 }

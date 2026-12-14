@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.CajaOperativa;
 using SICAFIN.Contratos.Comun;
@@ -58,12 +59,14 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d1.depositar_ahorro",
-        "d1.retirar_ahorro",
-        "d1.transferir_entre_cuentas",
+        CatalogoPermisos.DepositarAhorro,
+        CatalogoPermisos.RetirarAhorro,
+        CatalogoPermisos.TransferirEntreCuentas,
     ];
 
-    internal override string RolRequerido => "CAJERO";
+
+    public ObservableCollection<OpcionUsuarioCatalogo> SupervisoresDisponibles { get; } =
+        [new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado")];
 
     [ObservableProperty] public partial int IndicePestana { get; set; }
     [ObservableProperty] public partial bool PuedeDepositar { get; private set; } = true;
@@ -74,7 +77,9 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
     [ObservableProperty] public partial string CuentaDeposito { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCuentaDeposito { get; private set; } = string.Empty;
     [ObservableProperty] public partial string MontoDepositoTexto { get; set; } = string.Empty;
-    [ObservableProperty] public partial string TurnoDepositoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenTurnoDeposito))]
+    public partial string TurnoDepositoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string DocumentoDeposito { get; set; } = string.Empty;
     [ObservableProperty] public partial string BeneficiarioDeposito { get; set; } = string.Empty;
     [ObservableProperty] public partial string OrigenFondosDeposito { get; set; } = string.Empty;
@@ -85,13 +90,18 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
     [ObservableProperty] public partial string CuentaRetiro { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCuentaRetiro { get; private set; } = string.Empty;
     [ObservableProperty] public partial string MontoRetiroTexto { get; set; } = string.Empty;
-    [ObservableProperty] public partial string TurnoRetiroId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenTurnoRetiro))]
+    public partial string TurnoRetiroId { get; set; } = string.Empty;
     [ObservableProperty] public partial string DocumentoRetiro { get; set; } = string.Empty;
     [ObservableProperty] public partial string BeneficiarioRetiro { get; set; } = string.Empty;
     [ObservableProperty] public partial string OrigenFondosRetiro { get; set; } = string.Empty;
     [ObservableProperty] public partial string DestinoFondosRetiro { get; set; } = string.Empty;
     [ObservableProperty] public partial string ArchivoLicitudRetiroId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string SolicitudAprobacionRetiroId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAprobacionRetiro))]
+    public partial string SolicitudAprobacionRetiroId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionUsuarioCatalogo? SupervisorRetiroSeleccionado { get; set; }
     [ObservableProperty] public partial string AprobadoPorRetiro { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenResultadoRetiro { get; private set; } = string.Empty;
 
@@ -102,18 +112,57 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
     [ObservableProperty] public partial string ResumenCuentaDestino { get; private set; } = string.Empty;
     [ObservableProperty] public partial string MontoTransferenciaTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string DocumentoTransferencia { get; set; } = string.Empty;
-    [ObservableProperty] public partial string SolicitudAprobacionTransferenciaId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAprobacionTransferencia))]
+    public partial string SolicitudAprobacionTransferenciaId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionUsuarioCatalogo? SupervisorTransferenciaSeleccionado { get; set; }
     [ObservableProperty] public partial string AprobadoPorTransferencia { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenResultadoTransferencia { get; private set; } = string.Empty;
+
+    public string ResumenTurnoDeposito => !string.IsNullOrWhiteSpace(TurnoDepositoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.TurnoActivoId)
+        ? "Turno operativo activo listo en esta sesión."
+        : "Se utilizará el turno abierto de su usuario.";
+
+    public string ResumenTurnoRetiro => !string.IsNullOrWhiteSpace(TurnoRetiroId) || !string.IsNullOrWhiteSpace(Canal.Operativo.TurnoActivoId)
+        ? "Turno operativo activo listo en esta sesión."
+        : "Se utilizará el turno abierto de su usuario.";
+
+    public string ResumenAprobacionRetiro => string.IsNullOrWhiteSpace(SolicitudAprobacionRetiroId)
+        ? "Sin solicitud de doble firma vinculada."
+        : "Solicitud de doble firma vinculada desde la sesión.";
+
+    public string ResumenAprobacionTransferencia => string.IsNullOrWhiteSpace(SolicitudAprobacionTransferenciaId)
+        ? "Sin solicitud de doble firma vinculada."
+        : "Solicitud de doble firma vinculada desde la sesión.";
+
+    partial void OnSupervisorRetiroSeleccionadoChanged(OpcionUsuarioCatalogo? value) =>
+        AprobadoPorRetiro = value?.UsuarioId ?? string.Empty;
+
+    partial void OnSupervisorTransferenciaSeleccionadoChanged(OpcionUsuarioCatalogo? value) =>
+        AprobadoPorTransferencia = value?.UsuarioId ?? string.Empty;
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        SupervisoresDisponibles.Clear();
+        SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
+        foreach (var usuario in usuarios)
+        {
+            SupervisoresDisponibles.Add(usuario);
+        }
+
+        SupervisorRetiroSeleccionado = SupervisoresDisponibles[0];
+        SupervisorTransferenciaSeleccionado = SupervisoresDisponibles[0];
+    }
 
     /// <inheritdoc />
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsCajero, "d1.depositar_ahorro"),
-            sesion.PuedeOperar(sesion.EsCajero, "d1.retirar_ahorro"),
-            sesion.PuedeOperar(sesion.EsCajero, "d1.transferir_entre_cuentas"));
+            sesion.TieneCapacidad(CatalogoPermisos.DepositarAhorro),
+            sesion.TieneCapacidad(CatalogoPermisos.RetirarAhorro),
+            sesion.TieneCapacidad(CatalogoPermisos.TransferirEntreCuentas));
     }
 
     internal void EstablecerAutorizacion(bool puedeDepositar, bool puedeRetirar, bool puedeTransferir)
@@ -598,5 +647,9 @@ public sealed partial class PantallaOperacionesAhorroViewModel(CanalServicio can
         CuentaOrigen = ResumenCuentaOrigen = CuentaDestino = ResumenCuentaDestino = MontoTransferenciaTexto =
             DocumentoTransferencia = SolicitudAprobacionTransferenciaId = AprobadoPorTransferencia =
             ResumenResultadoTransferencia = string.Empty;
+        SupervisoresDisponibles.Clear();
+        SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
+        SupervisorRetiroSeleccionado = SupervisoresDisponibles[0];
+        SupervisorTransferenciaSeleccionado = SupervisoresDisponibles[0];
     }
 }

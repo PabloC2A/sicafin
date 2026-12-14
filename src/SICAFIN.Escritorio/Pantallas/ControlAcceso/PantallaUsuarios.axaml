@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -127,9 +127,10 @@
             <StackPanel Spacing="12" IsVisible="{Binding !HayConfirmacionAcceso}">
               <diseno:GrillaCamposAdaptativa AnchoColapso="600" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Identificador de usuario" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding UsuarioAccesoId, Mode=TwoWay}" MaxLength="36"
-                           AutomationProperties.Name="Identificador de usuario para gestión de acceso" />
+                  <TextBlock Text="Usuario para gestión de acceso" Classes="etiqueta-campo" />
+                  <Border Classes="resumen-operacion">
+                    <TextBlock Text="{Binding ResumenUsuarioAcceso}" TextWrapping="Wrap" />
+                  </Border>
                 </StackPanel>
                 <StackPanel Spacing="4">
                   <TextBlock Text="Fecha efectiva de baja" Classes="etiqueta-campo" />

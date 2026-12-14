@@ -1,7 +1,8 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
@@ -29,8 +30,10 @@
             <TextBlock Text="Registrar nota contable" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador de cuenta de ahorro (si no ingresa número)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding CuentaAhorroId}"  AutomationProperties.Name="Identificador de cuenta de ahorro (si no ingresa número)"/>
+                <TextBlock Text="Cuenta de ahorro vinculada" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenCuentaAhorro}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Número de cuenta de ahorro" Classes="etiqueta-campo" />
@@ -49,12 +52,17 @@
                 <TextBox Text="{Binding DocumentoSoporte}"  AutomationProperties.Name="Documento soporte (opcional)"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding SolicitudAprobacionId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
+                <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenAprobacionNota}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador aprobador (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding AprobadoPor}"  AutomationProperties.Name="Identificador aprobador (opcional)"/>
+                <TextBlock Text="Supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding SupervisoresDisponibles}" SelectedItem="{Binding SupervisorSeleccionado}"
+                          HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
+                          AutomationProperties.Name="Supervisor aprobador (opcional)" />
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <TextBox Text="{Binding Motivo}" PlaceholderText="Motivo detallado de la nota contable"  AutomationProperties.Name="Registrar nota contable"/>

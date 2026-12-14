@@ -1,8 +1,9 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
@@ -91,8 +92,10 @@
                 <TextBlock Text="Definir estructura reglamentaria" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del ente regulador" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding EnteId}"  AutomationProperties.Name="Identificador del ente regulador"/>
+                    <TextBlock Text="Ente regulador" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenEnte}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Código" Classes="etiqueta-campo" />
@@ -123,8 +126,10 @@
                     <form:CampoFecha SelectedDate="{Binding VigenteHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente hasta" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador estructura previa requerida (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding RequiereEstructuraId}"  AutomationProperties.Name="Identificador estructura previa requerida (opcional)"/>
+                    <TextBlock Text="Estructura previa requerida (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenRequiereEstructura}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
 
@@ -135,7 +140,9 @@
                   <TextBox Text="{Binding DominioCampo}" PlaceholderText="Dominio"  AutomationProperties.Name="Dominio"/>
                   <TextBox Text="{Binding LongitudCampoTexto}" PlaceholderText="Longitud"  AutomationProperties.Name="Longitud"/>
                   <TextBox Text="{Binding OrigenCampo}" PlaceholderText="Origen"  AutomationProperties.Name="Origen"/>
-                  <TextBox Text="{Binding CatalogoCampoId}" PlaceholderText="Identificador catálogo (opcional)"  AutomationProperties.Name="Identificador catálogo (opcional)"/>
+                  <Border Classes="resumen-operacion">
+                    <TextBlock Text="{Binding ResumenCatalogoCampo}" TextWrapping="Wrap" />
+                  </Border>
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Campo obligatorio" IsChecked="{Binding CampoObligatorio}" />
                 <StackPanel Orientation="Horizontal" Spacing="10">
@@ -146,7 +153,11 @@
                 <TextBlock Text="Reglas de cuadre" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="4" ColumnSpacing="10" RowSpacing="8">
                   <TextBox Text="{Binding DescripcionRegla}" PlaceholderText="Descripción de regla"  AutomationProperties.Name="Descripción de regla"/>
-                  <TextBox Text="{Binding CuentaReglaId}" PlaceholderText="Identificador cuenta (opcional)"  AutomationProperties.Name="Identificador cuenta (opcional)"/>
+                  <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}"
+                            SelectedItem="{Binding CuentaReglaSeleccionada}"
+                            HorizontalAlignment="Stretch"
+                            DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
+                            AutomationProperties.Name="Cuenta contable de la regla (opcional)" />
                   <TextBox Text="{Binding FiltroRegla}" PlaceholderText="Filtro (opcional)"  AutomationProperties.Name="Filtro (opcional)"/>
                   <TextBox Text="{Binding ToleranciaReglaTexto}" PlaceholderText="Tolerancia (USD)"  AutomationProperties.Name="Tolerancia (USD)"/>
                 </diseno:GrillaCamposAdaptativa>
@@ -170,21 +181,27 @@
                 <TextBlock Text="Preparar archivo de estructura" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del período contable" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PeriodoPrepararId}"  AutomationProperties.Name="Identificador del período contable"/>
+                    <TextBlock Text="Período contable" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenPeriodoPreparar}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Código de estructura" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding CodigoEstructuraPreparar}"  AutomationProperties.Name="Código de estructura"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador emisión anterior a reemplazar (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ReemplazaEmisionId}"  AutomationProperties.Name="Identificador emisión anterior a reemplazar (opcional)"/>
+                    <TextBlock Text="Emisión anterior a reemplazar (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenReemplazaEmision}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Carga inicial" IsChecked="{Binding EsCargaInicial}" />
                 <Grid ColumnDefinitions="*,150,Auto,Auto" ColumnSpacing="10">
-                  <TextBox Text="{Binding ReglaValorId}" PlaceholderText="ID regla de cuadre (opcional)"  AutomationProperties.Name="ID regla de cuadre (opcional)"/>
+                  <Border Classes="resumen-operacion">
+                    <TextBlock Text="{Binding ResumenReglaValor}" TextWrapping="Wrap" />
+                  </Border>
                   <TextBox Grid.Column="1" Text="{Binding ValorReglaTexto}" PlaceholderText="Valor (USD)"  AutomationProperties.Name="Valor (USD)"/>
                   <Button Grid.Column="2" Classes="boton-secundario" Content="Agregar valor" Command="{Binding AgregarValorReglaCommand}" />
                   <Button Grid.Column="3" Classes="boton-secundario" Content="Quitar" Command="{Binding QuitarValorReglaCommand}" />
@@ -235,8 +252,10 @@
                 <TextBlock Text="Registrar envío manual y acuse del regulador" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del reporte emitido" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ReporteEnvioId}"  AutomationProperties.Name="Identificador del reporte emitido"/>
+                    <TextBlock Text="Reporte emitido" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenReporteEnvio}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha y hora de envío (opcional)" Classes="etiqueta-campo" />
@@ -247,8 +266,10 @@
                     <TextBox Text="{Binding AcuseRecibo}"  AutomationProperties.Name="Número / detalle de acuse de recibo"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador archivo de acuse (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AcuseArchivoId}"  AutomationProperties.Name="Identificador archivo de acuse (opcional)"/>
+                    <TextBlock Text="Archivo de acuse (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenAcuseArchivo}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Acuse aceptado por el ente regulador" IsChecked="{Binding AcuseAceptado}" />

@@ -44,7 +44,7 @@ public sealed partial class PantallaAdoptarResolucionViewModel
 
     partial void OnSesionSeleccionadaChanged(OpcionSesionConsultada? value)
     {
-        if (value is not null)
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.SesionId) || string.IsNullOrWhiteSpace(SesionId)))
         {
             SesionId = value.SesionId;
         }

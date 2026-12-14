@@ -1,4 +1,4 @@
-syntax = "proto3";
+﻿syntax = "proto3";
 
 package sicafin.control_acceso.v1;
 
@@ -26,6 +26,7 @@ message IniciarSesionRespuesta {
   repeated string permisos = 7;
   string inicio_utc = 8;
   sicafin.comun.v1.Error error = 9;
+  repeated string capacidades = 10;
 }
 
 // Estado del ciclo de vida de una suplencia temporal del Oficial de Cumplimiento.

@@ -41,7 +41,6 @@ public sealed class TurnosCajaPresentacionPruebas
                 AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(
                     vista,
                     "Caja",
-                    "Identificador de la caja",
                     "Saldo inicial declarado (USD)");
 
                 var pestanas = Assert.Single(vista.GetVisualDescendants().OfType<TabControl>());
@@ -50,9 +49,8 @@ public sealed class TurnosCajaPresentacionPruebas
 
                 AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(
                     vista,
-                    "Identificador del turno (vacío usa el turno abierto del cajero)",
-                    "Identificador del testigo (opcional / requerido si existe diferencia)",
-                    "Identificador política de retención del acta",
+                    "Testigo del arqueo (si existe diferencia)",
+                    "Política de retención del acta",
                     "Clasificación del acta",
                     "Justificación");
             });

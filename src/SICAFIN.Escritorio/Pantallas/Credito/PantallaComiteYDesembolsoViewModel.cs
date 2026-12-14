@@ -15,13 +15,21 @@ public sealed record FilaVotoComiteEntrada(
     string DignatarioId,
     DecisionVotoComiteContrato Decision,
     string DecisionEtiqueta,
-    bool ConflictoInteres);
+    bool ConflictoInteres,
+    string EtiquetaVisible = "")
+{
+    public string NombreMostrar => string.IsNullOrWhiteSpace(EtiquetaVisible) ? DignatarioId : EtiquetaVisible;
+}
 
 /// <summary>Garante solidario propuesto antes de conceder el crédito.</summary>
 public sealed record FilaGarantePropuesto(
     string SocioGaranteId,
     long PctBloqueoMillonesimas,
-    string PorcentajeTexto);
+    string PorcentajeTexto,
+    string EtiquetaVisible = "")
+{
+    public string NombreMostrar => string.IsNullOrWhiteSpace(EtiquetaVisible) ? SocioGaranteId : EtiquetaVisible;
+}
 
 /// <summary>Cuota de la tabla de amortización generada al conceder un crédito.</summary>
 public sealed record FilaCuotaAmortizacionTabla(
@@ -49,12 +57,11 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d5.resolver_solicitud_en_comite",
-        "d5.conceder_credito",
-        "d5.desembolsar_credito",
+        CatalogoPermisos.ResolverSolicitudEnComite,
+        CatalogoPermisos.ConcederCredito,
+        CatalogoPermisos.DesembolsarCredito,
     ];
 
-    internal override string RolRequerido => "OFICIAL_CREDITO";
 
     public IReadOnlyList<OpcionDecisionVoto> DecisionesVoto { get; } =
     [
@@ -83,6 +90,15 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
 
     public IReadOnlyList<string> FormasLicitud { get; } = ["EFECTIVO", "TRANSFERENCIA"];
 
+    public ObservableCollection<OpcionSesionOrganoCatalogo> SesionesOrganoDisponibles { get; } =
+        [new OpcionSesionOrganoCatalogo(string.Empty, "Seleccione una sesión de comité")];
+
+    public ObservableCollection<OpcionParroquiaCatalogo> ParroquiasDisponibles { get; } =
+        [new OpcionParroquiaCatalogo(string.Empty, "Seleccione una parroquia de destino")];
+
+    public ObservableCollection<OpcionUsuarioCatalogo> SupervisoresDisponibles { get; } =
+        [new OpcionUsuarioCatalogo(string.Empty, "Sin selección")];
+
     public ObservableCollection<FilaVotoComiteEntrada> VotosComite { get; } = [];
     public ObservableCollection<FilaGarantePropuesto> GarantesPropuestos { get; } = [];
     public PaginadorLista<FilaCuotaAmortizacionTabla> PaginadorTablaAmortizacion { get; } = new(10);
@@ -95,15 +111,19 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
     // --- Tab 0: Comité ---
     [ObservableProperty] public partial string SolicitudComiteId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenPresentacionComite { get; private set; } = string.Empty;
+    [ObservableProperty] public partial OpcionSesionOrganoCatalogo? SesionComiteSeleccionada { get; set; }
     [ObservableProperty] public partial string SesionComiteId { get; set; } = string.Empty;
     [ObservableProperty] public partial string NumeroResolucionComite { get; set; } = string.Empty;
     [ObservableProperty] public partial string TextoResolucionComite { get; set; } = string.Empty;
     [ObservableProperty] public partial string AbstencionesComiteTexto { get; set; } = "0";
     [ObservableProperty] public partial bool VotoSecretoComite { get; set; }
-    [ObservableProperty] public partial string ArchivoActaComiteId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenArchivoActaComite))]
+    public partial string ArchivoActaComiteId { get; set; } = string.Empty;
     [ObservableProperty] public partial string MotivoNegacionComite { get; set; } = string.Empty;
     [ObservableProperty] public partial string ExcepcionJustificacion { get; set; } = string.Empty;
     [ObservableProperty] public partial string ExcepcionPolitica { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionUsuarioCatalogo? DignatarioVotoSeleccionado { get; set; }
     [ObservableProperty] public partial string DignatarioVotoId { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionDecisionVoto? DecisionVotoActual { get; set; }
     [ObservableProperty] public partial bool ConflictoInteresVoto { get; set; }
@@ -111,14 +131,19 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
     [ObservableProperty] public partial string ResumenResolucionComite { get; private set; } = string.Empty;
 
     // --- Tab 1: Concesión ---
-    [ObservableProperty] public partial string SolicitudConcesionId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSolicitudConcesion))]
+    public partial string SolicitudConcesionId { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionMetodoAmortizacion? MetodoAmortizacion { get; set; }
     [ObservableProperty] public partial string NumeroPagare { get; set; } = string.Empty;
     [ObservableProperty] public partial string CustodioPagare { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionParroquiaCatalogo? ParroquiaDestinoSeleccionada { get; set; }
     [ObservableProperty] public partial string ParroquiaDestinoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string NumeroOperacion { get; set; } = string.Empty;
     [ObservableProperty] public partial string TipoTitulo { get; set; } = "PAGARE";
-    [ObservableProperty] public partial string ArchivoPagareId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenArchivoPagare))]
+    public partial string ArchivoPagareId { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaPrimerVencimiento { get; set; } = string.Empty;
     [ObservableProperty] public partial string CargosInicialesTexto { get; set; } = "0.00";
     [ObservableProperty] public partial string DestinoFinanciero { get; set; } = string.Empty;
@@ -126,21 +151,40 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
     [ObservableProperty] public partial string TipoOrigen { get; set; } = "NUEVA";
     [ObservableProperty] public partial string ClaseGarantia { get; set; } = "GQ";
     [ObservableProperty] public partial string CondicionMef { get; set; } = "NA";
-    [ObservableProperty] public partial string SocioGarantePropuestoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string IdentificacionGaranteBusqueda { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenGaranteBuscado))]
+    public partial SocioRapidoEncontrado? GaranteEncontrado { get; private set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenGaranteBuscado))]
+    public partial string SocioGarantePropuestoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string PctBloqueoGaranteTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial FilaGarantePropuesto? GaranteSeleccionado { get; set; }
     [ObservableProperty] public partial string ResumenCreditoConcedido { get; private set; } = string.Empty;
 
     // --- Tab 2: Desembolso y anulación ---
-    [ObservableProperty] public partial string CreditoDesembolsoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCreditoDesembolso))]
+    public partial string CreditoDesembolsoId { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionCanalDesembolso? CanalDesembolso { get; set; }
-    [ObservableProperty] public partial string CuentaAhorroDesembolsoId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string TurnoDesembolsoId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string CuentaInstitucionalDesembolsoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NumeroCuentaDesembolso { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenCuentaDesembolso { get; private set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCuentaDesembolso))]
+    public partial string CuentaAhorroDesembolsoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenTurnoDesembolso))]
+    public partial string TurnoDesembolsoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCuentaInstitucionalDesembolso))]
+    public partial string CuentaInstitucionalDesembolsoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string EvidenciaOrdenPago { get; set; } = string.Empty;
     [ObservableProperty] public partial string OtrosDescuentosTexto { get; set; } = "0.00";
     [ObservableProperty] public partial string MontoAdicionalNovacionTexto { get; set; } = "0.00";
-    [ObservableProperty] public partial string SolicitudAprobacionDesembolsoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAprobacionDesembolso))]
+    public partial string SolicitudAprobacionDesembolsoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionUsuarioCatalogo? SupervisorDesembolsoSeleccionado { get; set; }
     [ObservableProperty] public partial string AprobadoPorDesembolso { get; set; } = string.Empty;
     [ObservableProperty] public partial string DocumentoSoporteDesembolso { get; set; } = string.Empty;
     [ObservableProperty] public partial string BeneficiarioFinalLicitud { get; set; } = string.Empty;
@@ -157,9 +201,9 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.resolver_solicitud_en_comite"),
-            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.conceder_credito"),
-            sesion.PuedeOperar(sesion.EsOficialCredito, "d5.desembolsar_credito"));
+            sesion.TieneCapacidad(CatalogoPermisos.ResolverSolicitudEnComite),
+            sesion.TieneCapacidad(CatalogoPermisos.ConcederCredito),
+            sesion.TieneCapacidad(CatalogoPermisos.DesembolsarCredito));
     }
 
     internal void EstablecerAutorizacion(bool puedeComite, bool puedeConceder, bool puedeDesembolsar)
@@ -168,6 +212,148 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
         PuedeConceder = puedeConceder;
         PuedeDesembolsar = puedeDesembolsar;
         IndicePestana = puedeComite ? 0 : puedeConceder ? 1 : 2;
+    }
+
+    public string ResumenSolicitudConcesion => !string.IsNullOrWhiteSpace(SolicitudConcesionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimaSolicitudCreditoId)
+        ? "Solicitud aprobada vinculada para concesión."
+        : "Resuelva en Comité o presione Precargar desde sesión.";
+
+    public string ResumenCreditoDesembolso => !string.IsNullOrWhiteSpace(CreditoDesembolsoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
+        ? "Crédito concedido listo para desembolso."
+        : "Conceda el crédito en la pestaña anterior o presione Precargar desde sesión.";
+
+    public string ResumenTurnoDesembolso => !string.IsNullOrWhiteSpace(TurnoDesembolsoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.TurnoActivoId)
+        ? "Turno operativo activo listo en esta sesión."
+        : "Si desembolsa en efectivo, se utilizará el turno abierto de su usuario.";
+
+    public string ResumenCuentaInstitucionalDesembolso => !string.IsNullOrWhiteSpace(CuentaInstitucionalDesembolsoId)
+        ? "Cuenta institucional seleccionada."
+        : "Para orden de pago sin cuenta previa, la oficina usará la cuenta institucional configurada.";
+
+    public string ResumenAprobacionDesembolso => string.IsNullOrWhiteSpace(SolicitudAprobacionDesembolsoId)
+        ? "Sin solicitud de doble firma vinculada."
+        : "Solicitud de doble firma vinculada desde la sesión.";
+
+    public string ResumenArchivoActaComite => string.IsNullOrWhiteSpace(ArchivoActaComiteId)
+        ? "Sin acta digital adjunta (opcional)."
+        : "Acta digital vinculada desde el repositorio documental.";
+
+    public string ResumenArchivoPagare => string.IsNullOrWhiteSpace(ArchivoPagareId)
+        ? "Sin archivo digital de pagaré (opcional)."
+        : "Archivo de pagaré vinculado desde el repositorio documental.";
+
+    public string ResumenGaranteBuscado => GaranteEncontrado is { EsSocio: true } g
+        ? $"Garante listo: {g.NombreCompleto} ({g.Identificacion})"
+        : !string.IsNullOrWhiteSpace(SocioGarantePropuestoId)
+            ? "Socio garante listo para agregar."
+            : "Busque un socio garante por cédula o RUC.";
+
+    partial void OnSesionComiteSeleccionadaChanged(OpcionSesionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.SesionId) || string.IsNullOrWhiteSpace(SesionComiteId)))
+        {
+            SesionComiteId = value.SesionId;
+        }
+    }
+
+    partial void OnParroquiaDestinoSeleccionadaChanged(OpcionParroquiaCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ParroquiaId) || string.IsNullOrWhiteSpace(ParroquiaDestinoId)))
+        {
+            ParroquiaDestinoId = value.ParroquiaId;
+        }
+    }
+
+    partial void OnDignatarioVotoSeleccionadoChanged(OpcionUsuarioCatalogo? value) =>
+        DignatarioVotoId = value?.UsuarioId ?? string.Empty;
+
+    partial void OnSupervisorDesembolsoSeleccionadoChanged(OpcionUsuarioCatalogo? value) =>
+        AprobadoPorDesembolso = value?.UsuarioId ?? string.Empty;
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var (sesiones, _, _) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        SesionesOrganoDisponibles.Clear();
+        SesionesOrganoDisponibles.Add(new OpcionSesionOrganoCatalogo(string.Empty, "Seleccione una sesión de comité"));
+        foreach (var sesion in sesiones)
+        {
+            SesionesOrganoDisponibles.Add(sesion);
+        }
+
+        if (string.IsNullOrWhiteSpace(SesionComiteId))
+        {
+            SesionComiteSeleccionada = SesionesOrganoDisponibles[0];
+        }
+
+        var (parroquias, _) = await ConsultasRapidasCanal.ListarParroquiasAsync(Canal, Plazo(), ct);
+        ParroquiasDisponibles.Clear();
+        ParroquiasDisponibles.Add(new OpcionParroquiaCatalogo(string.Empty, "Seleccione una parroquia de destino"));
+        foreach (var parroquia in parroquias)
+        {
+            ParroquiasDisponibles.Add(parroquia);
+        }
+
+        if (string.IsNullOrWhiteSpace(ParroquiaDestinoId))
+        {
+            ParroquiaDestinoSeleccionada = ParroquiasDisponibles[0];
+        }
+
+        var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        SupervisoresDisponibles.Clear();
+        SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin selección"));
+        foreach (var usuario in usuarios)
+        {
+            SupervisoresDisponibles.Add(usuario);
+        }
+
+        if (string.IsNullOrWhiteSpace(DignatarioVotoId))
+        {
+            DignatarioVotoSeleccionado = SupervisoresDisponibles[0];
+        }
+
+        if (string.IsNullOrWhiteSpace(AprobadoPorDesembolso))
+        {
+            SupervisorDesembolsoSeleccionado = SupervisoresDisponibles[0];
+        }
+    }
+
+    [RelayCommand]
+    private async Task BuscarGaranteAsync(CancellationToken ct)
+    {
+        var entrada = IdentificacionGaranteBusqueda.Trim();
+        var tipo = entrada.Length == 13 ? "RUC" : "Cédula";
+        var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(Canal, tipo, entrada, Plazo(), ct);
+        GaranteEncontrado = socio;
+        if (socio is null)
+        {
+            PublicarAviso(TipoNotificacion.Error, aviso ?? "No se encontró el socio garante.");
+            return;
+        }
+
+        if (!socio.EsSocio)
+        {
+            SocioGarantePropuestoId = string.Empty;
+            PublicarAviso(TipoNotificacion.Advertencia, "La persona encontrada aún no está admitida como socio.");
+            return;
+        }
+
+        SocioGarantePropuestoId = socio.SocioId!;
+    }
+
+    [RelayCommand]
+    private async Task BuscarCuentaDesembolsoAsync(CancellationToken ct)
+    {
+        var (cuentaId, resumen, aviso) = await ConsultasRapidasCanal.ResolverCuentaAhorroAsync(Canal, NumeroCuentaDesembolso, Plazo(), ct);
+        if (string.IsNullOrWhiteSpace(cuentaId))
+        {
+            ResumenCuentaDesembolso = string.Empty;
+            PublicarAviso(TipoNotificacion.Error, aviso ?? "No se encontró la cuenta de ahorro.");
+            return;
+        }
+
+        CuentaAhorroDesembolsoId = cuentaId;
+        Canal.Operativo.UltimaCuentaAhorroId = cuentaId;
+        ResumenCuentaDesembolso = resumen;
     }
 
     partial void OnSolicitudComiteIdChanged(string value) => ResumenPresentacionComite = string.Empty;
@@ -257,7 +443,9 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
             dignatario.ToString("D"),
             decision.Valor,
             decision.Etiqueta,
-            ConflictoInteresVoto));
+            ConflictoInteresVoto,
+            DignatarioVotoSeleccionado?.Etiqueta ?? string.Empty));
+        DignatarioVotoSeleccionado = SupervisoresDisponibles.FirstOrDefault();
         DignatarioVotoId = string.Empty;
         ConflictoInteresVoto = false;
     }
@@ -359,7 +547,12 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
 
         SolicitudConcesionId = NumeroPagare = CustodioPagare = ParroquiaDestinoId = NumeroOperacion =
             ArchivoPagareId = FechaPrimerVencimiento = DestinoFinanciero = ActividadDestino =
-            SocioGarantePropuestoId = PctBloqueoGaranteTexto = ResumenCreditoConcedido = string.Empty;
+            IdentificacionGaranteBusqueda = SocioGarantePropuestoId = PctBloqueoGaranteTexto = ResumenCreditoConcedido = string.Empty;
+        GaranteEncontrado = null;
+        SesionComiteSeleccionada = SesionesOrganoDisponibles.FirstOrDefault();
+        ParroquiaDestinoSeleccionada = ParroquiasDisponibles.FirstOrDefault();
+        DignatarioVotoSeleccionado = SupervisoresDisponibles.FirstOrDefault();
+        SupervisorDesembolsoSeleccionado = SupervisoresDisponibles.FirstOrDefault();
         MetodoAmortizacion = null;
         TipoTitulo = "PAGARE";
         CargosInicialesTexto = "0.00";
@@ -371,7 +564,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
         _cuotas.Clear();
         PaginadorTablaAmortizacion.RefrescarFuente(_cuotas);
 
-        CreditoDesembolsoId = CuentaAhorroDesembolsoId = TurnoDesembolsoId = CuentaInstitucionalDesembolsoId =
+        CreditoDesembolsoId = NumeroCuentaDesembolso = ResumenCuentaDesembolso = CuentaAhorroDesembolsoId = TurnoDesembolsoId = CuentaInstitucionalDesembolsoId =
             EvidenciaOrdenPago = SolicitudAprobacionDesembolsoId = AprobadoPorDesembolso = DocumentoSoporteDesembolso =
             BeneficiarioFinalLicitud = OrigenFondosLicitud = DestinoFondosLicitud = ArchivoLicitudId =
             ResumenDesembolso = MotivoAnulacion = ResumenAnulacion = string.Empty;

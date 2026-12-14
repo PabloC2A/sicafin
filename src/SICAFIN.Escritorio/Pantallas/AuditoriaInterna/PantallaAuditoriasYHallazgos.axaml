@@ -1,4 +1,5 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -51,8 +52,24 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar o actualizar auditor" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Identificador de persona *" Texto="{Binding AuditorPersonaId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Identificador auditor (opcional si actualiza)" Texto="{Binding AuditorId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="Persona auditora" Classes="etiqueta-campo" />
+                    <DockPanel LastChildFill="True">
+                      <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Buscar" Command="{Binding BuscarAuditorCommand}"
+                              AutomationProperties.Name="Buscar por cédula o RUC: persona auditora" />
+                      <TextBox Text="{Binding IdentificacionAuditorBusqueda}" MaxLength="13" PlaceholderText="Cédula o RUC"
+                               AutomationProperties.Name="Cédula o RUC: persona auditora" />
+                    </DockPanel>
+                      <Expander Header="Ingresar referencia cuando no se puede consultar" IsVisible="{Binding MostrarCapturaAuditor}">
+                        <form:CampoTexto Etiqueta="Identificador registrado" Texto="{Binding AuditorPersonaId}" LongitudMaxima="36" />
+                      </Expander>
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenPersonaAuditora}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
+                  <Border Classes="resumen-operacion">
+                    <TextBlock Text="{Binding ResumenAuditorSeleccionado}" TextWrapping="Wrap" />
+                  </Border>
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaTipoAuditor" Text="Tipo de auditor *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding TiposAuditor}" SelectedItem="{Binding AuditorTipo}" HorizontalAlignment="Stretch"
@@ -86,7 +103,14 @@
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Identificador plan control (opcional)" Texto="{Binding PlanControlId}" LongitudMaxima="36" />
                   <form:CampoTexto Etiqueta="Año del plan (opcional)" Texto="{Binding PlanAnioTexto}" LongitudMaxima="4" />
-                  <form:CampoTexto Etiqueta="Identificador resolución (opcional)" Texto="{Binding ResolucionId}" LongitudMaxima="36" />
+                  <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" SelectedItem="{Binding ResolucionSeleccionada, Mode=TwoWay}"
+                            PlaceholderText="Resolución vinculada" AutomationProperties.Name="Resolución vinculada" HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="serv:OpcionResolucionOrganoCatalogo">
+                        <TextBlock Text="{Binding Etiqueta}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
                   <form:CampoTexto Etiqueta="Año verificación PLA (opcional)" Texto="{Binding VerificacionPlaAnioTexto}" LongitudMaxima="4" />
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Actividades del plan" Texto="{Binding PlanActividades}" Multilinea="True" />
@@ -105,14 +129,18 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar hallazgo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Identificador de auditoría *" Texto="{Binding HallazgoAuditoriaId}" LongitudMaxima="36" />
+                  <Border Classes="resumen-operacion">
+                    <TextBlock Text="{Binding ResumenHallazgoAuditoria}" TextWrapping="Wrap" />
+                  </Border>
                   <form:CampoTexto Etiqueta="Título *" Texto="{Binding HallazgoTitulo}" />
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaNivelRiesgo" Text="Nivel de riesgo *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding NivelesRiesgo}" SelectedItem="{Binding HallazgoRiesgo}" HorizontalAlignment="Stretch"
                               AutomationProperties.LabeledBy="{Binding #EtiquetaNivelRiesgo}" />
                   </StackPanel>
-                  <form:CampoTexto Etiqueta="Identificador artículo normativo (opcional)" Texto="{Binding HallazgoArticuloId}" LongitudMaxima="36" />
+                  <Border Classes="resumen-operacion">
+                    <TextBlock Text="{Binding ResumenHallazgoArticulo}" TextWrapping="Wrap" />
+                  </Border>
                   <form:CampoTexto Etiqueta="Identificador archivo evidencia (opcional)" Texto="{Binding HallazgoEvidenciaArchivoId}" LongitudMaxima="36" />
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Condición *" Texto="{Binding HallazgoCondicion}" Multilinea="True" />
@@ -129,7 +157,9 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Emitir informe final" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Identificador de auditoría *" Texto="{Binding InformeAuditoriaId}" LongitudMaxima="36" />
+                  <Border Classes="resumen-operacion">
+                    <TextBlock Text="{Binding ResumenInformeAuditoria}" TextWrapping="Wrap" />
+                  </Border>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Período hasta (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding InformePeriodoHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Período hasta" />

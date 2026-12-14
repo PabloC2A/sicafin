@@ -197,6 +197,7 @@ public sealed class OperacionTecnicaEscritorioPruebas
                 ("token_sesion", "token-tecnico"));
             ContratosGrpcPrueba.AgregarTextos(resp, "roles", roles);
             ContratosGrpcPrueba.AgregarTextos(resp, "permisos", permisos);
+            ContratosGrpcPrueba.AplicarCapacidades(resp);
             return Task.FromResult(ContratosGrpcPrueba.Enmarcar(resp));
         }
     }
@@ -232,6 +233,7 @@ public sealed class OperacionTecnicaEscritorioPruebas
                     "d15.capitalizar_intereses",
                     "d15.generar_mora_y_debitar_cuotas_vencidas",
                     "d16.actualizar_version_y_migrar_la_base");
+                ContratosGrpcPrueba.AplicarCapacidades(sesion);
                 return Task.FromResult(ContratosGrpcPrueba.Enmarcar(sesion));
             }
 

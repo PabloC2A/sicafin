@@ -1,8 +1,10 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -38,9 +40,8 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
     public string Modulo => "Productos";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d12.definir_producto_de_credito"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.DefinirProductoDeCredito];
 
-    internal override string RolRequerido => "REPRESENTANTE_LEGAL";
 
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
         Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();
@@ -49,6 +50,14 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
     public IReadOnlyList<string> NivelesRiesgo { get; } = ["BAJO", "MEDIO", "ALTO"];
 
     public TablaTextoViewModel TablaProductos { get; } = new("CÓDIGO", "NOMBRE", "MÉTODO / TASA", "MONTOS", "ESTADO");
+    public ObservableCollection<OpcionProductoCreditoCatalogo> ProductosDisponibles { get; } = [];
+    public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } = [];
+    public ObservableCollection<OpcionNormaCatalogo> NormasDisponibles { get; } = [];
+
+    [ObservableProperty] public partial OpcionProductoCreditoCatalogo? ProductoGestionSeleccionado { get; set; }
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? GestionResolucionSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionDefinicionSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionNormaCatalogo? NuevoSegmentoNormaSeleccionada { get; set; }
 
     // Consulta
     [ObservableProperty] public partial bool SoloActivos { get; set; }
@@ -56,7 +65,46 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
     // Definición
     [ObservableProperty] public partial string Codigo { get; set; } = string.Empty;
     [ObservableProperty] public partial string Nombre { get; set; } = string.Empty;
-    [ObservableProperty] public partial string SegmentoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSegmento))]
+    public partial string SegmentoId { get; set; } = string.Empty;
+
+    public string ResumenSegmento => string.IsNullOrWhiteSpace(SegmentoId)
+        ? "Sin segmento existente vinculado. Selecciona un producto de la tabla o marca Crear segmento nuevo abajo."
+        : $"Segmento existente vinculado ({SegmentoId.Trim()}).";
+
+    partial void OnProductoGestionSeleccionadoChanged(OpcionProductoCreditoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ProductoId) || string.IsNullOrWhiteSpace(ProductoGestionId)))
+        {
+            ProductoGestionId = value.ProductoId;
+        }
+    }
+
+    partial void OnGestionResolucionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ResolucionId) || string.IsNullOrWhiteSpace(GestionResolucionId)))
+        {
+            GestionResolucionId = value.ResolucionId;
+        }
+    }
+
+    partial void OnResolucionDefinicionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionId)))
+        {
+            ResolucionId = value.ResolucionId;
+        }
+    }
+
+    partial void OnNuevoSegmentoNormaSeleccionadaChanged(OpcionNormaCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.NormaId) || string.IsNullOrWhiteSpace(NuevoSegmentoNormaId)))
+        {
+            NuevoSegmentoNormaId = value.NormaId;
+        }
+    }
     [ObservableProperty] public partial bool UsarNuevoSegmento { get; set; }
     [ObservableProperty] public partial string NuevoSegmentoCodigo { get; set; } = string.Empty;
     [ObservableProperty] public partial string NuevoSegmentoNombre { get; set; } = string.Empty;
@@ -499,6 +547,67 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
         Metodo = "FRANCES";
         NivelRiesgo = "BAJO";
         SoloActivos = UsarNuevoSegmento = ActivarAlDefinir = false;
+        ProductoGestionSeleccionado = null;
+        GestionResolucionSeleccionada = null;
+        ResolucionDefinicionSeleccionada = null;
+        NuevoSegmentoNormaSeleccionada = null;
         TablaProductos.Limpiar();
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var productosTask = ConsultasRapidasCanal.ListarProductosCreditoActivosAsync(Canal, Plazo(), ct);
+        var organosTask = ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        var normasTask = ConsultasRapidasCanal.ListarNormasAsync(Canal, Plazo(), ct);
+        var consultaTask = ConsultarProductosCommand.CanExecute(null) ? ConsultarProductosCommand.ExecuteAsync(null) : Task.CompletedTask;
+        await Task.WhenAll(productosTask, organosTask, normasTask, consultaTask);
+
+        var (productos, avisoProductos) = productosTask.Result;
+        ProductosDisponibles.Clear();
+        foreach (var producto in productos)
+        {
+            ProductosDisponibles.Add(producto);
+        }
+
+        ProductoGestionSeleccionado = !string.IsNullOrWhiteSpace(ProductoGestionId)
+            ? ProductosDisponibles.FirstOrDefault(x => string.Equals(x.ProductoId, ProductoGestionId, StringComparison.OrdinalIgnoreCase))
+            : ProductosDisponibles.FirstOrDefault();
+
+        var (_, resoluciones, avisoOrganos) = organosTask.Result;
+        ResolucionesDisponibles.Clear();
+        foreach (var resolucion in resoluciones)
+        {
+            ResolucionesDisponibles.Add(resolucion);
+        }
+
+        GestionResolucionSeleccionada = !string.IsNullOrWhiteSpace(GestionResolucionId)
+            ? ResolucionesDisponibles.FirstOrDefault(x => string.Equals(x.ResolucionId, GestionResolucionId, StringComparison.OrdinalIgnoreCase))
+            : ResolucionesDisponibles.FirstOrDefault();
+
+        ResolucionDefinicionSeleccionada = !string.IsNullOrWhiteSpace(ResolucionId)
+            ? ResolucionesDisponibles.FirstOrDefault(x => string.Equals(x.ResolucionId, ResolucionId, StringComparison.OrdinalIgnoreCase))
+            : ResolucionesDisponibles.FirstOrDefault();
+
+        var (normas, avisoNormas) = normasTask.Result;
+        NormasDisponibles.Clear();
+        foreach (var norma in normas)
+        {
+            NormasDisponibles.Add(norma);
+        }
+
+        NuevoSegmentoNormaSeleccionada = !string.IsNullOrWhiteSpace(NuevoSegmentoNormaId)
+            ? NormasDisponibles.FirstOrDefault(x => string.Equals(x.NormaId, NuevoSegmentoNormaId, StringComparison.OrdinalIgnoreCase))
+            : NormasDisponibles.FirstOrDefault();
+
+        var aviso = avisoProductos ?? avisoOrganos ?? avisoNormas;
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
     }
 }

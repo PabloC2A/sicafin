@@ -1,7 +1,8 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
@@ -18,7 +19,14 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
         <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-          <form:CampoTexto Etiqueta="Identificador resolución aprobatoria *" Texto="{Binding Pantalla.ResolucionAprobacionId}" LongitudMaxima="36" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.ResolucionesDisponibles}"
+                      SelectedItem="{Binding Pantalla.ResolucionAprobacionSeleccionada}"
+                      HorizontalAlignment="Stretch"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                      AutomationProperties.Name="Resolución aprobatoria" />
+          </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
@@ -34,7 +42,12 @@
             <form:CampoFecha SelectedDate="{Binding Pantalla.FechaEnvioSeps, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                              AutomationProperties.Name="Fecha envío SEPS" />
           </StackPanel>
-          <form:CampoTexto Etiqueta="Identificador archivo existente (si no adjunta)" Texto="{Binding Pantalla.ArchivoId}" LongitudMaxima="36" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Archivo existente (si no adjunta)" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenArchivo}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Clasificación del archivo adjunto" Classes="etiqueta-campo" />
             <ComboBox ItemsSource="{Binding Pantalla.ClasificacionesArchivo}" SelectedItem="{Binding Pantalla.ClasificacionArchivo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Clasificación del archivo adjunto"/>

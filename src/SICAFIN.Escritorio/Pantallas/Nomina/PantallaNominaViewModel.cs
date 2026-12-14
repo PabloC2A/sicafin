@@ -37,13 +37,13 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
     public string Modulo => "Registro y cierre";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d8.liquidar_rol_de_pagos"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.LiquidarRolDePagos];
 
-    internal override string RolRequerido => "CONTADOR";
 
     public ObservableCollection<FilaAjusteNominaEntrada> AjustesManuales { get; } = [];
     public PaginadorLista<FilaDetalleRolPagosTabla> PaginadorDetalles { get; } = new(8);
 
+    [NotifyPropertyChangedFor(nameof(ResumenPeriodoNomina))]
     [ObservableProperty] public partial string PeriodoNominaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string EmpleadoAjusteId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ConceptoAjusteId { get; set; } = string.Empty;
@@ -51,7 +51,9 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
     [ObservableProperty] public partial FilaAjusteNominaEntrada? AjusteSeleccionado { get; set; }
     [ObservableProperty] public partial string ResumenLiquidacion { get; private set; } = string.Empty;
 
+    [NotifyPropertyChangedFor(nameof(ResumenRolPagosAprobar))]
     [ObservableProperty] public partial string RolPagosAprobarId { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(ResumenSolicitudAprobacionRol))]
     [ObservableProperty] public partial string SolicitudAprobacionRolId { get; set; } = string.Empty;
     [ObservableProperty] public partial string TipoTransaccionRolId { get; set; } = string.Empty;
     [ObservableProperty] public partial string GlosaRol { get; set; } = string.Empty;
@@ -227,6 +229,7 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
 
     protected override void LimpiarFormulario()
     {
+        TipoTransaccionSeleccionado = null;
         CancelarConfirmacion();
         PeriodoNominaId = EmpleadoAjusteId = ConceptoAjusteId = ValorAjusteTexto = ResumenLiquidacion =
             RolPagosAprobarId = SolicitudAprobacionRolId = TipoTransaccionRolId = GlosaRol = ResumenAprobacion = string.Empty;
@@ -235,4 +238,67 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
         _detalles.Clear();
         PaginadorDetalles.RefrescarFuente(_detalles);
     }
+
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<OpcionTipoTransaccionCatalogo> TiposTransaccionDisponibles { get; private set; } = [new(string.Empty, "Sin tipo de transacción asignado")];
+
+    /// <summary>Opción elegida en el formulario.</summary>
+    [ObservableProperty]
+    public partial OpcionTipoTransaccionCatalogo? TipoTransaccionSeleccionado { get; set; }
+
+    partial void OnTipoTransaccionSeleccionadoChanged(OpcionTipoTransaccionCatalogo? oldValue, OpcionTipoTransaccionCatalogo? newValue)
+    {
+        if (newValue is not null && (!string.IsNullOrWhiteSpace(newValue.TipoId) || string.IsNullOrWhiteSpace(TipoTransaccionRolId)))
+        {
+            TipoTransaccionRolId = newValue.TipoId;
+        }
+        else if (newValue is not null && oldValue is not null && TipoTransaccionRolId == oldValue.TipoId)
+        {
+            TipoTransaccionRolId = string.Empty;
+        }
+    }
+
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var (tipos, aviso) = await ConsultasRapidasCanal.ListarTiposTransaccionAsync(Canal, Plazo(), ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        TiposTransaccionDisponibles = [new(string.Empty, "Sin tipo de transacción asignado"), .. tipos];
+        TipoTransaccionSeleccionado = TiposTransaccionDisponibles.FirstOrDefault(opcion => opcion.TipoId == TipoTransaccionRolId);
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
+
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenPeriodoNomina => string.IsNullOrWhiteSpace(PeriodoNominaId)
+        ? "Cargue el último período de la sesión."
+        : "Período contable seleccionado.";
+
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenRolPagosAprobar => string.IsNullOrWhiteSpace(RolPagosAprobarId)
+        ? "Liquide un rol o cargue el último de la sesión."
+        : "Rol de pagos seleccionado.";
+
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenSolicitudAprobacionRol => string.IsNullOrWhiteSpace(SolicitudAprobacionRolId)
+        ? "Sin solicitud de doble firma vinculada."
+        : "Solicitud de doble firma vinculada.";
+
+    protected override void AlCambiarUsuario()
+    {
+        TiposTransaccionDisponibles = [new(string.Empty, "Sin tipo de transacción asignado")];
+        base.AlCambiarUsuario();
+    }
+
 }

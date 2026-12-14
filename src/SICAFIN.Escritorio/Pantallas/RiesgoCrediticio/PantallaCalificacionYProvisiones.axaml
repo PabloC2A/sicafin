@@ -1,7 +1,8 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
@@ -100,8 +101,11 @@
                     <ComboBox ItemsSource="{Binding TiposOtroActivo}" SelectedItem="{Binding TipoActivo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de activo"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador de cuenta contable" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CuentaActivoId}"  AutomationProperties.Name="Identificador de cuenta contable"/>
+                    <TextBlock Text="Cuenta contable *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}" SelectedItem="{Binding CuentaActivoSeleccionada}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
+                              AutomationProperties.Name="Cuenta contable" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Saldo (USD)" Classes="etiqueta-campo" />
@@ -116,12 +120,16 @@
                     <form:CampoFecha SelectedDate="{Binding FechaExigibilidadActivo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de exigibilidad" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador inversión (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding InversionActivoId}"  AutomationProperties.Name="Identificador inversión (opcional)"/>
+                    <TextBlock Text="Inversión de tesorería (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenInversionActivo}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador dación en pago (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DacionActivoId}"  AutomationProperties.Name="Identificador dación en pago (opcional)"/>
+                    <TextBlock Text="Dación en pago (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenDacionActivo}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Referencia" Classes="etiqueta-campo" />
@@ -222,24 +230,37 @@
                 <TextBlock Text="Aprobar y presentar informe ante SEPS" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador representante firmante" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding FirmadoRepresentanteId}"  AutomationProperties.Name="Identificador representante firmante"/>
+                    <TextBlock Text="Representante firmante" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding UsuariosDisponibles}" SelectedItem="{Binding RepresentanteFirmanteSeleccionado}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
+                              AutomationProperties.Name="Representante firmante" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador resolución directivo" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ResolucionDirectivoId}"  AutomationProperties.Name="Identificador resolución directivo"/>
+                    <TextBlock Text="Resolución órgano directivo" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" SelectedItem="{Binding ResolucionDirectivoSeleccionada}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                              AutomationProperties.Name="Resolución órgano directivo" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador resolución control" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ResolucionControlId}"  AutomationProperties.Name="Identificador resolución control"/>
+                    <TextBlock Text="Resolución órgano de control" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" SelectedItem="{Binding ResolucionControlSeleccionada}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                              AutomationProperties.Name="Resolución órgano de control" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador archivo adjunto" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ArchivoInformeId}"  AutomationProperties.Name="Identificador archivo adjunto"/>
+                    <TextBlock Text="Archivo adjunto" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenArchivoInforme}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador asiento ajuste (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding AsientoInformeId}"  AutomationProperties.Name="Identificador asiento ajuste (opcional)"/>
+                    <TextBlock Text="Asiento contable de ajuste (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenAsientoInforme}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha presentación (DD/MM/AAAA)" Classes="etiqueta-campo" />

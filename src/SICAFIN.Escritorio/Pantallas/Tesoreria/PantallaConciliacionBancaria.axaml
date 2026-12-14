@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -31,8 +31,10 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar movimientos del extracto bancario" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Identificador de cuenta bancaria institucional" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding CuentaInstMovimientosId}"  AutomationProperties.Name="Identificador de cuenta bancaria institucional"/>
+                  <TextBlock Text="Cuenta bancaria institucional" Classes="etiqueta-campo" />
+                  <Border Classes="resumen-operacion">
+                    <TextBlock Text="{Binding ResumenCuentaInstMovimientos}" TextWrapping="Wrap" />
+                  </Border>
                 </StackPanel>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
                   <StackPanel Spacing="4">
@@ -50,8 +52,10 @@
                     <TextBox Text="{Binding ReferenciaMovimiento}" AutomationProperties.LabeledBy="{Binding #EtiquetaReferenciaMovimiento}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock x:Name="EtiquetaTransaccionMovimiento" Text="Identificador de la transacción (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TransaccionMovimientoId}" AutomationProperties.LabeledBy="{Binding #EtiquetaTransaccionMovimiento}" />
+                    <TextBlock Text="Transacción vinculada (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenTransaccionMovimiento}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Orientation="Horizontal" Spacing="10">
@@ -90,8 +94,10 @@
                 <TextBlock Text="Ejecutar conciliación bancaria mensual" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador de cuenta institucional" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CuentaInstConciliacionId}"  AutomationProperties.Name="Identificador de cuenta institucional"/>
+                    <TextBlock Text="Cuenta institucional" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenCuentaInstConciliacion}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Período (YYYY-MM)" Classes="etiqueta-campo" />

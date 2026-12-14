@@ -1,7 +1,8 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
@@ -22,18 +23,35 @@
             <TextBlock Text="Tipo de elemento *" Classes="etiqueta-campo" />
             <ComboBox ItemsSource="{Binding Pantalla.TiposElemento}" SelectedItem="{Binding Pantalla.TipoElemento}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de elemento"/>
           </StackPanel>
-          <form:CampoTexto Etiqueta="Identificador de resolución *" Texto="{Binding Pantalla.ResolucionId}" LongitudMaxima="36" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.ResolucionesDisponibles}"
+                      SelectedItem="{Binding Pantalla.ResolucionSeleccionada}"
+                      HorizontalAlignment="Stretch"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                      AutomationProperties.Name="Resolución aprobatoria" />
+          </StackPanel>
         </diseno:GrillaCamposAdaptativa>
         <CheckBox Content="Cerrar versión anterior" IsChecked="{Binding Pantalla.CerrarVersionAnterior}" />
 
         <Border Classes="tarjeta" IsVisible="{Binding Pantalla.EsBanda}">
           <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-            <form:CampoTexto Etiqueta="Identificador artículo normativo *" Texto="{Binding Pantalla.BandaArticuloId}" LongitudMaxima="36" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Artículo normativo *" Classes="etiqueta-campo" />
+              <Border Classes="resumen-operacion">
+                <TextBlock Text="{Binding Pantalla.ResumenBandaArticulo}" TextWrapping="Wrap" />
+              </Border>
+            </StackPanel>
             <StackPanel Spacing="4">
               <TextBlock Text="Tipo activo *" Classes="etiqueta-campo" />
-              <ComboBox ItemsSource="{Binding Pantalla.TiposActivo}" SelectedItem="{Binding Pantalla.BandaTipoActivo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo activo"/>
+              <ComboBox ItemsSource="{Binding Pantalla.TiposActivo}" SelectedItem="{Binding Pantalla.BandaTipoActivo}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo activo"/>
             </StackPanel>
-            <form:CampoTexto Etiqueta="Identificador segmento (CARTERA)" Texto="{Binding Pantalla.BandaSegmentoId}" LongitudMaxima="36" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Segmento (CARTERA)" Classes="etiqueta-campo" />
+              <Border Classes="resumen-operacion">
+                <TextBlock Text="{Binding Pantalla.ResumenBandaSegmento}" TextWrapping="Wrap" />
+              </Border>
+            </StackPanel>
             <form:CampoTexto Etiqueta="Categoría (A1..E) *" Texto="{Binding Pantalla.BandaCategoria}" />
             <StackPanel Spacing="4">
               <TextBlock Text="Método *" Classes="etiqueta-campo" />
@@ -53,7 +71,12 @@
 
         <Border Classes="tarjeta" IsVisible="{Binding Pantalla.EsProvision}">
           <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-            <form:CampoTexto Etiqueta="Identificador banda calificación *" Texto="{Binding Pantalla.ProvMatrizId}" LongitudMaxima="36" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Banda de calificación *" Classes="etiqueta-campo" />
+              <Border Classes="resumen-operacion">
+                <TextBlock Text="{Binding Pantalla.ResumenProvMatriz}" TextWrapping="Wrap" />
+              </Border>
+            </StackPanel>
             <form:CampoTexto Etiqueta="% provisión *" Texto="{Binding Pantalla.ProvPctTexto}" />
             <StackPanel Spacing="4">
               <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
@@ -66,9 +89,24 @@
         <Border Classes="tarjeta" IsVisible="{Binding Pantalla.EsRegla}">
           <StackPanel Spacing="12">
             <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-              <form:CampoTexto Etiqueta="Identificador artículo normativo *" Texto="{Binding Pantalla.ReglaArticuloId}" LongitudMaxima="36" />
-              <form:CampoTexto Etiqueta="Identificador parámetro (opcional)" Texto="{Binding Pantalla.ReglaParametroId}" LongitudMaxima="36" />
-              <form:CampoTexto Etiqueta="Identificador grupo caja (opcional)" Texto="{Binding Pantalla.ReglaGrupoId}" LongitudMaxima="36" />
+              <StackPanel Spacing="4">
+                <TextBlock Text="Artículo normativo *" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding Pantalla.ResumenReglaArticulo}" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Parámetro vinculado (opcional)" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding Pantalla.ResumenReglaParametro}" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Grupo de caja (opcional)" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding Pantalla.ResumenReglaGrupo}" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
               <form:CampoTexto Etiqueta="Código regla *" Texto="{Binding Pantalla.ReglaCodigo}" />
               <StackPanel Spacing="4">
                 <TextBlock Text="Tipo control *" Classes="etiqueta-campo" />

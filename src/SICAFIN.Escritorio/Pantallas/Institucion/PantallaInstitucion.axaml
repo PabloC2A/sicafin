@@ -1,4 +1,5 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -178,10 +179,15 @@
                                              ColumnSpacing="16" RowSpacing="12">
                 <StackPanel Spacing="4">
                   <TextBlock Text="Código de parroquia" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding ParroquiaId, Mode=TwoWay}"
-                           MaxLength="30"
-                           AutomationProperties.Name="Código de parroquia" />
-                  <TextBlock Text="Use el código territorial del catálogo de la caja. Ejemplo: 110150."
+                  <ComboBox ItemsSource="{Binding ParroquiasDisponibles}" SelectedItem="{Binding ParroquiaSeleccionada, Mode=TwoWay}"
+                            PlaceholderText="Parroquia" AutomationProperties.Name="Parroquia" HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="serv:OpcionParroquiaCatalogo">
+                        <TextBlock Text="{Binding Etiqueta}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <TextBlock Text="Seleccione la parroquia en el catálogo territorial."
                              Classes="ayuda-campo" />
                 </StackPanel>
                 <StackPanel Spacing="4">

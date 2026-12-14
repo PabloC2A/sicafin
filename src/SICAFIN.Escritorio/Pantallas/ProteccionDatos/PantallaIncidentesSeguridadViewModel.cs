@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
@@ -14,7 +15,6 @@ public sealed record FormularioRegistrarIncidente(PantallaIncidentesSeguridadVie
 public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOperativaViewModel, IPantalla
 {
     /// <inheritdoc />
-    protected override bool PermiteLecturaAuditor => true;
     public PantallaIncidentesSeguridadViewModel(CanalServicio canal) : base(canal)
     {
         TablaIncidentes.FilaSeleccionada += fila =>
@@ -34,9 +34,8 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
     public string Modulo => "Privacidad y seguridad";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d13.gestionar_incidente_de_seguridad"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.GestionarIncidenteDeSeguridad];
 
-    internal override string RolRequerido => "ADMINISTRADOR_SISTEMA";
 
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient Cliente =>
         Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
@@ -74,6 +73,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
     [ObservableProperty] public partial string EvidenciasInicialesTexto { get; set; } = string.Empty;
 
     // Gestión sobre incidente seleccionado
+    [NotifyPropertyChangedFor(nameof(ResumenIncidenteSeleccionado))]
     [ObservableProperty] public partial string IncidenteId { get; set; } = string.Empty;
     [ObservableProperty] public partial string MedidasContencion { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaConocimientoContencionUtc { get; set; } = string.Empty;
@@ -358,4 +358,10 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
         AfectaDatosPersonales = true;
         TablaIncidentes.Limpiar();
     }
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenIncidenteSeleccionado => string.IsNullOrWhiteSpace(IncidenteId)
+        ? "Seleccione un incidente en la tabla."
+        : "Incidente seleccionado.";
+
 }

@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.AuditoriaInterna;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
@@ -24,9 +25,8 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
     public string Modulo => "Auditoría interna";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d14.seguir_plan_de_accion"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.SeguirPlanDeAccion];
 
-    internal override string RolRequerido => "AUDITOR";
 
     private ServicioAuditoriaInterna.ServicioAuditoriaInternaClient Cliente =>
         Canal.Cliente<ServicioAuditoriaInterna.ServicioAuditoriaInternaClient>();
@@ -36,11 +36,13 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
     [ObservableProperty] public partial string ConsultaPlanId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenPlan { get; private set; } = string.Empty;
 
+    [NotifyPropertyChangedFor(nameof(ResumenHallazgo))]
     [ObservableProperty] public partial string HallazgoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string AccionComprometida { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResponsableId { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaCompromiso { get; set; } = string.Empty;
 
+    [NotifyPropertyChangedFor(nameof(ResumenSeguimientoPlan))]
     [ObservableProperty] public partial string SeguimientoPlanId { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaSeguimiento { get; set; } = string.Empty;
     [ObservableProperty] public partial string Avance { get; set; } = string.Empty;
@@ -204,6 +206,8 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
 
     protected override void AlCambiarUsuario()
     {
+        ResponsablesDisponibles = [];
+        MostrarCapturaResponsable = false;
         base.AlCambiarUsuario();
         CancelarConsultaActiva(ConsultarPlanCommand);
     }
@@ -216,8 +220,62 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
 
     protected override void LimpiarFormulario()
     {
+        ResponsableSeleccionado = null;
         ConsultaPlanId = HallazgoId = AccionComprometida = ResponsableId = FechaCompromiso =
             SeguimientoPlanId = FechaSeguimiento = Avance = EvidenciaArchivoId = ResumenSeguimiento = string.Empty;
         LimpiarConsulta();
     }
+
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<OpcionUsuarioCatalogo> ResponsablesDisponibles { get; private set; } = [];
+
+    /// <summary>Opción elegida en el formulario.</summary>
+    [ObservableProperty]
+    public partial OpcionUsuarioCatalogo? ResponsableSeleccionado { get; set; }
+
+    partial void OnResponsableSeleccionadoChanged(OpcionUsuarioCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.UsuarioId) || string.IsNullOrWhiteSpace(ResponsableId)))
+        {
+            ResponsableId = value.UsuarioId;
+        }
+    }
+
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var (usuarios, aviso) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        MostrarCapturaResponsable = !string.IsNullOrWhiteSpace(aviso);
+        ResponsablesDisponibles = usuarios;
+        ResponsableSeleccionado = ResponsablesDisponibles.FirstOrDefault(opcion => opcion.UsuarioId == ResponsableId);
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
+
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenHallazgo => string.IsNullOrWhiteSpace(HallazgoId)
+        ? "Cargue el último hallazgo de la sesión."
+        : "Hallazgo seleccionado para el plan.";
+
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenSeguimientoPlan => string.IsNullOrWhiteSpace(SeguimientoPlanId)
+        ? "Consulte un plan o cargue el último de la sesión."
+        : "Plan seleccionado para seguimiento.";
+
+
+    /// <summary>El registro puede usar la referencia manual cuando el rol no puede listar usuarios.</summary>
+    [ObservableProperty]
+    public partial bool MostrarCapturaResponsable { get; private set; }
+
 }

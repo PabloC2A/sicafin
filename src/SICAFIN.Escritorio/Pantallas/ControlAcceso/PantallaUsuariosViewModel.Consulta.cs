@@ -22,6 +22,9 @@ public sealed partial class PantallaUsuariosViewModel
         return ConsultarUsuariosAsync(string.Empty, ct);
     }
 
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        AplicarFiltroCommand.CanExecute(null) ? AplicarFiltroCommand.ExecuteAsync(null) : Task.CompletedTask;
+
     protected override void AlLiberar()
     {
         ContraseniaInicial = string.Empty;

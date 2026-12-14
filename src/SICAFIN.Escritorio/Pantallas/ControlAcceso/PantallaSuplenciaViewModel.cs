@@ -25,8 +25,6 @@ public sealed record FilaSuplenciaTabla(
 /// <summary>Registro y cierre de la suplencia del oficial de cumplimiento.</summary>
 public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
-    private const string CodigoRolRepresentanteLegal = "REPRESENTANTE_LEGAL";
-    private const string CodigoRolOficialCumplimiento = "OFICIAL_CUMPLIMIENTO";
     private const string RespaldoRolRepresentanteLegalId = "4c87f77b-deed-55a2-ac01-f70f80e03581";
     private const string RespaldoRolOficialCumplimientoId = "3907235b-8e5f-5c1a-9303-cf24aa7c4dbd";
 
@@ -87,6 +85,7 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     public partial string ResolucionId { get; set; } = string.Empty;
 
     /// <summary>Identificador de la suplencia por cerrar.</summary>
+    [NotifyPropertyChangedFor(nameof(ResumenSuplencia))]
     [ObservableProperty]
     public partial string SuplenciaId { get; set; } = string.Empty;
 
@@ -102,13 +101,15 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        EstablecerAutorizacion(sesion.EsRepresentante, sesion.EsAdministrador);
+        EstablecerAutorizacion(
+            sesion.TieneCapacidad(CatalogoPermisos.SuplenciaRegistrar),
+            sesion.TieneCapacidad(CatalogoPermisos.SuplenciaCerrar));
     }
 
-    internal void EstablecerAutorizacion(bool esRepresentante, bool esAdministrador)
+    internal void EstablecerAutorizacion(bool puedeRegistrar, bool puedeCerrar)
     {
-        PuedeRegistrar = esRepresentante;
-        PuedeCerrar = esRepresentante || esAdministrador;
+        PuedeRegistrar = puedeRegistrar;
+        PuedeCerrar = puedeCerrar;
     }
 
     partial void OnSuplenciaSeleccionadaChanged(FilaSuplenciaTabla? value)
@@ -247,8 +248,8 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
             var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
             if (respuesta.Exito)
             {
-                var titular = respuesta.Roles.FirstOrDefault(r => string.Equals(r.Nombre, CodigoRolRepresentanteLegal, StringComparison.Ordinal))?.RolId;
-                var suplido = respuesta.Roles.FirstOrDefault(r => string.Equals(r.Nombre, CodigoRolOficialCumplimiento, StringComparison.Ordinal))?.RolId;
+                var titular = respuesta.Roles.FirstOrDefault(r => string.Equals(r.RolId, RespaldoRolRepresentanteLegalId, StringComparison.OrdinalIgnoreCase))?.RolId;
+                var suplido = respuesta.Roles.FirstOrDefault(r => string.Equals(r.RolId, RespaldoRolOficialCumplimientoId, StringComparison.OrdinalIgnoreCase))?.RolId;
                 if (!string.IsNullOrWhiteSpace(titular) && !string.IsNullOrWhiteSpace(suplido))
                 {
                     _rolTitularId = titular;
@@ -379,4 +380,12 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
         EstadoSuplenciaRol.Revocada => "Revocada",
         _ => "No informado",
     };
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenSuplencia => string.IsNullOrWhiteSpace(SuplenciaId)
+        ? "Seleccione una suplencia en la tabla."
+        : SuplenciaSeleccionada is { } fila && fila.SuplenciaId == SuplenciaId
+            ? $"{fila.Periodo} · {fila.Motivo}"
+            : "Suplencia seleccionada para cerrar.";
+
 }

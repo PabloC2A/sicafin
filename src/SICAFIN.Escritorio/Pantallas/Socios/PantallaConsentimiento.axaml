@@ -1,7 +1,8 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
@@ -25,10 +26,14 @@
           <StackPanel Spacing="10">
             <TextBlock Text="Persona titular" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-              <TextBox x:Name="IdentificadorPersona" Text="{Binding PersonaId, Mode=TwoWay}" MaxLength="36"
-                       PlaceholderText="Identificador de la persona registrada" AutomationProperties.Name="Identificador de la persona registrada" />
+              <TextBox x:Name="IdentificadorPersona" Text="{Binding BusquedaPersona, Mode=TwoWay}" MaxLength="36"
+                       PlaceholderText="Cédula, RUC o pasaporte de la persona" AutomationProperties.Name="Identificación de la persona registrada" />
               <Button Grid.Column="1" Classes="boton-secundario" Content="Consultar historial" Command="{Binding ConsultarCommand}" />
             </Grid>
+            <Border Classes="resumen-operacion"
+                    IsVisible="{Binding ResumenPersonaConsultada, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Text="{Binding ResumenPersonaConsultada}" TextWrapping="Wrap" />
+            </Border>
           </StackPanel>
         </Border>
 
@@ -53,8 +58,10 @@
                                    IsVisible="{Binding NombreArchivo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               <StackPanel Spacing="4" IsVisible="{Binding NombreArchivo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                 <TextBlock Text="Política de retención aplicable al respaldo" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding PoliticaRetencionId, Mode=TwoWay}" MaxLength="36"
-                         PlaceholderText="Identificador de la política de retención" AutomationProperties.Name="Identificador de la política de retención" />
+                <ComboBox ItemsSource="{Binding PoliticasRetencion}" SelectedItem="{Binding PoliticaRetencionSeleccionada}"
+                          HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pres:OpcionPoliticaRetencion}"
+                          AutomationProperties.Name="Política de retención aplicable al respaldo" />
               </StackPanel>
               <WrapPanel Orientation="Horizontal">
                 <Button Classes="boton-primario" Content="Otorgar consentimiento" Command="{Binding OtorgarCommand}" Margin="0,0,8,4" />

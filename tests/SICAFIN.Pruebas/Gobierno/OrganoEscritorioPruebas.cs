@@ -149,7 +149,8 @@ public sealed class OrganoEscritorioPruebas
                 T CampoVista<T>(string nombre) where T : Control =>
                     Assert.Single(ventana.GetVisualDescendants().OfType<T>(), c => c.Name == nombre);
 
-                CampoVista<TextBox>("OrganoSesion").Text = transporte.OrganoId;
+                Assert.IsType<PantallaRegistroSesionViewModel>(pantalla).OrganosDisponibles.Add(new OpcionOrganoConsultado(transporte.OrganoId, "Órgano de prueba"));
+                CampoVista<ComboBox>("SelectorOrganosRegistrados").SelectedIndex = 0;
                 CampoVista<ComboBox>("ClaseSesion").SelectedIndex = 0;
                 CampoVista<ComboBox>("ModalidadSesion").SelectedIndex = 1;
                 CampoVista<ComboBox>("ConvocatoriaSesion").SelectedIndex = 1;
@@ -261,6 +262,7 @@ public sealed class OrganoEscritorioPruebas
                 {
                     Campo<IList>(sesion, "permisos").Add("d4.registrar_sesion_y_resoluciones");
                 }
+                ContratosGrpcPrueba.AplicarCapacidades(sesion);
                 return Responder(sesion);
             }
 

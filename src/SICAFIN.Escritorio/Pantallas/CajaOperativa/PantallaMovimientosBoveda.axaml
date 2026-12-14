@@ -1,7 +1,8 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaMovimientosBoveda"
              x:DataType="pan:PantallaMovimientosBovedaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -22,7 +23,7 @@
     </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Ingrese el identificador de la bóveda que desea usar. Si deja el campo vacío, se busca la bóveda predeterminada de la oficina."
+          <TextBlock Text="Seleccione la bóveda que desea usar o mantenga la opción predeterminada de la oficina."
                      TextWrapping="Wrap" />
         </Border>
         <Border Classes="tarjeta">
@@ -40,12 +41,17 @@
                 <TextBox Text="{Binding MontoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto en USD"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador del turno abierto" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding TurnoId}"  AutomationProperties.Name="Identificador del turno abierto"/>
+                <TextBlock Text="Turno operativo" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenTurno}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador de bóveda (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding BovedaId}"  AutomationProperties.Name="Identificador de bóveda (opcional)"/>
+                <TextBlock Text="Bóveda de destino o origen" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding BovedasDisponibles}" SelectedItem="{Binding BovedaSeleccionada}"
+                          HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCajaCatalogo}"
+                          AutomationProperties.Name="Bóveda de destino o origen" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Código de tipo de transacción (opcional)" Classes="etiqueta-campo" />
@@ -56,12 +62,17 @@
                 <TextBox Text="{Binding DocumentoSoporte}"  AutomationProperties.Name="Documento soporte"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding SolicitudAprobacionId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
+                <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenAprobacion}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador supervisor aprobador (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding AprobadoPor}"  AutomationProperties.Name="Identificador supervisor aprobador (opcional)"/>
+                <TextBlock Text="Supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding SupervisoresDisponibles}" SelectedItem="{Binding SupervisorSeleccionado}"
+                          HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
+                          AutomationProperties.Name="Supervisor aprobador (opcional)" />
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar movimiento con bóveda"

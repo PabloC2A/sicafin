@@ -17,7 +17,11 @@ public sealed record FilaLineaAsientoEntrada(
     string DebeTexto,
     string HaberTexto,
     string SocioId,
-    string Referencia);
+    string Referencia,
+    string EtiquetaCuenta = "")
+{
+    public string CuentaMostrar => string.IsNullOrWhiteSpace(EtiquetaCuenta) ? CuentaContableId : EtiquetaCuenta;
+}
 
 /// <summary>Asiento registrado o corregido durante la sesión operativa.</summary>
 public sealed record FilaAsientoSesionTabla(
@@ -44,13 +48,15 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } =
     [
-        "d8.registrar_asiento_manual",
-        "d8.corregir_asiento",
+        CatalogoPermisos.RegistrarAsientoManual,
+        CatalogoPermisos.CorregirAsiento,
     ];
 
-    internal override string RolRequerido => "CONTADOR";
 
     public IReadOnlyList<string> TiposAsiento { get; } = ["DIARIO", "AJUSTE", "CIERRE", "APERTURA"];
+
+    public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } =
+        [new OpcionCuentaContableCatalogo(string.Empty, "Seleccione una cuenta contable")];
 
     public ObservableCollection<FilaLineaAsientoEntrada> LineasEntrada { get; } = [];
     public PaginadorLista<FilaAsientoSesionTabla> PaginadorAsientos { get; } = new(8);
@@ -62,14 +68,23 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
     [ObservableProperty] public partial FilaLineaAsientoEntrada? LineaSeleccionada { get; set; }
 
     // --- Tab 0: Registrar asiento manual ---
-    [ObservableProperty] public partial string PeriodoAsientoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPeriodoAsiento))]
+    public partial string PeriodoAsientoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaAsiento { get; set; } = string.Empty;
     [ObservableProperty] public partial string TipoAsiento { get; set; } = "DIARIO";
     [ObservableProperty] public partial string GlosaAsiento { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaLineaSeleccionada { get; set; }
     [ObservableProperty] public partial string CuentaLineaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string DebeLineaTexto { get; set; } = "0.00";
     [ObservableProperty] public partial string HaberLineaTexto { get; set; } = "0.00";
-    [ObservableProperty] public partial string SocioLineaId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string IdentificacionSocioLinea { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSocioLinea))]
+    public partial SocioRapidoEncontrado? SocioEncontradoLinea { get; private set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSocioLinea))]
+    public partial string SocioLineaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ReferenciaLinea { get; set; } = string.Empty;
     [ObservableProperty] public partial string TotalDebeTexto { get; private set; } = "$ 0.00";
     [ObservableProperty] public partial string TotalHaberTexto { get; private set; } = "$ 0.00";
@@ -77,28 +92,113 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
     [ObservableProperty] public partial string ResumenAsiento { get; private set; } = string.Empty;
 
     // --- Tab 1: Aprobar o rechazar ---
-    [ObservableProperty] public partial string AsientoRevisionId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ArqueoRevisionId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAsientoRevision))]
+    public partial string AsientoRevisionId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenArqueoRevision))]
+    public partial string ArqueoRevisionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string JustificacionExcepcion { get; set; } = string.Empty;
     [ObservableProperty] public partial string MotivoRechazo { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenRevision { get; private set; } = string.Empty;
 
     // --- Tab 2: Corregir / aprobar reverso ---
-    [ObservableProperty] public partial string AsientoReversoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAsientoReverso))]
+    public partial string AsientoReversoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string MotivoReverso { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaReverso { get; set; } = string.Empty;
-    [ObservableProperty] public partial string PeriodoReversoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPeriodoReverso))]
+    public partial string PeriodoReversoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string GlosaReverso { get; set; } = string.Empty;
     [ObservableProperty] public partial string JustificacionExcepcionReverso { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCorreccion { get; private set; } = string.Empty;
+
+    public string ResumenPeriodoAsiento => !string.IsNullOrWhiteSpace(PeriodoAsientoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoPeriodoContableId)
+        ? "Período contable vinculado desde la sesión."
+        : "Presione Precargar desde sesión o indique la fecha contable.";
+
+    public string ResumenSocioLinea => SocioEncontradoLinea is { EsSocio: true } s
+        ? $"{s.NombreCompleto} · ID {s.Identificacion}"
+        : !string.IsNullOrWhiteSpace(SocioLineaId)
+            ? "Socio vinculado desde la sesión (opcional)."
+            : "Opcional: busque por cédula/RUC si desea vincular un socio.";
+
+    public string ResumenAsientoRevision => AsientoSeleccionado is { } a
+        ? $"Asiento {a.Numero} ({a.Estado}) · Debe {a.TotalDebe}"
+        : !string.IsNullOrWhiteSpace(AsientoRevisionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoAsientoId)
+            ? "Asiento contable vinculado desde la sesión."
+            : "Seleccione un asiento en la tabla de la primera pestaña o presione Precargar.";
+
+    public string ResumenArqueoRevision => string.IsNullOrWhiteSpace(ArqueoRevisionId)
+        ? "Sin arqueo de cierre vinculado (opcional)."
+        : "Arqueo de caja vinculado desde la sesión.";
+
+    public string ResumenAsientoReverso => AsientoSeleccionado is { } a
+        ? $"Asiento {a.Numero} ({a.Estado}) · Debe {a.TotalDebe}"
+        : !string.IsNullOrWhiteSpace(AsientoReversoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoAsientoId)
+            ? "Asiento contable listo para reverso/corrección."
+            : "Seleccione un asiento en la tabla o presione Precargar desde sesión.";
+
+    public string ResumenPeriodoReverso => !string.IsNullOrWhiteSpace(PeriodoReversoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoPeriodoContableId)
+        ? "Período del reverso vinculado desde la sesión."
+        : "Opcional: se usará el período de la fecha de reverso.";
+
+    partial void OnCuentaLineaSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.CuentaContableId) || string.IsNullOrWhiteSpace(CuentaLineaId)))
+        {
+            CuentaLineaId = value.CuentaContableId;
+        }
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var (cuentas, _) = await ConsultasRapidasCanal.ListarCuentasContablesAsync(Canal, Plazo(), ct);
+        CuentasContablesDisponibles.Clear();
+        CuentasContablesDisponibles.Add(new OpcionCuentaContableCatalogo(string.Empty, "Seleccione una cuenta contable"));
+        foreach (var cuenta in cuentas)
+        {
+            CuentasContablesDisponibles.Add(cuenta);
+        }
+
+        if (string.IsNullOrWhiteSpace(CuentaLineaId))
+        {
+            CuentaLineaSeleccionada = CuentasContablesDisponibles[0];
+        }
+    }
+
+    [RelayCommand]
+    private async Task BuscarSocioLineaAsync(CancellationToken ct)
+    {
+        var entrada = IdentificacionSocioLinea.Trim();
+        var tipo = entrada.Length == 13 && entrada.All(char.IsDigit) ? "RUC" : "Cédula";
+        var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(Canal, tipo, entrada, Plazo(), ct);
+        SocioEncontradoLinea = socio;
+        if (socio is null)
+        {
+            PublicarAviso(TipoNotificacion.Error, aviso ?? "No se encontró el socio.");
+            return;
+        }
+
+        if (!socio.EsSocio)
+        {
+            SocioLineaId = string.Empty;
+            PublicarAviso(TipoNotificacion.Advertencia, "La persona encontrada no cuenta con registro de socio.");
+            return;
+        }
+
+        SocioLineaId = socio.SocioId!;
+    }
 
     /// <inheritdoc />
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsContador, "d8.registrar_asiento_manual"),
-            sesion.PuedeOperar(sesion.EsContador, "d8.corregir_asiento"));
+            sesion.TieneCapacidad(CatalogoPermisos.RegistrarAsientoManual),
+            sesion.TieneCapacidad(CatalogoPermisos.CorregirAsiento));
     }
 
     internal void EstablecerAutorizacion(bool puedeAsientoManual, bool puedeCorregirAsiento)
@@ -165,7 +265,11 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
             FormatosOperativos.FormatearDolares(debe),
             FormatosOperativos.FormatearDolares(haber),
             socioId,
-            ReferenciaLinea.Trim()));
+            ReferenciaLinea.Trim(),
+            CuentaLineaSeleccionada?.Etiqueta ?? string.Empty));
+        CuentaLineaSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
+        IdentificacionSocioLinea = string.Empty;
+        SocioEncontradoLinea = null;
         CuentaLineaId = SocioLineaId = ReferenciaLinea = string.Empty;
         DebeLineaTexto = "0.00";
         HaberLineaTexto = "0.00";
@@ -453,10 +557,12 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
 
     protected override void LimpiarFormulario()
     {
-        PeriodoAsientoId = FechaAsiento = GlosaAsiento = CuentaLineaId = SocioLineaId = ReferenciaLinea = ResumenAsiento =
+        PeriodoAsientoId = FechaAsiento = GlosaAsiento = CuentaLineaId = IdentificacionSocioLinea = SocioLineaId = ReferenciaLinea = ResumenAsiento =
             AsientoRevisionId = ArqueoRevisionId = JustificacionExcepcion = MotivoRechazo = ResumenRevision =
             AsientoReversoId = MotivoReverso = FechaReverso = PeriodoReversoId = GlosaReverso =
             JustificacionExcepcionReverso = ResumenCorreccion = string.Empty;
+        SocioEncontradoLinea = null;
+        CuentaLineaSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
         TipoAsiento = "DIARIO";
         DebeLineaTexto = "0.00";
         HaberLineaTexto = "0.00";

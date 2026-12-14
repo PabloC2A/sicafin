@@ -1,7 +1,8 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
@@ -67,8 +68,22 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Activar, suspender o retirar producto" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Identificador del producto *" Texto="{Binding ProductoGestionId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Identificador de resolución *" Texto="{Binding GestionResolucionId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Producto de crédito *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding ProductosDisponibles}"
+                              SelectedItem="{Binding ProductoGestionSeleccionado}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionProductoCreditoCatalogo}"
+                              AutomationProperties.Name="Producto de crédito a gestionar" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding ResolucionesDisponibles}"
+                              SelectedItem="{Binding GestionResolucionSeleccionada}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                              AutomationProperties.Name="Resolución aprobatoria de gestión" />
+                  </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Vigente hasta retiro (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding FechaRetiro, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente hasta retiro" />

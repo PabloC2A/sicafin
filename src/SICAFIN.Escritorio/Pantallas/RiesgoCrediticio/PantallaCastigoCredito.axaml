@@ -1,6 +1,7 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCastigoCredito"
              x:DataType="pan:PantallaCastigoCreditoViewModel">
@@ -22,7 +23,7 @@
     </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Ingrese el identificador del crédito en categoría E y el identificador de la resolución aprobada. Esta pantalla no lista los créditos elegibles."
+          <TextBlock Text="Seleccione la resolución aprobada y verifique el crédito en categoría E vinculado desde la sesión antes de confirmar el castigo. Esta pantalla no lista los créditos elegibles."
                      TextWrapping="Wrap" />
         </Border>
         <Border Classes="tarjeta">
@@ -30,20 +31,30 @@
             <TextBlock Text="Ejecutar castigo de crédito" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador del crédito" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding CreditoId}"  AutomationProperties.Name="Identificador del crédito"/>
+                <TextBlock Text="Crédito seleccionado" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenCreditoCastigo}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador de resolución" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding ResolucionId}"  AutomationProperties.Name="Identificador de resolución"/>
+                <TextBlock Text="Resolución aprobada *" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" SelectedItem="{Binding ResolucionSeleccionada}"
+                          HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                          AutomationProperties.Name="Resolución aprobada" />
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding SolicitudAprobacionId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
+                <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenAprobacionCastigo}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador aprobador (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding AprobadoPor}"  AutomationProperties.Name="Identificador aprobador (opcional)"/>
+                <TextBlock Text="Supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding SupervisoresDisponibles}" SelectedItem="{Binding SupervisorSeleccionado}"
+                          HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
+                          AutomationProperties.Name="Supervisor aprobador (opcional)" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Documento soporte (opcional)" Classes="etiqueta-campo" />

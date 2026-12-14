@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.CajaOperativa;
 using SICAFIN.Contratos.Comun;
@@ -48,9 +49,11 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
     public string Modulo => "Caja y ventanilla";
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = ["d1.cobrar_cuota_de_credito", "d1.cobrar_cargo_del_socio"];
+    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.CobrarCuotaDeCredito, CatalogoPermisos.CobrarCargoDelSocio];
 
-    internal override string RolRequerido => "CAJERO";
+
+    public ObservableCollection<OpcionUsuarioCatalogo> SupervisoresDisponibles { get; } =
+        [new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado")];
 
     public PaginadorLista<FilaCuotaCobroTabla> PaginadorCuotas { get; } = new(8);
     public PaginadorLista<FilaCargoSocioTabla> PaginadorCargos { get; } = new(8);
@@ -64,31 +67,87 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
     [ObservableProperty] public partial string CanalCodigo { get; set; } = "VENTANILLA";
     [ObservableProperty] public partial string ResumenCredito { get; private set; } = string.Empty;
     [ObservableProperty] public partial string MontoCuotaTexto { get; set; } = string.Empty;
-    [ObservableProperty] public partial string TurnoCuotaId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenTurnoCuota))]
+    public partial string TurnoCuotaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string DocumentoCuota { get; set; } = string.Empty;
-    [ObservableProperty] public partial string SolicitudAprobacionCuotaId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAprobacionCuota))]
+    public partial string SolicitudAprobacionCuotaId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionUsuarioCatalogo? SupervisorCuotaSeleccionado { get; set; }
     [ObservableProperty] public partial string AprobadoPorCuota { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenPagoCuota { get; private set; } = string.Empty;
 
     // --- Cargos ---
     [ObservableProperty] public partial string BusquedaSocioCargos { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenSocioCargos { get; private set; } = string.Empty;
-    [ObservableProperty] public partial FilaCargoSocioTabla? CargoSeleccionado { get; set; }
-    [ObservableProperty] public partial string CargoSocioId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCargoSeleccionado))]
+    public partial FilaCargoSocioTabla? CargoSeleccionado { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenCargoSeleccionado))]
+    public partial string CargoSocioId { get; set; } = string.Empty;
     [ObservableProperty] public partial string MontoCargoTexto { get; set; } = string.Empty;
-    [ObservableProperty] public partial string TurnoCargoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenTurnoCargo))]
+    public partial string TurnoCargoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string DocumentoCargo { get; set; } = string.Empty;
-    [ObservableProperty] public partial string SolicitudAprobacionCargoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAprobacionCargo))]
+    public partial string SolicitudAprobacionCargoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionUsuarioCatalogo? SupervisorCargoSeleccionado { get; set; }
     [ObservableProperty] public partial string AprobadoPorCargo { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenPagoCargo { get; private set; } = string.Empty;
+
+    public string ResumenTurnoCuota => !string.IsNullOrWhiteSpace(TurnoCuotaId) || !string.IsNullOrWhiteSpace(Canal.Operativo.TurnoActivoId)
+        ? "Turno operativo activo listo en esta sesión."
+        : "Se utilizará el turno abierto de su usuario.";
+
+    public string ResumenTurnoCargo => !string.IsNullOrWhiteSpace(TurnoCargoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.TurnoActivoId)
+        ? "Turno operativo activo listo en esta sesión."
+        : "Se utilizará el turno abierto de su usuario.";
+
+    public string ResumenAprobacionCuota => string.IsNullOrWhiteSpace(SolicitudAprobacionCuotaId)
+        ? "Sin solicitud de doble firma vinculada."
+        : "Solicitud de doble firma vinculada desde la sesión.";
+
+    public string ResumenAprobacionCargo => string.IsNullOrWhiteSpace(SolicitudAprobacionCargoId)
+        ? "Sin solicitud de doble firma vinculada."
+        : "Solicitud de doble firma vinculada desde la sesión.";
+
+    public string ResumenCargoSeleccionado => CargoSeleccionado is { } cargo
+        ? $"{cargo.CodigoConcepto} · Pendiente {cargo.SaldoPendiente} ({cargo.Estado})"
+        : !string.IsNullOrWhiteSpace(CargoSocioId)
+            ? "Cargo seleccionado."
+            : "Seleccione un cargo pendiente en la tabla superior.";
+
+    partial void OnSupervisorCuotaSeleccionadoChanged(OpcionUsuarioCatalogo? value) =>
+        AprobadoPorCuota = value?.UsuarioId ?? string.Empty;
+
+    partial void OnSupervisorCargoSeleccionadoChanged(OpcionUsuarioCatalogo? value) =>
+        AprobadoPorCargo = value?.UsuarioId ?? string.Empty;
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        SupervisoresDisponibles.Clear();
+        SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
+        foreach (var usuario in usuarios)
+        {
+            SupervisoresDisponibles.Add(usuario);
+        }
+
+        SupervisorCuotaSeleccionado = SupervisoresDisponibles[0];
+        SupervisorCargoSeleccionado = SupervisoresDisponibles[0];
+    }
 
     /// <inheritdoc />
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         EstablecerAutorizacion(
-            sesion.PuedeOperar(sesion.EsCajero, "d1.cobrar_cuota_de_credito"),
-            sesion.PuedeOperar(sesion.EsCajero, "d1.cobrar_cargo_del_socio"));
+            sesion.TieneCapacidad(CatalogoPermisos.CobrarCuotaDeCredito),
+            sesion.TieneCapacidad(CatalogoPermisos.CobrarCargoDelSocio));
     }
 
     internal void EstablecerAutorizacion(bool puedeCobrarCuota, bool puedeCobrarCargo)
@@ -280,6 +339,10 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
         CancelarConsultaActiva(BuscarCargosSocioCommand);
         BusquedaSocioCargos = ResumenSocioCargos = string.Empty;
         CargoSeleccionado = null;
+        SupervisoresDisponibles.Clear();
+        SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
+        SupervisorCuotaSeleccionado = SupervisoresDisponibles[0];
+        SupervisorCargoSeleccionado = SupervisoresDisponibles[0];
         _cargosCargados = false;
         _cargos.Clear();
         PaginadorCargos.RefrescarFuente(_cargos);
@@ -318,6 +381,10 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
                 Canal.Operativo.UltimoSocioId = r.SocioId;
                 ResumenSocioCargos = $"{r.NombreTitular} · Socio {r.NumeroSocio} ({r.EstadoSocio}) · {r.Cargos.Count} cargo(s)";
                 CargoSeleccionado = null;
+        SupervisoresDisponibles.Clear();
+        SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
+        SupervisorCuotaSeleccionado = SupervisoresDisponibles[0];
+        SupervisorCargoSeleccionado = SupervisoresDisponibles[0];
                 _cargos.Clear();
                 _cargos.AddRange(r.Cargos.Select(static c => new FilaCargoSocioTabla(
                     c.CargoSocioId,
@@ -334,6 +401,10 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
             {
                 _cargosCargados = false;
                 CargoSeleccionado = null;
+        SupervisoresDisponibles.Clear();
+        SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
+        SupervisorCuotaSeleccionado = SupervisoresDisponibles[0];
+        SupervisorCargoSeleccionado = SupervisoresDisponibles[0];
                 ResumenSocioCargos = string.Empty;
                 _cargos.Clear();
                 PaginadorCargos.RefrescarFuente(_cargos);
@@ -427,6 +498,10 @@ public sealed partial class PantallaCobrosVentanillaViewModel(CanalServicio cana
         BusquedaSocioCargos = ResumenSocioCargos = CargoSocioId = MontoCargoTexto = TurnoCargoId = DocumentoCargo =
             SolicitudAprobacionCargoId = AprobadoPorCargo = ResumenPagoCargo = string.Empty;
         CargoSeleccionado = null;
+        SupervisoresDisponibles.Clear();
+        SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
+        SupervisorCuotaSeleccionado = SupervisoresDisponibles[0];
+        SupervisorCargoSeleccionado = SupervisoresDisponibles[0];
         _cuotas.Clear();
         _cargos.Clear();
         PaginadorCuotas.RefrescarFuente(_cuotas);
