@@ -1,6 +1,7 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaOperacionesAhorro"
@@ -47,8 +48,10 @@
                     </WrapPanel>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del turno abierto" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TurnoDepositoId}"  AutomationProperties.Name="Identificador del turno abierto"/>
+                    <TextBlock Text="Turno operativo" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenTurnoDeposito}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
@@ -107,8 +110,10 @@
                     </WrapPanel>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Identificador del turno abierto" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TurnoRetiroId}"  AutomationProperties.Name="Identificador del turno abierto"/>
+                    <TextBlock Text="Turno operativo" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenTurnoRetiro}" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
@@ -130,16 +135,17 @@
                       <TextBox Text="{Binding DestinoFondosRetiro}" AutomationProperties.Name="Destino de fondos del retiro" />
                     </StackPanel>
                     <StackPanel Spacing="4">
-                      <TextBlock Text="Identificador del respaldo de licitud (opcional)" Classes="etiqueta-campo" />
-                      <TextBox Text="{Binding ArchivoLicitudRetiroId}" AutomationProperties.Name="Identificador del respaldo de licitud del retiro" />
+                      <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
+                      <Border Classes="resumen-operacion">
+                        <TextBlock Text="{Binding ResumenAprobacionRetiro}" TextWrapping="Wrap" />
+                      </Border>
                     </StackPanel>
                     <StackPanel Spacing="4">
-                      <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                      <TextBox Text="{Binding SolicitudAprobacionRetiroId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
-                    </StackPanel>
-                    <StackPanel Spacing="4">
-                      <TextBlock Text="Identificador supervisor aprobador (opcional)" Classes="etiqueta-campo" />
-                      <TextBox Text="{Binding AprobadoPorRetiro}"  AutomationProperties.Name="Identificador supervisor aprobador (opcional)"/>
+                      <TextBlock Text="Supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+                      <ComboBox ItemsSource="{Binding SupervisoresDisponibles}" SelectedItem="{Binding SupervisorRetiroSeleccionado}"
+                                HorizontalAlignment="Stretch"
+                                DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
+                                AutomationProperties.Name="Supervisor aprobador del retiro" />
                     </StackPanel>
                   </diseno:GrillaCamposAdaptativa>
                 </Expander>
@@ -188,12 +194,17 @@
                 <Expander Header="Doble firma (si aplica)" HorizontalAlignment="Stretch">
                   <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12" Margin="0,8,0,0">
                     <StackPanel Spacing="4">
-                      <TextBlock Text="Identificador solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-                      <TextBox Text="{Binding SolicitudAprobacionTransferenciaId}"  AutomationProperties.Name="Identificador solicitud doble firma aprobada (opcional)"/>
+                      <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
+                      <Border Classes="resumen-operacion">
+                        <TextBlock Text="{Binding ResumenAprobacionTransferencia}" TextWrapping="Wrap" />
+                      </Border>
                     </StackPanel>
                     <StackPanel Spacing="4">
-                      <TextBlock Text="Identificador supervisor aprobador (opcional)" Classes="etiqueta-campo" />
-                      <TextBox Text="{Binding AprobadoPorTransferencia}"  AutomationProperties.Name="Identificador supervisor aprobador (opcional)"/>
+                      <TextBlock Text="Supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+                      <ComboBox ItemsSource="{Binding SupervisoresDisponibles}" SelectedItem="{Binding SupervisorTransferenciaSeleccionado}"
+                                HorizontalAlignment="Stretch"
+                                DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
+                                AutomationProperties.Name="Supervisor aprobador de transferencia" />
                     </StackPanel>
                   </diseno:GrillaCamposAdaptativa>
                 </Expander>

@@ -1,4 +1,6 @@
-﻿using Grpc.Core;
+﻿using System.Globalization;
+using Grpc.Core;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio.Presentacion.Formatos;
@@ -35,6 +37,12 @@ public sealed record OpcionProductoCreditoCatalogo(
     public string Etiqueta =>
         $"{Nombre} ({ParseadorMontos.FormatearPorcentaje(TasaNominalAnualMillonesimas)} · {Metodo})";
 }
+
+/// <summary>Opción legible de caja o fondo disponible para selección en ventanilla y bóveda.</summary>
+public sealed record OpcionCajaCatalogo(string CajaId, string Etiqueta, bool EsFondo);
+
+/// <summary>Opción legible de usuario activo del sistema para selección de testigo o supervisor.</summary>
+public sealed record OpcionUsuarioCatalogo(string UsuarioId, string Etiqueta);
 
 /// <summary>
 /// Consultas auxiliares no bloqueantes compartidas entre pantallas operativas (socios y productos vigentes).
@@ -151,6 +159,85 @@ internal static class ConsultasRapidasCanal
         catch (RpcException)
         {
             return ([], "No se pudieron cargar las líneas de crédito en este momento.");
+        }
+    }
+
+    public static async Task<(List<OpcionCajaCatalogo> Cajas, string? Aviso)> ListarCajasDisponiblesAsync(
+        CanalServicio canal,
+        DateTime deadline,
+        CancellationToken ct)
+    {
+        try
+        {
+            using var llamada = canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
+                .ListarCajasYTiposTransaccionAsync(
+                    new ListarCajasYTiposTransaccionSolicitud(),
+                    deadline: deadline,
+                    cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            if (!respuesta.Exito)
+            {
+                return ([], respuesta.Error?.Mensaje ?? "No se pudieron consultar las cajas disponibles.");
+            }
+
+            var contadorVentanilla = 0;
+            var contadorFondo = 0;
+            var lista = new List<OpcionCajaCatalogo>(respuesta.Cajas.Count);
+            foreach (var caja in respuesta.Cajas)
+            {
+                var esFondo = caja.Tipo == TipoCajaContrato.TipoCajaFondo;
+                var numero = esFondo ? ++contadorFondo : ++contadorVentanilla;
+                var nombreTipo = esFondo ? "Fondo / bóveda" : "Ventanilla";
+                var limite = string.Create(CultureInfo.InvariantCulture, $"$ {(caja.LimiteEfectivo?.Centavos ?? 0) / 100m:N2}");
+                lista.Add(new OpcionCajaCatalogo(caja.CajaId, $"{nombreTipo} #{numero} · Límite {limite}", esFondo));
+            }
+
+            return (lista, null);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.PermissionDenied)
+        {
+            return ([], "Su sesión no lista el catálogo de cajas automáticamente.");
+        }
+        catch (RpcException)
+        {
+            return ([], "No se pudieron consultar las cajas en este momento.");
+        }
+    }
+
+    public static async Task<(List<OpcionUsuarioCatalogo> Usuarios, string? Aviso)> ListarUsuariosActivosAsync(
+        CanalServicio canal,
+        DateTime deadline,
+        CancellationToken ct)
+    {
+        try
+        {
+            using var llamada = canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
+                .ConsultarUsuariosAsync(
+                    new ConsultarUsuariosSolicitud { Estado = "ACTIVO" },
+                    deadline: deadline,
+                    cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            if (!respuesta.Exito)
+            {
+                return ([], respuesta.Error?.Mensaje ?? "No se pudieron consultar los usuarios activos.");
+            }
+
+            var lista = respuesta.Usuarios
+                .Select(u => new OpcionUsuarioCatalogo(
+                    u.UsuarioId,
+                    string.IsNullOrWhiteSpace(u.NombrePersona)
+                        ? u.NombreUsuario
+                        : $"{u.NombrePersona.Trim()} ({u.NombreUsuario})"))
+                .ToList();
+            return (lista, null);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.PermissionDenied)
+        {
+            return ([], "Su sesión no lista usuarios activos automáticamente.");
+        }
+        catch (RpcException)
+        {
+            return ([], "No se pudieron consultar los usuarios en este momento.");
         }
     }
 

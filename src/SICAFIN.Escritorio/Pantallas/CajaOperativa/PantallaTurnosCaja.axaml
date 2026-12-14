@@ -1,6 +1,8 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaTurnosCaja"
@@ -42,11 +44,6 @@
                 </Grid>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="640" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock x:Name="EtiquetaCajaId" Text="Identificador de la caja" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding CajaId}" PlaceholderText="00000000-0000-7000-8000-000000000000"
-                             AutomationProperties.LabeledBy="{Binding #EtiquetaCajaId}" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaSaldoInicial" Text="Saldo inicial declarado (USD)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding SaldoInicialTexto}" PlaceholderText="0.00"
                              AutomationProperties.LabeledBy="{Binding #EtiquetaSaldoInicial}" />
@@ -66,10 +63,9 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Conteo físico por denominación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <StackPanel Spacing="4">
-                  <TextBlock x:Name="EtiquetaTurno" Text="Identificador del turno (vacío usa el turno abierto del cajero)" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding TurnoCierreId}" AutomationProperties.LabeledBy="{Binding #EtiquetaTurno}" />
-                </StackPanel>
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenTurnoCierre}" TextWrapping="Wrap" />
+                </Border>
                 <tablas:TablaEstandar AnchoMinimoContenido="560">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="150,140,*" ColumnSpacing="12">
@@ -112,12 +108,18 @@
                 <TextBlock Text="Cierre definitivo con acta firmada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock x:Name="EtiquetaTestigo" Text="Identificador del testigo (opcional / requerido si existe diferencia)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding TestigoId}" AutomationProperties.LabeledBy="{Binding #EtiquetaTestigo}" />
+                    <TextBlock x:Name="EtiquetaTestigo" Text="Testigo del arqueo (si existe diferencia)" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TestigosDisponibles}" SelectedItem="{Binding TestigoSeleccionado}"
+                              HorizontalAlignment="Stretch"
+                              AutomationProperties.LabeledBy="{Binding #EtiquetaTestigo}"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock x:Name="EtiquetaPoliticaRetencion" Text="Identificador política de retención del acta" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding PoliticaRetencionId}" AutomationProperties.LabeledBy="{Binding #EtiquetaPoliticaRetencion}" />
+                    <TextBlock x:Name="EtiquetaPoliticaRetencion" Text="Política de retención del acta" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding PoliticasRetencion}" SelectedItem="{Binding PoliticaRetencionSeleccionada}"
+                              HorizontalAlignment="Stretch"
+                              AutomationProperties.LabeledBy="{Binding #EtiquetaPoliticaRetencion}"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pres:OpcionPoliticaRetencion}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaClasificacionActa" Text="Clasificación del acta" Classes="etiqueta-campo" />
