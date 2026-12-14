@@ -1,6 +1,7 @@
 using System.Data.Common;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Fondos;
 using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Dominio.Comun;
@@ -63,10 +64,39 @@ public sealed class ServicioFondosInstitucionales(
     IFondoInstitucionalRepositorio fondos,
     ISocioRepositorio socios,
     Contabilizar contabilizar,
-    ITraductorErrores traductorErrores)
+    ITraductorErrores traductorErrores,
+    ISesion sesion,
+    ISesionUsuarioRepositorio sesiones)
 {
+    public const string PermisoGestionarFondos = "d15.gestionar_fondos";
+
     private const string TablaFondo = "fon_fondo_institucional";
     private const string TablaMovimiento = "fon_movimiento_fondo";
+
+    private async Task<Resultado> AutorizarEscrituraAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        long? montoCentavos,
+        CancellationToken ct)
+    {
+        if (!sesion.Autenticada || sesion.UsuarioId is not { } actorId || actorId == Guid.Empty)
+        {
+            return Error.Funcional("E-SEG-SESION", "Se requiere una sesión autenticada para gestionar fondos institucionales.");
+        }
+
+        if (sesion.EsSistema)
+        {
+            return Resultado.Exito();
+        }
+
+        var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoGestionarFondos,
+                $"Se requiere el permiso {PermisoGestionarFondos} para gestionar fondos institucionales.",
+                excluirAuditor: true,
+                montoCentavos: montoCentavos)
+            .Evaluar(rolesYPermisos);
+    }
 
     public async Task<Resultado<FondoInstitucionalResumen>> CrearFondo(
         CrearFondoInstitucionalComando comando,
@@ -109,6 +139,13 @@ public sealed class ServicioFondosInstitucionales(
         try
         {
             await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var auth = await AutorizarEscrituraAsync(tx, montoCentavos: null, ct).ConfigureAwait(false);
+            if (auth.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return auth.Error;
+            }
+
             await fondos.InsertarFondoYPolitica(tx, fondoRes.Valor, polRes.Valor, comando.ResolucionId, ct).ConfigureAwait(false);
 
             var dto = new FondoInstitucionalResumen(
@@ -157,6 +194,13 @@ public sealed class ServicioFondosInstitucionales(
         try
         {
             await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var auth = await AutorizarEscrituraAsync(tx, comando.MontoCentavos, ct).ConfigureAwait(false);
+            if (auth.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return auth.Error;
+            }
+
             var fecha = await socios.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false);
             if (fecha is null)
             {
@@ -243,6 +287,13 @@ public sealed class ServicioFondosInstitucionales(
         try
         {
             await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var auth = await AutorizarEscrituraAsync(tx, comando.MontoCentavos, ct).ConfigureAwait(false);
+            if (auth.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return auth.Error;
+            }
+
             var fecha = await socios.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false);
             if (fecha is null)
             {

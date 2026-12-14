@@ -95,6 +95,42 @@ public sealed class ContextoActorYEvaluadoresPruebas
         Assert.Equal(sesionAuditor.UsuarioId, resAdmin.Valor);
     }
 
+    [Fact]
+    public async Task ContextoActor_PoliticaPermisoEfectivo_PermiteRolPersonalizadoBloqueaAuditorYRespetaMontoLimite()
+    {
+        var sesion = new SesionFalsa(Guid.CreateVersion7(), true);
+        var politica = PoliticaAutorizacion.PermisoEfectivo(
+            "d15.gestionar_aportaciones",
+            "Sin permiso",
+            excluirAuditor: true,
+            montoCentavos: 5_000);
+
+        // Rol personalizado (sin nombre fijo CAJERO/CONTADOR) con permiso y tope suficiente -> permitido
+        var repoCustom = new SesionRepoFalso(new RolesYPermisosUsuario(
+            ["ASISTENTE_VENTANILLA_CAJA"],
+            ["d15.gestionar_aportaciones"],
+            new Dictionary<string, long> { ["d15.gestionar_aportaciones"] = 10_000 }));
+        var resCustom = await new ContextoActor(sesion, repoCustom).AutorizarAsync(politica, TestContext.Current.CancellationToken);
+        Assert.True(resCustom.EsExito);
+
+        // Tope superado -> E-SEG-MONTO-LIMITE
+        var repoTope = new SesionRepoFalso(new RolesYPermisosUsuario(
+            ["ASISTENTE_VENTANILLA_CAJA"],
+            ["d15.gestionar_aportaciones"],
+            new Dictionary<string, long> { ["d15.gestionar_aportaciones"] = 4_999 }));
+        var resTope = await new ContextoActor(sesion, repoTope).AutorizarAsync(politica, TestContext.Current.CancellationToken);
+        Assert.True(resTope.EsFallo);
+        Assert.Equal("E-SEG-MONTO-LIMITE", resTope.Error.Codigo);
+
+        // Rol AUDITOR incluso si tuviera el permiso -> E-SEG-AUDITOR-SOLO-LECTURA
+        var repoAuditor = new SesionRepoFalso(new RolesYPermisosUsuario(
+            ["AUDITOR"],
+            ["d15.gestionar_aportaciones"]));
+        var resAuditor = await new ContextoActor(sesion, repoAuditor).AutorizarAsync(politica, TestContext.Current.CancellationToken);
+        Assert.True(resAuditor.EsFallo);
+        Assert.Equal("E-SEG-AUDITOR-SOLO-LECTURA", resAuditor.Error.Codigo);
+    }
+
     private sealed class SesionFalsa(Guid usuarioId, bool esHumano) : ISesion
     {
         public Guid? UsuarioId => usuarioId;

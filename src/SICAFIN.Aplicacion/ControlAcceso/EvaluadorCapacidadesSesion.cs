@@ -106,6 +106,9 @@ public static class EvaluadorCapacidadesSesion
                     "d6.precancelar_credito",
                     "d9.registrar_orden_de_pago",
                     "d9.registrar_orden_de_ingreso",
+                    "d15.gestionar_aportaciones",
+                    "d15.gestionar_fondos",
+                    "d15.gestionar_recaudacion_compuesta",
                 ],
                 StringComparer.Ordinal),
             [RolSupervisor] = FrozenSet.ToFrozenSet(
@@ -172,6 +175,9 @@ public static class EvaluadorCapacidadesSesion
                     "d8.registrar_nota_de_debito_o_de_credito",
                     "d9.conciliar_cuenta_bancaria",
                     "d9.registrar_inversion",
+                    "d15.gestionar_aportaciones",
+                    "d15.gestionar_fondos",
+                    "d15.gestionar_recaudacion_compuesta",
                 ],
                 StringComparer.Ordinal),
             [RolOficialCumplimiento] = FrozenSet.ToFrozenSet(

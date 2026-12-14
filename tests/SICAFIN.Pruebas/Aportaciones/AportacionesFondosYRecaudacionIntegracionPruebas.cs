@@ -9,10 +9,12 @@ using SICAFIN.Aplicacion.Recaudacion;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
+using SICAFIN.Infraestructura.Datos.Persistencia;
 using SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
 using SICAFIN.Infraestructura.Datos.Repositorios.Aportaciones;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaOperativa;
 using SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
+using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Repositorios.Fondos;
 using SICAFIN.Infraestructura.Datos.Repositorios.Recaudacion;
 using SICAFIN.Infraestructura.Datos.Repositorios.Socios;
@@ -445,6 +447,13 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
                 componente: "AHORRO");
         }
 
+        cn.Execute(
+            """
+            INSERT OR IGNORE INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
+            VALUES (@usuarioId, '3a261ac5-b646-55ae-b064-d7fed20997c5', '2026-01-01', NULL, @usuarioId);
+            """,
+            new { usuarioId = usuarioSistemaId.ToString("D") });
+
         sesion.Configurar(usuarioSistemaId, SemillaContablePrueba.SesionSistemaId);
 
         var fabrica = new FabricaConexiones(
@@ -455,6 +464,7 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
         var reloj = new FakeTimeProvider(InstanteFijo);
         var traductor = new TraductorErrores();
         var unidad = new UnidadDeTrabajo(fabrica, traductor, reloj);
+        var sesionesRepo = new SesionUsuarioRepositorio(new ConsultaSql(fabrica));
         var contabilizar = new Contabilizar(
             unidad, sesion, traductor, reloj, new AsientoContableRepositorio(), new TransaccionRepositorio());
 
@@ -468,9 +478,96 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
             socioId,
             tipoRecaudacionId,
             SemillaContablePrueba.TipoTransferenciaAhorro,
-            new ServicioAportacionesPatrimoniales(unidad, repoApo, repoSocios, contabilizar, traductor),
-            new ServicioFondosInstitucionales(unidad, repoFon, repoSocios, contabilizar, traductor),
-            new ServicioRecaudacionCompuesta(unidad, repoRec, repoSocios, repoAhorros, repoApo, repoFon, contabilizar, traductor));
+            new ServicioAportacionesPatrimoniales(unidad, repoApo, repoSocios, contabilizar, traductor, sesion, sesionesRepo),
+            new ServicioFondosInstitucionales(unidad, repoFon, repoSocios, contabilizar, traductor, sesion, sesionesRepo),
+            new ServicioRecaudacionCompuesta(unidad, repoRec, repoSocios, repoAhorros, repoApo, repoFon, contabilizar, traductor, sesion, sesionesRepo),
+            sesion);
+    }
+
+    [Fact]
+    public async Task ServiciosAportacionesFondosRecaudacion_ExigenPermisoEfectivoBloqueanAuditorYRespetanMontoLimite()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var ctx = ConstruirContexto(conCuentaAhorro: false, conMatrizMultiComponente: false);
+        var prod = await ctx.Aportaciones.DefinirProducto(
+            new DefinirProductoAportacionComando(Guid.CreateVersion7(), "APO-RBAC", "Aportación RBAC", 2_000),
+            ct);
+        Assert.True(prod.EsExito);
+        Assert.True((await ctx.Aportaciones.AbrirCuenta(new AbrirCuentaAportacionesComando(Guid.CreateVersion7(), ctx.SocioId, prod.Valor.ProductoAportacionId), ct)).EsExito);
+
+        // Usuario sin permisos
+        var usuarioSinPermiso = Guid.CreateVersion7();
+        var sesionSinPermiso = Guid.CreateVersion7();
+        var rolCustom = Guid.CreateVersion7();
+        var usuarioTope = Guid.CreateVersion7();
+        var sesionTope = Guid.CreateVersion7();
+        var persona1 = Guid.CreateVersion7();
+        var persona2 = Guid.CreateVersion7();
+        using (var cn = AbrirConexion())
+        {
+            cn.Execute(
+                """
+                INSERT INTO per_persona (persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos,
+                    fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
+                    actividad_sujeto, actividad_economica, ingreso_mensual, en_registro_emprendimiento, registrado_en)
+                VALUES
+                    (@p1, 'N', 'C', '1710034066', 'Sin', 'Permiso', '1991-01-01', 'M', 'SOLTERO', 'ECU', 'ECU', 'SUPERIOR', 'EMPLEADO', 'SERVICIOS', 80000, 0, '2026-01-01T00:00:00.000Z'),
+                    (@p2, 'N', 'C', '1710034067', 'Custom', 'Tope', '1992-01-01', 'F', 'SOLTERO', 'ECU', 'ECU', 'SUPERIOR', 'EMPLEADO', 'SERVICIOS', 80000, 0, '2026-01-01T00:00:00.000Z');
+                INSERT INTO aud_usuario (usuario_id, persona_id, nombre_usuario, hash_clave, estado, fecha_alta, segundo_factor_activo)
+                VALUES
+                    (@u1, @p1, 'sin.permiso', '$argon2id$v=19$m=65536,t=3,p=1$c2FsdDE$aGFzaDE', 'ACTIVO', '2026-01-01', 0),
+                    (@u2, @p2, 'custom.tope', '$argon2id$v=19$m=65536,t=3,p=1$c2FsdDI$aGFzaDI', 'ACTIVO', '2026-01-01', 0);
+                INSERT INTO aud_sesion_usuario (sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado, huella_token)
+                VALUES
+                    (@s1, @u1, '2026-11-26T12:00:00.000Z', '127.0.0.1', 'Pruebas', 'EXITO', @h1),
+                    (@s2, @u2, '2026-11-26T12:00:00.000Z', '127.0.0.1', 'Pruebas', 'EXITO', @h2);
+                INSERT INTO aud_rol (rol_id, nombre) VALUES (@rolCustom, 'AUXILIAR_CAJA_PILOTO');
+                INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite)
+                VALUES (@rolCustom, 'd15.gestionar_aportaciones', 5000);
+                INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
+                VALUES (@u2, @rolCustom, '2026-01-01', NULL, @sistema);
+                """,
+                new
+                {
+                    p1 = persona1.ToString("D"),
+                    p2 = persona2.ToString("D"),
+                    u1 = usuarioSinPermiso.ToString("D"),
+                    u2 = usuarioTope.ToString("D"),
+                    s1 = sesionSinPermiso.ToString("D"),
+                    s2 = sesionTope.ToString("D"),
+                    h1 = new string('1', 64),
+                    h2 = new string('2', 64),
+                    rolCustom = rolCustom.ToString("D"),
+                    sistema = ctx.Sesion.UsuarioId!.Value.ToString("D"),
+                });
+        }
+
+        ctx.Sesion.Configurar(usuarioSinPermiso, sesionSinPermiso);
+        var denegadoApo = await ctx.Aportaciones.RegistrarAportacion(
+            new RegistrarAportacionPatrimonialComando(Guid.CreateVersion7(), ctx.SocioId, ctx.TipoSimpleId, 2_000), ct);
+        Assert.True(denegadoApo.EsFallo);
+        Assert.Equal("E-SEG-PERMISO-DENEGADO", denegadoApo.Error.Codigo);
+
+        var denegadoFon = await ctx.Fondos.CrearFondo(
+            new CrearFondoInstitucionalComando(Guid.CreateVersion7(), "FON-X", "Fondo X", "CONTRIBUCION_SOCIO"), ct);
+        Assert.True(denegadoFon.EsFallo);
+        Assert.Equal("E-SEG-PERMISO-DENEGADO", denegadoFon.Error.Codigo);
+
+        var denegadoRec = await ctx.Recaudacion.DefinirPolitica(
+            new DefinirPoliticaCuotaCompuestaComando(Guid.CreateVersion7(), "POL-X", 2_000, "MENSUAL", [new(1, "AHORRO", "REMANENTE")]), ct);
+        Assert.True(denegadoRec.EsFallo);
+        Assert.Equal("E-SEG-PERMISO-DENEGADO", denegadoRec.Error.Codigo);
+
+        // Rol personalizado con monto_limite = $50.00: $50.01 falla con E-SEG-MONTO-LIMITE, $50.00 pasa
+        ctx.Sesion.Configurar(usuarioTope, sesionTope);
+        var excedeTope = await ctx.Aportaciones.RegistrarAportacion(
+            new RegistrarAportacionPatrimonialComando(Guid.CreateVersion7(), ctx.SocioId, ctx.TipoSimpleId, 5_001), ct);
+        Assert.True(excedeTope.EsFallo);
+        Assert.Equal("E-SEG-MONTO-LIMITE", excedeTope.Error.Codigo);
+
+        var dentroTope = await ctx.Aportaciones.RegistrarAportacion(
+            new RegistrarAportacionPatrimonialComando(Guid.CreateVersion7(), ctx.SocioId, ctx.TipoSimpleId, 5_000), ct);
+        Assert.True(dentroTope.EsExito, dentroTope.EsFallo ? dentroTope.Error.Mensaje : null);
     }
 
     private sealed record ContextoPrueba(
@@ -479,7 +576,8 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
         Guid TipoSimpleId,
         ServicioAportacionesPatrimoniales Aportaciones,
         ServicioFondosInstitucionales Fondos,
-        ServicioRecaudacionCompuesta Recaudacion);
+        ServicioRecaudacionCompuesta Recaudacion,
+        SesionPrueba Sesion);
 
     private sealed class SesionPrueba : ISesion
     {
@@ -493,8 +591,8 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
             _sesionId = sesionId;
         }
 
-        public Guid? UsuarioId => _usuarioId;
-        public Guid? SesionId => _sesionId;
+        public Guid? UsuarioId => _esSistema.Value ? Guid.Parse("4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1") : _usuarioId;
+        public Guid? SesionId => _esSistema.Value ? SemillaContablePrueba.SesionSistemaId : _sesionId;
         public string? NombreUsuario => "operador.test";
         public IReadOnlyList<string> Roles { get; } = ["CAJERO", "CONTADOR"];
         public bool Autenticada => _sesionId != Guid.Empty;

@@ -3,6 +3,7 @@ using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
 using SICAFIN.Aplicacion.Puertos.Aportaciones;
+using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Fondos;
 using SICAFIN.Aplicacion.Puertos.Recaudacion;
 using SICAFIN.Aplicacion.Puertos.Socios;
@@ -70,10 +71,39 @@ public sealed class ServicioRecaudacionCompuesta(
     ICuentaAportacionRepositorio repositorioAportaciones,
     IFondoInstitucionalRepositorio repositorioFondos,
     Contabilizar contabilizar,
-    ITraductorErrores traductorErrores)
+    ITraductorErrores traductorErrores,
+    ISesion sesion,
+    ISesionUsuarioRepositorio sesiones)
 {
+    public const string PermisoGestionarRecaudacion = "d15.gestionar_recaudacion_compuesta";
+
     private const string TablaPolitica = "rec_politica_cuota";
     private const string TablaAplicacion = "rec_recaudacion_aplicacion";
+
+    private async Task<Resultado> AutorizarEscrituraAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        long? montoCentavos,
+        CancellationToken ct)
+    {
+        if (!sesion.Autenticada || sesion.UsuarioId is not { } actorId || actorId == Guid.Empty)
+        {
+            return Error.Funcional("E-SEG-SESION", "Se requiere una sesión autenticada para gestionar recaudación compuesta.");
+        }
+
+        if (sesion.EsSistema)
+        {
+            return Resultado.Exito();
+        }
+
+        var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoGestionarRecaudacion,
+                $"Se requiere el permiso {PermisoGestionarRecaudacion} para gestionar recaudación compuesta.",
+                excluirAuditor: true,
+                montoCentavos: montoCentavos)
+            .Evaluar(rolesYPermisos);
+    }
 
     public async Task<Resultado<PoliticaCuotaResumen>> DefinirPolitica(
         DefinirPoliticaCuotaCompuestaComando comando,
@@ -146,6 +176,13 @@ public sealed class ServicioRecaudacionCompuesta(
         try
         {
             await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var auth = await AutorizarEscrituraAsync(tx, montoCentavos: null, ct).ConfigureAwait(false);
+            if (auth.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return auth.Error;
+            }
+
             var hoy = await repositorioSocios.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false);
             if (!hoy.HasValue)
             {
@@ -206,6 +243,13 @@ public sealed class ServicioRecaudacionCompuesta(
         try
         {
             await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var auth = await AutorizarEscrituraAsync(tx, comando.MontoCentavos, ct).ConfigureAwait(false);
+            if (auth.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return auth.Error;
+            }
+
             var previoRes = await tx.YaProcesado(comando.ComandoId, "REC.RegistrarRecaudacion", TablaAplicacion, ct).ConfigureAwait(false);
             if (previoRes.EsFallo)
             {

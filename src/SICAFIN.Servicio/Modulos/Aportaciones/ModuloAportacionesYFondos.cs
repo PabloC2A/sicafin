@@ -3,12 +3,14 @@ using SICAFIN.Aplicacion.Aportaciones;
 using SICAFIN.Aplicacion.Fondos;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
 using SICAFIN.Aplicacion.Puertos.Aportaciones;
+using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Fondos;
 using SICAFIN.Aplicacion.Puertos.Recaudacion;
 using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Aplicacion.Recaudacion;
 using SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
 using SICAFIN.Infraestructura.Datos.Repositorios.Aportaciones;
+using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Repositorios.Fondos;
 using SICAFIN.Infraestructura.Datos.Repositorios.Recaudacion;
 using SICAFIN.Infraestructura.Datos.Repositorios.Socios;
@@ -27,6 +29,7 @@ public sealed class ModuloAportacionesYFondos : IModuloServicio
         ArgumentNullException.ThrowIfNull(servicios);
         ArgumentNullException.ThrowIfNull(configuracion);
 
+        servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
         servicios.TryAddScoped<ISocioRepositorio, SocioRepositorio>();
         servicios.TryAddScoped<ICuentaAhorroRepositorio, CuentaAhorroRepositorio>();
         servicios.TryAddScoped<ICuentaAportacionRepositorio, CuentaAportacionRepositorio>();

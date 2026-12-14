@@ -291,6 +291,15 @@ public static class CatalogoPermisos
     /// <summary>Permite generar mora y debitar cuotas vencidas.</summary>
     public const string GenerarMoraYDebitarCuotasVencidas = "d15.generar_mora_y_debitar_cuotas_vencidas";
 
+    /// <summary>Permite definir productos, abrir cuentas, registrar y liquidar aportaciones patrimoniales.</summary>
+    public const string GestionarAportaciones = "d15.gestionar_aportaciones";
+
+    /// <summary>Permite crear fondos institucionales, registrar ingresos y pagar beneficios.</summary>
+    public const string GestionarFondos = "d15.gestionar_fondos";
+
+    /// <summary>Permite definir políticas y ejecutar recaudaciones compuestas multi-destino.</summary>
+    public const string GestionarRecaudacionCompuesta = "d15.gestionar_recaudacion_compuesta";
+
     /// <summary>Permite marcar cuentas inactivas conforme a la normativa.</summary>
     public const string MarcarCuentasInactivas = "d15.marcar_cuentas_inactivas";
 

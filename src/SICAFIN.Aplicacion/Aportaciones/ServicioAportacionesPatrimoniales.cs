@@ -3,6 +3,7 @@ using System.Globalization;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Aportaciones;
+using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Dominio.Aportaciones;
 using SICAFIN.Dominio.Comun;
@@ -86,11 +87,40 @@ public sealed class ServicioAportacionesPatrimoniales(
     ICuentaAportacionRepositorio aportaciones,
     ISocioRepositorio socios,
     Contabilizar contabilizar,
-    ITraductorErrores traductorErrores)
+    ITraductorErrores traductorErrores,
+    ISesion sesion,
+    ISesionUsuarioRepositorio sesiones)
 {
+    public const string PermisoGestionarAportaciones = "d15.gestionar_aportaciones";
+
     private const string TablaProducto = "apo_producto_aportacion";
     private const string TablaCuenta = "apo_cuenta_aportacion";
     private const string TablaMovimiento = "apo_movimiento_aportacion";
+
+    private async Task<Resultado> AutorizarEscrituraAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        long? montoCentavos,
+        CancellationToken ct)
+    {
+        if (!sesion.Autenticada || sesion.UsuarioId is not { } actorId || actorId == Guid.Empty)
+        {
+            return Error.Funcional("E-SEG-SESION", "Se requiere una sesión autenticada para gestionar aportaciones.");
+        }
+
+        if (sesion.EsSistema)
+        {
+            return Resultado.Exito();
+        }
+
+        var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoGestionarAportaciones,
+                $"Se requiere el permiso {PermisoGestionarAportaciones} para gestionar aportaciones patrimoniales.",
+                excluirAuditor: true,
+                montoCentavos: montoCentavos)
+            .Evaluar(rolesYPermisos);
+    }
 
     public async Task<Resultado<ProductoAportacionResumen>> DefinirProducto(
         DefinirProductoAportacionComando comando,
@@ -110,6 +140,13 @@ public sealed class ServicioAportacionesPatrimoniales(
         try
         {
             await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var auth = await AutorizarEscrituraAsync(tx, montoCentavos: null, ct).ConfigureAwait(false);
+            if (auth.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return auth.Error;
+            }
+
             var fecha = await socios.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false);
             if (fecha is null)
             {
@@ -187,6 +224,13 @@ public sealed class ServicioAportacionesPatrimoniales(
         try
         {
             await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var auth = await AutorizarEscrituraAsync(tx, montoCentavos: null, ct).ConfigureAwait(false);
+            if (auth.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return auth.Error;
+            }
+
             var fecha = await socios.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false);
             if (fecha is null)
             {
@@ -265,6 +309,13 @@ public sealed class ServicioAportacionesPatrimoniales(
         try
         {
             await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var auth = await AutorizarEscrituraAsync(tx, comando.MontoCentavos, ct).ConfigureAwait(false);
+            if (auth.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return auth.Error;
+            }
+
             var previoRes = await tx.YaProcesado(comando.ComandoId, "APO.RegistrarAportacion", TablaMovimiento, ct).ConfigureAwait(false);
             if (previoRes.EsFallo)
             {
@@ -382,6 +433,13 @@ public sealed class ServicioAportacionesPatrimoniales(
         try
         {
             await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var auth = await AutorizarEscrituraAsync(tx, montoCentavos: null, ct).ConfigureAwait(false);
+            if (auth.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return auth.Error;
+            }
+
             var fecha = await socios.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false);
             if (fecha is null)
             {

@@ -53,6 +53,44 @@ public sealed class PoliticaAutorizacion
     public static PoliticaAutorizacion SoloAdministrador(string mensajeDenegado) =>
         AlgunoDe(mensajeDenegado, ["ADMINISTRADOR_SISTEMA"], []);
 
+    /// <summary>
+    /// Exige un permiso efectivo vigente en <c>aud_rol_permiso</c> sin acoplar a nombres literales de rol,
+    /// bloqueando escritura para el rol <c>AUDITOR</c> y verificando el tope monetario <c>monto_limite</c> cuando aplica.
+    /// </summary>
+    public static PoliticaAutorizacion PermisoEfectivo(
+        string permiso,
+        string mensajeDenegado,
+        bool excluirAuditor = true,
+        long? montoCentavos = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(permiso);
+        ArgumentException.ThrowIfNullOrWhiteSpace(mensajeDenegado);
+
+        return new PoliticaAutorizacion(rolesYPermisos =>
+        {
+            if (excluirAuditor && rolesYPermisos.Roles.Contains("AUDITOR", StringComparer.Ordinal))
+            {
+                return Error.Funcional(
+                    "E-SEG-AUDITOR-SOLO-LECTURA",
+                    "El rol Auditor tiene acceso exclusivo de solo lectura evaluadora y no puede ejecutar escrituras.");
+            }
+
+            if (!rolesYPermisos.Permisos.Contains(permiso, StringComparer.Ordinal))
+            {
+                return Error.Funcional("E-SEG-PERMISO-DENEGADO", mensajeDenegado);
+            }
+
+            if (montoCentavos is { } monto && monto > 0 && !rolesYPermisos.CumpleMontoLimite(permiso, monto))
+            {
+                return Error.Funcional(
+                    "E-SEG-MONTO-LIMITE",
+                    $"El importe de la operación supera el límite monetario autorizado para el permiso {permiso}.");
+            }
+
+            return Resultado.Exito();
+        });
+    }
+
     /// <summary>Envuelve un predicado de autorización personalizado.</summary>
     public static PoliticaAutorizacion Personalizada(Func<RolesYPermisosUsuario, Resultado> evaluador)
     {
