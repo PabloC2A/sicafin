@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -49,7 +49,9 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Respuesta motivada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Identificador de solicitud *" Texto="{Binding RespSolicitudDerechoId}" LongitudMaxima="36" />
+                  <Border Classes="resumen-operacion">
+                    <TextBlock Text="{Binding ResumenRespSolicitudDerecho}" TextWrapping="Wrap" />
+                  </Border>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Resultado *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding Resultados}" SelectedItem="{Binding Resultado}" HorizontalAlignment="Stretch"
@@ -68,7 +70,9 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Exportar datos de portabilidad" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Identificador de solicitud *" Texto="{Binding ExpSolicitudDerechoId}" LongitudMaxima="36" />
+                  <Border Classes="resumen-operacion">
+                    <TextBlock Text="{Binding ResumenExpSolicitudDerecho}" TextWrapping="Wrap" />
+                  </Border>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Formato *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding FormatosPortabilidad}" SelectedItem="{Binding FormatoExportacion}" HorizontalAlignment="Stretch"

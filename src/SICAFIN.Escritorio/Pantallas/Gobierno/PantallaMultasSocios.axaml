@@ -1,4 +1,5 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -31,7 +32,14 @@
           <StackPanel Spacing="12">
             <TextBlock Text="Datos de la multa estatutaria" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-              <form:CampoTexto Etiqueta="Identificador de la sesión *" Texto="{Binding SesionId}" LongitudMaxima="36" />
+              <ComboBox ItemsSource="{Binding SesionesDisponibles}" SelectedItem="{Binding SesionSeleccionada, Mode=TwoWay}"
+                        PlaceholderText="Sesión que aprueba la multa" AutomationProperties.Name="Sesión que aprueba la multa" HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="serv:OpcionSesionOrganoCatalogo">
+                    <TextBlock Text="{Binding Etiqueta}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
               <form:CampoTexto Etiqueta="Identificador del concepto de cargo *" Texto="{Binding ConceptoId}" LongitudMaxima="36" />
               <StackPanel Spacing="4">
                 <TextBlock Text="Causal estatutaria *" Classes="etiqueta-campo" />
@@ -40,8 +48,24 @@
               </StackPanel>
               <form:CampoTexto Etiqueta="Monto base (USD, opcional)" Texto="{Binding MontoBaseTexto}" Marcador="0.00" />
             </diseno:GrillaCamposAdaptativa>
-            <form:CampoTexto Etiqueta="Identificador de socio(s) *" Texto="{Binding SociosIdsTexto}" Multilinea="True"
-                             Ayuda="Separe varios identificador por coma o salto de línea." />
+            <StackPanel Spacing="6">
+              <TextBlock Text="Socios sujetos a la multa" Classes="etiqueta-campo" />
+              <DockPanel LastChildFill="True">
+                <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Agregar socio" Command="{Binding AgregarSocioCommand}"
+                        AutomationProperties.Name="Buscar por cédula o RUC y agregar socio" />
+                <TextBox Text="{Binding IdentificacionSocioBusqueda}" MaxLength="13" PlaceholderText="Cédula o RUC"
+                         AutomationProperties.Name="Cédula o RUC del socio por agregar" />
+              </DockPanel>
+              <Border Classes="resumen-operacion">
+                <TextBlock Text="{Binding ResumenSociosMulta}" TextWrapping="Wrap" />
+              </Border>
+              <Button HorizontalAlignment="Left" Content="Quitar último socio" Command="{Binding QuitarUltimoSocioCommand}"
+                      AutomationProperties.Name="Quitar el último socio agregado" />
+              <Expander Header="Ingresar socios cuando no se puede consultar" IsVisible="{Binding MostrarCapturaSocios}">
+                <form:CampoTexto Etiqueta="Identificadores de socios" Texto="{Binding SociosIdsTexto}" Multilinea="True"
+                                 Ayuda="Separe los identificadores por coma o salto de línea." />
+              </Expander>
+            </StackPanel>
             <form:CampoTexto Etiqueta="Observación" Texto="{Binding Observacion}" Multilinea="True" LongitudMaxima="500" />
             <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Aplicar multas"
                     Command="{Binding SolicitarMultaCommand}" />

@@ -204,6 +204,7 @@ public sealed partial class PantallaRegistroSesionViewModel(CanalServicio canal)
 
     protected override void LimpiarFormulario()
     {
+        OrganoSeleccionado = null;
         OrganoId = Habilitados = Presentes = HoraInicio = HoraFin = null;
         Clase = null;
         Modalidad = null;

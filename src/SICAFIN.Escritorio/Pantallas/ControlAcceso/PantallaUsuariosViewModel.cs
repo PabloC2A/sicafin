@@ -41,6 +41,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
     public partial bool PuedeGestionarAcceso { get; private set; }
 
     /// <summary>Identificador de la cuenta que se desea gestionar.</summary>
+    [NotifyPropertyChangedFor(nameof(ResumenUsuarioAcceso))]
     [ObservableProperty]
     public partial string UsuarioAccesoId { get; set; } = string.Empty;
 
@@ -501,4 +502,12 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
 
         return string.IsNullOrWhiteSpace(fin) || (Fecha(fin, out hasta) && string.CompareOrdinal(hasta, desde) >= 0);
     }
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenUsuarioAcceso => string.IsNullOrWhiteSpace(UsuarioAccesoId)
+        ? "Seleccione un usuario en la tabla."
+        : UsuarioSeleccionado is { } fila && fila.UsuarioId == UsuarioAccesoId
+            ? $"{fila.Codigo} · {fila.Nombres}"
+            : "Usuario seleccionado para gestión de acceso.";
+
 }

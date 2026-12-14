@@ -6,6 +6,8 @@ using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Contratos.Gobierno;
 using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Contratos.Socios;
+using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Formatos;
 
 namespace SICAFIN.Escritorio.Servicios;
@@ -49,6 +51,9 @@ public sealed record OpcionUsuarioCatalogo(string UsuarioId, string Etiqueta);
 
 /// <summary>Opción legible de parroquia para destino territorial del crédito.</summary>
 public sealed record OpcionParroquiaCatalogo(string ParroquiaId, string Etiqueta);
+
+/// <summary>Opción legible de órgano institucional para formularios de Gobierno.</summary>
+public sealed record OpcionOrganoCatalogo(string OrganoId, string Etiqueta);
 
 /// <summary>Opción legible de sesión de órgano para resoluciones del comité.</summary>
 public sealed record OpcionSesionOrganoCatalogo(string SesionId, string Etiqueta);
@@ -634,4 +639,68 @@ internal static class ConsultasRapidasCanal
             _ => string.Concat(char.ToUpperInvariant(partes[0][0]), char.ToUpperInvariant(partes[1][0])),
         };
     }
+
+    /// <summary>Lista los órganos registrados para los formularios de Gobierno.</summary>
+    public static async Task<(List<OpcionOrganoCatalogo> Organos, string? Aviso)> ListarOrganosAsync(
+        CanalServicio canal, DateTime deadline, CancellationToken ct)
+    {
+        try
+        {
+            using var llamada = canal.Cliente<ServicioGobierno.ServicioGobiernoClient>()
+                .ConsultarOrganosAsync(new ConsultarOrganosSolicitud(), deadline: deadline, cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            if (!respuesta.Exito)
+            {
+                return ([], respuesta.Error?.Mensaje ?? "No se pudieron consultar los órganos.");
+            }
+
+            return (respuesta.Organos
+                .Where(organo => !string.IsNullOrWhiteSpace(organo.OrganoId))
+                .Select(organo => new OpcionOrganoCatalogo(
+                    organo.OrganoId,
+                    $"{EtiquetasGobierno.TextoTipoOrgano(organo.Tipo)} · {EtiquetasGobierno.TextoModalidadAsamblea(organo.ModalidadAsamblea)} ({organo.OrganoId[..Math.Min(8, organo.OrganoId.Length)]})"))
+                .ToList(), null);
+        }
+        catch (RpcException) when (!ct.IsCancellationRequested)
+        {
+            return ([], "No se pudieron consultar los órganos en este momento.");
+        }
+    }
+
+    /// <summary>Obtiene las políticas vigentes o usa las opciones institucionales en roles sin acceso al catálogo administrativo.</summary>
+    public static async Task<IReadOnlyList<OpcionPoliticaRetencion>> ListarPoliticasRetencionAsync(
+        CanalServicio canal, DateTime deadline, CancellationToken ct)
+    {
+        try
+        {
+            using var llamada = canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
+                .ListarCatalogosExternosAsync(new ListarCatalogosExternosSolicitud { IncluirValores = false },
+                    deadline: deadline, cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            if (respuesta.Exito && respuesta.PoliticasRetencion.Count > 0)
+            {
+                return respuesta.PoliticasRetencion
+                    .Where(politica => !string.IsNullOrWhiteSpace(politica.PoliticaRetencionId))
+                    .Select(politica => new OpcionPoliticaRetencion(
+                        politica.PoliticaRetencionId,
+                        $"{politica.TipoRegistro} · {TextoSoporte(politica.Soporte)} ({politica.Anios} años)"))
+                    .ToArray();
+            }
+        }
+        catch (RpcException) when (!ct.IsCancellationRequested)
+        {
+            // El listado del servidor exige acceso al catálogo administrativo.
+        }
+
+        ct.ThrowIfCancellationRequested();
+        return CatalogoPoliticasRetencion.Predeterminadas;
+    }
+
+    private static string TextoSoporte(SoportePoliticaRetencionContrato soporte) => soporte switch
+    {
+        SoportePoliticaRetencionContrato.SoportePoliticaRetencionFisico => "Físico",
+        SoportePoliticaRetencionContrato.SoportePoliticaRetencionDigital => "Digital",
+        _ => "Soporte no especificado",
+    };
+
 }

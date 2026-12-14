@@ -1,10 +1,10 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
-using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -73,6 +73,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
     [ObservableProperty] public partial string EvidenciasInicialesTexto { get; set; } = string.Empty;
 
     // Gestión sobre incidente seleccionado
+    [NotifyPropertyChangedFor(nameof(ResumenIncidenteSeleccionado))]
     [ObservableProperty] public partial string IncidenteId { get; set; } = string.Empty;
     [ObservableProperty] public partial string MedidasContencion { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaConocimientoContencionUtc { get; set; } = string.Empty;
@@ -357,4 +358,10 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
         AfectaDatosPersonales = true;
         TablaIncidentes.Limpiar();
     }
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenIncidenteSeleccionado => string.IsNullOrWhiteSpace(IncidenteId)
+        ? "Seleccione un incidente en la tabla."
+        : "Incidente seleccionado.";
+
 }

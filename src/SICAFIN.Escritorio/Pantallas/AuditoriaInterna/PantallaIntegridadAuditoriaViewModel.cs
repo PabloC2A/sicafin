@@ -2,17 +2,28 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.AuditoriaInterna;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
-using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Verificación criptográfica de bitácora, sellos y documentos digitales.</summary>
-public sealed partial class PantallaIntegridadAuditoriaViewModel(CanalServicio canal)
-    : PantallaOperativaViewModel(canal), IPantalla
+public sealed partial class PantallaIntegridadAuditoriaViewModel : PantallaOperativaViewModel, IPantalla
 {
+    public PantallaIntegridadAuditoriaViewModel(CanalServicio canal) : base(canal)
+    {
+        TablaDocumentos.FilaSeleccionada += fila =>
+        {
+            if (!string.IsNullOrWhiteSpace(fila.Id))
+            {
+                ArchivoIdsTexto = fila.Id;
+                ResumenArchivoSeleccionado = fila.C2;
+            }
+        };
+    }
+
     /// <inheritdoc />
     public string Titulo => "Verificación de bitácora y documentos";
 
@@ -32,6 +43,7 @@ public sealed partial class PantallaIntegridadAuditoriaViewModel(CanalServicio c
 
     [ObservableProperty] public partial string EventoDesdeTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string EventoHastaTexto { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(ResumenArchivosEspecificos))]
     [ObservableProperty] public partial string ArchivoIdsTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string TamanoMuestraTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial bool VerificarSellos { get; set; } = true;
@@ -147,4 +159,31 @@ public sealed partial class PantallaIntegridadAuditoriaViewModel(CanalServicio c
         VerificarSellos = true;
         LimpiarResultados();
     }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenArchivosEspecificos))]
+    public partial string ResumenArchivoSeleccionado { get; private set; } = string.Empty;
+
+    [RelayCommand]
+    private void UsarMuestraCompleta()
+    {
+        TablaDocumentos.Seleccionada = null;
+        ArchivoIdsTexto = ResumenArchivoSeleccionado = string.Empty;
+    }
+
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenArchivosEspecificos => string.IsNullOrWhiteSpace(ArchivoIdsTexto)
+        ? "Verifique una muestra y seleccione un archivo para volver a verificarlo."
+        : string.IsNullOrWhiteSpace(ResumenArchivoSeleccionado) ? "Archivo seleccionado." : ResumenArchivoSeleccionado;
+
+
+    partial void OnArchivoIdsTextoChanged(string value)
+    {
+        if (value != TablaDocumentos.Seleccionada?.Id)
+        {
+            ResumenArchivoSeleccionado = string.Empty;
+        }
+    }
+
 }

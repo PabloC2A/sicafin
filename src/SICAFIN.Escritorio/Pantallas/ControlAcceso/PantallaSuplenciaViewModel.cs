@@ -85,6 +85,7 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     public partial string ResolucionId { get; set; } = string.Empty;
 
     /// <summary>Identificador de la suplencia por cerrar.</summary>
+    [NotifyPropertyChangedFor(nameof(ResumenSuplencia))]
     [ObservableProperty]
     public partial string SuplenciaId { get; set; } = string.Empty;
 
@@ -379,4 +380,12 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
         EstadoSuplenciaRol.Revocada => "Revocada",
         _ => "No informado",
     };
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenSuplencia => string.IsNullOrWhiteSpace(SuplenciaId)
+        ? "Seleccione una suplencia en la tabla."
+        : SuplenciaSeleccionada is { } fila && fila.SuplenciaId == SuplenciaId
+            ? $"{fila.Periodo} · {fila.Motivo}"
+            : "Suplencia seleccionada para cerrar.";
+
 }

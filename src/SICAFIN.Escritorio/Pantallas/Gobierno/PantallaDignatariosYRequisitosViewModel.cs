@@ -1,11 +1,11 @@
 ﻿using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Gobierno;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
-using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -16,6 +16,7 @@ public sealed record FormularioPosesionarDignatario(PantallaDignatariosYRequisit
 public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOperativaViewModel, IPantalla
 {
     private ArchivoDigitalCargado? _respaldo;
+    private string _dignatarioConsultado = string.Empty;
 
     /// <summary>Inicializa la pantalla conectando la selección de requisitos.</summary>
     public PantallaDignatariosYRequisitosViewModel(CanalServicio canal) : base(canal)
@@ -25,10 +26,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
             if (fila.Id is { Length: > 0 } id)
             {
                 RequisitoId = id;
-                if (FormatosOperativos.TryParseUuid(DignatarioConsultaId, out _))
-                {
-                    VerifDignatarioId = DignatarioConsultaId.Trim();
-                }
+                VerifDignatarioId = _dignatarioConsultado;
             }
         };
     }
@@ -96,7 +94,9 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
     [ObservableProperty] public partial string ResumenComposicion { get; private set; } = string.Empty;
 
     // Verificación
+    [NotifyPropertyChangedFor(nameof(ResumenVerifDignatario))]
     [ObservableProperty] public partial string VerifDignatarioId { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(ResumenRequisito))]
     [ObservableProperty] public partial string RequisitoId { get; set; } = string.Empty;
     [ObservableProperty] public partial bool Cumple { get; set; } = true;
     [ObservableProperty] public partial string Observacion { get; set; } = string.Empty;
@@ -107,6 +107,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
 
     // Posesión
     [ObservableProperty] public partial string OrganoId { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(ResumenSocio))]
     [ObservableProperty] public partial string SocioId { get; set; } = string.Empty;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(EsOficialCumplimiento))]
@@ -122,7 +123,9 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
     [ObservableProperty] public partial string NumeroCalificacionSeps { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaCalificacionSeps { get; set; } = string.Empty;
     [ObservableProperty] public partial string CodigoUafe { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(ResumenContraparte))]
     [ObservableProperty] public partial string ContraparteId { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(ResumenPersona))]
     [ObservableProperty] public partial string PersonaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string HorasCapacitacionTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaVerificacionImpedimentos { get; set; } = string.Empty;
@@ -136,6 +139,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
 
     // Cese
     [ObservableProperty] public partial string CeseOrganoId { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(ResumenCeseDignatario))]
     [ObservableProperty] public partial string CeseDignatarioId { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaCese { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionContrato? Motivo { get; set; }
@@ -165,6 +169,9 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
         var operativo = Canal.Operativo;
         DignatarioConsultaId = VerifDignatarioId = CeseDignatarioId = operativo.UltimoDignatarioId ?? string.Empty;
         OrganoId = CeseOrganoId = operativo.UltimoOrganoId ?? string.Empty;
+        BuscarSocioCommand.Cancel();
+        IdentificacionSocioBusqueda = NombreSocioEncontrado = string.Empty;
+        MostrarCapturaSocio = false;
         SocioId = operativo.UltimoSocioId ?? string.Empty;
     }
 
@@ -188,6 +195,10 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
             {
                 Canal.Operativo.UltimoDignatarioId = r.DignatarioId;
                 Canal.Operativo.UltimoOrganoId = r.OrganoId;
+                _dignatarioConsultado = r.DignatarioId;
+                VerifDignatarioId = CeseDignatarioId = r.DignatarioId;
+                CeseOrganoId = r.OrganoId;
+                RequisitoId = string.Empty;
                 var filas = r.RequisitosVigentes.Select(x => Fila(x, "Vigente"))
                     .Concat(r.RequisitosPendientes.Select(x => Fila(x, "Pendiente")));
                 TablaRequisitos.Cargar(filas);
@@ -469,6 +480,10 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
 
     protected override void AlCambiarUsuario()
     {
+        OrganosDisponibles = OrganosCeseDisponibles = [];
+        ResolucionesEleccion = [new(string.Empty, "Sin resolución vinculada")];
+        ResolucionesDesignacion = [];
+        PoliticasDisponibles = CatalogoPoliticasRetencion.Predeterminadas;
         base.AlCambiarUsuario();
         CancelarConsultaActiva(ConsultarRequisitosCommand);
         ElegirRespaldoCommand.Cancel();
@@ -484,6 +499,17 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
 
     protected override void LimpiarFormulario()
     {
+        BuscarPersonaCommand.Cancel();
+        IdentificacionPersonaBusqueda = NombrePersonaEncontrado = string.Empty;
+        MostrarCapturaPersona = false;
+        BuscarSocioCommand.Cancel();
+        IdentificacionSocioBusqueda = NombreSocioEncontrado = string.Empty;
+        MostrarCapturaSocio = false;
+        ResolucionDesignacionSeleccionada = null;
+        ResolucionEleccionSeleccionada = null;
+        OrganoCeseSeleccionado = null;
+        OrganoSeleccionado = null;
+        PoliticaSeleccionada = null;
         DignatarioConsultaId = VerifDignatarioId = RequisitoId = Observacion = PoliticaRetencionId = ConservarHasta =
             OrganoId = SocioId = FechaPosesion = FechaEleccion = CaucionTexto = ResolucionEleccionId =
             ResolucionDesignacionId = NumeroCalificacionSeps = FechaCalificacionSeps = CodigoUafe = ContraparteId =
@@ -497,4 +523,303 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
         QuitarRespaldo();
         LimpiarConsulta();
     }
+
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<OpcionPoliticaRetencion> PoliticasDisponibles { get; private set; } = CatalogoPoliticasRetencion.Predeterminadas;
+
+    /// <summary>Opción elegida en el formulario.</summary>
+    [ObservableProperty]
+    public partial OpcionPoliticaRetencion? PoliticaSeleccionada { get; set; }
+
+    partial void OnPoliticaSeleccionadaChanged(OpcionPoliticaRetencion? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.PoliticaId) || string.IsNullOrWhiteSpace(PoliticaRetencionId)))
+        {
+            PoliticaRetencionId = value.PoliticaId;
+        }
+    }
+
+
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<OpcionOrganoCatalogo> OrganosDisponibles { get; private set; } = [];
+
+    /// <summary>Opción elegida en el formulario.</summary>
+    [ObservableProperty]
+    public partial OpcionOrganoCatalogo? OrganoSeleccionado { get; set; }
+
+    partial void OnOrganoSeleccionadoChanged(OpcionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.OrganoId) || string.IsNullOrWhiteSpace(OrganoId)))
+        {
+            OrganoId = value.OrganoId;
+        }
+    }
+
+
+    partial void OnOrganoIdChanged(string value) =>
+        OrganoSeleccionado = OrganosDisponibles.FirstOrDefault(opcion => opcion.OrganoId == value);
+
+
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<OpcionOrganoCatalogo> OrganosCeseDisponibles { get; private set; } = [];
+
+    /// <summary>Opción elegida en el formulario.</summary>
+    [ObservableProperty]
+    public partial OpcionOrganoCatalogo? OrganoCeseSeleccionado { get; set; }
+
+    partial void OnOrganoCeseSeleccionadoChanged(OpcionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.OrganoId) || string.IsNullOrWhiteSpace(CeseOrganoId)))
+        {
+            CeseOrganoId = value.OrganoId;
+        }
+    }
+
+
+    partial void OnCeseOrganoIdChanged(string value) =>
+        OrganoCeseSeleccionado = OrganosCeseDisponibles.FirstOrDefault(opcion => opcion.OrganoId == value);
+
+
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<OpcionResolucionOrganoCatalogo> ResolucionesEleccion { get; private set; } = [new(string.Empty, "Sin resolución vinculada")];
+
+    /// <summary>Opción elegida en el formulario.</summary>
+    [ObservableProperty]
+    public partial OpcionResolucionOrganoCatalogo? ResolucionEleccionSeleccionada { get; set; }
+
+    partial void OnResolucionEleccionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? oldValue, OpcionResolucionOrganoCatalogo? newValue)
+    {
+        if (newValue is not null && (!string.IsNullOrWhiteSpace(newValue.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionEleccionId)))
+        {
+            ResolucionEleccionId = newValue.ResolucionId;
+        }
+        else if (newValue is not null && oldValue is not null && ResolucionEleccionId == oldValue.ResolucionId)
+        {
+            ResolucionEleccionId = string.Empty;
+        }
+    }
+
+
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<OpcionResolucionOrganoCatalogo> ResolucionesDesignacion { get; private set; } = [];
+
+    /// <summary>Opción elegida en el formulario.</summary>
+    [ObservableProperty]
+    public partial OpcionResolucionOrganoCatalogo? ResolucionDesignacionSeleccionada { get; set; }
+
+    partial void OnResolucionDesignacionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionDesignacionId)))
+        {
+            ResolucionDesignacionId = value.ResolucionId;
+        }
+    }
+
+
+    /// <summary>Cédula o RUC para buscar en el registro de personas.</summary>
+    [ObservableProperty]
+    public partial string IdentificacionSocioBusqueda { get; set; } = string.Empty;
+
+    /// <summary>Nombre de la persona encontrada.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSocio))]
+    public partial string NombreSocioEncontrado { get; private set; } = string.Empty;
+
+    /// <summary>Persona vinculada al formulario.</summary>
+    public string ResumenSocio => string.IsNullOrWhiteSpace(SocioId)
+        ? "Busque por cédula o RUC."
+        : string.IsNullOrWhiteSpace(NombreSocioEncontrado) ? "Socio para posesionar seleccionado." : NombreSocioEncontrado;
+
+    partial void OnIdentificacionSocioBusquedaChanged(string value)
+    {
+        BuscarSocioCommand.Cancel();
+        MostrarCapturaSocio = false;
+        if (!string.IsNullOrWhiteSpace(NombreSocioEncontrado))
+        {
+            NombreSocioEncontrado = string.Empty;
+            SocioId = string.Empty;
+        }
+    }
+
+    [RelayCommand]
+    private async Task BuscarSocioAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var documento = IdentificacionSocioBusqueda.Trim();
+        if (documento.Length is not (10 or 13) || !documento.All(char.IsAsciiDigit))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, "Ingrese una cédula o RUC válido.");
+            return;
+        }
+
+        SocioId = NombreSocioEncontrado = string.Empty;
+        var tipoDocumento = documento.Length == 13 ? "R" : "C";
+        var (persona, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
+            Canal, tipoDocumento, documento, Plazo(), ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        if (persona is null || !persona.EsSocio || string.IsNullOrWhiteSpace(persona.SocioId))
+        {
+            MostrarCapturaSocio = aviso is not null;
+            PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró un socio con esa identificación.");
+            return;
+        }
+
+        MostrarCapturaSocio = false;
+        SocioId = persona.SocioId;
+        NombreSocioEncontrado = persona.NombreCompleto;
+    }
+
+
+    /// <summary>Cédula o RUC para buscar en el registro de personas.</summary>
+    [ObservableProperty]
+    public partial string IdentificacionPersonaBusqueda { get; set; } = string.Empty;
+
+    /// <summary>Nombre de la persona encontrada.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPersona))]
+    public partial string NombrePersonaEncontrado { get; private set; } = string.Empty;
+
+    /// <summary>Persona vinculada al formulario.</summary>
+    public string ResumenPersona => string.IsNullOrWhiteSpace(PersonaId)
+        ? "Busque por cédula o RUC."
+        : string.IsNullOrWhiteSpace(NombrePersonaEncontrado) ? "Persona oficial de cumplimiento seleccionado." : NombrePersonaEncontrado;
+
+    partial void OnIdentificacionPersonaBusquedaChanged(string value)
+    {
+        BuscarPersonaCommand.Cancel();
+        MostrarCapturaPersona = false;
+        if (!string.IsNullOrWhiteSpace(NombrePersonaEncontrado))
+        {
+            NombrePersonaEncontrado = string.Empty;
+            PersonaId = string.Empty;
+        }
+    }
+
+    [RelayCommand]
+    private async Task BuscarPersonaAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var documento = IdentificacionPersonaBusqueda.Trim();
+        if (documento.Length is not (10 or 13) || !documento.All(char.IsAsciiDigit))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, "Ingrese una cédula o RUC válido.");
+            return;
+        }
+
+        PersonaId = NombrePersonaEncontrado = string.Empty;
+        var tipoDocumento = documento.Length == 13 ? "R" : "C";
+        var (persona, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
+            Canal, tipoDocumento, documento, Plazo(), ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        if (persona is null || string.IsNullOrWhiteSpace(persona.PersonaId))
+        {
+            MostrarCapturaPersona = aviso is not null;
+            PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró una persona con esa identificación.");
+            return;
+        }
+
+        MostrarCapturaPersona = false;
+        PersonaId = persona.PersonaId;
+        NombrePersonaEncontrado = persona.NombreCompleto;
+    }
+
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenVerifDignatario => string.IsNullOrWhiteSpace(VerifDignatarioId)
+        ? "Consulte un dignatario o cargue el último de la sesión."
+        : "Dignatario consultado para verificar requisitos.";
+
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenRequisito => string.IsNullOrWhiteSpace(RequisitoId)
+        ? "Seleccione el requisito en la tabla."
+        : "Requisito seleccionado para verificar.";
+
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenContraparte => string.IsNullOrWhiteSpace(ContraparteId)
+        ? "Sin contraparte explícita. Se usa la contraparte vigente de la persona, si existe."
+        : "Contraparte de la sesión vinculada.";
+
+
+    [RelayCommand]
+    private void AlternarContraparteSesion()
+    {
+        if (!string.IsNullOrWhiteSpace(ContraparteId))
+        {
+            ContraparteId = string.Empty;
+        }
+        else if (Canal.Operativo.UltimaContraparteId is { Length: > 0 } contraparte)
+        {
+            ContraparteId = contraparte;
+        }
+        else
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, "No hay una contraparte disponible en la sesión.");
+        }
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var organosTask = ConsultasRapidasCanal.ListarOrganosAsync(Canal, Plazo(), ct);
+        var resolucionesTask = ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        var politicasTask = ConsultasRapidasCanal.ListarPoliticasRetencionAsync(Canal, Plazo(), ct);
+        await Task.WhenAll(organosTask, resolucionesTask, politicasTask);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+
+        var (organos, avisoOrganos) = await organosTask;
+        OrganosDisponibles = OrganosCeseDisponibles = organos;
+        OrganoSeleccionado = organos.FirstOrDefault(opcion => opcion.OrganoId == OrganoId);
+        OrganoCeseSeleccionado = organos.FirstOrDefault(opcion => opcion.OrganoId == CeseOrganoId);
+
+        var (_, resoluciones, avisoResoluciones) = await resolucionesTask;
+        ResolucionesEleccion = [new(string.Empty, "Sin resolución vinculada"), .. resoluciones];
+        ResolucionesDesignacion = resoluciones;
+        PoliticasDisponibles = await politicasTask;
+
+        if (!string.IsNullOrWhiteSpace(avisoOrganos))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, avisoOrganos);
+        }
+
+        if (!string.IsNullOrWhiteSpace(avisoResoluciones))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, avisoResoluciones);
+        }
+    }
+
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenCeseDignatario => string.IsNullOrWhiteSpace(CeseDignatarioId)
+        ? "Cargue un dignatario desde la consulta o la sesión."
+        : "Dignatario seleccionado para cese.";
+
+
+    /// <summary>Ofrece la referencia manual si la consulta no está disponible.</summary>
+    [ObservableProperty]
+    public partial bool MostrarCapturaSocio { get; private set; }
+
+
+    /// <summary>Ofrece la referencia manual si la consulta no está disponible.</summary>
+    [ObservableProperty]
+    public partial bool MostrarCapturaPersona { get; private set; }
+
 }

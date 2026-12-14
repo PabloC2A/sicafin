@@ -43,6 +43,13 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
     /// <summary>Identificador del usuario autenticado en el escritorio.</summary>
     protected Guid? UsuarioActualId => _usuarioId;
 
+    /// <summary>Versión para descartar resultados de una sesión reemplazada mientras se esperaba una consulta.</summary>
+    protected int VersionSesion => _versionSesion;
+
+    /// <summary>Indica si la pantalla aún puede aplicar el resultado de la consulta.</summary>
+    protected bool EsSesionVigente(int version) =>
+        version == _versionSesion && Volatile.Read(ref _liberado) == 0;
+
     /// <summary>Generación vigente de consultas para descartar respuestas de sesiones previas.</summary>
     protected int GeneracionConsultaActual => _generacionConsulta;
 

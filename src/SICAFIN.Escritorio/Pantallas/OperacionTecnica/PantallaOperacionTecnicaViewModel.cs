@@ -1,12 +1,12 @@
 ﻿using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.OperacionTecnica;
 using SICAFIN.Contratos.ProcesosProgramados;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
-using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -73,6 +73,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
     [ObservableProperty] public partial string InactivasFechaCorte { get; set; } = string.Empty;
     [ObservableProperty] public partial string GrupoFechaCorte { get; set; } = string.Empty;
     [ObservableProperty] public partial string ActivosTotalesTexto { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(ResumenAsientoCierre))]
     [ObservableProperty] public partial string AsientoCierreId { get; set; } = string.Empty;
     [ObservableProperty] public partial string SegmentoSfps { get; set; } = string.Empty;
     [ObservableProperty] public partial string ReglasFechaCorte { get; set; } = string.Empty;
@@ -539,6 +540,9 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
 
     protected override void AlCambiarUsuario()
     {
+        ResponsablesDisponibles = [new(string.Empty, "Sin responsable asignado")];
+        PoliticasSello = [new(string.Empty, "Usar la política de bitácora predeterminada"), .. CatalogoPoliticasRetencion.Predeterminadas];
+        MostrarCapturaResponsable = false;
         base.AlCambiarUsuario();
         PuedeSellarBitacora = PuedeMarcarInactivas = PuedeReclasificarGrupo = PuedeEvaluarReglas =
             PuedeDevengarInteres = PuedeCapitalizarIntereses = PuedeGenerarMora = PuedeMigrarBase = false;
@@ -553,6 +557,8 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
 
     protected override void LimpiarFormulario()
     {
+        PoliticaSelloSeleccionada = null;
+        ResponsableSeleccionado = null;
         FiltroFechaSellos = SelloFecha = SelloEventoDesdeTexto = SelloEventoHastaTexto = SelloPoliticaId =
             ResumenSello = DevengoFecha = CapitalizacionFecha = MoraFechaCorte = CreditosDebitoAutorizadoTexto =
             ResumenFinanciero = InactivasFechaCorte = GrupoFechaCorte = ActivosTotalesTexto = AsientoCierreId =
@@ -562,4 +568,81 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
         TablaSellos.Limpiar();
         TablaEvaluaciones.Limpiar();
     }
+
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<OpcionUsuarioCatalogo> ResponsablesDisponibles { get; private set; } = [new(string.Empty, "Sin responsable asignado")];
+
+    /// <summary>Opción elegida en el formulario.</summary>
+    [ObservableProperty]
+    public partial OpcionUsuarioCatalogo? ResponsableSeleccionado { get; set; }
+
+    partial void OnResponsableSeleccionadoChanged(OpcionUsuarioCatalogo? oldValue, OpcionUsuarioCatalogo? newValue)
+    {
+        if (newValue is not null && (!string.IsNullOrWhiteSpace(newValue.UsuarioId) || string.IsNullOrWhiteSpace(ResponsableAlertaId)))
+        {
+            ResponsableAlertaId = newValue.UsuarioId;
+        }
+        else if (newValue is not null && oldValue is not null && ResponsableAlertaId == oldValue.UsuarioId)
+        {
+            ResponsableAlertaId = string.Empty;
+        }
+    }
+
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var usuariosTask = ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        var politicasTask = ConsultasRapidasCanal.ListarPoliticasRetencionAsync(Canal, Plazo(), ct);
+        await Task.WhenAll(usuariosTask, politicasTask);
+        var (usuarios, aviso) = await usuariosTask;
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        MostrarCapturaResponsable = !string.IsNullOrWhiteSpace(aviso);
+        ResponsablesDisponibles = [new(string.Empty, "Sin responsable asignado"), .. usuarios];
+        PoliticasSello = [new(string.Empty, "Usar la política de bitácora predeterminada"), .. await politicasTask];
+        PoliticaSelloSeleccionada = PoliticasSello.FirstOrDefault(opcion => opcion.PoliticaId == SelloPoliticaId);
+        ResponsableSeleccionado = ResponsablesDisponibles.FirstOrDefault(opcion => opcion.UsuarioId == ResponsableAlertaId);
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
+
+
+    /// <summary>Opciones disponibles para el formulario.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<OpcionPoliticaRetencion> PoliticasSello { get; private set; } = [new(string.Empty, "Usar la política de bitácora predeterminada"), .. CatalogoPoliticasRetencion.Predeterminadas];
+
+    /// <summary>Opción elegida en el formulario.</summary>
+    [ObservableProperty]
+    public partial OpcionPoliticaRetencion? PoliticaSelloSeleccionada { get; set; }
+
+    partial void OnPoliticaSelloSeleccionadaChanged(OpcionPoliticaRetencion? oldValue, OpcionPoliticaRetencion? newValue)
+    {
+        if (newValue is not null && (!string.IsNullOrWhiteSpace(newValue.PoliticaId) || string.IsNullOrWhiteSpace(SelloPoliticaId)))
+        {
+            SelloPoliticaId = newValue.PoliticaId;
+        }
+        else if (newValue is not null && oldValue is not null && SelloPoliticaId == oldValue.PoliticaId)
+        {
+            SelloPoliticaId = string.Empty;
+        }
+    }
+
+
+    /// <summary>Resumen de la referencia usada en la operación.</summary>
+    public string ResumenAsientoCierre => string.IsNullOrWhiteSpace(AsientoCierreId)
+        ? "Sin asiento de cierre vinculado."
+        : "Asiento de cierre vinculado.";
+
+
+    /// <summary>El registro puede usar la referencia manual cuando el rol no puede listar usuarios.</summary>
+    [ObservableProperty]
+    public partial bool MostrarCapturaResponsable { get; private set; }
+
 }

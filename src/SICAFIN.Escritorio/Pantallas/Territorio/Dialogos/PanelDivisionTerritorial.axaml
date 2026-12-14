@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -46,7 +46,14 @@
         </diseno:GrillaCamposAdaptativa>
 
         <diseno:GrillaCamposAdaptativa IsVisible="{Binding Pantalla.EsTipoRelacion}" AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-          <form:CampoTexto Etiqueta="Identificador existente (vacío = nuevo)" Texto="{Binding Pantalla.TipoRelacionId}" LongitudMaxima="36" />
+          <Border Classes="resumen-operacion">
+            <StackPanel Spacing="6">
+              <TextBlock Text="{Binding Pantalla.ResumenTipoRelacion}" TextWrapping="Wrap" />
+              <Button Content="Preparar nuevo tipo de relación"
+                      Command="{Binding Pantalla.PrepararTipoRelacionNuevoCommand}"
+                      AutomationProperties.Name="Preparar nuevo tipo de relación" />
+            </StackPanel>
+          </Border>
           <form:CampoTexto Etiqueta="Código de relación *" Texto="{Binding Pantalla.TipoRelacionCodigo}" />
           <form:CampoTexto Etiqueta="Grado máximo (0-10) *" Texto="{Binding Pantalla.GradoMaximoTexto}" />
         </diseno:GrillaCamposAdaptativa>

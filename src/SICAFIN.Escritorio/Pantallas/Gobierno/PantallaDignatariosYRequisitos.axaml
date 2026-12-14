@@ -1,4 +1,6 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -59,14 +61,28 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Verificación documental de requisito de cargo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Identificador del dignatario *" Texto="{Binding VerifDignatarioId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Identificador del requisito *" Texto="{Binding RequisitoId}" LongitudMaxima="36" />
+                  <Border Classes="resumen-operacion">
+                    <TextBlock Text="{Binding ResumenVerifDignatario}" TextWrapping="Wrap" />
+                  </Border>
+                  <Border Classes="resumen-operacion">
+                    <TextBlock Text="{Binding ResumenRequisito}" TextWrapping="Wrap" />
+                  </Border>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Clasificación del respaldo" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding Clasificaciones}" SelectedItem="{Binding Clasificacion}" HorizontalAlignment="Stretch"
                               DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Clasificación del respaldo"/>
                   </StackPanel>
-                  <form:CampoTexto Etiqueta="Identificador de política de retención" Texto="{Binding PoliticaRetencionId}" LongitudMaxima="36" />
+                  <ComboBox ItemsSource="{Binding PoliticasDisponibles}" SelectedItem="{Binding PoliticaSeleccionada, Mode=TwoWay}"
+                            PlaceholderText="Política de retención del respaldo" AutomationProperties.Name="Política de retención del respaldo" HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="pres:OpcionPoliticaRetencion">
+                        <TextBlock Text="{Binding Etiqueta}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <Expander Header="Política personalizada no listada">
+                    <form:CampoTexto Etiqueta="Política personalizada no listada" Texto="{Binding PoliticaRetencionId}" LongitudMaxima="36" />
+                  </Expander>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Conservar hasta (DD/MM/AAAA)" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding ConservarHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Conservar hasta" />
@@ -94,8 +110,22 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Cese de funciones del dignatario" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Identificador del órgano *" Texto="{Binding CeseOrganoId}" LongitudMaxima="36" />
-                  <form:CampoTexto Etiqueta="Identificador del dignatario *" Texto="{Binding CeseDignatarioId}" LongitudMaxima="36" />
+                  <ComboBox ItemsSource="{Binding OrganosCeseDisponibles}" SelectedItem="{Binding OrganoCeseSeleccionado, Mode=TwoWay}"
+                            PlaceholderText="Órgano de cese" AutomationProperties.Name="Órgano de cese" HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="serv:OpcionOrganoCatalogo">
+                        <TextBlock Text="{Binding Etiqueta}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <StackPanel Spacing="6">
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenCeseDignatario}" TextWrapping="Wrap" />
+                    </Border>
+                    <Expander Header="Dignatario no disponible en la consulta">
+                      <form:CampoTexto Etiqueta="Identificador del dignatario" Texto="{Binding CeseDignatarioId}" LongitudMaxima="36" />
+                    </Expander>
+                  </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de cese (DD/MM/AAAA) *" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding FechaCese, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de cese" />
