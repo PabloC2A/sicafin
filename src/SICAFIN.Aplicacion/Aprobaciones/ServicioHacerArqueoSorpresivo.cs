@@ -456,6 +456,9 @@ public sealed class ServicioHacerArqueoSorpresivo
         public string Operacion => OperacionHacerArqueoSorpresivo;
         public string EntidadTabla => TablaArqueoCaja;
 
+        public Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado>> Autorizar =>
+            (tx, ct) => servicio.AutorizarSupervisorAsync(tx, supervisorId, ct);
+
         public Task<Resultado<SalidaComando<ArqueoSorpresivoCerradoDto>>> Ejecutar(
             ITransaccionUnidadDeTrabajo transaccion,
             CancellationToken ct) =>

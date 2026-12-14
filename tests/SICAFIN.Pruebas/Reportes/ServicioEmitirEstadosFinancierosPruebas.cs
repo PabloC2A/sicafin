@@ -113,6 +113,30 @@ public sealed class ServicioEmitirEstadosFinancierosPruebas : BaseDePrueba
             new { id = situacion.ReporteEmitidoId });
         Assert.Equal("REEMPLAZADO", estadoAnterior);
 
+        // H-19: Un usuario autenticado sin permiso NO debe obtener el resultado persistido al reenviar el mismo ComandoId.
+        var sesionSinPermisoId = Guid.CreateVersion7();
+        cn.Execute(
+            """
+            INSERT INTO aud_sesion_usuario (sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado, huella_token)
+            VALUES (@sesionId, @usuarioId, '2026-11-26T12:00:00.000Z', '127.0.0.1', 'Pruebas', 'EXITO', @huella);
+            """,
+            new
+            {
+                usuarioId = esc.UsuarioMismaPersonaRepresentanteId.ToString("D"),
+                sesionId = sesionSinPermisoId.ToString("D"),
+                huella = new string('a', 64),
+            });
+
+        using (SesionActual.Establecer(esc.UsuarioMismaPersonaRepresentanteId, "rep.sinpermiso", sesionSinPermisoId, []))
+        {
+            var replaySinPermiso = await servicio.EmitirJuegoCompleto(
+                new EmitirJuegoEstadosFinancierosComando(cmdJuego, esc.PeriodoCerradoId),
+                TestContext.Current.CancellationToken);
+            Assert.True(replaySinPermiso.EsFallo);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", replaySinPermiso.Error.Codigo);
+            Assert.Null(replaySinPermiso.Datos);
+        }
+
         // Líneas persistidas en rep_reporte_emitido_linea
         var totalLineas = cn.ExecuteScalar<long>(
             "SELECT COUNT(*) FROM rep_reporte_emitido_linea WHERE reporte_emitido_id = @id;",

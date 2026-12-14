@@ -374,7 +374,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
         using var configuracion = new ConfigurationManager();
         var modulos = RegistroServicios.Registrar(servicios, configuracion);
         Assert.Contains(modulos, modulo => modulo is ModuloPrevencionDeLavado);
-        servicios.AddSingleton(CrearFabrica());
+        servicios.AddSingleton(CrearFabricaOperativaConSesionActual());
         await using var proveedor = servicios.BuildServiceProvider();
         await using var alcance = proveedor.CreateAsyncScope();
         var grpc = new PrevencionDeLavadoGrpc(
@@ -486,15 +486,6 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
         Assert.Equal("Funcional", error.Descriptor.FindFieldByName("tipo").Accessor.GetValue(error).ToString());
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     [Fact]
     [Trait("Criterio", "SCRUM-89/CA-2")]
     public async Task Mantener_ReintentoDeQuienNoTienePermiso_RechazaSinRevelarElResultado()
@@ -534,7 +525,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
     private ServicioMantenerListasFactoresYSenalesDeAlerta CrearServicio()
     {
         var traductor = new TraductorErrores();
-        var unidadDeTrabajo = new UnidadDeTrabajo(CrearFabrica(), traductor, TimeProvider.System);
+        var unidadDeTrabajo = new UnidadDeTrabajo(CrearFabricaOperativaConSesionActual(), traductor, TimeProvider.System);
 
         return new ServicioMantenerListasFactoresYSenalesDeAlerta(
             new EjecutorComandoIdempotente(unidadDeTrabajo, traductor),

@@ -218,19 +218,10 @@ public sealed class ServicioCuadrarAuxiliaresConLaContabilidadPruebas : BaseDePr
         }
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioCuadrarAuxiliaresConLaContabilidad CrearServicio(ICuadreAuxiliaresRepositorio? repo = null)
     {
         var traductor = new TraductorErrores();
-        var uow = new UnidadDeTrabajo(CrearFabrica(), traductor, TimeProvider.System);
+        var uow = new UnidadDeTrabajo(CrearFabricaOperativaConSesionActual(), traductor, TimeProvider.System);
         return new ServicioCuadrarAuxiliaresConLaContabilidad(
             uow,
             traductor,
@@ -243,7 +234,7 @@ public sealed class ServicioCuadrarAuxiliaresConLaContabilidadPruebas : BaseDePr
     private ServicioRegistrarAsientoManual CrearServicioManual()
     {
         var traductor = new TraductorErrores();
-        var uow = new UnidadDeTrabajo(CrearFabrica(), traductor, TimeProvider.System);
+        var uow = new UnidadDeTrabajo(CrearFabricaOperativaConSesionActual(), traductor, TimeProvider.System);
         var ejecutor = new EjecutorComandoIdempotente(uow, traductor);
         return new ServicioRegistrarAsientoManual(
             ejecutor,

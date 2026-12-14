@@ -86,7 +86,7 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
     public async Task IniciarSesion_UsuarioInexistente_VerificaUnHashFicticio()
     {
         var traza = new List<string>();
-        var fabrica = CrearFabricaSinCifrado();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var reloj = TimeProvider.System;
         var servicio = new ServicioIniciarSesion(new UnidadDeTrabajo(fabrica, new TraductorErroresRespaldo(), reloj), new UsuarioRepositorio(new ConsultaSql(fabrica)), new SesionUsuarioRepositorio(), new DerivadorEspia(new DerivadorClaves(), traza), new SesionActual(), reloj);
         var resultado = await servicio.IniciarSesion(new IniciarSesionComando(Guid.CreateVersion7(), "usuario.inexistente", "clave-ejemplo", "127.0.0.1", "estacion"), TestContext.Current.CancellationToken);
@@ -302,7 +302,7 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
             ct);
         Assert.True(abierta.EsExito);
 
-        var fabrica = CrearFabricaSinCifrado();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var validador = new ValidadorSesion(
             fabrica,
             Options.Create(new OpcionesSeguridad { MinutosInactividad = 10 }),
@@ -498,7 +498,7 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
             ct);
         Assert.Equal("E-SEG-USUARIO-BLOQUEADO", bloqueo.Error.Codigo);
 
-        var fabrica = CrearFabricaSinCifrado();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var uow = new UnidadDeTrabajo(fabrica, new TraductorErroresRespaldo(), reloj);
         var repoUsuarios = new UsuarioRepositorio(new ConsultaSql(fabrica));
         var sesion = new SesionActual();
@@ -639,7 +639,7 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
         Assert.Empty(resVencido.Valor.Permisos);
 
         var validador = new ValidadorSesion(
-            CrearFabricaSinCifrado(),
+            CrearFabricaOperativaConSesionActual(),
             Options.Create(new OpcionesSeguridad()),
             NullLogger<ValidadorSesion>.Instance,
             reloj);
@@ -749,7 +749,7 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
         Assert.Equal("E-SEG-CUENTA-TECNICA", resJuridico.Error.Codigo);
 
         // Reuso de sesion_usuario_id leído de bitácora o sesión técnica falla con E-SEG-SESION
-        var fabrica = CrearFabricaSinCifrado();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var validador = new ValidadorSesion(fabrica, Options.Create(new OpcionesSeguridad()), NullLogger<ValidadorSesion>.Instance, reloj);
         using var cn = AbrirConexion();
         var sesionDeBitacora = await cn.ExecuteScalarAsync<string>("SELECT sesion_usuario_id FROM aud_bitacora_auditoria LIMIT 1;");
@@ -766,7 +766,7 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
         var usuarioId = SembrarUsuario("usuario.concurrencia.baja", derivador.Derivar("ClaveConc#1"), "0102030422");
 
         var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 27, 14, 0, 0, TimeSpan.Zero));
-        var fabrica = CrearFabricaSinCifrado();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var uowReal = new UnidadDeTrabajo(fabrica, new TraductorErroresRespaldo(), reloj);
         var uowConConcurrencia = new UnidadDeTrabajoConCambioEnSecuencial(
             uowReal,
@@ -824,7 +824,7 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
         SembrarUsuario("usuario.cambiohash", hashNuevo, "0102030423");
 
         var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 27, 14, 15, 0, TimeSpan.Zero));
-        var fabrica = CrearFabricaSinCifrado();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var uow = new UnidadDeTrabajo(fabrica, new TraductorErroresRespaldo(), reloj);
         var repoReal = new UsuarioRepositorio(new ConsultaSql(fabrica));
         var traza = new List<string>();
@@ -1135,18 +1135,9 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
         }
     }
 
-    private FabricaConexiones CrearFabricaSinCifrado()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioIniciarSesion CrearServicioIniciarSesion(TimeProvider reloj, int maxIntentosFallidos)
     {
-        var fabrica = CrearFabricaSinCifrado();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var uow = new UnidadDeTrabajo(fabrica, new TraductorErroresRespaldo(), reloj);
         return new ServicioIniciarSesion(
             uow,

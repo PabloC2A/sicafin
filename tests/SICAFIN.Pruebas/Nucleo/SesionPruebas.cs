@@ -21,15 +21,6 @@ public sealed class SesionPruebas : BaseDePrueba
 {
     private static readonly Guid SesionSistema = SesionActual.SesionTecnicaSistemaId;
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private (Guid UsuarioId, Guid SesionId, string Token) SembrarUsuarioYSesion(
         string estadoUsuario = "ACTIVO",
         string? finUtc = null,
@@ -95,7 +86,7 @@ public sealed class SesionPruebas : BaseDePrueba
     public async Task TokenOpaco_Valido_ResuelveSesionYUsuarioYNoSeGuardaEnClaro()
     {
         var ct = TestContext.Current.CancellationToken;
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var (usuarioId, sesionId, token) = SembrarUsuarioYSesion();
         var validador = new ValidadorSesion(fabrica, Options.Create(new OpcionesSeguridad()), NullLogger<ValidadorSesion>.Instance);
         validador.RegistrarActividad(sesionId);
@@ -120,7 +111,7 @@ public sealed class SesionPruebas : BaseDePrueba
     public async Task ReutilizarSesionUsuarioIdDeBitacoraComoToken_FallaConESegSesion()
     {
         var ct = TestContext.Current.CancellationToken;
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var (_, sesionId, _) = SembrarUsuarioYSesion();
         var validador = new ValidadorSesion(fabrica, Options.Create(new OpcionesSeguridad()), NullLogger<ValidadorSesion>.Instance);
 
@@ -140,7 +131,7 @@ public sealed class SesionPruebas : BaseDePrueba
     public async Task SesionTecnicaDeSistema_RechazadaPorRedConESegSesion()
     {
         var ct = TestContext.Current.CancellationToken;
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var validador = new ValidadorSesion(fabrica, Options.Create(new OpcionesSeguridad()), NullLogger<ValidadorSesion>.Instance);
 
         var porSesion = await validador.ValidarToken(SesionActual.SesionTecnicaSistemaId.ToString("D"), ct);
@@ -157,7 +148,7 @@ public sealed class SesionPruebas : BaseDePrueba
     public async Task SesionCerradaOUsuarioNoActivo_FallaConESegSesion()
     {
         var ct = TestContext.Current.CancellationToken;
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var validador = new ValidadorSesion(fabrica, Options.Create(new OpcionesSeguridad()), NullLogger<ValidadorSesion>.Instance);
 
         var finUtc = DateTimeOffset.UtcNow.AddMinutes(1).ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
@@ -180,7 +171,7 @@ public sealed class SesionPruebas : BaseDePrueba
     public async Task ValidarToken_CuandoSuperaMinutosInactividad_ExpiraYGrabaFinEnBase()
     {
         var ct = TestContext.Current.CancellationToken;
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var inicio = new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
         var reloj = new FakeTimeProvider(inicio);
         var (_, sesionId, token) = SembrarUsuarioYSesion(inicioUtc: inicio.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
@@ -213,7 +204,7 @@ public sealed class SesionPruebas : BaseDePrueba
     public async Task ValidarToken_ConActividadAntesDelLimite_RenuevaVentanaDeslizante()
     {
         var ct = TestContext.Current.CancellationToken;
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var inicio = new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
         var reloj = new FakeTimeProvider(inicio);
         var (_, sesionId, token) = SembrarUsuarioYSesion(inicioUtc: inicio.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
@@ -244,7 +235,7 @@ public sealed class SesionPruebas : BaseDePrueba
     public async Task RegistrarActividad_TrasAvanzarInactividad_PodaSesionesAbandonadasYMantieneActivas()
     {
         var ct = TestContext.Current.CancellationToken;
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var inicio = new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
         var reloj = new FakeTimeProvider(inicio);
 
@@ -285,7 +276,7 @@ public sealed class SesionPruebas : BaseDePrueba
     public async Task ValidarToken_TrasReinicioDeValidador_TrataSesionSinActividadEnMemoriaComoVencida()
     {
         var ct = TestContext.Current.CancellationToken;
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var inicio = new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
         var reloj = new FakeTimeProvider(inicio);
         var (_, sesionId, token) = SembrarUsuarioYSesion(inicioUtc: inicio.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
@@ -315,7 +306,7 @@ public sealed class SesionPruebas : BaseDePrueba
     public async Task ValidarToken_CargaRolesRealesDesdeAudUsuarioRolYAudRol()
     {
         var ct = TestContext.Current.CancellationToken;
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var (usuarioId, sesionId, token) = SembrarUsuarioYSesion();
 
         using (var conexion = AbrirConexion())
@@ -350,7 +341,7 @@ public sealed class SesionPruebas : BaseDePrueba
     public async Task ValidarToken_UsuarioActivoConFechaBajaNoNula_FallaConESegSesion()
     {
         var ct = TestContext.Current.CancellationToken;
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var (usuarioId, sesionId, tokenConBaja) = SembrarUsuarioYSesion(estadoUsuario: "ACTIVO");
         var validador = new ValidadorSesion(fabrica, Options.Create(new OpcionesSeguridad()), NullLogger<ValidadorSesion>.Instance);
         validador.RegistrarActividad(sesionId);
@@ -376,7 +367,7 @@ public sealed class SesionPruebas : BaseDePrueba
     [Trait("Criterio", "U-01/CA-6")]
     public void AmbitoSistema_ConmutaCtxSesionYRestableceSesionHumanaInclusoAnteExcepcion()
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var (usuarioId, sesionHumana, _) = SembrarUsuarioYSesion();
         var sesionActual = new SesionActual();
 
@@ -411,7 +402,7 @@ public sealed class SesionPruebas : BaseDePrueba
     public async Task ValidarToken_MediantePuertoDeInfraestructuraDatos_ValidaRolesYAlVencerCierraEnBaseDePrueba()
     {
         var ct = TestContext.Current.CancellationToken;
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var inicio = new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
         var reloj = new FakeTimeProvider(inicio);
         var (usuarioId, sesionId, token) = SembrarUsuarioYSesion(
@@ -454,6 +445,49 @@ public sealed class SesionPruebas : BaseDePrueba
         Assert.False(vencida.EsValida);
         Assert.Equal("E-SEG-SESION-VENCIDA", vencida.CodigoError);
         Assert.Null(SesionActual.ObtenerSesionSql());
+
+        using var conexionVerificacion = AbrirConexion();
+        var fin = await conexionVerificacion.ExecuteScalarAsync<string?>(
+            "SELECT fin FROM aud_sesion_usuario WHERE sesion_usuario_id = @id;",
+            new { id = sesionId.ToString("D") });
+        Assert.False(string.IsNullOrWhiteSpace(fin));
+        Assert.Equal(0L, await conexionVerificacion.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    [Trait("Criterio", "ASVS-7.3.2")]
+    public async Task ValidarToken_ExpiracionAbsolutaAsvs732_RechazaYCierraSesionAunqueHayaActividadConstante()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var fabrica = CrearFabricaOperativaConSesionActual();
+        var inicio = new DateTimeOffset(2026, 11, 26, 8, 0, 0, TimeSpan.Zero);
+        var reloj = new FakeTimeProvider(inicio);
+        var (usuarioId, sesionId, token) = SembrarUsuarioYSesion(
+            inicioUtc: inicio.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
+
+        IRepositorioValidacionSesion repositorio = new RepositorioValidacionSesion(fabrica);
+        var validador = new ValidadorSesion(
+            repositorio,
+            Options.Create(new OpcionesSeguridad { MinutosInactividad = 30, MinutosExpiracionAbsoluta = 60 }),
+            NullLogger<ValidadorSesion>.Instance,
+            reloj);
+        validador.RegistrarActividad(sesionId);
+
+        // Actividad constante cada 20 minutos (siempre dentro de MinutosInactividad = 30).
+        reloj.Advance(TimeSpan.FromMinutes(20));
+        Assert.True((await validador.ValidarToken(token, ct)).EsValida);
+
+        reloj.Advance(TimeSpan.FromMinutes(20));
+        Assert.True((await validador.ValidarToken(token, ct)).EsValida);
+
+        reloj.Advance(TimeSpan.FromMinutes(20));
+        Assert.True((await validador.ValidarToken(token, ct)).EsValida);
+
+        // Supera la duración absoluta de 60 minutos (61 min desde inicio), pese a tener actividad hace 1 min.
+        reloj.Advance(TimeSpan.FromMinutes(1));
+        var expirada = await validador.ValidarToken(token, ct);
+        Assert.False(expirada.EsValida);
+        Assert.Equal("E-SEG-SESION-VENCIDA", expirada.CodigoError);
 
         using var conexionVerificacion = AbrirConexion();
         var fin = await conexionVerificacion.ExecuteScalarAsync<string?>(

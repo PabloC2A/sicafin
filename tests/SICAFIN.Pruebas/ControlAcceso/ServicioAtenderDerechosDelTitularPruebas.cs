@@ -437,7 +437,7 @@ public sealed class ServicioAtenderDerechosDelTitularPruebas : BaseDePrueba
 
     private ServicioAtenderDerechosDelTitular CrearServicio(SqliteConnection _, TimeProvider? reloj = null)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var consultas = new ConsultaSql(fabrica);
         var traductor = new TraductorErrores();
         var time = reloj ?? TimeProvider.System;
@@ -458,7 +458,7 @@ public sealed class ServicioAtenderDerechosDelTitularPruebas : BaseDePrueba
 
     private SeguridadYAdministracionGrpc CrearGrpc(TimeProvider? reloj = null)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var consultas = new ConsultaSql(fabrica);
         var traductor = new TraductorErrores();
         var time = reloj ?? TimeProvider.System;
@@ -509,15 +509,6 @@ public sealed class ServicioAtenderDerechosDelTitularPruebas : BaseDePrueba
             consultas,
             servicioDivisionTerritorialYTipos: null,
             servicioDerechosTitular: servicioDerechos);
-    }
-
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
     }
 
     private static UsuarioSembrado SembrarUsuario(

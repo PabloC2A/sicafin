@@ -482,7 +482,7 @@ public sealed class ServicioPosesionarDignatarioPruebas : BaseDePrueba
     {
         var ct = TestContext.Current.CancellationToken;
         var escenario = PrepararEscenario();
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, new FakeTimeProvider(AhoraBaseUtc));
         var ejecutor = new EjecutorComandoIdempotente(uow, traductor);
@@ -693,7 +693,7 @@ public sealed class ServicioPosesionarDignatarioPruebas : BaseDePrueba
         builder.Configuration["AlmacenArchivos:Directorio"] = almacenDir;
         builder.Services.AddGrpc();
         var modulos = RegistroServicios.Registrar(builder.Services, builder.Configuration);
-        builder.Services.AddSingleton(CrearFabrica());
+        builder.Services.AddSingleton(CrearFabricaOperativaConSesionActual());
         await using var aplicacion = builder.Build();
         RegistroServicios.Mapear(aplicacion, modulos);
 
@@ -738,7 +738,7 @@ public sealed class ServicioPosesionarDignatarioPruebas : BaseDePrueba
 
     private (ServicioPosesionarDignatario Servicio, string AlmacenDir) CrearServicio()
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var reloj = new FakeTimeProvider(AhoraBaseUtc);
         var uow = new UnidadDeTrabajo(fabrica, traductor, reloj);
@@ -767,7 +767,7 @@ public sealed class ServicioPosesionarDignatarioPruebas : BaseDePrueba
 
     private ServicioRegistrarSesionYResoluciones CrearServicioD43()
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var reloj = new FakeTimeProvider(AhoraBaseUtc);
         var uow = new UnidadDeTrabajo(fabrica, traductor, reloj);
@@ -784,15 +784,6 @@ public sealed class ServicioPosesionarDignatarioPruebas : BaseDePrueba
             new AlmacenArchivoDigitalLocal(almacenDir),
             traductor,
             reloj);
-    }
-
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
     }
 
     private List<VerificacionRequisitoPosesionEntrada> ConstruirVerificacionesCompletas(string codigoGrupo, string cargoNormativo)

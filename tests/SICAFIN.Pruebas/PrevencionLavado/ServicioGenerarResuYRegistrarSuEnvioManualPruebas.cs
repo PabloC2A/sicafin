@@ -381,7 +381,7 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManualPruebas : BaseDePr
         Assert.Contains(servicios, static s => s.ServiceType == typeof(IReporteResuRepositorio));
         Assert.Contains(servicios, static s => s.ServiceType == typeof(ServicioGenerarResuYRegistrarSuEnvioManual));
 
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System);
         var ejecutor = new EjecutorComandoIdempotente(uow, traductor);
@@ -402,18 +402,9 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManualPruebas : BaseDePr
         }
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioGenerarResuYRegistrarSuEnvioManual CrearServicio()
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var sesion = new SesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System);

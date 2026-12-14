@@ -424,6 +424,9 @@ public sealed class ServicioRegistrarOrdenDePago
         public string EntidadTabla => TablaTransaccion;
         public RechazoPlaPendiente? RechazoPlaPendiente { get; private set; }
 
+        public Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado>> Autorizar =>
+            (tx, ct) => servicio.AutorizarCajeroAsync(tx, cajeroId, ct);
+
         public Task<Resultado<SalidaComando<OrdenDePagoDto>>> Ejecutar(
             ITransaccionUnidadDeTrabajo transaccion,
             CancellationToken ct) =>

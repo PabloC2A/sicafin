@@ -1,6 +1,7 @@
 ﻿using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 using SICAFIN.Infraestructura.Datos.Conexion;
+using SICAFIN.Servicio.Sesion;
 
 namespace SICAFIN.Pruebas.Comun;
 
@@ -47,6 +48,16 @@ public abstract class BaseDePrueba : IDisposable
         var conexion = fabrica.AbrirSinVerificar();
         _conexiones.Add(conexion);
         return conexion;
+    }
+
+    /// <summary>Usa la sesión del servicio en la copia aislada y comprueba el arranque antes de operar.</summary>
+    protected FabricaConexiones CrearFabricaOperativaConSesionActual()
+    {
+        var fabrica = new FabricaConexiones(
+            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
+            SesionActual.ObtenerSesionSql);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+        return fabrica;
     }
 
     /// <summary>Huella SHA-256 de un archivo, para comprobar que la base entregada no cambia.</summary>

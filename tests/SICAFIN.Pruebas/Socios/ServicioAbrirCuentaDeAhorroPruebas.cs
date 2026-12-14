@@ -323,7 +323,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
         servicios.AddLogging();
         servicios.AddSingleton<IHostEnvironment>(new EntornoDesarrolloPrueba());
         RegistroServicios.Registrar(servicios, configuracion);
-        servicios.AddSingleton(CrearFabrica());
+        servicios.AddSingleton(CrearFabricaOperativaConSesionActual());
         await using var sp = servicios.BuildServiceProvider();
         using var scope = sp.CreateScope();
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<ICuentaAhorroRepositorio>());
@@ -585,18 +585,9 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
         return login.Valor;
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioIniciarSesion CrearServicioIniciarSesion(TimeProvider reloj, DerivadorClaves derivador)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         return new ServicioIniciarSesion(
             new UnidadDeTrabajo(fabrica, new TraductorErrores(), reloj),
             new UsuarioRepositorio(new ConsultaSql(fabrica)),
@@ -609,7 +600,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
 
     private ServicioAbrirCuentaDeAhorro CrearServicioAbrirCuenta(TimeProvider reloj)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, reloj);
         var consultas = new ConsultaSql(fabrica);
@@ -635,7 +626,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
 
     private ServicioRegistrarPersona CrearServicioRegistrarPersona(TimeProvider reloj)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var consentimientos = new ConsentimientoDatosRepositorio();
         return new ServicioRegistrarPersona(
@@ -652,7 +643,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
 
     private ServicioRegistrarConsentimientoDeDatos CrearServicioConsentimientos(TimeProvider reloj)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var consentimientos = new ConsentimientoDatosRepositorio();
         return new ServicioRegistrarConsentimientoDeDatos(

@@ -279,7 +279,7 @@ public sealed class ServicioCorregirAsientoPruebas : BaseDePrueba
         // Provocar directamente cada disparador listado en y verificar traducción E-…
         using (SesionActual.Establecer(ctx.Contador1.UsuarioId, "contador-1", ctx.Contador1.SesionId, ["CONTADOR"]))
         {
-            using var cn = CrearFabrica().AbrirSinVerificar();
+            using var cn = CrearFabricaOperativaConSesionActual().AbrirSinVerificar();
             var hashDummy = new string('a', 64);
 
             // 1. trg_con_asiento_contable__estado -> E-CON-002 (aprobado -> anulado).
@@ -438,19 +438,10 @@ public sealed class ServicioCorregirAsientoPruebas : BaseDePrueba
             cancellationToken: ct)));
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioRegistrarAsientoManual CrearServicioManual()
     {
         var traductor = new TraductorErrores();
-        var unidad = new UnidadDeTrabajo(CrearFabrica(), traductor, TimeProvider.System);
+        var unidad = new UnidadDeTrabajo(CrearFabricaOperativaConSesionActual(), traductor, TimeProvider.System);
         var ejecutor = new EjecutorComandoIdempotente(unidad, traductor);
         return new ServicioRegistrarAsientoManual(
             ejecutor,
@@ -464,7 +455,7 @@ public sealed class ServicioCorregirAsientoPruebas : BaseDePrueba
     private ServicioCorregirAsiento CrearServicioCorreccion()
     {
         var traductor = new TraductorErrores();
-        var unidad = new UnidadDeTrabajo(CrearFabrica(), traductor, TimeProvider.System);
+        var unidad = new UnidadDeTrabajo(CrearFabricaOperativaConSesionActual(), traductor, TimeProvider.System);
         var ejecutor = new EjecutorComandoIdempotente(unidad, traductor);
         return new ServicioCorregirAsiento(
             ejecutor,

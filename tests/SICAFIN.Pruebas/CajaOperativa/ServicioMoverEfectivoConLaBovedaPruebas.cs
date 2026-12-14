@@ -444,7 +444,7 @@ public sealed class ServicioMoverEfectivoConLaBovedaPruebas : BaseDePrueba
         builder.Configuration.Sources.Clear();
         builder.Services.AddGrpc();
         var modulos = RegistroServicios.Registrar(builder.Services, builder.Configuration);
-        builder.Services.AddSingleton(CrearFabricaParaPruebas());
+        builder.Services.AddSingleton(CrearFabricaOperativaConSesionActual());
         await using var aplicacion = builder.Build();
         RegistroServicios.Mapear(aplicacion, modulos);
 
@@ -459,7 +459,7 @@ public sealed class ServicioMoverEfectivoConLaBovedaPruebas : BaseDePrueba
 
     private ServicioMoverEfectivoConLaBoveda CrearServicio(IExportadorReporte? exportador = null)
     {
-        var fabrica = CrearFabricaParaPruebas();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System);
         var consultaSql = new ConsultaSql(fabrica);
@@ -491,7 +491,7 @@ public sealed class ServicioMoverEfectivoConLaBovedaPruebas : BaseDePrueba
 
     private ServicioAbrirTurno CrearServicioAbrirTurno()
     {
-        var fabrica = CrearFabricaParaPruebas();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System);
         var ejecutor = new EjecutorComandoIdempotente(uow, traductor);
@@ -503,15 +503,6 @@ public sealed class ServicioMoverEfectivoConLaBovedaPruebas : BaseDePrueba
             usuarios,
             new SesionUsuarioRepositorio(),
             new SesionActual());
-    }
-
-    private FabricaConexiones CrearFabricaParaPruebas()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
     }
 
     private void AprobarSolicitud(Guid solicitudId, UsuarioPrueba supervisor)

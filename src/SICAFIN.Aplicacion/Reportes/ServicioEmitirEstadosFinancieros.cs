@@ -101,6 +101,7 @@ public sealed class ServicioEmitirEstadosFinancieros(
             OperacionEmitir,
             TablaReporte,
             (tx, token) => EmitirEstadoEnTxAsync(tx, comando, actorId, token),
+            autorizar: (tx, token) => AutorizarAsync(tx, actorId, token),
             ct: ct);
     }
 
@@ -121,6 +122,7 @@ public sealed class ServicioEmitirEstadosFinancieros(
             OperacionEmitirJuego,
             TablaReporte,
             (tx, token) => EmitirJuegoEnTxAsync(tx, comando, actorId, token),
+            autorizar: (tx, token) => AutorizarAsync(tx, actorId, token),
             ct: ct);
     }
 
@@ -141,6 +143,7 @@ public sealed class ServicioEmitirEstadosFinancieros(
             OperacionFirmar,
             TablaReporte,
             (tx, token) => FirmarEnTxAsync(tx, comando, actorId, token),
+            autorizar: (tx, token) => AutorizarAsync(tx, actorId, token),
             ct: ct);
     }
 
@@ -161,6 +164,7 @@ public sealed class ServicioEmitirEstadosFinancieros(
             OperacionReemplazar,
             TablaReporte,
             (tx, token) => ReemplazarEnTxAsync(tx, comando, actorId, token),
+            autorizar: (tx, token) => AutorizarAsync(tx, actorId, token),
             ct: ct);
     }
 

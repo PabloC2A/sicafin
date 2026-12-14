@@ -543,6 +543,9 @@ public sealed class ServicioRegistrarNotaDeDebitoODeCredito
         public string EntidadTabla => TablaTransaccion;
         public RechazoResuPendiente? RechazoResuPendiente { get; private set; }
 
+        public Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado>> Autorizar =>
+            (tx, ct) => servicio.AutorizarContadorAsync(tx, contadorId, ct);
+
         public Task<Resultado<SalidaComando<NotaContableDto>>> Ejecutar(
             ITransaccionUnidadDeTrabajo transaccion,
             CancellationToken ct) =>

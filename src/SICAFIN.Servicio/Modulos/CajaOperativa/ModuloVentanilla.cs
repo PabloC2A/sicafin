@@ -79,6 +79,7 @@ public sealed class ModuloVentanilla : IModuloServicio
     public void MapearEndpoints(IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
-        endpoints.MapGrpcService<VentanillaGrpc>();
+        endpoints.MapGrpcService<VentanillaGrpc>()
+            .RequireRateLimiting(ServidorGrpc.PoliticaTasaCriticos);
     }
 }

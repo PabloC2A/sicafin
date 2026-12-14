@@ -339,7 +339,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
             INSERT INTO reg_parroquia (parroquia_id, canton_id, nombre, tipo) VALUES ('170150', '1701', 'Centro', 'URBANA');
             """);
 
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var ejecutor = new EjecutorComandoIdempotente(new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System), traductor);
 
@@ -394,7 +394,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
         servicios.AddLogging();
         servicios.AddSingleton(TimeProvider.System);
         servicios.AddScoped<ITraductorErrores, TraductorErrores>();
-        servicios.AddSingleton(_ => CrearFabrica());
+        servicios.AddSingleton(_ => CrearFabricaOperativaConSesionActual());
         servicios.AddScoped<ConsultaSql>();
         servicios.AddScoped<IParametrosVigentes, ParametrosVigentes>();
         servicios.AddScoped<SICAFIN.Aplicacion.Puertos.IUnidadDeTrabajo>(sp =>
@@ -414,7 +414,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
 
     private ServicioMantenerDivisionTerritorialYTiposDeRelacion CrearServicio()
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System);
         var ejecutor = new EjecutorComandoIdempotente(uow, traductor);
@@ -433,7 +433,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
 
     private SeguridadYAdministracionGrpc CrearGrpc()
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var consultas = new ConsultaSql(fabrica);
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System);
@@ -472,15 +472,6 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
             NullLogger<SeguridadYAdministracionGrpc>.Instance,
             consultas,
             servicioDivision);
-    }
-
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
     }
 
     private static UsuarioSembrado SembrarUsuario(

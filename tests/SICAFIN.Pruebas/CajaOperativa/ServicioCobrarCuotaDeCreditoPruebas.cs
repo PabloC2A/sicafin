@@ -943,6 +943,76 @@ public sealed class ServicioCobrarCuotaDeCreditoPruebas : BaseDePrueba
             throw new NotSupportedException();
     }
 
+    private sealed record EstadoPagoMixto(
+        long Turno,
+        long Ahorro,
+        long Movimientos,
+        long Pagos,
+        long Detalles,
+        long Fuentes,
+        long Transacciones,
+        long Asientos,
+        long Lineas,
+        long Comandos);
+
+    [Theory]
+    [InlineData("BEFORE UPDATE OF saldo_sistema ON tes_turno_caja")]
+    [InlineData("BEFORE INSERT ON cre_pago_fuente")]
+    [InlineData("BEFORE INSERT ON aud_comando_procesado")]
+    public async Task CobrarCuota_FalloDurantePagoMixto_RevierteTodoYPermiteReintentarUnaSolaVez(string evento)
+    {
+        var esc = Preparar(capitalCuotaCentavos: 5_000L, interesCuotaCentavos: 500L, saldoInicialTurnoCentavos: 10_000L);
+        var cuenta = SembrarCuentaAhorroYMatricesFondeo(esc.SocioId, saldoInicialCentavos: 10_000L);
+        var servicio = CrearServicio();
+        using var ambito = Establecer(esc.Cajero);
+        var ct = TestContext.Current.CancellationToken;
+        var comando = new CobrarCuotaDeCreditoComando(
+            Guid.CreateVersion7(), CreditoId: esc.CreditoId, MontoCentavos: 5_500L, TurnoId: esc.TurnoId,
+            Fuentes: [new FuentePagoEntrada("CUENTA_AHORRO", 3_500L, CuentaAhorroId: cuenta), new FuentePagoEntrada("EFECTIVO", 2_000L)]);
+        using var cn = AbrirConexion();
+
+        EstadoPagoMixto Estado() => cn.QuerySingle<EstadoPagoMixto>("""
+            SELECT
+                (SELECT saldo_sistema FROM tes_turno_caja) AS Turno,
+                (SELECT saldo_contable FROM aho_cuenta_ahorro) AS Ahorro,
+                (SELECT COUNT(*) FROM aho_movimiento_ahorro) AS Movimientos,
+                (SELECT COUNT(*) FROM cre_pago_credito) AS Pagos,
+                (SELECT COUNT(*) FROM cre_pago_detalle) AS Detalles,
+                (SELECT COUNT(*) FROM cre_pago_fuente) AS Fuentes,
+                (SELECT COUNT(*) FROM tes_transaccion) AS Transacciones,
+                (SELECT COUNT(*) FROM con_asiento_contable) AS Asientos,
+                (SELECT COUNT(*) FROM con_asiento_detalle) AS Lineas,
+                (SELECT COUNT(*) FROM aud_comando_procesado) AS Comandos
+            """);
+
+        var inicial = Estado();
+        cn.Execute($"CREATE TRIGGER fallo_prueba {evento} BEGIN SELECT RAISE(ABORT, 'Fallo de prueba'); END;");
+        var fallo = await servicio.CobrarCuota(comando, ct);
+        Assert.True(fallo.EsFallo);
+        Assert.Equal("E-DAT-000", fallo.Error.Codigo);
+        Assert.Equal(inicial, Estado());
+
+        cn.Execute("DROP TRIGGER fallo_prueba;");
+        var cobro = await servicio.CobrarCuota(comando, ct);
+        Assert.True(cobro.Exito, cobro.EsFallo ? cobro.Error.Mensaje : null);
+        var final = Estado();
+        Assert.Equal(12_000L, final.Turno);
+        Assert.Equal(6_500L, final.Ahorro);
+        Assert.Equal(inicial.Pagos + 1, final.Pagos);
+        Assert.Equal(inicial.Fuentes + 2, final.Fuentes);
+        Assert.Equal(inicial.Comandos + 1, final.Comandos);
+        Assert.Equal(inicial.Movimientos + 1, final.Movimientos);
+        Assert.Equal(inicial.Transacciones + 1, final.Transacciones);
+        Assert.NotNull(cobro.Datos!.TransaccionId);
+
+        var repetido = await servicio.CobrarCuota(comando, ct);
+        Assert.True(repetido.Exito);
+        Assert.Equal(cobro.Datos!.TransaccionId, repetido.Datos!.TransaccionId);
+        Assert.Equal(final, Estado());
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aho_conciliacion_saldos;"));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+    }
+
     [Fact]
     public async Task CobrarCuota_MultiFuenteMixtaAhorroYEfectivo_ConciliaLasCuatroVerdadesAtomicamente()
     {
@@ -1068,8 +1138,12 @@ public sealed class ServicioCobrarCuotaDeCreditoPruebas : BaseDePrueba
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
 
-    [Fact]
-    public async Task CobrarCuota_TopeMontoLimiteDe1Dolar_ImpideCobrar55Dolares()
+    [Theory]
+    [InlineData(100L, false)]
+    [InlineData(5_499L, false)]
+    [InlineData(5_500L, true)]
+    [InlineData(5_501L, true)]
+    public async Task CobrarCuota_TopePositivo_RespetaElLimiteInclusivoSinEfectosEnRechazo(long limite, bool permitido)
     {
         var esc = Preparar(capitalCuotaCentavos: 5_500L, interesCuotaCentavos: 0L);
         var prev = SesionDePrueba;
@@ -1077,8 +1151,10 @@ public sealed class ServicioCobrarCuotaDeCreditoPruebas : BaseDePrueba
         {
             SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
             using var cn = AbrirConexion();
-            cn.Execute(
-                "UPDATE aud_rol_permiso SET monto_limite = 100 WHERE permiso = 'd1.cobrar_cuota_de_credito';");
+            var filas = cn.Execute(
+                "UPDATE aud_rol_permiso SET monto_limite = @limite WHERE permiso = @permiso;",
+                new { limite, permiso = ServicioCobrarCuotaDeCredito.PermisoCobrarCuota });
+            Assert.True(filas > 0);
         }
         finally
         {
@@ -1095,8 +1171,16 @@ public sealed class ServicioCobrarCuotaDeCreditoPruebas : BaseDePrueba
                 TurnoId: esc.TurnoId),
             TestContext.Current.CancellationToken);
 
-        Assert.True(res.EsFallo);
-        Assert.Equal("E-SEG-MONTO-LIMITE", res.Error.Codigo);
+        Assert.Equal(permitido, res.Exito);
+        if (res.EsFallo)
+        {
+            Assert.Equal("E-SEG-MONTO-LIMITE", res.Error.Codigo);
+        }
+
+        using var verificacion = AbrirConexion();
+        Assert.Equal(permitido ? 1L : 0L, verificacion.ExecuteScalar<long>("SELECT COUNT(*) FROM cre_pago_credito;"));
+        Assert.Equal(permitido ? 105_500L : 100_000L, verificacion.ExecuteScalar<long>(
+            "SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @id;", new { id = esc.TurnoId.ToString("D") }));
     }
 
     [Fact]

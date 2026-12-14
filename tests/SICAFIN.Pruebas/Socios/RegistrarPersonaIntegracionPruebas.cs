@@ -660,7 +660,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
             Assert.Equal("E-PER-GRADO-SUPERA-MAXIMO", gradoSuperaMaximo.Error.Codigo);
 
             // Compensación en almacén binario ante DbException posterior a _almacen.Guardar
-            var fabrica = CrearFabrica();
+            var fabrica = CrearFabricaOperativaConSesionActual();
             var traductor = new TraductorErrores();
             var repoConsentimientosReal = new ConsentimientoDatosRepositorio();
             var servicioConFalloEnConsentimiento = new ServicioRegistrarPersona(
@@ -872,18 +872,9 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
         return login.Valor;
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioIniciarSesion CrearServicioIniciarSesion(TimeProvider reloj, DerivadorClaves derivador)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         return new ServicioIniciarSesion(
             new UnidadDeTrabajo(fabrica, new TraductorErrores(), reloj),
             new UsuarioRepositorio(new ConsultaSql(fabrica)),
@@ -896,7 +887,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
 
     private ServicioRegistrarPersona CrearServicioRegistrarPersona(TimeProvider reloj, IAlmacenArchivoDigital? almacen = null)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var archivos = new ArchivoDigitalRepositorio();
         var consentimientos = new ConsentimientoDatosRepositorio();
@@ -914,7 +905,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
 
     private ServicioRegistrarConsentimientoDeDatos CrearServicioConsentimientos(TimeProvider reloj, IAlmacenArchivoDigital? almacen = null)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var consentimientos = new ConsentimientoDatosRepositorio();
         return new ServicioRegistrarConsentimientoDeDatos(

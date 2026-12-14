@@ -43,7 +43,7 @@ public sealed partial class ServicioActualizarVersionYMigrarLaBasePruebas
     {
         var ct = TestContext.Current.CancellationToken;
         var rutaBaseCifrada = Path.Combine(CarpetaTemporal, "migracion-host.db");
-        const string claveBase = "clave-migracion-host-scrum-140";
+        const string claveBase = "clave-migracion-host-prueba";
         var hashClave = new DerivadorClaves().Derivar("AdminMigra#2026");
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
         using (var cn = AbrirConexion())
@@ -70,9 +70,9 @@ public sealed partial class ServicioActualizarVersionYMigrarLaBasePruebas
         }
 
         using var rsaCa = RSA.Create(2048);
-        using var certCa = CrearCa(rsaCa);
+        using var certCa = CertificadosHostPrueba.CrearAutoridad(rsaCa);
         using var rsaSrv = RSA.Create(2048);
-        using var certSrv = CrearCertificado("CN=localhost", rsaSrv, certCa);
+        using var certSrv = CertificadosHostPrueba.CrearServidorLocal(rsaSrv, certCa);
         var rutaPfx = Path.Combine(CarpetaTemporal, "migracion-host.pfx");
         const string clavePfx = "pfx-migracion-host";
         await File.WriteAllBytesAsync(rutaPfx, certSrv.Export(X509ContentType.Pfx, clavePfx), ct);
@@ -128,23 +128,23 @@ public sealed partial class ServicioActualizarVersionYMigrarLaBasePruebas
             var headersAdmin = new Metadata { { "sicafin-sesion", (string)loginAdmin.TokenSesion } };
             var comandoId = ServicioDefinirProductoDeAhorroPruebas.CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")));
 
-            // Simular base en versión anterior (user_version = 4) lista para migrar a v5
+            const int destino = FabricaConexiones.VersionEsquemaActual;
             var fabricaHost = app.Services.GetRequiredService<FabricaConexiones>();
             using (var cnTech = fabricaHost.AbrirAdministracionTecnica())
             {
                 cnTech.Execute("PRAGMA user_version = 4;");
             }
 
-            // migrar de v4 -> v5 desde el host real
+            // El host debe poder volver a operar después de aplicar todas las migraciones.
             dynamic reqMigrar = ServicioDefinirProductoDeAhorroPruebas.CrearContrato(
                 "OperacionTecnica.ActualizarVersionYMigrarBaseSolicitud",
                 ("comando_id", comandoId),
-                ("version_objetivo", 5));
+                ("version_objetivo", destino));
             dynamic resp = await d16.ActualizarVersionYMigrarBaseAsync(reqMigrar, headersAdmin, DateTime.UtcNow.AddSeconds(30), ct).ResponseAsync;
 
             Assert.True((bool)resp.Exito, (string?)resp.Error?.Mensaje);
             Assert.Equal(4, (int)resp.VersionAnterior);
-            Assert.Equal(5, (int)resp.VersionAplicada);
+            Assert.Equal(destino, (int)resp.VersionAplicada);
             Assert.True((bool)resp.MigracionEjecutada);
             Assert.True((bool)resp.CadenaBitacoraIntegra);
 
@@ -153,12 +153,12 @@ public sealed partial class ServicioActualizarVersionYMigrarLaBasePruebas
 
             Assert.True((bool)reintento.Exito, (string?)reintento.Error?.Mensaje);
             Assert.Equal(4, (int)reintento.VersionAnterior);
-            Assert.Equal(5, (int)reintento.VersionAplicada);
+            Assert.Equal(destino, (int)reintento.VersionAplicada);
             Assert.True((bool)reintento.CadenaBitacoraIntegra);
 
-            // Verificar físicamente en la base migrada: user_version = 5 y diario conciliado
+            // Verificar físicamente en la base migrada: versión actual y diario conciliado
             var actualizadorHost = app.Services.GetRequiredService<IActualizadorBase>();
-            Assert.Equal(5, await actualizadorHost.ObtenerVersionActual(ct));
+            Assert.Equal(destino, await actualizadorHost.ObtenerVersionActual(ct));
             using var verificacion = fabricaHost.AbrirAdministracionTecnica();
             Assert.Equal(1L, verificacion.ExecuteScalar<long>("SELECT COUNT(*) FROM aho_contrato_ahorro;"));
             Assert.Equal(0L, verificacion.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aho_conciliacion_saldos;"));

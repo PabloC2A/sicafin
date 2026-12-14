@@ -435,7 +435,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
         });
         builder.Services.AddGrpc();
         var modulos = RegistroServicios.Registrar(builder.Services, builder.Configuration);
-        builder.Services.AddSingleton(CrearFabrica());
+        builder.Services.AddSingleton(CrearFabricaOperativaConSesionActual());
         builder.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(InstanteEmision));
         await using var app = builder.Build();
         RegistroServicios.Mapear(app, modulos);
@@ -500,7 +500,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
 
     private ServicioSellarBitacora CrearServicio(TimeProvider reloj)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, reloj);
         return new ServicioSellarBitacora(
@@ -518,17 +518,8 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
     {
         var traductor = new TraductorErrores();
         return new EjecutorComandoIdempotente(
-            new UnidadDeTrabajo(CrearFabrica(), traductor, TimeProvider.System),
+            new UnidadDeTrabajo(CrearFabricaOperativaConSesionActual(), traductor, TimeProvider.System),
             traductor);
-    }
-
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
     }
 
     private string CarpetaArchivos() => Path.Combine(CarpetaTemporal, "archivos_digitales");

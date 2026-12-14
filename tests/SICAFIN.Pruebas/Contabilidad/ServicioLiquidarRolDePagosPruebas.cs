@@ -506,7 +506,7 @@ public sealed class ServicioLiquidarRolDePagosPruebas : BaseDePrueba
         var servicios = new ServiceCollection();
         servicios.AddLogging();
         new ModuloComun().RegistrarServicios(servicios, configuracion);
-        servicios.AddSingleton(_ => CrearFabrica());
+        servicios.AddSingleton(_ => CrearFabricaOperativaConSesionActual());
         new ModuloSeguridadYAdministracion().RegistrarServicios(servicios, configuracion);
         new ModuloContabilidadYCierre().RegistrarServicios(servicios, configuracion);
         servicios.AddScoped<ContabilidadYCierreGrpc>();
@@ -519,18 +519,9 @@ public sealed class ServicioLiquidarRolDePagosPruebas : BaseDePrueba
         Assert.NotNull(alcance.ServiceProvider.GetRequiredService<ContabilidadYCierreGrpc>());
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioLiquidarRolDePagos CrearServicio()
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var reloj = new RelojFijo(InstantePrueba);
         var uow = new UnidadDeTrabajo(fabrica, traductor, reloj);

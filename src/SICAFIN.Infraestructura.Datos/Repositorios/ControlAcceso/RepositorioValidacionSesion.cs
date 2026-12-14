@@ -19,7 +19,8 @@ public sealed class RepositorioValidacionSesion : IRepositorioValidacionSesion
         SELECT s.sesion_usuario_id AS SesionId,
                s.usuario_id AS UsuarioId,
                u.nombre_usuario AS NombreUsuario,
-               s.huella_token AS HuellaToken
+               s.huella_token AS HuellaToken,
+               s.inicio AS InicioUtc
         FROM aud_sesion_usuario s
         JOIN aud_usuario u ON u.usuario_id = s.usuario_id
         WHERE s.huella_token = @huella
@@ -86,7 +87,8 @@ public sealed class RepositorioValidacionSesion : IRepositorioValidacionSesion
             fila.UsuarioId,
             fila.NombreUsuario,
             fila.HuellaToken,
-            roles);
+            roles,
+            fila.InicioUtc);
     }
 
     /// <inheritdoc />
@@ -120,5 +122,6 @@ public sealed class RepositorioValidacionSesion : IRepositorioValidacionSesion
         Guid SesionId,
         Guid UsuarioId,
         string NombreUsuario,
-        string? HuellaToken);
+        string? HuellaToken,
+        DateTimeOffset InicioUtc);
 }

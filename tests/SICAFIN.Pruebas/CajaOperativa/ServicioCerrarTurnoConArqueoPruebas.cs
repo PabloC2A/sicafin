@@ -332,7 +332,7 @@ public sealed class ServicioCerrarTurnoConArqueoPruebas : BaseDePrueba
         builder.Configuration.Sources.Clear();
         builder.Services.AddGrpc();
         var modulos = RegistroServicios.Registrar(builder.Services, builder.Configuration);
-        builder.Services.AddSingleton(CrearFabricaParaPruebas());
+        builder.Services.AddSingleton(CrearFabricaOperativaConSesionActual());
         await using var aplicacion = builder.Build();
         RegistroServicios.Mapear(aplicacion, modulos);
 
@@ -346,7 +346,7 @@ public sealed class ServicioCerrarTurnoConArqueoPruebas : BaseDePrueba
 
     private ServicioCerrarTurnoConArqueo CrearServicio()
     {
-        var fabrica = CrearFabricaParaPruebas();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System);
         var ejecutor = new EjecutorComandoIdempotente(uow, traductor);
@@ -370,7 +370,7 @@ public sealed class ServicioCerrarTurnoConArqueoPruebas : BaseDePrueba
 
     private ServicioAbrirTurno CrearServicioAbrirTurno()
     {
-        var fabrica = CrearFabricaParaPruebas();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var ejecutor = new EjecutorComandoIdempotente(new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System), traductor);
         return new ServicioAbrirTurno(
@@ -384,18 +384,9 @@ public sealed class ServicioCerrarTurnoConArqueoPruebas : BaseDePrueba
 
     private EjecutorComandoIdempotente CrearEjecutor()
     {
-        var fabrica = CrearFabricaParaPruebas();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         return new EjecutorComandoIdempotente(new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System), traductor);
-    }
-
-    private FabricaConexiones CrearFabricaParaPruebas()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
     }
 
     private Escenario Preparar(long saldoSistemaCentavos, bool exigeTestigo, bool abrirTurno = true)
