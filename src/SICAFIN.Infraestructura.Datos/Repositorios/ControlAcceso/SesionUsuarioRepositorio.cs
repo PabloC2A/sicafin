@@ -75,7 +75,8 @@ public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio
         """;
 
     private const string SqlPermisosVigentes = """
-        SELECT DISTINCT rp.permiso
+        SELECT rp.permiso AS Permiso,
+               CASE WHEN MIN(rp.monto_limite) = 0 THEN 0 ELSE MAX(rp.monto_limite) END AS MontoLimite
         FROM aud_usuario_rol ur
         JOIN aud_rol_permiso rp ON rp.rol_id = ur.rol_id
         WHERE ur.usuario_id = @usuarioId
@@ -106,6 +107,7 @@ public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio
                     ) BETWEEN sr.desde AND sr.hasta
               )
           )
+        GROUP BY rp.permiso
         ORDER BY rp.permiso;
         """;
 
@@ -176,13 +178,13 @@ public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio
             new { usuarioId },
             ct).ConfigureAwait(false);
 
-        var permisos = await ConsultaSql.ConsultarEnTransaccion<string>(
+        var filasPermisos = await ConsultaSql.ConsultarEnTransaccion<FilaPermisoLimite>(
             transaccion,
             SqlPermisosVigentes,
             new { usuarioId },
             ct).ConfigureAwait(false);
 
-        return new RolesYPermisosUsuario(roles, permisos);
+        return ConstruirRolesYPermisos(roles, filasPermisos);
     }
 
     /// <inheritdoc />
@@ -201,11 +203,32 @@ public sealed class SesionUsuarioRepositorio : ISesionUsuarioRepositorio
             new { usuarioId },
             ct).ConfigureAwait(false);
 
-        var permisos = await _consultas.Consultar<string>(
+        var filasPermisos = await _consultas.Consultar<FilaPermisoLimite>(
             SqlPermisosVigentes,
             new { usuarioId },
             ct).ConfigureAwait(false);
 
-        return new RolesYPermisosUsuario(roles, permisos);
+        return ConstruirRolesYPermisos(roles, filasPermisos);
+    }
+
+    private static RolesYPermisosUsuario ConstruirRolesYPermisos(
+        IReadOnlyList<string> roles,
+        IReadOnlyList<FilaPermisoLimite> filas)
+    {
+        var permisos = new List<string>(filas.Count);
+        var limites = new Dictionary<string, long>(filas.Count, StringComparer.Ordinal);
+        foreach (var fila in filas)
+        {
+            permisos.Add(fila.Permiso);
+            limites[fila.Permiso] = fila.MontoLimite;
+        }
+
+        return new RolesYPermisosUsuario(roles, permisos, limites);
+    }
+
+    private sealed class FilaPermisoLimite
+    {
+        public string Permiso { get; init; } = string.Empty;
+        public long MontoLimite { get; init; }
     }
 }

@@ -1261,6 +1261,116 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
         public DateOnly FechaDesembolso { get; init; }
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<MovimientoAportacionOriginalDatos>> ListarMovimientosAportacionDeTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT m.movimiento_id AS MovimientoId,
+                   m.transaccion_id AS TransaccionId,
+                   m.cuenta_aportacion_id AS CuentaAportacionId,
+                   m.version_producto_id AS VersionProductoId,
+                   v.valor_nominal AS ValorNominalCentavos,
+                   c.estado AS EstadoCuenta,
+                   c.capital_aportado AS CapitalAportadoActualCentavos,
+                   m.naturaleza AS Naturaleza,
+                   m.valor AS ValorCentavos,
+                   m.fecha_valor AS FechaValor
+            FROM apo_movimiento_aportacion m
+            JOIN apo_cuenta_aportacion c ON c.cuenta_aportacion_id = m.cuenta_aportacion_id
+            JOIN apo_version_producto v ON v.version_producto_id = m.version_producto_id
+            WHERE m.transaccion_id = @transaccionOriginalId
+            ORDER BY m.secuencia_movimiento ASC;
+            """;
+
+        var filas = await tx.Conexion.QueryAsync<MovimientoAportacionOriginalDatos>(
+            new CommandDefinition(sql, new { transaccionOriginalId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return filas.AsList();
+    }
+
+    /// <inheritdoc />
+    public async Task RegistrarCompensacionAportacion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid movimientoCompensacionId,
+        Guid transaccionReversoId,
+        Guid movimientoOriginalId,
+        Guid cuentaAportacionId,
+        Guid versionProductoId,
+        string naturalezaContraria,
+        long valorCentavos,
+        long nuevoCapitalCentavos,
+        int nuevosCertificados,
+        long nuevoRemanenteCentavos,
+        DateOnly fechaValor,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sqlSeq = """
+            SELECT COALESCE(MAX(secuencia_movimiento), 0) + 1
+            FROM apo_movimiento_aportacion
+            WHERE cuenta_aportacion_id = @cuentaAportacionId;
+            """;
+        var secuencia = await tx.Conexion.ExecuteScalarAsync<long>(
+            new CommandDefinition(sqlSeq, new { cuentaAportacionId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+
+        const string sqlInsert = """
+            INSERT INTO apo_movimiento_aportacion (
+                movimiento_id, transaccion_id, cuenta_aportacion_id, version_producto_id,
+                naturaleza, valor, saldo_resultante, certificados_emitidos,
+                fecha_valor, secuencia_movimiento, revierte_movimiento_id
+            ) VALUES (
+                @movimientoId, @transaccionId, @cuentaAportacionId, @versionProductoId,
+                @naturaleza, @valor, @saldoResultante, 0,
+                @fechaValor, @secuencia, @revierteId
+            );
+            """;
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sqlInsert,
+                new
+                {
+                    movimientoId = movimientoCompensacionId,
+                    transaccionId = transaccionReversoId,
+                    cuentaAportacionId,
+                    versionProductoId,
+                    naturaleza = naturalezaContraria,
+                    valor = valorCentavos,
+                    saldoResultante = nuevoCapitalCentavos,
+                    fechaValor,
+                    secuencia,
+                    revierteId = movimientoOriginalId,
+                },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+
+        const string sqlUpdate = """
+            UPDATE apo_cuenta_aportacion
+            SET capital_aportado = @nuevoCapitalCentavos,
+                certificados_emitidos = @nuevosCertificados,
+                remanente_pendiente = @nuevoRemanenteCentavos
+            WHERE cuenta_aportacion_id = @cuentaAportacionId;
+            """;
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sqlUpdate,
+                new
+                {
+                    cuentaAportacionId,
+                    nuevoCapitalCentavos,
+                    nuevosCertificados,
+                    nuevoRemanenteCentavos,
+                },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+    }
+
     private sealed class FilaBloqueoGarantia
     {
         public Guid BloqueoId { get; init; }

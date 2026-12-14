@@ -534,7 +534,8 @@ public sealed class ServicioCobrarCuotaDeCredito
     private async Task<Resultado> AutorizarCajeroAsync(
         ITransaccionUnidadDeTrabajo tx,
         Guid actorId,
-        CancellationToken ct)
+        CancellationToken ct,
+        long? montoOperacionCentavos = null)
     {
         var usuario = await _usuarios.ObtenerPorId(tx, actorId, ct).ConfigureAwait(false);
         if (usuario is null || usuario.Estado != EstadoUsuario.Activo)
@@ -551,6 +552,13 @@ public sealed class ServicioCobrarCuotaDeCredito
             return Error.Funcional(
                 "E-SEG-PERMISO-DENEGADO",
                 "Solo un cajero activo con el permiso d1.cobrar_cuota_de_credito puede cobrar cuotas de crédito.");
+        }
+
+        if (montoOperacionCentavos is > 0 && !rolesYPermisos.CumpleMontoLimite(PermisoCobrarCuota, montoOperacionCentavos.Value))
+        {
+            return Error.Funcional(
+                "E-SEG-MONTO-LIMITE",
+                "El monto de la operación supera el tope autorizado para el permiso d1.cobrar_cuota_de_credito.");
         }
 
         return Resultado.Exito();
@@ -1629,7 +1637,7 @@ public sealed class ServicioCobrarCuotaDeCredito
         public string EntidadTabla => TablaTransaccion;
 
         public Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado>> Autorizar =>
-            (tx, ct) => propietario.AutorizarCajeroAsync(tx, cajeroId, ct);
+            (tx, ct) => propietario.AutorizarCajeroAsync(tx, cajeroId, ct, comando.MontoCentavos);
 
         public Task<Resultado<SalidaComando<CobroCuotaCreditoDto>>> Ejecutar(
             ITransaccionUnidadDeTrabajo transaccion,

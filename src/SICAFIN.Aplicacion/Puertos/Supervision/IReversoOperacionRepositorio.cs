@@ -43,6 +43,19 @@ public sealed record MovimientoAhorroOriginalDatos(
     long SecuenciaMovimiento,
     long SaldoMinimoContratoCentavos = 0L);
 
+/// <summary>Datos de un movimiento de aportación patrimonial original sujeto a compensación por reverso.</summary>
+public sealed record MovimientoAportacionOriginalDatos(
+    Guid MovimientoId,
+    Guid TransaccionId,
+    Guid CuentaAportacionId,
+    Guid VersionProductoId,
+    long ValorNominalCentavos,
+    string EstadoCuenta,
+    long CapitalAportadoActualCentavos,
+    string Naturaleza,
+    long ValorCentavos,
+    DateOnly FechaValor);
+
 /// <summary>Datos de un pago de crédito original y su estado actual.</summary>
 public sealed record PagoCreditoOriginalDatos(
     Guid PagoId,
@@ -173,6 +186,28 @@ public interface IReversoOperacionRepositorio
     Task<IReadOnlyList<MovimientoAhorroOriginalDatos>> ListarMovimientosAhorroDeTransaccion(
         ITransaccionUnidadDeTrabajo tx,
         Guid transaccionOriginalId,
+        CancellationToken ct = default);
+
+    /// <summary>Lista los movimientos de aportación patrimonial registrados por la transacción original.</summary>
+    Task<IReadOnlyList<MovimientoAportacionOriginalDatos>> ListarMovimientosAportacionDeTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default);
+
+    /// <summary>Inserta el movimiento compensatorio en <c>apo_movimiento_aportacion</c> y actualiza <c>apo_cuenta_aportacion</c>.</summary>
+    Task RegistrarCompensacionAportacion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid movimientoCompensacionId,
+        Guid transaccionReversoId,
+        Guid movimientoOriginalId,
+        Guid cuentaAportacionId,
+        Guid versionProductoId,
+        string naturalezaContraria,
+        long valorCentavos,
+        long nuevoCapitalCentavos,
+        int nuevosCertificados,
+        long nuevoRemanenteCentavos,
+        DateOnly fechaValor,
         CancellationToken ct = default);
 
     /// <summary>Obtiene el saldo vigente del último movimiento del contrato de ahorro.</summary>

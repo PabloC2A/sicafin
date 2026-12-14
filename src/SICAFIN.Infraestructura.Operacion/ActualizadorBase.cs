@@ -40,6 +40,7 @@ public sealed class ActualizadorBase : IActualizadorBase
             [8] = LeerRecurso("SICAFIN.Migraciones.FondosYRecaudacion.sql"),
             [9] = LeerRecurso("SICAFIN.Migraciones.MedidaAlivioTerritorioAmbito.sql"),
             [10] = LeerRecurso("SICAFIN.Migraciones.MatrizContableComponentesRecaudacion.sql"),
+            [11] = LeerRecurso("SICAFIN.Migraciones.TriggersAuditoriaAportacionesFondosRecaudacion.sql"),
         };
     }
 
@@ -301,10 +302,22 @@ public sealed class ActualizadorBase : IActualizadorBase
             }
 
             var arranque = _fabrica.VerificarArranque();
-            if (arranque.Estado != EstadoArranque.Operativo)
+            if (arranque.Estado == EstadoArranque.Fallido)
             {
-                return
-                    Error.Tecnico("E-OPE-MIGRACION-VALIDACION", string.Join(" ", arranque.Fallas));
+                var detalle = string.Join(" ", arranque.Fallas);
+                return Error.Tecnico(
+                    "E-OPE-MIGRACION-VALIDACION",
+                    string.IsNullOrWhiteSpace(detalle)
+                        ? "La verificación posterior a la migración falló."
+                        : detalle);
+            }
+
+            if (arranque.Estado == EstadoArranque.Restringido
+                && versionObjetivo >= _fabrica.Opciones.VersionEsquemaEsperada)
+            {
+                return Error.Tecnico(
+                    "E-OPE-MIGRACION-VALIDACION",
+                    "La base permaneció en estado restringido tras migrar a la versión esperada.");
             }
 
             return Resultado<bool>.Exito(true);

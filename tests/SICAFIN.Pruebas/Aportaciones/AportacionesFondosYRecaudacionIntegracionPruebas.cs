@@ -243,6 +243,38 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
         Assert.Equal(2L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM apo_certificado_aportacion;"));
         Assert.Equal(4_000L, cn.ExecuteScalar<long>("SELECT capital_aportado FROM apo_cuenta_aportacion WHERE socio_id = @id;", new { id = ctx.SocioId.ToString("D") }));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_apo_conciliacion_saldos;"));
+
+        // Reintentar el MISMO ComandoId con DISTINTO importe ($60 en vez de $40) DEBE rechazarse por conflicto
+        var rConflicto = await ctx.Aportaciones.RegistrarAportacion(
+            new RegistrarAportacionPatrimonialComando(comandoId, ctx.SocioId, ctx.TipoSimpleId, 6_000), ct);
+        Assert.True(rConflicto.EsFallo);
+        Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO", rConflicto.Error.Codigo);
+    }
+
+    [Fact]
+    public async Task RecaudacionCompuesta_PoliticaConVigenciaFutura2030_RechazaEnFechaOperativa2026()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var ctx = ConstruirContexto(conCuentaAhorro: true, conMatrizMultiComponente: true);
+        var polFuturaId = Guid.CreateVersion7();
+
+        using (var cn = AbrirConexion())
+        {
+            cn.Execute(
+                """
+                INSERT INTO rec_politica_cuota (politica_cuota_id, codigo, numero_version, monto_referencial, periodicidad, activa, vigente_desde)
+                VALUES (@pid, 'CUOTA_FUTURA_2030', 1, 5000, 'MENSUAL', 1, '2030-01-01');
+                INSERT INTO rec_politica_cuota_regla (regla_id, politica_cuota_id, orden, tipo_destino, modo)
+                VALUES (@rid, @pid, 1, 'AHORRO', 'REMANENTE');
+                """,
+                new { pid = polFuturaId.ToString("D"), rid = Guid.CreateVersion7().ToString("D") });
+        }
+
+        var res = await ctx.Recaudacion.RegistrarRecaudacion(
+            new RegistrarRecaudacionCompuestaComando(Guid.CreateVersion7(), polFuturaId, ctx.SocioId, ctx.TipoRecaudacionId, 5_000),
+            ct);
+        Assert.True(res.EsFallo);
+        Assert.Equal("E-REC-POLITICA-NO-VIGENTE", res.Error.Codigo);
     }
 
     [Fact]

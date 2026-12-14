@@ -105,6 +105,9 @@ public sealed class CompensarReverso
             var movimientosAhorro = await _repositorio
                 .ListarMovimientosAhorroDeTransaccion(tx, original.TransaccionId, ct)
                 .ConfigureAwait(false);
+            var movimientosAportacion = await _repositorio
+                .ListarMovimientosAportacionDeTransaccion(tx, original.TransaccionId, ct)
+                .ConfigureAwait(false);
             var pagoCredito = await _repositorio
                 .ObtenerPagoCreditoPorTransaccion(tx, original.TransaccionId, ct)
                 .ConfigureAwait(false);
@@ -118,11 +121,6 @@ public sealed class CompensarReverso
                         "No se encontró el registro de pago de crédito asociado a la transacción a revertir.");
                 }
 
-                if (movimientosAhorro.Count == 0)
-                {
-                    return await CompensarPagoCreditoAsync(tx, original, solicitud, pagoCredito, ct).ConfigureAwait(false);
-                }
-
                 var fuentes = await _repositorio
                     .ListarFuentesPagoCredito(tx, pagoCredito.PagoId, ct)
                     .ConfigureAwait(false);
@@ -134,15 +132,25 @@ public sealed class CompensarReverso
                     var totalAhorroFuentes = fuentes
                         .Where(static f => string.Equals(f.TipoFuente, "CUENTA_AHORRO", StringComparison.OrdinalIgnoreCase))
                         .Sum(static f => f.ValorCentavos);
-                    var concilAhorro = ConciliacionCobro.Validar(
-                        totalAhorroFuentes,
-                        movimientosAhorro.Select(static m => m.Naturaleza == "D" ? m.ValorCentavos : -1L));
-                    if (concilFuentes.EsFallo || concilAhorro.EsFallo || pagoCredito.ValorPagoCentavos != original.ValorCentavos)
+                    var concilAhorro = totalAhorroFuentes == 0 && movimientosAhorro.Count == 0
+                        ? Resultado.Exito()
+                        : ConciliacionCobro.Validar(
+                            totalAhorroFuentes,
+                            movimientosAhorro.Select(static m => m.Naturaleza == "D" ? m.ValorCentavos : -1L));
+                    var totalApoFuentes = fuentes
+                        .Where(static f => string.Equals(f.TipoFuente, "CERTIFICADO_APORTACION", StringComparison.OrdinalIgnoreCase))
+                        .Sum(static f => f.ValorCentavos);
+                    var concilApo = totalApoFuentes == 0 && movimientosAportacion.Count == 0
+                        ? Resultado.Exito()
+                        : ConciliacionCobro.Validar(
+                            totalApoFuentes,
+                            movimientosAportacion.Select(static m => m.Naturaleza == "D" ? m.ValorCentavos : -1L));
+                    if (concilFuentes.EsFallo || concilAhorro.EsFallo || concilApo.EsFallo || pagoCredito.ValorPagoCentavos != original.ValorCentavos)
                     {
-                        return Error.Funcional("E-CRE-FONDEO", "El débito de ahorro no concilia con las fuentes del pago de crédito.");
+                        return Error.Funcional("E-CRE-FONDEO", "Los movimientos auxiliares no concilian con las fuentes del pago de crédito.");
                     }
                 }
-                else
+                else if (movimientosAhorro.Count > 0)
                 {
                     var fondeo = ConciliacionCobro.Validar(pagoCredito.ValorPagoCentavos,
                         movimientosAhorro.Select(static m => m.Naturaleza == "D" ? m.ValorCentavos : -1L));
@@ -158,23 +166,63 @@ public sealed class CompensarReverso
                     return credito.Error;
                 }
 
-                var ahorro = await CompensarAhorroAsync(tx, original, solicitud, movimientosAhorro, ct).ConfigureAwait(false);
-                if (ahorro.EsFallo)
+                var idsComp = new List<Guid>();
+                var movsAhoComp = 0;
+                if (movimientosAhorro.Count > 0)
                 {
-                    return ahorro.Error;
+                    var ahorro = await CompensarAhorroAsync(tx, original, solicitud, movimientosAhorro, ct).ConfigureAwait(false);
+                    if (ahorro.EsFallo)
+                    {
+                        return ahorro.Error;
+                    }
+
+                    movsAhoComp = ahorro.Valor.MovimientosAhorroCompensados;
+                    idsComp.AddRange(ahorro.Valor.MovimientosCompensacionIds);
+                }
+
+                if (movimientosAportacion.Count > 0)
+                {
+                    var apo = await CompensarAportacionesAsync(tx, solicitud, movimientosAportacion, ct).ConfigureAwait(false);
+                    if (apo.EsFallo)
+                    {
+                        return apo.Error;
+                    }
+
+                    idsComp.AddRange(apo.Valor);
                 }
 
                 return credito.Valor with
                 {
-                    MovimientosAhorroCompensados = ahorro.Valor.MovimientosAhorroCompensados,
-                    MovimientosCompensacionIds = ahorro.Valor.MovimientosCompensacionIds,
+                    MovimientosAhorroCompensados = movsAhoComp,
+                    MovimientosCompensacionIds = idsComp,
                 };
             }
 
             if (movimientosAhorro.Count > 0)
             {
                 return await CompensarAhorroAsync(tx, original, solicitud, movimientosAhorro, ct).ConfigureAwait(false);
+            }
+
+            if (movimientosAportacion.Count > 0)
+            {
+                var apo = await CompensarAportacionesAsync(tx, solicitud, movimientosAportacion, ct).ConfigureAwait(false);
+                if (apo.EsFallo)
+                {
+                    return apo.Error;
                 }
+
+                return new ResultadoCompensacionReverso(
+                    original.TransaccionId,
+                    solicitud.TransaccionReversoId,
+                    "APORTACION",
+                    MovimientosAhorroCompensados: 0,
+                    MovimientosCompensacionIds: apo.Valor,
+                    CuotasRestauradas: 0,
+                    CreditoRestauradoId: null,
+                    EstadoCreditoResultante: null,
+                    CargoRestauradoId: null,
+                    SaldoCargoResultanteCentavos: null);
+            }
 
             if (string.Equals(original.CodigoTipo, CodigoTipoCuotaSocio, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(original.CodigoTipo, CodigoTipoMulta, StringComparison.OrdinalIgnoreCase) ||
@@ -200,6 +248,67 @@ public sealed class CompensarReverso
         {
             return _traductor.Traducir(ex);
         }
+    }
+
+    private async Task<Resultado<IReadOnlyList<Guid>>> CompensarAportacionesAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        SolicitudCompensacionReverso solicitud,
+        IReadOnlyList<MovimientoAportacionOriginalDatos> movimientos,
+        CancellationToken ct)
+    {
+        var idsCompensacion = new List<Guid>(movimientos.Count);
+        var capitalPorCuenta = new Dictionary<Guid, long>();
+
+        foreach (var mov in movimientos)
+        {
+            if (string.Equals(mov.EstadoCuenta, "LIQUIDADA", StringComparison.Ordinal))
+            {
+                return Error.Funcional(
+                    "E-APO-CUENTA-LIQUIDADA",
+                    "No se puede compensar la aportación porque la cuenta patrimonial ya está liquidada.");
+            }
+
+            if (!capitalPorCuenta.TryGetValue(mov.CuentaAportacionId, out var capitalActual))
+            {
+                capitalActual = mov.CapitalAportadoActualCentavos;
+            }
+
+            var naturalezaContraria = string.Equals(mov.Naturaleza, "C", StringComparison.Ordinal) ? "D" : "C";
+            var delta = string.Equals(naturalezaContraria, "C", StringComparison.Ordinal)
+                ? mov.ValorCentavos
+                : -mov.ValorCentavos;
+            var nuevoCapital = checked(capitalActual + delta);
+            if (nuevoCapital < 0 || nuevoCapital > Dinero.MaximoCentavos)
+            {
+                return Error.Funcional(
+                    "E-APO-SALDO-INSUFICIENTE",
+                    "El capital de aportaciones disponible es insuficiente para compensar el reverso.");
+            }
+
+            var nuevosCertificados = checked((int)(nuevoCapital / mov.ValorNominalCentavos));
+            var nuevoRemanente = nuevoCapital % mov.ValorNominalCentavos;
+            var movCompId = Guid.CreateVersion7();
+
+            await _repositorio.RegistrarCompensacionAportacion(
+                tx,
+                movCompId,
+                solicitud.TransaccionReversoId,
+                mov.MovimientoId,
+                mov.CuentaAportacionId,
+                mov.VersionProductoId,
+                naturalezaContraria,
+                mov.ValorCentavos,
+                nuevoCapital,
+                nuevosCertificados,
+                nuevoRemanente,
+                solicitud.FechaOperativa,
+                ct).ConfigureAwait(false);
+
+            capitalPorCuenta[mov.CuentaAportacionId] = nuevoCapital;
+            idsCompensacion.Add(movCompId);
+        }
+
+        return idsCompensacion;
     }
 
     private async Task<Resultado<ResultadoCompensacionReverso>> CompensarAhorroAsync(

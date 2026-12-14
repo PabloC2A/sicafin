@@ -270,8 +270,29 @@ public sealed class ServicioRevertirTransaccion
                 "El periodo contable de la fecha operativa no está abierto.");
         }
 
-        Guid? turnoEfectivoId = null;
+        long montoEfectivoARevertir = 0;
         if (original.AfectaEfectivo)
+        {
+            montoEfectivoARevertir = original.ValorCentavos;
+            var pagoCred = await _repositorio
+                .ObtenerPagoCreditoPorTransaccion(tx, original.TransaccionId, ct)
+                .ConfigureAwait(false);
+            if (pagoCred is not null)
+            {
+                var fuentes = await _repositorio
+                    .ListarFuentesPagoCredito(tx, pagoCred.PagoId, ct)
+                    .ConfigureAwait(false);
+                if (fuentes.Count > 0)
+                {
+                    montoEfectivoARevertir = fuentes
+                        .Where(static f => string.Equals(f.TipoFuente, "EFECTIVO", StringComparison.OrdinalIgnoreCase))
+                        .Sum(static f => f.ValorCentavos);
+                }
+            }
+        }
+
+        Guid? turnoEfectivoId = null;
+        if (montoEfectivoARevertir > 0)
         {
             TurnoCaja? turno;
             if (comando.TurnoId is { } tid && tid != Guid.Empty)
@@ -469,11 +490,11 @@ public sealed class ServicioRevertirTransaccion
                 ct)
             .ConfigureAwait(false);
 
-        if (turnoEfectivoId is { } turnoIdAjuste)
+        if (turnoEfectivoId is { } turnoIdAjuste && montoEfectivoARevertir > 0)
         {
             var deltaTurno = string.Equals(original.NaturalezaTipo, "I", StringComparison.Ordinal)
-                ? -original.ValorCentavos
-                : original.ValorCentavos;
+                ? -montoEfectivoARevertir
+                : montoEfectivoARevertir;
             var ajustado = await _repositorio
                 .AjustarSaldoSistemaTurno(tx, turnoIdAjuste, deltaTurno, ct)
                 .ConfigureAwait(false);

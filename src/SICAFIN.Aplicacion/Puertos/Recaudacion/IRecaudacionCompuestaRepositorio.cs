@@ -12,6 +12,12 @@ public sealed record PoliticaCuotaResumen(
     DateOnly VigenteDesde,
     int CantidadReglas);
 
+/// <summary>Política de cuota compuesta con su ventana de vigencia contractual.</summary>
+public sealed record PoliticaCuotaConVigencia(
+    PoliticaCuotaCompuesta Politica,
+    DateOnly VigenteDesde,
+    DateOnly? VigenteHasta);
+
 /// <summary>Puerto de persistencia transaccional de políticas de cuota compuesta y sus aplicaciones.</summary>
 public interface IRecaudacionCompuestaRepositorio
 {
@@ -23,7 +29,7 @@ public interface IRecaudacionCompuestaRepositorio
         Guid? resolucionId,
         CancellationToken ct = default);
 
-    Task<PoliticaCuotaCompuesta?> ObtenerPoliticaPorId(
+    Task<PoliticaCuotaConVigencia?> ObtenerPoliticaPorId(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid politicaCuotaId,
         CancellationToken ct = default);

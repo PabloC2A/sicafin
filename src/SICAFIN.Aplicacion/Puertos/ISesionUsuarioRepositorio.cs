@@ -2,10 +2,22 @@
 
 namespace SICAFIN.Aplicacion.Puertos.ControlAcceso;
 
-/// <summary>Roles y permisos vigentes consultados en solo lectura para armar el menú del usuario.</summary>
+/// <summary>Roles y permisos vigentes consultados en solo lectura para armar el menú y validar topes del usuario.</summary>
 public sealed record RolesYPermisosUsuario(
     IReadOnlyList<string> Roles,
-    IReadOnlyList<string> Permisos);
+    IReadOnlyList<string> Permisos,
+    IReadOnlyDictionary<string, long>? MontosLimitePorPermiso = null)
+{
+    /// <summary>
+    /// Verifica si <paramref name="montoCentavos"/> respeta el tope <c>aud_rol_permiso.monto_limite</c>.
+    /// Un tope igual a <c>0</c> indica que el permiso no tiene límite monetario configurado.
+    /// </summary>
+    public bool CumpleMontoLimite(string permiso, long montoCentavos) =>
+        MontosLimitePorPermiso is null
+        || !MontosLimitePorPermiso.TryGetValue(permiso, out var limite)
+        || limite <= 0
+        || montoCentavos <= limite;
+}
 
 /// <summary>
 /// Puerto de persistencia de <see cref="SesionUsuario"/> en <c>aud_sesion_usuario</c> y lectura de

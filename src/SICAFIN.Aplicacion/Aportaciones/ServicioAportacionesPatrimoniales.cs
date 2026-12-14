@@ -65,7 +65,8 @@ public sealed record AportacionRegistradaDto(
     Guid AsientoId,
     CuentaAportacionesDto Cuenta,
     int CertificadosEmitidosEnOperacion,
-    IReadOnlyList<string> NumerosCertificadosEmitidos);
+    IReadOnlyList<string> NumerosCertificadosEmitidos,
+    long MontoCentavos = 0L);
 
 /// <summary>Proyección DTO de una liquidación patrimonial de aportaciones.</summary>
 public sealed record LiquidacionAportacionesDto(
@@ -264,6 +265,27 @@ public sealed class ServicioAportacionesPatrimoniales(
         try
         {
             await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var previoRes = await tx.YaProcesado(comando.ComandoId, "APO.RegistrarAportacion", TablaMovimiento, ct).ConfigureAwait(false);
+            if (previoRes.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return previoRes.Error;
+            }
+
+            if (previoRes.Valor is { } previo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                var anterior = previo.Como<AportacionRegistradaDto>();
+                if (anterior.Cuenta.SocioId != comando.SocioId || anterior.MontoCentavos != comando.MontoCentavos)
+                {
+                    return Error.Funcional(
+                        "E-COM-IDEMPOTENCIA-CONFLICTO",
+                        "El identificador del comando ya fue procesado con parámetros o importe distintos.");
+                }
+
+                return Resultado<AportacionRegistradaDto>.Exito(anterior);
+            }
+
             var fecha = await socios.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false);
             if (fecha is null)
             {
@@ -330,7 +352,8 @@ public sealed class ServicioAportacionesPatrimoniales(
                 contRes.Valor.AsientoId,
                 MapearCuenta(cuenta),
                 regRes.Valor.CertificadosEmitidos.Count,
-                regRes.Valor.CertificadosEmitidos.Select(static c => c.NumeroCertificado).ToArray());
+                regRes.Valor.CertificadosEmitidos.Select(static c => c.NumeroCertificado).ToArray(),
+                montoRes.Valor.Centavos);
 
             return await tx.Confirmar(
                 comando.ComandoId,

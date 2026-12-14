@@ -206,6 +206,29 @@ public sealed class ServicioRecaudacionCompuesta(
         try
         {
             await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var previoRes = await tx.YaProcesado(comando.ComandoId, "REC.RegistrarRecaudacion", TablaAplicacion, ct).ConfigureAwait(false);
+            if (previoRes.EsFallo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return previoRes.Error;
+            }
+
+            if (previoRes.Valor is { } previo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                var anterior = previo.Como<RecaudacionCompuestaRegistradaDto>();
+                if (anterior.PoliticaCuotaId != comando.PoliticaCuotaId
+                    || anterior.SocioId != comando.SocioId
+                    || anterior.MontoTotalCentavos != comando.MontoCentavos)
+                {
+                    return Error.Funcional(
+                        "E-COM-IDEMPOTENCIA-CONFLICTO",
+                        "El identificador del comando ya fue procesado con parámetros o importe distintos.");
+                }
+
+                return Resultado<RecaudacionCompuestaRegistradaDto>.Exito(anterior);
+            }
+
             var hoy = await repositorioSocios.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false);
             if (!hoy.HasValue)
             {
@@ -220,12 +243,23 @@ public sealed class ServicioRecaudacionCompuesta(
                 return Error.Funcional("E-PER-SOCIO-NO-ENCONTRADO", "El socio indicado no existe.");
             }
 
-            var politica = await repositorioRecaudacion.ObtenerPoliticaPorId(tx, comando.PoliticaCuotaId, ct).ConfigureAwait(false);
-            if (politica is null)
+            var politicaConVigencia = await repositorioRecaudacion.ObtenerPoliticaPorId(tx, comando.PoliticaCuotaId, ct).ConfigureAwait(false);
+            if (politicaConVigencia is null)
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);
-                return Error.Funcional("E-REC-POLITICA-NO-ENCONTRADA", "La política de cuota compuesta no existe o no está vigente.");
+                return Error.Funcional("E-REC-POLITICA-NO-ENCONTRADA", "La política de cuota compuesta no existe o no está activa.");
             }
+
+            if (hoy.Value < politicaConVigencia.VigenteDesde
+                || (politicaConVigencia.VigenteHasta is { } hasta && hoy.Value > hasta))
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return Error.Funcional(
+                    "E-REC-POLITICA-NO-VIGENTE",
+                    $"La política de cuota '{politicaConVigencia.Politica.Codigo}' no está vigente para la fecha operativa {hoy.Value:yyyy-MM-dd}.");
+            }
+
+            var politica = politicaConVigencia.Politica;
 
             var distribucionRes = politica.Distribuir(montoRes.Valor);
             if (distribucionRes.EsFallo)

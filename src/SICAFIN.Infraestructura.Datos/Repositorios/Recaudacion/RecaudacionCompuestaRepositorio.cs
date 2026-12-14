@@ -76,7 +76,7 @@ public sealed class RecaudacionCompuestaRepositorio : IRecaudacionCompuestaRepos
         }
     }
 
-    public async Task<PoliticaCuotaCompuesta?> ObtenerPoliticaPorId(
+    public async Task<PoliticaCuotaConVigencia?> ObtenerPoliticaPorId(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid politicaCuotaId,
         CancellationToken ct = default)
@@ -84,7 +84,8 @@ public sealed class RecaudacionCompuestaRepositorio : IRecaudacionCompuestaRepos
         ArgumentNullException.ThrowIfNull(transaccion);
         const string sqlPol = """
             SELECT politica_cuota_id AS PoliticaCuotaId, codigo AS Codigo,
-                   numero_version AS NumeroVersion, monto_referencial AS MontoReferencial
+                   numero_version AS NumeroVersion, monto_referencial AS MontoReferencial,
+                   vigente_desde AS VigenteDesde, vigente_hasta AS VigenteHasta
             FROM rec_politica_cuota
             WHERE politica_cuota_id = @politicaId AND activa = 1
             LIMIT 1;
@@ -125,7 +126,17 @@ public sealed class RecaudacionCompuestaRepositorio : IRecaudacionCompuestaRepos
             (int)cab.NumeroVersion,
             Dinero.DeCentavos(cab.MontoReferencial),
             reglas);
-        return res.EsExito ? res.Valor : throw new InvalidOperationException(res.Error.Mensaje);
+        if (res.EsFallo)
+        {
+            throw new InvalidOperationException(res.Error.Mensaje);
+        }
+
+        return new PoliticaCuotaConVigencia(
+            res.Valor,
+            DateOnly.ParseExact(cab.VigenteDesde, "yyyy-MM-dd", CultureInfo.InvariantCulture),
+            string.IsNullOrWhiteSpace(cab.VigenteHasta)
+                ? null
+                : DateOnly.ParseExact(cab.VigenteHasta, "yyyy-MM-dd", CultureInfo.InvariantCulture));
     }
 
     public async Task<IReadOnlyList<PoliticaCuotaResumen>> ListarPoliticasActivas(
@@ -240,6 +251,8 @@ public sealed class RecaudacionCompuestaRepositorio : IRecaudacionCompuestaRepos
         public string Codigo { get; init; } = string.Empty;
         public long NumeroVersion { get; init; }
         public long MontoReferencial { get; init; }
+        public string VigenteDesde { get; init; } = string.Empty;
+        public string? VigenteHasta { get; init; }
     }
 
     private sealed class FilaRegla

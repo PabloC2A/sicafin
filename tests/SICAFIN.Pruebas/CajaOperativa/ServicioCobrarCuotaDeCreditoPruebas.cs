@@ -1,6 +1,7 @@
 ﻿using System.Security.Cryptography;
 using Dapper;
 using Microsoft.Data.Sqlite;
+using SICAFIN.Aplicacion.Aprobaciones;
 using SICAFIN.Aplicacion.CajaOperativa;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.PrevencionLavado;
@@ -26,6 +27,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.Credito;
 using SICAFIN.Infraestructura.Datos.Repositorios.PrevencionLavado;
 using SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 using SICAFIN.Infraestructura.Datos.Repositorios.Socios;
+using SICAFIN.Infraestructura.Datos.Repositorios.Supervision;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Sesion;
 
@@ -1064,6 +1066,139 @@ public sealed class ServicioCobrarCuotaDeCreditoPruebas : BaseDePrueba
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aho_conciliacion_saldos;"));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_apo_conciliacion_saldos;"));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    public async Task CobrarCuota_TopeMontoLimiteDe1Dolar_ImpideCobrar55Dolares()
+    {
+        var esc = Preparar(capitalCuotaCentavos: 5_500L, interesCuotaCentavos: 0L);
+        var prev = SesionDePrueba;
+        try
+        {
+            SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+            using var cn = AbrirConexion();
+            cn.Execute(
+                "UPDATE aud_rol_permiso SET monto_limite = 100 WHERE permiso = 'd1.cobrar_cuota_de_credito';");
+        }
+        finally
+        {
+            SesionDePrueba = prev;
+        }
+
+        var servicio = CrearServicio();
+        using var ambito = Establecer(esc.Cajero);
+        var res = await servicio.CobrarCuota(
+            new CobrarCuotaDeCreditoComando(
+                ComandoId: Guid.CreateVersion7(),
+                CreditoId: esc.CreditoId,
+                MontoCentavos: 5_500L,
+                TurnoId: esc.TurnoId),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(res.EsFallo);
+        Assert.Equal("E-SEG-MONTO-LIMITE", res.Error.Codigo);
+    }
+
+    [Fact]
+    public async Task ReversoPagoCreditoMultifuente_RestituyeTurnoSoloPorEfectivoYDevuelveAportacionesYAhorro()
+    {
+        // Turno inicial en Preparar = USD 1000 (100_000). Cobramos USD 55 = USD 20 EFECTIVO + USD 10 AHORRO + USD 25 APORTACIONES.
+        var esc = Preparar(capitalCuotaCentavos: 5_500L, interesCuotaCentavos: 0L, conTurnoAbierto: true);
+        var cuentaAhorroId = SembrarCuentaAhorroYMatricesFondeo(esc.SocioId, saldoInicialCentavos: 10_000L, codigoTipoSinEfectivo: "PAGO_CRE_MIX_EF");
+        SembrarCuentaAportacionesYMatriz(esc.SocioId, capitalCentavos: 6_000L, permiteAplicacionCredito: true, codigoTipo: "PAGO_CRE_MIX_EF");
+
+        // Habilitar efectivo sobre PAGO_CRE_MIX_EF, matriz FONDEO_EFECTIVO y permiso de reverso para el supervisor
+        var prev = SesionDePrueba;
+        try
+        {
+            SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+            using var cn = AbrirConexion();
+            var tipoMixId = cn.ExecuteScalar<Guid>("SELECT tipo_id FROM tes_tipo_transaccion WHERE codigo = 'PAGO_CRE_MIX_EF';");
+            cn.Execute("UPDATE tes_tipo_transaccion SET afecta_efectivo = 1 WHERE tipo_id = @id;", new { id = tipoMixId.ToString("D") });
+            SemillaContablePrueba.AsegurarReglaMatrizContable(
+                cn, tipoMixId, SemillaContablePrueba.CuentaEfectivo110105, SemillaContablePrueba.CuentaCarteraConsumo140205, componente: "FONDEO_EFECTIVO");
+            var rolSup = cn.ExecuteScalar<Guid>("SELECT rol_id FROM aud_rol WHERE nombre = 'SUPERVISOR';");
+            cn.Execute(
+                "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, @perm, 0);",
+                new { rol = rolSup.ToString("D"), perm = ServicioRevertirTransaccion.PermisoRevertirTransaccion });
+        }
+        finally
+        {
+            SesionDePrueba = prev;
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        long saldoTurnoInicial;
+        using (var cn0 = AbrirConexion())
+        {
+            saldoTurnoInicial = cn0.ExecuteScalar<long>("SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @id;", new { id = esc.TurnoId.ToString("D") });
+        }
+
+        var srvCobro = CrearServicio();
+        Guid txPagoId;
+        using (Establecer(esc.Cajero))
+        {
+            var cobro = await srvCobro.CobrarCuota(
+                new CobrarCuotaDeCreditoComando(
+                    ComandoId: Guid.CreateVersion7(),
+                    CreditoId: esc.CreditoId,
+                    MontoCentavos: 5_500L,
+                    TurnoId: esc.TurnoId,
+                    CodigoTipoTransaccion: "PAGO_CRE_MIX_EF",
+                    Fuentes:
+                    [
+                        new FuentePagoEntrada("EFECTIVO", 2_000L),
+                        new FuentePagoEntrada("CUENTA_AHORRO", 1_000L, CuentaAhorroId: cuentaAhorroId),
+                        new FuentePagoEntrada("CERTIFICADO_APORTACION", 2_500L),
+                    ]),
+                ct);
+            Assert.True(cobro.Exito, cobro.EsFallo ? $"{cobro.Error.Codigo}: {cobro.Error.Mensaje}" : null);
+            txPagoId = cobro.Datos!.TransaccionId!.Value;
+        }
+
+        // Tras el cobro: turno subió exactamente +$20 (solo efectivo), ahorro bajó -$10, aportaciones bajó -$25
+        using (var cn1 = AbrirConexion())
+        {
+            Assert.Equal(saldoTurnoInicial + 2_000L, cn1.ExecuteScalar<long>("SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @id;", new { id = esc.TurnoId.ToString("D") }));
+            Assert.Equal(9_000L, cn1.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;", new { id = cuentaAhorroId.ToString("D") }));
+            Assert.Equal(3_500L, cn1.ExecuteScalar<long>("SELECT capital_aportado FROM apo_cuenta_aportacion WHERE socio_id = @id;", new { id = esc.SocioId.ToString("D") }));
+        }
+
+        // Ejecutar el reverso real llamando directamente a ServicioRevertirTransaccion
+        var sesion = new SesionActual();
+        var fabrica = new FabricaConexiones(new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true }, () => sesion.SesionId);
+        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+        var traductor = new TraductorErrores();
+        var uow = new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System);
+        var repoRev = new ReversoOperacionRepositorio();
+        var srvReverso = new ServicioRevertirTransaccion(
+            new EjecutorComandoIdempotente(uow, traductor),
+            sesion,
+            new SesionUsuarioRepositorio(),
+            new UsuarioRepositorio(new ConsultaSql(fabrica)),
+            new TurnoCajaRepositorio(),
+            new AsientoContableRepositorio(),
+            new TransaccionRepositorio(),
+            repoRev,
+            new CompensarReverso(repoRev, traductor),
+            TimeProvider.System);
+
+        using (Establecer(esc.Supervisor))
+        {
+            var rev = await srvReverso.Revertir(
+                new RevertirTransaccionComando(Guid.CreateVersion7(), txPagoId, "Reverso multifuente directo", esc.TurnoId),
+                ct);
+            Assert.True(rev.Exito, rev.EsFallo ? $"{rev.Error.Codigo}: {rev.Error.Mensaje}" : null);
+        }
+
+        // Tras el reverso: turno DEBE volver al saldo inicial exacto, ahorro a 10_000 y aportaciones a 6_000
+        using var cn2 = AbrirConexion();
+        Assert.Equal(saldoTurnoInicial, cn2.ExecuteScalar<long>("SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @id;", new { id = esc.TurnoId.ToString("D") }));
+        Assert.Equal(10_000L, cn2.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;", new { id = cuentaAhorroId.ToString("D") }));
+        Assert.Equal(6_000L, cn2.ExecuteScalar<long>("SELECT capital_aportado FROM apo_cuenta_aportacion WHERE socio_id = @id;", new { id = esc.SocioId.ToString("D") }));
+        Assert.Equal(0L, cn2.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aho_conciliacion_saldos;"));
+        Assert.Equal(0L, cn2.ExecuteScalar<long>("SELECT COUNT(*) FROM v_apo_conciliacion_saldos;"));
+        Assert.Equal(0L, cn2.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
 
     private void SembrarCuentaAportacionesYMatriz(Guid socioId, long capitalCentavos, bool permiteAplicacionCredito, string codigoTipo)

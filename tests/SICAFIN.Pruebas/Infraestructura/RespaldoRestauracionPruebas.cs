@@ -1071,6 +1071,40 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
             WHERE numero_version = 1 AND saldo_resultante = 50000 AND tasa_nominal_anual = 45000
               AND movimiento_id = '00000000-0000-0000-0000-000000000009';
             """));
+        Assert.True((long)Escalar(conexion, """
+            SELECT count(*) FROM sqlite_master
+            WHERE type = 'trigger'
+              AND (name LIKE 'trg_apo_%__aud_%' OR name LIKE 'trg_fon_%__aud_%' OR name LIKE 'trg_rec_%__aud_%');
+            """)! >= 33L);
+
+        // Verificar que tras migrar desde v4 hasta la versión actual, el alta de un fondo queda auditada
+        var fondoAudId = Guid.CreateVersion7().ToString("D");
+        Ejecutar(conexion, $"INSERT INTO fon_fondo_institucional (fondo_id, codigo, nombre, saldo_disponible, activo) VALUES ('{fondoAudId}', 'FON_MIG_AUD', 'Fondo Migrado Auditado', 0, 1);");
+        Assert.Equal(1L, Escalar(conexion, $"SELECT count(*) FROM aud_bitacora_auditoria WHERE tabla = 'fon_fondo_institucional' AND registro_id = '{fondoAudId}' AND accion = 'INSERT';"));
+        Assert.Equal(0L, Escalar(conexion, "SELECT count(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    public async Task MigracionParcialAVersionIntermedia_NoLanzaExcepcionTrasConfirmarUserVersion()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var clave = "clave-parcial-v5-0123456789abcdef";
+        var ruta = CrearCopiaCifrada("parcial-v5.db", clave, versionEsquema: 4);
+        var fabrica = Fabrica(ruta, clave);
+        Assert.Equal(EstadoArranque.Restringido, fabrica.VerificarArranque().Estado);
+
+        var respaldo = new RespaldoBase(fabrica, TimeProvider.System);
+        var copia = await respaldo.GenerarCopia(Path.Combine(CarpetaTemporal, "parcial-v5-respaldo.db"), ct);
+        Assert.True(copia.EsExito, copia.EsFallo ? copia.Error.Mensaje : string.Empty);
+
+        var actualizador = ActualizadorBase.ConMigraciones(
+            fabrica,
+            new Dictionary<int, string> { [5] = "SELECT 1;" },
+            respaldo);
+
+        var res = await actualizador.AplicarMigraciones(5, ct);
+        Assert.True(res.EsExito, res.EsFallo ? res.Error.Mensaje : string.Empty);
+        Assert.Equal(5, await actualizador.ObtenerVersionActual(ct));
     }
 
     private static FabricaConexiones Fabrica(string ruta, string clave, Func<Guid?>? sesionActual = null) =>
