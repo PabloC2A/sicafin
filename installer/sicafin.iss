@@ -58,6 +58,7 @@ DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0
 PrivilegesRequired=admin
 OutputDir=..\dist\instaladores
 OutputBaseFilename=SICAFIN-Setup-{#AppVersion}-win-x64
@@ -588,6 +589,21 @@ begin
       Exit;
     end;
 
+    if WizardIsComponentSelected('servidor') and BaseOperativaExiste then
+    begin
+      Log('Ejecutando migración automática de esquema SQLite3MC (--migrar-base)...');
+      if not Exec(ExpandConstant('{app}\Servicio\SICAFIN.Servicio.exe'), '--migrar-base', ExpandConstant('{app}\Servicio'), SW_HIDE, ewWaitUntilTerminated, codigoSalida)
+        or (codigoSalida <> 0) then
+      begin
+        SuppressibleMsgBox(
+          'La actualización de binarios finalizó, pero la migración de base de datos (--migrar-base) devolvió código ' + IntToStr(codigoSalida) + '.' + #13#10 +
+          'El respaldo preventivo previo se conserva en: ' + RutaUltimoRespaldoPrevio + #13#10 +
+          'Revise el registro en %ProgramData%\SICAFIN\logs antes de iniciar el servicio {#ServiceName}.',
+          mbCriticalError, MB_OK, IDOK);
+        Exit;
+      end;
+    end;
+
     if WizardIsComponentSelected('servidor') and ServicioEstabaActivo and ServicioExiste then
     begin
       Log('Reiniciando servicio {#ServiceName} tras actualización...');
@@ -606,4 +622,4 @@ begin
 end;
 
 [Messages]
-FinishedLabel=La instalación de [name] ha finalizado.%n%nBinarios inmutables: [app]%nDatos, configuración y respaldos (preservados en actualizaciones y desinstalaciones): %%ProgramData%%\SICAFIN%n%nEn instalaciones nuevas del servidor, asigne la cuenta dedicada sicafin-srv, inicialice la base cifrada (SICAFIN.Servicio --inicializar-base), cree el administrador inicial (SICAFIN.Servicio --crear-administrador-inicial) y configure %%ProgramData%%\SICAFIN\configuracion\servicio\servicio.json antes de iniciar el servicio {#ServiceName}.
+FinishedLabel=La instalación de [name] ha finalizado.%n%nBinarios inmutables: [app]%nDatos, configuración y respaldos (preservados en actualizaciones y desinstalaciones): %%ProgramData%%\SICAFIN%n%nEn instalaciones nuevas del servidor, inicialice la base cifrada (SICAFIN.Servicio --inicializar-base), cree el usuario inicial (SICAFIN.Servicio --crear-administrador-inicial [--OperadorIntegral]) y configure %%ProgramData%%\SICAFIN\configuracion\servicio\servicio.json antes de iniciar el servicio {#ServiceName}. En actualizaciones, la base se respalda y migra automáticamente.
