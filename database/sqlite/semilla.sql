@@ -794,4 +794,9 @@ INSERT INTO cfg_capacidad_institucion (capacidad_institucion_id, capacidad_id, e
 INSERT INTO cfg_capacidad_institucion (capacidad_institucion_id, capacidad_id, estado, modalidad, vigente_desde, actualizado_en) VALUES ('01920000-0000-7000-8000-00000000d021', '01920000-0000-7000-8000-00000000c021', 'DESHABILITADA', 'EXTERNA', '2026-01-01', '2026-12-14T00:00:00.000Z');
 INSERT INTO cfg_capacidad_institucion (capacidad_institucion_id, capacidad_id, estado, modalidad, vigente_desde, actualizado_en) VALUES ('01920000-0000-7000-8000-00000000d022', '01920000-0000-7000-8000-00000000c022', 'DESHABILITADA', 'EXTERNA', '2026-01-01', '2026-12-14T00:00:00.000Z');
 INSERT INTO cfg_capacidad_institucion (capacidad_institucion_id, capacidad_id, estado, modalidad, vigente_desde, actualizado_en) VALUES ('01920000-0000-7000-8000-00000000d023', '01920000-0000-7000-8000-00000000c023', 'DESHABILITADA', 'EXTERNA', '2026-01-01', '2026-12-14T00:00:00.000Z');
+INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES ('a07564e0-6d4c-5561-9aa2-8530b9132c29', 'documentos.adjuntar', 0);
+INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES ('a07564e0-6d4c-5561-9aa2-8530b9132c29', 'documentos.consultar', 0);
+INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES ('01920000-0000-7000-8000-00000000a100', 'documentos.adjuntar', 0);
+INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES ('01920000-0000-7000-8000-00000000a100', 'documentos.consultar', 0);
+INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES ('52eb93ee-18da-5c06-bc11-6359f09e6550', 'documentos.consultar', 0);
 COMMIT;

@@ -237,6 +237,7 @@ public sealed class AutorizacionesExternasYHistorialAuditoriaPruebas : BaseDePru
                 RutaBase = rutaCifrada,
                 ClaveBase = clavePrueba,
                 Proteccion = ProteccionClave.Ninguna,
+                VersionEsquemaEsperada = 13,
             },
             SesionActual.ObtenerSesionSql);
 
