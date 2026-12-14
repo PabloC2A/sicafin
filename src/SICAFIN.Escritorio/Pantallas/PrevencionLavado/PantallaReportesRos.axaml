@@ -1,7 +1,8 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
@@ -68,13 +69,25 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar constancia manual de envío a UAFE" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Identificador del ROS *" Texto="{Binding RosId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="ROS seleccionado *" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenRosSeleccionado}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de envío (DD/MM/AAAA) *" Classes="etiqueta-campo" />
                     <form:CampoFecha SelectedDate="{Binding FechaEnvio, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de envío" />
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Número comprobante UAFE *" Texto="{Binding NumeroUafe}" />
-                  <form:CampoTexto Etiqueta="Identificador sesión comité (opcional)" Texto="{Binding EnvioSesionComiteId}" LongitudMaxima="36" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Sesión de comité (opcional)" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding SesionesDisponibles}"
+                              SelectedItem="{Binding EnvioSesionComiteSeleccionada}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionSesionOrganoCatalogo}"
+                              AutomationProperties.Name="Sesión de comité del envío (opcional)" />
+                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar constancia de envío"
                         Command="{Binding SolicitarEnvioRosCommand}" />

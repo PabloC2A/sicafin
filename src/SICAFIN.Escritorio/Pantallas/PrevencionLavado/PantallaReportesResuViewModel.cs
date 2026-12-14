@@ -50,13 +50,26 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
     public TablaTextoViewModel TablaLineas { get; } = new("LÍNEA", "TRANSACCIÓN", "SOCIO", "VALOR", "UMBRAL");
 
     [ObservableProperty] public partial string FiltroEstado { get; set; } = string.Empty;
-    [ObservableProperty] public partial string PeriodoContableId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ReemplazaEmisionId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ReporteEmitidoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPeriodoContable))]
+    public partial string PeriodoContableId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenReemplazaEmision))]
+    public partial string ReemplazaEmisionId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenReporteEmitido))]
+    public partial string ReporteEmitidoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string FechaEnvio { get; set; } = string.Empty;
     [ObservableProperty] public partial string AcuseRecibo { get; set; } = string.Empty;
     [ObservableProperty] public partial bool Rechazado { get; set; }
-    [ObservableProperty] public partial string AcuseArchivoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAcuseArchivo))]
+    public partial string AcuseArchivoId { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TieneArchivoLocal))]
@@ -64,6 +77,29 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
 
     /// <summary>Indica si existe un archivo RESU / NO RESU generado disponible para guardar.</summary>
     public bool TieneArchivoLocal => _contenidoArchivo.Length > 0;
+
+    public string ResumenPeriodoContable => FormatearResumenOpcional(
+        PeriodoContableId,
+        "Sin período contable vinculado. Usa Precargar desde sesión.",
+        "Período contable vinculado");
+
+    public string ResumenReemplazaEmision => FormatearResumenOpcional(
+        ReemplazaEmisionId,
+        "Sin emisión anterior reemplazada (opcional).",
+        "Emisión a reemplazar");
+
+    public string ResumenReporteEmitido => FormatearResumenOpcional(
+        ReporteEmitidoId,
+        "Sin emisión seleccionada. Elige una fila de la tabla o usa Precargar desde sesión.",
+        "Emisión RESU seleccionada");
+
+    public string ResumenAcuseArchivo => FormatearResumenOpcional(
+        AcuseArchivoId,
+        "Sin archivo de acuse adjunto (opcional).",
+        "Archivo de acuse");
+
+    private static string FormatearResumenOpcional(string valor, string vacio, string etiqueta) =>
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
 
     [RelayCommand]
     private void AbrirGenerarResu()

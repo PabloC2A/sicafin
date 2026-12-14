@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -16,8 +16,18 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
         <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-          <form:CampoTexto Etiqueta="Identificador de período contable *" Texto="{Binding Pantalla.PeriodoContableId}" LongitudMaxima="36" />
-          <form:CampoTexto Etiqueta="Identificador emisión reemplazada (opcional)" Texto="{Binding Pantalla.ReemplazaEmisionId}" LongitudMaxima="36" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Período contable *" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenPeriodoContable}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Emisión reemplazada (opcional)" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenReemplazaEmision}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
         </diseno:GrillaCamposAdaptativa>
       </StackPanel>
     </dialogos:DialogoFormulario.ContenidoFormulario>

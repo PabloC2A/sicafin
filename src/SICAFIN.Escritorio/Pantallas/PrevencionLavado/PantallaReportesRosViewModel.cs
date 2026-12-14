@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Collections.ObjectModel;
+using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
@@ -47,19 +48,40 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
     public IReadOnlyList<string> FiltrosEnvio { get; } = [string.Empty, "PENDIENTE", "ENVIADO"];
 
     public TablaTextoViewModel TablaRos { get; } = new("ROS", "CONOCIMIENTO", "ENVÍO", "NÚMERO UAFE", "ESTADO");
+    public ObservableCollection<OpcionSesionOrganoCatalogo> SesionesDisponibles { get; } = [];
+
+    [ObservableProperty] public partial OpcionSesionOrganoCatalogo? SesionComiteSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionSesionOrganoCatalogo? EnvioSesionComiteSeleccionada { get; set; }
 
     [ObservableProperty] public partial string FiltroEnvio { get; set; } = string.Empty;
-    [ObservableProperty] public partial string AlertaLavadoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenAlertaLavado))]
+    public partial string AlertaLavadoId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string FechaConocimiento { get; set; } = string.Empty;
     [ObservableProperty] public partial string SesionComiteId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ReporteEmitidoId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ContraparteId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string SenalId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenReporteEmitido))]
+    public partial string ReporteEmitidoId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenContraparte))]
+    public partial string ContraparteId { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSenal))]
+    public partial string SenalId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string MontoManualTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string MotivoManual { get; set; } = string.Empty;
     [ObservableProperty] public partial string AnalisisManual { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial string RosId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenRosSeleccionado))]
+    public partial string RosId { get; set; } = string.Empty;
+
     [ObservableProperty] public partial string FechaEnvio { get; set; } = string.Empty;
     [ObservableProperty] public partial string NumeroUafe { get; set; } = string.Empty;
     [ObservableProperty] public partial string EnvioSesionComiteId { get; set; } = string.Empty;
@@ -70,6 +92,79 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
 
     /// <summary>Indica si existe un expediente ROS generado disponible para guardar en disco.</summary>
     public bool TieneArchivoLocal => _contenidoExpediente.Length > 0;
+
+    public string ResumenRosSeleccionado => FormatearResumenOpcional(
+        RosId,
+        "Sin ROS seleccionado. Elige una fila de la tabla o usa Precargar desde sesión.",
+        "ROS seleccionado");
+
+    public string ResumenAlertaLavado => FormatearResumenOpcional(
+        AlertaLavadoId,
+        "Sin alerta de lavado vinculada (opcional). Usa Precargar desde sesión.",
+        "Alerta de lavado");
+
+    public string ResumenReporteEmitido => FormatearResumenOpcional(
+        ReporteEmitidoId,
+        "Sin reporte emitido vinculado (opcional).",
+        "Reporte emitido");
+
+    public string ResumenContraparte => FormatearResumenOpcional(
+        ContraparteId,
+        "Sin contraparte vinculada (opcional). Usa Precargar desde sesión.",
+        "Contraparte vinculada");
+
+    public string ResumenSenal => FormatearResumenOpcional(
+        SenalId,
+        "Sin señal de alerta vinculada (opcional).",
+        "Señal de alerta");
+
+    private static string FormatearResumenOpcional(string valor, string vacio, string etiqueta) =>
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
+
+    partial void OnSesionComiteSeleccionadaChanged(OpcionSesionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.SesionId) || string.IsNullOrWhiteSpace(SesionComiteId)))
+        {
+            SesionComiteId = value.SesionId;
+        }
+    }
+
+    partial void OnEnvioSesionComiteSeleccionadaChanged(OpcionSesionOrganoCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.SesionId) || string.IsNullOrWhiteSpace(EnvioSesionComiteId)))
+        {
+            EnvioSesionComiteId = value.SesionId;
+        }
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var (sesiones, _, aviso) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        SesionesDisponibles.Clear();
+        SesionesDisponibles.Add(new OpcionSesionOrganoCatalogo(string.Empty, "Sin sesión de comité seleccionada"));
+        foreach (var sesion in sesiones)
+        {
+            SesionesDisponibles.Add(sesion);
+        }
+
+        SesionComiteSeleccionada = SeleccionarSesion(SesionComiteId);
+        EnvioSesionComiteSeleccionada = SeleccionarSesion(EnvioSesionComiteId);
+
+        if (!string.IsNullOrWhiteSpace(aviso))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
+
+    private OpcionSesionOrganoCatalogo? SeleccionarSesion(string sesionId) =>
+        string.IsNullOrWhiteSpace(sesionId)
+            ? SesionesDisponibles.FirstOrDefault()
+            : SesionesDisponibles.FirstOrDefault(x => string.Equals(x.SesionId, sesionId, StringComparison.OrdinalIgnoreCase));
 
     [RelayCommand]
     private void AbrirGenerarRos()
@@ -252,6 +347,8 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
         _contenidoExpediente = string.Empty;
         _nombreSugerido = "ros.txt";
         ResumenRos = string.Empty;
+        SesionComiteSeleccionada = SesionesDisponibles.FirstOrDefault();
+        EnvioSesionComiteSeleccionada = SesionesDisponibles.FirstOrDefault();
         TablaRos.Limpiar();
     }
 }
