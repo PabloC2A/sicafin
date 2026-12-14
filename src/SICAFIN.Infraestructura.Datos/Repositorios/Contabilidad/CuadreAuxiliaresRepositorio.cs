@@ -147,6 +147,33 @@ public sealed class CuadreAuxiliaresRepositorio : ICuadreAuxiliaresRepositorio
     }
 
     /// <inheritdoc />
+    public async Task<int> ContarDiscrepanciasPatrimonialesYFondos(
+        ITransaccionUnidadDeTrabajo transaccion,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        const string sql = """
+            SELECT
+                (SELECT COUNT(*) FROM v_apo_conciliacion_saldos)
+              + (SELECT COUNT(*) FROM v_fon_conciliacion_saldos)
+              + (SELECT COUNT(*)
+                 FROM apo_cuenta_aportacion c
+                 WHERE c.certificados_emitidos <> (
+                     SELECT COUNT(*)
+                     FROM apo_certificado_aportacion cert
+                     WHERE cert.cuenta_aportacion_id = c.cuenta_aportacion_id
+                       AND cert.estado = 'VIGENTE'
+                 ));
+            """;
+
+        var total = await transaccion.Conexion.ExecuteScalarAsync<long>(
+            new CommandDefinition(sql, transaction: transaccion.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return checked((int)total);
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<PartidaAuxiliarContable>> ConsultarPartidasAuxiliaresContraMayor(
         ITransaccionUnidadDeTrabajo transaccion,
         DateOnly fechaCorte,

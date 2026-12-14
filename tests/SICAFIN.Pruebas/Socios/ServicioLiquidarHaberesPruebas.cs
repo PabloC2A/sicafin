@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Security.Cryptography;
 using Dapper;
 using Grpc.Core;
@@ -358,7 +358,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
         Assert.Equal(1L, cn.ExecuteScalar<long>(
             "SELECT COUNT(*) FROM aud_intencion_financiera WHERE monto_centavos = 12000 AND turno_id IS NULL;"));
 
-        cn.Execute("INSERT INTO aud_rol_permiso(rol_id, permiso, monto_limite) VALUES (@rol, @permiso, 0);",
+        cn.Execute("INSERT OR IGNORE INTO aud_rol_permiso(rol_id, permiso, monto_limite) VALUES (@rol, @permiso, 0);",
             new { rol = RolSupervisorId, permiso = ServicioAprobarOperacionConDobleFirma.Permiso });
         using (Establecer(esc.Supervisor, "SUPERVISOR"))
         {

@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using Dapper;
 using Google.Protobuf;
 using Grpc.Core;
@@ -416,7 +416,7 @@ public sealed class ServicioAbrirTurnoPruebas : BaseDePrueba
         if (conPermiso)
         {
             cn.Execute(
-                "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, 'd1.abrir_turno', 0);",
+                "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, 'd1.abrir_turno', 0);",
                 new { rol = RolCajeroId }, tx);
         }
 

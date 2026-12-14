@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using Dapper;
@@ -426,7 +426,7 @@ public sealed class ServicioDarDeBajaSocioPruebas : BaseDePrueba
         if (otorgarPermisoSecretario)
         {
             cn.Execute(
-                "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+                "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
                 new { rolId = RolSecretarioId.ToString("D"), permiso = ServicioDarDeBajaSocio.PermisoDarDeBajaSocio },
                 tx);
         }

@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -75,7 +75,7 @@ public sealed class PlanCuentasEscritorioPruebas : BaseDePrueba
         using (var cn = fabrica.Abrir())
         {
             SembrarUsuarioContable(cn, "secretario.plan", hash, "0102030883", rolSecretario);
-            cn.Execute("INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, @permiso, 0);",
+            cn.Execute("INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, @permiso, 0);",
                 new { rol = rolSecretario, permiso = permisoContabilidad });
             debe = cn.ExecuteScalar<string>("SELECT cuenta_contable_id FROM con_plan_cuenta WHERE codigo = '110105'")!;
             haber = cn.ExecuteScalar<string>("SELECT cuenta_contable_id FROM con_plan_cuenta WHERE codigo = '3603'")!;
@@ -127,7 +127,7 @@ public sealed class PlanCuentasEscritorioPruebas : BaseDePrueba
 
                 using (var cn = fabrica.Abrir())
                 {
-                    cn.Execute("INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, @permiso, 0);",
+                    cn.Execute("INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, @permiso, 0);",
                         new { rol = rolContador, permiso = permisoContabilidad });
                 }
 

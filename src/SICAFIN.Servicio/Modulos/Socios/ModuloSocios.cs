@@ -2,12 +2,14 @@
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
+using SICAFIN.Aplicacion.Puertos.Aportaciones;
 using SICAFIN.Aplicacion.Puertos.Catalogos;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Aplicacion.Socios;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Repositorios.Ahorro;
+using SICAFIN.Infraestructura.Datos.Repositorios.Aportaciones;
 using SICAFIN.Infraestructura.Datos.Repositorios.Catalogos;
 using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Repositorios.Socios;
@@ -57,6 +59,7 @@ public sealed class ModuloSocios : IModuloServicio
         servicios.AddScoped<IEmpleadoRepositorio, EmpleadoRepositorio>();
         servicios.AddScoped<IProveedorRepositorio, ProveedorRepositorio>();
         servicios.AddScoped<ICuentaAhorroRepositorio, CuentaAhorroRepositorio>();
+        servicios.TryAddScoped<ICuentaAportacionRepositorio, CuentaAportacionRepositorio>();
         servicios.AddScoped<IBloqueoAhorroRepositorio, BloqueoAhorroRepositorio>();
         servicios.AddScoped<ServicioRegistrarConsentimientoDeDatos>();
         servicios.AddScoped<ServicioRegistrarPersona>();

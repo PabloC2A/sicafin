@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Dapper;
 using Microsoft.Data.Sqlite;
@@ -622,7 +622,7 @@ public sealed class ServicioAprobarOperacionConDobleFirmaPruebas : BaseDePrueba
         if (insertarPermisoManualSql)
         {
             cn.Execute(
-                "INSERT INTO aud_rol_permiso(rol_id,permiso,monto_limite) VALUES(@rol,@permiso,999999999999999);",
+                "INSERT OR IGNORE INTO aud_rol_permiso(rol_id,permiso,monto_limite) VALUES(@rol,@permiso,999999999999999);",
                 new { rol = RolSupervisor, permiso = ServicioAprobarOperacionConDobleFirma.Permiso });
         }
         SesionDePrueba = _sesionSolicitante;

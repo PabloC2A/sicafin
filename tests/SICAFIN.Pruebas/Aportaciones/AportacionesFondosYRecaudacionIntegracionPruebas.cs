@@ -23,16 +23,16 @@ using SICAFIN.Pruebas.Comun;
 namespace SICAFIN.Pruebas.Aportaciones;
 
 /// <summary>
-/// Pruebas de integración avanzadas (SQLite3MC real + Contabilizar multi-componente + vistas de
-/// conciliación + rollback atómico + idempotencia + concurrencia BEGIN IMMEDIATE) para
-/// Aportaciones Patrimoniales, Fondos Institucionales y Recaudación Compuesta.
+/// Pruebas de integraciÃ³n avanzadas (SQLite3MC real + Contabilizar multi-componente + vistas de
+/// conciliaciÃ³n + rollback atÃ³mico + idempotencia + concurrencia BEGIN IMMEDIATE) para
+/// Aportaciones Patrimoniales, Fondos Institucionales y RecaudaciÃ³n Compuesta.
 /// </summary>
 [Trait("Categoria", "Integracion")]
 public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePrueba
 {
     private static readonly DateTimeOffset InstanteFijo = new(2026, 11, 26, 15, 0, 0, TimeSpan.Zero);
 
-    // Cuentas CUC reales sembradas en semilla.sql para demostrar contabilización multi-componente
+    // Cuentas CUC reales sembradas en semilla.sql para demostrar contabilizaciÃ³n multi-componente
     private static readonly Guid CuentaPatrimonio330105 = Guid.Parse("7b95d1a0-50b0-527c-8860-a9a1f2df85d7");
     private static readonly Guid CuentaPasivoFondo250105 = Guid.Parse("78dc2aeb-e9f4-5b62-bbbc-ae209eea5c64");
 
@@ -45,7 +45,7 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
         // 1. Producto ($20 nominal, $24 mensual) + cuenta de aportaciones + fondo mortuorio ($1)
         var prodRes = await ctx.Aportaciones.DefinirProducto(
             new DefinirProductoAportacionComando(
-                Guid.CreateVersion7(), "APORTE_CAPITAL", "Certificados de Aportación",
+                Guid.CreateVersion7(), "APORTE_CAPITAL", "Certificados de AportaciÃ³n",
                 ValorNominalCentavos: 2_000, AportePeriodicoCentavos: 2_400, Periodicidad: "MENSUAL"),
             ct);
         Assert.True(prodRes.EsExito, prodRes.EsFallo ? prodRes.Error.Mensaje : string.Empty);
@@ -63,7 +63,7 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
         Assert.True(fondoRes.EsExito, fondoRes.EsFallo ? fondoRes.Error.Mensaje : string.Empty);
         var fondoId = fondoRes.Valor.FondoId;
 
-        // 2. Política de cuota compuesta de $50: $24 aportaciones + $1 fondo + remanente ($25) a ahorro
+        // 2. PolÃ­tica de cuota compuesta de $50: $24 aportaciones + $1 fondo + remanente ($25) a ahorro
         var polRes = await ctx.Recaudacion.DefinirPolitica(
             new DefinirPoliticaCuotaCompuestaComando(
                 Guid.CreateVersion7(), "CUOTA_MENSUAL_2026", MontoReferencialCentavos: 5_000, Periodicidad: "MENSUAL",
@@ -75,7 +75,7 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
             ct);
         Assert.True(polRes.EsExito, polRes.EsFallo ? polRes.Error.Mensaje : string.Empty);
 
-        // 3. Ejecutar UNA sola recaudación compuesta de $50 y verificar asiento multi-componente real
+        // 3. Ejecutar UNA sola recaudaciÃ³n compuesta de $50 y verificar asiento multi-componente real
         var recRes = await ctx.Recaudacion.RegistrarRecaudacion(
             new RegistrarRecaudacionCompuestaComando(
                 Guid.CreateVersion7(), polRes.Valor.PoliticaCuotaId, ctx.SocioId, ctx.TipoRecaudacionId, MontoCentavos: 5_000),
@@ -111,7 +111,7 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
         Assert.True(fondos.EsExito && fondos.Valor.Count == 1);
         Assert.True(politicas.EsExito && politicas.Valor.Count == 1);
 
-        // 5. Vistas de conciliación en CERO descuadres
+        // 5. Vistas de conciliaciÃ³n en CERO descuadres
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aho_conciliacion_saldos;"));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_apo_conciliacion_saldos;"));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_fon_conciliacion_saldos;"));
@@ -121,7 +121,7 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
     public async Task RecaudacionCompuesta_SiFallaUnDestino_RevierteTodoAtomicamenteSinRastrosParciales()
     {
         var ct = TestContext.Current.CancellationToken;
-        // Socio SIN cuenta de ahorro: las piernas 1 (aportación) y 2 (fondo) sí existen, pero la pierna 3 (ahorro) fallará
+        // Socio SIN cuenta de ahorro: las piernas 1 (aportaciÃ³n) y 2 (fondo) sÃ­ existen, pero la pierna 3 (ahorro) fallarÃ¡
         var ctx = ConstruirContexto(conCuentaAhorro: false, conMatrizMultiComponente: true);
 
         var prodRes = await ctx.Aportaciones.DefinirProducto(
@@ -178,7 +178,7 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
         Assert.True((await ctx.Aportaciones.AbrirCuenta(
             new AbrirCuentaAportacionesComando(Guid.CreateVersion7(), ctx.SocioId, prodRes.Valor.ProductoAportacionId), ct)).EsExito);
 
-        // 5 meses × $24 con nominal $20 → emite [1, 1, 1, 1, 2] = 6 certificados y $0 remanente
+        // 5 meses Ã— $24 con nominal $20 â†’ emite [1, 1, 1, 1, 2] = 6 certificados y $0 remanente
         int[] esperadosPorMes = [1, 1, 1, 1, 2];
         long[] remanentesEsperados = [400, 800, 1_200, 1_600, 0];
 
@@ -197,7 +197,7 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
         Assert.Equal(6, cuentaAntesLiq.Valor.CertificadosEmitidos);
         Assert.Equal(0L, cuentaAntesLiq.Valor.RemanentePendienteCentavos);
 
-        // Liquidación total por salida
+        // LiquidaciÃ³n total por salida
         var liq = await ctx.Aportaciones.LiquidarCuenta(
             new LiquidarCuentaAportacionesComando(Guid.CreateVersion7(), ctx.SocioId, ctx.TipoSimpleId), ct);
         Assert.True(liq.EsExito, liq.EsFallo ? liq.Error.Mensaje : string.Empty);
@@ -285,18 +285,18 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
         var ct = TestContext.Current.CancellationToken;
         var ctx = ConstruirContexto(conCuentaAhorro: true, conMatrizMultiComponente: false);
 
-        // Fondo exclusivamente por provisión institucional
+        // Fondo exclusivamente por provisiÃ³n institucional
         var fondoProv = await ctx.Fondos.CrearFondo(
-            new CrearFondoInstitucionalComando(Guid.CreateVersion7(), "FON_PROV", "Fondo Provisión", "PROVISION_INSTITUCIONAL"), ct);
+            new CrearFondoInstitucionalComando(Guid.CreateVersion7(), "FON_PROV", "Fondo ProvisiÃ³n", "PROVISION_INSTITUCIONAL"), ct);
         Assert.True(fondoProv.EsExito);
 
-        // Intentar contribución de socio sobre fondo de provisión institucional debe fallar
+        // Intentar contribuciÃ³n de socio sobre fondo de provisiÃ³n institucional debe fallar
         var contribInvalida = await ctx.Fondos.RegistrarIngreso(
             new RegistrarIngresoFondoComando(Guid.CreateVersion7(), fondoProv.Valor.FondoId, ctx.TipoSimpleId, 500, SocioId: ctx.SocioId, EsProvisionInstitucional: false), ct);
         Assert.True(contribInvalida.EsFallo);
         Assert.Equal("E-FON-MODALIDAD", contribInvalida.Error.Codigo);
 
-        // Provisión institucional válida de $10
+        // ProvisiÃ³n institucional vÃ¡lida de $10
         var provOk = await ctx.Fondos.RegistrarIngreso(
             new RegistrarIngresoFondoComando(Guid.CreateVersion7(), fondoProv.Valor.FondoId, ctx.TipoSimpleId, 1_000, SocioId: null, EsProvisionInstitucional: true), ct);
         Assert.True(provOk.EsExito);
@@ -308,13 +308,13 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
         Assert.True(sobregiro.EsFallo);
         Assert.Equal("E-FON-SALDO-INSUFICIENTE", sobregiro.Error.Codigo);
 
-        // Pagar beneficio válido de $4
+        // Pagar beneficio vÃ¡lido de $4
         var pago1 = await ctx.Fondos.PagarBeneficio(
             new PagarBeneficioFondoComando(Guid.CreateVersion7(), fondoProv.Valor.FondoId, ctx.SocioId, ctx.TipoSimpleId, "DEFUNCION-2026-009", 400), ct);
         Assert.True(pago1.EsExito);
         Assert.Equal(600L, pago1.Valor.SaldoResultanteCentavos);
 
-        // Intentar doble pago del mismo evento con distinta capitalización y espacios debe bloquearse
+        // Intentar doble pago del mismo evento con distinta capitalizaciÃ³n y espacios debe bloquearse
         var pagoDup = await ctx.Fondos.PagarBeneficio(
             new PagarBeneficioFondoComando(Guid.CreateVersion7(), fondoProv.Valor.FondoId, ctx.SocioId, ctx.TipoSimpleId, "  defuncion-2026-009  ", 400), ct);
         Assert.True(pagoDup.EsFallo);
@@ -435,7 +435,7 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
 
         if (conMatrizMultiComponente)
         {
-            // Configurar reglas específicas por componente sobre el tipo de recaudación compuesta
+            // Configurar reglas especÃ­ficas por componente sobre el tipo de recaudaciÃ³n compuesta
             SemillaContablePrueba.AsegurarReglaMatrizContable(
                 cn, tipoRecaudacionId, SemillaContablePrueba.CuentaEfectivo110105, CuentaPatrimonio330105,
                 componente: "APORTACION_PATRIMONIAL");
@@ -490,7 +490,7 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
         var ct = TestContext.Current.CancellationToken;
         var ctx = ConstruirContexto(conCuentaAhorro: false, conMatrizMultiComponente: false);
         var prod = await ctx.Aportaciones.DefinirProducto(
-            new DefinirProductoAportacionComando(Guid.CreateVersion7(), "APO-RBAC", "Aportación RBAC", 2_000),
+            new DefinirProductoAportacionComando(Guid.CreateVersion7(), "APO-RBAC", "AportaciÃ³n RBAC", 2_000),
             ct);
         Assert.True(prod.EsExito);
         Assert.True((await ctx.Aportaciones.AbrirCuenta(new AbrirCuentaAportacionesComando(Guid.CreateVersion7(), ctx.SocioId, prod.Valor.ProductoAportacionId), ct)).EsExito);
@@ -522,7 +522,7 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
                     (@s1, @u1, '2026-11-26T12:00:00.000Z', '127.0.0.1', 'Pruebas', 'EXITO', @h1),
                     (@s2, @u2, '2026-11-26T12:00:00.000Z', '127.0.0.1', 'Pruebas', 'EXITO', @h2);
                 INSERT INTO aud_rol (rol_id, nombre) VALUES (@rolCustom, 'AUXILIAR_CAJA_PILOTO');
-                INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite)
+                INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite)
                 VALUES (@rolCustom, 'd15.gestionar_aportaciones', 5000);
                 INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
                 VALUES (@u2, @rolCustom, '2026-01-01', NULL, @sistema);

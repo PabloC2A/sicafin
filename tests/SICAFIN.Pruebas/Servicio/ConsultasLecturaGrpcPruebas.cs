@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Globalization;
 using Dapper;
 using Google.Protobuf;
@@ -385,7 +385,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
                 INSERT INTO aud_rol (rol_id, nombre)
                 VALUES (@rolNuevoId, 'AUXILIAR_CUMPLIMIENTO_CONSULTA');
 
-                INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite)
+                INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite)
                 VALUES (@rolNuevoId, 'd11.consultar', 250000);
 
                 INSERT INTO aud_incompatibilidad_rol (rol_id, rol_incompatible_id, motivo)
@@ -473,7 +473,7 @@ public sealed class ConsultasLecturaGrpcPruebas : BaseDePrueba
         EstablecerSesionSistema(conexion, () =>
             conexion.Execute(
                 """
-                INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite)
+                INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite)
                 VALUES (@rolRepLegalId, 'd13.administrar_usuarios_y_roles', 0);
                 """,
                 new { rolRepLegalId }));

@@ -156,6 +156,7 @@ public sealed class ServicioCerrarPeriodoContable(
         if (integridad.Integra)
         {
             var discrepanciasAhorro = await cuadres.ListarDiscrepanciasAhorro(tx, ct).ConfigureAwait(false);
+            var discrepanciasPatrimoniales = await cuadres.ContarDiscrepanciasPatrimonialesYFondos(tx, ct).ConfigureAwait(false);
             var partidas = await cuadres
                 .ConsultarPartidasAuxiliaresContraMayor(tx, periodo.FechaCorte, periodo.PeriodoContableId, ct)
                 .ConfigureAwait(false);
@@ -167,7 +168,7 @@ public sealed class ServicioCerrarPeriodoContable(
                 discrepanciasAhorro,
                 partidas);
 
-            auxiliaresCuadrados = evaluacion.AuxiliaresCuadrados;
+            auxiliaresCuadrados = evaluacion.AuxiliaresCuadrados && discrepanciasPatrimoniales == 0;
         }
 
         var ahoraUtc = reloj.GetUtcNow().ToUniversalTime();

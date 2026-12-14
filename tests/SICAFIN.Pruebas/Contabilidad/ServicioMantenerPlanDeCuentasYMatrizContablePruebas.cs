@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -431,7 +431,7 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContablePruebas : BaseDe
         if (concederPermiso)
         {
             await conexion.ExecuteAsync(new CommandDefinition("""
-                INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, @permiso, 0);
+                INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, @permiso, 0);
                 """, new { rol, permiso = ServicioMantenerPlanDeCuentasYMatrizContable.PermisoMantenerPlanDeCuentas }, cancellationToken: ct));
         }
         return (usuario, sesion, resolucion, acta);

@@ -38,6 +38,16 @@ public interface ICuadreAuxiliaresRepositorio
         CancellationToken ct = default);
 
     /// <summary>
+    /// Cuenta discrepancias internas en aportaciones patrimoniales (<c>v_apo_conciliacion_saldos</c>),
+    /// fondos institucionales (<c>v_fon_conciliacion_saldos</c>) y consistencia documental entre
+    /// <c>apo_cuenta_aportacion.certificados_emitidos</c> y certificados vigentes en <c>apo_certificado_aportacion</c>.
+    /// </summary>
+    Task<int> ContarDiscrepanciasPatrimonialesYFondos(
+        ITransaccionUnidadDeTrabajo transaccion,
+        CancellationToken ct = default) =>
+        Task.FromResult(0);
+
+    /// <summary>
     /// Consulta el saldo de cada auxiliar (ahorros, cartera, caja, inversiones, activos fijos,
     /// depreciación acumulada y financiamientos) junto con su saldo en el mayor contable al corte.
     /// </summary>

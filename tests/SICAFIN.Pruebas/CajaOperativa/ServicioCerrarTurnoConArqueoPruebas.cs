@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text;
 using Dapper;
 using Google.Protobuf;
@@ -429,7 +429,7 @@ public sealed class ServicioCerrarTurnoConArqueoPruebas : BaseDePrueba
         var supervisor = SembrarUsuario(cn, tx, "supervisor.d1.testigo", "1710000012");
 
         cn.Execute(
-            "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, 'd1.cerrar_turno_con_arqueo', 0);",
+            "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, 'd1.cerrar_turno_con_arqueo', 0);",
             new { rol = RolCajeroId }, tx);
 
         if (abrirTurno)

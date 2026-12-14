@@ -7,6 +7,7 @@ using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Aplicacion.PrevencionLavado;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
+using SICAFIN.Aplicacion.Puertos.Aportaciones;
 using SICAFIN.Aplicacion.Puertos.CajaOperativa;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Socios;
@@ -152,6 +153,7 @@ public sealed partial class ServicioLiquidarHaberes
     private readonly ServicioControlLavadoEnEfectivo _controlLavado;
     private readonly TimeProvider _reloj;
     private readonly IExportadorReporte? _exportadorReporte;
+    private readonly ICuentaAportacionRepositorio? _aportaciones;
 
     /// <summary>Inicializa el servicio transaccional de liquidación de haberes.</summary>
     public ServicioLiquidarHaberes(
@@ -168,7 +170,8 @@ public sealed partial class ServicioLiquidarHaberes
         Contabilizar contabilizar,
         ServicioControlLavadoEnEfectivo controlLavado,
         TimeProvider? reloj = null,
-        IExportadorReporte? exportadorReporte = null)
+        IExportadorReporte? exportadorReporte = null,
+        ICuentaAportacionRepositorio? aportaciones = null)
     {
         ArgumentNullException.ThrowIfNull(ejecutor);
         ArgumentNullException.ThrowIfNull(unidadDeTrabajo);
@@ -197,6 +200,7 @@ public sealed partial class ServicioLiquidarHaberes
         _controlLavado = controlLavado;
         _reloj = reloj ?? TimeProvider.System;
         _exportadorReporte = exportadorReporte;
+        _aportaciones = aportaciones;
     }
 
     /// <summary>Calcula, capitaliza intereses y registra la liquidación de haberes devolviendo <see cref="RespuestaAplicacion{T}"/>.</summary>
@@ -413,6 +417,18 @@ public sealed partial class ServicioLiquidarHaberes
             return Error.Funcional(
                 "E-PER-LIQ-DUPLICADA",
                 "El socio ya cuenta con una liquidación de haberes registrada.");
+        }
+
+        if (_aportaciones is not null)
+        {
+            var cuentaAportaciones = await _aportaciones.ObtenerPorSocioId(tx, socio.SocioId, ct).ConfigureAwait(false);
+            if (cuentaAportaciones is not null
+                && (cuentaAportaciones.CapitalAportado.Centavos > 0 || cuentaAportaciones.CertificadosEmitidos > 0))
+            {
+                return Error.Funcional(
+                    "E-APO-LIQUIDACION-PENDIENTE",
+                    "El socio mantiene capital o certificados de aportaciones patrimoniales sin liquidar; liquide la cuenta de aportaciones antes de cerrar haberes.");
+            }
         }
 
         var cuenta = await _cuentas.ObtenerPorSocioId(tx, socio.SocioId, ct).ConfigureAwait(false);

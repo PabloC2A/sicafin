@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Dapper;
@@ -385,7 +385,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
         {
             SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
             cn.Execute(
-                "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, @permiso, 0);",
+                "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, @permiso, 0);",
                 new { rol = RolAdminId, permiso = ServicioSellarBitacora.PermisoSellarBitacora });
         }
 

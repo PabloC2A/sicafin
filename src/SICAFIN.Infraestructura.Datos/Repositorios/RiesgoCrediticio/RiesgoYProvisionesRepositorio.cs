@@ -746,7 +746,7 @@ public sealed class RiesgoYProvisionesRepositorio : IRiesgoYProvisionesRepositor
     {
         ArgumentNullException.ThrowIfNull(tx);
 
-        const string sql = """
+        const string sqlExacta = """
             SELECT cuenta_contable_id
             FROM con_plan_cuenta
             WHERE codigo = @codigo
@@ -757,9 +757,33 @@ public sealed class RiesgoYProvisionesRepositorio : IRiesgoYProvisionesRepositor
             LIMIT 1;
             """;
 
-        return await tx.Conexion.ExecuteScalarAsync<Guid?>(
-            new CommandDefinition(sql, new { codigo, fecha }, tx.Transaccion, cancellationToken: ct))
+        var exacta = await tx.Conexion.ExecuteScalarAsync<Guid?>(
+            new CommandDefinition(sqlExacta, new { codigo, fecha }, tx.Transaccion, cancellationToken: ct))
             .ConfigureAwait(false);
+        if (exacta.HasValue)
+        {
+            return exacta;
+        }
+
+        // Soporte multi-caja para planes con auxiliares (ej. 110105 -> 11010505): resuelve únicamente si existe
+        // una cuenta auxiliar imputable unívoca bajo el prefijo normativo.
+        const string sqlAuxiliares = """
+            SELECT cuenta_contable_id
+            FROM con_plan_cuenta
+            WHERE codigo LIKE @prefijo
+              AND movimiento = 1
+              AND usada_por_caja = 1
+              AND vigente_desde <= @fecha
+              AND (vigente_hasta IS NULL OR vigente_hasta >= @fecha)
+            ORDER BY vigente_desde DESC, codigo ASC
+            LIMIT 2;
+            """;
+
+        var auxiliares = (await tx.Conexion.QueryAsync<Guid>(
+            new CommandDefinition(sqlAuxiliares, new { prefijo = $"{codigo}%", fecha }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false)).AsList();
+
+        return auxiliares.Count == 1 ? auxiliares[0] : null;
     }
 
     /// <inheritdoc />

@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -807,7 +807,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
         if (otorgarPermisoSecretario)
         {
             cn.Execute(
-                "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+                "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
                 new { rolId = RolSecretarioId.ToString("D"), permiso = ServicioRegistrarPersona.PermisoRegistrarPersona },
                 tx);
         }
@@ -822,7 +822,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
         using var cn = AbrirConexion();
         using var tx = cn.BeginTransaction(deferred: false);
         cn.Execute(
-            "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+            "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
             new { rolId = rolId.ToString("D"), permiso = ServicioRegistrarPersona.PermisoRegistrarPersona },
             tx);
         tx.Commit();

@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using Dapper;
@@ -546,7 +546,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
         if (otorgarPermisoSecretario)
         {
             cn.Execute(
-                "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+                "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
                 new { rolId = RolSecretarioId.ToString("D"), permiso = ServicioAdmitirSocio.PermisoAdmitirSocio },
                 tx);
         }
@@ -662,7 +662,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
         using var cn = AbrirConexion();
         using var tx = cn.BeginTransaction(deferred: false);
         cn.Execute(
-            "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+            "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
             new { rolId = rolId.ToString("D"), permiso = ServicioAdmitirSocio.PermisoAdmitirSocio },
             tx);
         tx.Commit();

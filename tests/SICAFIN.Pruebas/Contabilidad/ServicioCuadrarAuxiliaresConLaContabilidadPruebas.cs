@@ -344,19 +344,9 @@ public sealed class ServicioCuadrarAuxiliaresConLaContabilidadPruebas : BaseDePr
         bool otorgarPermisoCuadre = true)
     {
         var rolContadorId = await conexion.QuerySingleAsync<string>(new CommandDefinition(
-            "SELECT rol_id FROM aud_rol WHERE nombre = 'CONTADOR';",
-            cancellationToken: ct));
-
-        await conexion.ExecuteAsync(new CommandDefinition(
-            """
-            INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite)
-            VALUES (@rolId, @permisoManual, 0);
-            """,
-            new
-            {
-                rolId = rolContadorId,
-                permisoManual = ServicioRegistrarAsientoManual.PermisoRegistrarAsientoManual,
-            },
+            otorgarPermisoCuadre
+                ? "SELECT rol_id FROM aud_rol WHERE nombre = 'CONTADOR';"
+                : "SELECT rol_id FROM aud_rol WHERE nombre = 'SECRETARIO';",
             cancellationToken: ct));
 
         if (otorgarPermisoCuadre)
@@ -364,22 +354,14 @@ public sealed class ServicioCuadrarAuxiliaresConLaContabilidadPruebas : BaseDePr
             await conexion.ExecuteAsync(new CommandDefinition(
                 """
                 INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite)
+                VALUES (@rolId, @permisoManual, 0);
+                INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite)
                 VALUES (@rolId, @permisoCuadre, 0);
                 """,
                 new
                 {
                     rolId = rolContadorId,
-                    permisoCuadre = ServicioCuadrarAuxiliaresConLaContabilidad.PermisoCuadrarAuxiliares,
-                },
-                cancellationToken: ct));
-        }
-        else
-        {
-            await conexion.ExecuteAsync(new CommandDefinition(
-                "DELETE FROM aud_rol_permiso WHERE rol_id = @rolId AND permiso = @permisoCuadre;",
-                new
-                {
-                    rolId = rolContadorId,
+                    permisoManual = ServicioRegistrarAsientoManual.PermisoRegistrarAsientoManual,
                     permisoCuadre = ServicioCuadrarAuxiliaresConLaContabilidad.PermisoCuadrarAuxiliares,
                 },
                 cancellationToken: ct));

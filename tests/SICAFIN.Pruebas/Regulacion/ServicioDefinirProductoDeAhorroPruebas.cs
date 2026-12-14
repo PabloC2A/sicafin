@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Net;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -2019,7 +2019,7 @@ public sealed class NormasYParametrosTlsPruebas : BaseDePrueba
             );
             INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
             VALUES (@usuarioId, @rolId, '2026-01-01', NULL, @asignadoPor);
-            INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite)
+            INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite)
             VALUES (@rolId, @permiso, 0);
             """,
             new

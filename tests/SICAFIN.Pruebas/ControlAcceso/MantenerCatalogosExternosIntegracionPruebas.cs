@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.ControlAcceso;
@@ -768,7 +768,7 @@ public sealed class MantenerCatalogosExternosIntegracionPruebas : BaseDePrueba
         using var tx = cn.BeginTransaction(deferred: false);
         cn.Execute(
             """
-            INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite)
+            INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite)
             VALUES (@rolId, @permiso, 0);
             """,
             new { rolId = RolCajeroId.ToString("D"), permiso = ServicioMantenerCatalogosExternos.PermisoMantenerCatalogosExternos },
