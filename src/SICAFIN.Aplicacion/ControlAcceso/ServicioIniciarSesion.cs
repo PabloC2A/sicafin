@@ -273,11 +273,13 @@ public sealed class ServicioIniciarSesion
                 await _sesiones.Insertar(tx, creacion.Valor, ct).ConfigureAwait(false);
                 var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, usuario.UsuarioId, ct).ConfigureAwait(false);
                 var capacidadesBase = EvaluadorCapacidadesSesion.Calcular(rolesYPermisos.Roles, rolesYPermisos.Permisos);
+                var fechaInstitucional = DateOnly.FromDateTime(inicioUtc.ToOffset(TimeSpan.FromHours(-5)).DateTime);
                 var capacidades = _capacidadesInstitucionales is null
                     ? capacidadesBase
                     : EvaluadorCapacidadInstitucional.FiltrarCapacidadesSesion(
                         capacidadesBase,
-                        await _capacidadesInstitucionales.ListarTodas(ct).ConfigureAwait(false));
+                        await _capacidadesInstitucionales.ListarTodas(ct).ConfigureAwait(false),
+                        fechaInstitucional);
 
                 var persistida = new SesionIniciadaPersistida(
                     sesionId,

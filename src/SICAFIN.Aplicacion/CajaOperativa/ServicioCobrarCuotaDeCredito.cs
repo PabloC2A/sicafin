@@ -1573,36 +1573,8 @@ public sealed class ServicioCobrarCuotaDeCredito
         return (json, huella);
     }
 
-    private static string CalcularHuellaSolicitud(CobrarCuotaDeCreditoComando comando)
-    {
-        var carga = new
-        {
-            comando.CreditoId,
-            NumeroOperacion = string.IsNullOrWhiteSpace(comando.NumeroOperacion) ? null : comando.NumeroOperacion.Trim(),
-            comando.MontoCentavos,
-            comando.TurnoId,
-            CanalCodigo = NormalizarCodigoCanal(comando.CanalCodigo),
-            DocumentoSoporte = string.IsNullOrWhiteSpace(comando.DocumentoSoporte) ? null : comando.DocumentoSoporte.Trim(),
-            comando.SolicitudAprobacionId,
-            comando.AprobadoPor,
-            CodigoTipoTransaccion = string.IsNullOrWhiteSpace(comando.CodigoTipoTransaccion)
-                ? CodigoTipoTransaccionPorDefecto
-                : comando.CodigoTipoTransaccion.Trim().ToUpperInvariant(),
-            FormularioLicitud = comando.FormularioLicitud is null
-                ? null
-                : new
-                {
-                    BeneficiarioFinal = comando.FormularioLicitud.BeneficiarioFinal?.Trim(),
-                    OrigenFondos = comando.FormularioLicitud.OrigenFondos?.Trim(),
-                    DestinoFondos = comando.FormularioLicitud.DestinoFondos?.Trim(),
-                    Forma = comando.FormularioLicitud.Forma?.Trim().ToUpperInvariant(),
-                    comando.FormularioLicitud.ArchivoId,
-                },
-        };
-
-        var json = JsonSerializer.Serialize(carga, OpcionesJsonCanonico);
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
-    }
+    private static string CalcularHuellaSolicitud(CobrarCuotaDeCreditoComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
     private sealed record RechazoPlaPendiente(
         Guid SocioId,

@@ -652,46 +652,8 @@ public sealed class ServicioAdmitirSocio
         }
     }
 
-    private static string CalcularHuellaSolicitud(AdmitirSocioComando comando)
-    {
-        var carga = new
-        {
-            comando.PersonaId,
-            comando.ResolucionId,
-            comando.VinculoId,
-            comando.CertificadoPorDignatarioId,
-            DescripcionEvidencia = comando.DescripcionEvidencia?.Trim(),
-            FechaSolicitud = comando.FechaSolicitud?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            comando.EsFundador,
-            Solicitud = ResumirArchivoParaHuella(comando.Solicitud),
-            Evidencia = ResumirArchivoParaHuella(comando.Evidencia),
-        };
-
-        var json = JsonSerializer.Serialize(carga);
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
-    }
-
-    private static object? ResumirArchivoParaHuella(ArchivoAdmisionEntrada? entrada)
-    {
-        if (entrada is null)
-        {
-            return null;
-        }
-
-        var huellaBytes = Convert.ToHexStringLower(SHA256.HashData(entrada.Contenido.Span));
-        return new
-        {
-            Nombre = entrada.NombreArchivo?.Trim(),
-            Clasificacion = entrada.Clasificacion?.Trim().ToUpperInvariant(),
-            TipoDocumental = entrada.TipoDocumental?.Trim().ToUpperInvariant(),
-            entrada.PoliticaRetencionId,
-            ConservarHasta = entrada.ConservarHasta?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            HuellaInformada = entrada.HuellaSha256Esperada?.Trim().ToLowerInvariant(),
-            entrada.TamanoBytesDeclarado,
-            TamanoReal = entrada.Contenido.Length,
-            HuellaContenido = huellaBytes,
-        };
-    }
+    private static string CalcularHuellaSolicitud(AdmitirSocioComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
     private sealed class EstrategiaAdmitirSocio(
         ServicioAdmitirSocio propietario,

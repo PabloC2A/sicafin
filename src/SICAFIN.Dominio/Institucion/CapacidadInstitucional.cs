@@ -126,15 +126,27 @@ public sealed class CapacidadInstitucional
     public Guid? ActualizadoPor { get; }
     public DateTimeOffset ActualizadoEn { get; }
 
-    /// <summary>Indica si la capacidad permite nuevas operaciones de escritura dentro de SICAFIN.</summary>
+    /// <summary>Indica si la capacidad está dentro de su rango temporal de vigencia en la fecha operativa indicada.</summary>
+    public bool EstaVigenteEn(DateOnly fechaOperativa) =>
+        fechaOperativa >= VigenteDesde && (VigenteHasta is null || fechaOperativa <= VigenteHasta);
+
+    /// <summary>Indica si la capacidad permite nuevas operaciones de escritura dentro de SICAFIN (sin filtro de fecha).</summary>
     public bool PermiteOperacionEscritura =>
         Estado == EstadoCapacidadInstitucional.Activa && Modalidad == ModalidadCapacidad.Interna;
 
-    /// <summary>Indica si la capacidad permite consultas sobre registros operativos o históricos.</summary>
+    /// <summary>Indica si la capacidad permite nuevas operaciones de escritura vigentes en la fecha operativa indicada.</summary>
+    public bool PermiteOperacionEscrituraEn(DateOnly fechaOperativa) =>
+        PermiteOperacionEscritura && EstaVigenteEn(fechaOperativa);
+
+    /// <summary>Indica si la capacidad permite consultas sobre registros operativos o históricos (sin filtro de fecha).</summary>
     public bool PermiteConsulta =>
         Estado is EstadoCapacidadInstitucional.Activa
             or EstadoCapacidadInstitucional.EnLiquidacion
             or EstadoCapacidadInstitucional.SoloConsulta;
+
+    /// <summary>Indica si la capacidad permite consultas vigentes en la fecha operativa indicada.</summary>
+    public bool PermiteConsultaEn(DateOnly fechaOperativa) =>
+        PermiteConsulta && EstaVigenteEn(fechaOperativa);
 
     /// <summary>Reconstruye una capacidad institucional persistida en base de datos.</summary>
     public static CapacidadInstitucional Reconstruir(

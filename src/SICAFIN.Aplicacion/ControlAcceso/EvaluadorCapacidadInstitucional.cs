@@ -59,7 +59,16 @@ public sealed class EvaluadorCapacidadInstitucional
     }
 
     /// <summary>Exige que la capacidad esté activa en modalidad interna para permitir operaciones de escritura.</summary>
-    public async Task<Resultado> ExigirOperacionPermitida(string codigoCapacidad, CancellationToken ct = default)
+    public Task<Resultado> ExigirOperacionPermitida(string codigoCapacidad, CancellationToken ct = default) =>
+        ExigirOperacionPermitida(codigoCapacidad, fechaOperativa: null, ct);
+
+    /// <summary>
+    /// Exige que la capacidad esté activa en modalidad interna y vigente para la <paramref name="fechaOperativa"/> indicada.
+    /// </summary>
+    public async Task<Resultado> ExigirOperacionPermitida(
+        string codigoCapacidad,
+        DateOnly? fechaOperativa,
+        CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(codigoCapacidad);
         var capacidad = await _repositorio.ObtenerPorCodigo(codigoCapacidad, ct).ConfigureAwait(false);
@@ -70,18 +79,30 @@ public sealed class EvaluadorCapacidadInstitucional
                 $"La capacidad institucional '{codigoCapacidad}' no se encuentra registrada.");
         }
 
-        if (!capacidad.PermiteOperacionEscritura)
+        var permitida = fechaOperativa is { } fecha
+            ? capacidad.PermiteOperacionEscrituraEn(fecha)
+            : capacidad.PermiteOperacionEscritura;
+        if (!permitida)
         {
             return Error.Funcional(
                 "E-INS-CAPACIDAD-DESHABILITADA",
-                $"La capacidad '{capacidad.Nombre}' no está habilitada para operaciones (estado: {capacidad.Estado}, modalidad: {capacidad.Modalidad}).");
+                $"La capacidad '{capacidad.Nombre}' no está habilitada para operaciones (estado: {capacidad.Estado}, modalidad: {capacidad.Modalidad}, vigencia desde: {capacidad.VigenteDesde:yyyy-MM-dd}).");
         }
 
         return Resultado.Exito();
     }
 
     /// <summary>Exige que la capacidad permita al menos consulta (Activa, EnLiquidacion o SoloConsulta).</summary>
-    public async Task<Resultado> ExigirConsultaPermitida(string codigoCapacidad, CancellationToken ct = default)
+    public Task<Resultado> ExigirConsultaPermitida(string codigoCapacidad, CancellationToken ct = default) =>
+        ExigirConsultaPermitida(codigoCapacidad, fechaOperativa: null, ct);
+
+    /// <summary>
+    /// Exige que la capacidad permita al menos consulta y esté vigente para la <paramref name="fechaOperativa"/> indicada.
+    /// </summary>
+    public async Task<Resultado> ExigirConsultaPermitida(
+        string codigoCapacidad,
+        DateOnly? fechaOperativa,
+        CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(codigoCapacidad);
         var capacidad = await _repositorio.ObtenerPorCodigo(codigoCapacidad, ct).ConfigureAwait(false);
@@ -92,23 +113,48 @@ public sealed class EvaluadorCapacidadInstitucional
                 $"La capacidad institucional '{codigoCapacidad}' no se encuentra registrada.");
         }
 
-        if (!capacidad.PermiteConsulta)
+        var permitida = fechaOperativa is { } fecha
+            ? capacidad.PermiteConsultaEn(fecha)
+            : capacidad.PermiteConsulta;
+        if (!permitida)
         {
             return Error.Funcional(
                 "E-INS-CAPACIDAD-DESHABILITADA",
-                $"La capacidad '{capacidad.Nombre}' se encuentra deshabilitada para la institución.");
+                $"La capacidad '{capacidad.Nombre}' se encuentra deshabilitada o fuera de vigencia para la institución.");
         }
 
         return Resultado.Exito();
     }
 
     /// <summary>
+    /// Valida transversalmente si un permiso funcional pertenece a una capacidad institucional habilitada y vigente.
+    /// Si el permiso pertenece al núcleo esencial (no mapeado a una capacidad deshabilitable), retorna éxito.
+    /// </summary>
+    public Task<Resultado> ExigirPermisoHabilitadoPorCapacidad(
+        string permiso,
+        DateOnly? fechaOperativa = null,
+        bool soloLectura = false,
+        CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(permiso);
+        if (!CapacidadPorPermiso.TryGetValue(permiso, out var codigoCapacidad))
+        {
+            return Task.FromResult(Resultado.Exito());
+        }
+
+        return soloLectura
+            ? ExigirConsultaPermitida(codigoCapacidad, fechaOperativa, ct)
+            : ExigirOperacionPermitida(codigoCapacidad, fechaOperativa, ct);
+    }
+
+    /// <summary>
     /// Filtra las capacidades de interfaz de una sesión eliminando las correspondientes a
-    /// capacidades institucionales deshabilitadas o convirtiéndolas en solo lectura cuando aplica.
+    /// capacidades institucionales deshabilitadas o fuera de vigencia, o convirtiéndolas en solo lectura cuando aplica.
     /// </summary>
     public static IReadOnlyList<string> FiltrarCapacidadesSesion(
         IReadOnlyCollection<string> capacidadesSesion,
-        IReadOnlyList<CapacidadInstitucional> capacidadesInstitucion)
+        IReadOnlyList<CapacidadInstitucional> capacidadesInstitucion,
+        DateOnly? fechaOperativa = null)
     {
         ArgumentNullException.ThrowIfNull(capacidadesSesion);
         ArgumentNullException.ThrowIfNull(capacidadesInstitucion);
@@ -139,15 +185,22 @@ public sealed class EvaluadorCapacidadInstitucional
                 continue;
             }
 
-            if (estadoCapacidad.PermiteOperacionEscritura)
+            var permiteEscritura = fechaOperativa is { } fecha
+                ? estadoCapacidad.PermiteOperacionEscrituraEn(fecha)
+                : estadoCapacidad.PermiteOperacionEscritura;
+            var permiteConsulta = fechaOperativa is { } fechaConsulta
+                ? estadoCapacidad.PermiteConsultaEn(fechaConsulta)
+                : estadoCapacidad.PermiteConsulta;
+
+            if (permiteEscritura)
             {
                 resultado.Add(cap);
             }
-            else if (estadoCapacidad.PermiteConsulta)
+            else if (permiteConsulta)
             {
                 resultado.Add(esLectura ? cap : EvaluadorCapacidadesSesion.ParaLectura(basePermiso));
             }
-            // Si está DESHABILITADA / NO_CONFIGURADA / CONFIGURACION, se omite por completo de la sesión UI.
+            // Si está DESHABILITADA / NO_CONFIGURADA / CONFIGURACION o fuera de vigencia, se omite por completo de la sesión UI.
         }
 
         return [.. resultado.OrderBy(static c => c, StringComparer.Ordinal)];

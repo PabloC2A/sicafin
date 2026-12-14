@@ -11216,6 +11216,27 @@ BEGIN
   SELECT RAISE(ABORT, 'E-SEG-002: no se puede eliminar políticas institucionales');
 END;
 
+CREATE TRIGGER trg_doc_politica_institucional__aud_insert AFTER INSERT ON doc_politica_institucional
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'doc_politica_institucional', x.rid, 'INSERT', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|doc_politica_institucional|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.politica_id AS TEXT) AS rid,
+               NULL AS ant, json_object('politica_id', NEW.politica_id, 'codigo', NEW.codigo, 'ambito', NEW.ambito, 'nombre', NEW.nombre, 'estado', NEW.estado) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_doc_politica_institucional__aud_update AFTER UPDATE ON doc_politica_institucional
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'doc_politica_institucional', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|doc_politica_institucional|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.politica_id AS TEXT) AS rid,
+               json_object('politica_id', OLD.politica_id, 'codigo', OLD.codigo, 'ambito', OLD.ambito, 'nombre', OLD.nombre, 'estado', OLD.estado) AS ant,
+               json_object('politica_id', NEW.politica_id, 'codigo', NEW.codigo, 'ambito', NEW.ambito, 'nombre', NEW.nombre, 'estado', NEW.estado) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
 CREATE TRIGGER trg_doc_version_politica__no_delete BEFORE DELETE ON doc_version_politica
 BEGIN
   SELECT RAISE(ABORT, 'E-SEG-002: no se puede eliminar versiones de políticas institucionales');
