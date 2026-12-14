@@ -19,6 +19,30 @@ public sealed class AyudaContabilidadPruebas
     private const string CierrePeriodo = SICAFIN.Contratos.Comun.CatalogoPermisos.CerrarPeriodoContable;
 
     [Fact]
+    public void CatalogoPostLogin_TieneGuiasCompletasYExcluyeElAcceso()
+    {
+        var acceso = typeof(PantallaAdministracionViewModel);
+        var operativas = RegistroDescriptoresPantallas.TiposRegistrados.Where(tipo => tipo != acceso).ToArray();
+
+        Assert.NotEmpty(operativas);
+        Assert.All(operativas, tipo =>
+        {
+            var guia = GuiasEscritorio.ParaTipo(tipo);
+            Assert.True(guia is not null, $"Falta la guía contextual de {tipo.Name}.");
+            Assert.False(string.IsNullOrWhiteSpace(guia.Titulo));
+            Assert.False(string.IsNullOrWhiteSpace(guia.Temas));
+            Assert.InRange(guia.Pasos.Count, 3, 4);
+            Assert.All(guia.Pasos, paso =>
+            {
+                Assert.False(string.IsNullOrWhiteSpace(paso.Titulo));
+                Assert.False(string.IsNullOrWhiteSpace(paso.Explicacion));
+                Assert.DoesNotMatch(@"(?i)\b(UUID|UTC|tu caja)\b", $"{paso.Titulo} {paso.Explicacion}");
+            });
+        });
+        Assert.Null(GuiasEscritorio.ParaTipo(acceso));
+    }
+
+    [Fact]
     public Task GuiasContables_BuscanPorTemaYConservanElAvancePorPantalla() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
@@ -82,6 +106,24 @@ public sealed class AyudaContabilidadPruebas
             {
                 ventana.Close();
             }
+        });
+
+    [Fact]
+    public Task Asistente_ListaTodasLasGuiasAutorizadasAunqueLaBusquedaEsteLimitada() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var sesion = new SesionAyuda();
+            await sesion.IniciarSesionAsync();
+            var modelo = sesion.Modelo;
+
+            modelo.AbrirAsistenteCommand.Execute(null);
+            Assert.True(modelo.Pantallas.Count > 20);
+            Assert.All(modelo.ResultadosAyuda, r => Assert.True(r.EsGuia));
+            Assert.Equal(modelo.Pantallas, modelo.ResultadosAyuda.Select(r => r.Pantalla));
+
+            modelo.AbrirBusquedaAyudaCommand.Execute(true);
+            Assert.Equal(20, modelo.ResultadosAyuda.Count);
+            Assert.All(modelo.ResultadosAyuda, r => Assert.Contains(r.Pantalla, modelo.Pantallas));
         });
 
     [Theory]
@@ -151,13 +193,17 @@ public sealed class AyudaContabilidadPruebas
         private readonly PantallaAdministracionViewModel _acceso;
         private readonly IPantalla[] _pantallas;
 
-        public SesionAyuda(IReadOnlyList<string> capacidades, Func<CanalServicio, IPantalla[]> crearPantallas)
+        public SesionAyuda(IReadOnlyList<string>? capacidades = null, Func<CanalServicio, IPantalla[]>? crearPantallas = null)
         {
-            _transporte = new TransporteSesion { Capacidades = capacidades };
+            _transporte = new TransporteSesion();
             _canal = new ConstructorSesionEscritorio().ConServidor(_transporte).ConstruirCanal();
-            _acceso = new PantallaAdministracionViewModel(_canal);
-            _pantallas = crearPantallas(_canal);
-            Modelo = new MainWindowViewModel(new CatalogoPantallas([_acceso, .. _pantallas]), _canal);
+            var catalogo = crearPantallas is null
+                ? new CatalogoPantallas(_canal)
+                : new CatalogoPantallas([new PantallaAdministracionViewModel(_canal), .. crearPantallas(_canal)]);
+            _acceso = catalogo.Pantallas.OfType<PantallaAdministracionViewModel>().Single();
+            _pantallas = [.. catalogo.Pantallas.Where(pantalla => !ReferenceEquals(pantalla, _acceso))];
+            _transporte.Capacidades = capacidades ?? [.. _pantallas.SelectMany(pantalla => pantalla.Permisos).Distinct(StringComparer.Ordinal)];
+            Modelo = new MainWindowViewModel(catalogo, _canal);
         }
 
         public MainWindowViewModel Modelo { get; }

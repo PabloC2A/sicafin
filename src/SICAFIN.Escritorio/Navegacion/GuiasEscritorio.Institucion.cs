@@ -1,0 +1,213 @@
+﻿using SICAFIN.Escritorio.Pantallas;
+
+namespace SICAFIN.Escritorio.Navegacion;
+
+internal static partial class GuiasEscritorio
+{
+    private static Dictionary<Type, GuiaEscritorio> CrearInstitucion() => new()
+    {
+        [typeof(PantallaSociosViewModel)] = new("Consultar fichas y gestionar contactos", "socios ficha identificación persona cédula RUC contacto",
+        [
+            new("Abra Ficha y contactos",
+                "Use Ficha y contactos para consultar a una persona por su identificación. Si la pestaña no está disponible, use solo las opciones habilitadas para su sesión."),
+            new("Busque a la persona",
+                "Seleccione el tipo de identificación, ingrese el número y pulse Buscar. Verifique que la ficha corresponda a la persona que necesita."),
+            new("Revise los contactos",
+                "Seleccione un contacto registrado para corregirlo o pulse Nuevo contacto para agregar otro. Revise los datos antes de pulsar Guardar contacto."),
+            new("Distinga el registro de la admisión",
+                "Registrar persona crea una ficha; no admite a la persona como socia. Para admitirla, use Admisión de socio cuando esté habilitada.")
+        ]),
+
+        [typeof(PantallaConsentimientoViewModel)] = new("Consultar y registrar consentimiento de datos", "consentimiento finalidad historial datos personales cédula RUC respaldo",
+        [
+            new("Identifique a la persona titular",
+                "Busque a la persona por cédula, RUC o pasaporte. Compruebe el resultado antes de pulsar Consultar historial."),
+            new("Seleccione la finalidad",
+                "En Registrar consentimiento, seleccione la finalidad y compare su estado con el Historial por finalidad."),
+            new("Revise el respaldo y decida",
+                "Para otorgar el consentimiento, elija el archivo firmado y seleccione la política de retención. Pulse Otorgar consentimiento o Revocar finalidad solo después de revisar los datos.")
+        ]),
+
+        [typeof(PantallaEmpleadosProveedoresViewModel)] = new("Gestionar roles de empleados y proveedores", "personal empleado proveedor identificación cédula RUC sueldo IESS bienes servicios",
+        [
+            new("Busque a la persona",
+                "En Buscar persona por identificación, seleccione el tipo de documento e ingrese su número. Compruebe la ficha que devuelve la consulta."),
+            new("Complete los datos del rol",
+                "Seleccione el Tipo de rol. Revise el cargo y las condiciones del empleado, o el bien o servicio del proveedor, antes de pulsar Registrar rol."),
+            new("Revise un cambio de estado",
+                "En Terminar o cambiar estado del rol, confirme el rol vinculado y la fecha de salida o el nuevo estado, según corresponda. Revise el resultado después de confirmar la acción.")
+        ]),
+
+        [typeof(PantallaAperturaAhorroViewModel)] = new("Abrir una cuenta de ahorro", "apertura cuenta ahorro socio depósito cédula RUC",
+        [
+            new("Identifique al titular",
+                "Pulse Abrir cuenta de ahorro para abrir el formulario. Busque al socio por su cédula o RUC y compruebe su nombre; use Precargar desde sesión si corresponde al socio que ya tiene vinculado."),
+            new("Revise los datos de apertura",
+                "En Datos de la apertura, indique el documento de soporte. Si ingresa un depósito inicial, seleccione el turno y compruebe el importe en el Resumen de la apertura antes de confirmar."),
+            new("Compruebe la cuenta",
+                "Revise el mensaje y busque el número de cuenta en Cuentas abiertas en esta sesión. La tabla no incluye aperturas de otras sesiones.")
+        ]),
+
+        [typeof(PantallaBloqueosCuentaViewModel)] = new("Consultar bloqueos y registrar una medida", "ahorros bloqueo orden oficio retención levantamiento BCE UAFE",
+        [
+            new("Consulte la cuenta",
+                "Busque la cuenta de ahorro por su número. Compare sus datos con los de la orden y revise las filas de Bloqueos consultados."),
+            new("Revise la orden nueva",
+                "Si necesita registrar una orden, pulse Aplicar orden y revise el tipo de medida, la cuenta y el respaldo antes de confirmar."),
+            new("Verifique el bloqueo y el oficio",
+                "Para actuar sobre una medida vigente, seleccione la fila correcta y revise el número de oficio, el archivo digital y la política documental. Decida qué botón usar según el oficio y sus permisos.")
+        ]),
+
+        [typeof(PantallaOperacionesAhorroViewModel)] = new("Registrar depósitos, retiros y transferencias", "ahorro efectivo depósito retiro transferencia cuenta origen destino turno fondos",
+        [
+            new("Seleccione el movimiento",
+                "Abra Depósito, Retiro o Transferencia. Busque cada cuenta por su número; si el registro ya está vinculado, use Precargar desde sesión y verifique la cuenta que aparece."),
+            new("Compruebe el monto y las cuentas",
+                "Revise el importe en USD y, en una transferencia, confirme cuál es la cuenta de origen y cuál es la de destino."),
+            new("Revise turno y respaldo",
+                "Si el movimiento pasa por ventanilla, confirme el Turno operativo y el Documento soporte. Revise las secciones de licitud o doble firma cuando correspondan."),
+            new("Confirme y verifique",
+                "Una vez revisados los datos, use Registrar depósito, Registrar retiro o Transferir entre cuentas, según la pestaña. Compruebe el mensaje de resultado.")
+        ]),
+
+        [typeof(PantallaTurnosCajaViewModel)] = new("Abrir turno y realizar el arqueo", "ventanilla cajero arqueo saldo inicial cierre conteo turno",
+        [
+            new("Identifique la caja",
+                "En Apertura de turno, use Cargar cajas y seleccione la caja de su puesto. Revise que la caja seleccionada sea la de su puesto."),
+            new("Declare el saldo inicial",
+                "Revise el saldo inicial declarado en USD antes de pulsar Abrir turno. Compruebe el resultado; registrar una caja en Administración no abre un turno."),
+            new("Revise el conteo",
+                "En Conteo y cierre de caja, compruebe el turno. Si es el de esta sesión, puede usar Precargar turno de sesión. Ingrese el conteo y pulse Calcular arqueo."),
+            new("Compruebe el cierre",
+                "Revise las diferencias y complete la justificación, el testigo o el acta cuando corresponda. Verifique el resultado después de Cerrar turno con arqueo.")
+        ]),
+
+        [typeof(PantallaCobrosVentanillaViewModel)] = new("Cobrar una cuota o un cargo", "ventanilla cobro cuota crédito cargo socio turno",
+        [
+            new("Identifique el tipo de cobro",
+                "Seleccione Cuotas de crédito o Cargos del socio según lo que va a cobrar y la pestaña disponible para su sesión."),
+            new("Seleccione el pendiente correcto",
+                "Consulte las cuotas pendientes o los cargos del socio. Compare el registro seleccionado con el documento de la operación."),
+            new("Revise el monto y el turno",
+                "Verifique el importe, el turno abierto y el documento de soporte. Use Precargar turno solo si corresponde al turno de esta sesión."),
+            new("Verifique antes de registrar",
+                "Complete la referencia de doble firma si corresponde. Use Cobrar cuota o Cobrar cargo solo después de revisar los datos, y compruebe el resultado.")
+        ]),
+
+        [typeof(PantallaMovimientosBovedaViewModel)] = new("Registrar un movimiento con bóveda", "caja efectivo bóveda ingreso egreso traslado turno doble firma",
+        [
+            new("Identifique el sentido del movimiento",
+                "Seleccione el Sentido del movimiento, revise el monto en USD y compruebe si la bóveda es el origen o el destino."),
+            new("Verifique turno y bóveda",
+                "Seleccione el Turno operativo y la bóveda, o revise la opción predeterminada de la oficina. Si usa Precargar desde sesión, compruebe lo que quedó vinculado."),
+            new("Revise el respaldo",
+                "Verifique el Documento de soporte y la Solicitud de doble firma cuando corresponda. Confirme usted con Registrar movimiento con bóveda y revise el resultado.")
+        ]),
+
+        [typeof(PantallaSupervisionCajaViewModel)] = new("Revisar doble firma, arqueos y reversos", "supervisión caja autorización doble firma arqueo sorpresivo reverso anulación",
+        [
+            new("Consulte la solicitud de doble firma",
+                "En Doble firma, consulte la solicitud y verifique la operación asociada. Si usted decide rechazarla, registre el motivo antes de pulsar Rechazar solicitud."),
+            new("Previsualice el arqueo sorpresivo",
+                "Seleccione la caja y el Turno operativo, ingrese el conteo por denominación y pulse Previsualizar arqueo sorpresivo. Revise el resultado y adjunte el acta antes de cerrar el arqueo."),
+            new("Verifique el movimiento antes de revertirlo",
+                "En Reversos y anulación, puede usar Precargar desde sesión si la transacción o el crédito ya está vinculado. Compruebe el registro y el motivo antes de confirmar la acción autorizada.")
+        ]),
+
+        [typeof(PantallaSolicitudCreditoViewModel)] = new("Presentar y completar una solicitud de crédito", "crédito solicitud expediente 5C socio cédula RUC línea desistimiento",
+        [
+            new("Busque al socio solicitante",
+                "En Recibir solicitud, ingrese la cédula, el RUC o el pasaporte y pulse Buscar socio. Revise el resultado antes de continuar."),
+            new("Cargue y seleccione la línea de crédito",
+                "Pulse Cargar productos vigentes, seleccione una línea y revise monto, plazo, capacidad de pago y destino antes de pulsar Presentar solicitud."),
+            new("Revise los requisitos documentales",
+                "En Expediente documental, consulte los requisitos faltantes y elija el requisito y el archivo correctos antes de pulsar Adjuntar al expediente."),
+            new("Distinga el análisis del desistimiento",
+                "En Análisis 5C y desistimiento, verifique la solicitud vinculada y elija la acción que necesita. Revise el análisis o el motivo antes de enviar.")
+        ]),
+
+        [typeof(PantallaComiteYDesembolsoViewModel)] = new("Revisar comité, concesión y desembolso", "crédito comité resolución votos pagaré amortización desembolso",
+        [
+            new("Revise la sesión y la resolución",
+                "En Comité de crédito, seleccione la sesión registrada y compruebe el texto de la resolución, los votos y el acta antes de registrar la decisión."),
+            new("Compruebe la concesión",
+                "En Concesión y tabla, seleccione la solicitud aprobada, revise los datos del pagaré y el método de amortización. Si concede el crédito, compruebe la tabla que se genera."),
+            new("Seleccione el canal de desembolso",
+                "En Desembolso y anulación, verifique el crédito. Use Precargar desde sesión si ya lo tiene vinculado; para abonar a una cuenta, búsquela por su número."),
+            new("Confirme el movimiento que corresponde",
+                "Revise el canal, la cuenta o el turno y los respaldos aplicables antes de desembolsar. Si la acción es anular una concesión, compruebe el crédito y registre el motivo antes de confirmar.")
+        ]),
+
+        [typeof(PantallaGarantiasYGarantesViewModel)] = new("Gestionar garantías reales y garantes", "crédito garantía garante avalúo bloqueo liberación cédula RUC",
+        [
+            new("Revise las garantías reales",
+                "Pulse Registrar garantía real para abrir el formulario, o seleccione una garantía de la sesión si necesita revaluarla. Revise la fecha, el valor y el perito."),
+            new("Busque a la persona garante",
+                "En Garantes y liberación, revise el Crédito vinculado y busque al socio garante por cédula o RUC. Compruebe el porcentaje de bloqueo antes de registrar."),
+            new("Verifique el crédito para liberar garantías",
+                "Use Precargar desde sesión solo si corresponde al crédito cancelado. Revise el registro antes de decidir si pulsa Liberar garantías del crédito.")
+        ]),
+
+        [typeof(PantallaCobranzaYPrecancelacionViewModel)] = new("Consultar mora y revisar precancelaciones", "crédito mora cobranza gestión diferimiento precancelación cartera",
+        [
+            new("Localice el crédito en mora",
+                "En Mora y cobranza, revise la operación, el saldo vencido y los días de atraso. Use Registrar gestión si necesita dejar constancia del seguimiento."),
+            new("Revise el diferimiento",
+                "En Diferimiento extraordinario, compruebe el crédito vinculado, seleccione la medida y la resolución y revise las evidencias antes de confirmar."),
+            new("Simule antes de decidir",
+                "En Precancelación, use el número de operación o Precargar desde sesión si ya tiene el crédito vinculado. Revise el tipo de recálculo y ejecute Simular precancelación."),
+            new("Verifique el pago",
+                "Si decide ejecutar la precancelación en ventanilla, revise el turno, la forma de pago y los respaldos antes de confirmar. La simulación no registra el pago.")
+        ]),
+
+        [typeof(PantallaRegistroOrganoViewModel)] = new("Consultar y registrar un órgano", "gobierno órgano integración asamblea fecha operativa",
+        [
+            new("Consulte los órganos registrados",
+                "Revise la lista y compare tipo, modalidad e integración para evitar registrar un órgano que ya existe."),
+            new("Complete la ficha del órgano",
+                "En Datos del órgano, seleccione el tipo. Si la pantalla solicita la modalidad de asamblea o la integración, compruebe que coincide con el respaldo."),
+            new("Revise antes de registrar",
+                "Confirme que haya una fecha operativa abierta. Registre solo después de revisar la ficha y compruebe el mensaje.")
+        ]),
+
+        [typeof(PantallaRegistroSesionViewModel)] = new("Registrar una sesión de órgano", "gobierno sesión convocatoria quórum asistencia hora cierre órgano",
+        [
+            new("Seleccione el órgano",
+                "Pulse Cargar órganos y elija el órgano en el desplegable. Revise la clase de sesión, la modalidad y el número de convocatoria."),
+            new("Compruebe las fechas y horas",
+                "Ingrese el inicio y seleccione el desfase horario utilizado. Si registra el cierre, verifique también su fecha y hora."),
+            new("Compare los asistentes",
+                "Revise los totales de personas habilitadas y presentes con el respaldo. Confirme el registro y compruebe la fila en Sesiones registradas.")
+        ]),
+
+        [typeof(PantallaAdoptarResolucionViewModel)] = new("Registrar una resolución con su acta", "gobierno sesión resolución acta firmada votación política",
+        [
+            new("Seleccione la sesión registrada",
+                "Consulte las sesiones y elija la que corresponde al acta. Revise el número, la materia y el texto de la resolución."),
+            new("Verifique el resultado de la votación",
+                "Transcriba votos a favor, en contra y abstenciones. Marque únicamente las opciones que constan en el acta."),
+            new("Adjunte y compruebe el acta",
+                "Pulse Elegir acta, compruebe el archivo firmado y seleccione su clasificación y política de retención. Confirme la casilla solo si el archivo corresponde a la sesión, antes de pulsar Registrar resolución.")
+        ]),
+
+        [typeof(PantallaDignatariosYRequisitosViewModel)] = new("Revisar dignatarios y requisitos", "gobierno posesión dignatario requisito verificación cese respaldo",
+        [
+            new("Identifique al dignatario",
+                "Use Precargar desde sesión cuando el dignatario esté vinculado, o recupere el registro disponible mediante Consultar requisitos por dignatario."),
+            new("Seleccione la acción",
+                "Para una posesión, abra Posesionar dignatario y revise los datos del nombramiento. Para una verificación, seleccione el requisito y compruebe la evidencia y su clasificación."),
+            new("Revise antes de registrar el cese",
+                "En Cesar dignatario, compruebe la persona, el órgano, la fecha y el motivo. Revise los respaldos requeridos por la pantalla antes de confirmar.")
+        ]),
+
+        [typeof(PantallaMultasSociosViewModel)] = new("Preparar el registro de multas a socios", "gobierno multa cargo socio cédula RUC sesión causal",
+        [
+            new("Identifique el respaldo",
+                "Seleccione la sesión que aprueba la multa y compruebe la causal y el concepto de cargo contra la resolución. El formulario no ofrece un catálogo general de conceptos."),
+            new("Incorpore a los socios",
+                "Busque por cédula o RUC y use Agregar socio. Revise quiénes quedaron en la lista y quite el último si agregó a la persona equivocada."),
+            new("Revise los cargos a registrar",
+                "Compruebe el monto, los socios y la observación antes de pulsar Aplicar multas. Revise después la sección Cargos generados.")
+        ])
+    };
+}

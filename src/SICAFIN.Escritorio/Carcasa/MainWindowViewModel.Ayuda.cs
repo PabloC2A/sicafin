@@ -34,11 +34,13 @@ public sealed partial class MainWindowViewModel
     public partial string ConsultaAyuda { get; set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TituloPasoAyuda), nameof(DetallePasoAyuda), nameof(ProgresoAyuda), nameof(AyudaPuedeRetroceder), nameof(AyudaPuedeAvanzar))]
+    [NotifyPropertyChangedFor(nameof(TituloPasoAyuda), nameof(DetallePasoAyuda), nameof(ProgresoAyuda))]
+    [NotifyPropertyChangedFor(nameof(NumeroPasoAyuda), nameof(AyudaPuedeRetroceder), nameof(AyudaPuedeAvanzar))]
     public partial int PasoAyuda { get; private set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TituloAyuda), nameof(TituloPasoAyuda), nameof(DetallePasoAyuda), nameof(ProgresoAyuda))]
+    [NotifyPropertyChangedFor(nameof(TotalPasosAyuda), nameof(NumeroPasoAyuda))]
     [NotifyPropertyChangedFor(nameof(AyudaPuedeRetroceder), nameof(AyudaPuedeAvanzar), nameof(TextoIrAPantallaAyuda))]
     public partial IPantalla? PantallaGuiaAyuda { get; private set; }
 
@@ -50,7 +52,9 @@ public sealed partial class MainWindowViewModel
     public bool AyudaSinResultados => MostrarListaAyuda && ResultadosAyuda.Count == 0;
     public string TituloPasoAyuda => PasoActual?.Titulo ?? string.Empty;
     public string DetallePasoAyuda => PasoActual?.Explicacion ?? string.Empty;
-    public string ProgresoAyuda => GuiaActiva is { } guia ? $"Paso {PasoAyuda + 1} de {guia.Pasos.Count}" : string.Empty;
+    public int NumeroPasoAyuda => GuiaActiva is null ? 0 : PasoAyuda + 1;
+    public int TotalPasosAyuda => GuiaActiva?.Pasos.Count ?? 0;
+    public string ProgresoAyuda => TotalPasosAyuda > 0 ? $"Paso {NumeroPasoAyuda} de {TotalPasosAyuda}" : string.Empty;
     public bool AyudaPuedeRetroceder => MostrarGuiaAyuda && PasoAyuda > 0;
     public bool AyudaPuedeAvanzar => MostrarGuiaAyuda && GuiaActiva is { } guia && PasoAyuda + 1 < guia.Pasos.Count;
     public string TextoIrAPantallaAyuda => PantallaGuiaAyuda is { } pantalla ? $"Ir a {pantalla.Titulo}" : string.Empty;
@@ -74,10 +78,15 @@ public sealed partial class MainWindowViewModel
             var terminos = ConsultaAyuda.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             var guias = Pantallas.Where(pantalla => GuiasEscritorio.Para(pantalla) is not null)
                 .Select(pantalla => new ResultadoAyuda(pantalla, EsGuia: true));
-            var destinos = SoloGuiasAyuda
-                ? guias
-                : guias.Concat(Pantallas.Select(pantalla => new ResultadoAyuda(pantalla, EsGuia: false)));
-            return destinos.Where(resultado => CoincideAyuda(resultado, terminos)).Take(20).ToArray();
+            if (SoloGuiasAyuda)
+            {
+                return guias.Where(resultado => CoincideAyuda(resultado, terminos)).ToArray();
+            }
+
+            return guias.Concat(Pantallas.Select(pantalla => new ResultadoAyuda(pantalla, EsGuia: false)))
+                .Where(resultado => CoincideAyuda(resultado, terminos))
+                .Take(20)
+                .ToArray();
         }
     }
 
