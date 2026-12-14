@@ -33,9 +33,13 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
 
     [ObservableProperty] public partial OpcionTexto? TipoIdentificacionBusqueda { get; set; }
     [ObservableProperty] public partial string IdentificacionBusqueda { get; set; } = string.Empty;
-    [ObservableProperty] public partial string PersonaEncontradaResumen { get; private set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPersonaSeleccionada))]
+    public partial string PersonaEncontradaResumen { get; private set; } = string.Empty;
 
-    [ObservableProperty] public partial string PersonaId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPersonaSeleccionada))]
+    public partial string PersonaId { get; set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(EsEmpleado), nameof(EsProveedor))]
@@ -50,12 +54,28 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
     [ObservableProperty] public partial string FechaIngreso { get; set; } = DateOnly.FromDateTime(canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     [ObservableProperty] public partial string BienOServicio { get; set; } = string.Empty;
     [ObservableProperty] public partial bool EsFondeador { get; set; }
-    [ObservableProperty] public partial string ResumenRolRegistrado { get; private set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenRolTerminacion))]
+    public partial string ResumenRolRegistrado { get; private set; } = string.Empty;
 
     [ObservableProperty] public partial OpcionTexto? TipoRolTerminacion { get; set; }
-    [ObservableProperty] public partial string RolIdTerminacion { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenRolTerminacion))]
+    public partial string RolIdTerminacion { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaSalida { get; set; } = DateOnly.FromDateTime(canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     [ObservableProperty] public partial OpcionTexto? NuevoEstadoProveedor { get; set; }
+
+    public string ResumenPersonaSeleccionada => !string.IsNullOrWhiteSpace(PersonaEncontradaResumen)
+        ? PersonaEncontradaResumen
+        : !string.IsNullOrWhiteSpace(PersonaId)
+            ? "Persona vinculada desde la sesión."
+            : "Busque arriba a la persona por documento de identificación.";
+
+    public string ResumenRolTerminacion => !string.IsNullOrWhiteSpace(ResumenRolRegistrado)
+        ? ResumenRolRegistrado
+        : !string.IsNullOrWhiteSpace(RolIdTerminacion)
+            ? "Rol seleccionado desde la sesión."
+            : "Registre el rol arriba para seleccionarlo en esta sesión.";
 
     [RelayCommand]
     private Task BuscarPersonaAsync(CancellationToken ct)

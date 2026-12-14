@@ -62,6 +62,9 @@ public sealed record OpcionConsentimientoCatalogo(string ConsentimientoId, strin
 /// <summary>Opción legible de cuenta contable vigente de movimiento.</summary>
 public sealed record OpcionCuentaContableCatalogo(string CuentaContableId, string Etiqueta);
 
+/// <summary>Opción legible de vínculo común institucional.</summary>
+public sealed record OpcionVinculoComunCatalogo(string VinculoId, string Etiqueta);
+
 /// <summary>
 /// Consultas auxiliares no bloqueantes compartidas entre pantallas operativas (socios y productos vigentes).
 /// Degrada con seguridad cuando el perfil del usuario no tiene permiso de consulta transversal.
@@ -455,6 +458,70 @@ internal static class ConsultasRapidasCanal
             return ([], "No se pudo consultar el plan de cuentas en este momento.");
         }
     }
+
+    public static async Task<(List<OpcionVinculoComunCatalogo> Vinculos, string? Aviso)> ListarVinculosComunesAsync(
+        CanalServicio canal,
+        DateTime deadline,
+        CancellationToken ct)
+    {
+        try
+        {
+            using var llamada = canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
+                .ObtenerConfiguracionInstitucionalAsync(
+                    new ObtenerConfiguracionInstitucionalSolicitud(),
+                    deadline: deadline,
+                    cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            if (!respuesta.Exito || !respuesta.Configurada)
+            {
+                return ([], respuesta.Error?.Mensaje ?? "No se pudo consultar la configuración de vínculos comunes.");
+            }
+
+            var lista = new List<OpcionVinculoComunCatalogo>();
+            var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            void Agregar(VinculoComunDatosContrato? v)
+            {
+                if (v is null || string.IsNullOrWhiteSpace(v.VinculoId) || !ids.Add(v.VinculoId))
+                {
+                    return;
+                }
+
+                var detalle = string.IsNullOrWhiteSpace(v.EntidadReferencia)
+                    ? FormatearTipoVinculo(v.Tipo)
+                    : $"{FormatearTipoVinculo(v.Tipo)} · {v.EntidadReferencia.Trim()}";
+                lista.Add(new OpcionVinculoComunCatalogo(v.VinculoId, detalle));
+            }
+
+            Agregar(respuesta.VinculoVigente);
+            foreach (var v in respuesta.HistorialVinculos)
+            {
+                Agregar(v);
+            }
+
+            return (lista, null);
+        }
+        catch (RpcException ex) when (ex.StatusCode == StatusCode.PermissionDenied)
+        {
+            return ([], "Su sesión no lista los vínculos comunes automáticamente.");
+        }
+        catch (RpcException)
+        {
+            return ([], "No se pudo consultar los vínculos comunes en este momento.");
+        }
+    }
+
+    private static string FormatearTipoVinculo(TipoVinculoComunContrato tipo) => tipo switch
+    {
+        TipoVinculoComunContrato.TipoVinculoComunGeografico => "Geográfico",
+        TipoVinculoComunContrato.TipoVinculoComunGremio => "Gremial",
+        TipoVinculoComunContrato.TipoVinculoComunInstitucion => "Institucional",
+        TipoVinculoComunContrato.TipoVinculoComunEmpleador => "Empleador",
+        TipoVinculoComunContrato.TipoVinculoComunFamiliar => "Familiar",
+        TipoVinculoComunContrato.TipoVinculoComunBarrial => "Barrial",
+        TipoVinculoComunContrato.TipoVinculoComunCooperativaNoAyc => "Cooperativa no AyC",
+        _ => "Vínculo común",
+    };
 
     private static string FormatearTipoOrgano(TipoOrganoContrato tipo) => tipo switch
     {

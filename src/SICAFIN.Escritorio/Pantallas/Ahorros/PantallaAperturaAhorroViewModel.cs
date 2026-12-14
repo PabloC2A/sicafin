@@ -42,11 +42,13 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     public IReadOnlyList<string> TiposIdentificacionBusqueda { get; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda;
     [ObservableProperty] public partial string TipoIdentificacionBusqueda { get; set; } = "Cédula";
     [ObservableProperty] public partial string IdentificacionBusqueda { get; set; } = string.Empty;
-    [ObservableProperty] public partial SocioRapidoEncontrado? SocioEncontrado { get; private set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPrevioApertura), nameof(ResumenSocioSeleccionado))]
+    public partial SocioRapidoEncontrado? SocioEncontrado { get; private set; }
     [ObservableProperty] public partial string AvisoBusquedaSocio { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ResumenPrevioApertura))]
+    [NotifyPropertyChangedFor(nameof(ResumenPrevioApertura), nameof(ResumenSocioSeleccionado))]
     public partial string SocioId { get; set; } = string.Empty;
 
     [ObservableProperty]
@@ -54,12 +56,24 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     public partial string DepositoInicialTexto { get; set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ResumenPrevioApertura))]
+    [NotifyPropertyChangedFor(nameof(ResumenPrevioApertura), nameof(ResumenTurnoApertura))]
     public partial string TurnoId { get; set; } = string.Empty;
 
     [ObservableProperty] public partial string DocumentoSoporte { get; set; } = string.Empty;
     [ObservableProperty] public partial FilaCuentaAhorroAbierta? CuentaSeleccionada { get; set; }
     [ObservableProperty] public partial string ResumenApertura { get; private set; } = string.Empty;
+
+    /// <summary>Resumen legible del socio titular seleccionado.</summary>
+    public string ResumenSocioSeleccionado => SocioEncontrado is { EsSocio: true } s
+        ? $"{s.NombreCompleto} · ID {s.Identificacion}"
+        : !string.IsNullOrWhiteSpace(SocioId)
+            ? "Socio seleccionado desde la sesión."
+            : "Busque arriba al socio por identificación o presione Precargar.";
+
+    /// <summary>Resumen legible del turno operativo para depósito inicial.</summary>
+    public string ResumenTurnoApertura => !string.IsNullOrWhiteSpace(TurnoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.TurnoActivoId)
+        ? "Turno operativo activo listo en esta sesión."
+        : "Si no registra depósito inicial, no requiere turno abierto.";
 
     /// <summary>Vista previa legible de la apertura antes de confirmar.</summary>
     public string ResumenPrevioApertura

@@ -7,6 +7,7 @@ using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -55,6 +56,16 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarConsentimientoDeDatos];
 
+    public IReadOnlyList<OpcionPoliticaRetencion> PoliticasRetencion { get; } = CatalogoPoliticasRetencion.Predeterminadas;
+
+    /// <summary>Texto ingresado (cédula, RUC, pasaporte o UUID) para localizar a la persona titular.</summary>
+    [ObservableProperty]
+    public partial string BusquedaPersona { get; set; } = string.Empty;
+
+    /// <summary>Resumen legible de la persona localizada por búsqueda.</summary>
+    [ObservableProperty]
+    public partial string ResumenPersonaConsultada { get; private set; } = string.Empty;
+
     /// <summary>Identifica a la persona titular registrada.</summary>
     [ObservableProperty]
     public partial string PersonaId { get; set; } = string.Empty;
@@ -63,9 +74,13 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     [ObservableProperty]
     public partial string Finalidad { get; set; } = string.Empty;
 
+    /// <summary>Política documental seleccionada en la lista desplegable.</summary>
+    [ObservableProperty]
+    public partial OpcionPoliticaRetencion? PoliticaRetencionSeleccionada { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital;
+
     /// <summary>Identificador de la política documental aplicable al respaldo.</summary>
     [ObservableProperty]
-    public partial string PoliticaRetencionId { get; set; } = string.Empty;
+    public partial string PoliticaRetencionId { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
 
     /// <summary>Nombre del respaldo que se adjunta en la siguiente operación.</summary>
     [ObservableProperty]
@@ -106,12 +121,34 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     /// <inheritdoc />
     protected override void LimpiarFormulario()
     {
-        PersonaId = Finalidad = PoliticaRetencionId = string.Empty;
+        BusquedaPersona = ResumenPersonaConsultada = PersonaId = Finalidad = string.Empty;
+        PoliticaRetencionSeleccionada = CatalogoPoliticasRetencion.PorDefectoDigital;
+        PoliticaRetencionId = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
         Seleccionado = null;
         Historial = [];
         LimpiarArchivo();
         OnPropertyChanged(nameof(PuedeEditar));
         OnPropertyChanged(nameof(PuedeGuardar));
+    }
+
+    partial void OnBusquedaPersonaChanged(string value)
+    {
+        if (TryUuid(value, out var id))
+        {
+            PersonaId = id;
+        }
+        else
+        {
+            ResumenPersonaConsultada = string.Empty;
+        }
+    }
+
+    partial void OnPoliticaRetencionSeleccionadaChanged(OpcionPoliticaRetencion? value)
+    {
+        if (value is not null)
+        {
+            PoliticaRetencionId = value.PoliticaId;
+        }
     }
 
     partial void OnPersonaIdChanged(string value)
@@ -234,14 +271,19 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     }
 
     [RelayCommand]
-    private Task ConsultarAsync(CancellationToken ct)
+    private async Task ConsultarAsync(CancellationToken ct)
     {
-        if (!TryPersona(out var persona))
+        if (!await TryResolverPersonaAsync(ct))
         {
-            return Task.CompletedTask;
+            return;
         }
 
-        return EjecutarLecturaAsync((generacion, token) => ConsultarInternoAsync(persona, generacion, token), ct);
+        if (!TryPersona(out var persona))
+        {
+            return;
+        }
+
+        await EjecutarLecturaAsync((generacion, token) => ConsultarInternoAsync(persona, generacion, token), ct);
     }
 
     private async Task ConsultarInternoAsync(string persona, int generacion, CancellationToken ct)
@@ -281,7 +323,12 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
 
     private async Task RegistrarAsync(bool otorgar, CancellationToken ct)
     {
-        if (!PuedeEditar || !TryPersona(out var persona))
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        if (!await TryResolverPersonaAsync(ct) || !TryPersona(out var persona))
         {
             return;
         }
@@ -501,6 +548,31 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
         {
             Ocupado = false;
         }
+    }
+
+    private async Task<bool> TryResolverPersonaAsync(CancellationToken ct)
+    {
+        var entrada = BusquedaPersona.Trim();
+        if (entrada.Length == 0 || TryUuid(entrada, out _))
+        {
+            return true;
+        }
+
+        var tipo = entrada.Length == 13 && entrada.All(char.IsDigit)
+            ? "RUC"
+            : entrada.Any(char.IsLetter) ? "Pasaporte" : "Cédula";
+        var (encontrada, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
+            Canal, tipo, entrada, Plazo(15), ct);
+        if (encontrada is null)
+        {
+            ResumenPersonaConsultada = string.Empty;
+            PublicarAviso(TipoNotificacion.Error, aviso ?? "No se encontró una persona con esa identificación.");
+            return false;
+        }
+
+        PersonaId = encontrada.PersonaId;
+        ResumenPersonaConsultada = $"{encontrada.NombreCompleto} · ID {encontrada.Identificacion}";
+        return true;
     }
 
     private bool TryPersona(out string persona)

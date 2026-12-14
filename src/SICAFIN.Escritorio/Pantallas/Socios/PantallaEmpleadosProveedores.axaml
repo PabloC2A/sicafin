@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -19,7 +19,7 @@
     </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="Busque a la persona por su documento de identificación. Para terminar un rol, use el identificador asignado al registrarlo."
+          <TextBlock Text="Busque a la persona por su documento de identificación y elija el rol operativo que desea asignar o actualizar."
                      TextWrapping="Wrap" />
         </Border>
         <Border Classes="tarjeta">
@@ -44,8 +44,10 @@
             <TextBlock Text="Registrar rol de empleado o proveedor" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador de la persona" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding PersonaId}"  AutomationProperties.Name="Identificador de la persona"/>
+                <TextBlock Text="Persona seleccionada" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenPersonaSeleccionada}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Tipo de rol" Classes="etiqueta-campo" />
@@ -95,8 +97,10 @@
                           DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaEmpleadosProveedoresViewModel+OpcionTexto}"  AutomationProperties.Name="Tipo de rol"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Identificador del empleado o proveedor" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding RolIdTerminacion}"  AutomationProperties.Name="Identificador del empleado o proveedor"/>
+                <TextBlock Text="Rol asignado en la sesión" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenRolTerminacion}" TextWrapping="Wrap" />
+                </Border>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Fecha de salida (si es empleado)" Classes="etiqueta-campo" />

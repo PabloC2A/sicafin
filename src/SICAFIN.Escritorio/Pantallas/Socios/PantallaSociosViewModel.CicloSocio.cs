@@ -1,10 +1,12 @@
-﻿using System.Globalization;
+﻿using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
+using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -31,6 +33,17 @@ public sealed partial class PantallaSociosViewModel
         new("TRANSFERENCIA", "Transferencia"),
     ];
 
+    public IReadOnlyList<OpcionPoliticaRetencion> PoliticasRetencion { get; } = CatalogoPoliticasRetencion.Predeterminadas;
+
+    public ObservableCollection<OpcionVinculoComunCatalogo> VinculosComunesDisponibles { get; } =
+        [new OpcionVinculoComunCatalogo(string.Empty, "Seleccione el vínculo común")];
+
+    public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } =
+        [new OpcionResolucionOrganoCatalogo(string.Empty, "Sin resolución vinculada")];
+
+    public ObservableCollection<OpcionUsuarioCatalogo> UsuariosDisponibles { get; } =
+        [new OpcionUsuarioCatalogo(string.Empty, "Sin selección")];
+
     [ObservableProperty] public partial int IndicePestana { get; set; }
 
     [ObservableProperty]
@@ -52,37 +65,64 @@ public sealed partial class PantallaSociosViewModel
     public bool PuedeVerLiquidacion => PuedeLiquidarHaberes || PuedePagarLiquidacion;
 
     // --- Admisión ---
-    [ObservableProperty] public partial string AdmisionPersonaId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string IdentificacionAdmisionBusqueda { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPersonaAdmision))]
+    public partial SocioRapidoEncontrado? PersonaAdmisionEncontrada { get; private set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPersonaAdmision))]
+    public partial string AdmisionPersonaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string AdmisionFechaSolicitud { get; set; } = DateOnly.FromDateTime(canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] public partial OpcionVinculoComunCatalogo? AdmisionVinculoSeleccionado { get; set; }
     [ObservableProperty] public partial string AdmisionVinculoId { get; set; } = string.Empty;
     [ObservableProperty] public partial bool AdmisionEsFundador { get; set; }
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? AdmisionResolucionSeleccionada { get; set; }
     [ObservableProperty] public partial string AdmisionResolucionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionUsuarioCatalogo? AdmisionDignatarioSeleccionado { get; set; }
     [ObservableProperty] public partial string AdmisionDignatarioId { get; set; } = string.Empty;
     [ObservableProperty] public partial string AdmisionDescripcionEvidencia { get; set; } = string.Empty;
-    [ObservableProperty] public partial string AdmisionPoliticaRetencionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionPoliticaRetencion? AdmisionPoliticaRetencionSeleccionada { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital;
+    [ObservableProperty] public partial string AdmisionPoliticaRetencionId { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
     [ObservableProperty] public partial string NombreArchivoSolicitudAdmision { get; private set; } = string.Empty;
     [ObservableProperty] public partial string NombreArchivoEvidenciaAdmision { get; private set; } = string.Empty;
     [ObservableProperty] public partial string ResumenSocioAdmitido { get; private set; } = string.Empty;
 
     // --- Baja ---
-    [ObservableProperty] public partial string BajaSocioId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string IdentificacionBajaBusqueda { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSocioBaja), nameof(ResumenSocioLiquidacion))]
+    public partial SocioRapidoEncontrado? SocioBajaEncontrado { get; private set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSocioBaja))]
+    public partial string BajaSocioId { get; set; } = string.Empty;
     [ObservableProperty] public partial Opcion? BajaCausa { get; set; }
     [ObservableProperty] public partial string BajaFechaSolicitud { get; set; } = DateOnly.FromDateTime(canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     [ObservableProperty] public partial string BajaMotivoSalida { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? BajaResolucionSeleccionada { get; set; }
     [ObservableProperty] public partial string BajaResolucionId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string BajaPoliticaRetencionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionPoliticaRetencion? BajaPoliticaRetencionSeleccionada { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital;
+    [ObservableProperty] public partial string BajaPoliticaRetencionId { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
     [ObservableProperty] public partial string NombreArchivoRespaldoBaja { get; private set; } = string.Empty;
     [ObservableProperty] public partial string ResumenBajaSocio { get; private set; } = string.Empty;
 
     // --- Liquidación y pago ---
-    [ObservableProperty] public partial string LiquidacionSocioId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenSocioLiquidacion))]
+    public partial string LiquidacionSocioId { get; set; } = string.Empty;
     [ObservableProperty] public partial string PlazoDiasEstatutoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenLiquidacion { get; private set; } = string.Empty;
-    [ObservableProperty] public partial string PagoLiquidacionId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenLiquidacionAPagar))]
+    public partial string PagoLiquidacionId { get; set; } = string.Empty;
     [ObservableProperty] public partial Opcion? PagoMedio { get; set; }
-    [ObservableProperty] public partial string PagoTurnoId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPagoTurno))]
+    public partial string PagoTurnoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string PagoDocumentoSoporte { get; set; } = string.Empty;
-    [ObservableProperty] public partial string PagoSolicitudAprobacionId { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPagoAprobacion))]
+    public partial string PagoSolicitudAprobacionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionUsuarioCatalogo? PagoAprobadoPorSeleccionado { get; set; }
     [ObservableProperty] public partial string PagoAprobadoPor { get; set; } = string.Empty;
     [ObservableProperty] public partial string PagoBeneficiarioFinal { get; set; } = string.Empty;
     [ObservableProperty] public partial string PagoOrigenFondos { get; set; } = string.Empty;
@@ -126,6 +166,171 @@ public sealed partial class PantallaSociosViewModel
         _seleccionarSolicitudAdmision = solicitudAdmision;
         _seleccionarEvidenciaAdmision = evidenciaAdmision;
         _seleccionarRespaldoBaja = respaldoBaja;
+    }
+
+    public string ResumenPersonaAdmision => PersonaAdmisionEncontrada is { } p
+        ? $"{p.NombreCompleto} · ID {p.Identificacion}"
+        : Persona is { PersonaId.Length: > 0 } ficha
+            ? $"{NombrePersona} · ID {ficha.Identificacion}"
+            : !string.IsNullOrWhiteSpace(AdmisionPersonaId)
+                ? "Persona vinculada desde la ficha."
+                : "Busque por cédula/RUC aquí o en la pestaña Ficha y contactos.";
+
+    public string ResumenSocioBaja => SocioBajaEncontrado is { EsSocio: true } s
+        ? $"{s.NombreCompleto} · ID {s.Identificacion}"
+        : !string.IsNullOrWhiteSpace(BajaSocioId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoSocioId)
+            ? "Socio vinculado desde la sesión."
+            : "Busque al socio por cédula o admítalo en la pestaña anterior.";
+
+    public string ResumenSocioLiquidacion => SocioBajaEncontrado is { EsSocio: true } s
+        ? $"{s.NombreCompleto} · ID {s.Identificacion}"
+        : !string.IsNullOrWhiteSpace(LiquidacionSocioId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoSocioId)
+            ? "Socio dado de baja vinculado desde la sesión."
+            : "Registre la baja en la pestaña anterior o busque al socio.";
+
+    public string ResumenLiquidacionAPagar => !string.IsNullOrWhiteSpace(PagoLiquidacionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimaLiquidacionId)
+        ? "Liquidación calculada lista para pago."
+        : "Calcule primero la liquidación en la tarjeta superior.";
+
+    public string ResumenPagoTurno => !string.IsNullOrWhiteSpace(PagoTurnoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.TurnoActivoId)
+        ? "Turno operativo activo listo en esta sesión."
+        : "Si el pago es en efectivo, se utilizará el turno abierto de su usuario.";
+
+    public string ResumenPagoAprobacion => string.IsNullOrWhiteSpace(PagoSolicitudAprobacionId)
+        ? "Sin solicitud de doble firma vinculada."
+        : "Solicitud de doble firma vinculada desde la sesión.";
+
+    partial void OnAdmisionVinculoSeleccionadoChanged(OpcionVinculoComunCatalogo? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.VinculoId) || string.IsNullOrWhiteSpace(AdmisionVinculoId)))
+        {
+            AdmisionVinculoId = value.VinculoId;
+        }
+    }
+
+    partial void OnAdmisionPoliticaRetencionSeleccionadaChanged(OpcionPoliticaRetencion? value)
+    {
+        if (value is not null)
+        {
+            AdmisionPoliticaRetencionId = value.PoliticaId;
+        }
+    }
+
+    partial void OnAdmisionResolucionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value) =>
+        AdmisionResolucionId = value?.ResolucionId ?? string.Empty;
+
+    partial void OnAdmisionDignatarioSeleccionadoChanged(OpcionUsuarioCatalogo? value) =>
+        AdmisionDignatarioId = value?.UsuarioId ?? string.Empty;
+
+    partial void OnBajaResolucionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value) =>
+        BajaResolucionId = value?.ResolucionId ?? string.Empty;
+
+    partial void OnBajaPoliticaRetencionSeleccionadaChanged(OpcionPoliticaRetencion? value)
+    {
+        if (value is not null)
+        {
+            BajaPoliticaRetencionId = value.PoliticaId;
+        }
+    }
+
+    partial void OnPagoAprobadoPorSeleccionadoChanged(OpcionUsuarioCatalogo? value) =>
+        PagoAprobadoPor = value?.UsuarioId ?? string.Empty;
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var plazo = Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15));
+        var (vinculos, _) = await ConsultasRapidasCanal.ListarVinculosComunesAsync(Canal, plazo, ct);
+        VinculosComunesDisponibles.Clear();
+        VinculosComunesDisponibles.Add(new OpcionVinculoComunCatalogo(string.Empty, "Seleccione el vínculo común"));
+        foreach (var v in vinculos)
+        {
+            VinculosComunesDisponibles.Add(v);
+        }
+
+        if (string.IsNullOrWhiteSpace(AdmisionVinculoId))
+        {
+            AdmisionVinculoSeleccionado = VinculosComunesDisponibles.Count > 1
+                ? VinculosComunesDisponibles[1]
+                : VinculosComunesDisponibles[0];
+        }
+
+        var (_, resoluciones, _) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, plazo, ct);
+        ResolucionesDisponibles.Clear();
+        ResolucionesDisponibles.Add(new OpcionResolucionOrganoCatalogo(string.Empty, "Sin resolución vinculada"));
+        foreach (var r in resoluciones)
+        {
+            ResolucionesDisponibles.Add(r);
+        }
+
+        if (string.IsNullOrWhiteSpace(AdmisionResolucionId))
+        {
+            AdmisionResolucionSeleccionada = ResolucionesDisponibles[0];
+        }
+
+        if (string.IsNullOrWhiteSpace(BajaResolucionId))
+        {
+            BajaResolucionSeleccionada = ResolucionesDisponibles[0];
+        }
+
+        var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, plazo, ct);
+        UsuariosDisponibles.Clear();
+        UsuariosDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin selección"));
+        foreach (var u in usuarios)
+        {
+            UsuariosDisponibles.Add(u);
+        }
+
+        if (string.IsNullOrWhiteSpace(AdmisionDignatarioId))
+        {
+            AdmisionDignatarioSeleccionado = UsuariosDisponibles[0];
+        }
+
+        if (string.IsNullOrWhiteSpace(PagoAprobadoPor))
+        {
+            PagoAprobadoPorSeleccionado = UsuariosDisponibles[0];
+        }
+    }
+
+    [RelayCommand]
+    private async Task BuscarPersonaAdmisionAsync(CancellationToken ct)
+    {
+        var entrada = IdentificacionAdmisionBusqueda.Trim();
+        var tipo = entrada.Length == 13 && entrada.All(char.IsDigit) ? "RUC" : "Cédula";
+        var (persona, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
+            Canal, tipo, entrada, Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), ct);
+        PersonaAdmisionEncontrada = persona;
+        if (persona is null)
+        {
+            PublicarAviso(TipoNotificacion.Error, aviso ?? "No se encontró la persona.");
+            return;
+        }
+
+        AdmisionPersonaId = persona.PersonaId;
+    }
+
+    [RelayCommand]
+    private async Task BuscarSocioBajaAsync(CancellationToken ct)
+    {
+        var entrada = IdentificacionBajaBusqueda.Trim();
+        var tipo = entrada.Length == 13 && entrada.All(char.IsDigit) ? "RUC" : "Cédula";
+        var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
+            Canal, tipo, entrada, Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), ct);
+        SocioBajaEncontrado = socio;
+        if (socio is null)
+        {
+            PublicarAviso(TipoNotificacion.Error, aviso ?? "No se encontró el socio.");
+            return;
+        }
+
+        if (!socio.EsSocio)
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, "La persona encontrada no cuenta con registro de socio.");
+            return;
+        }
+
+        BajaSocioId = socio.SocioId!;
+        LiquidacionSocioId = socio.SocioId!;
+        Canal.Operativo.UltimoSocioId = socio.SocioId!;
     }
 
     partial void OnPersonaChanged(PersonaResumen? value)
@@ -477,12 +682,22 @@ public sealed partial class PantallaSociosViewModel
         _archivoEvidenciaAdmision = null;
         _archivoRespaldoBaja = null;
         NombreArchivoSolicitudAdmision = NombreArchivoEvidenciaAdmision = NombreArchivoRespaldoBaja = string.Empty;
-        AdmisionPersonaId = AdmisionVinculoId = AdmisionResolucionId = AdmisionDignatarioId =
-            AdmisionDescripcionEvidencia = AdmisionPoliticaRetencionId = ResumenSocioAdmitido = string.Empty;
+        IdentificacionAdmisionBusqueda = AdmisionPersonaId = AdmisionVinculoId = AdmisionResolucionId = AdmisionDignatarioId =
+            AdmisionDescripcionEvidencia = ResumenSocioAdmitido = string.Empty;
+        PersonaAdmisionEncontrada = null;
+        AdmisionVinculoSeleccionado = VinculosComunesDisponibles.FirstOrDefault();
+        AdmisionResolucionSeleccionada = ResolucionesDisponibles.FirstOrDefault();
+        AdmisionDignatarioSeleccionado = UsuariosDisponibles.FirstOrDefault();
+        AdmisionPoliticaRetencionSeleccionada = CatalogoPoliticasRetencion.PorDefectoDigital;
+        AdmisionPoliticaRetencionId = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
         AdmisionEsFundador = false;
         AdmisionFechaSolicitud = DateOnly.FromDateTime(Canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-        BajaSocioId = BajaMotivoSalida = BajaResolucionId = BajaPoliticaRetencionId = ResumenBajaSocio = string.Empty;
+        IdentificacionBajaBusqueda = BajaSocioId = BajaMotivoSalida = BajaResolucionId = ResumenBajaSocio = string.Empty;
+        SocioBajaEncontrado = null;
+        BajaResolucionSeleccionada = ResolucionesDisponibles.FirstOrDefault();
+        BajaPoliticaRetencionSeleccionada = CatalogoPoliticasRetencion.PorDefectoDigital;
+        BajaPoliticaRetencionId = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
         BajaCausa = null;
         BajaFechaSolicitud = DateOnly.FromDateTime(Canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
@@ -490,6 +705,7 @@ public sealed partial class PantallaSociosViewModel
         PagoLiquidacionId = PagoTurnoId = PagoDocumentoSoporte = PagoSolicitudAprobacionId = PagoAprobadoPor =
             PagoBeneficiarioFinal = PagoOrigenFondos = PagoDestinoFondos = PagoFormaLicitud = PagoArchivoLicitudId =
             ResumenPagoLiquidacion = string.Empty;
+        PagoAprobadoPorSeleccionado = UsuariosDisponibles.FirstOrDefault();
         PagoMedio = null;
     }
 }
