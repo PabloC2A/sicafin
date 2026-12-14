@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
@@ -22,7 +22,7 @@
           <tablas:TablaEstandar x:Name="TablaSenalesAlerta" AnchoMinimoContenido="860"
                                 IsVisible="{Binding !PaginadorSenales.Vacio}">
             <tablas:TablaEstandar.Encabezado>
-              <Grid ColumnDefinitions="150,*,*" ColumnSpacing="12">
+              <Grid ColumnDefinitions="132,2*,*" ColumnSpacing="12">
                 <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="1" Text="DESCRIPCIÓN" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="2" Text="TIPOLOGÍA" Classes="encabezado-lista-entidad" />
@@ -33,8 +33,8 @@
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="pan:FilaSenalAlertaTabla">
                     <Border Classes="fila-datos">
-                      <Grid ColumnDefinitions="150,*,*" ColumnSpacing="12">
-                        <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Codigo}" FontWeight="Bold" VerticalAlignment="Center" />
+                      <Grid ColumnDefinitions="132,2*,*" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Codigo}" FontWeight="Bold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Codigo}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding Descripcion}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Descripcion}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="2" Text="{Binding Tipologia}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Tipologia}" VerticalAlignment="Center" />
                       </Grid>

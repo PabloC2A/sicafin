@@ -99,10 +99,10 @@
                             DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaComiteYDesembolsoViewModel+OpcionDecisionVoto}"  AutomationProperties.Name="Votos nominales de vocales"/>
                   <CheckBox Content="Conflicto de interés" IsChecked="{Binding ConflictoInteresVoto}" />
                 </diseno:GrillaCamposAdaptativa>
-                <StackPanel Orientation="Horizontal" Spacing="10">
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
                   <Button Classes="boton-secundario" Content="Agregar voto" Command="{Binding AgregarVotoComiteCommand}" />
                   <Button Classes="boton-secundario" Content="Quitar seleccionado" Command="{Binding QuitarVotoComiteCommand}" />
-                </StackPanel>
+                </WrapPanel>
                 <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding VotosComite}"
                          SelectedItem="{Binding VotoSeleccionado, Mode=TwoWay}"
                          IsVisible="{Binding VotosComite.Count}">
@@ -237,16 +237,16 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Tabla de amortización generada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorTablaAmortizacion.Vacio}">
+                <tablas:TablaEstandar AnchoMinimoContenido="840" IsVisible="{Binding !PaginadorTablaAmortizacion.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="60,110,70,110,110,110,120,*" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="60,110,70,*,*,*,*,110" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="NRO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="VENCE" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="DÍAS" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="3" Text="CAPITAL" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="4" Text="INTERÉS" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="5" Text="CUOTA" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="6" Text="SALDO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="DÍAS" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="3" Text="CAPITAL" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="4" Text="INTERÉS" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="5" Text="CUOTA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="6" Text="SALDO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                       <TextBlock Grid.Column="7" Text="ESTADO" Classes="encabezado-lista-entidad" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
@@ -255,14 +255,14 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaCuotaAmortizacionTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="60,110,70,110,110,110,120,*" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="60,110,70,*,*,*,*,110" ColumnSpacing="8">
                               <TextBlock Grid.Column="0" Text="{Binding Numero}" />
                               <TextBlock Grid.Column="1" Text="{Binding Vencimiento, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
-                              <TextBlock Grid.Column="2" Text="{Binding DiasPeriodo}" />
-                              <TextBlock Grid.Column="3" Text="{Binding Capital}" />
-                              <TextBlock Grid.Column="4" Text="{Binding Interes}" />
-                              <TextBlock Grid.Column="5" Text="{Binding TotalCuota}" />
-                              <TextBlock Grid.Column="6" Text="{Binding SaldoCapitalDespues}" />
+                              <TextBlock Grid.Column="2" Text="{Binding DiasPeriodo}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="3" Text="{Binding Capital}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="4" Text="{Binding Interes}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="5" Text="{Binding TotalCuota}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="6" Text="{Binding SaldoCapitalDespues}" TextAlignment="Right" />
                               <TextBlock Grid.Column="7" Text="{Binding Estado}" />
                             </Grid>
                           </Border>

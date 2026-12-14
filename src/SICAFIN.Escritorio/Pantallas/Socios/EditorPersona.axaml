@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
@@ -183,8 +183,9 @@
       </StackPanel>
     </Border>
     <WrapPanel HorizontalAlignment="Right">
-      <Button Classes="boton-secundario" Content="Cancelar" Command="{Binding CancelarAltaPersonaCommand}" Margin="0,0,12,4" />
-      <Button x:Name="BotonGuardarPersona" Classes="boton-primario" Content="Registrar persona" Command="{Binding GuardarPersonaCommand}" />
+      <Button Classes="boton-secundario" Content="Cancelar" Command="{Binding CancelarAltaPersonaCommand}" Margin="0,4,12,0" />
+      <Button x:Name="BotonGuardarPersona" Classes="boton-primario" Content="Registrar persona"
+              Command="{Binding GuardarPersonaCommand}" Margin="0,4,0,0" />
     </WrapPanel>
   </StackPanel>
 </UserControl>

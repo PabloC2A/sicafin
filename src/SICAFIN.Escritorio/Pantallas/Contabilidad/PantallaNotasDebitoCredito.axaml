@@ -27,7 +27,7 @@
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Registrar nota contable" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <TextBlock Text="Datos de la nota contable" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Cuenta de ahorro vinculada" Classes="etiqueta-campo" />
@@ -36,20 +36,28 @@
                 </Border>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Número de cuenta de ahorro" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaNotaCuentaNumero" Text="Número de cuenta de ahorro" Classes="etiqueta-campo" TextWrapping="Wrap" />
                 <TextBox Text="{Binding NumeroCuenta}"  AutomationProperties.Name="Número de cuenta de ahorro"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Tipo de nota" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaNotaTipo" Text="Tipo de nota" Classes="etiqueta-campo" TextWrapping="Wrap" />
                 <ComboBox ItemsSource="{Binding TiposNota}" SelectedItem="{Binding TipoNota}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de nota"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Monto (USD)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding MontoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto (USD)"/>
+                <TextBlock x:Name="EtiquetaNotaMonto" Text="Monto (USD)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                <TextBox Text="{Binding MontoTexto}" PlaceholderText="0.00"  AutomationProperties.LabeledBy="{Binding #EtiquetaNotaMonto}"/>
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <TextBlock Text="Respaldo y motivo" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock x:Name="EtiquetaNotaSoporte" Text="Documento de soporte (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                <TextBox Text="{Binding DocumentoSoporte}"  AutomationProperties.LabeledBy="{Binding #EtiquetaNotaSoporte}"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Documento soporte (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding DocumentoSoporte}"  AutomationProperties.Name="Documento soporte (opcional)"/>
+                <TextBlock x:Name="EtiquetaNotaMotivo" Text="Motivo de la nota" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding Motivo}" PlaceholderText="Describa el motivo"
+                         AutomationProperties.LabeledBy="{Binding #EtiquetaNotaMotivo}" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
@@ -65,8 +73,7 @@
                           AutomationProperties.Name="Supervisor aprobador (opcional)" />
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
-            <TextBox Text="{Binding Motivo}" PlaceholderText="Motivo detallado de la nota contable"  AutomationProperties.Name="Registrar nota contable"/>
-            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar nota"
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar nota"
                     Command="{Binding RegistrarNotaCommand}" />
             <SelectableTextBlock Text="{Binding ResumenNota}" TextWrapping="Wrap"
                                  IsVisible="{Binding ResumenNota, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -76,16 +83,16 @@
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Notas registradas en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <tablas:TablaEstandar AnchoMinimoContenido="720" IsVisible="{Binding !PaginadorNotas.Vacio}">
+            <tablas:TablaEstandar x:Name="TablaNotasContables" AnchoMinimoContenido="820" IsVisible="{Binding !PaginadorNotas.Vacio}">
               <tablas:TablaEstandar.Encabezado>
-                <Grid ColumnDefinitions="130,120,120,80,100,110,*" ColumnSpacing="8">
+                <Grid ColumnDefinitions="112,100,120,80,110,110,*" ColumnSpacing="8">
                   <TextBlock Grid.Column="0" Text="COMPROBANTE" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="ASIENTO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="2" Text="CUENTA" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="3" Text="TIPO" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="4" Text="MONTO" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="5" Text="SALDO" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="6" Text="FECHA" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="4" Text="MONTO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                  <TextBlock Grid.Column="5" Text="SALDO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                  <TextBlock Grid.Column="6" Text="FECHA" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
               <tablas:TablaEstandar.Filas>
@@ -93,14 +100,14 @@
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaNotaContableTabla">
                       <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="130,120,120,80,100,110,*" ColumnSpacing="8">
-                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Comprobante}" />
-                          <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding NumeroAsiento}" />
-                          <TextBlock Grid.Column="2" Text="{Binding NumeroCuenta}" />
+                        <Grid ColumnDefinitions="112,100,120,80,110,110,*" ColumnSpacing="8">
+                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Comprobante}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Comprobante}" />
+                          <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding NumeroAsiento}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding NumeroAsiento}" />
+                          <TextBlock Grid.Column="2" Text="{Binding NumeroCuenta}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding NumeroCuenta}" />
                           <TextBlock Grid.Column="3" Text="{Binding TipoNota}" />
-                          <TextBlock Grid.Column="4" Text="{Binding Monto}" />
-                          <TextBlock Grid.Column="5" Text="{Binding SaldoResultante}" />
-                          <TextBlock Grid.Column="6" Text="{Binding FechaContable, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
+                          <TextBlock Grid.Column="4" Text="{Binding Monto}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="5" Text="{Binding SaldoResultante}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="6" Text="{Binding FechaContable, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" TextAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                       </Border>
                     </DataTemplate>

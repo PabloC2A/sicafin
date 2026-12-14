@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -32,20 +32,18 @@
         <SelectableTextBlock Text="{Binding ResumenApertura}" TextWrapping="Wrap" />
       </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
-        <Border Classes="banner-informativo">
-          <TextBlock Text="Aquí solo se muestran las cuentas abiertas en esta sesión, no todas las cuentas de ahorro."
-                     TextWrapping="Wrap" />
-        </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Cuentas abiertas en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <TextBlock Text="Esta tabla solo muestra las cuentas abiertas durante su sesión."
+                       Classes="texto-secundario" TextWrapping="Wrap" />
             <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorCuentas.Vacio}">
               <tablas:TablaEstandar.Encabezado>
-                <Grid ColumnDefinitions="150,240,120,120,*" ColumnSpacing="12">
+                <Grid ColumnDefinitions="1.35*,2.2*,1.2*,1.25*,1.15*" ColumnSpacing="12">
                   <TextBlock Grid.Column="0" Text="NÚMERO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="CUENTA ID" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="2" Text="DISPONIBLE" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="2" Text="SALDO DISPONIBLE" Classes="encabezado-lista-entidad" TextAlignment="Right" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" HorizontalAlignment="Center" />
                   <TextBlock Grid.Column="4" Text="APERTURA" Classes="encabezado-lista-entidad" />
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
@@ -55,12 +53,14 @@
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaCuentaAhorroAbierta">
                       <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="150,240,120,120,*" ColumnSpacing="12">
-                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding NumeroCuenta}" />
-                          <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding CuentaAhorroId}" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Grid.Column="2" Text="{Binding SaldoDisponible}" />
-                          <TextBlock Grid.Column="3" Text="{Binding Estado}" />
-                          <TextBlock Grid.Column="4" Text="{Binding FechaApertura, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
+                        <Grid ColumnDefinitions="1.35*,2.2*,1.2*,1.25*,1.15*" ColumnSpacing="12">
+                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding NumeroCuenta}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                          <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding CuentaAhorroId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="2" Text="{Binding SaldoDisponible}" Classes="entidad-mono"
+                                     TextAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap" />
+                          <prim:InsigniaEstado Grid.Column="3" Texto="{Binding Estado}" Tipo="{Binding Estado}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="4" Text="{Binding FechaApertura, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" />
                         </Grid>
                       </Border>
                     </DataTemplate>

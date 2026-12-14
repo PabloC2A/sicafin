@@ -7,6 +7,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentAvalonia.Styling;
+using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Pruebas.Comun;
 
 namespace SICAFIN.Pruebas.Nucleo;
@@ -186,15 +187,17 @@ public sealed class SistemaVisualPruebas
         SesionAvalonia.Ejecutar(() =>
         {
             var selectorFecha = new DatePicker();
-            var calendario = new CalendarDatePicker();
+            var calendario = new CampoFecha();
             var entrada = new TextBox { PlaceholderText = "Nombre" };
             var combo = new ComboBox { ItemsSource = OpcionesIdentificacion, SelectedIndex = 0 };
 
+            var boton = new Button { Content = "Consultar" };
             var fila = new StackPanel { Spacing = 8 };
             fila.Children.Add(entrada);
             fila.Children.Add(combo);
             fila.Children.Add(selectorFecha);
             fila.Children.Add(calendario);
+            fila.Children.Add(boton);
 
             var ventana = new Window { Width = 640, Height = 420, Content = fila };
             try
@@ -215,6 +218,18 @@ public sealed class SistemaVisualPruebas
                     .FirstOrDefault(b => b.Name == "PART_Button");
                 Assert.NotNull(calendarButton);
                 Assert.Equal(0d, calendarButton.MinHeight);
+
+                var entradaFecha = Assert.Single(calendario.GetVisualDescendants().OfType<TextBox>(),
+                    campo => campo.Name == "PART_TextBox");
+                Assert.Equal(entrada.Bounds.Height, selectorFecha.Bounds.Height, 0);
+                Assert.Equal(entrada.Bounds.Height, calendario.Bounds.Height, 0);
+                Assert.Equal(entrada.Bounds.Height, entradaFecha.Bounds.Height, 0);
+                Assert.Equal(Avalonia.Layout.VerticalAlignment.Center, entrada.VerticalContentAlignment);
+                Assert.Equal(Avalonia.Layout.VerticalAlignment.Center, entradaFecha.VerticalContentAlignment);
+                Assert.InRange(flyoutButton.Bounds.Height, selectorFecha.Bounds.Height - 2d, selectorFecha.Bounds.Height);
+                Assert.Equal(Avalonia.Layout.VerticalAlignment.Center, selectorFecha.VerticalContentAlignment);
+                Assert.Equal(Avalonia.Layout.VerticalAlignment.Center, calendario.VerticalContentAlignment);
+                Assert.Equal(Avalonia.Layout.VerticalAlignment.Center, boton.VerticalContentAlignment);
             }
             finally
             {

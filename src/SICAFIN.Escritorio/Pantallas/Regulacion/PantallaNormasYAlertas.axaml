@@ -54,14 +54,20 @@
                               AutomationProperties.Name="Norma para filtrar artículos" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha referencia (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaReferenciaNormas, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha referencia" />
+                    <TextBlock x:Name="EtiquetaFechaReferenciaNormas" Text="Fecha de referencia (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaReferenciaNormas, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaReferenciaNormas}" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <WrapPanel>
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
                   <CheckBox Content="Solo vigentes" IsChecked="{Binding SoloNormasVigentes}" Margin="0,0,16,0" />
                   <Button Classes="boton-secundario" Content="Consultar normas" Command="{Binding ConsultarNormasCommand}" />
                 </WrapPanel>
+              </StackPanel>
+            </Border>
+
+            <Border x:Name="TarjetaResultado" Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Normas encontradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <tablas:TablaTexto DataContext="{Binding TablaNormas}" />
               </StackPanel>
             </Border>
@@ -103,7 +109,7 @@
                               AutomationProperties.Name="Norma derogatoria (opcional)" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Derogar artículo"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Derogar artículo"
                         Command="{Binding SolicitarDerogacionCommand}" />
               </StackPanel>
             </Border>
@@ -136,8 +142,14 @@
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Límite" Texto="{Binding LimiteAlertasTexto}" />
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Consultar alertas"
+                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Consultar alertas"
                         Command="{Binding ConsultarAlertasCommand}" />
+              </StackPanel>
+            </Border>
+
+            <Border x:Name="ResultadoAlertas" Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Alertas encontradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <tablas:TablaTexto DataContext="{Binding TablaAlertas}" />
               </StackPanel>
             </Border>
@@ -169,7 +181,7 @@
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Acción correctiva" Texto="{Binding AccionCorrectiva}" Multilinea="True" />
                 <form:CampoTexto Etiqueta="Justificación de cierre" Texto="{Binding JustificacionCierre}" Multilinea="True" />
-                <WrapPanel>
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
                   <Button Classes="boton-secundario" Content="Registrar gestión" Command="{Binding GestionarAlertaCommand}" Margin="0,0,8,4" />
                   <Button Classes="boton-primario" Content="Cerrar alerta" Command="{Binding SolicitarCierreAlertaCommand}" Margin="0,0,0,4" />
                 </WrapPanel>

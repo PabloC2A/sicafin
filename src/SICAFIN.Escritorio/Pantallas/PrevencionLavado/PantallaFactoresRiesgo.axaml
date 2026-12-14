@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -22,11 +22,11 @@
           <tablas:TablaEstandar x:Name="TablaFactoresRiesgo" AnchoMinimoContenido="860"
                                 IsVisible="{Binding !PaginadorFactores.Vacio}">
             <tablas:TablaEstandar.Encabezado>
-              <Grid ColumnDefinitions="150,*,150,90" ColumnSpacing="12">
+              <Grid ColumnDefinitions="150,*,178,96" ColumnSpacing="12">
                 <TextBlock Grid.Column="0" Text="DIMENSIÓN" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="1" Text="DESCRIPCIÓN" Classes="encabezado-lista-entidad" />
-                <TextBlock Grid.Column="2" Text="PESO (MILLONÉSIMAS)" Classes="encabezado-lista-entidad" />
-                <TextBlock Grid.Column="3" Text="VERSIÓN" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="PESO (MILLONÉSIMAS)" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                <TextBlock Grid.Column="3" Text="VERSIÓN" Classes="encabezado-lista-entidad" TextAlignment="Right" />
               </Grid>
             </tablas:TablaEstandar.Encabezado>
             <tablas:TablaEstandar.Filas>
@@ -34,11 +34,11 @@
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="pan:FilaFactorRiesgoTabla">
                     <Border Classes="fila-datos">
-                      <Grid ColumnDefinitions="150,*,150,90" ColumnSpacing="12">
+                      <Grid ColumnDefinitions="150,*,178,96" ColumnSpacing="12">
                         <TextBlock Grid.Column="0" Text="{Binding Dimension}" FontWeight="SemiBold" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding Descripcion}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Descripcion}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2" Classes="entidad-mono" Text="{Binding PesoMillonesimas}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="3" Classes="entidad-mono" Text="{Binding Version}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Classes="entidad-mono" Text="{Binding PesoMillonesimas}" VerticalAlignment="Center" TextAlignment="Right" />
+                        <TextBlock Grid.Column="3" Classes="entidad-mono" Text="{Binding Version}" VerticalAlignment="Center" TextAlignment="Right" />
                       </Grid>
                     </Border>
                   </DataTemplate>

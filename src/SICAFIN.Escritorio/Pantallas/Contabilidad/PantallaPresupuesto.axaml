@@ -48,20 +48,20 @@
                               AutomationProperties.Name="Cuenta contable (opcional)" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Consultar ejecución"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Consultar ejecución"
                         Command="{Binding ConsultarEjecucionPresupuestoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenEjecucion}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenEjecucion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorEjecucion.Vacio}">
+                <tablas:TablaEstandar AnchoMinimoContenido="800" IsVisible="{Binding !PaginadorEjecucion.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="90,*,60,110,110,110,80" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="90,*,56,124,112,112,84" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="CUENTA" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="NOMBRE" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="MES" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="3" Text="PRESUP." Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="4" Text="EJECUTADO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="5" Text="VARIACIÓN" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="6" Text="% EJEC." Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="PRESUPUESTADO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="4" Text="EJECUTADO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="5" Text="VARIACIÓN" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="6" Text="% EJEC." Classes="encabezado-lista-entidad" TextAlignment="Right" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -69,14 +69,14 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaEjecucionPresupuestoTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="90,*,60,110,110,110,80" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="90,*,56,124,112,112,84" ColumnSpacing="8">
                               <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding CodigoCuenta}" />
-                              <TextBlock Grid.Column="1" Text="{Binding NombreCuenta}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="1" Text="{Binding NombreCuenta}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding NombreCuenta}" />
                               <TextBlock Grid.Column="2" Text="{Binding Mes}" />
-                              <TextBlock Grid.Column="3" Text="{Binding Presupuestado}" />
-                              <TextBlock Grid.Column="4" Text="{Binding Ejecutado}" />
-                              <TextBlock Grid.Column="5" Text="{Binding Variacion}" />
-                              <TextBlock Grid.Column="6" Text="{Binding PorcentajeEjecucion}" />
+                              <TextBlock Grid.Column="3" Text="{Binding Presupuestado}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="4" Text="{Binding Ejecutado}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="5" Text="{Binding Variacion}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="6" Text="{Binding PorcentajeEjecucion}" TextAlignment="Right" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -125,10 +125,12 @@
                   <TextBox Text="{Binding MesPartidaTexto}" PlaceholderText="Mes (1-12)"  AutomationProperties.Name="Mes (1-12)"/>
                   <TextBox Text="{Binding ValorPartidaTexto}" PlaceholderText="Valor (USD)"  AutomationProperties.Name="Valor (USD)"/>
                 </diseno:GrillaCamposAdaptativa>
-                <StackPanel Orientation="Horizontal" Spacing="10">
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
                   <Button Classes="boton-secundario" Content="Agregar partida" Command="{Binding AgregarPartidaPresupuestoCommand}" />
                   <Button Classes="boton-secundario" Content="Quitar partida" Command="{Binding QuitarPartidaPresupuestoCommand}" />
-                </StackPanel>
+                </WrapPanel>
+                <TextBlock Text="Partidas preparadas" Classes="etiqueta-campo"
+                           IsVisible="{Binding PartidasEntrada.Count}" />
                 <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PartidasEntrada}"
                          SelectedItem="{Binding PartidaSeleccionada, Mode=TwoWay}"
                          IsVisible="{Binding PartidasEntrada.Count}">
@@ -138,13 +140,13 @@
                         <Grid ColumnDefinitions="*,80,140" ColumnSpacing="8">
                           <TextBlock Grid.Column="0" Text="{Binding CuentaMostrar}" TextTrimming="CharacterEllipsis" />
                           <TextBlock Grid.Column="1" Text="{Binding Mes}" />
-                          <TextBlock Grid.Column="2" Text="{Binding ValorTexto}" />
+                          <TextBlock Grid.Column="2" Text="{Binding ValorTexto}" TextAlignment="Right" />
                         </Grid>
                       </Border>
                     </DataTemplate>
                   </ListBox.ItemTemplate>
                 </ListBox>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar presupuesto"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar presupuesto"
                         Command="{Binding RegistrarPresupuestoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenRegistro}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenRegistro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -183,9 +185,12 @@
                     <TextBlock Text="Nuevo valor (USD)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding NuevoValorReformaTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Nuevo valor (USD)"/>
                   </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaMotivoReforma" Text="Motivo de la reforma" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding MotivoReforma}" AutomationProperties.LabeledBy="{Binding #EtiquetaMotivoReforma}" />
+                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding MotivoReforma}" PlaceholderText="Motivo de la reforma presupuestaria"  AutomationProperties.Name="Reformar partida presupuestaria"/>
-                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Reformar presupuesto"
+                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Reformar presupuesto"
                         Command="{Binding ReformarPresupuestoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenReforma}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenReforma, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

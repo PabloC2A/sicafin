@@ -1,9 +1,10 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaNormativa"
              x:DataType="pan:PantallaNormativaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -31,13 +32,13 @@
       <tablas:TablaEstandar AnchoMinimoContenido="900"
                             IsVisible="{Binding PaginadorProductos.HayResultados}">
       <tablas:TablaEstandar.Encabezado>
-        <Grid ColumnDefinitions="2*,105,115,105,2*,205" ColumnSpacing="12">
+        <Grid ColumnDefinitions="2.3*,110,100,110,2*,185" ColumnSpacing="12">
           <TextBlock Text="PRODUCTO" Classes="encabezado-lista-entidad" />
-          <TextBlock Grid.Column="1" Text="ESTADO" Classes="encabezado-lista-entidad" />
-          <TextBlock Grid.Column="2" Text="APERTURA" Classes="encabezado-lista-entidad" />
-          <TextBlock Grid.Column="3" Text="SALDO MÍNIMO" Classes="encabezado-lista-entidad" />
+          <TextBlock Grid.Column="1" Text="ESTADO" Classes="encabezado-lista-entidad" HorizontalAlignment="Center" />
+          <TextBlock Grid.Column="2" Text="APERTURA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+          <TextBlock Grid.Column="3" Text="SALDO MÍNIMO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
           <TextBlock Grid.Column="4" Text="TASA ANUAL Y VIGENCIA" Classes="encabezado-lista-entidad" />
-          <TextBlock Grid.Column="5" Text="ACCIONES" Classes="encabezado-lista-entidad" />
+          <TextBlock Grid.Column="5" Text="ACCIONES" Classes="encabezado-lista-entidad" HorizontalAlignment="Center" />
         </Grid>
       </tablas:TablaEstandar.Encabezado>
       <tablas:TablaEstandar.Filas>
@@ -45,31 +46,45 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="pan:FilaProductoAhorro">
               <Border Classes="fila-datos">
-                <Grid ColumnDefinitions="2*,105,115,105,2*,205" ColumnSpacing="12">
+                <Grid ColumnDefinitions="2.3*,110,100,110,2*,185" ColumnSpacing="12">
                   <StackPanel Spacing="4" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Codigo}" Classes="texto-secundario" TextWrapping="Wrap" />
                   </StackPanel>
-                  <TextBlock Grid.Column="1" Text="{Binding Estado}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="2" Text="{Binding MinimoApertura}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="3" Text="{Binding SaldoMinimo}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <prim:InsigniaEstado Grid.Column="1" Texto="{Binding Estado}" Tipo="{Binding Estado}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Text="{Binding MinimoApertura}" Classes="entidad-mono" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="3" Text="{Binding SaldoMinimo}" Classes="entidad-mono" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" />
                   <SelectableTextBlock Grid.Column="4" Text="{Binding Tasas}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                  <WrapPanel Grid.Column="5"
+                  <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4"
+                              HorizontalAlignment="Center" VerticalAlignment="Center"
                              IsEnabled="{Binding $parent[pan:PantallaNormativa].((pan:PantallaNormativaViewModel)DataContext).PuedeEditar}">
-                    <Button x:Name="ActivarAhorro" Classes="boton-secundario" Content="Activar" Margin="0,0,6,4"
+                    <Button x:Name="ActivarAhorro" Classes="boton-accion-fila"
+                            AutomationProperties.Name="Activar" ToolTip.Tip="Activar"
                             Command="{Binding $parent[pan:PantallaNormativa].((pan:PantallaNormativaViewModel)DataContext).ActivarCommand}"
-                            CommandParameter="{Binding}" IsVisible="{Binding PuedeActivar}" />
-                    <Button x:Name="SuspenderAhorro" Classes="boton-secundario" Content="Suspender" Margin="0,0,6,4"
+                            CommandParameter="{Binding}" IsVisible="{Binding PuedeActivar}">
+                      <material:MaterialIcon Kind="PlayCircleOutline" Width="18" Height="18" Foreground="{DynamicResource ColorPrimario}" />
+                    </Button>
+                    <Button x:Name="SuspenderAhorro" Classes="boton-accion-fila"
+                            AutomationProperties.Name="Suspender" ToolTip.Tip="Suspender"
                             Command="{Binding $parent[pan:PantallaNormativa].((pan:PantallaNormativaViewModel)DataContext).SuspenderCommand}"
-                            CommandParameter="{Binding}" IsVisible="{Binding PuedeSuspender}" />
-                    <Button x:Name="FijarTasaAhorro" Classes="boton-secundario" Content="Fijar tasa" Margin="0,0,6,4"
+                            CommandParameter="{Binding}" IsVisible="{Binding PuedeSuspender}">
+                      <material:MaterialIcon Kind="PauseCircleOutline" Width="18" Height="18" Foreground="{DynamicResource ColorTextoAdvertencia}" />
+                    </Button>
+                    <Button x:Name="FijarTasaAhorro" Classes="boton-accion-fila"
+                            AutomationProperties.Name="Fijar tasa" ToolTip.Tip="Fijar tasa"
                             Command="{Binding $parent[pan:PantallaNormativa].((pan:PantallaNormativaViewModel)DataContext).FijarTasaCommand}"
-                            CommandParameter="{Binding}" IsVisible="{Binding PuedeFijarTasa}" />
-                    <Button x:Name="RetirarAhorro" Classes="boton-precaucion" Content="Retirar" Margin="0,0,6,4"
+                            CommandParameter="{Binding}" IsVisible="{Binding PuedeFijarTasa}">
+                      <material:MaterialIcon Kind="PercentOutline" Width="18" Height="18" Foreground="{DynamicResource ColorPrimario}" />
+                    </Button>
+                    <Button x:Name="RetirarAhorro" Classes="boton-accion-fila"
+                            AutomationProperties.Name="Retirar" ToolTip.Tip="Retirar"
                             Command="{Binding $parent[pan:PantallaNormativa].((pan:PantallaNormativaViewModel)DataContext).RetirarCommand}"
-                            CommandParameter="{Binding}" IsVisible="{Binding PuedeRetirar}" />
+                            CommandParameter="{Binding}" IsVisible="{Binding PuedeRetirar}">
+                      <material:MaterialIcon Kind="ArchiveOutline" Width="18" Height="18" Foreground="{DynamicResource ColorTextoError}" />
+                    </Button>
                     <TextBlock Text="Sin acciones" Classes="texto-secundario" IsVisible="{Binding SinAcciones}" />
-                  </WrapPanel>
+                  </StackPanel>
                 </Grid>
               </Border>
             </DataTemplate>

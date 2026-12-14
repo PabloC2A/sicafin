@@ -48,18 +48,18 @@
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Rol de contraparte *" Classes="etiqueta-campo" />
+                    <TextBlock x:Name="EtiquetaRoldecontraparte" Text="Rol de contraparte *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding RolesContraparte}" SelectedItem="{Binding RolContraparte}" HorizontalAlignment="Stretch"
                               DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Rol de contraparte"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Tipo de diligencia *" Classes="etiqueta-campo" />
+                    <TextBlock x:Name="EtiquetaTipodediligencia" Text="Tipo de diligencia *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding TiposDiligencia}" SelectedItem="{Binding TipoDiligencia}" HorizontalAlignment="Stretch"
                               DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Tipo de diligencia"/>
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Disparador" Texto="{Binding Disparador}" />
                   <form:CampoTexto Etiqueta="Días prórroga UAFE" Texto="{Binding DiasProrrogaTexto}" />
-                  <form:CampoTexto Etiqueta="Frecuencia actualización (meses)" Texto="{Binding FrecuenciaMesesTexto}" />
+                  <form:CampoTexto Etiqueta="Frecuencia de actualización (meses)" Texto="{Binding FrecuenciaMesesTexto}" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Lista de control (opcional)" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
@@ -74,11 +74,11 @@
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Medidas aplicadas" Texto="{Binding Medidas}" Multilinea="True" />
-                <WrapPanel>
+                <WrapPanel ItemSpacing="8" LineSpacing="6">
                   <CheckBox Content="Existe sospecha previa" IsChecked="{Binding ExisteSospecha}" Margin="0,0,16,0" />
                   <CheckBox Content="Coincidencia en lista de control" IsChecked="{Binding CoincidenciaLista}" />
                 </WrapPanel>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Iniciar diligencia"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Iniciar diligencia"
                         Command="{Binding IniciarDiligenciaCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenDiligencia}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenDiligencia, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -123,7 +123,7 @@
                   <form:CampoTexto Etiqueta="Cónyuge o conviviente (opcional)" Texto="{Binding ConyugeNombres}" />
                   <form:CampoTexto Etiqueta="Identificación cónyuge" Texto="{Binding ConyugeIdentificacion}" />
                 </diseno:GrillaCamposAdaptativa>
-                <WrapPanel>
+                <WrapPanel ItemSpacing="8" LineSpacing="6">
                   <CheckBox Content="Es PEP" IsChecked="{Binding EsPep}" Margin="0,0,16,0" />
                   <CheckBox Content="Autoriza verificación" IsChecked="{Binding AutorizaVerificacion}" Margin="0,0,16,0" />
                   <CheckBox Content="Declaración de veracidad" IsChecked="{Binding DeclaracionVeracidad}" Margin="0,0,16,0" />
@@ -156,7 +156,7 @@
                 </Border>
                 <form:CampoTexto Etiqueta="Calificaciones de factores (opcional)" Texto="{Binding CalificacionesTexto}" Multilinea="True"
                                  Ayuda="Una línea por factor: factor_uuid|probabilidad_%|impacto_%" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar formulario Conozca"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar formulario Conozca"
                         Command="{Binding RegistrarConozcaCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenConozca}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenConozca, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -216,7 +216,7 @@
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Descripción de operación" Texto="{Binding EvalDescripcion}" />
                 <CheckBox Content="Evaluar también tope RESU" IsChecked="{Binding EvaluarTopeResu}" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Evaluar control"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Evaluar control"
                         Command="{Binding EvaluarControlEfectivoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenControlEfectivo}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenControlEfectivo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -254,7 +254,7 @@
                     </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar formulario de licitud"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar formulario de licitud"
                         Command="{Binding RegistrarFormularioLicitudCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenLicitud}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenLicitud, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

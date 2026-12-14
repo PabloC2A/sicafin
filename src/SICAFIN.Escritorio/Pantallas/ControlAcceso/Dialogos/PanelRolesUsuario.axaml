@@ -1,10 +1,9 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
-             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelRolesUsuario"
@@ -21,53 +20,54 @@
           <SelectableTextBlock Text="{Binding MensajeInformativoActual}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         </Border>
         <StackPanel Spacing="12" IsEnabled="{Binding PuedeEditar}">
-          <diseno:GrillaCamposAdaptativa AnchoColapso="600"
+          <diseno:GrillaCamposAdaptativa AnchoColapso="430"
                                          ColumnasMaximas="2"
                                          ColumnSpacing="16"
                                          RowSpacing="12">
             <StackPanel Spacing="4">
-              <TextBlock Text="Identificador de usuario" Classes="etiqueta-campo" />
+              <TextBlock x:Name="EtiquetaUsuarioId" Text="Identificador de usuario" Classes="etiqueta-campo" TextWrapping="Wrap" />
               <TextBox x:Name="CampoUsuarioId"
                        Text="{Binding UsuarioId, Mode=TwoWay}"
-                       AutomationProperties.Name="Identificador de usuario" />
+                       AutomationProperties.LabeledBy="{Binding #EtiquetaUsuarioId}" />
             </StackPanel>
 
             <StackPanel Spacing="4">
-              <TextBlock Text="Identificador de rol" Classes="etiqueta-campo" />
+              <TextBlock x:Name="EtiquetaRolId" Text="Identificador de rol" Classes="etiqueta-campo" TextWrapping="Wrap" />
               <TextBox x:Name="CampoRolId"
                        Text="{Binding RolId, Mode=TwoWay}"
-                       AutomationProperties.Name="Identificador de rol" />
+                       AutomationProperties.LabeledBy="{Binding #EtiquetaRolId}" />
             </StackPanel>
 
             <StackPanel Spacing="4">
-              <TextBlock Text="Inicio de vigencia" Classes="etiqueta-campo" />
+              <TextBlock x:Name="EtiquetaDesde" Text="Inicio de vigencia" Classes="etiqueta-campo" TextWrapping="Wrap" />
               <form:CampoFecha x:Name="CampoDesde"
                        SelectedDate="{Binding Desde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                       AutomationProperties.Name="Inicio de vigencia" />
+                       AutomationProperties.LabeledBy="{Binding #EtiquetaDesde}" />
             </StackPanel>
 
             <StackPanel Spacing="4">
-              <TextBlock Text="Fin de vigencia (opcional)" Classes="etiqueta-campo" />
+              <TextBlock x:Name="EtiquetaHasta" Text="Fin de vigencia (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
               <form:CampoFecha x:Name="CampoHasta"
                        SelectedDate="{Binding Hasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                       AutomationProperties.Name="Fin de vigencia" />
+                       AutomationProperties.LabeledBy="{Binding #EtiquetaHasta}" />
             </StackPanel>
           </diseno:GrillaCamposAdaptativa>
 
+          <TextBlock Text="Retiro de rol" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
           <StackPanel Spacing="4">
-            <TextBlock Text="Fecha de retiro" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaFechaRetiro" Text="Fecha de retiro" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha x:Name="CampoFechaRetiro"
                      SelectedDate="{Binding FechaRetiro, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                     AutomationProperties.Name="Fecha de retiro" />
+                     AutomationProperties.LabeledBy="{Binding #EtiquetaFechaRetiro}" />
+            <TextBlock Text="Use esta fecha solo si va a retirar el rol." Classes="ayuda-campo" TextWrapping="Wrap" />
           </StackPanel>
         </StackPanel>
       </StackPanel>
     </dialogos:DialogoFormulario.ContenidoFormulario>
     <dialogos:DialogoFormulario.AccionesAdicionales>
-      <WrapPanel Orientation="Horizontal">
+      <WrapPanel ItemSpacing="12" LineSpacing="8">
         <Button x:Name="BotonAsignarRol"
                 Classes="boton-secundario"
-                Margin="0,0,12,8"
                 Command="{Binding AsignarRolCommand}"
                 AutomationProperties.Name="Asignar rol">
           <prim:EtiquetaIcono Icono="ShieldPlusOutline" Texto="Asignar rol" TamanoIcono="16" />
@@ -75,7 +75,6 @@
 
         <Button x:Name="BotonRetirarRol"
                 Classes="boton-peligro"
-                Margin="0,0,0,8"
                 Command="{Binding RetirarRolCommand}"
                 AutomationProperties.Name="Retirar rol">
           <prim:EtiquetaIcono Icono="ShieldRemoveOutline" Texto="Retirar rol" TamanoIcono="16" />

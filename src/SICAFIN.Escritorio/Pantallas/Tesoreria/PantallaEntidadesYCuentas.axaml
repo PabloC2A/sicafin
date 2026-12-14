@@ -26,10 +26,6 @@
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Entidades del SFN">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <Border Classes="banner-informativo">
-              <TextBlock Text="Aquí solo se muestran las entidades y cuentas institucionales registradas o actualizadas en esta sesión."
-                         TextWrapping="Wrap" />
-            </Border>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar o actualizar entidad del SFN" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -62,7 +58,7 @@
                     </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Guardar entidad SFN"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Guardar entidad SFN"
                         Command="{Binding RegistrarOActualizarEntidadSfnCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenEntidad}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenEntidad, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -71,14 +67,16 @@
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Entidades trabajadas en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <tablas:TablaEstandar AnchoMinimoContenido="680" IsVisible="{Binding !PaginadorEntidades.Vacio}">
+                <TextBlock Text="Entidades registradas o actualizadas en esta sesión" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <TextBlock Text="Seleccione una fila para completar el identificador al actualizar la entidad o registrar una cuenta."
+                           TextWrapping="Wrap" IsVisible="{Binding !PaginadorEntidades.Vacio}" />
+                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorEntidades.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="240,120,110,*" ColumnSpacing="8">
-                      <TextBlock Grid.Column="0" Text="ENTIDAD ID" Classes="encabezado-lista-entidad" />
+                    <Grid ColumnDefinitions="284,140,126,*" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="IDENTIFICADOR DE LA ENTIDAD" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="TIPO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="3" Text="ACCIÓN" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="OPERACIÓN" Classes="encabezado-lista-entidad" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -87,7 +85,7 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaEntidadSfnTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="240,120,110,*" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="284,140,126,*" ColumnSpacing="8">
                               <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding EntidadSfnId}" TextTrimming="CharacterEllipsis" />
                               <TextBlock Grid.Column="1" Text="{Binding Tipo}" />
                               <TextBlock Grid.Column="2" Text="{Binding CodigoEntidad}" />
@@ -103,7 +101,7 @@
                   </tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
                 <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin entidades en esta sesión"
-                                  Mensaje="Registre una entidad financiera para utilizar su código en cuentas o inversiones."
+                                  Mensaje="Registre una entidad financiera para seleccionarla al registrar una cuenta institucional."
                                   MostrarAccion="False" IsVisible="{Binding PaginadorEntidades.Vacio}" />
               </StackPanel>
             </Border>
@@ -156,7 +154,7 @@
                   <ComboBox ItemsSource="{Binding TiposEntidadSfn}" SelectedItem="{Binding TipoNuevaEntidad}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de nueva entidad (opcional)"/>
                   <TextBox Text="{Binding CodigoNuevaEntidad}" PlaceholderText="Código nueva entidad (opcional)" AutomationProperties.Name="Código nueva entidad (opcional)"/>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar cuenta institucional"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar cuenta institucional"
                         Command="{Binding RegistrarCuentaInstitucionalCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenCuenta}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenCuenta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -166,10 +164,10 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Cuentas registradas en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <tablas:TablaEstandar AnchoMinimoContenido="700" IsVisible="{Binding !PaginadorCuentas.Vacio}">
+                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorCuentas.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="220,140,110,*" ColumnSpacing="8">
-                      <TextBlock Grid.Column="0" Text="CUENTA INST. ID" Classes="encabezado-lista-entidad" />
+                    <Grid ColumnDefinitions="284,142,130,*" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="IDENTIFICADOR DE LA CUENTA" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="NÚMERO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="TIPO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="3" Text="FIRMAS" Classes="encabezado-lista-entidad" />
@@ -180,7 +178,7 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaCuentaInstitucionalTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="220,140,110,*" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="284,142,130,*" ColumnSpacing="8">
                               <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding CuentaInstId}" TextTrimming="CharacterEllipsis" />
                               <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding Numero}" />
                               <TextBlock Grid.Column="2" Text="{Binding Tipo}" />
@@ -196,7 +194,7 @@
                   </tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
                 <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin cuentas en esta sesión"
-                                  Mensaje="Registre una cuenta institucional para usar su código en movimientos y conciliación bancaria."
+                                  Mensaje="Registre una cuenta institucional para usarla en movimientos y conciliación bancaria."
                                   MostrarAccion="False" IsVisible="{Binding PaginadorCuentas.Vacio}" />
               </StackPanel>
             </Border>

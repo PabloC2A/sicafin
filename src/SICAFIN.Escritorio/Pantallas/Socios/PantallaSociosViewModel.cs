@@ -65,6 +65,48 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
     [ObservableProperty]
     public partial bool Principal { get; set; }
 
+    [ObservableProperty]
+    public partial bool MostrarEditorContacto { get; private set; }
+
+    [RelayCommand]
+    private void AbrirNuevoContacto()
+    {
+        if (!PuedeEditar || !HayPersona || Ocupado)
+        {
+            return;
+        }
+
+        NuevoContacto();
+        Mensaje = null;
+        MostrarEditorContacto = true;
+    }
+
+    [RelayCommand]
+    private void AbrirEdicionContacto()
+    {
+        if (!PuedeEditar || !HayPersona || Ocupado || ContactoSeleccionado is null)
+        {
+            return;
+        }
+
+        OnContactoSeleccionadoChanged(ContactoSeleccionado);
+        Mensaje = null;
+        MostrarEditorContacto = true;
+    }
+
+    [RelayCommand]
+    private void CerrarEditorContacto()
+    {
+        if (Ocupado || GuardarContactoCommand.IsRunning)
+        {
+            return;
+        }
+
+        MostrarEditorContacto = false;
+        OnContactoSeleccionadoChanged(ContactoSeleccionado);
+        Mensaje = null;
+    }
+
     partial void OnTipoIdentificacionChanged(Opcion? value) => LimpiarResultado();
 
     partial void OnIdentificacionChanged(string value) => LimpiarResultado();
@@ -205,6 +247,7 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
 
     private void LimpiarResultado()
     {
+        MostrarEditorContacto = false;
         NuevoContacto();
         Persona = null;
         _busquedaActual = null;

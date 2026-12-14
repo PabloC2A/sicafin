@@ -49,7 +49,7 @@
                              AutomationProperties.LabeledBy="{Binding #EtiquetaSaldoInicial}" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Abrir turno"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Abrir turno"
                         Command="{Binding AbrirTurnoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenTurno}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenTurno, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -60,18 +60,18 @@
 
         <TabItem Header="Conteo y cierre de caja" IsVisible="{Binding PuedeCerrarTurno}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <Border Classes="tarjeta">
+            <Border Classes="tarjeta" x:Name="TarjetaConteoCaja">
               <StackPanel Spacing="12">
-                <TextBlock Text="Conteo físico por denominación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock Text="1. Conteo físico por denominación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <Border Classes="resumen-operacion">
                   <TextBlock Text="{Binding ResumenTurnoCierre}" TextWrapping="Wrap" />
                 </Border>
                 <tablas:TablaEstandar AnchoMinimoContenido="560">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="150,140,*" ColumnSpacing="12">
+                    <Grid ColumnDefinitions="1.2*,1*,1.2*" ColumnSpacing="12">
                       <TextBlock Grid.Column="0" Text="DENOMINACIÓN" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="CANTIDAD" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="SUBTOTAL" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="SUBTOTAL" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -79,7 +79,7 @@
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaDenominacionArqueo">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="150,140,*" ColumnSpacing="12">
+                            <Grid ColumnDefinitions="1.2*,1*,1.2*" ColumnSpacing="12">
                               <TextBlock Grid.Column="0" Text="{Binding Etiqueta}" VerticalAlignment="Center" />
                               <StackPanel Grid.Column="1" Spacing="4">
                                 <TextBox Text="{Binding CantidadTexto}" MaxLength="7"
@@ -88,7 +88,7 @@
                                            Foreground="{DynamicResource ColorTextoError}" TextWrapping="Wrap"
                                            AutomationProperties.LiveSetting="Polite" />
                               </StackPanel>
-                              <TextBlock Grid.Column="2" Text="{Binding SubtotalTexto}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Text="{Binding SubtotalTexto}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -96,16 +96,24 @@
                     </ItemsControl>
                   </tablas:TablaEstandar.Filas>
                 </tablas:TablaEstandar>
-                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Calcular arqueo"
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta" x:Name="TarjetaComparacionCaja">
+              <StackPanel Spacing="12">
+                <TextBlock Text="2. Comparar con el sistema" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <TextBlock Text="Calcule el arqueo para revisar la diferencia antes de cerrar el turno."
+                           Classes="texto-secundario" TextWrapping="Wrap" />
+                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Calcular arqueo"
                         Command="{Binding CalcularArqueoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenArqueo}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenArqueo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
             </Border>
 
-            <Border Classes="tarjeta">
+            <Border Classes="tarjeta" x:Name="TarjetaCierreCaja">
               <StackPanel Spacing="12">
-                <TextBlock Text="Cierre definitivo con acta firmada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock Text="3. Cierre definitivo con acta firmada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaTestigo" Text="Testigo del arqueo (si existe diferencia)" Classes="etiqueta-campo" />
@@ -127,18 +135,18 @@
                               AutomationProperties.LabeledBy="{Binding #EtiquetaClasificacionActa}"
                               HorizontalAlignment="Stretch" />
                   </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaJustificacion" Text="Justificación" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding Justificacion}" MaxLength="400"
+                             PlaceholderText="Requerida si existe diferencia o excepción"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaJustificacion}" />
+                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <StackPanel Spacing="4">
-                  <TextBlock x:Name="EtiquetaJustificacion" Text="Justificación" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding Justificacion}" MaxLength="400"
-                           PlaceholderText="Requerida si existe diferencia o excepción"
-                           AutomationProperties.LabeledBy="{Binding #EtiquetaJustificacion}" />
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="12">
+                <WrapPanel ItemSpacing="12" LineSpacing="8">
                   <Button Classes="boton-secundario" Content="Adjuntar acta de arqueo" Command="{Binding ElegirActaCommand}" />
-                  <TextBlock Text="{Binding NombreActa}" VerticalAlignment="Center" Classes="texto-secundario" />
-                </StackPanel>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cerrar turno con arqueo"
+                  <TextBlock Text="{Binding NombreActa}" VerticalAlignment="Center" Classes="texto-secundario" TextWrapping="Wrap" />
+                </WrapPanel>
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Cerrar turno con arqueo"
                         Command="{Binding CerrarTurnoConArqueoCommand}" />
               </StackPanel>
             </Border>

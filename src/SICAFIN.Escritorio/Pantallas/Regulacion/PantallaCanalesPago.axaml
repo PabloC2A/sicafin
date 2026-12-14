@@ -26,11 +26,17 @@
       <StackPanel Spacing="16">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Canales configurados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <TextBlock Text="Consultar canales de pago" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <form:CampoBusqueda TextoBusqueda="{Binding FiltroProductoId, Mode=TwoWay}" LongitudMaxima="36"
-                                MarcadorPosicion="Código de producto (vacío = todos)"
+                                MarcadorPosicion="Identificador del producto (vacío para todos)"
                                 MostrarBotonLimpiar="False"
                                 ComandoBuscar="{Binding ConsultarCanalesCommand}" />
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="ResultadoCanales" Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Canales configurados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
             <tablas:TablaTexto DataContext="{Binding TablaCanales}" />
           </StackPanel>
         </Border>
@@ -59,7 +65,7 @@
             </diseno:GrillaCamposAdaptativa>
             <form:CampoTexto Etiqueta="Orden de imputación *" Texto="{Binding OrdenImputacionTexto}"
                              Ayuda="Separe en orden con coma: MORA, INTERES, CAPITAL" />
-            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Guardar configuración"
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Guardar configuración"
                     Command="{Binding ConfigurarCanalCommand}" />
             <SelectableTextBlock Text="{Binding ResumenCanal}" TextWrapping="Wrap"
                                  IsVisible="{Binding ResumenCanal, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -92,7 +98,7 @@
               <form:CampoTexto Etiqueta="Remuneración informada (USD) *" Texto="{Binding RemuneracionTexto}" Marcador="0.00" />
               <form:CampoTexto Etiqueta="Descuento solicitado (USD) *" Texto="{Binding DescuentoSolicitadoTexto}" Marcador="0.00" />
             </diseno:GrillaCamposAdaptativa>
-            <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Validar descuento"
+            <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Validar descuento"
                     Command="{Binding ValidarRolPagosCommand}" />
             <SelectableTextBlock Text="{Binding ResumenValidacionRol}" TextWrapping="Wrap"
                                  IsVisible="{Binding ResumenValidacionRol, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

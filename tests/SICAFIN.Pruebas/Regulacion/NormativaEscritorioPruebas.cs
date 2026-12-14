@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text.Json;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -55,6 +56,11 @@ public sealed class NormativaEscritorioPruebas
                 Dispatcher.UIThread.RunJobs();
                 var panel = Assert.Single(ventana.GetVisualDescendants().OfType<CapaDialogo>(), c => c.Name == "PanelAltaAhorro");
                 Assert.True(panel.Lateral && panel.IsEffectivelyVisible);
+                var editor = Assert.Single(panel.GetVisualDescendants().OfType<EditorProductoAhorro>());
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(editor, "Vigente desde *");
+                var campos = Assert.IsType<SICAFIN.Escritorio.Controles.Diseno.GrillaCamposAdaptativa>(
+                    editor.FindControl<Control>("CamposCondicionesProducto"));
+                Assert.Equal(2, campos.ColumnDefinitions.Count);
 
                 void CambiarTexto(string nombre, string valor) =>
                     Assert.Single(ventana.GetVisualDescendants().OfType<TextBox>(), t => t.Name == nombre).Text = valor;
@@ -194,7 +200,13 @@ public sealed class NormativaEscritorioPruebas
                     ventana.GetVisualDescendants().OfType<T>(), c => c.Name == nombre && c.IsEffectivelyVisible);
                 await Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("ConsultarAhorro").Command).ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
-                Visible<Button>(accion + "Ahorro").Command!.Execute(Visible<Button>(accion + "Ahorro").CommandParameter);
+                var botonAccion = Visible<Button>(accion + "Ahorro");
+                var etiquetaAccion = accion == "FijarTasa" ? "Fijar tasa" : accion;
+                Assert.Equal(etiquetaAccion, AutomationProperties.GetName(botonAccion));
+                Assert.Equal(etiquetaAccion, ToolTip.GetTip(botonAccion));
+                Assert.IsType<Material.Icons.Avalonia.MaterialIcon>(botonAccion.Content);
+                Assert.True(botonAccion.Focusable);
+                botonAccion.Command!.Execute(botonAccion.CommandParameter);
                 Dispatcher.UIThread.RunJobs();
                 var drawer = accion == "Activar" && !evaluacionExistente;
                 Assert.Equal(drawer, Visible<CapaDialogo>("SuperficieAccionAhorro").Lateral);
@@ -207,7 +219,13 @@ public sealed class NormativaEscritorioPruebas
                     Visible<TextBox>("RiesgosAhorro").Text = "Riesgo sintético";
                     Visible<ComboBox>("NivelRiesgoAhorro").SelectedIndex = 0;
                     Visible<TextBox>("ControlesAhorro").Text = "Control sintético";
-                    Visible<CampoFecha>("FechaEvaluacionAhorro").SelectedDate = new DateTime(2026, 11, 27);
+                    var fechaEvaluacion = Visible<CampoFecha>("FechaEvaluacionAhorro");
+                    var etiqueta = Assert.IsType<TextBlock>(Avalonia.Automation.AutomationProperties.GetLabeledBy(fechaEvaluacion));
+                    Assert.Equal("Fecha de evaluación *", etiqueta.Text);
+                    var campos = Assert.Single(fechaEvaluacion.GetVisualAncestors()
+                        .OfType<SICAFIN.Escritorio.Controles.Diseno.GrillaCamposAdaptativa>());
+                    Assert.Equal(2, campos.ColumnDefinitions.Count);
+                    fechaEvaluacion.SelectedDate = new DateTime(2026, 11, 27);
                 }
                 if (accion == "Retirar")
                 {

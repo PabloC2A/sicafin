@@ -27,25 +27,31 @@
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Doble firma" IsVisible="{Binding PuedeDobleFirma}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <Border Classes="banner-informativo">
-              <TextBlock Text="Consulte la solicitud por su identificador. Esta pantalla no lista las solicitudes pendientes."
-                         TextWrapping="Wrap" />
-            </Border>
-            <Border Classes="tarjeta">
+            <Border x:Name="TarjetaConsultaDobleFirma" Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Consultar y resolver solicitud" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock Text="1. Consultar solicitud" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <TextBlock Text="Ingrese el código para consultar una solicitud de doble firma." Classes="texto-secundario" TextWrapping="Wrap" />
                 <form:CampoBusqueda TextoBusqueda="{Binding SolicitudId, Mode=TwoWay}" LongitudMaxima="36"
                                     MarcadorPosicion="Código de la solicitud de doble firma"
                                     AutomationProperties.Name="Consultar solicitud de doble firma"
                                     ComandoBuscar="{Binding ConsultarSolicitudCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenSolicitud}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenSolicitud, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <TextBox Text="{Binding MotivoRechazo}" MaxLength="400"
-                         PlaceholderText="Motivo de rechazo (obligatorio solo si rechaza)"  AutomationProperties.Name="Consultar y resolver solicitud"/>
-                <StackPanel Orientation="Horizontal" Spacing="12">
+              </StackPanel>
+            </Border>
+            <Border x:Name="TarjetaResolucionDobleFirma" Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="2. Resolver solicitud" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <StackPanel Spacing="4">
+                  <TextBlock x:Name="EtiquetaMotivoRechazo" Text="Motivo del rechazo" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding MotivoRechazo}" MaxLength="400"
+                           PlaceholderText="Obligatorio solo si rechaza la solicitud"
+                           AutomationProperties.LabeledBy="{Binding #EtiquetaMotivoRechazo}" />
+                </StackPanel>
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="12" LineSpacing="8">
                   <Button Classes="boton-primario" Content="Aprobar solicitud" Command="{Binding AprobarSolicitudCommand}" />
                   <Button Classes="boton-secundario" Content="Rechazar solicitud" Command="{Binding RechazarSolicitudCommand}" />
-                </StackPanel>
+                </WrapPanel>
                 <SelectableTextBlock Text="{Binding ResumenResolucion}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenResolucion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
@@ -55,9 +61,10 @@
 
         <TabItem Header="Arqueo sorpresivo" IsVisible="{Binding PuedeArqueoSorpresivo}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <Border Classes="tarjeta">
+            <Border x:Name="TarjetaConteoSorpresivo" Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Conteo físico sorpresivo (el turno permanece abierto)" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock Text="1. Conteo físico" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <TextBlock Text="El turno permanece abierto." Classes="texto-secundario" TextWrapping="Wrap" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Caja *" Classes="etiqueta-campo" />
@@ -75,10 +82,10 @@
                 </diseno:GrillaCamposAdaptativa>
                 <tablas:TablaEstandar AnchoMinimoContenido="560">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="150,140,*" ColumnSpacing="12">
+                    <Grid ColumnDefinitions="2*,*,*" ColumnSpacing="12">
                       <TextBlock Grid.Column="0" Text="DENOMINACIÓN" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="CANTIDAD" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="SUBTOTAL" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="SUBTOTAL" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -86,7 +93,7 @@
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaDenominacionArqueo">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="150,140,*" ColumnSpacing="12">
+                            <Grid ColumnDefinitions="2*,*,*" ColumnSpacing="12">
                               <TextBlock Grid.Column="0" Text="{Binding Etiqueta}" VerticalAlignment="Center" />
                               <StackPanel Grid.Column="1" Spacing="4">
                                 <TextBox Text="{Binding CantidadTexto}" MaxLength="7"
@@ -95,7 +102,7 @@
                                            Foreground="{DynamicResource ColorTextoError}" TextWrapping="Wrap"
                                            AutomationProperties.LiveSetting="Polite" />
                               </StackPanel>
-                              <TextBlock Grid.Column="2" Text="{Binding SubtotalTexto}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Text="{Binding SubtotalTexto}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -103,11 +110,15 @@
                     </ItemsControl>
                   </tablas:TablaEstandar.Filas>
                 </tablas:TablaEstandar>
-                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Previsualizar arqueo sorpresivo"
+                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Previsualizar arqueo sorpresivo"
                         Command="{Binding PrevisualizarSorpresivoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenArqueoSorpresivo}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenArqueoSorpresivo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-
+              </StackPanel>
+            </Border>
+            <Border x:Name="TarjetaActaSorpresiva" Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="2. Acta y cierre del arqueo" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Testigo del arqueo (opcional)" Classes="etiqueta-campo" />
@@ -129,14 +140,14 @@
                               HorizontalAlignment="Stretch"  AutomationProperties.Name="Clasificación del acta"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding JustificacionSorpresivo}" MaxLength="400" PlaceholderText="Justificación"  AutomationProperties.Name="Conteo físico sorpresivo (el turno permanece abierto)"/>
-                <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBox Text="{Binding JustificacionSorpresivo}" MaxLength="400" PlaceholderText="Justificación" AutomationProperties.Name="Justificación del arqueo sorpresivo"/>
+                <TextBlock Text="{Binding NombreActaSorpresiva}" Classes="texto-secundario" TextWrapping="Wrap" />
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="12" LineSpacing="8">
                   <Button Classes="boton-secundario" Content="Adjuntar acta sorpresiva"
                           Command="{Binding ElegirActaSorpresivaCommand}" />
-                  <TextBlock Text="{Binding NombreActaSorpresiva}" VerticalAlignment="Center" Classes="texto-secundario" />
-                </StackPanel>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cerrar arqueo sorpresivo"
-                        Command="{Binding CerrarArqueoSorpresivoCommand}" />
+                  <Button Classes="boton-primario" Content="Cerrar arqueo sorpresivo"
+                          Command="{Binding CerrarArqueoSorpresivoCommand}" />
+                </WrapPanel>
               </StackPanel>
             </Border>
           </StackPanel>
@@ -177,8 +188,12 @@
                     </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding MotivoReverso}" MaxLength="400" PlaceholderText="Motivo del reverso"  AutomationProperties.Name="Revertir transacción vigente"/>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Revertir transacción"
+                <StackPanel Spacing="4">
+                  <TextBlock x:Name="EtiquetaMotivoReverso" Text="Motivo del reverso" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding MotivoReverso}" MaxLength="400"
+                           AutomationProperties.LabeledBy="{Binding #EtiquetaMotivoReverso}" />
+                </StackPanel>
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Revertir transacción"
                         Command="{Binding RevertirTransaccionCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenReverso}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenReverso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -202,8 +217,12 @@
                     </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding MotivoAnulacion}" MaxLength="400" PlaceholderText="Motivo de anulación del desembolso"  AutomationProperties.Name="Anular desembolso vigente sin pagos"/>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Anular desembolso"
+                <StackPanel Spacing="4">
+                  <TextBlock x:Name="EtiquetaMotivoAnulacion" Text="Motivo de la anulación" Classes="etiqueta-campo" />
+                  <TextBox Text="{Binding MotivoAnulacion}" MaxLength="400"
+                           AutomationProperties.LabeledBy="{Binding #EtiquetaMotivoAnulacion}" />
+                </StackPanel>
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Anular desembolso"
                         Command="{Binding AnularDesembolsoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenAnulacion}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenAnulacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

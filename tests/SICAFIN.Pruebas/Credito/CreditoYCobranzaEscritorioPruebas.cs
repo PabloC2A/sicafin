@@ -356,6 +356,33 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             }
         });
 
+    [Theory]
+    [InlineData(true, 560, 2)]
+    [InlineData(true, 400, 1)]
+    [InlineData(false, 560, 2)]
+    [InlineData(false, 400, 1)]
+    public Task PanelesCredito_AdaptanLaGrillaYVinculanLaFecha(bool garantia, int ancho, int columnas) =>
+        AsistentePresentacionAvalonia.EnVentanaAsync<Control>(
+            canal =>
+            {
+                if (garantia)
+                {
+                    var modelo = new PantallaGarantiasYGarantesViewModel(canal);
+                    return (modelo, new PanelRegistrarGarantiaReal { DataContext = new FormularioRegistrarGarantiaReal(modelo) });
+                }
+
+                var cobranza = new PantallaCobranzaYPrecancelacionViewModel(canal);
+                return (cobranza, new PanelRegistrarGestionCobranza { DataContext = new FormularioRegistrarGestionCobranza(cobranza) });
+            },
+            vista =>
+            {
+                var grupos = vista.GetVisualDescendants().OfType<GrillaCamposAdaptativa>().ToArray();
+                Assert.Equal(2, grupos.Length);
+                Assert.All(grupos, grupo => Assert.Equal(columnas, grupo.ColumnDefinitions.Count));
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<SICAFIN.Escritorio.Controles.Formularios.CampoFecha>(
+                    vista, garantia ? "Fecha de avalúo (DD/MM/AAAA) *" : "Fecha compromiso de pago (DD/MM/AAAA)");
+            }, ancho, 690);
+
     [Fact]
     public Task ModalConfirmacionCredito_BloqueaCarcasaYCierraAlCancelar() =>
         SesionAvalonia.EjecutarAsync(async () =>
@@ -391,7 +418,16 @@ public sealed class CreditoYCobranzaEscritorioPruebas
                 Assert.False(barraSuperior.IsEffectivelyEnabled);
                 Assert.False(barraLateral.IsEffectivelyEnabled);
 
-                comp.ModeloPrincipal.ConfirmacionCreditoActiva!.CancelarConfirmacionCommand.Execute(null);
+                var resumen = Assert.Single(modal.GetVisualDescendants().OfType<Border>(),
+                    control => control.Name == "ResumenOperacionCredito");
+                Assert.Contains(resumen.GetVisualDescendants().OfType<SelectableTextBlock>(),
+                    texto => texto.IsEffectivelyVisible && !string.IsNullOrWhiteSpace(texto.Text));
+
+                modal.RaiseEvent(new Avalonia.Input.KeyEventArgs
+                {
+                    RoutedEvent = Avalonia.Input.InputElement.KeyDownEvent,
+                    Key = Avalonia.Input.Key.Escape,
+                });
                 Dispatcher.UIThread.RunJobs();
 
                 Assert.False(modal.IsVisible);

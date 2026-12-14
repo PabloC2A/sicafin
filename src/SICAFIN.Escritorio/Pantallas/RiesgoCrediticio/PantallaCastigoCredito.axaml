@@ -43,6 +43,9 @@
                           DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
                           AutomationProperties.Name="Resolución aprobada" />
               </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <TextBlock Text="Doble firma y respaldo" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
                 <Border Classes="resumen-operacion">
@@ -57,16 +60,16 @@
                           AutomationProperties.Name="Supervisor aprobador (opcional)" />
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Documento soporte (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding DocumentoSoporte}"  AutomationProperties.Name="Documento soporte (opcional)"/>
+                <TextBlock x:Name="EtiquetaDocumentoSoporte" Text="Documento de soporte (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding DocumentoSoporte}" AutomationProperties.LabeledBy="{Binding #EtiquetaDocumentoSoporte}"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Glosa contable (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding Glosa}"  AutomationProperties.Name="Glosa contable (opcional)"/>
+                <TextBlock x:Name="EtiquetaGlosa" Text="Glosa contable (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding Glosa}" AutomationProperties.LabeledBy="{Binding #EtiquetaGlosa}"/>
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <CheckBox Content="Castigo por incobrabilidad declarada" IsChecked="{Binding PorIncobrabilidad}" />
-            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Castigar crédito"
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Castigar crédito"
                     Command="{Binding CastigarCreditoCommand}" />
             <SelectableTextBlock Text="{Binding ResumenCastigo}" TextWrapping="Wrap"
                                  IsVisible="{Binding ResumenCastigo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

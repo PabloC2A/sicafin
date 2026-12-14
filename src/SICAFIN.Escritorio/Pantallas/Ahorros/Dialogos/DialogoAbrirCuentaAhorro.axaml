@@ -14,68 +14,75 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="14" IsEnabled="{Binding Pantalla.PuedeEditar}">
-        <StackPanel Spacing="8">
-          <TextBlock Text="Socio titular *" Classes="etiqueta-campo" />
-          <Grid ColumnDefinitions="130,*,Auto" ColumnSpacing="8">
-            <ComboBox ItemsSource="{Binding Pantalla.TiposIdentificacionBusqueda}"
-                      SelectedItem="{Binding Pantalla.TipoIdentificacionBusqueda}"
-                      HorizontalAlignment="Stretch"
-                      AutomationProperties.Name="Tipo de identificación" />
-            <TextBox Grid.Column="1" Text="{Binding Pantalla.IdentificacionBusqueda}"
-                     PlaceholderText="Cédula, RUC o pasaporte"
-                     AutomationProperties.Name="Identificación del titular">
-              <TextBox.KeyBindings>
-                <KeyBinding Gesture="Enter" Command="{Binding Pantalla.BuscarSocioCommand}" />
-              </TextBox.KeyBindings>
-            </TextBox>
-            <Button Grid.Column="2" Classes="boton-secundario" Content="Buscar"
-                    Command="{Binding Pantalla.BuscarSocioCommand}" />
-          </Grid>
-          <Border Classes="resumen-operacion"
-                  IsVisible="{Binding Pantalla.SocioEncontrado, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-              <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource ColorSuperficieMarca}" VerticalAlignment="Center">
-                <TextBlock Text="{Binding Pantalla.SocioEncontrado.Iniciales, FallbackValue=''}"
-                           Foreground="{DynamicResource ColorSobrePrimario}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
-              </Border>
-              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                <TextBlock Text="{Binding Pantalla.SocioEncontrado.NombreCompleto, FallbackValue=''}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Pantalla.SocioEncontrado.Identificacion, FallbackValue=''}" Classes="texto-secundario" />
-              </StackPanel>
+        <Border x:Name="TarjetaTitularAhorro" Classes="tarjeta">
+          <StackPanel Spacing="8">
+            <TextBlock Text="Titular de la cuenta" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <Grid ColumnDefinitions="130,*,Auto" ColumnSpacing="8">
+              <ComboBox ItemsSource="{Binding Pantalla.TiposIdentificacionBusqueda}"
+                        SelectedItem="{Binding Pantalla.TipoIdentificacionBusqueda}"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="Tipo de identificación" />
+              <TextBox Grid.Column="1" Text="{Binding Pantalla.IdentificacionBusqueda}"
+                       PlaceholderText="Cédula, RUC o pasaporte"
+                       AutomationProperties.Name="Identificación del titular">
+                <TextBox.KeyBindings>
+                  <KeyBinding Gesture="Enter" Command="{Binding Pantalla.BuscarSocioCommand}" />
+                </TextBox.KeyBindings>
+              </TextBox>
+              <Button Grid.Column="2" Classes="boton-secundario" Content="Buscar"
+                      Command="{Binding Pantalla.BuscarSocioCommand}" />
             </Grid>
-          </Border>
-          <TextBlock Text="{Binding Pantalla.AvisoBusquedaSocio}" Classes="texto-secundario" TextWrapping="Wrap"
-                     IsVisible="{Binding Pantalla.AvisoBusquedaSocio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        </StackPanel>
+            <Border Classes="resumen-operacion"
+                    IsVisible="{Binding Pantalla.SocioEncontrado, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource ColorSuperficieMarca}" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Pantalla.SocioEncontrado.Iniciales, FallbackValue=''}"
+                             Foreground="{DynamicResource ColorSobrePrimario}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Pantalla.SocioEncontrado.NombreCompleto, FallbackValue=''}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding Pantalla.SocioEncontrado.Identificacion, FallbackValue=''}" Classes="texto-secundario" />
+                </StackPanel>
+              </Grid>
+            </Border>
+            <TextBlock Text="{Binding Pantalla.AvisoBusquedaSocio}" Classes="texto-secundario" TextWrapping="Wrap"
+                       IsVisible="{Binding Pantalla.AvisoBusquedaSocio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Socio titular seleccionado *" Classes="etiqueta-campo" />
+              <Border Classes="resumen-operacion">
+                <TextBlock Text="{Binding Pantalla.ResumenSocioSeleccionado}" TextWrapping="Wrap" />
+              </Border>
+            </StackPanel>
+          </StackPanel>
+        </Border>
 
-        <diseno:GrillaCamposAdaptativa AnchoColapso="540" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-          <StackPanel Spacing="4">
-            <TextBlock Text="Socio titular seleccionado *" Classes="etiqueta-campo" />
-            <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenSocioSeleccionado}" TextWrapping="Wrap" />
-            </Border>
+        <Border x:Name="TarjetaDatosApertura" Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Datos de la apertura" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <diseno:GrillaCamposAdaptativa x:Name="CamposDatosApertura" AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding Pantalla.DocumentoSoporte}" MaxLength="120" PlaceholderText="Solicitud o papeleta"  AutomationProperties.Name="Documento soporte"/>
+              </StackPanel>
+              <StackPanel Spacing="6">
+                <TextBlock Text="Depósito inicial en USD (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding Pantalla.DepositoInicialTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Depósito inicial en USD (opcional)"/>
+                <WrapPanel ItemSpacing="6" LineSpacing="6">
+                  <Button Classes="boton-secundario" Content="$ 10" Command="{Binding Pantalla.FijarDepositoInicialCommand}" CommandParameter="10" />
+                  <Button Classes="boton-secundario" Content="$ 20" Command="{Binding Pantalla.FijarDepositoInicialCommand}" CommandParameter="20" />
+                  <Button Classes="boton-secundario" Content="$ 50" Command="{Binding Pantalla.FijarDepositoInicialCommand}" CommandParameter="50" />
+                  <Button Classes="boton-secundario" Content="$ 100" Command="{Binding Pantalla.FijarDepositoInicialCommand}" CommandParameter="100" />
+                </WrapPanel>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Turno operativo (si hay depósito inicial)" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding Pantalla.ResumenTurnoApertura}" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
           </StackPanel>
-          <StackPanel Spacing="4">
-            <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
-            <TextBox Text="{Binding Pantalla.DocumentoSoporte}" MaxLength="120" PlaceholderText="Solicitud o papeleta"  AutomationProperties.Name="Documento soporte"/>
-          </StackPanel>
-          <StackPanel Spacing="6">
-            <TextBlock Text="Depósito inicial en USD (opcional)" Classes="etiqueta-campo" />
-            <TextBox Text="{Binding Pantalla.DepositoInicialTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Depósito inicial en USD (opcional)"/>
-            <WrapPanel ItemSpacing="6" LineSpacing="6">
-              <Button Classes="boton-secundario" Content="$ 10" Command="{Binding Pantalla.FijarDepositoInicialCommand}" CommandParameter="10" />
-              <Button Classes="boton-secundario" Content="$ 20" Command="{Binding Pantalla.FijarDepositoInicialCommand}" CommandParameter="20" />
-              <Button Classes="boton-secundario" Content="$ 50" Command="{Binding Pantalla.FijarDepositoInicialCommand}" CommandParameter="50" />
-              <Button Classes="boton-secundario" Content="$ 100" Command="{Binding Pantalla.FijarDepositoInicialCommand}" CommandParameter="100" />
-            </WrapPanel>
-          </StackPanel>
-          <StackPanel Spacing="4">
-            <TextBlock Text="Turno operativo (si hay depósito inicial)" Classes="etiqueta-campo" />
-            <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenTurnoApertura}" TextWrapping="Wrap" />
-            </Border>
-          </StackPanel>
-        </diseno:GrillaCamposAdaptativa>
+        </Border>
 
         <Border Classes="resumen-operacion"
                 IsVisible="{Binding Pantalla.ResumenPrevioApertura, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
