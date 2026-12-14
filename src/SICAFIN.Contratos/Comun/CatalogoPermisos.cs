@@ -9,6 +9,21 @@ public static class CatalogoPermisos
     /// <summary>Permite abrir un turno de caja operativa.</summary>
     public const string AbrirTurno = "d1.abrir_turno";
 
+    /// <summary>Permite configurar las capacidades institucionales habilitadas para la caja.</summary>
+    public const string ConfigurarCapacidadesInstitucionales = "institucion.configurar_capacidades";
+
+    /// <summary>Permite consultar el historial funcional de auditoría (Audit Trail).</summary>
+    public const string AuditoriaConsultar = "auditoria.consultar";
+
+    /// <summary>Permite consultar el detalle de eventos de auditoría.</summary>
+    public const string AuditoriaVerDetalle = "auditoria.ver_detalle";
+
+    /// <summary>Permite exportar el historial funcional de auditoría.</summary>
+    public const string AuditoriaExportar = "auditoria.exportar";
+
+    /// <summary>Permite verificar la integridad criptográfica de la bitácora y documentos.</summary>
+    public const string AuditoriaVerificarIntegridad = "auditoria.verificar_integridad";
+
     /// <summary>Permite cerrar un turno de caja con arqueo.</summary>
     public const string CerrarTurnoConArqueo = "d1.cerrar_turno_con_arqueo";
 

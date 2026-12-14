@@ -31,7 +31,7 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Presentar solicitud al comité" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <form:CampoBusqueda TextoBusqueda="{Binding SolicitudComiteId, Mode=TwoWay}" LongitudMaxima="36"
+                <form:CampoBusqueda TextoBusqueda="{Binding SolicitudComiteId, Mode=TwoWay}" LongitudMaxima="80"
                                     MarcadorPosicion="Código de la solicitud analizada"
                                     MostrarBotonLimpiar="False"
                                     AutomationProperties.Name="Presentar solicitud al comité"

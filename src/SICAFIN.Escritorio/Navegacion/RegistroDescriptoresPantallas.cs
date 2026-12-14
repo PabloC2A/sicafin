@@ -91,13 +91,18 @@ public static class RegistroDescriptoresPantallas
         new(typeof(PantallaIncidentesSeguridadViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Privacidad y seguridad", 41, MaterialIconKind.ShieldLockOutline,
             EvaluarDefecto),
 
-        // ---------- Institución · Auditoría interna ----------
+        // ---------- Institución · Historial de auditoría y verificación ----------
+        new(typeof(PantallaIntegridadAuditoriaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Historial de auditoría", 48, MaterialIconKind.ShieldCheckOutline,
+            (s, p) => s.TieneAlgunaCapacidad([
+                CatalogoPermisos.AuditoriaConsultar,
+                CatalogoPermisos.AuditoriaVerificarIntegridad,
+            ]) || s.TieneAccesoOperativoOLectura(p.Permisos)),
+
+        // ---------- Institución · Auditoría interna (deshabilitada por defecto si capacidad es externa) ----------
         new(typeof(PantallaAuditoriasYHallazgosViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Auditoría interna", 50, MaterialIconKind.ScaleBalance,
             (s, _) => s.TieneCapacidad(CatalogoPermisos.AuditoriaInterna),
             OrdenAccesoRapido: 9, TituloAccesoRapido: "Auditorías y hallazgos"),
         new(typeof(PantallaPlanesAccionAuditoriaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Auditoría interna", 51, MaterialIconKind.ScaleBalance,
-            EvaluarDefecto),
-        new(typeof(PantallaIntegridadAuditoriaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Auditoría interna", 52, MaterialIconKind.ScaleBalance,
             EvaluarDefecto),
         new(typeof(PantallaRevisionCarteraAuditoriaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Auditoría interna", 53, MaterialIconKind.ScaleBalance,
             EvaluarDefecto),

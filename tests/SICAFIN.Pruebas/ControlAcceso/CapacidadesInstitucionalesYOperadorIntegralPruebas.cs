@@ -280,6 +280,7 @@ public sealed class CapacidadesInstitucionalesYOperadorIntegralPruebas : BaseDeP
                 RutaBase = rutaCifrada,
                 ClaveBase = clavePrueba,
                 Proteccion = ProteccionClave.Ninguna,
+                VersionEsquemaEsperada = 12,
             },
             SesionActual.ObtenerSesionSql);
 
