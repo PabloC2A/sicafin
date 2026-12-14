@@ -92,6 +92,11 @@ public static class RegistroDescriptoresPantallas
             EvaluarDefecto),
 
         // ---------- Institución · Historial de auditoría y verificación ----------
+        new(typeof(PantallaHistorialAuditoriaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Historial de auditoría", 47, MaterialIconKind.History,
+            (s, _) => s.TieneAlgunaCapacidad([
+                CatalogoPermisos.AuditoriaConsultar,
+                CatalogoPermisos.AuditoriaVerificarIntegridad,
+            ])),
         new(typeof(PantallaIntegridadAuditoriaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Historial de auditoría", 48, MaterialIconKind.ShieldCheckOutline,
             (s, p) => s.TieneAlgunaCapacidad([
                 CatalogoPermisos.AuditoriaConsultar,
@@ -169,6 +174,15 @@ public static class RegistroDescriptoresPantallas
             EvaluarDefecto),
         new(typeof(PantallaDivisionTerritorialViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Organizacion, "Organización", 2, MaterialIconKind.CogOutline,
             EvaluarDefecto),
+        new(typeof(PantallaCapacidadesInstitucionalesViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Organizacion, "Organización", 3, MaterialIconKind.ToggleSwitchOutline,
+            (s, _) => s.TieneCapacidad(CatalogoPermisos.ConfigurarCapacidadesInstitucionales)),
+        new(typeof(PantallaAutorizacionesExternasViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Organizacion, "Organización", 4, MaterialIconKind.FileSign,
+            (s, _) => s.TieneAlgunaCapacidad([
+                CatalogoPermisos.InstitucionVer,
+                CatalogoPermisos.ConfigurarCapacidadesInstitucionales,
+                CatalogoPermisos.AdmitirSocio,
+                CatalogoPermisos.RecibirSolicitudDeCredito,
+            ])),
 
         // ---------- Administración · Sistema y Catálogos ----------
         new(typeof(PantallaTiposTransaccionViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 1, MaterialIconKind.SwapHorizontal,

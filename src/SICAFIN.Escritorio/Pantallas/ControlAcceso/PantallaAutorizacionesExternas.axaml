@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaAutorizacionesExternas"
+             x:DataType="pan:PantallaAutorizacionesExternasViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Autorizaciones externas"
+                               RutaNavegacion="Inicio › Administración › Organización › Autorizaciones externas"
+                               Subtitulo="Registre actas, oficios o resoluciones emitidas fuera de SICAFIN para respaldar operaciones institucionales." />
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Registrar nueva referencia" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+            <form:CampoTexto Etiqueta="Referencia de autorización *" Texto="{Binding ReferenciaTexto}"
+                             Ayuda="Ejemplo: Acta N.º 015-2026, punto 4" />
+            <form:CampoTexto Etiqueta="Fecha de autorización (yyyy-MM-dd)" Texto="{Binding FechaAutorizacionTexto}" />
+            <form:CampoTexto Etiqueta="Emitida por (opcional)" Texto="{Binding EmitidaPorTexto}"
+                             Ayuda="Ejemplo: Consejo de Administración" />
+          </diseno:GrillaCamposAdaptativa>
+          <form:CampoTexto Etiqueta="Observación (opcional)" Texto="{Binding ObservacionTexto}" />
+          <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar autorización"
+                  Command="{Binding RegistrarAutorizacionCommand}" />
+        </StackPanel>
+      </Border>
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Referencias registradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+            <form:CampoTexto Etiqueta="Buscar por referencia o emisor" Texto="{Binding FiltroReferencia}" />
+            <Button HorizontalAlignment="Left" VerticalAlignment="Bottom" Content="Buscar"
+                    Command="{Binding ListarAutorizacionesCommand}" />
+          </diseno:GrillaCamposAdaptativa>
+          <tablas:TablaTexto DataContext="{Binding TablaAutorizaciones}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

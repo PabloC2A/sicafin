@@ -28,6 +28,25 @@ public sealed record EntradaHistorialAuditoriaDto(
     string? ComprobanteCodigo,
     string? DetalleResumen);
 
+/// <summary>Proyección libre de enums de dominio de una entrada del historial de auditoría para gRPC.</summary>
+public sealed record EntradaHistorialAuditoriaServicioDto(
+    Guid EventoOperacionId,
+    DateTimeOffset FechaHoraUtc,
+    string NombreUsuario,
+    string Dispositivo,
+    string Ip,
+    string Modulo,
+    string Operacion,
+    string Entidad,
+    string RecursoId,
+    string Resultado,
+    string? Motivo,
+    Guid? AutorizacionId,
+    string? ReferenciaAutorizacion,
+    Guid? AsientoId,
+    string? ComprobanteCodigo,
+    string? DetalleResumen);
+
 /// <summary>Resumen de verificación conjunta del historial funcional y la cadena criptográfica técnica.</summary>
 public sealed record EstadoIntegridadAuditoriaDto(
     bool CadenaIntegra,
@@ -140,6 +159,122 @@ public sealed class ServicioHistorialAuditoria
         var rupturas = await _eventos.ContarRupturasCadenaTecnica(ct).ConfigureAwait(false);
         return new EstadoIntegridadAuditoriaDto(rupturas == 0, rupturas, _reloj.GetUtcNow());
     }
+
+    /// <summary>Consulta el historial de auditoría en proyección desacoplada de dominio para gRPC.</summary>
+    public async Task<RespuestaAplicacion<IReadOnlyList<EntradaHistorialAuditoriaServicioDto>>> ConsultarParaServicio(
+        Guid? usuarioId,
+        string? modulo,
+        string? operacion,
+        string? entidad,
+        string? recursoId,
+        string? resultadoTexto,
+        DateTimeOffset? desdeUtc,
+        DateTimeOffset? hastaUtc,
+        int limite,
+        CancellationToken ct = default)
+    {
+        if (!TryParsearResultadoOpcional(resultadoTexto, out var resultadoEnum))
+        {
+            return RespuestaAplicacion<IReadOnlyList<EntradaHistorialAuditoriaServicioDto>>.CrearFallo(
+                ErrorAplicacion.Funcional(
+                    "E-AUD-RESULTADO",
+                    "El filtro de resultado no es válido (EXITO, RECHAZO_NEGOCIO, RECHAZO_PERMISO o ERROR_TECNICO)."));
+        }
+
+        var res = await Consultar(
+            new FiltroHistorialAuditoria(modulo, operacion, usuarioId, entidad, recursoId, resultadoEnum, desdeUtc, hastaUtc, limite),
+            ct).ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return RespuestaAplicacion.Desde<IReadOnlyList<EntradaHistorialAuditoriaServicioDto>>(res.Error);
+        }
+
+        IReadOnlyList<EntradaHistorialAuditoriaServicioDto> lista = [.. res.Valor.Select(MapearServicio)];
+        return RespuestaAplicacion<IReadOnlyList<EntradaHistorialAuditoriaServicioDto>>.CrearExito(lista);
+    }
+
+    /// <summary>Exporta el historial de auditoría en formato CSV desacoplado de dominio para gRPC.</summary>
+    public async Task<RespuestaAplicacion<string>> ExportarCsvParaServicio(
+        Guid? usuarioId,
+        string? modulo,
+        string? operacion,
+        string? entidad,
+        string? recursoId,
+        string? resultadoTexto,
+        DateTimeOffset? desdeUtc,
+        DateTimeOffset? hastaUtc,
+        int limite,
+        CancellationToken ct = default)
+    {
+        if (!TryParsearResultadoOpcional(resultadoTexto, out var resultadoEnum))
+        {
+            return RespuestaAplicacion<string>.CrearFallo(
+                ErrorAplicacion.Funcional(
+                    "E-AUD-RESULTADO",
+                    "El filtro de resultado no es válido (EXITO, RECHAZO_NEGOCIO, RECHAZO_PERMISO o ERROR_TECNICO)."));
+        }
+
+        var res = await ExportarCsv(
+            new FiltroHistorialAuditoria(modulo, operacion, usuarioId, entidad, recursoId, resultadoEnum, desdeUtc, hastaUtc, limite),
+            ct).ConfigureAwait(false);
+        return RespuestaAplicacion.Desde(res);
+    }
+
+    /// <summary>Verifica integridad de la cadena de auditoría en proyección desacoplada de dominio para gRPC.</summary>
+    public async Task<RespuestaAplicacion<EstadoIntegridadAuditoriaDto>> VerificarIntegridadParaServicio(
+        CancellationToken ct = default) =>
+        RespuestaAplicacion.Desde(await VerificarIntegridad(ct).ConfigureAwait(false));
+
+    private static bool TryParsearResultadoOpcional(string? texto, out ResultadoEventoOperacion? valor)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+        {
+            valor = null;
+            return true;
+        }
+
+        switch (texto.Trim().ToUpperInvariant())
+        {
+            case "EXITO":
+                valor = ResultadoEventoOperacion.Exito;
+                return true;
+            case "RECHAZADO":
+                valor = ResultadoEventoOperacion.Rechazado;
+                return true;
+            case "REVERTIDO":
+                valor = ResultadoEventoOperacion.Revertido;
+                return true;
+            default:
+                valor = null;
+                return false;
+        }
+    }
+
+    private static string ResultadoATexto(ResultadoEventoOperacion resultado) => resultado switch
+    {
+        ResultadoEventoOperacion.Exito => "EXITO",
+        ResultadoEventoOperacion.Rechazado => "RECHAZADO",
+        ResultadoEventoOperacion.Revertido => "REVERTIDO",
+        _ => resultado.ToString().ToUpperInvariant(),
+    };
+
+    private static EntradaHistorialAuditoriaServicioDto MapearServicio(EntradaHistorialAuditoriaDto d) => new(
+        d.EventoOperacionId,
+        d.FechaHoraUtc,
+        d.NombreUsuario,
+        d.Dispositivo,
+        d.Ip,
+        d.Modulo,
+        d.Operacion,
+        d.Entidad,
+        d.RecursoId,
+        ResultadoATexto(d.Resultado),
+        d.Motivo,
+        d.AutorizacionId,
+        d.ReferenciaAutorizacion,
+        d.AsientoId,
+        d.ComprobanteCodigo,
+        d.DetalleResumen);
 
     private async Task<Resultado> AutorizarAsync(string permiso, string mensajeDenegado, CancellationToken ct)
     {

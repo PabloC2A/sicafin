@@ -100,6 +100,20 @@ public sealed class ServicioAutorizacionesExternas
         return items.Select(Mapear).ToList();
     }
 
+    /// <summary>Registra una referencia de autorización externa en proyección desacoplada de dominio para gRPC.</summary>
+    public async Task<RespuestaAplicacion<AutorizacionExternaDto>> RegistrarParaServicio(
+        RegistrarAutorizacionExternaComando comando,
+        CancellationToken ct = default) =>
+        RespuestaAplicacion.Desde(await Registrar(comando, ct).ConfigureAwait(false));
+
+    /// <summary>Lista referencias de autorización externa en proyección desacoplada de dominio para gRPC.</summary>
+    public async Task<RespuestaAplicacion<IReadOnlyList<AutorizacionExternaDto>>> ListarParaServicio(
+        string? filtroReferencia = null,
+        int limite = 100,
+        CancellationToken ct = default) =>
+        RespuestaAplicacion.Desde(
+            await Listar(filtroReferencia, limite, ct).ConfigureAwait(false));
+
     private sealed class EstrategiaRegistrar(
         ServicioAutorizacionesExternas servicio,
         RegistrarAutorizacionExternaComando comando,

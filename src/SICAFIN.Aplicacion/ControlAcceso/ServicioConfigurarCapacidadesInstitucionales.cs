@@ -35,6 +35,24 @@ public sealed record CapacidadInstitucionalDto(
     string? MotivoCambio,
     DateTimeOffset ActualizadoEn);
 
+/// <summary>Proyección 100% libre de enums de dominio para el adaptador gRPC.</summary>
+public sealed record CapacidadInstitucionalServicioDto(
+    Guid CapacidadInstitucionId,
+    string Codigo,
+    string Nombre,
+    string Categoria,
+    bool PuedeDeshabilitarse,
+    bool PermiteModalidadExterna,
+    string Descripcion,
+    string Estado,
+    string Modalidad,
+    bool PermiteOperacionEscritura,
+    bool PermiteConsulta,
+    DateOnly VigenteDesde,
+    DateOnly? VigenteHasta,
+    string? MotivoCambio,
+    DateTimeOffset ActualizadoEn);
+
 /// <summary>
 /// Servicio de aplicación para consultar y administrar la matriz de capacidades institucionales
 /// habilitadas para la caja de ahorro o caja comunal.
@@ -75,6 +93,63 @@ public sealed class ServicioConfigurarCapacidadesInstitucionales
     {
         var lista = await _capacidades.ListarTodas(ct).ConfigureAwait(false);
         return lista.Select(Mapear).ToList();
+    }
+
+    /// <summary>Lista todas las capacidades institucionales en proyección desacoplada de dominio para gRPC.</summary>
+    public async Task<RespuestaAplicacion<IReadOnlyList<CapacidadInstitucionalServicioDto>>> ListarParaServicio(
+        CancellationToken ct = default)
+    {
+        var res = await Listar(ct).ConfigureAwait(false);
+        if (res.EsFallo)
+        {
+            return RespuestaAplicacion.Desde<IReadOnlyList<CapacidadInstitucionalServicioDto>>(res.Error);
+        }
+
+        IReadOnlyList<CapacidadInstitucionalServicioDto> lista = [.. res.Valor.Select(MapearServicio)];
+        return RespuestaAplicacion<IReadOnlyList<CapacidadInstitucionalServicioDto>>.CrearExito(lista);
+    }
+
+    /// <summary>Actualiza una capacidad institucional desde textos SQL/gRPC desacoplados de enums de dominio.</summary>
+    public async Task<RespuestaAplicacion<CapacidadInstitucionalServicioDto>> ActualizarParaServicio(
+        Guid comandoId,
+        string codigoCapacidad,
+        string nuevoEstado,
+        string nuevaModalidad,
+        DateOnly vigenteDesde,
+        DateOnly? vigenteHasta,
+        string? motivoCambio,
+        CancellationToken ct = default)
+    {
+        if (!TryParsearEstado(nuevoEstado, out var estado))
+        {
+            return RespuestaAplicacion<CapacidadInstitucionalServicioDto>.CrearFallo(
+                ErrorAplicacion.Funcional(
+                    "E-INS-CAPACIDAD-ESTADO",
+                    "El estado de capacidad indicado no es válido (ACTIVA, SOLO_CONSULTA o DESHABILITADA)."));
+        }
+
+        if (!TryParsearModalidad(nuevaModalidad, out var modalidad))
+        {
+            return RespuestaAplicacion<CapacidadInstitucionalServicioDto>.CrearFallo(
+                ErrorAplicacion.Funcional(
+                    "E-INS-CAPACIDAD-MODALIDAD",
+                    "La modalidad de capacidad indicada no es válida (INTERNA o EXTERNA)."));
+        }
+
+        var res = await Actualizar(
+            new ActualizarCapacidadInstitucionalComando(
+                comandoId,
+                codigoCapacidad,
+                estado,
+                modalidad,
+                vigenteDesde,
+                vigenteHasta,
+                motivoCambio),
+            ct).ConfigureAwait(false);
+
+        return res.EsExito
+            ? RespuestaAplicacion<CapacidadInstitucionalServicioDto>.CrearExito(MapearServicio(res.Valor))
+            : RespuestaAplicacion.Desde<CapacidadInstitucionalServicioDto>(res.Error);
     }
 
     /// <summary>Actualiza el estado y modalidad de una capacidad configurable de manera idempotente y auditada.</summary>
@@ -172,4 +247,81 @@ public sealed class ServicioConfigurarCapacidadesInstitucionales
         c.VigenteHasta,
         c.MotivoCambio,
         c.ActualizadoEn);
+
+    private static CapacidadInstitucionalServicioDto MapearServicio(CapacidadInstitucionalDto d) => new(
+        d.CapacidadInstitucionId,
+        d.Codigo,
+        d.Nombre,
+        CategoriaATexto(d.Categoria),
+        d.PuedeDeshabilitarse,
+        d.PermiteModalidadExterna,
+        d.Descripcion,
+        EstadoATexto(d.Estado),
+        ModalidadATexto(d.Modalidad),
+        d.PermiteOperacionEscritura,
+        d.PermiteConsulta,
+        d.VigenteDesde,
+        d.VigenteHasta,
+        d.MotivoCambio,
+        d.ActualizadoEn);
+
+    private static bool TryParsearEstado(string? texto, out EstadoCapacidadInstitucional estado)
+    {
+        switch ((texto ?? string.Empty).Trim().ToUpperInvariant())
+        {
+            case "ACTIVA":
+                estado = EstadoCapacidadInstitucional.Activa;
+                return true;
+            case "SOLO_CONSULTA":
+                estado = EstadoCapacidadInstitucional.SoloConsulta;
+                return true;
+            case "DESHABILITADA":
+                estado = EstadoCapacidadInstitucional.Deshabilitada;
+                return true;
+            default:
+                estado = default;
+                return false;
+        }
+    }
+
+    private static bool TryParsearModalidad(string? texto, out ModalidadCapacidad modalidad)
+    {
+        switch ((texto ?? string.Empty).Trim().ToUpperInvariant())
+        {
+            case "INTERNA":
+                modalidad = ModalidadCapacidad.Interna;
+                return true;
+            case "EXTERNA":
+                modalidad = ModalidadCapacidad.Externa;
+                return true;
+            default:
+                modalidad = default;
+                return false;
+        }
+    }
+
+    private static string CategoriaATexto(CategoriaCapacidad categoria) => categoria switch
+    {
+        CategoriaCapacidad.Nucleo => "NUCLEO",
+        CategoriaCapacidad.Configurable => "CONFIGURABLE",
+        CategoriaCapacidad.Transversal => "TRANSVERSAL",
+        CategoriaCapacidad.Complementaria => "COMPLEMENTARIA",
+        CategoriaCapacidad.Externa => "EXTERNA",
+        _ => categoria.ToString().ToUpperInvariant(),
+    };
+
+    private static string EstadoATexto(EstadoCapacidadInstitucional estado) => estado switch
+    {
+        EstadoCapacidadInstitucional.Activa => "ACTIVA",
+        EstadoCapacidadInstitucional.SoloConsulta => "SOLO_CONSULTA",
+        EstadoCapacidadInstitucional.Deshabilitada => "DESHABILITADA",
+        _ => estado.ToString().ToUpperInvariant(),
+    };
+
+    private static string ModalidadATexto(ModalidadCapacidad modalidad) => modalidad switch
+    {
+        ModalidadCapacidad.Interna => "INTERNA",
+        ModalidadCapacidad.Externa => "EXTERNA",
+        _ => modalidad.ToString().ToUpperInvariant(),
+    };
 }
