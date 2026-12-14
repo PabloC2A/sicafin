@@ -390,26 +390,8 @@ public sealed class ServicioMultarSocio
         return Resultado<long?>.Exito(parametro.Valor);
     }
 
-    private static string CalcularHuellaSolicitud(MultarSocioComando comando)
-    {
-        var causalNormalizada = string.IsNullOrWhiteSpace(comando.Causal)
-            ? "INASISTENCIA"
-            : comando.Causal.Trim().ToUpperInvariant();
-        var socios = comando.SociosIds is null
-            ? string.Empty
-            : string.Join(',', comando.SociosIds.Select(id => id.ToString("D")));
-
-        var texto = string.Join(
-            '|',
-            comando.SesionId.ToString("D"),
-            comando.ConceptoId.ToString("D"),
-            causalNormalizada,
-            comando.MontoBaseCentavos?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-            comando.Observacion?.Trim() ?? string.Empty,
-            socios);
-
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(texto)));
-    }
+    private static string CalcularHuellaSolicitud(MultarSocioComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
     private static Resultado<T> ConvertirAResultado<T>(RespuestaAplicacion<T> respuesta)
     {

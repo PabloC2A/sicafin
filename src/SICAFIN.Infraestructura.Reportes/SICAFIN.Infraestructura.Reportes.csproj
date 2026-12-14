@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Generación de PDF y Excel; QuestPDF y ClosedXML entran en SCRUM-147 (ADR-033). -->
+  <!-- Generación de reportes PDF (QuestPDF) y Excel (ClosedXML) según ADR-033. -->
   <PropertyGroup>
     <RootNamespace>SICAFIN.Infraestructura.Reportes</RootNamespace>
   </PropertyGroup>

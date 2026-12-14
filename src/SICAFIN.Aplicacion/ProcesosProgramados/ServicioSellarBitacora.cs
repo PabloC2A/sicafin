@@ -378,18 +378,14 @@ public sealed class ServicioSellarBitacora(
         DateOnly fecha,
         long? eventoDesde,
         long? eventoHasta,
-        Guid politicaId)
-    {
-        var datos = JsonSerializer.SerializeToUtf8Bytes(new
+        Guid politicaId) =>
+        HuellaCanonicaComando.Calcular(new
         {
-            Fecha = fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            Fecha = fecha,
             EventoDesde = eventoDesde,
             EventoHasta = eventoHasta,
-            PoliticaRetencionId = politicaId.ToString("D"),
+            PoliticaRetencionId = politicaId,
         });
-
-        return Convert.ToHexStringLower(SHA256.HashData(datos));
-    }
 
     private async Task LimpiarArchivoHuerfanoAsync(Guid archivoId)
     {

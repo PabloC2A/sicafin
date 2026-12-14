@@ -1232,36 +1232,11 @@ public sealed class ServicioDesembolsarCredito(
         return (json, huella);
     }
 
-    private static string CalcularHuellaSolicitudDesembolso(DesembolsarCreditoComando comando)
-    {
-        var canonico = new
-        {
-            CreditoId = comando.CreditoId.ToString("D", CultureInfo.InvariantCulture),
-            Canal = (comando.CanalDesembolso ?? "CUENTA_AHORRO").Trim().ToUpperInvariant(),
-            CuentaAhorroId = comando.CuentaAhorroId?.ToString("D", CultureInfo.InvariantCulture),
-            TurnoId = comando.TurnoId?.ToString("D", CultureInfo.InvariantCulture),
-            CuentaInstitucionalId = comando.CuentaInstitucionalId?.ToString("D", CultureInfo.InvariantCulture),
-            EvidenciaOrdenPago = comando.EvidenciaOrdenPago?.Trim(),
-            comando.OtrosDescuentosCentavos,
-            comando.MontoAdicionalNovacionCentavos,
-            SolicitudAprobacionId = comando.SolicitudAprobacionId?.ToString("D", CultureInfo.InvariantCulture),
-        };
+    private static string CalcularHuellaSolicitudDesembolso(DesembolsarCreditoComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
-        return Convert.ToHexStringLower(
-            SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(canonico, OpcionesJsonCanonico))));
-    }
-
-    private static string CalcularHuellaSolicitudAnulacion(AnularCreditoConcedidoComando comando)
-    {
-        var canonico = new
-        {
-            CreditoId = comando.CreditoId.ToString("D", CultureInfo.InvariantCulture),
-            Motivo = (comando.Motivo ?? string.Empty).Trim(),
-        };
-
-        return Convert.ToHexStringLower(
-            SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(canonico, OpcionesJsonCanonico))));
-    }
+    private static string CalcularHuellaSolicitudAnulacion(AnularCreditoConcedidoComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
     private static Resultado<T> ConvertirAResultado<T>(RespuestaAplicacion<T> respuesta) =>
         respuesta.Exito

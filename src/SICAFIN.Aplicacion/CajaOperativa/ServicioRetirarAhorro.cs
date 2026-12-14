@@ -953,33 +953,8 @@ public sealed class ServicioRetirarAhorro
         return (json, huella);
     }
 
-    private static string CalcularHuellaSolicitud(RetirarAhorroComando comando)
-    {
-        var carga = new
-        {
-            comando.CuentaAhorroId,
-            NumeroCuenta = string.IsNullOrWhiteSpace(comando.NumeroCuenta) ? null : comando.NumeroCuenta.Trim(),
-            comando.MontoCentavos,
-            comando.TurnoId,
-            Naturaleza = string.IsNullOrWhiteSpace(comando.Naturaleza) ? null : comando.Naturaleza.Trim().ToUpperInvariant(),
-            DocumentoSoporte = string.IsNullOrWhiteSpace(comando.DocumentoSoporte) ? null : comando.DocumentoSoporte.Trim(),
-            comando.SolicitudAprobacionId,
-            comando.AprobadoPor,
-            FormularioLicitud = comando.FormularioLicitud is null
-                ? null
-                : new
-                {
-                    BeneficiarioFinal = comando.FormularioLicitud.BeneficiarioFinal?.Trim(),
-                    OrigenFondos = comando.FormularioLicitud.OrigenFondos?.Trim(),
-                    DestinoFondos = comando.FormularioLicitud.DestinoFondos?.Trim(),
-                    Forma = comando.FormularioLicitud.Forma?.Trim().ToUpperInvariant(),
-                    comando.FormularioLicitud.ArchivoId,
-                },
-        };
-
-        var json = JsonSerializer.Serialize(carga, OpcionesJsonCanonico);
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
-    }
+    private static string CalcularHuellaSolicitud(RetirarAhorroComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
     private sealed record RechazoPlaPendiente(
         Guid SocioId,

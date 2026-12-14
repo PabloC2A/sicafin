@@ -1446,28 +1446,8 @@ public sealed class ServicioPrecancelarCredito
         return (json, hash);
     }
 
-    private static string CalcularHuellaSolicitud(PrecancelarCreditoComando comando)
-    {
-        var payload = new
-        {
-            comando.CreditoId,
-            NumeroOperacion = string.IsNullOrWhiteSpace(comando.NumeroOperacion) ? null : comando.NumeroOperacion.Trim(),
-            comando.Total,
-            comando.MontoAbonoCapitalCentavos,
-            Recalculo = string.IsNullOrWhiteSpace(comando.Recalculo) ? "REDUCE_PLAZO" : comando.Recalculo.Trim().ToUpperInvariant(),
-            comando.TurnoId,
-            CanalCodigo = string.IsNullOrWhiteSpace(comando.CanalCodigo) ? CodigoCanalPorDefecto : comando.CanalCodigo.Trim().ToUpperInvariant(),
-            DocumentoSoporte = string.IsNullOrWhiteSpace(comando.DocumentoSoporte) ? null : comando.DocumentoSoporte.Trim(),
-            comando.SolicitudAprobacionId,
-            comando.AprobadoPor,
-            CodigoTipoTransaccion = string.IsNullOrWhiteSpace(comando.CodigoTipoTransaccion)
-                ? CodigoTipoTransaccionPorDefecto
-                : comando.CodigoTipoTransaccion.Trim().ToUpperInvariant(),
-            TieneFormularioLicitud = comando.FormularioLicitud is not null,
-        };
-
-        return Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(payload, OpcionesJsonCanonico))).ToLowerInvariant();
-    }
+    private static string CalcularHuellaSolicitud(PrecancelarCreditoComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
     private sealed record RechazoPlaPendiente(
         Guid SocioId,

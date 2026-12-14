@@ -603,23 +603,8 @@ public sealed class ServicioAbrirCuentaDeAhorro
             cuenta.EstadoComoTexto(),
             cuenta.ProductoId);
 
-    private static string CalcularHuellaSolicitud(AbrirCuentaDeAhorroComando comando)
-    {
-        var carga = new
-        {
-            comando.SocioId,
-            comando.DepositoInicialCentavos,
-            comando.TurnoId,
-            DocumentoSoporte = string.IsNullOrWhiteSpace(comando.DocumentoSoporte)
-                ? null
-                : comando.DocumentoSoporte.Trim(),
-        };
-
-        var json = comando.ProductoId is null && comando.VersionEsperadaId is null
-            ? JsonSerializer.Serialize(carga)
-            : JsonSerializer.Serialize(new { comando.ProductoId, comando.VersionEsperadaId, Solicitud = carga });
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
-    }
+    private static string CalcularHuellaSolicitud(AbrirCuentaDeAhorroComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
     private sealed class EstrategiaAbrirCuenta(
         ServicioAbrirCuentaDeAhorro propietario,

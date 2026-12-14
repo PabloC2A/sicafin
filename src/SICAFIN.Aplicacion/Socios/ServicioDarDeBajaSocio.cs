@@ -527,44 +527,8 @@ public sealed class ServicioDarDeBajaSocio
         }
     }
 
-    private static string CalcularHuellaSolicitud(DarDeBajaSocioComando comando)
-    {
-        var carga = new
-        {
-            comando.SocioId,
-            Causa = comando.Causa?.Trim().ToUpperInvariant(),
-            FechaSolicitud = comando.FechaSolicitud?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            MotivoSalida = comando.MotivoSalida?.Trim(),
-            comando.ResolucionId,
-            comando.ArchivoRespaldoId,
-            DocumentoRespaldo = ResumirArchivoParaHuella(comando.DocumentoRespaldo),
-        };
-
-        var json = JsonSerializer.Serialize(carga);
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
-    }
-
-    private static object? ResumirArchivoParaHuella(ArchivoAdmisionEntrada? entrada)
-    {
-        if (entrada is null)
-        {
-            return null;
-        }
-
-        var huellaBytes = Convert.ToHexStringLower(SHA256.HashData(entrada.Contenido.Span));
-        return new
-        {
-            Nombre = entrada.NombreArchivo?.Trim(),
-            Clasificacion = entrada.Clasificacion?.Trim().ToUpperInvariant(),
-            TipoDocumental = entrada.TipoDocumental?.Trim().ToUpperInvariant(),
-            entrada.PoliticaRetencionId,
-            ConservarHasta = entrada.ConservarHasta?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            HuellaInformada = entrada.HuellaSha256Esperada?.Trim().ToLowerInvariant(),
-            entrada.TamanoBytesDeclarado,
-            TamanoReal = entrada.Contenido.Length,
-            HuellaContenido = huellaBytes,
-        };
-    }
+    private static string CalcularHuellaSolicitud(DarDeBajaSocioComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
     private sealed class EstrategiaDarDeBajaSocio(
         ServicioDarDeBajaSocio propietario,
