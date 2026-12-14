@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Catalogos;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
@@ -846,12 +847,11 @@ public sealed class ServicioRegistrarPersona
         CancellationToken ct)
     {
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        return rolesYPermisos.Roles.Contains(RolSecretario, StringComparer.Ordinal)
-            && rolesYPermisos.Permisos.Contains(PermisoRegistrarPersona, StringComparer.Ordinal)
-            ? Resultado.Exito()
-            : Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un secretario autorizado con el permiso d3.registrar_persona puede buscar o registrar personas.");
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRegistrarPersona,
+                "Se requiere el permiso vigente para buscar o registrar personas.")
+            .Evaluar(rolesYPermisos);
     }
 
     private static Resultado ValidarColeccionesEntrada(RegistrarPersonaComando comando)

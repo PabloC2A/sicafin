@@ -168,23 +168,11 @@ public sealed class ServicioRecibirSolicitudDeCredito(
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal)
-            && !rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-AUDITOR-SOLO-LECTURA",
-                "El rol Auditor tiene acceso de solo lectura y no puede recibir solicitudes de crédito.");
-        }
-
-        if (!rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoRecibirSolicitudDeCredito, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Oficial de crédito vigente con el permiso d5.recibir_solicitud_de_credito puede ejecutar esta acción.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRecibirSolicitudDeCredito,
+                "Se requiere el permiso vigente para recibir solicitudes de crédito.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<SolicitudCreditoRecibidaDto>>> PersistirSolicitudAsync(

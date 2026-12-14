@@ -113,15 +113,11 @@ public sealed class ServicioCerrarPeriodoContable(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolContador, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoCerrarPeriodoContable, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO",
-                "Se requieren el rol Contador y el permiso para cerrar el periodo contable.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoCerrarPeriodoContable,
+                "Se requiere el permiso vigente para cerrar el periodo contable.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<CierrePeriodoContableDto>>> EjecutarCierreAsync(

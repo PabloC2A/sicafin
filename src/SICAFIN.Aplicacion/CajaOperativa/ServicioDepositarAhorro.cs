@@ -341,15 +341,11 @@ public sealed class ServicioDepositarAhorro
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolCajero, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoDepositarAhorro, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un cajero activo con el permiso d1.depositar_ahorro puede registrar depósitos de ahorro.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoDepositarAhorro,
+                "Se requiere el permiso vigente para registrar depósitos de ahorro.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<DepositoAhorroDto>>> EjecutarDepositoEnTransaccionAsync(

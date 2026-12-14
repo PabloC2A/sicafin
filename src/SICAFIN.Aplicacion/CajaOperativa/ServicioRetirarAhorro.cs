@@ -370,15 +370,11 @@ public sealed class ServicioRetirarAhorro
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolCajero, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoRetirarAhorro, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un cajero activo con el permiso d1.retirar_ahorro puede registrar retiros de ahorro.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRetirarAhorro,
+                "Se requiere el permiso vigente para registrar retiros de ahorro.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<RetiroAhorroDto>>> EjecutarRetiroEnTransaccionAsync(

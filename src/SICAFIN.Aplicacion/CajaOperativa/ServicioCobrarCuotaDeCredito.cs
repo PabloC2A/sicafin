@@ -546,22 +546,12 @@ public sealed class ServicioCobrarCuotaDeCredito
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolCajero, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoCobrarCuota, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un cajero activo con el permiso d1.cobrar_cuota_de_credito puede cobrar cuotas de crédito.");
-        }
-
-        if (montoOperacionCentavos is > 0 && !rolesYPermisos.CumpleMontoLimite(PermisoCobrarCuota, montoOperacionCentavos.Value))
-        {
-            return Error.Funcional(
-                "E-SEG-MONTO-LIMITE",
-                "El monto de la operación supera el tope autorizado para el permiso d1.cobrar_cuota_de_credito.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoCobrarCuota,
+                "Se requiere el permiso vigente para cobrar cuotas de crédito.",
+                montoCentavos: montoOperacionCentavos)
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<CobroCuotaCreditoDto>>> EjecutarCobroEnTransaccionAsync(

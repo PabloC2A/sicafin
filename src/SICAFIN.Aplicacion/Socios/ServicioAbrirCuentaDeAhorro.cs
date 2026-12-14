@@ -223,15 +223,11 @@ public sealed class ServicioAbrirCuentaDeAhorro
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolSecretario, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoAbrirCuentaDeAhorro, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Secretario vigente con el permiso d3.abrir_cuenta_de_ahorro puede abrir cuentas de ahorro.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoAbrirCuentaDeAhorro,
+                "Se requiere el permiso vigente para abrir cuentas de ahorro.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<CuentaAhorroAbiertaDto>>> EjecutarAperturaEnTransaccionAsync(

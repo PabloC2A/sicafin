@@ -307,23 +307,11 @@ public sealed class ServicioDesembolsarCredito(
         }
 
         var rolesYPermisos = await _sesionesUsuario.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal)
-            && !rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-AUDITOR-SOLO-LECTURA",
-                "El rol Auditor tiene acceso de solo lectura y no puede desembolsar ni anular créditos.");
-        }
-
-        if (!rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoDesembolsarCredito, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Oficial de crédito vigente con el permiso d5.desembolsar_credito puede ejecutar esta acción.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoDesembolsarCredito,
+                "Se requiere el permiso vigente para desembolsar o anular créditos.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<DesembolsoCreditoDto>>> PersistirDesembolsoAsync(

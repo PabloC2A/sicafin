@@ -25,7 +25,8 @@ public sealed record AprobarCierreEjercicioComando(
     Guid? AuditoriaControlId = null,
     string BaseReparto = "AHORRO_PROMEDIO",
     long? PctReservaAprobadoMillonesimas = null,
-    string? DirectorioRespaldo = null);
+    string? DirectorioRespaldo = null,
+    Guid? AutorizacionExternaId = null);
 
 /// <summary>Participación individual propuesta o aprobada para un socio (solo tipos primitivos).</summary>
 public sealed record ExcedenteSocioDto(
@@ -234,15 +235,11 @@ public sealed class ServicioCerrarEjercicioYAbrirElSiguiente(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolContador, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoCerrarEjercicio, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO",
-                "Se requieren el rol Contador y el permiso para cerrar el ejercicio contable.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoCerrarEjercicio,
+                "Se requiere el permiso vigente para cerrar el ejercicio contable.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<PreparacionCierre>> PrepararCierreAsync(
