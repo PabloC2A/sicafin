@@ -378,6 +378,7 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
                     """;
 
                 var resultadoJson = JsonSerializer.Serialize(resultado, OpcionesJson);
+                var procesadoEn = _reloj.GetUtcNow();
                 var comando = new CommandDefinition(
                     sqlInsert,
                     new
@@ -388,12 +389,21 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
                         registroId,
                         resultadoJson,
                         sesionId,
-                        procesadoEn = _reloj.GetUtcNow(),
+                        procesadoEn,
                     },
                     _transaccion,
                     cancellationToken: ct);
 
                 await _conexion.ExecuteAsync(comando).ConfigureAwait(false);
+                await RegistrarEventoOperacionTransversalAsync(
+                    comandoId,
+                    sesionId,
+                    actor,
+                    procesadoEn,
+                    operacion,
+                    entidadTabla,
+                    registroId,
+                    ct).ConfigureAwait(false);
                 await _transaccion.CommitAsync(ct).ConfigureAwait(false);
                 MarcarFinalizada();
                 return Resultado<T>.Exito(resultado);
@@ -406,6 +416,108 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
                 _registrarEvento?.Invoke("Rechazo", error.Codigo);
                 return error;
             }
+        }
+
+        private async Task RegistrarEventoOperacionTransversalAsync(
+            Guid comandoId,
+            Guid sesionId,
+            Guid usuarioId,
+            DateTimeOffset procesadoEn,
+            string operacion,
+            string entidadTabla,
+            string registroId,
+            CancellationToken ct)
+        {
+            const string sqlExisteTabla = """
+                SELECT 1
+                FROM sqlite_master
+                WHERE type = 'table' AND name = 'aud_evento_operacion'
+                LIMIT 1;
+                """;
+
+            var existe = await _conexion.ExecuteScalarAsync<int?>(
+                new CommandDefinition(sqlExisteTabla, transaction: _transaccion, cancellationToken: ct))
+                .ConfigureAwait(false);
+            if (!existe.HasValue)
+            {
+                return;
+            }
+
+            const string sqlInsertEvento = """
+                INSERT INTO aud_evento_operacion (
+                    evento_operacion_id, sesion_usuario_id, usuario_id, comando_id,
+                    fecha_hora_utc, modulo, operacion, entidad, recurso_id, resultado, detalle_resumen
+                )
+                SELECT
+                    @eventoId, @sesionId, @usuarioId, @comandoId,
+                    @fechaHoraUtc, @modulo, @operacion, @entidad, @recursoId, 'EXITO', @detalleResumen
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM aud_evento_operacion WHERE comando_id = @comandoId
+                );
+                """;
+
+            var modulo = ResolverModuloDesdeEntidad(entidadTabla);
+            var operacionAcotada = Acotar(operacion, 120);
+            var entidadAcotada = Acotar(entidadTabla, 80);
+            var recursoAcotado = Acotar(string.IsNullOrWhiteSpace(registroId) ? comandoId.ToString("D") : registroId, 80);
+
+            await _conexion.ExecuteAsync(new CommandDefinition(
+                sqlInsertEvento,
+                new
+                {
+                    eventoId = Guid.CreateVersion7(),
+                    sesionId,
+                    usuarioId,
+                    comandoId,
+                    fechaHoraUtc = procesadoEn,
+                    modulo,
+                    operacion = operacionAcotada,
+                    entidad = entidadAcotada,
+                    recursoId = recursoAcotado,
+                    detalleResumen = $"Operación {operacionAcotada} confirmada sobre {entidadAcotada}.",
+                },
+                _transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+        }
+
+        private static string ResolverModuloDesdeEntidad(string entidadTabla)
+        {
+            if (string.IsNullOrWhiteSpace(entidadTabla))
+            {
+                return "OPERACION";
+            }
+
+            var prefijo = entidadTabla.Trim().Split('_', 2)[0].ToUpperInvariant();
+            return prefijo switch
+            {
+                "CRE" => "CREDITO",
+                "AHO" => "AHORRO",
+                "CON" => "CONTABILIDAD",
+                "CAJ" => "CAJA_OPERATIVA",
+                "PER" => "PERSONAS_SOCIOS",
+                "TES" => "TESORERIA",
+                "APR" => "APORTACIONES",
+                "FON" => "FONDOS",
+                "COB" => "COBRANZA",
+                "GAR" => "GARANTIAS",
+                "AUD" => "CONTROL_ACCESO",
+                "CFG" => "CONFIGURACION",
+                "DOC" => "GESTION_DOCUMENTAL",
+                "AUT" => "AUTORIZACIONES",
+                "NOM" => "NOMINA",
+                "PRE" => "PRESUPUESTO",
+                "PLA" => "CUMPLIMIENTO",
+                "CMP" => "PRODUCTOS",
+                "GOB" => "GOBIERNO",
+                "REP" => "REPORTES",
+                _ => "OPERACION",
+            };
+        }
+
+        private static string Acotar(string valor, int longitudMaxima)
+        {
+            var limpio = string.IsNullOrWhiteSpace(valor) ? "-" : valor.Trim();
+            return limpio.Length <= longitudMaxima ? limpio : limpio[..longitudMaxima];
         }
 
         public async Task<Resultado> Confirmar(CancellationToken ct = default)
