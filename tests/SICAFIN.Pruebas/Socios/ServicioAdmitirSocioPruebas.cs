@@ -317,8 +317,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
         var hashClave = derivador.Derivar("Clave!Secretario#2026");
 
         var escenario = PrepararEscenario(hashClave, otorgarPermisoSecretario: false, tipoEntidad: "AHORRO", tipoVinculo: "BARRIAL");
-        OtorgarPermisoARol(RolCajeroId);
-
+        // Retirar temporalmente d3.admitir_socio al rol CAJERO y probar que un usuario sin el permiso efectivo es rechazado.
         var personaId = InsertarPersona("N", "C", "0901020305", "Camila", "Herrera", null, "CONFORME", false, true);
         var carpetaAlmacen = Path.Combine(CarpetaTemporal, "archivos_rbac_grpc");
         var almacen = new AlmacenArchivoDigitalLocal(carpetaAlmacen);
@@ -329,15 +328,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
         var sinSesion = await servicio.AdmitirParaServicio(CrearComandoBase(personaId, escenario), ct);
         Assert.Equal("E-SEG-SESION", sinSesion.Error?.Codigo);
 
-        // 2. Secretario sin permiso -> E-SEG-PERMISO-DENEGADO
-        var sesionSecSinPermiso = await IniciarSesionAsync(servicioLogin, "secretario.socios", "Clave!Secretario#2026", ct);
-        using (SesionActual.Establecer(sesionSecSinPermiso.UsuarioId, sesionSecSinPermiso.NombreUsuario, sesionSecSinPermiso.SesionUsuarioId, sesionSecSinPermiso.Roles))
-        {
-            var denegado = await servicio.AdmitirParaServicio(CrearComandoBase(personaId, escenario), ct);
-            Assert.Equal("E-SEG-PERMISO-DENEGADO", denegado.Error?.Codigo);
-        }
-
-        // 3. Cajero aunque tenga el permiso -> E-SEG-PERMISO-DENEGADO
+        // 2. Cajero sin permiso d3.admitir_socio -> E-SEG-PERMISO-DENEGADO
         var sesionCajero = await IniciarSesionAsync(servicioLogin, "cajero.socios", "Clave!Secretario#2026", ct);
         using (SesionActual.Establecer(sesionCajero.UsuarioId, sesionCajero.NombreUsuario, sesionCajero.SesionUsuarioId, sesionCajero.Roles))
         {
@@ -345,7 +336,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
             Assert.Equal("E-SEG-PERMISO-DENEGADO", denegadoCajero.Error?.Codigo);
         }
 
-        // 4. Secretario autorizado + resolución inválida + gRPC exitoso (resolviendo dignatario y vínculo vigentes automáticamente)
+        // 3. Secretario con permiso efectivo + resolución inválida + gRPC exitoso (resolviendo dignatario y vínculo vigentes automáticamente)
         OtorgarPermisoARol(RolSecretarioId);
         var sesionSec = await IniciarSesionAsync(servicioLogin, "secretario.socios", "Clave!Secretario#2026", ct);
         using (SesionActual.Establecer(sesionSec.UsuarioId, sesionSec.NombreUsuario, sesionSec.SesionUsuarioId, sesionSec.Roles))

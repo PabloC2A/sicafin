@@ -10,10 +10,12 @@ CREATE TABLE cmp_producto_financiero (
     evaluacion_riesgo_id TEXT CHECK (length(evaluacion_riesgo_id) = 36),
     vigente_desde TEXT NOT NULL CHECK (date(vigente_desde) IS vigente_desde),
     vigente_hasta TEXT CHECK (date(vigente_hasta) IS vigente_hasta),
+    autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),
     CHECK (vigente_hasta IS NULL OR vigente_hasta >= vigente_desde),
     CHECK (estado <> 'ACTIVO' OR evaluacion_riesgo_id IS NOT NULL),
     FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
-    FOREIGN KEY (evaluacion_riesgo_id) REFERENCES pla_evaluacion_riesgo_producto (evaluacion_riesgo_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED
+    FOREIGN KEY (evaluacion_riesgo_id) REFERENCES pla_evaluacion_riesgo_producto (evaluacion_riesgo_id) ON UPDATE RESTRICT ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED,
+    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
 CREATE TABLE cmp_archivo_digital (
     archivo_id TEXT PRIMARY KEY CHECK (length(archivo_id) = 36),
@@ -386,7 +388,9 @@ CREATE TABLE per_socio (
     motivo_salida TEXT CHECK (length(motivo_salida) <= 30),
     estado TEXT NOT NULL DEFAULT 'ACTIVO' CHECK (estado IN ('ACTIVO', 'RETIRADO', 'EXCLUIDO', 'FALLECIDO')),
     es_fundador INTEGER NOT NULL CHECK (es_fundador IN (0, 1)),
-    FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+    autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),
+    FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
 CREATE TABLE per_empleado (
     empleado_id TEXT PRIMARY KEY CHECK (length(empleado_id) = 36),
@@ -463,13 +467,16 @@ CREATE TABLE per_verificacion_vinculo (
     vinculo_id TEXT NOT NULL CHECK (length(vinculo_id) = 36),
     evidencia TEXT NOT NULL CHECK (length(trim(evidencia)) > 0 AND length(evidencia) <= 2000),
     archivo_id TEXT CHECK (length(archivo_id) = 36),
-    certificado_por TEXT NOT NULL CHECK (length(certificado_por) = 36),
+    certificado_por TEXT CHECK (certificado_por IS NULL OR length(certificado_por) = 36),
+    certificado_por_usuario_id TEXT CHECK (certificado_por_usuario_id IS NULL OR length(certificado_por_usuario_id) = 36),
     fecha TEXT NOT NULL CHECK (date(fecha) IS fecha),
     proxima_revision TEXT NOT NULL CHECK (date(proxima_revision) IS proxima_revision),
+    CHECK (certificado_por IS NOT NULL OR certificado_por_usuario_id IS NOT NULL),
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (vinculo_id) REFERENCES reg_vinculo_comun (vinculo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
-    FOREIGN KEY (certificado_por) REFERENCES gob_dignatario (dignatario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+    FOREIGN KEY (certificado_por) REFERENCES gob_dignatario (dignatario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (certificado_por_usuario_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
 CREATE TABLE per_socio_estado_hist (
     hist_id TEXT PRIMARY KEY CHECK (length(hist_id) = 36),
@@ -480,8 +487,10 @@ CREATE TABLE per_socio_estado_hist (
     fecha_solicitud TEXT NOT NULL CHECK (date(fecha_solicitud) IS fecha_solicitud),
     fecha_efecto TEXT NOT NULL CHECK (date(fecha_efecto) IS fecha_efecto),
     resolucion_id TEXT CHECK (length(resolucion_id) = 36),
+    autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
-    FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+    FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
 CREATE TABLE per_concepto_cargo (
     concepto_id TEXT PRIMARY KEY CHECK (length(concepto_id) = 36),
@@ -722,10 +731,12 @@ CREATE TABLE cre_solicitud_credito (
     socio_es_dignatario INTEGER NOT NULL CHECK (socio_es_dignatario IN (0, 1)),
     resolucion_id TEXT CHECK (length(resolucion_id) = 36),
     estado TEXT NOT NULL DEFAULT 'INGRESADA' CHECK (estado IN ('INGRESADA', 'EN_ANALISIS', 'APROBADA', 'NEGADA', 'DESISTIDA')),
+    autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),
     FOREIGN KEY (socio_id) REFERENCES per_socio (socio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (producto_id) REFERENCES cre_producto_credito (producto_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (version_manual_id) REFERENCES pla_version_manual (version_manual_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
-    FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+    FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
 CREATE TABLE cre_credito (
     credito_id TEXT PRIMARY KEY CHECK (length(credito_id) = 36),
@@ -1635,10 +1646,12 @@ CREATE TABLE con_cierre_ejercicio (
     es_excedente INTEGER NOT NULL CHECK (es_excedente IN (0, 1)),
     resolucion_asamblea_id TEXT CHECK (length(resolucion_asamblea_id) = 36),
     auditoria_control_id TEXT CHECK (length(auditoria_control_id) = 36),
+    autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),
     CHECK (resultado = excedente_socios + utilidad_terceros),
     FOREIGN KEY (ejercicio_id) REFERENCES con_ejercicio (ejercicio_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
     FOREIGN KEY (resolucion_asamblea_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
-    FOREIGN KEY (auditoria_control_id) REFERENCES aud_auditoria (auditoria_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+    FOREIGN KEY (auditoria_control_id) REFERENCES aud_auditoria (auditoria_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 ) STRICT;
 CREATE TABLE con_reserva_legal (
     reserva_id TEXT PRIMARY KEY CHECK (length(reserva_id) = 36),
@@ -11039,4 +11052,86 @@ BEGIN
                json_object('capacidad_institucion_id', OLD.capacidad_institucion_id, 'capacidad_id', OLD.capacidad_id, 'estado', OLD.estado, 'modalidad', OLD.modalidad, 'vigente_desde', OLD.vigente_desde, 'vigente_hasta', OLD.vigente_hasta, 'motivo_cambio', OLD.motivo_cambio, 'actualizado_por', OLD.actualizado_por, 'actualizado_en', OLD.actualizado_en) AS ant,
                json_object('capacidad_institucion_id', NEW.capacidad_institucion_id, 'capacidad_id', NEW.capacidad_id, 'estado', NEW.estado, 'modalidad', NEW.modalidad, 'vigente_desde', NEW.vigente_desde, 'vigente_hasta', NEW.vigente_hasta, 'motivo_cambio', NEW.motivo_cambio, 'actualizado_por', NEW.actualizado_por, 'actualizado_en', NEW.actualizado_en) AS nue,
                (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+-- =============================================================================
+-- v13: Autorizaciones Institucionales Externas e Historial Funcional de Auditoría (Audit Trail)
+-- =============================================================================
+CREATE TABLE aut_referencia_autorizacion (
+    autorizacion_id TEXT PRIMARY KEY CHECK (length(autorizacion_id) = 36),
+    referencia TEXT NOT NULL CHECK (length(trim(referencia)) > 0 AND length(referencia) <= 200),
+    fecha_autorizacion TEXT CHECK (fecha_autorizacion IS NULL OR date(fecha_autorizacion) IS fecha_autorizacion),
+    emitida_por TEXT CHECK (emitida_por IS NULL OR length(emitida_por) <= 200),
+    documento_id TEXT CHECK (documento_id IS NULL OR length(documento_id) = 36),
+    observacion TEXT CHECK (observacion IS NULL OR length(observacion) <= 500),
+    registrado_por TEXT NOT NULL CHECK (length(registrado_por) = 36),
+    registrado_en TEXT NOT NULL CHECK (length(trim(registrado_en)) > 0),
+    FOREIGN KEY (documento_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (registrado_por) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+) STRICT;
+
+CREATE INDEX idx_aut_referencia_fecha ON aut_referencia_autorizacion (fecha_autorizacion);
+CREATE INDEX idx_aut_referencia_registrado_en ON aut_referencia_autorizacion (registrado_en DESC);
+
+CREATE TRIGGER trg_aut_referencia_autorizacion__no_delete BEFORE DELETE ON aut_referencia_autorizacion
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-002: no se puede eliminar referencias de autorización institucional');
+END;
+
+CREATE TRIGGER trg_aut_referencia_autorizacion__aud_insert AFTER INSERT ON aut_referencia_autorizacion
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aut_referencia_autorizacion', x.rid, 'INSERT', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|aut_referencia_autorizacion|' || x.rid || '|INSERT|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.autorizacion_id AS TEXT) AS rid,
+               NULL AS ant, json_object('autorizacion_id', NEW.autorizacion_id, 'referencia', NEW.referencia, 'fecha_autorizacion', NEW.fecha_autorizacion, 'emitida_por', NEW.emitida_por, 'documento_id', NEW.documento_id, 'registrado_por', NEW.registrado_por) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TRIGGER trg_aut_referencia_autorizacion__aud_update AFTER UPDATE ON aut_referencia_autorizacion
+BEGIN
+  INSERT INTO aud_bitacora_auditoria (sesion_usuario_id, politica_retencion_id, fecha_hora_utc, tabla, registro_id, accion, valor_anterior, valor_nuevo, hash_anterior, hash_actual)
+  SELECT x.ses, '01920000-0000-7000-8000-0000000000b1', x.t, 'aut_referencia_autorizacion', x.rid, 'UPDATE', x.ant, x.nue, x.prev,
+         sha256(COALESCE(x.prev, '') || '|' || x.t || '|aut_referencia_autorizacion|' || x.rid || '|UPDATE|' || COALESCE(x.ant, '') || '|' || COALESCE(x.nue, ''))
+  FROM (SELECT ctx_sesion() AS ses, strftime('%Y-%m-%dT%H:%M:%fZ','now') AS t, CAST(NEW.autorizacion_id AS TEXT) AS rid,
+               json_object('autorizacion_id', OLD.autorizacion_id, 'referencia', OLD.referencia, 'fecha_autorizacion', OLD.fecha_autorizacion, 'emitida_por', OLD.emitida_por, 'documento_id', OLD.documento_id) AS ant,
+               json_object('autorizacion_id', NEW.autorizacion_id, 'referencia', NEW.referencia, 'fecha_autorizacion', NEW.fecha_autorizacion, 'emitida_por', NEW.emitida_por, 'documento_id', NEW.documento_id) AS nue,
+               (SELECT hash_actual FROM aud_bitacora_auditoria ORDER BY evento_id DESC LIMIT 1) AS prev) x;
+END;
+
+CREATE TABLE aud_evento_operacion (
+    evento_operacion_id TEXT PRIMARY KEY CHECK (length(evento_operacion_id) = 36),
+    sesion_usuario_id TEXT NOT NULL CHECK (length(sesion_usuario_id) = 36),
+    usuario_id TEXT NOT NULL CHECK (length(usuario_id) = 36),
+    comando_id TEXT CHECK (comando_id IS NULL OR length(comando_id) = 36),
+    fecha_hora_utc TEXT NOT NULL CHECK (length(trim(fecha_hora_utc)) > 0),
+    modulo TEXT NOT NULL CHECK (length(trim(modulo)) > 0 AND length(modulo) <= 60),
+    operacion TEXT NOT NULL CHECK (length(trim(operacion)) > 0 AND length(operacion) <= 120),
+    entidad TEXT NOT NULL CHECK (length(trim(entidad)) > 0 AND length(entidad) <= 80),
+    recurso_id TEXT NOT NULL CHECK (length(trim(recurso_id)) > 0 AND length(recurso_id) <= 80),
+    resultado TEXT NOT NULL CHECK (resultado IN ('EXITO', 'RECHAZADO', 'REVERTIDO')),
+    motivo TEXT CHECK (motivo IS NULL OR length(motivo) <= 500),
+    autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),
+    asiento_id TEXT CHECK (asiento_id IS NULL OR length(asiento_id) = 36),
+    comprobante_codigo TEXT CHECK (comprobante_codigo IS NULL OR length(comprobante_codigo) <= 80),
+    detalle_resumen TEXT CHECK (detalle_resumen IS NULL OR length(detalle_resumen) <= 2000),
+    FOREIGN KEY (sesion_usuario_id) REFERENCES aud_sesion_usuario (sesion_usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (usuario_id) REFERENCES aud_usuario (usuario_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (asiento_id) REFERENCES con_asiento_contable (asiento_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+) STRICT;
+
+CREATE INDEX idx_aud_evento_operacion_fecha ON aud_evento_operacion (fecha_hora_utc DESC);
+CREATE INDEX idx_aud_evento_operacion_modulo_op ON aud_evento_operacion (modulo, operacion);
+CREATE INDEX idx_aud_evento_operacion_usuario_fecha ON aud_evento_operacion (usuario_id, fecha_hora_utc DESC);
+CREATE INDEX idx_aud_evento_operacion_entidad_rec ON aud_evento_operacion (entidad, recurso_id);
+
+CREATE TRIGGER trg_aud_evento_operacion__no_update BEFORE UPDATE ON aud_evento_operacion
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-002: el historial funcional de auditoría es de solo inserción');
+END;
+
+CREATE TRIGGER trg_aud_evento_operacion__no_delete BEFORE DELETE ON aud_evento_operacion
+BEGIN
+  SELECT RAISE(ABORT, 'E-SEG-002: no se puede eliminar registros del historial funcional de auditoría');
 END;

@@ -16,9 +16,10 @@ public sealed class VerificacionVinculo
         Guid vinculoId,
         string evidencia,
         Guid? archivoId,
-        Guid certificadoPor,
+        Guid? certificadoPor,
         DateOnly fecha,
-        DateOnly proximaRevision)
+        DateOnly proximaRevision,
+        Guid? certificadoPorUsuarioId = null)
     {
         VerificacionVinculoId = verificacionVinculoId;
         SocioId = socioId;
@@ -26,6 +27,7 @@ public sealed class VerificacionVinculo
         Evidencia = evidencia;
         ArchivoId = archivoId;
         CertificadoPor = certificadoPor;
+        CertificadoPorUsuarioId = certificadoPorUsuarioId;
         Fecha = fecha;
         ProximaRevision = proximaRevision;
     }
@@ -45,8 +47,11 @@ public sealed class VerificacionVinculo
     /// <summary>Respaldo digital archivado de la evidencia (<c>cmp_archivo_digital.archivo_id</c>).</summary>
     public Guid? ArchivoId { get; }
 
-    /// <summary>Dignatario vigente que certifica la verificación (<c>gob_dignatario.dignatario_id</c>).</summary>
-    public Guid CertificadoPor { get; }
+    /// <summary>Dignatario vigente que certifica la verificación cuando Gobierno está activo (<c>gob_dignatario.dignatario_id</c>).</summary>
+    public Guid? CertificadoPor { get; }
+
+    /// <summary>Usuario autenticado que certifica la verificación cuando Gobierno es externo (<c>aud_usuario.usuario_id</c>).</summary>
+    public Guid? CertificadoPorUsuarioId { get; }
 
     /// <summary>Fecha de verificación del vínculo.</summary>
     public DateOnly Fecha { get; }
@@ -61,9 +66,10 @@ public sealed class VerificacionVinculo
         Guid vinculoId,
         string evidencia,
         Guid? archivoId,
-        Guid certificadoPor,
+        Guid? certificadoPor,
         DateOnly fecha,
-        DateOnly proximaRevision)
+        DateOnly proximaRevision,
+        Guid? certificadoPorUsuarioId = null)
     {
         if (verificacionVinculoId == Guid.Empty || socioId == Guid.Empty)
         {
@@ -94,11 +100,18 @@ public sealed class VerificacionVinculo
                 "El identificador del archivo digital de evidencia no puede ser vacío.");
         }
 
-        if (certificadoPor == Guid.Empty)
+        if (certificadoPor == Guid.Empty || certificadoPorUsuarioId == Guid.Empty)
         {
             return Error.Funcional(
                 "E-PER-DIGNATARIO-CERTIFICADOR",
-                "Debe indicarse el dignatario vigente que certifica el vínculo común.");
+                "El identificador del certificador del vínculo común no puede ser vacío.");
+        }
+
+        if (certificadoPor is null && certificadoPorUsuarioId is null)
+        {
+            return Error.Funcional(
+                "E-PER-DIGNATARIO-CERTIFICADOR",
+                "Debe indicarse el dignatario o usuario autenticado que certifica el vínculo común.");
         }
 
         if (fecha == default || proximaRevision == default || proximaRevision < fecha)
@@ -116,7 +129,8 @@ public sealed class VerificacionVinculo
             archivoId,
             certificadoPor,
             fecha,
-            proximaRevision);
+            proximaRevision,
+            certificadoPorUsuarioId);
     }
 
     /// <summary>Reconstruye una verificación persistida en <c>per_verificacion_vinculo</c>.</summary>

@@ -1,0 +1,167 @@
+using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.ControlAcceso;
+using SICAFIN.Dominio.Autorizaciones;
+using SICAFIN.Dominio.Bitacora;
+using SICAFIN.Dominio.Comun;
+
+namespace SICAFIN.Aplicacion.ControlAcceso;
+
+/// <summary>Comando idempotente para registrar una referencia de autorización institucional externa.</summary>
+public sealed record RegistrarAutorizacionExternaComando(
+    Guid ComandoId,
+    string Referencia,
+    DateOnly? FechaAutorizacion = null,
+    string? EmitidaPor = null,
+    Guid? DocumentoId = null,
+    string? Observacion = null);
+
+/// <summary>Proyección libre de dominio de una referencia de autorización institucional externa.</summary>
+public sealed record AutorizacionExternaDto(
+    Guid AutorizacionId,
+    string Referencia,
+    DateOnly? FechaAutorizacion,
+    string? EmitidaPor,
+    Guid? DocumentoId,
+    string? Observacion,
+    Guid RegistradoPor,
+    DateTimeOffset RegistradoEn);
+
+/// <summary>
+/// Gestiona referencias de autorizaciones externas (actas, oficios, resoluciones tomadas fuera de SICAFIN)
+/// desacoplando las operaciones financieras de la administración interna de órganos y asambleas.
+/// </summary>
+public sealed class ServicioAutorizacionesExternas
+{
+    private const string OperacionRegistrar = "autorizaciones.registrar_externa";
+    private const string EntidadTabla = "aut_referencia_autorizacion";
+
+    private readonly EjecutorComandoIdempotente _ejecutor;
+    private readonly IReferenciaAutorizacionRepositorio _autorizaciones;
+    private readonly IEventoOperacionRepositorio _historial;
+    private readonly ISesion _sesion;
+    private readonly TimeProvider _reloj;
+
+    /// <summary>Crea el servicio.</summary>
+    public ServicioAutorizacionesExternas(
+        EjecutorComandoIdempotente ejecutor,
+        IReferenciaAutorizacionRepositorio autorizaciones,
+        IEventoOperacionRepositorio historial,
+        ISesion sesion,
+        TimeProvider reloj)
+    {
+        ArgumentNullException.ThrowIfNull(ejecutor);
+        ArgumentNullException.ThrowIfNull(autorizaciones);
+        ArgumentNullException.ThrowIfNull(historial);
+        ArgumentNullException.ThrowIfNull(sesion);
+        ArgumentNullException.ThrowIfNull(reloj);
+        _ejecutor = ejecutor;
+        _autorizaciones = autorizaciones;
+        _historial = historial;
+        _sesion = sesion;
+        _reloj = reloj;
+    }
+
+    /// <summary>Registra una referencia de autorización externa de manera idempotente y trazable.</summary>
+    public Task<Resultado<AutorizacionExternaDto>> Registrar(
+        RegistrarAutorizacionExternaComando comando,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+        if (comando.ComandoId == Guid.Empty)
+        {
+            return Task.FromResult<Resultado<AutorizacionExternaDto>>(
+                Error.Funcional("E-COM-COMANDO-INVALIDO", "El identificador del comando es obligatorio."));
+        }
+
+        if (!_sesion.Autenticada || _sesion.EsSistema
+            || _sesion.UsuarioId is not { } actorId || actorId == Guid.Empty
+            || _sesion.SesionId is not { } sesionId || sesionId == Guid.Empty)
+        {
+            return Task.FromResult<Resultado<AutorizacionExternaDto>>(
+                Error.Funcional("E-SEG-SESION", "Debe iniciar sesión para registrar una referencia de autorización."));
+        }
+
+        return _ejecutor.Ejecutar(new EstrategiaRegistrar(this, comando, actorId, sesionId), ct);
+    }
+
+    /// <summary>Lista las referencias de autorización institucional registradas.</summary>
+    public async Task<Resultado<IReadOnlyList<AutorizacionExternaDto>>> Listar(
+        string? filtroReferencia = null,
+        int limite = 100,
+        CancellationToken ct = default)
+    {
+        if (!_sesion.Autenticada || _sesion.EsSistema)
+        {
+            return Error.Funcional("E-SEG-SESION", "Debe iniciar sesión para consultar referencias de autorización.");
+        }
+
+        var items = await _autorizaciones.Listar(filtroReferencia, limite, ct).ConfigureAwait(false);
+        return items.Select(Mapear).ToList();
+    }
+
+    private sealed class EstrategiaRegistrar(
+        ServicioAutorizacionesExternas servicio,
+        RegistrarAutorizacionExternaComando comando,
+        Guid actorId,
+        Guid sesionId) : IEstrategiaComandoIdempotente<AutorizacionExternaDto>
+    {
+        public Guid ComandoId => comando.ComandoId;
+        public string Operacion => OperacionRegistrar;
+        public string EntidadTabla => ServicioAutorizacionesExternas.EntidadTabla;
+
+        public async Task<Resultado<SalidaComando<AutorizacionExternaDto>>> Ejecutar(
+            ITransaccionUnidadDeTrabajo transaccion,
+            CancellationToken ct = default)
+        {
+            var ahora = servicio._reloj.GetUtcNow();
+            var id = Guid.CreateVersion7();
+            var creacion = ReferenciaAutorizacion.Crear(
+                id,
+                comando.Referencia,
+                comando.FechaAutorizacion,
+                comando.EmitidaPor,
+                comando.DocumentoId,
+                comando.Observacion,
+                actorId,
+                ahora);
+            if (creacion.EsFallo)
+            {
+                return creacion.Error;
+            }
+
+            await servicio._autorizaciones.Insertar(transaccion, creacion.Valor, ct).ConfigureAwait(false);
+
+            var evento = EventoOperacionAuditoria.Crear(
+                Guid.CreateVersion7(),
+                sesionId,
+                actorId,
+                comando.ComandoId,
+                ahora,
+                "AUTORIZACIONES",
+                OperacionRegistrar,
+                EntidadTabla,
+                id.ToString("D"),
+                ResultadoEventoOperacion.Exito,
+                autorizacionId: id,
+                detalleResumen: $"Referencia externa registrada: {creacion.Valor.Referencia}");
+            if (evento.EsExito)
+            {
+                await servicio._historial.Insertar(transaccion, evento.Valor, ct).ConfigureAwait(false);
+            }
+
+            var dto = Mapear(creacion.Valor);
+            return new SalidaComando<AutorizacionExternaDto>(id.ToString("D"), dto);
+        }
+    }
+
+    private static AutorizacionExternaDto Mapear(ReferenciaAutorizacion a) => new(
+        a.AutorizacionId,
+        a.Referencia,
+        a.FechaAutorizacion,
+        a.EmitidaPor,
+        a.DocumentoId,
+        a.Observacion,
+        a.RegistradoPor,
+        a.RegistradoEn);
+}

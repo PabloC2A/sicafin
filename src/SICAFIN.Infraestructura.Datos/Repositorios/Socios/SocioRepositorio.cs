@@ -200,25 +200,25 @@ public sealed class SocioRepositorio : ISocioRepositorio
 
     private const string SqlInsertarSocio = """
         INSERT INTO per_socio (
-            socio_id, persona_id, numero_socio, fecha_ingreso, fecha_salida, motivo_salida, estado, es_fundador
+            socio_id, persona_id, numero_socio, fecha_ingreso, fecha_salida, motivo_salida, estado, es_fundador, autorizacion_id
         ) VALUES (
-            @socioId, @personaId, @numeroSocio, @fechaIngreso, @fechaSalida, @motivoSalida, @estado, @esFundador
+            @socioId, @personaId, @numeroSocio, @fechaIngreso, @fechaSalida, @motivoSalida, @estado, @esFundador, @autorizacionId
         );
         """;
 
     private const string SqlInsertarVerificacionVinculo = """
         INSERT INTO per_verificacion_vinculo (
-            verificacion_vinculo_id, socio_id, vinculo_id, evidencia, archivo_id, certificado_por, fecha, proxima_revision
+            verificacion_vinculo_id, socio_id, vinculo_id, evidencia, archivo_id, certificado_por, certificado_por_usuario_id, fecha, proxima_revision
         ) VALUES (
-            @verificacionVinculoId, @socioId, @vinculoId, @evidencia, @archivoId, @certificadoPor, @fecha, @proximaRevision
+            @verificacionVinculoId, @socioId, @vinculoId, @evidencia, @archivoId, @certificadoPor, @certificadoPorUsuarioId, @fecha, @proximaRevision
         );
         """;
 
     private const string SqlInsertarHistorialEstado = """
         INSERT INTO per_socio_estado_hist (
-            hist_id, socio_id, estado_anterior, estado_nuevo, causa, fecha_solicitud, fecha_efecto, resolucion_id
+            hist_id, socio_id, estado_anterior, estado_nuevo, causa, fecha_solicitud, fecha_efecto, resolucion_id, autorizacion_id
         ) VALUES (
-            @histId, @socioId, @estadoAnterior, @estadoNuevo, @causa, @fechaSolicitud, @fechaEfecto, @resolucionId
+            @histId, @socioId, @estadoAnterior, @estadoNuevo, @causa, @fechaSolicitud, @fechaEfecto, @resolucionId, @autorizacionId
         );
         """;
 
@@ -555,6 +555,7 @@ public sealed class SocioRepositorio : ISocioRepositorio
                     motivoSalida = socio.MotivoSalida,
                     estado = socio.EstadoComoTexto(),
                     esFundador = socio.EsFundador ? 1L : 0L,
+                    autorizacionId = socio.AutorizacionId?.ToString("D", CultureInfo.InvariantCulture),
                 },
                 transaccion.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
@@ -571,7 +572,8 @@ public sealed class SocioRepositorio : ISocioRepositorio
                         vinculoId = v.VinculoId,
                         evidencia = v.Evidencia,
                         archivoId = v.ArchivoId?.ToString("D", CultureInfo.InvariantCulture),
-                        certificadoPor = v.CertificadoPor,
+                        certificadoPor = v.CertificadoPor?.ToString("D", CultureInfo.InvariantCulture),
+                        certificadoPorUsuarioId = v.CertificadoPorUsuarioId?.ToString("D", CultureInfo.InvariantCulture),
                         fecha = v.Fecha,
                         proximaRevision = v.ProximaRevision,
                     },
@@ -594,6 +596,7 @@ public sealed class SocioRepositorio : ISocioRepositorio
                         fechaSolicitud = h.FechaSolicitud,
                         fechaEfecto = h.FechaEfecto,
                         resolucionId = h.ResolucionId?.ToString("D", CultureInfo.InvariantCulture),
+                        autorizacionId = h.AutorizacionId?.ToString("D", CultureInfo.InvariantCulture),
                     },
                     transaccion.Transaccion,
                     cancellationToken: ct)).ConfigureAwait(false);

@@ -45,6 +45,10 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
         servicios.AddScoped<ICapacidadInstitucionalRepositorio, CapacidadInstitucionalRepositorio>();
         servicios.AddScoped<EvaluadorCapacidadInstitucional>();
         servicios.AddScoped<ServicioConfigurarCapacidadesInstitucionales>();
+        servicios.AddScoped<IReferenciaAutorizacionRepositorio, ReferenciaAutorizacionRepositorio>();
+        servicios.AddScoped<IEventoOperacionRepositorio, EventoOperacionRepositorio>();
+        servicios.AddScoped<ServicioAutorizacionesExternas>();
+        servicios.AddScoped<ServicioHistorialAuditoria>();
         servicios.AddScoped<IOficinaRepositorio, OficinaRepositorio>();
         servicios.AddScoped<IVinculoComunRepositorio, VinculoComunRepositorio>();
         servicios.AddScoped<IEnteReguladorRepositorio, EnteReguladorRepositorio>();

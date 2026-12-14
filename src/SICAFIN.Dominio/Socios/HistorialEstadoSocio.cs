@@ -16,7 +16,8 @@ public sealed class HistorialEstadoSocio
         DateOnly fechaSolicitud,
         DateOnly fechaEfecto,
         Guid? resolucionId,
-        Guid? archivoRespaldoId = null)
+        Guid? archivoRespaldoId = null,
+        Guid? autorizacionId = null)
     {
         HistId = histId;
         SocioId = socioId;
@@ -27,6 +28,7 @@ public sealed class HistorialEstadoSocio
         FechaEfecto = fechaEfecto;
         ResolucionId = resolucionId;
         ArchivoRespaldoId = archivoRespaldoId;
+        AutorizacionId = autorizacionId;
     }
 
     /// <summary>Identificador del asiento histórico (<c>per_socio_estado_hist.hist_id</c>).</summary>
@@ -56,6 +58,9 @@ public sealed class HistorialEstadoSocio
     /// <summary>Solicitud firmada de ingreso o retiro, o acta de defunción, según la causa.</summary>
     public Guid? ArchivoRespaldoId { get; }
 
+    /// <summary>Referencia de autorización institucional externa cuando Gobierno no se administra internamente.</summary>
+    public Guid? AutorizacionId { get; }
+
     /// <summary>Crea un asiento histórico validando sus fechas y referencias.</summary>
     public static Resultado<HistorialEstadoSocio> Crear(
         Guid histId,
@@ -66,7 +71,8 @@ public sealed class HistorialEstadoSocio
         DateOnly fechaSolicitud,
         DateOnly fechaEfecto,
         Guid? resolucionId,
-        Guid? archivoRespaldoId = null)
+        Guid? archivoRespaldoId = null,
+        Guid? autorizacionId = null)
     {
         if (histId == Guid.Empty || socioId == Guid.Empty)
         {
@@ -97,24 +103,24 @@ public sealed class HistorialEstadoSocio
             return Error.Funcional("E-CMP-ARCHIVO-ID", "El identificador del respaldo no puede ser vacío.");
         }
 
-        if (resolucionId == Guid.Empty)
+        if (resolucionId == Guid.Empty || autorizacionId == Guid.Empty)
         {
-            return Error.Funcional("E-PER-RESOLUCION-REQUERIDA", "El identificador de resolución no puede ser vacío.");
+            return Error.Funcional("E-PER-RESOLUCION-REQUERIDA", "El identificador de autorización o resolución no puede ser vacío.");
         }
 
-        if (causa == CausaCambioEstadoSocio.Admision && resolucionId is null)
+        if (causa == CausaCambioEstadoSocio.Admision && resolucionId is null && autorizacionId is null)
         {
             return Error.Funcional(
                 "E-PER-RESOLUCION-REQUERIDA",
-                "La admisión del socio requiere la resolución del órgano directivo.");
+                "La admisión del socio requiere una referencia de autorización externa o resolución del órgano directivo.");
         }
 
         if (causa is CausaCambioEstadoSocio.Exclusion or CausaCambioEstadoSocio.PerdidaDeVinculo
-            && resolucionId is null)
+            && resolucionId is null && autorizacionId is null)
         {
             return Error.Funcional(
                 "E-PER-RESOLUCION-REQUERIDA",
-                "La exclusión del socio requiere la resolución del órgano competente.");
+                "La exclusión del socio requiere una referencia de autorización externa o resolución del órgano competente.");
         }
 
         return new HistorialEstadoSocio(
@@ -126,7 +132,8 @@ public sealed class HistorialEstadoSocio
             fechaSolicitud,
             fechaEfecto,
             resolucionId,
-            archivoRespaldoId);
+            archivoRespaldoId,
+            autorizacionId);
     }
 
     /// <summary>Reconstruye un asiento histórico persistido en <c>per_socio_estado_hist</c>.</summary>

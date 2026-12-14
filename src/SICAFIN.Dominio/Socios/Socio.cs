@@ -68,7 +68,8 @@ public sealed class Socio
         DateOnly? fechaSalida,
         string? motivoSalida,
         EstadoSocio estado,
-        bool esFundador)
+        bool esFundador,
+        Guid? autorizacionId = null)
     {
         SocioId = socioId;
         PersonaId = personaId;
@@ -78,6 +79,7 @@ public sealed class Socio
         MotivoSalida = motivoSalida;
         Estado = estado;
         EsFundador = esFundador;
+        AutorizacionId = autorizacionId;
     }
 
     /// <summary>Identificador único del socio (<c>per_socio.socio_id</c>).</summary>
@@ -103,6 +105,9 @@ public sealed class Socio
 
     /// <summary>Indica si el socio pertenece al grupo fundador de la caja.</summary>
     public bool EsFundador { get; }
+
+    /// <summary>Referencia de autorización institucional externa que respaldó la admisión (<c>aut_referencia_autorizacion</c>).</summary>
+    public Guid? AutorizacionId { get; }
 
     /// <summary>Verificaciones de vínculo común asociadas al socio.</summary>
     public IReadOnlyList<VerificacionVinculo> VerificacionVinculos => _verificacionVinculos.AsReadOnly();
@@ -133,9 +138,11 @@ public sealed class Socio
         ArchivoDigital solicitudFirmada,
         ArchivoDigital evidenciaVinculo,
         string? descripcionEvidencia,
-        Guid certificadoPorDignatarioId,
-        Guid resolucionId,
-        bool esFundador = false)
+        Guid? certificadoPorDignatarioId,
+        Guid? resolucionId,
+        bool esFundador = false,
+        Guid? autorizacionExternaId = null,
+        Guid? certificadoPorUsuarioId = null)
     {
         if (socioId == Guid.Empty)
         {
@@ -206,11 +213,18 @@ public sealed class Socio
                 "Debe adjuntar la evidencia del vínculo común como documento de tipo EVIDENCIA.");
         }
 
-        if (resolucionId == Guid.Empty)
+        if (resolucionId == Guid.Empty || autorizacionExternaId == Guid.Empty)
         {
             return Error.Funcional(
                 "E-PER-RESOLUCION-REQUERIDA",
-                "La admisión del socio requiere la resolución del órgano directivo.");
+                "La referencia de autorización o resolución de admisión no puede ser vacía.");
+        }
+
+        if (resolucionId is null && autorizacionExternaId is null)
+        {
+            return Error.Funcional(
+                "E-PER-RESOLUCION-REQUERIDA",
+                "La admisión del socio requiere una referencia de autorización externa o una resolución del órgano directivo.");
         }
 
         var textoEvidencia = ComponerEvidenciaVinculo(
@@ -226,7 +240,8 @@ public sealed class Socio
             fechaSalida: null,
             motivoSalida: null,
             EstadoSocio.Activo,
-            esFundador);
+            esFundador,
+            autorizacionExternaId);
 
         var verificacion = VerificacionVinculo.Crear(
             Guid.CreateVersion7(),
@@ -236,7 +251,8 @@ public sealed class Socio
             evidenciaVinculo.ArchivoId,
             certificadoPorDignatarioId,
             fechaIngreso,
-            proximaRevisionVinculo);
+            proximaRevisionVinculo,
+            certificadoPorUsuarioId);
         if (verificacion.EsFallo)
         {
             return verificacion.Error;
@@ -251,7 +267,8 @@ public sealed class Socio
             fechaSolicitud,
             fechaIngreso,
             resolucionId,
-            solicitudFirmada.ArchivoId);
+            solicitudFirmada.ArchivoId,
+            autorizacionExternaId);
         if (historial.EsFallo)
         {
             return historial.Error;

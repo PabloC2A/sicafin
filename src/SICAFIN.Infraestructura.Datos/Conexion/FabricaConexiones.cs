@@ -82,7 +82,7 @@ public sealed partial class FabricaConexiones
 {
     /// <summary>Versión del esquema que entrega <c>database/sqlite/</c>.</summary>
     // El esquema contractual sustituye los saldos parciales por el diario de la cuenta.
-    public const int VersionEsquemaActual = 12;
+    public const int VersionEsquemaActual = 13;
 
     /// <summary>
     /// Pragmas de cada conexión, en el orden de <c>database/sqlite/00_pragmas.sql</c>
@@ -359,6 +359,34 @@ public sealed partial class FabricaConexiones
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(claveEnClaro);
         ConstruirBaseDesdeSqlCanonico(rutaDestino, claveEnClaro, versionEsquema ?? VersionEsquemaActual);
+    }
+
+    /// <summary>Construye una base cifrada con SQL explícito para probar migraciones entre versiones (exclusivo para pruebas).</summary>
+    internal static void CrearBaseCifradaConSqlParaPruebas(
+        string rutaDestino,
+        string claveEnClaro,
+        string schemaSql,
+        string semillaSql,
+        int versionEsquema)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(claveEnClaro);
+        var carpeta = Path.GetDirectoryName(Path.GetFullPath(rutaDestino));
+        if (!string.IsNullOrEmpty(carpeta))
+        {
+            Directory.CreateDirectory(carpeta);
+        }
+
+        var cadena = new SqliteConnectionStringBuilder(CadenaConexion(rutaDestino, claveEnClaro))
+        {
+            Mode = SqliteOpenMode.ReadWriteCreate,
+        }.ToString();
+
+        using var conexion = new SqliteConnection(cadena);
+        conexion.Open();
+        FuncionesSql.Registrar(conexion, static () => SesionInstalacion);
+        EjecutarSentencia(conexion, $"PRAGMA application_id = 1129463873; PRAGMA foreign_keys = ON; PRAGMA user_version = {versionEsquema.ToString(System.Globalization.CultureInfo.InvariantCulture)};");
+        EjecutarSentencia(conexion, schemaSql);
+        EjecutarSentencia(conexion, semillaSql);
     }
 
     private static void ConstruirBaseDesdeSqlCanonico(string rutaDestino, string? claveEnClaro, int versionEsquema)
