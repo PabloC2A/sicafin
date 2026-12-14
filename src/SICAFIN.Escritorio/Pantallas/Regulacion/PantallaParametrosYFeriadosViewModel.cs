@@ -66,7 +66,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     [ObservableProperty] public partial string InstCodigoParametro { get; set; } = string.Empty;
     [ObservableProperty] public partial string InstValorParametroTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string InstUnidadParametro { get; set; } = string.Empty;
-    [ObservableProperty] public partial string InstVigenteDesde { get; set; } = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] public partial string InstVigenteDesde { get; set; } = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     [ObservableProperty] public partial string InstVigenteHasta { get; set; } = string.Empty;
     [ObservableProperty] public partial string InstReferenciaOrigen { get; set; } = string.Empty;
 
@@ -738,7 +738,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
         var consultaTask = ConsultarParametrosCommand.CanExecute(null) ? ConsultarParametrosCommand.ExecuteAsync(null) : Task.CompletedTask;
         await Task.WhenAll(normasTask, consultaTask);
 
-        var (normas, aviso) = normasTask.Result;
+        var (normas, aviso) = await normasTask.ConfigureAwait(false);
         NormasDisponibles.Clear();
         NormasOpcionalesDisponibles.Clear();
         NormasOpcionalesDisponibles.Add(new OpcionNormaCatalogo(string.Empty, "Sin norma vinculada"));

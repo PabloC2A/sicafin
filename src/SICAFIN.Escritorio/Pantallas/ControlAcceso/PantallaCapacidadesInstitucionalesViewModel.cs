@@ -31,7 +31,7 @@ public sealed partial class PantallaCapacidadesInstitucionalesViewModel : Pantal
             EstadoSeleccionado = cap.Estado;
             ModalidadSeleccionada = cap.Modalidad;
             VigenteDesdeTexto = string.IsNullOrWhiteSpace(cap.VigenteDesde)
-                ? DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                ? DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                 : cap.VigenteDesde;
             VigenteHastaTexto = cap.VigenteHasta;
             MotivoCambioTexto = cap.MotivoCambio;
@@ -57,7 +57,7 @@ public sealed partial class PantallaCapacidadesInstitucionalesViewModel : Pantal
     [ObservableProperty] public partial bool PermiteExternaSeleccionada { get; set; }
     [ObservableProperty] public partial string EstadoSeleccionado { get; set; } = "ACTIVA";
     [ObservableProperty] public partial string ModalidadSeleccionada { get; set; } = "INTERNA";
-    [ObservableProperty] public partial string VigenteDesdeTexto { get; set; } = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] public partial string VigenteDesdeTexto { get; set; } = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     [ObservableProperty] public partial string VigenteHastaTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string MotivoCambioTexto { get; set; } = string.Empty;
 

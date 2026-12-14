@@ -151,7 +151,7 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
         var consultaTask = ConsultarPlanesCommand.CanExecute(null) ? ConsultarPlanesCommand.ExecuteAsync(null) : Task.CompletedTask;
         await Task.WhenAll(organosTask, consultaTask);
 
-        var (_, resoluciones, aviso) = organosTask.Result;
+        var (_, resoluciones, aviso) = await organosTask.ConfigureAwait(false);
         ResolucionesDisponibles.Clear();
         foreach (var resolucion in resoluciones)
         {

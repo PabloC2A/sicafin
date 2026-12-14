@@ -33,7 +33,7 @@ public sealed partial class PantallaAutorizacionesExternasViewModel : PantallaOp
 
     [ObservableProperty] public partial string FiltroReferencia { get; set; } = string.Empty;
     [ObservableProperty] public partial string ReferenciaTexto { get; set; } = string.Empty;
-    [ObservableProperty] public partial string FechaAutorizacionTexto { get; set; } = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] public partial string FechaAutorizacionTexto { get; set; } = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     [ObservableProperty] public partial string EmitidaPorTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ObservacionTexto { get; set; } = string.Empty;
 

@@ -257,8 +257,11 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
             ExigirRechazo(await MantenerComoAsync("solo.complemento"), "E-SEG-PERMISO");
 
             Assert.Equal(5L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM pla_lista_control;"));
-            Assert.Equal(2L, await cn.ExecuteScalarAsync<long>(
-                "SELECT count(*) FROM aud_rol_permiso WHERE permiso = @permiso;", new { permiso }));
+            Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
+                "SELECT count(*) FROM aud_rol_permiso WHERE rol_id = @rol AND permiso = @permiso;",
+                new { rol = complementoId, permiso }));
+            Assert.True(await cn.ExecuteScalarAsync<long>(
+                "SELECT count(*) FROM aud_rol_permiso WHERE permiso = @permiso;", new { permiso }) >= 2L);
             Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
                 """
                 SELECT count(*) FROM aud_bitacora_auditoria

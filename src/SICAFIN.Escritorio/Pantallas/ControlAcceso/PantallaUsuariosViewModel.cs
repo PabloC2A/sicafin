@@ -211,7 +211,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         Mensaje = string.Empty;
         if (string.IsNullOrWhiteSpace(FechaAlta))
         {
-            FechaAlta = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            FechaAlta = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
 
         MostrarModalNuevoUsuario = true;
@@ -237,7 +237,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         }
 
         Mensaje = string.Empty;
-        var hoy = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var hoy = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         if (string.IsNullOrWhiteSpace(Desde))
         {
             Desde = hoy;
@@ -300,7 +300,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         }
 
         var fechaInicio = string.IsNullOrWhiteSpace(FechaAlta)
-            ? DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            ? DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             : FechaAlta.Trim();
         var linea = $"{RolInicialSeleccionado.RolId};{fechaInicio};";
         var existentes = RolesInicialesTexto.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -355,9 +355,9 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         {
             // Cancelación cooperativa
         }
-        catch
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // El catálogo se puede recargar al reabrir el panel si hubo un error transitorio
+            PublicarAviso(TipoNotificacion.Advertencia, $"No se pudo cargar el catálogo de roles ({ex.Message}). Reabra el panel para reintentar.");
         }
     }
 

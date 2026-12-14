@@ -119,7 +119,7 @@ public sealed partial class PantallaHistorialAuditoriaViewModel : PantallaOperat
             r =>
             {
                 var bytes = Encoding.UTF8.GetBytes(r.ContenidoCsv);
-                var nombre = $"historial-auditoria-{DateTime.UtcNow:yyyyMMdd-HHmmss}.csv";
+                var nombre = $"historial-auditoria-{TimeProvider.System.GetUtcNow():yyyyMMdd-HHmmss}.csv";
                 _ = GuardarArchivoAsync(nombre, bytes, CancellationToken.None);
             },
             "No se pudo exportar el historial de auditoría.",
