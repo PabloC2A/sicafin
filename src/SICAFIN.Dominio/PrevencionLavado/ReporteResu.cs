@@ -381,7 +381,7 @@ public sealed class ReporteResu
         }
 
         var fechaEnvio = DateOnly.FromDateTime(enviadoUtc.ToUniversalTime().UtcDateTime);
-        if (fechaEnvio < FechaCorte || fechaEnvio < DateOnly.FromDateTime(GeneradoUtc.UtcDateTime))
+        if (fechaEnvio < FechaCorte || fechaEnvio < FechaInstitucional.DesdeUtc(GeneradoUtc))
         {
             return Error.Funcional(
                 CodigoErrorEnvio,

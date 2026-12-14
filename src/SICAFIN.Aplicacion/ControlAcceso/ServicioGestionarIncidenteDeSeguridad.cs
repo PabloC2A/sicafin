@@ -689,7 +689,7 @@ public sealed class ServicioGestionarIncidenteDeSeguridad(
 
         if (entidad.FechaConocimientoUtc.HasValue)
         {
-            var fechaBase = DateOnly.FromDateTime(entidad.FechaConocimientoUtc.Value.UtcDateTime);
+            var fechaBase = FechaInstitucional.DesdeUtc(entidad.FechaConocimientoUtc.Value);
             var paramAutoridades = await parametrosVigentes.ObtenerVigente(
                 IncidenteSeguridad.CodigoParametroPlazoAutoridades, fechaBase, ct).ConfigureAwait(false);
             if (paramAutoridades is null)
@@ -788,7 +788,7 @@ public sealed class ServicioGestionarIncidenteDeSeguridad(
 
     private static bool? EvaluarEnPlazo(DateTimeOffset? notificadoUtc, DateOnly? fechaLimite) =>
         notificadoUtc.HasValue && fechaLimite.HasValue
-            ? DateOnly.FromDateTime(notificadoUtc.Value.UtcDateTime) <= fechaLimite.Value
+            ? FechaInstitucional.DesdeUtc(notificadoUtc.Value) <= fechaLimite.Value
             : null;
 
     private static IReadOnlyList<Guid> NormalizarEvidencias(IReadOnlyList<Guid>? archivoEvidenciaIds) =>

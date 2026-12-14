@@ -249,7 +249,7 @@ public sealed class SolicitudDerechoDatos
         }
 
         var utc = recibidaUtc.ToUniversalTime();
-        var fechaRecepcion = DateOnly.FromDateTime(utc.UtcDateTime);
+        var fechaRecepcion = FechaInstitucional.DesdeUtc(utc);
         if (fechaLimite == default || fechaLimite < fechaRecepcion)
         {
             return Error.Funcional(
@@ -390,7 +390,7 @@ public sealed class SolicitudDerechoDatos
 
     /// <summary>Indica si la respuesta se registra dentro de la fecha límite legal.</summary>
     public bool EstaDentroDePlazo(DateOnly fechaEvaluacion) =>
-        fechaEvaluacion >= DateOnly.FromDateTime(RecibidaUtc.UtcDateTime) && fechaEvaluacion <= FechaLimite;
+        fechaEvaluacion >= FechaInstitucional.DesdeUtc(RecibidaUtc) && fechaEvaluacion <= FechaLimite;
 
     /// <summary>Reconstruye una solicitud persistida desde almacenamiento SQLite.</summary>
     public static SolicitudDerechoDatos Reconstruir(

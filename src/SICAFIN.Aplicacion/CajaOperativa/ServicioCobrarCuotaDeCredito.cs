@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -1473,7 +1473,7 @@ public sealed class ServicioCobrarCuotaDeCredito
 
     private async Task RegistrarAlertaSecuencialTrasRechazoAsync(RechazoPlaPendiente rechazo, CancellationToken ct)
     {
-        var txSecuencial = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+        await using var txSecuencial = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
         await _controlLavado
             .RegistrarAlertaRechazoEnSecuencial(
                 txSecuencial,

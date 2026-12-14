@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -178,7 +178,7 @@ public sealed class ServicioRegistrarOrdenDePago
         var respuesta = await _ejecutor.EjecutarParaServicio(estrategia, ct).ConfigureAwait(false);
         if (respuesta.EsFallo && estrategia.RechazoPlaPendiente is { } rechazo)
         {
-            var txSecuencial = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            await using var txSecuencial = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
             await _controlLavado.RegistrarAlertaRechazoEnSecuencial(
                 txSecuencial,
                 new RegistrarAlertaRechazoEfectivoComando(

@@ -173,7 +173,7 @@ public sealed class ServicioAprovisionarAdministradorInicial
             personaId,
             comando.NombreUsuario,
             hashClave,
-            DateOnly.FromDateTime(ahoraUtc.UtcDateTime));
+            FechaInstitucional.DesdeUtc(ahoraUtc));
         if (validacionPrevia.EsFallo)
         {
             return validacionPrevia.Error;
@@ -190,7 +190,7 @@ public sealed class ServicioAprovisionarAdministradorInicial
             }
 
             var fechaOperativa = await _acceso.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false)
-                ?? DateOnly.FromDateTime(ahoraUtc.UtcDateTime);
+                ?? FechaInstitucional.DesdeUtc(ahoraUtc);
 
             var usuarioResultado = Usuario.Crear(
                 usuarioId,

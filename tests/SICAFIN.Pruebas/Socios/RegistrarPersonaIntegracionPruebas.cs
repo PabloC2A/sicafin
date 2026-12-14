@@ -483,6 +483,20 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
 
         // 3. Flujo gRPC exitoso con SECRETARIO autorizado + errores sintácticos de transporte
         OtorgarPermisoARol(RolSecretarioId);
+        using (var cnRol = AbrirConexion())
+        {
+            cnRol.Execute(
+                """
+                INSERT OR IGNORE INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
+                SELECT usuario_id, @rolSecretarioId, '2026-01-01', NULL, @asignadoPor
+                FROM aud_usuario WHERE nombre_usuario = 'secretario.personas';
+                """,
+                new
+                {
+                    rolSecretarioId = RolSecretarioId.ToString("D"),
+                    asignadoPor = SesionActual.UsuarioSistemaId.ToString("D"),
+                });
+        }
         var sesionSec = await IniciarSesionAsync(servicioLogin, "secretario.personas", "Clave!Secretario#2026", ct);
         using (SesionActual.Establecer(sesionSec.UsuarioId, sesionSec.NombreUsuario, sesionSec.SesionUsuarioId, sesionSec.Roles))
         {
@@ -785,8 +799,6 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
                 @usuarioCajeroId, @personaCajeroId, 'cajero.personas', @hashClave, 0, 'ACTIVO', '2026-01-01'
             );
             INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
-            VALUES (@usuarioSecretarioId, @rolSecretarioId, '2026-01-01', NULL, @asignadoPor);
-            INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
             VALUES (@usuarioCajeroId, @rolCajeroId, '2026-01-01', NULL, @asignadoPor);
             """,
             new
@@ -798,11 +810,26 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
                 usuarioSecretarioId = usuarioSecretarioId.ToString("D"),
                 usuarioCajeroId = usuarioCajeroId.ToString("D"),
                 hashClave,
-                rolSecretarioId = RolSecretarioId.ToString("D"),
                 rolCajeroId = RolCajeroId.ToString("D"),
                 asignadoPor = SesionActual.UsuarioSistemaId.ToString("D"),
             },
             tx);
+
+        if (otorgarPermisoSecretario)
+        {
+            cn.Execute(
+                """
+                INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
+                VALUES (@usuarioSecretarioId, @rolSecretarioId, '2026-01-01', NULL, @asignadoPor);
+                """,
+                new
+                {
+                    usuarioSecretarioId = usuarioSecretarioId.ToString("D"),
+                    rolSecretarioId = RolSecretarioId.ToString("D"),
+                    asignadoPor = SesionActual.UsuarioSistemaId.ToString("D"),
+                },
+                tx);
+        }
 
         if (otorgarPermisoSecretario)
         {

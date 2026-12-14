@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -223,7 +223,7 @@ public sealed class ServicioDesembolsarCredito(
             }
             else if (estrategia.RechazoPlaPendiente is { } pla)
             {
-                var txSec = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+                await using var txSec = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
                 await _controlLavado.RegistrarAlertaRechazoEnSecuencial(
                     txSec,
                     new RegistrarAlertaRechazoEfectivoComando(

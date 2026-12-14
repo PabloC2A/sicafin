@@ -445,7 +445,7 @@ public sealed class ReporteEmitido
             return Error.Funcional("E-REP-007", "Falta la aceptación de la estructura requerida del mismo corte antes de enviar esta.");
         }
 
-        if (enviadoUtc == default || enviadoUtc < GeneradoUtc || DateOnly.FromDateTime(enviadoUtc.UtcDateTime) < FechaCorte)
+        if (enviadoUtc == default || enviadoUtc < GeneradoUtc || FechaInstitucional.DesdeUtc(enviadoUtc) < FechaCorte)
         {
             return Error.Funcional("E-REP-ENVIO-FECHA", "El envío debe ser posterior o igual a la generación y al corte.");
         }

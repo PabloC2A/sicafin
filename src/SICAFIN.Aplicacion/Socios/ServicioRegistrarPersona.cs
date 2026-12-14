@@ -443,7 +443,7 @@ public sealed class ServicioRegistrarPersona
                 return detalle.Error;
             }
 
-            var fechaAlta = DateOnly.FromDateTime(ahoraUtc.UtcDateTime);
+            var fechaAlta = FechaInstitucional.DesdeUtc(ahoraUtc);
             if (!persona.Direcciones.Any(d => d.EstaVigenteEn(fechaAlta)))
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);

@@ -331,7 +331,7 @@ public sealed class ServicioAtenderDerechosDelTitular(
                 "El socio titular indicado no existe en el registro institucional.");
         }
 
-        var fechaRecepcion = DateOnly.FromDateTime(recibidaUtc.UtcDateTime);
+        var fechaRecepcion = FechaInstitucional.DesdeUtc(recibidaUtc);
         var codigoParametro = SolicitudDerechoDatos.ObtenerCodigoParametroPlazo(derecho);
         var parametro = await parametrosVigentes.ObtenerVigente(codigoParametro, fechaRecepcion, ct).ConfigureAwait(false);
         if (parametro is null)
@@ -426,7 +426,7 @@ public sealed class ServicioAtenderDerechosDelTitular(
             resultado = entidad.Resultado is { } rPrev ? SolicitudDerechoDatos.ResultadoATexto(rPrev) : null,
         });
 
-        var fechaReferencia = DateOnly.FromDateTime(respondidaUtc.UtcDateTime);
+        var fechaReferencia = FechaInstitucional.DesdeUtc(respondidaUtc);
         var conservacion = await solicitudes.EvaluarConservacionDocumental(tx, entidad.SocioId, fechaReferencia, ct).ConfigureAwait(false);
         var sustentoAplicado = string.IsNullOrWhiteSpace(sustentoConservacion)
             ? null
@@ -732,12 +732,22 @@ public sealed class ServicioAtenderDerechosDelTitular(
 
     private static string EscaparCsv(string valor)
     {
-        if (!valor.Contains(',') && !valor.Contains('"') && !valor.Contains('\r') && !valor.Contains('\n'))
+        if (string.IsNullOrEmpty(valor))
         {
-            return valor;
+            return string.Empty;
         }
 
-        return $"\"{valor.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
+        // Defensa contra CSV Formula Injection (OWASP): neutralizar prefijos ejecutables en hojas de cálculo.
+        var seguro = valor[0] is '=' or '+' or '-' or '@' or '\t' or '\r'
+            ? $"'{valor}"
+            : valor;
+
+        if (!seguro.Contains(',') && !seguro.Contains('"') && !seguro.Contains('\r') && !seguro.Contains('\n'))
+        {
+            return seguro;
+        }
+
+        return $"\"{seguro.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
     }
 
     private bool ValidarSesionActiva(out Guid actorId, out Guid sesionId, out ErrorAplicacion? error)
