@@ -110,11 +110,11 @@
 
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Testigo del arqueo (opcional)" Classes="etiqueta-campo" />
+                    <TextBlock Text="Testigo del arqueo *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding UsuariosDisponibles}" SelectedItem="{Binding TestigoSorpresivoSeleccionado}"
                               HorizontalAlignment="Stretch"
                               DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
-                              AutomationProperties.Name="Testigo del arqueo (opcional)" />
+                              AutomationProperties.Name="Testigo del arqueo *" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Política de retención documental" Classes="etiqueta-campo" />

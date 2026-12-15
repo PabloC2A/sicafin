@@ -108,22 +108,27 @@ public sealed partial class PantallaHistorialAuditoriaViewModel : PantallaOperat
             ct);
 
     [RelayCommand]
-    private Task ExportarCsvAsync(CancellationToken ct) =>
-        LeerAsync(
+    private async Task ExportarCsvAsync(CancellationToken ct)
+    {
+        string? contenidoCsv = null;
+        await LeerAsync(
             token => Cliente.ExportarHistorialAuditoriaCsvAsync(
                 ConstruirSolicitud(500),
                 deadline: Plazo(30),
                 cancellationToken: token),
             static r => r.Exito,
             static r => r.Error,
-            r =>
-            {
-                var bytes = Encoding.UTF8.GetBytes(r.ContenidoCsv);
-                var nombre = $"historial-auditoria-{TimeProvider.System.GetUtcNow():yyyyMMdd-HHmmss}.csv";
-                _ = GuardarArchivoAsync(nombre, bytes, CancellationToken.None);
-            },
+            r => contenidoCsv = r.ContenidoCsv,
             "No se pudo exportar el historial de auditoría.",
             ct);
+
+        if (contenidoCsv is not null)
+        {
+            var bytes = Encoding.UTF8.GetBytes(contenidoCsv);
+            var nombre = $"historial-auditoria-{Canal.Reloj.GetUtcNow():yyyyMMdd-HHmmss}.csv";
+            await GuardarArchivoAsync(nombre, bytes, ct);
+        }
+    }
 
     private ConsultarHistorialAuditoriaSolicitud ConstruirSolicitud(int limite) => new()
     {

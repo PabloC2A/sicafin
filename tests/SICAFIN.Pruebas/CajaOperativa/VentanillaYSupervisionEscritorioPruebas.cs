@@ -94,6 +94,11 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
                 await socios.CargarSolicitudAdmisionAsync("solicitud.pdf", s, CancellationToken.None);
             }
 
+            await using (var ev = new MemoryStream(Encoding.UTF8.GetBytes("evidencia-pdf")))
+            {
+                await socios.CargarEvidenciaAdmisionAsync("evidencia.pdf", ev, CancellationToken.None);
+            }
+
             await socios.AdmitirSocioCommand.ExecuteAsync(null);
             Assert.Equal(transporte.SocioId, canal.Operativo.UltimoSocioId);
 
@@ -178,6 +183,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             // 5. Supervisor realiza arqueo sorpresivo, reverso y anulación de desembolso
             sup.Denominaciones[0].CantidadTexto = "3";
             await sup.PrevisualizarSorpresivoCommand.ExecuteAsync(null);
+            sup.TestigoSorpresivoId = Guid.CreateVersion7().ToString("D");
             sup.PoliticaRetencionId = Guid.CreateVersion7().ToString("D");
             await using (var s = new MemoryStream(Encoding.UTF8.GetBytes("acta-sorpresiva")))
             {
@@ -234,6 +240,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             using var supervision = new PantallaSupervisionCajaViewModel(canal);
             supervision.CambiarUsuario(actor);
             supervision.TurnoSorpresivoId = transporte.TurnoId;
+            supervision.TestigoSorpresivoId = Guid.CreateVersion7().ToString("D");
             supervision.PoliticaRetencionId = Guid.CreateVersion7().ToString("D");
             await using var actaSorpresiva = new MemoryStream(Encoding.UTF8.GetBytes("acta-prueba"));
             await supervision.CargarActaSorpresivaAsync("acta.pdf", actaSorpresiva, CancellationToken.None);

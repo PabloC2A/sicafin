@@ -198,6 +198,7 @@ public sealed class ActasArqueoEscritorioPruebas
             if (_supervision is { } supervision)
             {
                 supervision.CajaSorpresivoId = Guid.CreateVersion7().ToString("D");
+                supervision.TestigoSorpresivoId = Guid.CreateVersion7().ToString("D");
                 supervision.PoliticaRetencionId = PoliticaId;
             }
             else

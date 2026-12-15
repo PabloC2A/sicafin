@@ -35,6 +35,7 @@ public sealed partial class PantallaSociosViewModel
     ];
 
     public IReadOnlyList<OpcionPoliticaRetencion> PoliticasRetencion { get; } = CatalogoPoliticasRetencion.Predeterminadas;
+    public IReadOnlyList<string> TiposIdentificacionBusqueda { get; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda;
 
     public ObservableCollection<OpcionVinculoComunCatalogo> VinculosComunesDisponibles { get; } =
         [new OpcionVinculoComunCatalogo(string.Empty, "Seleccione el vínculo común")];
@@ -66,6 +67,7 @@ public sealed partial class PantallaSociosViewModel
     public bool PuedeVerLiquidacion => PuedeLiquidarHaberes || PuedePagarLiquidacion;
 
     // --- Admisión ---
+    [ObservableProperty] public partial string TipoIdentificacionAdmisionBusqueda { get; set; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
     [ObservableProperty] public partial string IdentificacionAdmisionBusqueda { get; set; } = string.Empty;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenPersonaAdmision))]
@@ -89,6 +91,7 @@ public sealed partial class PantallaSociosViewModel
     [ObservableProperty] public partial string ResumenSocioAdmitido { get; private set; } = string.Empty;
 
     // --- Baja ---
+    [ObservableProperty] public partial string TipoIdentificacionBajaBusqueda { get; set; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
     [ObservableProperty] public partial string IdentificacionBajaBusqueda { get; set; } = string.Empty;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenSocioBaja), nameof(ResumenSocioLiquidacion))]
@@ -297,7 +300,9 @@ public sealed partial class PantallaSociosViewModel
     private async Task BuscarPersonaAdmisionAsync(CancellationToken ct)
     {
         var entrada = IdentificacionAdmisionBusqueda.Trim();
-        var tipo = entrada.Length == 13 && entrada.All(char.IsDigit) ? "RUC" : "Cédula";
+        var tipo = TipoIdentificacionAdmisionBusqueda == "Cédula" && entrada.Length == 13 && entrada.All(char.IsDigit)
+            ? "RUC"
+            : TipoIdentificacionAdmisionBusqueda;
         var (persona, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
             Canal, tipo, entrada, Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), ct);
         PersonaAdmisionEncontrada = persona;
@@ -314,7 +319,9 @@ public sealed partial class PantallaSociosViewModel
     private async Task BuscarSocioBajaAsync(CancellationToken ct)
     {
         var entrada = IdentificacionBajaBusqueda.Trim();
-        var tipo = entrada.Length == 13 && entrada.All(char.IsDigit) ? "RUC" : "Cédula";
+        var tipo = TipoIdentificacionBajaBusqueda == "Cédula" && entrada.Length == 13 && entrada.All(char.IsDigit)
+            ? "RUC"
+            : TipoIdentificacionBajaBusqueda;
         var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
             Canal, tipo, entrada, Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), ct);
         SocioBajaEncontrado = socio;
@@ -446,6 +453,12 @@ public sealed partial class PantallaSociosViewModel
             return Task.CompletedTask;
         }
 
+        if (_archivoEvidenciaAdmision is not { } archivoEv)
+        {
+            PublicarAviso(TipoNotificacion.Error, "Adjunte la evidencia del vínculo común antes de registrar.");
+            return Task.CompletedTask;
+        }
+
         var solicitud = new AdmitirSocioSolicitud
         {
             PersonaId = personaId.ToString("D"),
@@ -457,12 +470,9 @@ public sealed partial class PantallaSociosViewModel
             EsFundador = AdmisionEsFundador,
             Solicitud = FormatosOperativos.CrearArchivoRespaldo(
                 archivoSol, "FORMULARIO", "INTERNA", politicaId.ToString("D")),
+            Evidencia = FormatosOperativos.CrearArchivoRespaldo(
+                archivoEv, "EVIDENCIA", "INTERNA", politicaId.ToString("D")),
         };
-        if (_archivoEvidenciaAdmision is { } archivoEv)
-        {
-            solicitud.Evidencia = FormatosOperativos.CrearArchivoRespaldo(
-                archivoEv, "EVIDENCIA", "INTERNA", politicaId.ToString("D"));
-        }
 
         return EjecutarEscrituraAsync(
             "D3.AdmitirSocio",
@@ -714,6 +724,7 @@ public sealed partial class PantallaSociosViewModel
         _archivoEvidenciaAdmision = null;
         _archivoRespaldoBaja = null;
         NombreArchivoSolicitudAdmision = NombreArchivoEvidenciaAdmision = NombreArchivoRespaldoBaja = string.Empty;
+        TipoIdentificacionAdmisionBusqueda = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
         IdentificacionAdmisionBusqueda = AdmisionPersonaId = AdmisionVinculoId = AdmisionResolucionId = AdmisionDignatarioId =
             AdmisionDescripcionEvidencia = ResumenSocioAdmitido = string.Empty;
         PersonaAdmisionEncontrada = null;
@@ -725,6 +736,7 @@ public sealed partial class PantallaSociosViewModel
         AdmisionEsFundador = false;
         AdmisionFechaSolicitud = DateOnly.FromDateTime(Canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
+        TipoIdentificacionBajaBusqueda = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
         IdentificacionBajaBusqueda = BajaSocioId = BajaMotivoSalida = BajaResolucionId = ResumenBajaSocio = string.Empty;
         SocioBajaEncontrado = null;
         BajaResolucionSeleccionada = ResolucionesDisponibles.FirstOrDefault();

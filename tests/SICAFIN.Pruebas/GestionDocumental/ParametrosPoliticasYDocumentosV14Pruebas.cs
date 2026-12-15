@@ -16,6 +16,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Repositorios.GestionDocumental;
 using SICAFIN.Infraestructura.Operacion;
 using SICAFIN.Pruebas.Comun;
+using SICAFIN.Pruebas.Infraestructura;
 using SICAFIN.Servicio.Sesion;
 using Xunit;
 
@@ -203,11 +204,12 @@ public sealed class ParametrosPoliticasYDocumentosV14Pruebas : BaseDePrueba
         var rutaCifrada = Path.Combine(CarpetaTemporal, "caja-cifrada-v13.db");
         const string clavePrueba = "ClaveLaboratorioMigracionV14#2026!";
 
-        var esquemaV14 = LeerRecursoEmbebido("SICAFIN.Esquema.schema.sql");
+        var esquemaV16 = RespaldoRestauracionPruebas.ConstruirEsquemaV16DesdeActual(
+            LeerRecursoEmbebido("SICAFIN.Esquema.schema.sql"));
         var semilla = LeerRecursoEmbebido("SICAFIN.Esquema.semilla.sql");
-        var corteV14 = esquemaV14.IndexOf("-- v14:", StringComparison.Ordinal);
+        var corteV14 = esquemaV16.IndexOf("-- v14:", StringComparison.Ordinal);
         Assert.True(corteV14 > 0);
-        var esquemaV13 = esquemaV14[..corteV14];
+        var esquemaV13 = esquemaV16[..corteV14];
 
         FabricaConexiones.CrearBaseCifradaConSqlParaPruebas(rutaCifrada, clavePrueba, esquemaV13, semilla, versionEsquema: 13);
 

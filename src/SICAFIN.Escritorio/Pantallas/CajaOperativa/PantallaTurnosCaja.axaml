@@ -108,7 +108,7 @@
                 <TextBlock Text="Cierre definitivo con acta firmada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock x:Name="EtiquetaTestigo" Text="Testigo del arqueo (si existe diferencia)" Classes="etiqueta-campo" />
+                    <TextBlock x:Name="EtiquetaTestigo" Text="Testigo del arqueo * (según configuración institucional)" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding TestigosDisponibles}" SelectedItem="{Binding TestigoSeleccionado}"
                               HorizontalAlignment="Stretch"
                               AutomationProperties.LabeledBy="{Binding #EtiquetaTestigo}"

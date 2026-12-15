@@ -26,8 +26,8 @@ internal sealed record ArchivoConsentimiento(string Nombre, byte[] Contenido, st
 /// <summary>Registro, consulta y respaldo del consentimiento de una persona por finalidad.</summary>
 public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraViewModel, IPantalla
 {
-    // El servicio limita a 32 MiB el mensaje gRPC completo, incluidos metadatos y demás campos.
-    private const int MaximoArchivoBytes = 31 * 1024 * 1024;
+    // ArchivoDigital limita los respaldos digitales a 20 MiB (OWASP ASVS V5).
+    private const int MaximoArchivoBytes = 20 * 1024 * 1024;
     private const string OperacionOtorgar = "D3.OtorgarConsentimiento";
     private const string OperacionRevocar = "D3.RevocarConsentimiento";
 
@@ -58,7 +58,13 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
 
     public IReadOnlyList<OpcionPoliticaRetencion> PoliticasRetencion { get; } = CatalogoPoliticasRetencion.Predeterminadas;
 
-    /// <summary>Texto ingresado (cédula, RUC, pasaporte o UUID) para localizar a la persona titular.</summary>
+    public IReadOnlyList<string> TiposIdentificacionBusqueda { get; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda;
+
+    /// <summary>Tipo de documento seleccionado para localizar a la persona titular.</summary>
+    [ObservableProperty]
+    public partial string TipoIdentificacionBusqueda { get; set; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
+
+    /// <summary>Texto ingresado (cédula, RUC, pasaporte, refugiado o UUID) para localizar a la persona titular.</summary>
     [ObservableProperty]
     public partial string BusquedaPersona { get; set; } = string.Empty;
 
@@ -121,6 +127,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     /// <inheritdoc />
     protected override void LimpiarFormulario()
     {
+        TipoIdentificacionBusqueda = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
         BusquedaPersona = ResumenPersonaConsultada = PersonaId = Finalidad = string.Empty;
         PoliticaRetencionSeleccionada = CatalogoPoliticasRetencion.PorDefectoDigital;
         PoliticaRetencionId = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
@@ -232,7 +239,7 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
                 {
                     if (generacion == _generacion && persona == PersonaId)
                     {
-                        PublicarAviso(TipoNotificacion.Error, "El respaldo supera el límite de 31 MiB.");
+                        PublicarAviso(TipoNotificacion.Error, "El respaldo supera el límite de 20 MiB.");
                     }
                     return;
                 }
@@ -558,9 +565,12 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
             return true;
         }
 
-        var tipo = entrada.Length == 13 && entrada.All(char.IsDigit)
-            ? "RUC"
-            : entrada.Any(char.IsLetter) ? "Pasaporte" : "Cédula";
+        var tipo = TipoIdentificacionBusqueda switch
+        {
+            "Cédula" when entrada.Length == 13 && entrada.All(char.IsDigit) => "RUC",
+            "Cédula" when entrada.Any(char.IsLetter) => "Pasaporte",
+            _ => TipoIdentificacionBusqueda,
+        };
         var (encontrada, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
             Canal, tipo, entrada, Plazo(15), ct);
         if (encontrada is null)

@@ -39,10 +39,10 @@
                     <TextBox Text="{Binding MontoPagoTexto}" PlaceholderText="0.00" AutomationProperties.Name="Monto a pagar (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Persona beneficiario (cédula / RUC, opcional)" Classes="etiqueta-campo" />
+                    <TextBlock Text="Persona beneficiario *" Classes="etiqueta-campo" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                       <TextBox Grid.Column="0" Text="{Binding IdentificacionBeneficiarioBusqueda}" PlaceholderText="Cédula o RUC"
-                               AutomationProperties.Name="Cédula o RUC del beneficiario (opcional)" />
+                               AutomationProperties.Name="Identificación del beneficiario *" />
                       <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar"
                               Command="{Binding BuscarBeneficiarioCommand}"
                               AutomationProperties.Name="Buscar beneficiario" />
@@ -58,16 +58,16 @@
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Nombre del beneficiario" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding BeneficiarioNombre}" AutomationProperties.Name="Nombre del beneficiario"/>
+                    <TextBlock Text="Nombre del beneficiario *" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding BeneficiarioNombre}" AutomationProperties.Name="Nombre del beneficiario *"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Código cuenta contable (opcional)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding CodigoCuentaPago}" AutomationProperties.Name="Código cuenta contable (opcional)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DocumentoSoportePago}" AutomationProperties.Name="Documento soporte"/>
+                    <TextBlock Text="Documento soporte *" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding DocumentoSoportePago}" AutomationProperties.Name="Documento soporte *"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Solicitud doble firma (opcional)" Classes="etiqueta-campo" />
@@ -85,7 +85,7 @@
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Spacing="4">
-                  <TextBlock x:Name="EtiquetaConceptoPago" Text="Concepto del pago" Classes="etiqueta-campo" />
+                  <TextBlock x:Name="EtiquetaConceptoPago" Text="Concepto del pago *" Classes="etiqueta-campo" />
                   <TextBox Text="{Binding ConceptoPago}" AutomationProperties.LabeledBy="{Binding #EtiquetaConceptoPago}" />
                 </StackPanel>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar orden de pago"
@@ -114,10 +114,10 @@
                     <TextBox Text="{Binding MontoIngresoTexto}" PlaceholderText="0.00" AutomationProperties.Name="Monto recibido (USD)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Persona que entrega (cédula / RUC, opcional)" Classes="etiqueta-campo" />
+                    <TextBlock Text="Persona que entrega *" Classes="etiqueta-campo" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                       <TextBox Grid.Column="0" Text="{Binding IdentificacionPersonaEntregaBusqueda}" PlaceholderText="Cédula o RUC"
-                               AutomationProperties.Name="Cédula o RUC de persona que entrega (opcional)" />
+                               AutomationProperties.Name="Identificación de persona que entrega *" />
                       <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar"
                               Command="{Binding BuscarPersonaEntregaCommand}"
                               AutomationProperties.Name="Buscar persona que entrega" />
@@ -140,8 +140,8 @@
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Nombre de quien entrega" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding QuienEntregaNombre}" AutomationProperties.Name="Nombre de quien entrega"/>
+                    <TextBlock Text="Nombre de quien entrega *" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding QuienEntregaNombre}" AutomationProperties.Name="Nombre de quien entrega *"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Código cuenta contable (opcional)" Classes="etiqueta-campo" />

@@ -133,9 +133,11 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
             return;
         }
 
-        if (!FormatosOperativos.TryParseCentavos(MontoTexto, out var monto) || string.IsNullOrWhiteSpace(Motivo))
+        if (!FormatosOperativos.TryParseCentavos(MontoTexto, out var monto)
+            || string.IsNullOrWhiteSpace(Motivo)
+            || string.IsNullOrWhiteSpace(DocumentoSoporte))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un monto positivo en USD y el motivo de la nota.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese un monto positivo en USD, el documento soporte y el motivo de la nota.");
             return;
         }
 

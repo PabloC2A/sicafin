@@ -581,12 +581,30 @@ public sealed class ServicioCobrarCargoDelSocioPruebas : BaseDePrueba
             SET requiere_doble_firma = @requiereDobleFirma,
                 monto_doble_firma = @montoDobleFirma
             WHERE tipo_id = @tipoCuota;
+            UPDATE con_matriz_contable
+            SET cuenta_debe_id = @cuentaDebe,
+                cuenta_haber_id = @cuentaHaber,
+                vigente_desde = '2023-01-01'
+            WHERE tipo_id = @tipoCuota
+              AND componente IS NULL
+              AND producto_id IS NULL
+              AND segmento_id IS NULL
+              AND estado_cartera IS NULL;
             INSERT INTO con_matriz_contable (
                 matriz_id, tipo_id, componente, producto_id, segmento_id, estado_cartera,
                 cuenta_debe_id, cuenta_haber_id, vigente_desde, registrado_en
-            ) VALUES (
+            )
+            SELECT
                 @matrizId, @tipoCuota, NULL, NULL, NULL, NULL,
                 @cuentaDebe, @cuentaHaber, '2023-01-01', @ahora
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM con_matriz_contable
+                WHERE tipo_id = @tipoCuota
+                  AND componente IS NULL
+                  AND producto_id IS NULL
+                  AND segmento_id IS NULL
+                  AND estado_cartera IS NULL
             );
             """,
             new

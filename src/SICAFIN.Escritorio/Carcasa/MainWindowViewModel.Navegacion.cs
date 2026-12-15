@@ -172,6 +172,8 @@ public sealed partial class MainWindowViewModel
 
         AgregarSiTieneAccesos(elementos, "Gobierno", MaterialIconKind.OfficeBuildingOutline);
         AgregarSiTieneAccesos(elementos, "Cumplimiento", MaterialIconKind.ShieldCheckOutline);
+        AgregarSiTieneAccesos(elementos, "Privacidad y seguridad", MaterialIconKind.ShieldLockOutline);
+        AgregarSiTieneAccesos(elementos, "Historial de auditoría", MaterialIconKind.History);
         AgregarSiTieneAccesos(elementos, "Auditoría interna", MaterialIconKind.ScaleBalance);
 
         if (TieneMenuContabilidad)
@@ -231,7 +233,8 @@ public sealed partial class MainWindowViewModel
 
     private static bool EsSeccionInstitucion(string titulo) =>
         titulo is "Institución" or "Socios" or "Ahorros" or "Caja y ventanilla"
-            or "Créditos" or "Gobierno" or "Cumplimiento" or "Privacidad y seguridad" or "Auditoría interna";
+            or "Créditos" or "Gobierno" or "Cumplimiento" or "Privacidad y seguridad"
+            or "Historial de auditoría" or "Auditoría interna";
 
     private static bool EsSeccionContabilidad(string titulo) =>
         titulo is "Contabilidad" or "Registro y cierre" or "Tesorería" or "Riesgo de cartera";

@@ -310,6 +310,12 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
             return;
         }
 
+        if (!LineasEntrada.Any(static l => !string.IsNullOrWhiteSpace(l.Referencia)))
+        {
+            PublicarAviso(TipoNotificacion.Error, "El asiento manual requiere un documento soporte o referencia en al menos una partida.");
+            return;
+        }
+
         var totalDebe = LineasEntrada.Sum(static l => l.DebeCentavos);
         var totalHaber = LineasEntrada.Sum(static l => l.HaberCentavos);
         if (totalDebe <= 0 || totalDebe != totalHaber)

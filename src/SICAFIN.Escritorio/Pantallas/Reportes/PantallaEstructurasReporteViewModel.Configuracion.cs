@@ -50,16 +50,17 @@ public sealed partial class PantallaEstructurasReporteViewModel
     private void AgregarReglaCuadre()
     {
         if (string.IsNullOrWhiteSpace(DescripcionRegla)
-            || !FormatosOperativos.TryParseUuidOpcional(CuentaReglaId, out var cuentaId)
+            || !FormatosOperativos.TryParseUuid(CuentaReglaId, out var cuentaId)
+            || string.IsNullOrWhiteSpace(FiltroRegla)
             || !FormatosOperativos.TryParseCentavos(ToleranciaReglaTexto, out var toleranciaCentavos, permitirCero: true))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese descripción de la regla, tolerancia válida en USD y identificador opcional de cuenta.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese descripción, cuenta contable, filtro obligatorio y tolerancia válida en USD.");
             return;
         }
 
         ReglasEntrada.Add(new FilaReglaCuadreEntrada(
             DescripcionRegla.Trim(),
-            cuentaId,
+            cuentaId.ToString("D"),
             FiltroRegla.Trim(),
             toleranciaCentavos,
             FormatosOperativos.FormatearDolares(toleranciaCentavos)));

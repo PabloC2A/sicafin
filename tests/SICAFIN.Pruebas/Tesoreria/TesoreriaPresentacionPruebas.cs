@@ -42,7 +42,7 @@ public sealed class TesoreriaPresentacionPruebas
             },
             vista =>
             {
-                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<TextBox>(vista, "Concepto del pago");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<TextBox>(vista, "Concepto del pago *");
 
                 var pestanas = Assert.Single(vista.GetVisualDescendants().OfType<TabControl>());
                 pestanas.SelectedIndex = 1;

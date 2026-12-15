@@ -70,6 +70,11 @@ public sealed class SociosEscritorioPruebas
                 await pantalla.CargarSolicitudAdmisionAsync("solicitud.pdf", stream, CancellationToken.None);
             }
 
+            await using (var streamEv = new MemoryStream(Encoding.UTF8.GetBytes("evidencia-vinculo-pdf")))
+            {
+                await pantalla.CargarEvidenciaAdmisionAsync("evidencia.pdf", streamEv, CancellationToken.None);
+            }
+
             await pantalla.AdmitirSocioCommand.ExecuteAsync(null);
             Assert.Contains("Socio admitido", pantalla.Mensaje);
             Assert.Equal(transporte.SocioId, pantalla.BajaSocioId);

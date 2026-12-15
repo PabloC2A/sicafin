@@ -24,6 +24,7 @@ using SICAFIN.Infraestructura.Datos.Repositorios.OperacionTecnica;
 using SICAFIN.Infraestructura.Datos.Seguridad;
 using SICAFIN.Infraestructura.Operacion;
 using SICAFIN.Pruebas.Comun;
+using SICAFIN.Pruebas.Infraestructura;
 using SICAFIN.Pruebas.Regulacion;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
@@ -46,27 +47,31 @@ public sealed partial class ServicioActualizarVersionYMigrarLaBasePruebas
         const string claveBase = "clave-migracion-host-prueba";
         var hashClave = new DerivadorClaves().Derivar("AdminMigra#2026");
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
-        using (var cn = AbrirConexion())
+        using (var flujoEsq = typeof(FabricaConexiones).Assembly.GetManifestResourceStream("SICAFIN.Esquema.schema.sql"))
+        using (var flujoSem = typeof(FabricaConexiones).Assembly.GetManifestResourceStream("SICAFIN.Esquema.semilla.sql"))
+        using (var lectorEsq = new StreamReader(flujoEsq!))
+        using (var lectorSem = new StreamReader(flujoSem!))
         {
+            var esqV4 = RespaldoRestauracionPruebas.ConstruirEsquemaV4DesdeActual(lectorEsq.ReadToEnd());
+            var semV16 = RespaldoRestauracionPruebas.ConstruirSemillaV16DesdeActual(lectorSem.ReadToEnd());
+            FabricaConexiones.CrearBaseCifradaConSqlParaPruebas(
+                rutaBaseCifrada,
+                claveBase,
+                esqV4,
+                semV16,
+                versionEsquema: FabricaConexiones.VersionEsquemaActual);
+        }
+
+        using (var cn = new SqliteConnection(FabricaConexiones.CadenaConexion(rutaBaseCifrada, claveBase)))
+        {
+            cn.Open();
+            FuncionesSql.Registrar(cn, () => SesionDePrueba);
+            cn.Execute("PRAGMA foreign_keys = ON;");
             SembrarUsuarioSinSesion(cn, Guid.CreateVersion7(), "1720000011", "admin.host.mig", hashClave, RolAdminId, asignarPermisoMigracion: true);
             SembrarUsuarioSinSesion(cn, Guid.CreateVersion7(), "1720000012", "cajero.host.mig", hashClave, RolCajeroId, asignarPermisoMigracion: false);
             cn.Execute(File.ReadAllText(SICAFIN.Pruebas.Comun.RutasRepositorio.Ruta(
                 "tests", "SICAFIN.Pruebas", "Infraestructura", "ContratosAhorroV4.sql")));
             cn.Execute("PRAGMA wal_checkpoint(TRUNCATE);");
-        }
-
-        File.Copy(RutaBase, rutaBaseCifrada, overwrite: true);
-        using (var cnCif = new SqliteConnection(new SqliteConnectionStringBuilder
-        {
-            DataSource = rutaBaseCifrada,
-            Mode = SqliteOpenMode.ReadWrite,
-            Pooling = false,
-        }.ToString()))
-        {
-            cnCif.Open();
-            using var cmd = cnCif.CreateCommand();
-            cmd.CommandText = $"PRAGMA cipher = 'sqlcipher'; PRAGMA legacy = 4; PRAGMA rekey = '{claveBase}';";
-            cmd.ExecuteNonQuery();
         }
 
         using var rsaCa = RSA.Create(2048);

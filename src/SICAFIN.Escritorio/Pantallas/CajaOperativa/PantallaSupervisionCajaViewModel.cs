@@ -406,13 +406,15 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
 
         if (!FormatosOperativos.TryParseUuidOpcional(CajaSorpresivoId, out var cajaId)
             || !FormatosOperativos.TryParseUuidOpcional(TurnoSorpresivoId, out var turnoId)
-            || !FormatosOperativos.TryParseUuidOpcional(TestigoSorpresivoId, out var testigoId)
+            || !FormatosOperativos.TryParseUuid(TestigoSorpresivoId, out var testigoId)
             || !FormatosOperativos.TryParseUuid(PoliticaRetencionId, out var politicaId)
             || (cajaId.Length == 0 && turnoId.Length == 0))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique los identificadores de caja/turno, política de retención y testigo.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique los identificadores de caja/turno, política de retención y seleccione el testigo obligatorio del arqueo.");
             return Task.CompletedTask;
         }
+
+        var testigoIdStr = testigoId.ToString("D");
 
         if (_actaSorpresiva is not { } acta)
         {
@@ -424,7 +426,7 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
         {
             CajaId = cajaId,
             TurnoId = turnoId,
-            TestigoId = testigoId,
+            TestigoId = testigoIdStr,
             Justificacion = JustificacionSorpresivo.Trim(),
             Acta = new ActaArqueoSorpresivoContrato
             {

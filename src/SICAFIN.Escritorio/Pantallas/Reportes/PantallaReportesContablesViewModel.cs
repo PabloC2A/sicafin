@@ -25,6 +25,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     private readonly List<FilaReporteTabular> _filasStreaming = [];
     private Func<string, byte[], CancellationToken, Task<bool>>? _guardarArchivo;
     private Func<string, Task<string?>>? _seleccionarRuta;
+    private VistaPreviaReporteViewModel? _ultimaVistaStreaming;
 
     /// <inheritdoc />
     public string Titulo => "Reportes contables y exportación";
@@ -95,6 +96,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     [ObservableProperty] public partial string FechaCorteStreaming { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaDesdeStreaming { get; set; } = string.Empty;
     [ObservableProperty] public partial string NivelStreamingTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool TieneArchivoStreaming { get; private set; }
     [ObservableProperty] public partial string CuentaStreamingId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenStreaming { get; private set; } = string.Empty;
 
@@ -402,6 +404,65 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     [RelayCommand]
     private Task ExportarStreamingExcelAsync(CancellationToken ct) => ExportarStreamingAsync(FormatoSalidaProto.Excel, ct);
 
+    [RelayCommand]
+    private void AbrirStreaming()
+    {
+        if (!TieneArchivoStreaming || _ultimaVistaStreaming is null)
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, "Primero exporte un reporte para poder abrirlo.");
+            return;
+        }
+
+        _ultimaVistaStreaming.AbrirCommand.Execute(null);
+        if (!string.IsNullOrWhiteSpace(_ultimaVistaStreaming.Mensaje))
+        {
+            PublicarAviso(TipoNotificacion.Error, _ultimaVistaStreaming.Mensaje);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ImprimirStreamingAsync(CancellationToken ct)
+    {
+        if (!PuedeStreaming || !TryConstruirConsultaComun(out var consulta))
+        {
+            return;
+        }
+
+        if (_seleccionarRuta is null)
+        {
+            PublicarAviso(TipoNotificacion.Error, "El selector de destino de archivo no está disponible.");
+            return;
+        }
+
+        var tipoNombre = consulta.Tipo.ToString().ToLowerInvariant();
+        Ocupado = true;
+        try
+        {
+            var destino = await _seleccionarRuta($"reporte-{tipoNombre}.pdf");
+            if (string.IsNullOrWhiteSpace(destino) || ct.IsCancellationRequested)
+            {
+                return;
+            }
+
+            var vista = new VistaPreviaReporteViewModel(Canal, consulta, _ => Task.FromResult<string?>(destino));
+            await vista.ImprimirCommand.ExecuteAsync(ct);
+            _ultimaVistaStreaming = vista;
+            TieneArchivoStreaming = File.Exists(destino);
+            if (!string.IsNullOrWhiteSpace(vista.Mensaje))
+            {
+                PublicarAviso(TipoNotificacion.Advertencia, vista.Mensaje);
+            }
+            else
+            {
+                PublicarAviso(TipoNotificacion.Exito, $"Reporte enviado a imprimir desde {Path.GetFileName(destino)}.");
+            }
+        }
+        finally
+        {
+            Ocupado = false;
+        }
+    }
+
     private async Task ExportarStreamingAsync(FormatoSalidaProto formato, CancellationToken ct)
     {
         if (!PuedeStreaming || !TryConstruirConsultaComun(out var consulta))
@@ -429,6 +490,8 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
 
             var vista = new VistaPreviaReporteViewModel(Canal, consulta, _ => Task.FromResult<string?>(destino));
             await vista.ExportarAsync(formato, destino, ct);
+            _ultimaVistaStreaming = vista;
+            TieneArchivoStreaming = true;
             PublicarAviso(TipoNotificacion.Exito, $"Reporte exportado con verificación SHA-256 en {Path.GetFileName(destino)}.");
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -554,6 +617,8 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     private void LimpiarStreaming()
     {
         _filasStreaming.Clear();
+        _ultimaVistaStreaming = null;
+        TieneArchivoStreaming = false;
         ResumenStreaming = string.Empty;
         EstadoVistaPreviaStreaming = EstadoVistaPrevia.SinConsultar;
         PaginadorStreaming.RefrescarFuente(_filasStreaming);

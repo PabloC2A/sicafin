@@ -567,11 +567,11 @@ public sealed class CompensarReversoPruebas : BaseDePrueba
             INSERT INTO cmp_producto_financiero(producto_id,tipo,codigo,nombre,estado,monto_minimo_apertura,vigente_desde)
             VALUES(@prodId,'CREDITO','CRE-C5','Crédito C5','EN_EVALUACION',0,'2026-01-01');
             INSERT INTO cre_producto_credito(producto_id,segmento_id,nombre,metodo,tasa_nominal_anual,monto_maximo,plazo_max_meses,pct_encaje,garantes_requeridos)
-            VALUES(@prodId,@segId,'Consumo C5','FRANCES',12000000,1000000,36,0,0);
+            VALUES(@prodId,@segId,'Consumo C5','FRANCES',120000,1000000,36,0,0);
             INSERT INTO cre_solicitud_credito(solicitud_id,socio_id,producto_id,version_manual_id,monto,plazo_meses,destino,capacidad_pago,pct_sobre_activos,socio_es_dignatario,estado)
             VALUES(@solId,@socioId,@prodId,@verId,10000,1,'Consumo',50000,100000,0,'APROBADA');
             INSERT INTO cre_credito(credito_id,numero_operacion,solicitud_id,socio_id,producto_id,monto,numero_cuotas,periodicidad_pago,tipo_origen,origen_operacion,tipo_operacion,destino_financiero,actividad_destino,parroquia_destino_id,fecha_concesion,fecha_vencimiento,tasa_nominal_anual,tasa_efectiva_anual,fecha_desembolso,tasa_maxima_aplicada,saldo_capital,estado_cartera,estado)
-            VALUES(@credId,'OP-C5-001',@solId,@socioId,@prodId,10000,1,'MENSUAL','NUEVA','PROPIO','CREDITO','CONSUMO','GENERAL','PAR-C5','2026-11-01','2026-12-01',12000000,12680000,'2026-11-01',16770000,0,'POR_VENCER','CANCELADO');
+            VALUES(@credId,'OP-C5-001',@solId,@socioId,@prodId,10000,1,'MENSUAL','NUEVA','PROPIO','CREDITO','CONSUMO','GENERAL','PAR-C5','2026-11-01','2026-12-01',120000,126800,'2026-11-01',167700,0,'POR_VENCER','CANCELADO');
             INSERT INTO cre_cuota_credito(cuota_id,credito_id,numero,vencimiento,capital,interes,capital_pagado,interes_pagado,estado)
             VALUES(@cuotaId,@credId,1,'2026-12-01',10000,1000,10000,1000,'PAGADA');
             INSERT INTO cre_pago_credito(pago_id,transaccion_id,credito_id,canal_id,valor)

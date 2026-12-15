@@ -36,6 +36,11 @@ public sealed class CatalogoPantallas
                      .Where(t => t is { IsAbstract: false, IsInterface: false } && typeof(IPantalla).IsAssignableFrom(t)))
         {
             var ctorConCanal = tipo.GetConstructor([typeof(CanalServicio)]);
+            if (ctorConCanal is null && tipo.GetConstructor(Type.EmptyTypes) is null)
+            {
+                continue;
+            }
+
             var instancia = ctorConCanal is not null
                 ? ctorConCanal.Invoke([canal])
                 : Activator.CreateInstance(tipo);

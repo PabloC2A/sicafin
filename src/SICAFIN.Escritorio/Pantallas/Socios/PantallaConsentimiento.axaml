@@ -25,10 +25,12 @@
         <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
           <StackPanel Spacing="10">
             <TextBlock Text="Persona titular" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-              <TextBox x:Name="IdentificadorPersona" Text="{Binding BusquedaPersona, Mode=TwoWay}" MaxLength="36"
-                       PlaceholderText="Cédula, RUC o pasaporte de la persona" AutomationProperties.Name="Identificación de la persona registrada" />
-              <Button Grid.Column="1" Classes="boton-secundario" Content="Consultar historial" Command="{Binding ConsultarCommand}" />
+            <Grid ColumnDefinitions="135,*,Auto" ColumnSpacing="10">
+              <ComboBox Grid.Column="0" ItemsSource="{Binding TiposIdentificacionBusqueda}" SelectedItem="{Binding TipoIdentificacionBusqueda}"
+                        HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de identificación" />
+              <TextBox Grid.Column="1" x:Name="IdentificadorPersona" Text="{Binding BusquedaPersona, Mode=TwoWay}" MaxLength="36"
+                       PlaceholderText="Cédula, RUC, pasaporte o refugiado" AutomationProperties.Name="Identificación de la persona registrada" />
+              <Button Grid.Column="2" Classes="boton-secundario" Content="Consultar historial" Command="{Binding ConsultarCommand}" />
             </Grid>
             <Border Classes="resumen-operacion"
                     IsVisible="{Binding ResumenPersonaConsultada, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">

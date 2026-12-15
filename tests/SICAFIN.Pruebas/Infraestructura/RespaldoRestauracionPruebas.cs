@@ -1094,7 +1094,7 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
         Assert.Equal(0L, Escalar(conexion, "SELECT count(*) FROM v_aud_cadena_rota;"));
     }
 
-    private static string ConstruirEsquemaV4DesdeActual(string sql) =>
+    internal static string ConstruirEsquemaV4DesdeActual(string sql) =>
         ConstruirEsquemaV16DesdeActual(sql)
             .Replace("    vigente_hasta TEXT CHECK (date(vigente_hasta) IS vigente_hasta),\n    autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),\n", "    vigente_hasta TEXT CHECK (date(vigente_hasta) IS vigente_hasta),\n", StringComparison.Ordinal)
             .Replace(",\n    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n) STRICT;\nCREATE TABLE cmp_archivo_digital", "\n) STRICT;\nCREATE TABLE cmp_archivo_digital", StringComparison.Ordinal)
@@ -1109,7 +1109,7 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
             .Replace("'resolucion_id', NEW.resolucion_id, 'autorizacion_id', NEW.autorizacion_id", "'resolucion_id', NEW.resolucion_id", StringComparison.Ordinal)
             .Replace("'resolucion_id', OLD.resolucion_id, 'autorizacion_id', OLD.autorizacion_id", "'resolucion_id', OLD.resolucion_id", StringComparison.Ordinal);
 
-    private static string ConstruirEsquemaV16DesdeActual(string sql) =>
+    internal static string ConstruirEsquemaV16DesdeActual(string sql) =>
         sql.Replace("\r\n", "\n", StringComparison.Ordinal)
             .Replace("    solicitud_archivo_id TEXT CHECK (solicitud_archivo_id IS NULL OR length(solicitud_archivo_id) = 36),\n", string.Empty, StringComparison.Ordinal)
             .Replace("    FOREIGN KEY (solicitud_archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,\n", string.Empty, StringComparison.Ordinal)
@@ -1141,7 +1141,7 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
             .Replace("CREATE TRIGGER trg_rep_reporte_emitido__envio_congelado BEFORE UPDATE OF enviado ON rep_reporte_emitido\nWHEN OLD.enviado IS NOT NULL AND NEW.enviado IS NOT OLD.enviado\nBEGIN SELECT RAISE(ABORT, 'E-DAT-002: rep_reporte_emitido: el registro de envio ya fue fijado y es inmutable'); END;\n", string.Empty, StringComparison.Ordinal)
             .Replace("CREATE TRIGGER trg_rep_reporte_emitido__acuse_congelado BEFORE UPDATE OF acuse_recibo, acuse_archivo_id ON rep_reporte_emitido\nWHEN OLD.acuse_recibo IS NOT NULL AND (NEW.acuse_recibo IS NOT OLD.acuse_recibo OR NEW.acuse_archivo_id IS NOT OLD.acuse_archivo_id)\nBEGIN SELECT RAISE(ABORT, 'E-DAT-002: rep_reporte_emitido: el acuse de recibo ya fue registrado y es inmutable'); END;\n", string.Empty, StringComparison.Ordinal);
 
-    private static string ConstruirSemillaV16DesdeActual(string seed) =>
+    internal static string ConstruirSemillaV16DesdeActual(string seed) =>
         string.Join('\n', seed
             .Replace("\r\n", "\n", StringComparison.Ordinal)
             .Split('\n')

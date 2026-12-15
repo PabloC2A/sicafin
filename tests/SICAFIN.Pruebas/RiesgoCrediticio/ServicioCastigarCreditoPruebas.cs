@@ -429,8 +429,8 @@ public sealed class ServicioCastigarCreditoPruebas : BaseDePrueba
                 @creditoId, @numOp, @solicitudId, @socioId, @prodId, 150000, 12,
                 'MENSUAL', 'NUEVA', 'PROPIO', 'CREDITO', 'NA',
                 'CONSUMO', 'GENERAL', @par, 'GQ',
-                '2026-11-10', '2027-11-10', 12000000, 12000000,
-                '2026-11-10', 16770000, @interesDev, 150000, 150000, 1090, 'VENCIDA', 'VIGENTE'
+                '2026-11-10', '2027-11-10', 120000, 120000,
+                '2026-11-10', 167700, @interesDev, 150000, 150000, 1090, 'VENCIDA', 'VIGENTE'
             );
 
             INSERT INTO cre_corte_credito (
