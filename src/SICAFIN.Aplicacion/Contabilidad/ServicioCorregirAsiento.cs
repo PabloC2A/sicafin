@@ -187,6 +187,14 @@ public sealed class ServicioCorregirAsiento(
                 "Transición de estado no permitida; el asiento seleccionado ya se encuentra anulado.");
         }
 
+        if (original.Origen == OrigenAsiento.Automatico &&
+            await asientos.TieneTransaccionTesoreriaVinculada(tx, original.AsientoId, ct).ConfigureAwait(false))
+        {
+            return Error.Funcional(
+                "E-CON-ASIENTO-AUTOMATICO-TES",
+                "Un asiento automático vinculado a una transacción operativa debe revertirse mediante supervisión de caja o anulación operativa, no con reverso contable puro.");
+        }
+
         var reversoExistente = await asientos.ObtenerReversoPorAsientoOriginalId(tx, original.AsientoId, ct).ConfigureAwait(false);
         if (reversoExistente is not null)
         {

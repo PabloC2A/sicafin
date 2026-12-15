@@ -13,6 +13,15 @@ using SICAFIN.Dominio.Contabilidad;
 
 namespace SICAFIN.Aplicacion.Comun;
 
+/// <summary>Datos mínimos de una cuenta del plan contable consultada por código.</summary>
+public sealed record CuentaPlanPorCodigoDatos(
+    Guid CuentaContableId,
+    string Codigo,
+    bool Movimiento,
+    bool TieneSubcuentas,
+    DateOnly VigenteDesde,
+    DateOnly? VigenteHasta);
+
 /// <summary>Puerto de persistencia de <see cref="AsientoContable"/> y sus consultas operativas.</summary>
 public interface IAsientoContableRepositorio
 {
@@ -27,6 +36,12 @@ public interface IAsientoContableRepositorio
         ITransaccionUnidadDeTrabajo tx,
         Guid tipoId,
         DateOnly fecha,
+        CancellationToken ct);
+
+    /// <summary>Consulta una cuenta del plan contable por su código canónico (sin puntos).</summary>
+    Task<CuentaPlanPorCodigoDatos?> ObtenerCuentaPorCodigo(
+        ITransaccionUnidadDeTrabajo tx,
+        string codigoCanonico,
         CancellationToken ct);
 
     /// <summary>Genera el siguiente número consecutivo de asiento contable.</summary>
@@ -136,6 +151,51 @@ public sealed class Contabilizar(
     {
         var reglas = await asientos.ListarMatrizVigente(tx, contexto.TipoId, contexto.FechaContable, ct).ConfigureAwait(false);
         return GeneradorAsientos.SeleccionarRegla(reglas, contexto);
+    }
+
+    internal async Task<Resultado<Guid>> ResolverCuentaContableParaOrdenAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        string codigoCuentaContable,
+        DateOnly fechaOperativa,
+        CancellationToken ct)
+    {
+        var codigoLimpio = codigoCuentaContable.Trim();
+        var validacionSintaxis = CuentaContable.ValidarCodigoYMovimiento(codigoLimpio, movimiento: true, tieneSubcuentas: false);
+        if (validacionSintaxis.EsFallo)
+        {
+            return validacionSintaxis.Error;
+        }
+
+        var codigoCanonico = codigoLimpio.Replace(".", string.Empty, StringComparison.Ordinal);
+        var cuenta = await asientos.ObtenerCuentaPorCodigo(tx, codigoCanonico, ct).ConfigureAwait(false);
+        if (cuenta is null)
+        {
+            return Error.Funcional(
+                "E-CON-CUENTA-NO-ENCONTRADA",
+                $"La cuenta contable '{codigoLimpio}' no existe en el plan de cuentas.");
+        }
+
+        if (!cuenta.Movimiento || cuenta.TieneSubcuentas)
+        {
+            return Error.Funcional(
+                "E-CON-012",
+                $"La cuenta contable '{cuenta.Codigo}' no admite movimientos (debe ser una cuenta hoja).");
+        }
+
+        var validacionCuenta = CuentaContable.ValidarMovimiento(cuenta.Codigo, cuenta.TieneSubcuentas);
+        if (validacionCuenta.EsFallo)
+        {
+            return validacionCuenta.Error;
+        }
+
+        if (fechaOperativa < cuenta.VigenteDesde || (cuenta.VigenteHasta is { } vigenteHasta && fechaOperativa > vigenteHasta))
+        {
+            return Error.Funcional(
+                "E-CON-013",
+                $"La cuenta contable '{cuenta.Codigo}' no está vigente para la fecha operativa {fechaOperativa:yyyy-MM-dd}.");
+        }
+
+        return cuenta.CuentaContableId;
     }
 
     /// <summary>

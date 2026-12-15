@@ -274,6 +274,61 @@ public sealed class AsientoContableRepositorio :
     }
 
     /// <inheritdoc />
+    public async Task<bool> TieneTransaccionTesoreriaVinculada(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid asientoId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT EXISTS(
+                SELECT 1 FROM tes_transaccion WHERE asiento_id = @asientoId
+            );
+            """;
+
+        return await tx.Conexion.ExecuteScalarAsync<long>(
+            new CommandDefinition(sql, new { asientoId }, tx.Transaccion, cancellationToken: ct)).ConfigureAwait(false) != 0L;
+    }
+
+    /// <inheritdoc />
+    public async Task<CuentaPlanPorCodigoDatos?> ObtenerCuentaPorCodigo(
+        ITransaccionUnidadDeTrabajo tx,
+        string codigoCanonico,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+        ArgumentException.ThrowIfNullOrWhiteSpace(codigoCanonico);
+
+        const string sql = """
+            SELECT c.cuenta_contable_id AS CuentaContableId,
+                   c.codigo AS Codigo,
+                   c.movimiento AS Movimiento,
+                   EXISTS(SELECT 1 FROM con_plan_cuenta h WHERE h.padre_id = c.cuenta_contable_id) AS TieneSubcuentas,
+                   c.vigente_desde AS VigenteDesde,
+                   c.vigente_hasta AS VigenteHasta
+            FROM con_plan_cuenta c
+            WHERE replace(c.codigo, '.', '') = @codigoCanonico
+            ORDER BY CASE WHEN c.vigente_hasta IS NULL THEN 0 ELSE 1 END,
+                     c.vigente_desde DESC
+            LIMIT 1;
+            """;
+
+        var fila = await tx.Conexion.QuerySingleOrDefaultAsync<FilaCuentaPorCodigo>(
+            new CommandDefinition(sql, new { codigoCanonico }, tx.Transaccion, cancellationToken: ct)).ConfigureAwait(false);
+
+        return fila is null
+            ? null
+            : new CuentaPlanPorCodigoDatos(
+                fila.CuentaContableId,
+                fila.Codigo,
+                fila.Movimiento != 0L,
+                fila.TieneSubcuentas != 0L,
+                fila.VigenteDesde,
+                fila.VigenteHasta);
+    }
+
+    /// <inheritdoc />
     public async Task<PeriodoContableManualDatos?> ObtenerPeriodoPorId(
         ITransaccionUnidadDeTrabajo tx,
         Guid periodoContableId,
@@ -738,5 +793,15 @@ public sealed class AsientoContableRepositorio :
         public Guid CuentaDebeId { get; init; }
         public Guid CuentaHaberId { get; init; }
         public DateOnly VigenteDesde { get; init; }
+    }
+
+    private sealed class FilaCuentaPorCodigo
+    {
+        public Guid CuentaContableId { get; init; }
+        public string Codigo { get; init; } = string.Empty;
+        public long Movimiento { get; init; }
+        public long TieneSubcuentas { get; init; }
+        public DateOnly VigenteDesde { get; init; }
+        public DateOnly? VigenteHasta { get; init; }
     }
 }

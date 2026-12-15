@@ -26,7 +26,9 @@ public sealed record PartidaAContabilizar(
     Guid? SegmentoId = null,
     string? EstadoCartera = null,
     Guid? SocioId = null,
-    string? Referencia = null);
+    string? Referencia = null,
+    Guid? CuentaDebeId = null,
+    Guid? CuentaHaberId = null);
 
 /// <summary>Datos de entrada requeridos por <see cref="GeneradorAsientos.Contabilizar"/>.</summary>
 public sealed record SolicitudAsientoAutomatico(
@@ -136,7 +138,11 @@ public sealed class GeneradorAsientos
                     return regla.Error;
                 }
 
-                var debito = asiento.Debitar(regla.Valor.CuentaDebeId, origen.Monto, origen.SocioId, origen.Referencia);
+                var debito = asiento.Debitar(
+                    origen.CuentaDebeId ?? regla.Valor.CuentaDebeId,
+                    origen.Monto,
+                    origen.SocioId,
+                    origen.Referencia);
                 if (debito.EsFallo)
                 {
                     return debito.Error;
@@ -159,7 +165,11 @@ public sealed class GeneradorAsientos
                     return regla.Error;
                 }
 
-                var credito = asiento.Acreditar(regla.Valor.CuentaHaberId, partida.Monto, partida.SocioId, partida.Referencia);
+                var credito = asiento.Acreditar(
+                    partida.CuentaHaberId ?? regla.Valor.CuentaHaberId,
+                    partida.Monto,
+                    partida.SocioId,
+                    partida.Referencia);
                 if (credito.EsFallo)
                 {
                     return credito.Error;
@@ -184,13 +194,21 @@ public sealed class GeneradorAsientos
                     return regla.Error;
                 }
 
-                var debito = asiento.Debitar(regla.Valor.CuentaDebeId, partida.Monto, partida.SocioId, partida.Referencia);
+                var debito = asiento.Debitar(
+                    partida.CuentaDebeId ?? regla.Valor.CuentaDebeId,
+                    partida.Monto,
+                    partida.SocioId,
+                    partida.Referencia);
                 if (debito.EsFallo)
                 {
                     return debito.Error;
                 }
 
-                var credito = asiento.Acreditar(regla.Valor.CuentaHaberId, partida.Monto, partida.SocioId, partida.Referencia);
+                var credito = asiento.Acreditar(
+                    partida.CuentaHaberId ?? regla.Valor.CuentaHaberId,
+                    partida.Monto,
+                    partida.SocioId,
+                    partida.Referencia);
                 if (credito.EsFallo)
                 {
                     return credito.Error;

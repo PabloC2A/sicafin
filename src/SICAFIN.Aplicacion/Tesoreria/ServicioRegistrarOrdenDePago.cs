@@ -11,6 +11,7 @@ using SICAFIN.Aplicacion.Puertos.CajaOperativa;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Dominio.ControlAcceso;
 using SICAFIN.Dominio.PrevencionLavado;
 
@@ -291,6 +292,20 @@ public sealed class ServicioRegistrarOrdenDePago
         }
 
         var docSoporte = comando.DocumentoSoporte.Trim();
+        Guid? cuentaDebeExplicitaId = null;
+        if (!string.IsNullOrWhiteSpace(comando.CodigoCuentaContable))
+        {
+            var ctaRes = await _contabilizar
+                .ResolverCuentaContableParaOrdenAsync(tx, comando.CodigoCuentaContable, fecha, ct)
+                .ConfigureAwait(false);
+            if (ctaRes.EsFallo)
+            {
+                return ctaRes.Error;
+            }
+
+            cuentaDebeExplicitaId = ctaRes.Valor;
+        }
+
         var reglaDf = await _cuentas.ObtenerReglaDobleFirmaTipoTransaccion(tx, tipoId.Value, ct).ConfigureAwait(false);
         var requiereDf = reglaDf is { RequiereDobleFirma: true } regla
             && (regla.MontoDobleFirma.Centavos == 0 || monto.Centavos >= regla.MontoDobleFirma.Centavos);
@@ -382,7 +397,10 @@ public sealed class ServicioRegistrarOrdenDePago
                 DocumentoSoporte: docSoporte,
                 FechaContable: fecha,
                 AprobadoPor: aprobadorEfectivo,
-                SolicitudAprobacionId: comando.SolicitudAprobacionId),
+                SolicitudAprobacionId: comando.SolicitudAprobacionId,
+                Partidas: cuentaDebeExplicitaId is { } cuentaDebeId
+                    ? [new PartidaAContabilizar(monto, Referencia: docSoporte, CuentaDebeId: cuentaDebeId)]
+                    : null),
             ct).ConfigureAwait(false);
         if (contabRes.EsFallo)
         {
