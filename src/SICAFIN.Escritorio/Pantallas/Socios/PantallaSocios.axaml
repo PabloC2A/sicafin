@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -8,6 +8,7 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaSocios"
@@ -20,11 +21,17 @@
                                  RutaNavegacion="{Binding RutaVistaSocios}"
                                  Subtitulo="{Binding SubtituloVistaSocios}">
           <diseno:EncabezadoPagina.AccionesAdicionales>
-            <Button x:Name="BotonNuevaPersona" Classes="boton-primario" Command="{Binding NuevaPersonaCommand}"
-                    AutomationProperties.Name="Registrar persona"
-                    IsEnabled="{Binding PuedeEditar}" IsVisible="{Binding MostrarBotonNuevaPersona}">
-              <prim:EtiquetaIcono Icono="AccountPlusOutline" Texto="Registrar persona" TamanoIcono="16" />
-            </Button>
+            <WrapPanel ItemSpacing="10" LineSpacing="8">
+              <Button Classes="boton-secundario" Content="Volver al padrón"
+                      Command="{Binding VolverAlPadronCommand}" IsVisible="{Binding MostrarFichaSocio}" />
+              <Button Classes="boton-secundario" Content="Actualizar" Command="{Binding ConsultarPadronCommand}"
+                      IsVisible="{Binding MostrarPadron}" IsEnabled="{Binding !CargandoPadron}" />
+              <Button x:Name="BotonNuevaPersona" Classes="boton-primario" Command="{Binding NuevaPersonaCommand}"
+                      AutomationProperties.Name="Registrar persona"
+                      IsEnabled="{Binding PuedeEditar}" IsVisible="{Binding MostrarBotonNuevaPersona}">
+                <prim:EtiquetaIcono Icono="AccountPlusOutline" Texto="Registrar persona" TamanoIcono="16" />
+              </Button>
+            </WrapPanel>
           </diseno:EncabezadoPagina.AccionesAdicionales>
         </diseno:EncabezadoPagina>
 
@@ -42,49 +49,182 @@
             </DataTemplate>
           </ContentControl.ContentTemplate>
         </ContentControl>
-        <TabControl SelectedIndex="{Binding IndicePestana}" IsVisible="{Binding !MostrarAltaPersona}">
+        <StackPanel x:Name="VistaPadronSocios" Spacing="16" IsVisible="{Binding MostrarPadron}">
+          <Border Classes="tarjeta">
+            <StackPanel Spacing="12">
+              <TextBlock Text="Resumen del padrón" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+              <diseno:GrillaCamposAdaptativa AnchoColapso="740" ColumnasMaximas="4" ColumnSpacing="16" RowSpacing="12">
+                <Border Classes="tarjeta">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Total del padrón" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding TotalPadron}" FontSize="24" FontWeight="SemiBold" />
+                  </StackPanel>
+                </Border>
+                <Border Classes="tarjeta">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Activos" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding TotalPadronActivos}" FontSize="24" FontWeight="SemiBold" />
+                  </StackPanel>
+                </Border>
+                <Border Classes="tarjeta">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Retirados y excluidos" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding TotalPadronRetirosYExclusiones}" FontSize="24" FontWeight="SemiBold" />
+                  </StackPanel>
+                </Border>
+                <Border Classes="tarjeta">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fallecidos" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding TotalPadronFallecidos}" FontSize="24" FontWeight="SemiBold" />
+                  </StackPanel>
+                </Border>
+              </diseno:GrillaCamposAdaptativa>
+            </StackPanel>
+          </Border>
+          <Border Classes="tarjeta">
+            <StackPanel Spacing="12">
+              <TextBlock Text="Padrón de socios" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+              <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12"
+                                            IsEnabled="{Binding !CargandoPadron}">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Nombre, documento o número de socio" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <form:CampoBusqueda TextoBusqueda="{Binding BusquedaPadron, Mode=TwoWay}"
+                                     MarcadorPosicion="Buscar en el padrón" LongitudMaxima="200" MostrarBotonLimpiar="False"
+                                     ComandoBuscar="{Binding ConsultarPadronCommand}" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Estado" Classes="etiqueta-campo" />
+                  <ComboBox ItemsSource="{Binding EstadosPadron}" SelectedItem="{Binding EstadoPadron, Mode=TwoWay}"
+                            PlaceholderText="Todos los estados" AutomationProperties.Name="Estado del socio"
+                            DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}"
+                            HorizontalAlignment="Stretch" MinHeight="42" />
+                </StackPanel>
+                <WrapPanel ItemSpacing="8" LineSpacing="8" VerticalAlignment="Bottom">
+                  <Button Classes="boton-primario" Content="Filtrar" Command="{Binding ConsultarPadronCommand}" />
+                  <Button Classes="boton-secundario" Content="Limpiar filtros" Command="{Binding LimpiarFiltrosPadronCommand}" />
+                </WrapPanel>
+              </diseno:GrillaCamposAdaptativa>
+              <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding CargandoPadron}" />
+              <SelectableTextBlock Classes="texto-error" Text="{Binding ErrorPadron}" TextWrapping="Wrap"
+                                   IsVisible="{Binding ErrorPadron, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                   AutomationProperties.LiveSetting="Polite" />
+              <tablas:TablaEstandar x:Name="TablaPadronSocios" AnchoMinimoContenido="1020" IsVisible="{Binding PadronTieneResultados}">
+                <tablas:TablaEstandar.Encabezado>
+                  <Grid ColumnDefinitions="2*,105,145,1.5*,108,100,86" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0" Classes="encabezado-lista-entidad" Text="NOMBRES Y APELLIDOS" />
+                    <TextBlock Grid.Column="1" Classes="encabezado-lista-entidad" Text="N.º SOCIO" />
+                    <TextBlock Grid.Column="2" Classes="encabezado-lista-entidad" Text="DOCUMENTO" />
+                    <TextBlock Grid.Column="3" Classes="encabezado-lista-entidad" Text="CONTACTO" />
+                    <TextBlock Grid.Column="4" Classes="encabezado-lista-entidad" Text="FECHA INGRESO" />
+                    <TextBlock Grid.Column="5" Classes="encabezado-lista-entidad" Text="ESTADO" />
+                    <TextBlock Grid.Column="6" Classes="encabezado-lista-entidad" Text="ACCIONES" />
+                  </Grid>
+                </tablas:TablaEstandar.Encabezado>
+                <tablas:TablaEstandar.Filas>
+                  <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding FilasPadron}" MaxHeight="440">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="pan:FilaPadronSocio">
+                        <Border Classes="fila-datos" DoubleTapped="AbrirFichaDesdeFila">
+                          <Grid ColumnDefinitions="2*,105,145,1.5*,108,100,86" ColumnSpacing="12">
+                            <Grid ColumnDefinitions="32,*" ColumnSpacing="8" VerticalAlignment="Center">
+                              <Border Width="32" Height="32" CornerRadius="16" Background="{DynamicResource ColorSuperficieMarca}">
+                                <TextBlock Text="{Binding Iniciales}" FontWeight="SemiBold" Foreground="{DynamicResource ColorSobrePrimario}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                              </Border>
+                              <TextBlock Grid.Column="1" Text="{Binding Nombre}" TextTrimming="CharacterEllipsis"
+                                         ToolTip.Tip="{Binding Nombre}" VerticalAlignment="Center" />
+                            </Grid>
+                            <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding Numero}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Text="{Binding Documento}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="3" Text="{Binding Contacto}" ToolTip.Tip="{Binding Contacto}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Text="{Binding FechaIngreso}" VerticalAlignment="Center" />
+                            <prim:InsigniaEstado Grid.Column="5" Texto="{Binding Estado}" Tipo="{Binding TipoInsignia}"
+                                                 HorizontalAlignment="Left" VerticalAlignment="Center" />
+                            <Button Grid.Column="6" Classes="boton-accion-fila" HorizontalAlignment="Center"
+                                    ToolTip.Tip="Abrir ficha" AutomationProperties.Name="{Binding Nombre, StringFormat='Abrir ficha de {0}'}"
+                                    Command="{Binding $parent[pan:PantallaSocios].((pan:PantallaSociosViewModel)DataContext).AbrirFichaPadronCommand}"
+                                    CommandParameter="{Binding}">
+                              <material:MaterialIcon Kind="AccountOutline" Width="18" Height="18" Foreground="{DynamicResource ColorPrimario}" />
+                            </Button>
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </tablas:TablaEstandar.Filas>
+                <tablas:TablaEstandar.Pie>
+                  <tablas:PaginacionControl IsEnabled="{Binding !CargandoPadron}" />
+                </tablas:TablaEstandar.Pie>
+              </tablas:TablaEstandar>
+              <prim:EstadoVacio Icono="Personas" Titulo="No se encontraron socios"
+                                Mensaje="Pruebe otro nombre, documento, número de socio o estado."
+                                MostrarAccion="False" IsVisible="{Binding MostrarPadronVacio}" />
+            </StackPanel>
+          </Border>
+          <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+            <StackPanel Spacing="8">
+              <TextBlock Text="Buscar persona registrada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+              <diseno:GrillaCamposAdaptativa AnchoColapso="640" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Tipo de identificación" Classes="etiqueta-campo" />
+                  <ComboBox ItemsSource="{Binding TiposIdentificacion}" SelectedItem="{Binding TipoIdentificacion}"
+                            HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de identificación"
+                            DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}" />
+                </StackPanel>
+                <StackPanel Spacing="4">
+                  <TextBlock Text="Número de identificación" Classes="etiqueta-campo" />
+                  <form:CampoBusqueda TextoBusqueda="{Binding Identificacion, Mode=TwoWay}"
+                                     MarcadorPosicion="Ingrese el número de identificación"
+                                     LongitudMaxima="15"
+                                     MostrarBotonLimpiar="False"
+                                     ComandoBuscar="{Binding AbrirFichaPorDocumentoCommand}" />
+                </StackPanel>
+              </diseno:GrillaCamposAdaptativa>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+        <Border x:Name="IdentidadFichaSocio" Classes="tarjeta" Background="{DynamicResource ColorSuperficieMarca}"
+                IsVisible="{Binding MostrarFichaSocio}">
+          <StackPanel Spacing="16">
+            <Grid ColumnDefinitions="56,*" ColumnSpacing="14">
+              <Border Width="56" Height="56" CornerRadius="28" BorderThickness="1" BorderBrush="{DynamicResource ColorSobrePrimario}">
+                <TextBlock Text="{Binding InicialesFicha}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource ColorSobrePrimario}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+                <TextBlock Text="{Binding NombrePersona}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
+                           Foreground="{DynamicResource ColorSobrePrimario}" AutomationProperties.HeadingLevel="2" />
+                <prim:InsigniaEstado Texto="{Binding EstadoFicha}" Tipo="{Binding TipoInsigniaFicha}" HorizontalAlignment="Left" />
+              </StackPanel>
+            </Grid>
+            <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="4" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="N.º de socio" Classes="etiqueta-campo" Foreground="{DynamicResource ColorSobrePrimarioAtenuado}" />
+                <TextBlock Text="{Binding NumeroFicha}" TextWrapping="Wrap" Foreground="{DynamicResource ColorSobrePrimario}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Documento" Classes="etiqueta-campo" Foreground="{DynamicResource ColorSobrePrimarioAtenuado}" />
+                <TextBlock Text="{Binding DocumentoFicha}" TextWrapping="Wrap" Foreground="{DynamicResource ColorSobrePrimario}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Correo" Classes="etiqueta-campo" Foreground="{DynamicResource ColorSobrePrimarioAtenuado}" />
+                <TextBlock Text="{Binding CorreoFicha}" TextWrapping="Wrap" Foreground="{DynamicResource ColorSobrePrimario}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Celular" Classes="etiqueta-campo" Foreground="{DynamicResource ColorSobrePrimarioAtenuado}" />
+                <TextBlock Text="{Binding CelularFicha}" TextWrapping="Wrap" Foreground="{DynamicResource ColorSobrePrimario}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Fecha de ingreso" Classes="etiqueta-campo" Foreground="{DynamicResource ColorSobrePrimarioAtenuado}" />
+                <TextBlock Text="{Binding FechaIngresoFicha}" TextWrapping="Wrap" Foreground="{DynamicResource ColorSobrePrimario}" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+          </StackPanel>
+        </Border>
+        <TabControl SelectedIndex="{Binding IndicePestana}" IsVisible="{Binding MostrarFichaSocio}">
           <TabItem Header="Ficha y contactos" IsVisible="{Binding PuedeGestionarPersona}">
             <StackPanel Margin="0,12,0,0" Spacing="16">
               <StackPanel Spacing="16">
-                <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
-                  <StackPanel Spacing="8">
-                    <TextBlock Text="Buscar persona registrada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                    <diseno:GrillaCamposAdaptativa AnchoColapso="640" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                      <StackPanel Spacing="6">
-                        <TextBlock Text="Tipo de identificación" Classes="etiqueta-campo" />
-                        <ComboBox ItemsSource="{Binding TiposIdentificacion}" SelectedItem="{Binding TipoIdentificacion}"
-                                  HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de identificación"
-                                  DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaSociosViewModel+Opcion}" />
-                      </StackPanel>
-                      <StackPanel Spacing="6">
-                        <TextBlock Text="Número de identificación" Classes="etiqueta-campo" />
-                        <form:CampoBusqueda TextoBusqueda="{Binding Identificacion, Mode=TwoWay}"
-                                           MarcadorPosicion="Ingrese el número de identificación"
-                                           LongitudMaxima="15"
-                                           MostrarBotonLimpiar="False"
-                                           ComandoBuscar="{Binding BuscarCommand}" />
-                      </StackPanel>
-                    </diseno:GrillaCamposAdaptativa>
-                  </StackPanel>
-                </Border>
-                <prim:EstadoVacio Icono="Personas"
-                                  Titulo="Consulte una persona"
-                                  Mensaje="Ingrese su documento para abrir la ficha de contactos (no equivale a un padrón de socios)."
-                                  MostrarAccion="False"
-                                  IsVisible="{Binding !HayPersona}" />
-                <Border Classes="tarjeta" IsVisible="{Binding HayPersona}">
-                  <diseno:GrillaCamposAdaptativa AnchoColapso="640" ColumnasMaximas="2" ColumnSpacing="24" RowSpacing="12">
-                    <StackPanel Spacing="4">
-                      <TextBlock Text="Ficha de la persona" Classes="texto-secundario" />
-                      <TextBlock Text="{Binding NombrePersona}" Classes="encabezado-tarjeta" TextWrapping="Wrap"
-                                 AutomationProperties.HeadingLevel="2" />
-                    </StackPanel>
-                    <StackPanel Spacing="6" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Persona.Identificacion, StringFormat='Identificación: {0}'}"
-                                 Classes="texto-secundario" TextWrapping="Wrap" />
-                    </StackPanel>
-                  </diseno:GrillaCamposAdaptativa>
-                </Border>
                 <Border Classes="tarjeta" IsVisible="{Binding HayPersona}" IsEnabled="{Binding PuedeEditar}">
                   <StackPanel Spacing="10">
                         <TextBlock Text="Contactos" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -125,7 +265,7 @@
           <TabItem Header="Admisión de socio" IsVisible="{Binding PuedeAdmitirSocio}">
             <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
               <Border Classes="banner-informativo">
-                <TextBlock Text="Ingrese el identificador de la persona que desea admitir. Si tiene acceso a Ficha y contactos, puede buscarla allí para cargarlo."
+                <TextBlock Text="Verifique que el documento y los datos de la persona correspondan a la admisión que va a registrar."
                            TextWrapping="Wrap" />
               </Border>
               <Border Classes="tarjeta">

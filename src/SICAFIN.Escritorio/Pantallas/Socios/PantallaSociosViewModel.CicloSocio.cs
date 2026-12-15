@@ -173,27 +173,36 @@ public sealed partial class PantallaSociosViewModel
         _seleccionarRespaldoBaja = respaldoBaja;
     }
 
+    private string? _socioDeUltimaLiquidacion;
+
+    private string? SocioOperativoParaFicha => Persona is null ? Canal.Operativo.UltimoSocioId : Persona.SocioId;
+
+    private string? LiquidacionOperativaParaFicha =>
+        Persona is null || string.Equals(_socioDeUltimaLiquidacion, Persona.SocioId, StringComparison.Ordinal)
+            ? Canal.Operativo.UltimaLiquidacionId
+            : null;
+
     public string ResumenPersonaAdmision => PersonaAdmisionEncontrada is { } p
         ? $"{p.NombreCompleto} · ID {p.Identificacion}"
         : Persona is { PersonaId.Length: > 0 } ficha
             ? $"{NombrePersona} · ID {ficha.Identificacion}"
             : !string.IsNullOrWhiteSpace(AdmisionPersonaId)
                 ? "Persona vinculada desde la ficha."
-                : "Busque por cédula/RUC aquí o en la pestaña Ficha y contactos.";
+                : "Busque por cédula o RUC en el padrón o en esta tarjeta.";
 
     public string ResumenSocioBaja => SocioBajaEncontrado is { EsSocio: true } s
         ? $"{s.NombreCompleto} · ID {s.Identificacion}"
-        : !string.IsNullOrWhiteSpace(BajaSocioId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoSocioId)
+        : !string.IsNullOrWhiteSpace(BajaSocioId) || !string.IsNullOrWhiteSpace(SocioOperativoParaFicha)
             ? "Socio vinculado desde la sesión."
             : "Busque al socio por cédula o admítalo en la pestaña anterior.";
 
     public string ResumenSocioLiquidacion => SocioBajaEncontrado is { EsSocio: true } s
         ? $"{s.NombreCompleto} · ID {s.Identificacion}"
-        : !string.IsNullOrWhiteSpace(LiquidacionSocioId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoSocioId)
+        : !string.IsNullOrWhiteSpace(LiquidacionSocioId) || !string.IsNullOrWhiteSpace(SocioOperativoParaFicha)
             ? "Socio dado de baja vinculado desde la sesión."
             : "Registre la baja en la pestaña anterior o busque al socio.";
 
-    public string ResumenLiquidacionAPagar => !string.IsNullOrWhiteSpace(PagoLiquidacionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimaLiquidacionId)
+    public string ResumenLiquidacionAPagar => !string.IsNullOrWhiteSpace(PagoLiquidacionId) || !string.IsNullOrWhiteSpace(LiquidacionOperativaParaFicha)
         ? "Liquidación calculada lista para pago."
         : "Calcule primero la liquidación en la tarjeta superior.";
 
@@ -244,6 +253,12 @@ public sealed partial class PantallaSociosViewModel
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
         var version = VersionSesion;
+        await ConsultarPadronAsync(ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
         var plazo = Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15));
         var (parroquias, _) = await ConsultasRapidasCanal.ListarParroquiasAsync(Canal, plazo, ct);
         if (ct.IsCancellationRequested || !EsSesionVigente(version))
@@ -531,7 +546,7 @@ public sealed partial class PantallaSociosViewModel
             return Task.CompletedTask;
         }
 
-        var socioTexto = string.IsNullOrWhiteSpace(BajaSocioId) ? Canal.Operativo.UltimoSocioId : BajaSocioId;
+        var socioTexto = string.IsNullOrWhiteSpace(BajaSocioId) ? SocioOperativoParaFicha : BajaSocioId;
         if (!FormatosOperativos.TryParseUuid(socioTexto, out var socioId)
             || BajaCausa is not { } causa
             || !DateOnly.TryParseExact(BajaFechaSolicitud.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fechaSol)
@@ -600,7 +615,7 @@ public sealed partial class PantallaSociosViewModel
             return Task.CompletedTask;
         }
 
-        var socioTexto = string.IsNullOrWhiteSpace(LiquidacionSocioId) ? Canal.Operativo.UltimoSocioId : LiquidacionSocioId;
+        var socioTexto = string.IsNullOrWhiteSpace(LiquidacionSocioId) ? SocioOperativoParaFicha : LiquidacionSocioId;
         if (!FormatosOperativos.TryParseUuid(socioTexto, out var socioId))
         {
             PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del socio para liquidar haberes.");
@@ -647,7 +662,7 @@ public sealed partial class PantallaSociosViewModel
                 if (!string.IsNullOrEmpty(l.SolicitudCompensacionPendienteId))
                 {
                     PagoLiquidacionId = string.Empty;
-                    Canal.Operativo.UltimaLiquidacionId = null;
+                    _socioDeUltimaLiquidacion = Canal.Operativo.UltimaLiquidacionId = null;
                     FirmaCompensacionId = l.SolicitudCompensacionPendienteId;
                     Canal.Operativo.UltimaSolicitudAprobacionId = FirmaCompensacionId;
                     ResumenLiquidacion = $"Compensación de {FormatosOperativos.FormatearDolares(l.DeudasCompensadasCentavos)} pendiente de firma. "
@@ -657,6 +672,7 @@ public sealed partial class PantallaSociosViewModel
                 }
 
                 FirmaCompensacionId = string.Empty;
+                _socioDeUltimaLiquidacion = solicitud.SocioId;
                 Canal.Operativo.UltimaLiquidacionId = l.LiquidacionId;
                 PagoLiquidacionId = l.LiquidacionId;
                 ResumenLiquidacion = $"Liquidación {l.LiquidacionId} ({l.Estado}) · Bruto {FormatosOperativos.FormatearDolares(l.HaberesBrutosCentavos)} · "
@@ -675,7 +691,7 @@ public sealed partial class PantallaSociosViewModel
             return Task.CompletedTask;
         }
 
-        var liqTexto = string.IsNullOrWhiteSpace(PagoLiquidacionId) ? Canal.Operativo.UltimaLiquidacionId : PagoLiquidacionId;
+        var liqTexto = string.IsNullOrWhiteSpace(PagoLiquidacionId) ? LiquidacionOperativaParaFicha : PagoLiquidacionId;
         var turnoTexto = string.IsNullOrWhiteSpace(PagoTurnoId) ? Canal.Operativo.TurnoActivoId : PagoTurnoId;
         if (!FormatosOperativos.TryParseUuid(liqTexto, out var liquidacionId)
             || PagoMedio is not { } medio

@@ -58,9 +58,11 @@ public sealed class CarcasaPrincipalPruebas
             using var consentimiento = new PantallaConsentimientoViewModel(canal);
 
             var vistaSocios = new PantallaSocios { DataContext = socios };
-            ComprobarEstructura(vistaSocios, "Personas y contactos");
+            ComprobarEstructura(vistaSocios, "Socios");
+            Assert.True(vistaSocios.FindControl<StackPanel>("VistaPadronSocios")!.IsVisible);
+            Assert.False(vistaSocios.FindControl<Border>("IdentidadFichaSocio")!.IsVisible);
             Assert.Collection(vistaSocios.GetLogicalDescendants().OfType<TabItem>(),
-                pestana => ComprobarPestana(pestana, "Ficha y contactos", 3),
+                pestana => ComprobarPestana(pestana, "Ficha y contactos", 1),
                 pestana => ComprobarPestana(pestana, "Admisión de socio", 2),
                 pestana => ComprobarPestana(pestana, "Baja de socio", 2),
                 pestana => ComprobarPestana(pestana, "Liquidación y pago", 4));

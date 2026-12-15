@@ -1,4 +1,5 @@
 ﻿using Avalonia.Controls;
+using Avalonia.Input;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -18,5 +19,15 @@ public sealed partial class PantallaSocios : UserControl
                     SelectorArchivosAvalonia.CrearPara(this, "Seleccione el respaldo de baja del socio"));
             }
         };
+    }
+
+    private void AbrirFichaDesdeFila(object? sender, TappedEventArgs e)
+    {
+        if (DataContext is PantallaSociosViewModel modelo && sender is Control { DataContext: FilaPadronSocio fila }
+            && modelo.AbrirFichaPadronCommand.CanExecute(fila))
+        {
+            e.Handled = true;
+            modelo.AbrirFichaPadronCommand.Execute(fila);
+        }
     }
 }

@@ -16,21 +16,22 @@ public sealed partial class PantallaSociosViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(
-        nameof(MostrarAltaPersona), nameof(ContenidoAltaPersona),
+        nameof(MostrarAltaPersona), nameof(ContenidoAltaPersona), nameof(MostrarPadron), nameof(MostrarFichaSocio),
         nameof(TituloVistaSocios), nameof(RutaVistaSocios), nameof(SubtituloVistaSocios))]
     public partial CapturaAltaPersona? AltaPersona { get; private set; }
 
     public bool MostrarAltaPersona => AltaPersona is not null;
 
-    public string TituloVistaSocios => MostrarAltaPersona ? "Registrar persona" : "Personas y contactos";
+    public string TituloVistaSocios => MostrarAltaPersona ? "Registrar persona" : MostrarFichaSocio ? "Ficha del socio o persona" : "Socios";
 
     public string RutaVistaSocios => MostrarAltaPersona
         ? "Inicio › Institución › Socios › Registrar"
-        : "Inicio › Institución › Socios › Personas y contactos";
+        : MostrarFichaSocio ? "Inicio › Institución › Socios › Ficha" : "Inicio › Institución › Socios › Padrón";
 
     public string SubtituloVistaSocios => MostrarAltaPersona
         ? "Complete los datos de identificación, actividad, dirección y contacto."
-        : "Gestione personas, contactos, admisión, baja y liquidación de haberes de socios.";
+        : MostrarFichaSocio ? "Consulte los datos de identidad y gestione las operaciones autorizadas."
+        : "Consulte el padrón o busque directamente a una persona por su documento.";
 
     /// <summary>Abre el editor con el mismo propietario de captura solo cuando hay un borrador.</summary>
     public PantallaSociosViewModel? ContenidoAltaPersona => MostrarAltaPersona ? this : null;
