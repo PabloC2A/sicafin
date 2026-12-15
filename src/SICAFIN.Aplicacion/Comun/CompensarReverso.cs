@@ -108,6 +108,12 @@ public sealed class CompensarReverso
             var movimientosAportacion = await _repositorio
                 .ListarMovimientosAportacionDeTransaccion(tx, original.TransaccionId, ct)
                 .ConfigureAwait(false);
+            var movimientosFondo = await _repositorio
+                .ListarMovimientosFondoDeTransaccion(tx, original.TransaccionId, ct)
+                .ConfigureAwait(false);
+            var aplicacionesRecaudacion = await _repositorio
+                .ListarAplicacionesRecaudacionDeTransaccion(tx, original.TransaccionId, ct)
+                .ConfigureAwait(false);
             var pagoCredito = await _repositorio
                 .ObtenerPagoCreditoPorTransaccion(tx, original.TransaccionId, ct)
                 .ConfigureAwait(false);
@@ -198,25 +204,98 @@ public sealed class CompensarReverso
                 };
             }
 
-            if (movimientosAhorro.Count > 0)
+            if (aplicacionesRecaudacion.Count > 0)
             {
-                return await CompensarAhorroAsync(tx, original, solicitud, movimientosAhorro, ct).ConfigureAwait(false);
+                var totalAplicaciones = aplicacionesRecaudacion.Sum(static a => a.ValorCentavos);
+                var ahorroAplicado = aplicacionesRecaudacion
+                    .Where(static a => string.Equals(a.TipoDestino, "AHORRO", StringComparison.OrdinalIgnoreCase))
+                    .Sum(static a => a.ValorCentavos);
+                var apoAplicado = aplicacionesRecaudacion
+                    .Where(static a => string.Equals(a.TipoDestino, "APORTACION_PATRIMONIAL", StringComparison.OrdinalIgnoreCase))
+                    .Sum(static a => a.ValorCentavos);
+                var fondoAplicado = aplicacionesRecaudacion
+                    .Where(static a => string.Equals(a.TipoDestino, "FONDO_INSTITUCIONAL", StringComparison.OrdinalIgnoreCase))
+                    .Sum(static a => a.ValorCentavos);
+
+                var ahorroMovs = movimientosAhorro
+                    .Where(static m => string.Equals(m.Naturaleza, "C", StringComparison.OrdinalIgnoreCase))
+                    .Sum(static m => m.ValorCentavos);
+                var apoMovs = movimientosAportacion
+                    .Where(static m => string.Equals(m.Naturaleza, "C", StringComparison.OrdinalIgnoreCase))
+                    .Sum(static m => m.ValorCentavos);
+                var fondoMovs = movimientosFondo
+                    .Where(static m => string.Equals(m.Naturaleza, "C", StringComparison.OrdinalIgnoreCase))
+                    .Sum(static m => m.ValorCentavos);
+
+                if (totalAplicaciones != original.ValorCentavos
+                    || ahorroAplicado != ahorroMovs
+                    || apoAplicado != apoMovs
+                    || fondoAplicado != fondoMovs)
+                {
+                    return Error.Funcional(
+                        "E-REC-COMPENSACION",
+                        "Las aplicaciones de recaudación compuesta no concilian con los movimientos auxiliares registrados.");
+                }
             }
 
-            if (movimientosAportacion.Count > 0)
+            if (movimientosAhorro.Count > 0 || movimientosAportacion.Count > 0 || movimientosFondo.Count > 0)
             {
-                var apo = await CompensarAportacionesAsync(tx, solicitud, movimientosAportacion, ct).ConfigureAwait(false);
-                if (apo.EsFallo)
+                var idsComp = new List<Guid>(movimientosAhorro.Count + movimientosAportacion.Count + movimientosFondo.Count);
+                var movsAhoComp = 0;
+
+                if (movimientosAhorro.Count > 0)
                 {
-                    return apo.Error;
+                    var ahorro = await CompensarAhorroAsync(tx, original, solicitud, movimientosAhorro, ct).ConfigureAwait(false);
+                    if (ahorro.EsFallo)
+                    {
+                        return ahorro.Error;
+                    }
+
+                    movsAhoComp = ahorro.Valor.MovimientosAhorroCompensados;
+                    idsComp.AddRange(ahorro.Valor.MovimientosCompensacionIds);
                 }
+
+                if (movimientosAportacion.Count > 0)
+                {
+                    var apo = await CompensarAportacionesAsync(tx, solicitud, movimientosAportacion, ct).ConfigureAwait(false);
+                    if (apo.EsFallo)
+                    {
+                        return apo.Error;
+                    }
+
+                    idsComp.AddRange(apo.Valor);
+                }
+
+                if (movimientosFondo.Count > 0)
+                {
+                    var fon = await CompensarFondosAsync(tx, solicitud, movimientosFondo, ct).ConfigureAwait(false);
+                    if (fon.EsFallo)
+                    {
+                        return fon.Error;
+                    }
+
+                    idsComp.AddRange(fon.Valor);
+                }
+
+                var librosAfectados = (movimientosAhorro.Count > 0 ? 1 : 0)
+                    + (movimientosAportacion.Count > 0 ? 1 : 0)
+                    + (movimientosFondo.Count > 0 ? 1 : 0);
+                var tipoCompensacion = aplicacionesRecaudacion.Count > 0
+                    ? "RECAUDACION_COMPUESTA"
+                    : librosAfectados > 1
+                        ? "MIXTA"
+                        : movimientosAhorro.Count > 0
+                            ? "AHORRO"
+                            : movimientosAportacion.Count > 0
+                                ? "APORTACION"
+                                : "FONDO_INSTITUCIONAL";
 
                 return new ResultadoCompensacionReverso(
                     original.TransaccionId,
                     solicitud.TransaccionReversoId,
-                    "APORTACION",
-                    MovimientosAhorroCompensados: 0,
-                    MovimientosCompensacionIds: apo.Valor,
+                    tipoCompensacion,
+                    MovimientosAhorroCompensados: movsAhoComp,
+                    MovimientosCompensacionIds: idsComp,
                     CuotasRestauradas: 0,
                     CreditoRestauradoId: null,
                     EstadoCreditoResultante: null,
@@ -305,6 +384,54 @@ public sealed class CompensarReverso
                 ct).ConfigureAwait(false);
 
             capitalPorCuenta[mov.CuentaAportacionId] = nuevoCapital;
+            idsCompensacion.Add(movCompId);
+        }
+
+        return idsCompensacion;
+    }
+
+    private async Task<Resultado<IReadOnlyList<Guid>>> CompensarFondosAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        SolicitudCompensacionReverso solicitud,
+        IReadOnlyList<MovimientoFondoOriginalDatos> movimientos,
+        CancellationToken ct)
+    {
+        var idsCompensacion = new List<Guid>(movimientos.Count);
+        var saldoPorFondo = new Dictionary<Guid, long>();
+
+        foreach (var mov in movimientos)
+        {
+            if (!saldoPorFondo.TryGetValue(mov.FondoId, out var saldoActual))
+            {
+                saldoActual = mov.SaldoDisponibleFondoCentavos;
+            }
+
+            var naturalezaContraria = string.Equals(mov.Naturaleza, "C", StringComparison.Ordinal) ? "D" : "C";
+            var delta = string.Equals(naturalezaContraria, "C", StringComparison.Ordinal)
+                ? mov.ValorCentavos
+                : -mov.ValorCentavos;
+            var nuevoSaldo = checked(saldoActual + delta);
+            if (nuevoSaldo < 0 || nuevoSaldo > Dinero.MaximoCentavos)
+            {
+                return Error.Funcional(
+                    "E-FON-SALDO-INSUFICIENTE",
+                    "El saldo del fondo institucional es insuficiente para compensar el reverso.");
+            }
+
+            var movCompId = Guid.CreateVersion7();
+            await _repositorio.RegistrarCompensacionFondo(
+                tx,
+                movCompId,
+                solicitud.TransaccionReversoId,
+                mov.FondoId,
+                mov.SocioId,
+                naturalezaContraria,
+                mov.ValorCentavos,
+                nuevoSaldo,
+                solicitud.FechaOperativa,
+                ct).ConfigureAwait(false);
+
+            saldoPorFondo[mov.FondoId] = nuevoSaldo;
             idsCompensacion.Add(movCompId);
         }
 

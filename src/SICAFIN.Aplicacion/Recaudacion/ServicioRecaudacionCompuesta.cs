@@ -3,10 +3,12 @@ using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
 using SICAFIN.Aplicacion.Puertos.Aportaciones;
+using SICAFIN.Aplicacion.Puertos.CajaOperativa;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Fondos;
 using SICAFIN.Aplicacion.Puertos.Recaudacion;
 using SICAFIN.Aplicacion.Puertos.Socios;
+using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Dominio.Recaudacion;
@@ -73,7 +75,9 @@ public sealed class ServicioRecaudacionCompuesta(
     Contabilizar contabilizar,
     ITraductorErrores traductorErrores,
     ISesion sesion,
-    ISesionUsuarioRepositorio sesiones)
+    ISesionUsuarioRepositorio sesiones,
+    ITransaccionRepositorio? repositorioTransacciones = null,
+    ITurnoCajaRepositorio? repositorioTurnos = null)
 {
     public const string PermisoGestionarRecaudacion = "d15.gestionar_recaudacion_compuesta";
 
@@ -312,7 +316,32 @@ public sealed class ServicioRecaudacionCompuesta(
                 return distribucionRes.Error;
             }
 
-            var aplicaciones = distribucionRes.Valor;
+            TipoTransaccionDatos? tipoTx = null;
+            TurnoCaja? turnoEfectivo = null;
+            if (repositorioTransacciones is not null)
+            {
+                tipoTx = await repositorioTransacciones.ObtenerTipo(tx, comando.TipoTransaccionId, ct).ConfigureAwait(false);
+                if (tipoTx is null)
+                {
+                    await tx.Deshacer(ct).ConfigureAwait(false);
+                    return Error.Funcional(CodigosError.PersistenciaReferencia, "El tipo de transacción seleccionado no existe.");
+                }
+
+                if (tipoTx.AfectaEfectivo && repositorioTurnos is not null)
+                {
+                    var actorId = sesion.UsuarioId!.Value;
+                    var turnoRes = await ResolverTurnoAbiertoActorAsync(tx, comando.TurnoId, actorId, hoy.Value, ct).ConfigureAwait(false);
+                    if (turnoRes.EsFallo)
+                    {
+                        await tx.Deshacer(ct).ConfigureAwait(false);
+                        return turnoRes.Error;
+                    }
+
+                    turnoEfectivo = turnoRes.Valor;
+                }
+            }
+
+            var aplicaciones = politica.Distribuir(montoRes.Valor).Valor;
             var partidas = aplicaciones.Select(a => new PartidaAContabilizar(
                 a.Monto,
                 Componente: ConvertirDestino(a.TipoDestino),
@@ -325,7 +354,7 @@ public sealed class ServicioRecaudacionCompuesta(
                     TipoId: comando.TipoTransaccionId,
                     Valor: montoRes.Valor,
                     Glosa: $"Recaudación compuesta {politica.Codigo}",
-                    TurnoId: comando.TurnoId,
+                    TurnoId: turnoEfectivo?.TurnoId ?? comando.TurnoId,
                     SocioId: comando.SocioId,
                     DocumentoSoporte: comando.DocumentoSoporte,
                     FechaContable: hoy.Value,
@@ -347,11 +376,19 @@ public sealed class ServicioRecaudacionCompuesta(
                 {
                     case TipoDestinoRecaudacion.Ahorro:
                     {
-                        var cuentaAhorro = await repositorioAhorros.ObtenerPorSocioId(tx, comando.SocioId, ct).ConfigureAwait(false);
+                        var cuentaAhorro = app.DestinoId is { } destinoCuentaId && destinoCuentaId != Guid.Empty
+                            ? await repositorioAhorros.ObtenerPorId(tx, destinoCuentaId, ct).ConfigureAwait(false)
+                            : await repositorioAhorros.ObtenerPorSocioId(tx, comando.SocioId, ct).ConfigureAwait(false);
                         if (cuentaAhorro is null || cuentaAhorro.Contrato is null)
                         {
                             await tx.Deshacer(ct).ConfigureAwait(false);
                             return Error.Funcional("E-AHO-CUENTA-NO-ENCONTRADA", "El socio no posee una cuenta de ahorro activa con contrato vigente.");
+                        }
+
+                        if (cuentaAhorro.SocioId != comando.SocioId)
+                        {
+                            await tx.Deshacer(ct).ConfigureAwait(false);
+                            return Error.Funcional("E-AHO-TITULAR-DISTINTO", "La cuenta de ahorro destino no pertenece al socio de la recaudación.");
                         }
 
                         var deposRes = cuentaAhorro.Depositar(
@@ -463,6 +500,18 @@ public sealed class ServicioRecaudacionCompuesta(
                 aplicaciones,
                 ct).ConfigureAwait(false);
 
+            if (turnoEfectivo is not null)
+            {
+                var regTurnoRes = turnoEfectivo.Registrar(montoRes.Valor, esIngreso: true);
+                if (regTurnoRes.EsFallo)
+                {
+                    await tx.Deshacer(ct).ConfigureAwait(false);
+                    return regTurnoRes.Error;
+                }
+
+                await repositorioAhorros.IncrementarSaldoSistemaTurno(tx, turnoEfectivo.TurnoId, montoRes.Valor, ct).ConfigureAwait(false);
+            }
+
             var detalles = aplicaciones.Select(static a => new DetalleAplicacionRecaudacionDto(
                 ConvertirDestino(a.TipoDestino),
                 a.DestinoId,
@@ -560,6 +609,41 @@ public sealed class ServicioRecaudacionCompuesta(
                 modo = default;
                 return false;
         }
+    }
+
+    private async Task<Resultado<TurnoCaja>> ResolverTurnoAbiertoActorAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid? turnoIdSolicitado,
+        Guid actorId,
+        DateOnly fechaOperativa,
+        CancellationToken ct)
+    {
+        var turno = turnoIdSolicitado is { } tid && tid != Guid.Empty
+            ? await repositorioTurnos!.ObtenerPorId(tx, tid, ct).ConfigureAwait(false)
+            : await repositorioTurnos!.ObtenerTurnoAbiertoPorCajero(tx, actorId, ct).ConfigureAwait(false);
+
+        if (turno is null || turno.Estado != EstadoTurno.Abierto)
+        {
+            return Error.Funcional(
+                "E-TES-TURNO-NO-ABIERTO",
+                "Debe mantener un turno de caja ABIERTO para recaudaciones en efectivo (R-01).");
+        }
+
+        if (turno.CajeroId != actorId)
+        {
+            return Error.Funcional(
+                "E-TES-TURNO-CAJERO-DISTINTO",
+                "El turno de caja indicado pertenece a otro cajero.");
+        }
+
+        if (turno.Fecha != fechaOperativa)
+        {
+            return Error.Funcional(
+                "E-TES-TURNO-FECHA",
+                "El turno de caja abierto no corresponde a la fecha operativa vigente.");
+        }
+
+        return turno;
     }
 
     private static string ConvertirDestino(TipoDestinoRecaudacion destino) => destino switch

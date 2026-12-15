@@ -743,7 +743,7 @@ public sealed class ServicioCobrarCuotaDeCredito
             : tipo.AfectaEfectivo || string.Equals(canal.Codigo, CodigoCanalPorDefecto, StringComparison.OrdinalIgnoreCase);
 
         TurnoCaja? turno = null;
-        if (requiereEfectivo)
+        if (requiereEfectivo || tipo.AfectaEfectivo)
         {
             var turnoRes = await ResolverTurnoAbiertoCajeroAsync(tx, comando.TurnoId, cajeroId, fecha, ct).ConfigureAwait(false);
             if (turnoRes.EsFallo)

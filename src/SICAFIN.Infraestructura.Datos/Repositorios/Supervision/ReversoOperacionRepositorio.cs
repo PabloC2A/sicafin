@@ -1454,6 +1454,117 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
                 cancellationToken: ct)).ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<MovimientoFondoOriginalDatos>> ListarMovimientosFondoDeTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT m.movimiento_fondo_id AS MovimientoFondoId,
+                   m.fondo_id AS FondoId,
+                   m.transaccion_id AS TransaccionId,
+                   m.socio_id AS SocioId,
+                   m.tipo_movimiento AS TipoMovimiento,
+                   m.naturaleza AS Naturaleza,
+                   m.valor AS ValorCentavos,
+                   f.saldo_disponible AS SaldoDisponibleFondoCentavos,
+                   m.fecha_valor AS FechaValor
+            FROM fon_movimiento_fondo m
+            JOIN fon_fondo_institucional f ON f.fondo_id = m.fondo_id
+            WHERE m.transaccion_id = @transaccionOriginalId
+            ORDER BY m.rowid ASC;
+            """;
+
+        var filas = await tx.Conexion.QueryAsync<MovimientoFondoOriginalDatos>(
+            new CommandDefinition(sql, new { transaccionOriginalId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return filas.AsList();
+    }
+
+    /// <inheritdoc />
+    public async Task RegistrarCompensacionFondo(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid movimientoCompensacionId,
+        Guid transaccionReversoId,
+        Guid fondoId,
+        Guid? socioId,
+        string naturalezaContraria,
+        long valorCentavos,
+        long nuevoSaldoDisponibleCentavos,
+        DateOnly fechaValor,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sqlInsert = """
+            INSERT INTO fon_movimiento_fondo (
+                movimiento_fondo_id, fondo_id, transaccion_id, socio_id,
+                tipo_movimiento, naturaleza, valor, saldo_resultante, evento_clave, fecha_valor
+            ) VALUES (
+                @movimientoCompensacionId, @fondoId, @transaccionReversoId, @socioId,
+                'AJUSTE', @naturalezaContraria, @valorCentavos, @nuevoSaldoDisponibleCentavos, NULL, @fechaValor
+            );
+            """;
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sqlInsert,
+                new
+                {
+                    movimientoCompensacionId,
+                    fondoId,
+                    transaccionReversoId,
+                    socioId,
+                    naturalezaContraria,
+                    valorCentavos,
+                    nuevoSaldoDisponibleCentavos,
+                    fechaValor,
+                },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+
+        const string sqlUpdate = """
+            UPDATE fon_fondo_institucional
+            SET saldo_disponible = @nuevoSaldoDisponibleCentavos
+            WHERE fondo_id = @fondoId;
+            """;
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sqlUpdate,
+                new { fondoId, nuevoSaldoDisponibleCentavos },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<AplicacionRecaudacionOriginalDatos>> ListarAplicacionesRecaudacionDeTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT aplicacion_id AS AplicacionId,
+                   transaccion_id AS TransaccionId,
+                   politica_cuota_id AS PoliticaCuotaId,
+                   socio_id AS SocioId,
+                   tipo_destino AS TipoDestino,
+                   destino_id AS DestinoId,
+                   valor AS ValorCentavos
+            FROM rec_recaudacion_aplicacion
+            WHERE transaccion_id = @transaccionOriginalId
+            ORDER BY rowid ASC;
+            """;
+
+        var filas = await tx.Conexion.QueryAsync<AplicacionRecaudacionOriginalDatos>(
+            new CommandDefinition(sql, new { transaccionOriginalId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return filas.AsList();
+    }
+
     private sealed class FilaBloqueoGarantia
     {
         public Guid BloqueoId { get; init; }

@@ -313,6 +313,33 @@ public sealed class ServicioRevertirTransaccion
 
             turnoEfectivoId = turno.TurnoId;
         }
+        else if (original.AfectaEfectivo)
+        {
+            if (comando.TurnoId is { } tidSolicitado && tidSolicitado != Guid.Empty)
+            {
+                var turnoSolicitado = await _turnos.ObtenerPorId(tx, tidSolicitado, ct).ConfigureAwait(false);
+                if (turnoSolicitado is null)
+                {
+                    return Error.Funcional(
+                        CodigosError.Tes001,
+                        "El turno de referencia indicado para registrar el reverso no existe.");
+                }
+
+                turnoEfectivoId = turnoSolicitado.TurnoId;
+            }
+            else
+            {
+                var turnoAbierto = await _turnos.ObtenerTurnoAbiertoPorCajero(tx, actorId, ct).ConfigureAwait(false);
+                turnoEfectivoId = turnoAbierto?.TurnoId ?? original.TurnoId;
+            }
+
+            if (turnoEfectivoId is null || turnoEfectivoId == Guid.Empty)
+            {
+                return Error.Funcional(
+                    CodigosError.Tes001,
+                    "Las operaciones asociadas a un tipo con efectivo requieren turno de referencia (E-TES-012).");
+            }
+        }
 
         var requiereDobleFirma = original.RequiereDobleFirma &&
             (original.MontoDobleFirmaCentavos == 0 || original.ValorCentavos >= original.MontoDobleFirmaCentavos);

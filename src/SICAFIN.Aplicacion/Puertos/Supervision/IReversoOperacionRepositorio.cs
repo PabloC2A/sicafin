@@ -56,6 +56,28 @@ public sealed record MovimientoAportacionOriginalDatos(
     long ValorCentavos,
     DateOnly FechaValor);
 
+/// <summary>Datos de un movimiento de fondo institucional original sujeto a compensación por reverso.</summary>
+public sealed record MovimientoFondoOriginalDatos(
+    Guid MovimientoFondoId,
+    Guid FondoId,
+    Guid TransaccionId,
+    Guid? SocioId,
+    string TipoMovimiento,
+    string Naturaleza,
+    long ValorCentavos,
+    long SaldoDisponibleFondoCentavos,
+    DateOnly FechaValor);
+
+/// <summary>Detalle de aplicación de una recaudación compuesta vinculada a una transacción.</summary>
+public sealed record AplicacionRecaudacionOriginalDatos(
+    Guid AplicacionId,
+    Guid TransaccionId,
+    Guid PoliticaCuotaId,
+    Guid SocioId,
+    string TipoDestino,
+    Guid? DestinoId,
+    long ValorCentavos);
+
 /// <summary>Datos de un pago de crédito original y su estado actual.</summary>
 public sealed record PagoCreditoOriginalDatos(
     Guid PagoId,
@@ -208,6 +230,31 @@ public interface IReversoOperacionRepositorio
         int nuevosCertificados,
         long nuevoRemanenteCentavos,
         DateOnly fechaValor,
+        CancellationToken ct = default);
+
+    /// <summary>Lista los movimientos de fondos institucionales registrados por la transacción original.</summary>
+    Task<IReadOnlyList<MovimientoFondoOriginalDatos>> ListarMovimientosFondoDeTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default);
+
+    /// <summary>Inserta el ajuste compensatorio en <c>fon_movimiento_fondo</c> y actualiza <c>fon_fondo_institucional.saldo_disponible</c>.</summary>
+    Task RegistrarCompensacionFondo(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid movimientoCompensacionId,
+        Guid transaccionReversoId,
+        Guid fondoId,
+        Guid? socioId,
+        string naturalezaContraria,
+        long valorCentavos,
+        long nuevoSaldoDisponibleCentavos,
+        DateOnly fechaValor,
+        CancellationToken ct = default);
+
+    /// <summary>Lista las aplicaciones de recaudación compuesta registradas para la transacción original.</summary>
+    Task<IReadOnlyList<AplicacionRecaudacionOriginalDatos>> ListarAplicacionesRecaudacionDeTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
         CancellationToken ct = default);
 
     /// <summary>Obtiene el saldo vigente del último movimiento del contrato de ahorro.</summary>
