@@ -9,6 +9,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario modal para registrar un factor de riesgo.</summary>
+public sealed record FormularioFactorRiesgo(PantallaFactoresRiesgoViewModel Pantalla);
+
 /// <summary>Fila de factor de riesgo consultado desde el servidor.</summary>
 public sealed record FilaFactorRiesgoTabla(string FactorId, string Dimension, string Descripcion, long PesoMillonesimas, int Version);
 
@@ -38,6 +41,15 @@ public sealed partial class PantallaFactoresRiesgoViewModel(CanalServicio canal)
     [ObservableProperty] public partial string? Descripcion { get; set; }
     [ObservableProperty] public partial string? Peso { get; set; }
     [ObservableProperty] public partial string? VersionMetodologia { get; set; }
+
+    [RelayCommand]
+    private void AbrirModalRegistro()
+    {
+        if (PuedeEditar)
+        {
+            AbrirModalFlotante(new FormularioFactorRiesgo(this));
+        }
+    }
 
     [RelayCommand]
     private Task RegistrarAsync(CancellationToken ct)

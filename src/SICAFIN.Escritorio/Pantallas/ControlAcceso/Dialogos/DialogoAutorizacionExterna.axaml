@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoAutorizacionExterna"
+             x:DataType="pan:FormularioAutorizacionExterna">
+  <dialogos:DialogoFormulario Titulo="Registrar autorización externa"
+                              Subtitulo="Registre actas, oficios o resoluciones emitidas fuera de SICAFIN."
+                              TextoAceptar="Registrar autorización"
+                              ComandoAceptar="{Binding Pantalla.RegistrarAutorizacionCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="520" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+          <form:CampoTexto Etiqueta="Referencia de autorización *" Texto="{Binding Pantalla.ReferenciaTexto}"
+                           Ayuda="Ejemplo: Acta N.º 015-2026, punto 4" />
+          <form:CampoTexto Etiqueta="Fecha de autorización (yyyy-MM-dd)" Texto="{Binding Pantalla.FechaAutorizacionTexto}" />
+          <form:CampoTexto Etiqueta="Emitida por (opcional)" Texto="{Binding Pantalla.EmitidaPorTexto}"
+                           Ayuda="Ejemplo: Consejo de Administración" />
+        </diseno:GrillaCamposAdaptativa>
+        <form:CampoTexto Etiqueta="Observación (opcional)" Texto="{Binding Pantalla.ObservacionTexto}" Multilinea="True" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

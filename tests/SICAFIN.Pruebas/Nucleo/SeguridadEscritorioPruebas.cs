@@ -181,9 +181,16 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<TablaEstandar>());
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<PaginacionControl>());
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<EstadoVacio>());
-                Assert.IsAssignableFrom<CalendarDatePicker>(vistaSuplencia.FindControl<Control>("SelectorDesde"));
-                Assert.IsAssignableFrom<CalendarDatePicker>(vistaSuplencia.FindControl<Control>("SelectorHasta"));
-                Assert.Same(suplenciaVm.RegistrarCommand, Assert.IsType<Button>(vistaSuplencia.FindControl<Button>("BotonRegistrarSuplencia")).Command);
+
+                suplenciaVm.EstablecerAutorizacion(puedeRegistrar: true, puedeCerrar: true);
+                suplenciaVm.AbrirModalRegistroCommand.Execute(null);
+                Assert.IsType<FormularioRegistrarSuplencia>(suplenciaVm.ModeloFormularioFlotante);
+                var dialogoSuplencia = new DialogoRegistrarSuplencia { DataContext = new FormularioRegistrarSuplencia(suplenciaVm) };
+                ventana.Content = dialogoSuplencia;
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsAssignableFrom<CalendarDatePicker>(dialogoSuplencia.FindControl<Control>("SelectorDesde"));
+                Assert.IsAssignableFrom<CalendarDatePicker>(dialogoSuplencia.FindControl<Control>("SelectorHasta"));
+                Assert.Same(suplenciaVm.RegistrarCommand, Assert.IsType<Button>(dialogoSuplencia.FindControl<Button>("BotonRegistrarSuplencia")).Command);
             }
             finally
             {

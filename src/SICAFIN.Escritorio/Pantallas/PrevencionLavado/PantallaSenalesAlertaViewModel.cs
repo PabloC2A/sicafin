@@ -7,6 +7,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario modal para registrar una señal de alerta.</summary>
+public sealed record FormularioSenalAlerta(PantallaSenalesAlertaViewModel Pantalla);
+
 /// <summary>Fila de señal de alerta consultada desde el servidor.</summary>
 public sealed record FilaSenalAlertaTabla(string SenalId, string Codigo, string Descripcion, string Tipologia);
 
@@ -27,6 +30,15 @@ public sealed partial class PantallaSenalesAlertaViewModel(CanalServicio canal) 
     [ObservableProperty] public partial string? Codigo { get; set; }
     [ObservableProperty] public partial string? Descripcion { get; set; }
     [ObservableProperty] public partial string? Tipologia { get; set; }
+
+    [RelayCommand]
+    private void AbrirModalRegistro()
+    {
+        if (PuedeEditar)
+        {
+            AbrirModalFlotante(new FormularioSenalAlerta(this));
+        }
+    }
 
     [RelayCommand]
     private Task RegistrarAsync(CancellationToken ct)

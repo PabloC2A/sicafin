@@ -9,11 +9,26 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario modal para registrar una autorización externa.</summary>
+public sealed record FormularioAutorizacionExterna(PantallaAutorizacionesExternasViewModel Pantalla);
+
 /// <summary>Registro y consulta de referencias de autorizaciones institucionales externas (actas, oficios, resoluciones).</summary>
 public sealed partial class PantallaAutorizacionesExternasViewModel : PantallaOperativaViewModel, IPantalla
 {
     public PantallaAutorizacionesExternasViewModel(CanalServicio canal) : base(canal)
     {
+    }
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        UsuarioActualId is null ? Task.CompletedTask : ListarAutorizacionesAsync(ct);
+
+    [RelayCommand]
+    private void AbrirModalRegistro()
+    {
+        if (PuedeEscribir)
+        {
+            AbrirModalFlotante(new FormularioAutorizacionExterna(this));
+        }
     }
 
     public string Titulo => "Autorizaciones externas";
@@ -99,6 +114,7 @@ public sealed partial class PantallaAutorizacionesExternasViewModel : PantallaOp
                 AvisarExito($"Referencia registrada: {r.Autorizacion?.Referencia ?? ReferenciaTexto}.");
                 ReferenciaTexto = string.Empty;
                 ObservacionTexto = string.Empty;
+                CerrarFormularioFlotanteAlExito();
                 _ = ListarAutorizacionesAsync(CancellationToken.None);
             },
             ct);

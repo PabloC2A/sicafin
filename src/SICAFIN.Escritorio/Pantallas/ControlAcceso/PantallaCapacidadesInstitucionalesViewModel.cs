@@ -9,10 +9,25 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario modal para configurar una capacidad institucional.</summary>
+public sealed record FormularioCapacidadInstitucional(PantallaCapacidadesInstitucionalesViewModel Pantalla);
+
 /// <summary>Administración de capacidades institucionales habilitadas para la caja de ahorro o comunal.</summary>
 public sealed partial class PantallaCapacidadesInstitucionalesViewModel : PantallaOperativaViewModel, IPantalla
 {
     private readonly Dictionary<string, CapacidadInstitucionalContrato> _porCodigo = new(StringComparer.Ordinal);
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        UsuarioActualId is null ? Task.CompletedTask : CargarCapacidadesAsync(ct);
+
+    [RelayCommand]
+    private void AbrirModalConfigurar()
+    {
+        if (PuedeEscribir)
+        {
+            AbrirModalFlotante(new FormularioCapacidadInstitucional(this));
+        }
+    }
 
     public PantallaCapacidadesInstitucionalesViewModel(CanalServicio canal) : base(canal)
     {
@@ -136,6 +151,7 @@ public sealed partial class PantallaCapacidadesInstitucionalesViewModel : Pantal
                 }
 
                 AvisarExito($"Capacidad {CodigoSeleccionado} actualizada a {EstadoSeleccionado} ({ModalidadSeleccionada}).");
+                CerrarFormularioFlotanteAlExito();
                 _ = CargarCapacidadesAsync(CancellationToken.None);
             },
             ct);

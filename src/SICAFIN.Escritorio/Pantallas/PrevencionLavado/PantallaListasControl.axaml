@@ -12,7 +12,15 @@
     <StackPanel Margin="24,24,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Listas de control"
                                RutaNavegacion="Inicio › Administración › Sistema › Listas de control"
-                               Subtitulo="Consulte versiones registradas o registre la fuente y la fecha de una nueva versión." />
+                               Subtitulo="Consulte versiones registradas o registre la fuente y la fecha de una nueva versión."
+                               TextoAccionPrimaria="Registrar versión"
+                               ComandoAccionPrimaria="{Binding AbrirModalRegistroCommand}"
+                               MostrarAccionPrimaria="{Binding PuedeEditar}" />
+      <ProgressBar Height="3" IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
       <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                            TextoBusqueda="{Binding BusquedaElementos, Mode=TwoWay}"
                            MarcadorBusqueda="Buscar listas por fuente…"
@@ -24,10 +32,9 @@
           <tablas:TablaEstandar x:Name="TablaListasControl" AnchoMinimoContenido="720"
                                 IsVisible="{Binding !PaginadorListas.Vacio}">
             <tablas:TablaEstandar.Encabezado>
-              <Grid ColumnDefinitions="280,*,172" ColumnSpacing="12">
-                <TextBlock Grid.Column="0" Text="IDENTIFICADOR" Classes="encabezado-lista-entidad" />
-                <TextBlock Grid.Column="1" Text="FUENTE" Classes="encabezado-lista-entidad" />
-                <TextBlock Grid.Column="2" Text="FECHA DE VERSIÓN" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+              <Grid ColumnDefinitions="*,172" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Text="FUENTE" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="FECHA DE VERSIÓN" Classes="encabezado-lista-entidad" TextAlignment="Right" />
               </Grid>
             </tablas:TablaEstandar.Encabezado>
             <tablas:TablaEstandar.Filas>
@@ -35,10 +42,9 @@
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="pan:FilaListaControlTabla">
                     <Border Classes="fila-datos">
-                      <Grid ColumnDefinitions="280,*,172" ColumnSpacing="12">
-                        <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding ListaId}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ListaId}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="{Binding Fuente}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Fuente}" FontSize="{DynamicResource TamanoTextoDenso}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2" Classes="entidad-mono" Text="{Binding FechaVersion, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" TextAlignment="Right" />
+                      <Grid ColumnDefinitions="*,172" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0" Text="{Binding Fuente}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Fuente}" FontSize="{DynamicResource TamanoTextoDenso}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding FechaVersion, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" TextAlignment="Right" />
                       </Grid>
                     </Border>
                   </DataTemplate>
@@ -60,33 +66,6 @@
               </MultiBinding>
             </prim:EstadoVacio.IsVisible>
           </prim:EstadoVacio>
-        </StackPanel>
-      </Border>
-      <Border Classes="tarjeta">
-        <StackPanel Spacing="16">
-          <TextBlock Text="Datos de la versión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-          <TextBlock Text="Este registro no descarga el contenido de la lista ni ejecuta controles."
-                     Classes="texto-secundario" TextWrapping="Wrap" />
-          <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12"
-                                         IsEnabled="{Binding PuedeEditar}">
-            <StackPanel Spacing="4">
-              <TextBlock Text="Fuente *" Classes="etiqueta-campo" />
-              <TextBox x:Name="FuenteLista" Text="{Binding Fuente, Mode=TwoWay}" MaxLength="200"
-                       AutomationProperties.Name="Fuente de la lista" />
-            </StackPanel>
-            <StackPanel Spacing="4">
-              <TextBlock Text="Fecha de versión *" Classes="etiqueta-campo" />
-              <form:CampoFecha x:Name="VersionLista" AutomationProperties.Name="Fecha de versión de la lista"
-                  SelectedDate="{Binding Version, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" />
-            </StackPanel>
-          </diseno:GrillaCamposAdaptativa>
-          <WrapPanel HorizontalAlignment="Right">
-            <Button x:Name="RegistrarLista" Classes="boton-primario" Content="Registrar versión"
-                    IsEnabled="{Binding PuedeEditar}" Command="{Binding RegistrarCommand}" />
-          </WrapPanel>
-          <ProgressBar Height="3" IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
-          <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>
       </Border>
     </StackPanel>

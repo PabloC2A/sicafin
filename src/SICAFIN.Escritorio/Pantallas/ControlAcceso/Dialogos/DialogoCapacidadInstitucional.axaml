@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoCapacidadInstitucional"
+             x:DataType="pan:FormularioCapacidadInstitucional">
+  <dialogos:DialogoFormulario Titulo="Configurar capacidad institucional"
+                              Subtitulo="Ajuste el estado, modalidad y vigencia de la capacidad seleccionada."
+                              TextoAceptar="Guardar configuración"
+                              ComandoAceptar="{Binding Pantalla.GuardarCapacidadCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="520" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+          <form:CampoTexto Etiqueta="Código seleccionado" Texto="{Binding Pantalla.CodigoSeleccionado}" />
+          <form:CampoTexto Etiqueta="Nombre" Texto="{Binding Pantalla.NombreSeleccionado}" />
+          <form:CampoTexto Etiqueta="Categoría" Texto="{Binding Pantalla.CategoriaSeleccionada}" />
+        </diseno:GrillaCamposAdaptativa>
+
+        <diseno:GrillaCamposAdaptativa AnchoColapso="520" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Estado" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.EstadosDisponibles}" SelectedItem="{Binding Pantalla.EstadoSeleccionado}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Estado de la capacidad institucional" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Modalidad" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.ModalidadesDisponibles}" SelectedItem="{Binding Pantalla.ModalidadSeleccionada}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Modalidad de operación de la capacidad" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Vigente desde (yyyy-MM-dd)" Texto="{Binding Pantalla.VigenteDesdeTexto}" />
+          <form:CampoTexto Etiqueta="Vigente hasta (opcional)" Texto="{Binding Pantalla.VigenteHastaTexto}" />
+        </diseno:GrillaCamposAdaptativa>
+
+        <form:CampoTexto Etiqueta="Motivo del cambio (opcional)" Texto="{Binding Pantalla.MotivoCambioTexto}" Multilinea="True" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

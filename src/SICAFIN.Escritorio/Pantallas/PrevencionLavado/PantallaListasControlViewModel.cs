@@ -8,6 +8,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario modal para registrar una lista de control.</summary>
+public sealed record FormularioListaControl(PantallaListasControlViewModel Pantalla);
+
 /// <summary>Fila de lista de control consultada desde el servidor.</summary>
 public sealed record FilaListaControlTabla(string ListaId, string Fuente, string FechaVersion);
 
@@ -28,6 +31,15 @@ public sealed partial class PantallaListasControlViewModel(CanalServicio canal) 
 
     [ObservableProperty] public partial string? Fuente { get; set; }
     [ObservableProperty] public partial DateTimeOffset? Version { get; set; }
+
+    [RelayCommand]
+    private void AbrirModalRegistro()
+    {
+        if (PuedeEditar)
+        {
+            AbrirModalFlotante(new FormularioListaControl(this));
+        }
+    }
 
     [RelayCommand]
     private Task RegistrarAsync(CancellationToken ct)

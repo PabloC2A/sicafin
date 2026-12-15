@@ -1,0 +1,74 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoRegistrarSuplencia"
+             x:DataType="pan:FormularioRegistrarSuplencia">
+  <dialogos:DialogoFormulario Titulo="Registrar suplencia propia"
+                              Subtitulo="Defina el período, motivo y resolución opcional de respaldo."
+                              TextoAceptar="Registrar suplencia"
+                              MostrarBotonAceptar="False"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="500"
+                                       ColumnasMaximas="2"
+                                       ColumnSpacing="16"
+                                       RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaDesde" Text="Fecha de inicio *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <form:CampoFecha x:Name="SelectorDesde"
+                             SelectedDate="{Binding Pantalla.Desde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             HorizontalAlignment="Stretch"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaDesde}" />
+          </StackPanel>
+
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaHasta" Text="Fecha de fin *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <form:CampoFecha x:Name="SelectorHasta"
+                             SelectedDate="{Binding Pantalla.Hasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             HorizontalAlignment="Stretch"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaHasta}" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="EtiquetaMotivo" Text="Motivo de la suplencia *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+          <TextBox x:Name="CampoMotivo"
+                   Text="{Binding Pantalla.Motivo}"
+                   MaxLength="2000"
+                   AcceptsReturn="True"
+                   TextWrapping="Wrap"
+                   MinHeight="88"
+                   AutomationProperties.LabeledBy="{Binding #EtiquetaMotivo}" />
+        </StackPanel>
+
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="EtiquetaResolucion" Text="Resolución de respaldo (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+          <ComboBox x:Name="CampoResolucion"
+                    ItemsSource="{Binding Pantalla.ResolucionesDisponibles}"
+                    SelectedItem="{Binding Pantalla.ResolucionSeleccionada, Mode=TwoWay}"
+                    DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                    HorizontalAlignment="Stretch"
+                    PlaceholderText="Sin resolución de respaldo"
+                    AutomationProperties.LabeledBy="{Binding #EtiquetaResolucion}" />
+        </StackPanel>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+
+    <dialogos:DialogoFormulario.AccionesAdicionales>
+      <Button x:Name="BotonRegistrarSuplencia"
+              Classes="boton-primario"
+              Content="Registrar suplencia"
+              IsEnabled="{Binding Pantalla.PuedeEditar}"
+              Command="{Binding Pantalla.RegistrarCommand}"
+              AutomationProperties.Name="Registrar suplencia" />
+    </dialogos:DialogoFormulario.AccionesAdicionales>
+  </dialogos:DialogoFormulario>
+</UserControl>
