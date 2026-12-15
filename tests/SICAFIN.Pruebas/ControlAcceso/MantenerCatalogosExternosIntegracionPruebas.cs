@@ -762,19 +762,7 @@ public sealed class MantenerCatalogosExternosIntegracionPruebas : BaseDePrueba
     {
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
         InsertarUsuarioConRol("admin.catalogos", "0102030405", Rol.AdministradorSistemaId, hashClave);
-        var cajeroId = InsertarUsuarioConRol("cajero.catalogos", "0102030406", RolCajeroId, hashClave);
-
-        using var cn = AbrirConexion();
-        using var tx = cn.BeginTransaction(deferred: false);
-        cn.Execute(
-            """
-            INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite)
-            VALUES (@rolId, @permiso, 0);
-            """,
-            new { rolId = RolCajeroId.ToString("D"), permiso = ServicioMantenerCatalogosExternos.PermisoMantenerCatalogosExternos },
-            tx);
-        tx.Commit();
-        _ = cajeroId;
+        _ = InsertarUsuarioConRol("cajero.catalogos", "0102030406", RolCajeroId, hashClave);
     }
 
     private Guid InsertarUsuarioConRol(string nombreUsuario, string cedula, Guid rolId, string hashClave)

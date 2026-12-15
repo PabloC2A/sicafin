@@ -658,7 +658,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                 // 4. Usuario AUDITOR sin permiso de escritura -> configuración rechazada, lectura de catálogo permitida.
                 var (tokenAuditor, _) = await IniciarSesionAsync(invocador, "auditor.cajas", ContraseniaPrueba, ct);
                 var respAuditorConfig = await ConfigurarCajasAsync(invocador, solicitudValida, tokenAuditor, ct);
-                AssertErrorFuncional(respAuditorConfig, "E-SEG-PERMISO-DENEGADO");
+                AssertErrorFuncional(respAuditorConfig, "E-SEG-AUDITOR-SOLO-LECTURA");
 
                 var respAuditorListar = await ListarCajasAsync(invocador, consultaValida, tokenAuditor, ct);
                 Assert.True((bool)respAuditorListar.Descriptor.FindFieldByName("exito").Accessor.GetValue(respAuditorListar)!);

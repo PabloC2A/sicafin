@@ -89,12 +89,14 @@ public sealed class ServicioActualizarVersionYMigrarLaBase(
             await using (var txPre = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false))
             {
                 var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(txPre, actorId, ct).ConfigureAwait(false);
-                if (!rolesYPermisos.Roles.Contains(RolAdministradorSistema, StringComparer.Ordinal) ||
-                    !rolesYPermisos.Permisos.Contains(PermisoActualizarVersion, StringComparer.Ordinal))
+                var autorizado = PoliticaAutorizacion
+                    .PermisoEfectivo(
+                        PermisoActualizarVersion,
+                        "Se requiere el permiso efectivo d16.actualizar_version_y_migrar_la_base.")
+                    .Evaluar(rolesYPermisos);
+                if (autorizado.EsFallo)
                 {
-                    return RespuestaAplicacion.Fallo<ResultadoMigracionBaseDto>(
-                        "E-SEG-PERMISO",
-                        "Se requieren el rol Administrador del sistema y el permiso d16.actualizar_version_y_migrar_la_base.");
+                    return RespuestaAplicacion.Desde<ResultadoMigracionBaseDto>(autorizado.Error);
                 }
 
                 var previo = await txPre.YaProcesado(

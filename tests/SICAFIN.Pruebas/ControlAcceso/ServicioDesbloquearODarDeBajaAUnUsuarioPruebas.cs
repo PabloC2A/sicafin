@@ -504,11 +504,10 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
         Assert.Equal("E-SEG-PERMISO-DENEGADO", rechazoSinPermiso.Error.Codigo);
 
         EstablecerSesionActor(contextoSesion, cajeroConPermisoId, sesionCajero);
-        var rechazoCajero = await servicioAcceso.GestionarAcceso(
+        var autorizadoCajeroConPermiso = await servicioAcceso.GestionarAcceso(
             new GestionarAccesoUsuarioComando(Guid.CreateVersion7(), objetivoId, AccionAccesoUsuario.Desbloquear),
             ct);
-        Assert.True(rechazoCajero.EsFallo);
-        Assert.Equal("E-SEG-PERMISO-DENEGADO", rechazoCajero.Error.Codigo);
+        Assert.True(autorizadoCajeroConPermiso.EsExito);
 
         EstablecerSesionActor(contextoSesion, auditorId, sesionAuditor);
         var rechazoAuditor = await servicioAcceso.GestionarAcceso(

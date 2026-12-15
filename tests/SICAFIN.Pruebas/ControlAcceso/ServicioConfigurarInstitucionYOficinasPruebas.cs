@@ -58,8 +58,7 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
         Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
         using (var cn = fabrica.Abrir())
         {
-            SembrarUsuarioEnConexion(cn, "cajero.institucion", hash, "0102030912", "N", "ACTIVO", RolCajeroId,
-                [ServicioConfigurarInstitucionYOficinas.PermisoConfigurarInstitucion]);
+            SembrarUsuarioEnConexion(cn, "cajero.institucion", hash, "0102030912", "N", "ACTIVO", RolCajeroId, null);
             cn.Execute("""
                 INSERT INTO reg_provincia (provincia_id, nombre) VALUES ('11', 'Loja');
                 INSERT INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1101', '11', 'Loja');
@@ -143,7 +142,7 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
             Assert.NotNull(sesion);
             Assert.Contains("CAJERO", sesion.Roles);
             Assert.DoesNotContain("ADMINISTRADOR_SISTEMA", sesion.Roles);
-            Assert.Contains(ServicioConfigurarInstitucionYOficinas.PermisoConfigurarInstitucion, sesion.Permisos);
+            Assert.DoesNotContain(ServicioConfigurarInstitucionYOficinas.PermisoConfigurarInstitucion, sesion.Permisos);
             Assert.True(principal.EstaAutenticado);
             Assert.DoesNotContain(principal.Pantallas, pantalla => pantalla is PantallaInstitucionViewModel);
 

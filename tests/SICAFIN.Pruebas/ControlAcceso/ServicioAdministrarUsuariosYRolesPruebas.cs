@@ -253,10 +253,10 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
                 ("rol_id", complementoId),
                 ("desde", desde))));
 
-            // Permission without the officer role: denied.
-            ExigirRechazo(await MantenerComoAsync("solo.complemento"), "E-SEG-PERMISO");
+            // Effective permission granted via custom/complementary role authorizes execution (Ola 2 RBAC).
+            ExigirExito(await MantenerComoAsync("solo.complemento"));
 
-            Assert.Equal(5L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM pla_lista_control;"));
+            Assert.Equal(6L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM pla_lista_control;"));
             Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
                 "SELECT count(*) FROM aud_rol_permiso WHERE rol_id = @rol AND permiso = @permiso;",
                 new { rol = complementoId, permiso }));

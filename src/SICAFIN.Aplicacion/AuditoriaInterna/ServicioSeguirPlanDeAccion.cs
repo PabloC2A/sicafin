@@ -300,24 +300,21 @@ public sealed class ServicioSeguirPlanDeAccion(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal))
+        var autorizado = PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoSeguirPlanDeAccion,
+                "Se requiere el permiso efectivo para seguir planes de acción.",
+                excluirAuditor: false)
+            .Evaluar(rolesYPermisos);
+        if (autorizado.EsFallo)
         {
-            return Error.Funcional(
-                CodigoErrorPermiso,
-                "Se requiere el rol Auditor para seguir planes de acción.");
+            return Error.Funcional(CodigoErrorPermiso, autorizado.Error.Mensaje);
         }
 
         var independencia = Auditor.ValidarIndependencia(rolesYPermisos.Roles);
         if (independencia.EsFallo)
         {
             return independencia.Error;
-        }
-
-        if (!rolesYPermisos.Permisos.Contains(PermisoSeguirPlanDeAccion, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                CodigoErrorPermiso,
-                "El usuario no posee el permiso requerido para seguir planes de acción.");
         }
 
         return ResultarRoles(rolesYPermisos.Roles);

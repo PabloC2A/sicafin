@@ -273,27 +273,18 @@ public sealed class ServicioVerificarBitacoraYDocumentos(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal))
+        var autorizado = PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoVerificarBitacoraYDocumentos,
+                "Se requiere el permiso efectivo d14.verificar_bitacora_y_documentos.",
+                excluirAuditor: false)
+            .Evaluar(rolesYPermisos);
+        if (autorizado.EsFallo)
         {
-            return Error.Funcional(
-                CodigoErrorPermiso,
-                "Se requiere el rol Auditor para verificar la bitácora y los documentos.");
+            return Error.Funcional(CodigoErrorPermiso, autorizado.Error.Mensaje);
         }
 
-        var independencia = Auditor.ValidarIndependencia(rolesYPermisos.Roles);
-        if (independencia.EsFallo)
-        {
-            return independencia.Error;
-        }
-
-        if (!rolesYPermisos.Permisos.Contains(PermisoVerificarBitacoraYDocumentos, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                CodigoErrorPermiso,
-                "El usuario no posee el permiso d14.verificar_bitacora_y_documentos.");
-        }
-
-        return Resultado.Exito();
+        return Auditor.ValidarIndependencia(rolesYPermisos.Roles);
     }
 
     private async Task<Resultado<IReadOnlyList<ArchivoDigital>>> ObtenerMuestraArchivosAsync(

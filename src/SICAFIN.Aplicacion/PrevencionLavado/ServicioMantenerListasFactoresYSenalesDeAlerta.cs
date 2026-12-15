@@ -106,11 +106,11 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlerta(
     private async Task<Resultado> Autorizar(ITransaccionUnidadDeTrabajo tx, Guid actorId, CancellationToken ct)
     {
         var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        return actor.Roles.Contains(RolPermitido, StringComparer.Ordinal)
-            && actor.Permisos.Contains(PermisoMantener, StringComparer.Ordinal)
-                ? Resultado.Exito()
-                : Error.Funcional("E-SEG-PERMISO",
-                    "Se requieren el rol Oficial de cumplimiento y el permiso para mantener listas, factores y señales.");
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoMantener,
+                "Se requiere el permiso efectivo para mantener listas, factores y señales.")
+            .Evaluar(actor);
     }
 
     private async Task<Resultado<Guid>> RegistrarLista(

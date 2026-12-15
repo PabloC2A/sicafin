@@ -737,11 +737,10 @@ public sealed class ServicioDefinirProductoDeAhorro(
         bool soloActivos = false,
         CancellationToken ct = default)
     {
-        if (!sesion.Autenticada || sesion.EsSistema || sesion.UsuarioId is not { } actorId ||
-            !sesion.Roles.Contains(RolPermitido, StringComparer.Ordinal))
+        if (!sesion.Autenticada || sesion.EsSistema || sesion.UsuarioId is not { } actorId)
         {
             return Error.Funcional("E-SEG-PERMISO",
-                "Solo una persona autenticada con el rol Representante Legal puede consultar productos de ahorro.");
+                "Debe iniciar sesión con un usuario autorizado para consultar productos de ahorro.");
         }
 
         try
@@ -773,11 +772,10 @@ public sealed class ServicioDefinirProductoDeAhorro(
 
     private Error? ValidarComandoYSesion(Guid comandoId)
     {
-        if (!sesion.Autenticada || sesion.EsSistema || sesion.UsuarioId is null ||
-            !sesion.Roles.Contains(RolPermitido, StringComparer.Ordinal))
+        if (!sesion.Autenticada || sesion.EsSistema || sesion.UsuarioId is null)
         {
             return Error.Funcional("E-SEG-PERMISO",
-                "Solo una persona autenticada con el rol Representante Legal puede definir o modificar productos de ahorro.");
+                "Debe iniciar sesión con un usuario autorizado para definir o modificar productos de ahorro.");
         }
 
         if (comandoId == Guid.Empty || comandoId.Version != 7)
@@ -791,14 +789,11 @@ public sealed class ServicioDefinirProductoDeAhorro(
     private async Task<Resultado> VerificarAutorizacionAsync(ITransaccionUnidadDeTrabajo tx, Guid actorId, CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolPermitido, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoDefinirProductoDeAhorro, StringComparer.Ordinal))
-        {
-            return Error.Funcional("E-SEG-PERMISO",
-                "Se requieren el rol Representante Legal y el permiso para definir productos de ahorro.");
-        }
-
-        return Resultado.Exito();
+        return Comun.PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoDefinirProductoDeAhorro,
+                "Se requiere el permiso efectivo para definir productos de ahorro.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<TDto>> EjecutarConIdempotencia<TDto>(

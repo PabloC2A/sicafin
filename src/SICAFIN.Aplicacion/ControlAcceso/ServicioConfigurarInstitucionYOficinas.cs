@@ -605,14 +605,11 @@ public sealed class ServicioConfigurarInstitucionYOficinas
         CancellationToken ct)
     {
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(Rol.NombreAdministradorSistema, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un administrador autorizado puede configurar la institución y sus oficinas.");
-        }
-
-        return Resultado.Exito();
+        return Comun.PoliticaAutorizacion
+            .PermisoEfectivo(
+                "d13.configurar_institucion_y_oficinas",
+                "Se requiere el permiso efectivo d13.configurar_institucion_y_oficinas para configurar la institución y sus oficinas.")
+            .Evaluar(rolesYPermisos);
     }
 
     private static Resultado<(Institucion Institucion, Oficina Oficina, VinculoComun Vinculo)> ConstruirConfiguracionInicial(

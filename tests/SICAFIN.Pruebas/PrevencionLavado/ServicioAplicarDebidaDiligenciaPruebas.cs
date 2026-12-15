@@ -393,7 +393,7 @@ public sealed class ServicioAplicarDebidaDiligenciaPruebas : BaseDePrueba
 
         using (EstablecerSesion(cajero))
         {
-            Assert.Equal("E-SEG-PERMISO", (await servicio.IniciarDiligencia(comandoSinSesion, ct)).Error.Codigo);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", (await servicio.IniciarDiligencia(comandoSinSesion, ct)).Error.Codigo);
         }
 
         using var contextoOficial = EstablecerSesion(oficial);

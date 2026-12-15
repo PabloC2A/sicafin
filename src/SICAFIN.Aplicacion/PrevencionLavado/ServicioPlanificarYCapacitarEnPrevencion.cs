@@ -409,19 +409,11 @@ public sealed class ServicioPlanificarYCapacitarEnPrevencion(
         CancellationToken ct)
     {
         var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (actor.Roles.Contains(RolAuditor, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                CodigoErrorAuditorSoloLectura,
-                "El rol Auditor tiene acceso exclusivo de solo lectura y no puede registrar planes ni capacitaciones PLA.");
-        }
-
-        return actor.Roles.Contains(RolOficialCumplimiento, StringComparer.Ordinal)
-            && actor.Permisos.Contains(PermisoPlanificarYCapacitar, StringComparer.Ordinal)
-                ? Resultado.Exito()
-                : Error.Funcional(
-                    CodigoErrorPermiso,
-                    "Se requieren el rol Oficial de cumplimiento y el permiso d11.planificar_y_capacitar_en_prevencion.");
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoPlanificarYCapacitar,
+                "Se requiere el permiso efectivo d11.planificar_y_capacitar_en_prevencion.")
+            .Evaluar(actor);
     }
 
     private async Task<Resultado> AutorizarLectura(
@@ -430,14 +422,12 @@ public sealed class ServicioPlanificarYCapacitarEnPrevencion(
         CancellationToken ct)
     {
         var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        var rolHabilitado = actor.Roles.Contains(RolOficialCumplimiento, StringComparer.Ordinal)
-            || actor.Roles.Contains(RolAuditor, StringComparer.Ordinal);
-
-        return rolHabilitado && actor.Permisos.Contains(PermisoPlanificarYCapacitar, StringComparer.Ordinal)
-            ? Resultado.Exito()
-            : Error.Funcional(
-                CodigoErrorPermiso,
-                "Se requiere el rol Oficial de cumplimiento o Auditor con permiso d11.planificar_y_capacitar_en_prevencion.");
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoPlanificarYCapacitar,
+                "Se requiere el permiso efectivo d11.planificar_y_capacitar_en_prevencion.",
+                excluirAuditor: false)
+            .Evaluar(actor);
     }
 
     private async Task<Resultado<SalidaComando<OficialRegistradoDto>>> EjecutarRegistrarOficial(

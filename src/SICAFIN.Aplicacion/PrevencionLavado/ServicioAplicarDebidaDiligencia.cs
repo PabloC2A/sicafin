@@ -315,12 +315,11 @@ public sealed class ServicioAplicarDebidaDiligencia(
     private async Task<Resultado> Autorizar(ITransaccionUnidadDeTrabajo tx, Guid actorId, CancellationToken ct)
     {
         var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        return actor.Roles.Contains(RolPermitido, StringComparer.Ordinal)
-            && actor.Permisos.Contains(PermisoAplicar, StringComparer.Ordinal)
-                ? Resultado.Exito()
-                : Error.Funcional(
-                    "E-SEG-PERMISO",
-                    "Se requieren el rol Oficial de cumplimiento y el permiso para aplicar debida diligencia.");
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoAplicar,
+                "Se requiere el permiso efectivo para aplicar debida diligencia.")
+            .Evaluar(actor);
     }
 
     private async Task<Resultado<SalidaComando<DiligenciaIniciadaDto>>> EjecutarIniciarDiligencia(

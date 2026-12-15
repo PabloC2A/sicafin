@@ -290,15 +290,11 @@ public sealed class ServicioFijarPoliticasDeRiesgoYCumplimiento(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolPermitido, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoFijarPoliticas, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Se requieren el rol Representante Legal y el permiso para fijar políticas de riesgo y cumplimiento.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoFijarPoliticas,
+                "Se requiere el permiso efectivo para fijar políticas de riesgo y cumplimiento.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<PoliticaRiesgoCumplimientoDto>>> EjecutarFijarAsync(

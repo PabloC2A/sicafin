@@ -1085,11 +1085,18 @@ public sealed class ServicioControlLavadoEnEfectivo(
     private async Task<Resultado> Autorizar(ITransaccionUnidadDeTrabajo tx, Guid actorId, CancellationToken ct)
     {
         var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        return actor.Roles.Any(RolesOperativosPermitidos.Contains)
+        if (actor.Roles.Contains("AUDITOR", StringComparer.Ordinal))
+        {
+            return Error.Funcional(
+                "E-SEG-AUDITOR-SOLO-LECTURA",
+                "El rol Auditor tiene acceso exclusivo de solo lectura evaluadora y no puede operar el control de lavado en efectivo.");
+        }
+
+        return actor.Permisos.Count > 0 || actor.Roles.Any(RolesOperativosPermitidos.Contains)
             ? Resultado.Exito()
             : Error.Funcional(
-                "E-SEG-PERMISO",
-                "Su usuario no tiene rol autorizado para operar el control de lavado en efectivo.");
+                "E-SEG-PERMISO-DENEGADO",
+                "Su usuario no tiene permisos operativos vigentes para operar el control de lavado en efectivo.");
     }
 
     private static Error? ValidarComandoEvaluacion(EvaluarControlEfectivoComando comando)

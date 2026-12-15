@@ -583,8 +583,8 @@ public sealed class ServicioVersionarParametroNormativoPruebas : BaseDePrueba
         Assert.True(respuesta.EsFallo);
         Assert.Equal("E-SEG-PERMISO-DENEGADO", respuesta.Error.Codigo);
 
-        var actorOtroRol = PrepararActor(conPermiso: true, rolId: RolSecretarioId);
-        using var sesionOtro = Establecer(actorOtroRol, "SECRETARIO");
+        var actorOtroRolSinPermiso = PrepararActor(conPermiso: false, rolId: RolSecretarioId);
+        using var sesionOtro = Establecer(actorOtroRolSinPermiso, "SECRETARIO");
         var rechazoRol = await servicio.VersionarParametro(new VersionarParametroNormativoComando(
             Guid.CreateVersion7(),
             "TOPE_ACTIVOS",

@@ -374,7 +374,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
         // Auditor: solo lectura evaluadora (Auditor=P)
         using (Establecer(auditor, ["AUDITOR"]))
         {
-            VerificarRechazo(await servicio.SellarDia(comando, ct), "E-SEG-PERMISO-DENEGADO");
+            VerificarRechazo(await servicio.SellarDia(comando, ct), "E-SEG-AUDITOR-SOLO-LECTURA");
             var consultaAuditor = await servicio.ConsultarSellos(FechaSemilla, ct);
             Assert.True(consultaAuditor.Exito, consultaAuditor.Error?.Mensaje);
             Assert.Empty(consultaAuditor.Datos!);

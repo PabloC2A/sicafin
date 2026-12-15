@@ -211,21 +211,11 @@ public sealed class ServicioSellarBitacora(
         }
 
         var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (actor.Roles.Contains(Rol.NombreAuditor, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "El rol Auditor tiene acceso de solo lectura evaluadora y no puede ejecutar el sellado de bitácora.");
-        }
-
-        if (!actor.Permisos.Contains(PermisoSellarBitacora, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Su usuario no tiene el permiso d15.sellar_bitacora para sellar la bitácora.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoSellarBitacora,
+                "Su usuario no tiene el permiso efectivo d15.sellar_bitacora para sellar la bitácora.")
+            .Evaluar(actor);
     }
 
     private async Task<Resultado<SalidaComando<SelloBitacoraDto>>> EjecutarSelladoAsync(

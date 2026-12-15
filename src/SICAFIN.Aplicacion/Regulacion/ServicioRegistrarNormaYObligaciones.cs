@@ -315,15 +315,11 @@ public sealed class ServicioRegistrarNormaYObligaciones(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolPermitido, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoRegistrarNorma, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Se requieren el rol Representante Legal y el permiso para registrar normas y obligaciones.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRegistrarNorma,
+                "Se requiere el permiso efectivo para registrar normas y obligaciones.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado> AutorizarLecturaNormasAsync(

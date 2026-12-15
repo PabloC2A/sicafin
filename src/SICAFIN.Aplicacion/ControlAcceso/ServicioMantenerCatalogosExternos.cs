@@ -785,14 +785,11 @@ public sealed class ServicioMantenerCatalogosExternos
         CancellationToken ct)
     {
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(Rol.NombreAdministradorSistema, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un administrador del sistema autorizado puede mantener catálogos externos y tablas normativas.");
-        }
-
-        return Resultado.Exito();
+        return Comun.PoliticaAutorizacion
+            .PermisoEfectivo(
+                "d13.mantener_catalogos_externos",
+                "Se requiere el permiso efectivo d13.mantener_catalogos_externos para mantener catálogos externos y tablas normativas.")
+            .Evaluar(rolesYPermisos);
     }
 
     private static Resultado<ResultadoCargaCatalogoDto> ResolverIdempotenciaCarga(

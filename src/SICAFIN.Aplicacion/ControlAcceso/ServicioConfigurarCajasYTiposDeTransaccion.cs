@@ -556,18 +556,11 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccion
         CancellationToken ct)
     {
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        var esAdministrador = rolesYPermisos.Roles.Contains(Rol.NombreAdministradorSistema, StringComparer.Ordinal);
-        var esAuditor = rolesYPermisos.Roles.Contains(Rol.NombreAuditor, StringComparer.Ordinal);
-        var tienePermiso = rolesYPermisos.Permisos.Contains(PermisoConfigurarCajasYTiposDeTransaccion, StringComparer.Ordinal);
-
-        if (!esAdministrador || esAuditor || !tienePermiso)
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un administrador del sistema autorizado con el permiso d13.configurar_cajas_y_tipos_de_transaccion puede configurar cajas y tipos de transacción.");
-        }
-
-        return Resultado.Exito();
+        return Comun.PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoConfigurarCajasYTiposDeTransaccion,
+                "Se requiere el permiso efectivo d13.configurar_cajas_y_tipos_de_transaccion para configurar cajas y tipos de transacción.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado> VerificarAutorizacionLecturaCatalogoAsync(

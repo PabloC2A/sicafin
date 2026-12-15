@@ -309,19 +309,11 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManual(
         CancellationToken ct)
     {
         var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (actor.Roles.Contains(RolAuditor, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                CodigoErrorAuditorSoloLectura,
-                "El rol Auditor tiene acceso exclusivo de solo lectura evaluadora bajo reserva legal y no puede generar ni registrar el envío de un ROS.");
-        }
-
-        return actor.Roles.Contains(RolOficialCumplimiento, StringComparer.Ordinal)
-            && actor.Permisos.Contains(PermisoGenerarRos, StringComparer.Ordinal)
-                ? Resultado.Exito()
-                : Error.Funcional(
-                    CodigoErrorPermiso,
-                    "Se requieren el rol Oficial de cumplimiento y el permiso d11.generar_ros_y_registrar_su_envio_manual.");
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoGenerarRos,
+                "Se requiere el permiso efectivo d11.generar_ros_y_registrar_su_envio_manual.")
+            .Evaluar(actor);
     }
 
     private async Task<Resultado> AutorizarLectura(
@@ -330,14 +322,12 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManual(
         CancellationToken ct)
     {
         var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        var rolHabilitado = actor.Roles.Contains(RolOficialCumplimiento, StringComparer.Ordinal)
-            || actor.Roles.Contains(RolAuditor, StringComparer.Ordinal);
-
-        return rolHabilitado && actor.Permisos.Contains(PermisoGenerarRos, StringComparer.Ordinal)
-            ? Resultado.Exito()
-            : Error.Funcional(
-                CodigoErrorPermiso,
-                "Se requiere el rol Oficial de cumplimiento o Auditor con permiso d11.generar_ros_y_registrar_su_envio_manual bajo reserva legal.");
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoGenerarRos,
+                "Se requiere el permiso efectivo d11.generar_ros_y_registrar_su_envio_manual bajo reserva legal.",
+                excluirAuditor: false)
+            .Evaluar(actor);
     }
 
     private async Task<Resultado<SalidaComando<ReporteRosDto>>> EjecutarReportarRos(

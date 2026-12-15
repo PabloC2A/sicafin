@@ -1169,7 +1169,9 @@ public sealed class ServicioAdministrarUsuariosYRoles
     private static bool TieneAutorizacionAdministrativa(RolesYPermisosUsuario rolesYPermisos)
     {
         var esAdministrador = rolesYPermisos.Roles.Contains(Rol.NombreAdministradorSistema, StringComparer.Ordinal);
-        var tienePermiso = rolesYPermisos.Permisos.Contains(Rol.PermisoAdministrarUsuariosYRoles, StringComparer.Ordinal);
+        var tienePermiso = PermisosSistema
+            .ExpandirEquivalentes(Rol.PermisoAdministrarUsuariosYRoles)
+            .Any(permiso => rolesYPermisos.Permisos.Contains(permiso, StringComparer.Ordinal));
         var esSoloAuditor = !esAdministrador
             && rolesYPermisos.Roles.Contains(Rol.NombreAuditor, StringComparer.Ordinal);
         return esAdministrador || (tienePermiso && !esSoloAuditor);

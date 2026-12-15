@@ -441,20 +441,11 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacion(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        var esAdministrador = rolesYPermisos.Roles.Contains(Rol.NombreAdministradorSistema, StringComparer.Ordinal);
-        var esAuditor = rolesYPermisos.Roles.Contains(Rol.NombreAuditor, StringComparer.Ordinal);
-        var tienePermiso = rolesYPermisos.Permisos.Contains(
-            PermisoMantenerDivisionTerritorialYTiposDeRelacion,
-            StringComparer.Ordinal);
-
-        if (!esAdministrador || esAuditor || !tienePermiso)
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un administrador del sistema autorizado con el permiso d13.mantener_division_territorial_y_tipos_de_relacion puede mantener estos catálogos.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoMantenerDivisionTerritorialYTiposDeRelacion,
+                "Se requiere el permiso efectivo d13.mantener_division_territorial_y_tipos_de_relacion para mantener estos catálogos.")
+            .Evaluar(rolesYPermisos);
     }
 
     private static string CalcularHuella(ElementoTerritorioORelacion elemento)

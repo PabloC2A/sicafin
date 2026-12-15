@@ -335,7 +335,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
 
     [Theory]
     [InlineData(true, false)]
-    [InlineData(false, true)]
+    [InlineData(false, false)]
     [Trait("Criterio", "SCRUM-89/CA-1")]
     public async Task Mantener_SinElRolOSinElPermiso_Rechaza(bool rolOficial, bool concederPermiso)
     {
@@ -349,7 +349,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
         foreach (var tipo in new[] { "LISTA", "FACTOR", "SENAL" })
         {
             var comando = Comando(ElementoValido(tipo));
-            ExigirError("E-SEG-PERMISO", await servicio.Mantener(comando, ct));
+            ExigirError("E-SEG-PERMISO-DENEGADO", await servicio.Mantener(comando, ct));
             Assert.Equal(0L, ContarComandos(conexion, comando.ComandoId));
         }
 
@@ -503,8 +503,8 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
 
         using var contexto = EstablecerSesion(cajero);
 
-        ExigirError("E-SEG-PERMISO", await servicio.Mantener(comando, ct));
-        ExigirError("E-SEG-PERMISO", await servicio.Mantener(comando with { Elemento = ElementoValido("FACTOR") }, ct));
+        ExigirError("E-SEG-PERMISO-DENEGADO", await servicio.Mantener(comando, ct));
+        ExigirError("E-SEG-PERMISO-DENEGADO", await servicio.Mantener(comando with { Elemento = ElementoValido("FACTOR") }, ct));
     }
 
     [Fact]

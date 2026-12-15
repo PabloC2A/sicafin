@@ -318,7 +318,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
 
         using (EstablecerSesion(auditor, "AUDITOR"))
         {
-            VerificarRechazo(await servicio.MantenerTerritorioParaServicio(comando, ct), "E-SEG-PERMISO-DENEGADO");
+            VerificarRechazo(await servicio.MantenerTerritorioParaServicio(comando, ct), "E-SEG-AUDITOR-SOLO-LECTURA");
         }
 
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM reg_provincia;"));
