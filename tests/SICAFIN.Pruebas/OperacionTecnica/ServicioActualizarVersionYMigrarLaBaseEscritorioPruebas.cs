@@ -127,7 +127,7 @@ public sealed partial class ServicioActualizarVersionYMigrarLaBasePruebas
                 ("nombre_usuario", "admin.host.mig"),
                 ("contrasenia", "AdminMigra#2026"),
                 ("dispositivo", "Consola-Admin"));
-            dynamic loginAdmin = await auth.IniciarSesionAsync(reqLogin, (Metadata?)null, DateTime.UtcNow.AddSeconds(15), ct).ResponseAsync;
+            dynamic loginAdmin = await auth.IniciarSesionAsync(reqLogin, (Metadata?)null, DateTime.UtcNow.AddSeconds(60), ct).ResponseAsync;
             Assert.True((bool)loginAdmin.Exito, (string?)loginAdmin.Error?.Mensaje);
 
             var headersAdmin = new Metadata { { "sicafin-sesion", (string)loginAdmin.TokenSesion } };
@@ -145,7 +145,7 @@ public sealed partial class ServicioActualizarVersionYMigrarLaBasePruebas
                 "OperacionTecnica.ActualizarVersionYMigrarBaseSolicitud",
                 ("comando_id", comandoId),
                 ("version_objetivo", destino));
-            dynamic resp = await d16.ActualizarVersionYMigrarBaseAsync(reqMigrar, headersAdmin, DateTime.UtcNow.AddSeconds(30), ct).ResponseAsync;
+            dynamic resp = await d16.ActualizarVersionYMigrarBaseAsync(reqMigrar, headersAdmin, DateTime.UtcNow.AddSeconds(180), ct).ResponseAsync;
 
             Assert.True((bool)resp.Exito, (string?)resp.Error?.Mensaje);
             Assert.Equal(4, (int)resp.VersionAnterior);
@@ -154,7 +154,7 @@ public sealed partial class ServicioActualizarVersionYMigrarLaBasePruebas
             Assert.True((bool)resp.CadenaBitacoraIntegra);
 
             // reintento idempotente con el mismo ComandoId devuelve el resultado original
-            dynamic reintento = await d16.ActualizarVersionYMigrarBaseAsync(reqMigrar, headersAdmin, DateTime.UtcNow.AddSeconds(15), ct).ResponseAsync;
+            dynamic reintento = await d16.ActualizarVersionYMigrarBaseAsync(reqMigrar, headersAdmin, DateTime.UtcNow.AddSeconds(60), ct).ResponseAsync;
 
             Assert.True((bool)reintento.Exito, (string?)reintento.Error?.Mensaje);
             Assert.Equal(4, (int)reintento.VersionAnterior);

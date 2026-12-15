@@ -75,6 +75,8 @@ public sealed class PlanCuentasEscritorioPruebas : BaseDePrueba
         using (var cn = fabrica.Abrir())
         {
             SembrarUsuarioContable(cn, "secretario.plan", hash, "0102030883", rolSecretario);
+            cn.Execute("UPDATE aud_rol_permiso SET permiso = 'd8.mantener_plan.revocado_prueba' WHERE rol_id = @rol AND permiso = @permiso;",
+                new { rol = rolContador, permiso = permisoContabilidad });
             cn.Execute("INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, @permiso, 0);",
                 new { rol = rolSecretario, permiso = permisoContabilidad });
             debe = cn.ExecuteScalar<string>("SELECT cuenta_contable_id FROM con_plan_cuenta WHERE codigo = '110105'")!;

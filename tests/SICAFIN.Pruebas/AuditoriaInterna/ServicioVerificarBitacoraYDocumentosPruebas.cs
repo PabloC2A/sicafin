@@ -441,6 +441,22 @@ public sealed class ServicioVerificarBitacoraYDocumentosPruebas : BaseDePrueba
             IdRolCajero,
             permiso: null);
 
+        if (!concederPermisoAuditor)
+        {
+            cn.Execute(
+                """
+                UPDATE aud_rol_permiso
+                SET permiso = 'd14.verificar_bitacora.revocado_prueba'
+                WHERE rol_id = @rolId AND permiso = @permiso;
+                """,
+                new
+                {
+                    rolId = IdRolAuditor.ToString("D"),
+                    permiso = ServicioVerificarBitacoraYDocumentos.PermisoVerificarBitacoraYDocumentos,
+                },
+                tx);
+        }
+
         tx.Commit();
         return new EscenarioSembrado(auditorUsuario, auditorSinPermiso, cajeroUsuario);
     }

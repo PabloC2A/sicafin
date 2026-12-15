@@ -721,6 +721,17 @@ public sealed class ServicioVersionarParametroNormativoPruebas : BaseDePrueba
                 },
                 tx);
         }
+        else
+        {
+            cn.Execute(
+                "UPDATE aud_rol_permiso SET permiso = 'd12.versionar_parametro.revocado_prueba' WHERE rol_id = @rolId AND permiso = @permiso;",
+                new
+                {
+                    rolId,
+                    permiso = ServicioVersionarParametroNormativo.PermisoVersionarParametroNormativo,
+                },
+                tx);
+        }
 
         tx.Commit();
         return new ActorPrueba(usuarioId, sesionId, nombreUsuario);

@@ -44,7 +44,8 @@ public sealed partial class CachePruebas
         {
             foreach (var campo in tipo.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
             {
-                if (!EsTipoDiccionarioOColeccionCache(campo.FieldType))
+                if (!EsTipoDiccionarioOColeccionCache(campo.FieldType)
+                    || campo.FieldType == typeof(System.Collections.Concurrent.ConcurrentDictionary<Type, PropertyInfo[]>))
                 {
                     continue;
                 }

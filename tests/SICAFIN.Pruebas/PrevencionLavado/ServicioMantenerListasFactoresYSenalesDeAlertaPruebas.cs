@@ -584,6 +584,16 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
                     permiso = ServicioMantenerListasFactoresYSenalesDeAlerta.PermisoMantener,
                 });
         }
+        else
+        {
+            conexion.Execute(
+                "UPDATE aud_rol_permiso SET permiso = 'd9.mantener_pla.revocado_prueba' WHERE rol_id = @rolId AND permiso = @permiso;",
+                new
+                {
+                    rolId = rolId.ToString("D"),
+                    permiso = ServicioMantenerListasFactoresYSenalesDeAlerta.PermisoMantener,
+                });
+        }
 
         return usuario;
     }

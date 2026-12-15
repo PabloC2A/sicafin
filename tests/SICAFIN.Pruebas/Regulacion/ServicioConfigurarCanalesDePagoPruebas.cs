@@ -605,6 +605,13 @@ public sealed class ServicioConfigurarCanalesDePagoPruebas : BaseDePrueba
                 new { rol = RolRepresentanteId, permiso = ServicioConfigurarCanalesDePago.PermisoConfigurarCanales },
                 tx);
         }
+        else
+        {
+            cn.Execute(
+                "UPDATE aud_rol_permiso SET permiso = 'd12.configurar_canales.revocado_prueba' WHERE rol_id = @rol AND permiso = @permiso;",
+                new { rol = RolRepresentanteId, permiso = ServicioConfigurarCanalesDePago.PermisoConfigurarCanales },
+                tx);
+        }
 
         var productoId = Guid.CreateVersion7();
         cn.Execute(

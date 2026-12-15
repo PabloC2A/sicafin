@@ -419,6 +419,12 @@ public sealed class ServicioAbrirTurnoPruebas : BaseDePrueba
                 "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, 'd1.abrir_turno', 0);",
                 new { rol = RolCajeroId }, tx);
         }
+        else
+        {
+            cn.Execute(
+                "UPDATE aud_rol_permiso SET permiso = 'd1.abrir_turno.revocado_prueba' WHERE rol_id = @rol AND permiso = 'd1.abrir_turno';",
+                new { rol = RolCajeroId }, tx);
+        }
 
         if (!conFecha)
         {

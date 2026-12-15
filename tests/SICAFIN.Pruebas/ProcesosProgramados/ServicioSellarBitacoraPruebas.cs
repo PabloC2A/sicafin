@@ -573,6 +573,13 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
                 new { rolId, permiso = ServicioSellarBitacora.PermisoSellarBitacora },
                 tx);
         }
+        else
+        {
+            cn.Execute(
+                "UPDATE aud_rol_permiso SET permiso = 'd15.sellar_bitacora.revocado_prueba' WHERE rol_id = @rolId AND permiso = @permiso;",
+                new { rolId, permiso = ServicioSellarBitacora.PermisoSellarBitacora },
+                tx);
+        }
 
         tx.Commit();
         return usuario;

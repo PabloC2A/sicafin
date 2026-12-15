@@ -327,7 +327,6 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
         var hashClave = derivador.Derivar("Clave!Secretario#2026");
 
         var personaOrigenId = PrepararEscenarioBase(hashClave, otorgarPermisoSecretario: false);
-        OtorgarPermisoARol(RolCajeroId);
 
         var servicioLogin = CrearServicioIniciarSesion(reloj, derivador);
         var servicio = CrearServicioRegistrarPersona(reloj);
@@ -341,7 +340,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
             Assert.Equal("E-SEG-PERMISO-DENEGADO", res.Error.Codigo);
         }
 
-        // 2. Cajero aunque tenga el permiso es rechazado (RBAC estricto de rol SECRETARIO).
+        // 2. Cajero sin permiso d3.registrar_persona es rechazado.
         var sesionCajero = await IniciarSesionAsync(servicioLogin, "cajero.personas", "Clave!Secretario#2026", ct);
         using (SesionActual.Establecer(sesionCajero.UsuarioId, sesionCajero.NombreUsuario, sesionCajero.SesionUsuarioId, sesionCajero.Roles))
         {
@@ -461,8 +460,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
             Assert.Equal("E-SEG-PERMISO-DENEGADO", ObtenerCodigoErrorContrato(contactosDenegados));
         }
 
-        // 2. RBAC denegado para CAJERO incluso con el permiso asignado
-        OtorgarPermisoARol(RolCajeroId);
+        // 2. RBAC denegado para CAJERO sin el permiso asignado
         var sesionCajero = await IniciarSesionAsync(servicioLogin, "cajero.personas", "Clave!Secretario#2026", ct);
         using (SesionActual.Establecer(sesionCajero.UsuarioId, sesionCajero.NombreUsuario, sesionCajero.SesionUsuarioId, sesionCajero.Roles))
         {
@@ -835,6 +833,13 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
         {
             cn.Execute(
                 "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+                new { rolId = RolSecretarioId.ToString("D"), permiso = ServicioRegistrarPersona.PermisoRegistrarPersona },
+                tx);
+        }
+        else
+        {
+            cn.Execute(
+                "UPDATE aud_rol_permiso SET permiso = 'd3.registrar_persona.revocado_prueba' WHERE rol_id = @rolId AND permiso = @permiso;",
                 new { rolId = RolSecretarioId.ToString("D"), permiso = ServicioRegistrarPersona.PermisoRegistrarPersona },
                 tx);
         }

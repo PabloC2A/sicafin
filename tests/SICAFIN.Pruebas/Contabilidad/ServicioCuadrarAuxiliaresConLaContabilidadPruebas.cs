@@ -214,7 +214,7 @@ public sealed class ServicioCuadrarAuxiliaresConLaContabilidadPruebas : BaseDePr
         {
             var sinPermiso = await servicio.CuadrarAuxiliares(new CuadrarAuxiliaresConsulta(FechaCorteNoviembre, ctx.PeriodoAbiertoId), ct);
             Assert.True(sinPermiso.EsFallo);
-            Assert.Equal("E-SEG-PERMISO", sinPermiso.Error.Codigo);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", sinPermiso.Error.Codigo);
         }
     }
 
