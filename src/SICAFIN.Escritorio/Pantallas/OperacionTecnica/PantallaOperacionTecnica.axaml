@@ -44,35 +44,13 @@
 
             <Border x:Name="ResultadoSellos" Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Sellos registrados en bitácora" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Text="Sellos registrados en bitácora" Classes="encabezado-tarjeta"
+                             VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
+                  <Button Grid.Column="1" Classes="boton-primario" Content="Emitir sello"
+                          Command="{Binding AbrirModalSelloBitacoraCommand}" IsEnabled="{Binding PuedeSellarBitacora}" />
+                </Grid>
                 <tablas:TablaTexto DataContext="{Binding TablaSellos}" />
-              </StackPanel>
-            </Border>
-
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Emitir sello criptográfico" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding SelloFecha, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="Evento desde (opcional)" Texto="{Binding SelloEventoDesdeTexto}" />
-                  <form:CampoTexto Etiqueta="Evento hasta (opcional)" Texto="{Binding SelloEventoHastaTexto}" />
-                  <ComboBox ItemsSource="{Binding PoliticasSello}" SelectedItem="{Binding PoliticaSelloSeleccionada, Mode=TwoWay}"
-                            PlaceholderText="Política de retención" AutomationProperties.Name="Política de retención" HorizontalAlignment="Stretch">
-                    <ComboBox.ItemTemplate>
-                      <DataTemplate x:DataType="pres:OpcionPoliticaRetencion">
-                        <TextBlock Text="{Binding Etiqueta}" />
-                      </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                  </ComboBox>
-                  <Expander Header="Política personalizada no listada">
-                    <form:CampoTexto Etiqueta="Política personalizada no listada" Texto="{Binding SelloPoliticaId}" LongitudMaxima="36" />
-                  </Expander>
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Sellar bitácora"
-                        Command="{Binding SolicitarSelladoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenSello}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenSello, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
@@ -151,9 +129,12 @@
                     <form:CampoFecha SelectedDate="{Binding GrupoFechaCorte, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de corte" />
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Activos totales (USD, opcional)" Texto="{Binding ActivosTotalesTexto}" />
-                  <Border Classes="resumen-operacion">
-                    <TextBlock Text="{Binding ResumenAsientoCierre}" TextWrapping="Wrap" />
-                  </Border>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Asiento de cierre (opcional)" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenAsientoCierre}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="Segmento SFPS (opcional)" Texto="{Binding SegmentoSfps}" />
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Reclasificar grupo"
@@ -173,14 +154,17 @@
                     <TextBlock Text="Momento *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding MomentosCumplimiento}" SelectedItem="{Binding ReglasMomento}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Momento"/>
                   </StackPanel>
-                  <ComboBox ItemsSource="{Binding ResponsablesDisponibles}" SelectedItem="{Binding ResponsableSeleccionado, Mode=TwoWay}"
-                            PlaceholderText="Responsable de la alerta" AutomationProperties.Name="Responsable de la alerta" HorizontalAlignment="Stretch">
-                    <ComboBox.ItemTemplate>
-                      <DataTemplate x:DataType="serv:OpcionUsuarioCatalogo">
-                        <TextBlock Text="{Binding Etiqueta}" />
-                      </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                  </ComboBox>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Responsable de la alerta" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding ResponsablesDisponibles}" SelectedItem="{Binding ResponsableSeleccionado, Mode=TwoWay}"
+                              PlaceholderText="Responsable de la alerta" AutomationProperties.Name="Responsable de la alerta" HorizontalAlignment="Stretch">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="serv:OpcionUsuarioCatalogo">
+                          <TextBlock Text="{Binding Etiqueta}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </StackPanel>
                   <Expander Header="Responsable no disponible en la consulta" IsVisible="{Binding MostrarCapturaResponsable}">
                     <form:CampoTexto Etiqueta="Identificador del responsable" Texto="{Binding ResponsableAlertaId}" LongitudMaxima="36" />
                   </Expander>

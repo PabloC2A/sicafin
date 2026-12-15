@@ -279,6 +279,7 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
                 }
 
                 AvisarExito($"Documento financiero registrado: {r.Documento?.DocumentoId ?? NumeroDocumento}.");
+                CerrarFormularioFlotanteAlExito();
                 _ = ListarExpedienteAsync(CancellationToken.None);
             },
             ct);
@@ -309,6 +310,7 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
             {
                 AvisarExito($"Versión firmada registrada inmutablemente: {r.Documento?.DocumentoId ?? DocumentoOrigenId}.");
                 NuevoArchivoFirmadoId = string.Empty;
+                CerrarFormularioFlotanteAlExito();
                 if (!string.IsNullOrWhiteSpace(EntidadIdConsulta))
                 {
                     _ = ListarExpedienteAsync(CancellationToken.None);
@@ -390,4 +392,30 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
     private static bool EsFechaIsoValida(string? texto) =>
         !string.IsNullOrWhiteSpace(texto)
         && DateOnly.TryParseExact(texto.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+
+    [RelayCommand]
+    private void AbrirModalRegistrarDocumento()
+    {
+        if (!PuedeEscribir)
+        {
+            return;
+        }
+
+        AbrirModalFlotante(new FormularioDocumentoFinanciero(this), 680);
+    }
+
+    [RelayCommand]
+    private void AbrirModalVersionFirmada()
+    {
+        if (!PuedeEscribir)
+        {
+            return;
+        }
+
+        AbrirModalFlotante(new FormularioVersionFirmadaDocumento(this), 620);
+    }
 }
+
+public sealed record FormularioDocumentoFinanciero(PantallaGestionDocumentalViewModel Pantalla);
+
+public sealed record FormularioVersionFirmadaDocumento(PantallaGestionDocumentalViewModel Pantalla);

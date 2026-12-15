@@ -41,6 +41,12 @@ public sealed class LocalizadorVistas : IDataTemplate
             [typeof(FormularioListaControl)] = static () => new DialogoListaControl(),
             [typeof(FormularioFactorRiesgo)] = static () => new DialogoFactorRiesgo(),
             [typeof(FormularioSenalAlerta)] = static () => new DialogoSenalAlerta(),
+            [typeof(FormularioDocumentoFinanciero)] = static () => new DialogoDocumentoFinanciero(),
+            [typeof(FormularioVersionFirmadaDocumento)] = static () => new DialogoVersionFirmadaDocumento(),
+            [typeof(FormularioParametroInstitucional)] = static () => new DialogoParametroInstitucional(),
+            [typeof(FormularioVersionarParametro)] = static () => new DialogoVersionarParametro(),
+            [typeof(FormularioFeriado)] = static () => new DialogoFeriado(),
+            [typeof(FormularioSelloBitacora)] = static () => new DialogoSelloBitacora(),
         }.ToFrozenDictionary();
 
     /// <inheritdoc />

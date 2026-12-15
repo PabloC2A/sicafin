@@ -11,7 +11,17 @@
       <diseno:EncabezadoPagina
                                Titulo="Gestión documental financiera"
                                RutaNavegacion="Inicio › Administración › Organización › Gestión documental financiera"
-                               Subtitulo="Consulte expedientes por entidad, archive documentos financieros versionados, registre copias firmadas inmutables y versione políticas institucionales." />
+                               Subtitulo="Consulte expedientes por entidad, archive documentos financieros versionados, registre copias firmadas inmutables y versione políticas institucionales.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Registrar versión firmada"
+                    Command="{Binding AbrirModalVersionFirmadaCommand}" IsEnabled="{Binding PuedeEscribir}" />
+            <Button Classes="boton-primario" Content="Registrar documento"
+                    Command="{Binding AbrirModalRegistrarDocumentoCommand}" IsEnabled="{Binding PuedeEscribir}" />
+          </WrapPanel>
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
       <Border Classes="resumen-operacion"
               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -33,7 +43,7 @@
                               AutomationProperties.Name="Tipo de identificación de socio" />
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Cédula, RUC o pasaporte" Texto="{Binding IdentificacionSocioBusqueda}" />
-                  <Button HorizontalAlignment="Left" VerticalAlignment="Bottom" Classes="boton-secundario"
+                  <Button HorizontalAlignment="Right" VerticalAlignment="Bottom" Classes="boton-secundario"
                           Content="Buscar socio" Command="{Binding BuscarSocioExpedienteCommand}" />
                 </diseno:GrillaCamposAdaptativa>
                 <Border Classes="resumen-operacion"
@@ -47,63 +57,10 @@
                               HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de entidad consulta" />
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Referencia de entidad *" Texto="{Binding EntidadIdConsulta}" />
-                  <Button HorizontalAlignment="Left" VerticalAlignment="Bottom" Classes="boton-secundario"
+                  <Button HorizontalAlignment="Right" VerticalAlignment="Bottom" Classes="boton-secundario"
                           Content="Consultar expediente" Command="{Binding ListarExpedienteCommand}" />
                 </diseno:GrillaCamposAdaptativa>
                 <tablas:TablaTexto DataContext="{Binding TablaDocumentos}" />
-              </StackPanel>
-            </Border>
-
-            <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Registrar documento financiero" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Código de archivo digital *" Texto="{Binding ArchivoIdRegistro}" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Categoría financiera *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding CategoriasFinancieras}" SelectedItem="{Binding CategoriaFinanciera}"
-                              HorizontalAlignment="Stretch" AutomationProperties.Name="Categoría financiera" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Origen" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding OrigenesDocumento}" SelectedItem="{Binding OrigenDocumento}"
-                              HorizontalAlignment="Stretch" AutomationProperties.Name="Origen documento" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Estado de ciclo" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding EstadosCicloDocumento}" SelectedItem="{Binding EstadoCicloDocumento}"
-                              HorizontalAlignment="Stretch" AutomationProperties.Name="Estado de ciclo" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Tipo de entidad" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposEntidad}" SelectedItem="{Binding EntidadTipoRegistro}"
-                              HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de entidad registro" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="Código de entidad asociada *" Texto="{Binding EntidadIdRegistro}" />
-                  <form:CampoTexto Etiqueta="Número de documento (opcional)" Texto="{Binding NumeroDocumento}" />
-                  <form:CampoTexto Etiqueta="Versión de plantilla (opcional)" Texto="{Binding PlantillaVersion}" />
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar documento financiero"
-                        Command="{Binding RegistrarDocumentoCommand}" />
-              </StackPanel>
-            </Border>
-
-            <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Registrar versión firmada inmutable" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Documento origen *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding DocumentosExpedienteDisponibles}"
-                              SelectedItem="{Binding DocumentoOrigenSeleccionado, Mode=TwoWay}"
-                              HorizontalAlignment="Stretch"
-                              PlaceholderText="Consulte un expediente para seleccionar..."
-                              AutomationProperties.Name="Documento origen" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="Código del nuevo archivo firmado *" Texto="{Binding NuevoArchivoFirmadoId}" />
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar versión firmada"
-                        Command="{Binding RegistrarVersionFirmadaCommand}" />
               </StackPanel>
             </Border>
           </StackPanel>
@@ -136,12 +93,12 @@
                   <form:CampoTexto Etiqueta="ID archivo digital (opcional)" Texto="{Binding ArchivoPoliticaId}" />
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Resumen de cambios" Texto="{Binding ResumenCambiosPolitica}" />
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                  <Button Classes="boton-primario" Content="Registrar nueva política"
-                          Command="{Binding RegistrarPoliticaInstitucionalCommand}" />
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
                   <Button Classes="boton-secundario" Content="Registrar nueva versión"
                           Command="{Binding RegistrarVersionPoliticaCommand}" />
-                </StackPanel>
+                  <Button Classes="boton-primario" Content="Registrar nueva política"
+                          Command="{Binding RegistrarPoliticaInstitucionalCommand}" />
+                </WrapPanel>
               </StackPanel>
             </Border>
           </StackPanel>

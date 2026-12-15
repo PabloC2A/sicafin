@@ -144,6 +144,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             r =>
             {
                 AvisarExito($"Parámetro institucional {r.Parametro?.Codigo ?? InstCodigoParametro} registrado con vigencia {InstVigenteDesde}.");
+                CerrarFormularioFlotanteAlExito();
                 _ = ConsultarParametrosInstitucionalesAsync(CancellationToken.None);
             },
             ct);
@@ -364,6 +365,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
                 Canal.Operativo.UltimoParametroNormativoId = r.Parametro.ParametroId;
                 ResumenOperacion = $"Parámetro {r.Parametro.Codigo} ({r.Parametro.ParametroId}) = {r.Parametro.Valor} {r.Parametro.Unidad} desde {FechaVisible.Formatear(r.Parametro.VigenteDesde)}.";
                 AvisarExito("Parámetro normativo versionado.");
+                CerrarFormularioFlotanteAlExito();
             },
             ct);
     }
@@ -603,6 +605,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
                 FeriadoAnteriorId = BajaFeriadoId = r.Feriado.FeriadoId;
                 ResumenOperacion = $"Feriado {r.Feriado.Nombre} ({FechaVisible.Formatear(r.Feriado.Fecha)}) registrado con código {r.Feriado.FeriadoId}.";
                 AvisarExito("Feriado registrado.");
+                CerrarFormularioFlotanteAlExito();
             },
             ct);
     }
@@ -652,6 +655,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
                 FeriadoAnteriorId = BajaFeriadoId = r.Feriado.FeriadoId;
                 ResumenOperacion = $"Feriado corregido: {r.Feriado.Nombre} ({FechaVisible.Formatear(r.Feriado.Fecha)}) · código {r.Feriado.FeriadoId}.";
                 AvisarExito("Feriado corregido.");
+                CerrarFormularioFlotanteAlExito();
             },
             ct);
     }
@@ -677,6 +681,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             VigenteHasta = hasta,
         };
 
+        CerrarFormularioFlotanteAlExito();
         Confirmar(
             "Dar de baja feriado",
             $"Se cerrará la vigencia del feriado {solicitud.FeriadoId} al {hasta}.",
@@ -765,4 +770,43 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             PublicarAviso(TipoNotificacion.Advertencia, aviso);
         }
     }
+
+    [RelayCommand]
+    private void AbrirModalParametroInstitucional()
+    {
+        if (!PuedeEscribir)
+        {
+            return;
+        }
+
+        AbrirModalFlotante(new FormularioParametroInstitucional(this), 680);
+    }
+
+    [RelayCommand]
+    private void AbrirModalVersionarParametro()
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        AbrirModalFlotante(new FormularioVersionarParametro(this), 680);
+    }
+
+    [RelayCommand]
+    private void AbrirModalFeriado()
+    {
+        if (!PuedeEscribir)
+        {
+            return;
+        }
+
+        AbrirModalFlotante(new FormularioFeriado(this), 720);
+    }
 }
+
+public sealed record FormularioParametroInstitucional(PantallaParametrosYFeriadosViewModel Pantalla);
+
+public sealed record FormularioVersionarParametro(PantallaParametrosYFeriadosViewModel Pantalla);
+
+public sealed record FormularioFeriado(PantallaParametrosYFeriadosViewModel Pantalla);

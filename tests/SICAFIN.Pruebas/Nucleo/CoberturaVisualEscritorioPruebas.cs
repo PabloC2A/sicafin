@@ -129,6 +129,12 @@ public sealed class CoberturaVisualEscritorioPruebas
                 new FormularioListaControl((PantallaListasControlViewModel)porTipo[typeof(PantallaListasControlViewModel)]),
                 new FormularioFactorRiesgo((PantallaFactoresRiesgoViewModel)porTipo[typeof(PantallaFactoresRiesgoViewModel)]),
                 new FormularioSenalAlerta((PantallaSenalesAlertaViewModel)porTipo[typeof(PantallaSenalesAlertaViewModel)]),
+                new FormularioDocumentoFinanciero((PantallaGestionDocumentalViewModel)porTipo[typeof(PantallaGestionDocumentalViewModel)]),
+                new FormularioVersionFirmadaDocumento((PantallaGestionDocumentalViewModel)porTipo[typeof(PantallaGestionDocumentalViewModel)]),
+                new FormularioParametroInstitucional((PantallaParametrosYFeriadosViewModel)porTipo[typeof(PantallaParametrosYFeriadosViewModel)]),
+                new FormularioVersionarParametro((PantallaParametrosYFeriadosViewModel)porTipo[typeof(PantallaParametrosYFeriadosViewModel)]),
+                new FormularioFeriado((PantallaParametrosYFeriadosViewModel)porTipo[typeof(PantallaParametrosYFeriadosViewModel)]),
+                new FormularioSelloBitacora((PantallaOperacionTecnicaViewModel)porTipo[typeof(PantallaOperacionTecnicaViewModel)]),
             };
 
             using var aparienciaStub = new AparienciaMemoriaStub();

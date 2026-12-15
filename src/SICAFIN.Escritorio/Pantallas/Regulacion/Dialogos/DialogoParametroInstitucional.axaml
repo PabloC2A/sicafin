@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoParametroInstitucional"
+             x:DataType="pan:FormularioParametroInstitucional">
+  <dialogos:DialogoFormulario Titulo="Parámetro institucional versionado"
+                              Subtitulo="Registre o genere una nueva versión vigente para un parámetro propio de la caja."
+                              TextoAceptar="Guardar parámetro institucional"
+                              ComandoAceptar="{Binding Pantalla.RegistrarParametroInstitucionalCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+          <form:CampoTexto Etiqueta="Código *" Texto="{Binding Pantalla.InstCodigoParametro}"
+                           Ayuda="Ej.: PLAZO_DEVOLUCION_HABERES_SOCIO" />
+          <form:CampoTexto Etiqueta="Valor entero *" Texto="{Binding Pantalla.InstValorParametroTexto}" />
+          <form:CampoTexto Etiqueta="Unidad *" Texto="{Binding Pantalla.InstUnidadParametro}"
+                           Ayuda="Ej.: DIAS_CALENDARIO, CENTAVOS, MILLONESIMAS" />
+          <form:CampoTexto Etiqueta="Vigente desde (yyyy-MM-dd) *" Texto="{Binding Pantalla.InstVigenteDesde}" />
+          <form:CampoTexto Etiqueta="Vigente hasta (opcional)" Texto="{Binding Pantalla.InstVigenteHasta}" />
+          <form:CampoTexto Etiqueta="Referencia de origen (opcional)" Texto="{Binding Pantalla.InstReferenciaOrigen}"
+                           Ayuda="Ej.: Estatuto Art. 14 / Acta 015-2026" />
+        </diseno:GrillaCamposAdaptativa>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

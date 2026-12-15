@@ -33,28 +33,18 @@
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Parámetros institucionales versionados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Text="Parámetros institucionales versionados" Classes="encabezado-tarjeta"
+                             VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
+                  <Button Grid.Column="1" Classes="boton-primario" Content="Nuevo parámetro"
+                          Command="{Binding AbrirModalParametroInstitucionalCommand}" IsEnabled="{Binding PuedeEscribir}" />
+                </Grid>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="Filtrar por código (opcional)" Texto="{Binding InstFiltroCodigo}" />
-                  <Button HorizontalAlignment="Left" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar parámetros institucionales"
+                  <Button HorizontalAlignment="Right" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar parámetros institucionales"
                           Command="{Binding ConsultarParametrosInstitucionalesCommand}" />
                 </diseno:GrillaCamposAdaptativa>
                 <tablas:TablaTexto DataContext="{Binding TablaParametrosInstitucionales}" />
-              </StackPanel>
-            </Border>
-            <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Registrar o versionar parámetro institucional" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Código *" Texto="{Binding InstCodigoParametro}" Ayuda="Ej.: PLAZO_DEVOLUCION_HABERES_SOCIO" />
-                  <form:CampoTexto Etiqueta="Valor entero *" Texto="{Binding InstValorParametroTexto}" />
-                  <form:CampoTexto Etiqueta="Unidad *" Texto="{Binding InstUnidadParametro}" Ayuda="Ej.: DIAS_CALENDARIO, CENTAVOS, MILLONESIMAS" />
-                  <form:CampoTexto Etiqueta="Vigente desde (yyyy-MM-dd) *" Texto="{Binding InstVigenteDesde}" />
-                  <form:CampoTexto Etiqueta="Vigente hasta (opcional)" Texto="{Binding InstVigenteHasta}" />
-                  <form:CampoTexto Etiqueta="Referencia de origen (opcional)" Texto="{Binding InstReferenciaOrigen}" Ayuda="Ej.: Estatuto Art. 14 / Acta 015-2026" />
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Guardar parámetro institucional"
-                        Command="{Binding RegistrarParametroInstitucionalCommand}" />
               </StackPanel>
             </Border>
           </StackPanel>
@@ -79,41 +69,13 @@
 
             <Border x:Name="ResultadoParametros" Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Parámetros encontrados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Text="Parámetros encontrados" Classes="encabezado-tarjeta"
+                             VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
+                  <Button Grid.Column="1" Classes="boton-primario" Content="Versionar parámetro"
+                          Command="{Binding AbrirModalVersionarParametroCommand}" IsEnabled="{Binding PuedeEscribir}" />
+                </Grid>
                 <tablas:TablaTexto DataContext="{Binding TablaParametros}" />
-              </StackPanel>
-            </Border>
-
-            <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Versionar parámetro normativo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Código *" Texto="{Binding CodigoParametro}" />
-                  <form:CampoTexto Etiqueta="Valor entero *" Texto="{Binding ValorParametroTexto}" />
-                  <form:CampoTexto Etiqueta="Unidad *" Texto="{Binding UnidadParametro}" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding VigenteDesdeParametro, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Artículo normativo *" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenArticuloParametro}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Parámetro superior (opcional)" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenParametroSuperior}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Sentido de jerarquía" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding SentidosValidacion}" SelectedItem="{Binding SentidoValidacion}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Sentido de jerarquía"/>
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Versionar parámetro"
-                        Command="{Binding VersionarParametroCommand}" />
               </StackPanel>
             </Border>
           </StackPanel>
@@ -241,69 +203,13 @@
 
             <Border x:Name="ResultadoFeriados" Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Feriados encontrados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Text="Feriados encontrados" Classes="encabezado-tarjeta"
+                             VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
+                  <Button Grid.Column="1" Classes="boton-primario" Content="Gestionar feriado"
+                          Command="{Binding AbrirModalFeriadoCommand}" IsEnabled="{Binding PuedeEscribir}" />
+                </Grid>
                 <tablas:TablaTexto DataContext="{Binding TablaFeriados}" />
-              </StackPanel>
-            </Border>
-
-            <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Registrar, corregir o dar de baja feriado" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FeriadoFecha, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="Nombre *" Texto="{Binding FeriadoNombre}" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Ámbito *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding AmbitosFeriado}" SelectedItem="{Binding FeriadoAmbito}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Ámbito"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FeriadoDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Vigente hasta (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FeriadoHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente hasta" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Norma de respaldo (opcional)" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding NormasOpcionalesDisponibles}"
-                              SelectedItem="{Binding FeriadoNormaSeleccionada}"
-                              HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionNormaCatalogo}"
-                              AutomationProperties.Name="Norma del feriado (opcional)" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Feriado anterior (solo corregir)" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenFeriadoAnterior}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Cierre anterior (solo corregir)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaCierreAnterior, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de cierre anterior" />
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
-                  <Button Classes="boton-primario" Content="Registrar feriado" Command="{Binding RegistrarFeriadoCommand}" Margin="0,0,8,4" />
-                  <Button Classes="boton-secundario" Content="Corregir feriado" Command="{Binding CorregirFeriadoCommand}" Margin="0,0,0,4" />
-                </WrapPanel>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Feriado a dar de baja" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenBajaFeriado}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Vigente hasta baja (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding BajaFeriadoHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente hasta baja" />
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Dar de baja feriado"
-                        Command="{Binding SolicitarBajaFeriadoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenOperacion}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenOperacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
