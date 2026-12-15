@@ -148,9 +148,12 @@
                   <TextBox Text="{Binding DominioCampo}" PlaceholderText="Dominio"  AutomationProperties.Name="Dominio"/>
                   <TextBox Text="{Binding LongitudCampoTexto}" PlaceholderText="Longitud"  AutomationProperties.Name="Longitud"/>
                   <TextBox Text="{Binding OrigenCampo}" PlaceholderText="Origen"  AutomationProperties.Name="Origen"/>
-                  <Border Classes="resumen-operacion">
-                    <TextBlock Text="{Binding ResumenCatalogoCampo}" TextWrapping="Wrap" />
-                  </Border>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Catálogo del campo" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="{Binding ResumenCatalogoCampo}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Campo obligatorio" IsChecked="{Binding CampoObligatorio}" />
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
@@ -182,11 +185,14 @@
                 <TextBlock Text="Reglas de cuadre" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="4" ColumnSpacing="10" RowSpacing="8">
                   <TextBox Text="{Binding DescripcionRegla}" PlaceholderText="Descripción de regla *"  AutomationProperties.Name="Descripción de regla *"/>
-                  <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}"
-                            SelectedItem="{Binding CuentaReglaSeleccionada}"
-                            HorizontalAlignment="Stretch"
-                            DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
-                            AutomationProperties.Name="Cuenta contable de la regla *" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Cuenta contable de la regla *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}"
+                              SelectedItem="{Binding CuentaReglaSeleccionada}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
+                              AutomationProperties.Name="Cuenta contable de la regla *" />
+                  </StackPanel>
                   <TextBox Text="{Binding FiltroRegla}" PlaceholderText="Filtro de la regla *"  AutomationProperties.Name="Filtro de la regla *"/>
                   <TextBox Text="{Binding ToleranciaReglaTexto}" PlaceholderText="Tolerancia (USD)"  AutomationProperties.Name="Tolerancia (USD)"/>
                 </diseno:GrillaCamposAdaptativa>
@@ -212,7 +218,7 @@
                 </ListBox>
               </StackPanel>
             </Border>
-            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Guardar estructura"
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Guardar estructura"
                     Command="{Binding ConfigurarEstructuraCommand}" />
             <SelectableTextBlock Text="{Binding ResumenConfiguracion}" TextWrapping="Wrap"
                                  IsVisible="{Binding ResumenConfiguracion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -248,8 +254,10 @@
                     <TextBlock Text="{Binding ResumenReglaValor}" TextWrapping="Wrap" />
                   </Border>
                   <TextBox Grid.Column="1" Text="{Binding ValorReglaTexto}" PlaceholderText="Valor (USD)"  AutomationProperties.Name="Valor (USD)"/>
-                  <Button Grid.Column="2" Classes="boton-secundario" Content="Agregar valor" Command="{Binding AgregarValorReglaCommand}" />
-                  <Button Grid.Column="3" Classes="boton-secundario" Content="Quitar" Command="{Binding QuitarValorReglaCommand}" />
+                  <Button Grid.Column="2" VerticalAlignment="Bottom" Classes="boton-secundario"
+                          Content="Agregar valor" Command="{Binding AgregarValorReglaCommand}" />
+                  <Button Grid.Column="3" VerticalAlignment="Bottom" Classes="boton-secundario"
+                          Content="Quitar" Command="{Binding QuitarValorReglaCommand}" />
                 </Grid>
                 <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding ValoresReglaEntrada}"
                          SelectedItem="{Binding ValorReglaSeleccionado, Mode=TwoWay}"

@@ -29,37 +29,13 @@
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Emitir estado financiero o juego completo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Período contable" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenPeriodoEmision}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Tipo de estado financiero" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposEstado}" SelectedItem="{Binding TipoEstado}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de estado financiero"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Archivo adjunto (opcional)" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenArchivoEmision}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
-                  <Button Classes="boton-primario" Content="Emitir estado" Command="{Binding EmitirEstadoFinancieroCommand}" />
-                  <Button Classes="boton-secundario" Content="Emitir juego completo" Command="{Binding EmitirJuegoEstadosCommand}" />
-                </WrapPanel>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <TextBlock Text="Estados emitidos en esta sesión" TextWrapping="Wrap" VerticalAlignment="Center" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                  <Button Grid.Column="1" Classes="boton-primario" Content="Emitir estado financiero"
+                          Command="{Binding AbrirFormularioEmisionCommand}" IsEnabled="{Binding PuedeEditar}" />
+                </Grid>
                 <SelectableTextBlock Text="{Binding ResumenEmision}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenEmision, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              </StackPanel>
-            </Border>
-
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Estados emitidos en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <TextBlock Text="Seleccione una fila para completar el identificador en la pestaña Firmas y reemplazo."
                            TextWrapping="Wrap" IsVisible="{Binding !PaginadorEstados.Vacio}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="800" IsVisible="{Binding !PaginadorEstados.Vacio}">

@@ -9,6 +9,10 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+public sealed record FormularioEntidadSfn(PantallaEntidadesYCuentasViewModel Pantalla);
+
+public sealed record FormularioCuentaInstitucional(PantallaEntidadesYCuentasViewModel Pantalla);
+
 /// <summary>Entidad financiera registrada o actualizada durante la sesión.</summary>
 public sealed record FilaEntidadSfnTabla(
     string EntidadSfnId,
@@ -231,6 +235,24 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
     }
 
     [RelayCommand]
+    private void AbrirFormularioEntidadSfn()
+    {
+        if (PuedeEditar && !Ocupado)
+        {
+            AbrirModalFlotante(new FormularioEntidadSfn(this), 680);
+        }
+    }
+
+    [RelayCommand]
+    private void AbrirFormularioCuentaInstitucional()
+    {
+        if (PuedeEditar && !Ocupado)
+        {
+            AbrirModalFlotante(new FormularioCuentaInstitucional(this), 720);
+        }
+    }
+
+    [RelayCommand]
     private async Task RegistrarOActualizarEntidadSfnAsync(CancellationToken ct)
     {
         if (!PuedeEditar)
@@ -279,6 +301,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
                     e.FueActualizada ? "Actualizada" : "Registrada"));
                 PaginadorEntidades.RefrescarFuente(_entidades);
                 ResumenEntidad = $"Entidad {e.CodigoEntidad} ({e.Tipo}) · ID {e.EntidadSfnId} · {(e.FueActualizada ? "Actualizada" : "Registrada")}";
+                CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, $"Entidad SFN {(e.FueActualizada ? "actualizada" : "registrada")} ({e.CodigoEntidad}).");
             },
             ct);
@@ -345,6 +368,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
                     c.FirmasAutorizadas));
                 PaginadorCuentas.RefrescarFuente(_cuentas);
                 ResumenCuenta = $"Cuenta {c.Numero} ({c.Tipo}) · ID {c.CuentaInstId} · Entidad {c.EntidadSfnId}";
+                CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, $"Cuenta institucional registrada ({c.Numero}).");
             },
             ct);

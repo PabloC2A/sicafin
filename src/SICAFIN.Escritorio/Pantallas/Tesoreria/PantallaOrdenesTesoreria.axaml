@@ -43,7 +43,7 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                       <TextBox Grid.Column="0" Text="{Binding IdentificacionBeneficiarioBusqueda}" PlaceholderText="Cédula o RUC"
                                AutomationProperties.Name="Identificación del beneficiario *" />
-                      <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar"
+                      <Button Grid.Column="1" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Buscar"
                               Command="{Binding BuscarBeneficiarioCommand}"
                               AutomationProperties.Name="Buscar beneficiario" />
                     </Grid>
@@ -121,7 +121,7 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                       <TextBox Grid.Column="0" Text="{Binding IdentificacionPersonaEntregaBusqueda}" PlaceholderText="Cédula o RUC"
                                AutomationProperties.Name="Identificación de persona que entrega *" />
-                      <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar"
+                      <Button Grid.Column="1" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Buscar"
                               Command="{Binding BuscarPersonaEntregaCommand}"
                               AutomationProperties.Name="Buscar persona que entrega" />
                     </Grid>
@@ -134,7 +134,7 @@
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                       <TextBox Grid.Column="0" Text="{Binding IdentificacionSocioIngresoBusqueda}" PlaceholderText="Cédula o RUC"
                                AutomationProperties.Name="Cédula o RUC del socio (opcional)" />
-                      <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar"
+                      <Button Grid.Column="1" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Buscar"
                               Command="{Binding BuscarSocioIngresoCommand}"
                               AutomationProperties.Name="Buscar socio" />
                     </Grid>

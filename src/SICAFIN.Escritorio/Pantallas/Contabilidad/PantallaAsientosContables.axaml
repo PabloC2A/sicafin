@@ -78,7 +78,8 @@
                     <TextBlock Text="Socio (opcional, cédula o RUC)" Classes="etiqueta-campo" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                       <TextBox Text="{Binding IdentificacionSocioLinea}" PlaceholderText="Cédula o RUC (opcional)" AutomationProperties.Name="Cédula o RUC del socio (opcional)" />
-                      <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar" Command="{Binding BuscarSocioLineaCommand}" />
+                      <Button Grid.Column="1" VerticalAlignment="Bottom" Classes="boton-secundario"
+                              Content="Buscar" Command="{Binding BuscarSocioLineaCommand}" />
                     </Grid>
                     <TextBlock Text="{Binding ResumenSocioLinea}" Classes="texto-secundario" TextWrapping="Wrap" />
                   </StackPanel>
