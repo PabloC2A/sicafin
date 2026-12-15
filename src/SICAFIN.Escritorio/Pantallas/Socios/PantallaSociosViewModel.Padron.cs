@@ -32,12 +32,18 @@ public sealed partial class PantallaSociosViewModel : IPaginable
          new("EXCLUIDO", "Excluido"), new("FALLECIDO", "Fallecido")];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HayFiltrosPadron))]
+    [NotifyPropertyChangedFor(nameof(HayFiltrosPadron), nameof(TituloPadronVacio), nameof(MensajePadronVacio), nameof(TextoAccionPadronVacio), nameof(MostrarAccionPadronVacio))]
     public partial string BusquedaPadron { get; set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HayFiltrosPadron))]
+    [NotifyPropertyChangedFor(nameof(HayFiltrosPadron), nameof(TituloPadronVacio), nameof(MensajePadronVacio), nameof(TextoAccionPadronVacio), nameof(MostrarAccionPadronVacio))]
     public partial Opcion? EstadoPadron { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarPadron), nameof(MostrarPanelTabs), nameof(MostrarVolverALista),
+        nameof(MostrarBotonNuevaPersona), nameof(MostrarMenuOperacionesPadron),
+        nameof(TituloVistaSocios), nameof(RutaVistaSocios), nameof(SubtituloVistaSocios))]
+    public partial bool MostrarOperacionesCiclo { get; private set; }
 
     [ObservableProperty]
     public partial FilaPadronSocio? FilaPadronSeleccionada { get; set; }
@@ -76,8 +82,11 @@ public sealed partial class PantallaSociosViewModel : IPaginable
     [NotifyPropertyChangedFor(nameof(FechaIngresoFicha))]
     public partial FilaPadronSocio? FilaFicha { get; private set; }
 
-    public bool MostrarPadron => !MostrarAltaPersona && !HayPersona;
+    public bool MostrarPadron => !MostrarAltaPersona && !HayPersona && !MostrarOperacionesCiclo;
     public bool MostrarFichaSocio => HayPersona && !MostrarAltaPersona;
+    public bool MostrarPanelTabs => (HayPersona || MostrarOperacionesCiclo) && !MostrarAltaPersona;
+    public bool MostrarVolverALista => MostrarPanelTabs;
+    public bool MostrarMenuOperacionesPadron => MostrarPadron && (PuedeAdmitirSocio || PuedeDarDeBajaSocio || PuedeVerLiquidacion);
     public bool EsSocioActual => !string.IsNullOrWhiteSpace(Persona?.SocioId);
     public bool NoEsSocioActual => Persona is not null && !EsSocioActual;
     public bool MostrarAccionAdmitir => PuedeAdmitirSocio && NoEsSocioActual;
@@ -85,7 +94,27 @@ public sealed partial class PantallaSociosViewModel : IPaginable
     public bool MostrarAccionLiquidacion => PuedeVerLiquidacion && EsSocioActual;
     public bool HayFiltrosPadron => !string.IsNullOrWhiteSpace(BusquedaPadron) || !string.IsNullOrEmpty(EstadoPadron?.Codigo);
     public bool PadronTieneResultados => FilasPadron.Count > 0;
-    public bool MostrarPadronVacio => PadronConsultado && !PadronTieneResultados && !CargandoPadron;
+    public bool MostrarPadronVacio => PadronConsultado && !PadronTieneResultados && !CargandoPadron && string.IsNullOrWhiteSpace(ErrorPadron);
+    public string TituloPadronVacio => HayFiltrosPadron ? "No se encontraron socios" : "Aún no hay socios registrados";
+    public string MensajePadronVacio => HayFiltrosPadron
+        ? "Pruebe otro nombre, documento, número de socio o estado."
+        : "Registre una persona o admita su primer socio desde Operaciones para construir el padrón.";
+    public string TextoAccionPadronVacio => HayFiltrosPadron ? "Restablecer filtros" : "Registrar persona";
+    public bool MostrarAccionPadronVacio => HayFiltrosPadron || MostrarBotonNuevaPersona;
+    public string TipoPersonaFicha => Persona?.TipoPersona switch { "J" => "Persona jurídica", "N" => "Persona natural", _ => "—" };
+    public string FechaNacimientoFicha => ValorVisible(Persona is { FechaNacimiento.Length: > 0 } p ? FechaVisible.Formatear(p.FechaNacimiento) : null);
+    public string GeneroFicha => FormatearCatalogoTexto(Persona?.Genero);
+    public string EstadoCivilFicha => FormatearCatalogoTexto(Persona?.EstadoCivil);
+    public string NacionalidadFicha => ValorVisible(Persona?.Nacionalidad);
+    public string NivelInstruccionFicha => FormatearCatalogoTexto(Persona?.NivelInstruccion);
+    public string ActividadEconomicaFicha => FormatearCatalogoTexto(Persona?.ActividadEconomica);
+    public string IngresoMensualFicha => Persona is { } p ? $"$ {p.IngresoMensualCentavos / 100m:N2}" : "—";
+    public string CondicionPepFicha => Persona?.EsPep == true ? "Sí (PEP)" : Persona?.EsPep == false ? "No" : "No declarado";
+    public string EmprendimientoFicha => Persona?.EnRegistroEmprendimiento == true ? "Sí" : Persona is not null ? "No" : "—";
+    public bool TieneDireccionesFicha => Persona?.Direcciones.Count > 0;
+    public bool SinDireccionesFicha => Persona is not null && Persona.Direcciones.Count == 0;
+    public bool TieneContactosFicha => Persona?.Contactos.Count > 0;
+    public bool SinContactosFicha => Persona is not null && Persona.Contactos.Count == 0;
     public string InicialesFicha => ObtenerIniciales(NombrePersona);
     public string InicialAvatarFicha => string.IsNullOrWhiteSpace(NombrePersona)
         ? "S"
@@ -160,11 +189,63 @@ public sealed partial class PantallaSociosViewModel : IPaginable
     }
 
     [RelayCommand]
+    private void AbrirOperacionCiclo(string? indiceTexto)
+    {
+        if (!int.TryParse(indiceTexto, out var indice) || indice < 1 || indice > 3)
+        {
+            return;
+        }
+
+        Mensaje = null;
+        IndicePestana = indice;
+        MostrarOperacionesCiclo = true;
+    }
+
+    [RelayCommand]
+    private Task AccionPadronVacioAsync(CancellationToken ct)
+    {
+        if (HayFiltrosPadron)
+        {
+            return LimpiarFiltrosPadronAsync(ct);
+        }
+
+        NuevaPersona();
+        return Task.CompletedTask;
+    }
+
+    [RelayCommand]
     private Task AbrirFichaSeleccionadaAsync(CancellationToken ct) => AbrirFichaPadronAsync(FilaPadronSeleccionada, ct);
 
     [RelayCommand]
-    private Task ConsultarPadronAsync(CancellationToken ct) =>
-        CargarPadronAsync(1, BusquedaPadron.Trim(), EstadoPadron?.Codigo ?? string.Empty, ct);
+    private async Task ConsultarPadronAsync(CancellationToken ct)
+    {
+        var busqueda = BusquedaPadron.Trim();
+        var estado = EstadoPadron?.Codigo ?? string.Empty;
+        await CargarPadronAsync(1, busqueda, estado, ct);
+
+        if (PadronConsultado
+            && TotalRegistros == 0
+            && string.IsNullOrEmpty(estado)
+            && PuedeEditar
+            && EsDocumentoExacto(busqueda, out var tipo))
+        {
+            TipoIdentificacion = TiposIdentificacion.FirstOrDefault(t => t.Codigo == tipo);
+            Identificacion = busqueda;
+            LimpiarCicloSocio();
+            await BuscarAsync(ct);
+            if (Persona is { } persona)
+            {
+                if (!string.IsNullOrWhiteSpace(persona.SocioId))
+                {
+                    BajaSocioId = LiquidacionSocioId = persona.SocioId;
+                }
+            }
+            else if (string.IsNullOrEmpty(ErrorPadron))
+            {
+                Mensaje = null;
+            }
+        }
+    }
 
     [RelayCommand]
     private Task LimpiarFiltrosPadronAsync(CancellationToken ct)
@@ -207,6 +288,7 @@ public sealed partial class PantallaSociosViewModel : IPaginable
             return Task.CompletedTask;
         }
 
+        MostrarOperacionesCiclo = false;
         MostrarDatosSensibles = false;
         LimpiarResultado();
         LimpiarCicloSocio();
@@ -332,7 +414,7 @@ public sealed partial class PantallaSociosViewModel : IPaginable
         {
             if (!ct.IsCancellationRequested && EsSesionVigente(version))
             {
-                RechazarPadron(null, error.Trailers.GetValue("codigo-error"));
+                RechazarPadron(MensajeErrorRpcPadron(error), error.Trailers.GetValue("codigo-error"));
             }
         }
         finally
@@ -372,6 +454,7 @@ public sealed partial class PantallaSociosViewModel : IPaginable
             BusquedaPadron = _busquedaAplicada = _estadoAplicado = string.Empty;
             EstadoPadron = EstadosPadron[0];
             FilaPadronSeleccionada = null;
+            MostrarOperacionesCiclo = false;
             MostrarDatosSensibles = false;
             ErrorPadron = null;
             CargandoPadron = false;
@@ -387,6 +470,44 @@ public sealed partial class PantallaSociosViewModel : IPaginable
         .FirstOrDefault(c => c.Principal && c.Tipo == tipo)?.Valor);
 
     private static string ValorVisible(string? valor) => string.IsNullOrWhiteSpace(valor) ? "—" : valor;
+
+    private static string MensajeErrorRpcPadron(RpcException error) => error.StatusCode switch
+    {
+        StatusCode.Unavailable => "No se pudo conectar con el servidor para consultar el padrón.",
+        StatusCode.Unimplemented => "El servidor activo aún no expone el servicio de padrón; reinicie SICAFIN.Servicio.",
+        StatusCode.Unauthenticated => "La sesión ya no es válida; vuelva a iniciar sesión para consultar el padrón.",
+        StatusCode.DeadlineExceeded => "La consulta del padrón tardó más de lo esperado. Intente nuevamente.",
+        _ => $"No se pudo consultar el padrón ({error.StatusCode}). Intente actualizar nuevamente.",
+    };
+
+    private static bool EsDocumentoExacto(string texto, out string tipo)
+    {
+        if (texto.Length == 10 && texto.All(char.IsAsciiDigit))
+        {
+            tipo = "C";
+            return true;
+        }
+
+        if (texto.Length == 13 && texto.All(char.IsAsciiDigit))
+        {
+            tipo = "R";
+            return true;
+        }
+
+        tipo = string.Empty;
+        return false;
+    }
+
+    private static string FormatearCatalogoTexto(string? valor)
+    {
+        if (string.IsNullOrWhiteSpace(valor))
+        {
+            return "—";
+        }
+
+        var texto = valor.Trim().Replace('_', ' ').ToLowerInvariant();
+        return $"{char.ToUpperInvariant(texto[0])}{texto[1..]}";
+    }
 
     private static string EnmascararDocumento(string? tipo, string? numero)
     {

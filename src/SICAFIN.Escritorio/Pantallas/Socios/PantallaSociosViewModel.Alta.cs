@@ -17,21 +17,30 @@ public sealed partial class PantallaSociosViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(
         nameof(MostrarAltaPersona), nameof(ContenidoAltaPersona), nameof(MostrarPadron), nameof(MostrarFichaSocio),
+        nameof(MostrarPanelTabs), nameof(MostrarVolverALista), nameof(MostrarBotonNuevaPersona),
+        nameof(MostrarMenuOperacionesPadron), nameof(MostrarAccionPadronVacio),
         nameof(TituloVistaSocios), nameof(RutaVistaSocios), nameof(SubtituloVistaSocios))]
     public partial CapturaAltaPersona? AltaPersona { get; private set; }
 
     public bool MostrarAltaPersona => AltaPersona is not null;
 
-    public string TituloVistaSocios => MostrarAltaPersona ? "Registrar persona" : MostrarFichaSocio ? "Ficha del socio o persona" : "Socios";
+    public string TituloVistaSocios => MostrarAltaPersona
+        ? "Registrar persona"
+        : MostrarFichaSocio ? "Ficha del socio o persona" : MostrarOperacionesCiclo ? "Gestión de socios" : "Socios";
 
     public string RutaVistaSocios => MostrarAltaPersona
         ? "Inicio › Institución › Socios › Registrar"
-        : MostrarFichaSocio ? "Inicio › Institución › Socios › Ficha" : "Inicio › Institución › Socios › Padrón";
+        : MostrarFichaSocio
+            ? "Inicio › Institución › Socios › Ficha"
+            : MostrarOperacionesCiclo ? "Inicio › Institución › Socios › Operaciones" : "Inicio › Institución › Socios › Padrón";
 
     public string SubtituloVistaSocios => MostrarAltaPersona
         ? "Complete los datos de identificación, actividad, dirección y contacto."
-        : MostrarFichaSocio ? "Consulte los datos de identidad y gestione las operaciones autorizadas."
-        : "Consulte el padrón o busque directamente a una persona por su documento.";
+        : MostrarFichaSocio
+            ? "Información integral, direcciones, contactos y ciclo de vida del socio."
+            : MostrarOperacionesCiclo
+                ? "Registre admisiones, bajas o liquidaciones directamente sobre el módulo."
+                : "Busca por nombre, documento o número de socio y abre la ficha completa.";
 
     /// <summary>Abre el editor con el mismo propietario de captura solo cuando hay un borrador.</summary>
     public PantallaSociosViewModel? ContenidoAltaPersona => MostrarAltaPersona ? this : null;
@@ -65,6 +74,7 @@ public sealed partial class PantallaSociosViewModel
             Documento = TipoIdentificacion,
         };
         alta.Datos.Identificacion = Identificacion.Trim();
+        MostrarOperacionesCiclo = false;
         Mensaje = null;
         AltaPersona = alta;
         ParroquiaAltaSeleccionada = !string.IsNullOrWhiteSpace(alta.Direccion.ParroquiaId)

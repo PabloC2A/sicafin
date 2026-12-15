@@ -44,11 +44,16 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
     public partial string Identificacion { get; set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HayPersona), nameof(NombrePersona), nameof(MostrarPadron), nameof(MostrarFichaSocio))]
+    [NotifyPropertyChangedFor(nameof(HayPersona), nameof(NombrePersona), nameof(MostrarPadron), nameof(MostrarFichaSocio),
+        nameof(MostrarPanelTabs), nameof(MostrarVolverALista), nameof(MostrarBotonNuevaPersona), nameof(MostrarMenuOperacionesPadron))]
     [NotifyPropertyChangedFor(nameof(TituloVistaSocios), nameof(RutaVistaSocios), nameof(SubtituloVistaSocios))]
     [NotifyPropertyChangedFor(nameof(InicialesFicha), nameof(InicialAvatarFicha), nameof(EstadoFicha), nameof(TipoInsigniaFicha), nameof(NumeroFicha),
         nameof(DocumentoFicha), nameof(CorreoFicha), nameof(CelularFicha),
         nameof(DocumentoFichaVisible), nameof(CorreoFichaVisible), nameof(CelularFichaVisible),
+        nameof(TipoPersonaFicha), nameof(FechaNacimientoFicha), nameof(GeneroFicha), nameof(EstadoCivilFicha),
+        nameof(NacionalidadFicha), nameof(NivelInstruccionFicha), nameof(ActividadEconomicaFicha),
+        nameof(IngresoMensualFicha), nameof(CondicionPepFicha), nameof(EmprendimientoFicha),
+        nameof(TieneDireccionesFicha), nameof(SinDireccionesFicha), nameof(TieneContactosFicha), nameof(SinContactosFicha),
         nameof(EsSocioActual), nameof(NoEsSocioActual),
         nameof(MostrarAccionAdmitir), nameof(MostrarAccionBaja), nameof(MostrarAccionLiquidacion))]
     [NotifyPropertyChangedFor(nameof(ResumenSocioBaja), nameof(ResumenSocioLiquidacion), nameof(ResumenLiquidacionAPagar))]

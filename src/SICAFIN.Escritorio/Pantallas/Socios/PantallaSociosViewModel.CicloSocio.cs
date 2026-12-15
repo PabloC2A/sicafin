@@ -49,23 +49,23 @@ public sealed partial class PantallaSociosViewModel
     [ObservableProperty] public partial int IndicePestana { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MostrarBotonNuevaPersona))]
+    [NotifyPropertyChangedFor(nameof(MostrarBotonNuevaPersona), nameof(MostrarAccionPadronVacio))]
     public partial bool PuedeGestionarPersona { get; private set; } = true;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MostrarAccionAdmitir))]
+    [NotifyPropertyChangedFor(nameof(MostrarAccionAdmitir), nameof(MostrarMenuOperacionesPadron))]
     public partial bool PuedeAdmitirSocio { get; private set; } = true;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(MostrarAccionBaja))]
+    [NotifyPropertyChangedFor(nameof(MostrarAccionBaja), nameof(MostrarMenuOperacionesPadron))]
     public partial bool PuedeDarDeBajaSocio { get; private set; } = true;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PuedeVerLiquidacion), nameof(MostrarAccionLiquidacion))]
+    [NotifyPropertyChangedFor(nameof(PuedeVerLiquidacion), nameof(MostrarAccionLiquidacion), nameof(MostrarMenuOperacionesPadron))]
     public partial bool PuedeLiquidarHaberes { get; private set; } = true;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PuedeVerLiquidacion), nameof(MostrarAccionLiquidacion))]
+    [NotifyPropertyChangedFor(nameof(PuedeVerLiquidacion), nameof(MostrarAccionLiquidacion), nameof(MostrarMenuOperacionesPadron))]
     public partial bool PuedePagarLiquidacion { get; private set; } = true;
 
     public bool MostrarBotonNuevaPersona => PuedeGestionarPersona && MostrarPadron;
