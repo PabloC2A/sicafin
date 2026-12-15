@@ -28,15 +28,28 @@ public sealed class EvaluadorCapacidadInstitucional
             ["d4.registrar_sesion_y_resoluciones"] = CodigosCapacidad.Gobierno,
             ["d4.posesionar_dignatario"] = CodigosCapacidad.Gobierno,
             ["d4.verificar_requisitos_del_cargo"] = CodigosCapacidad.Gobierno,
+            ["d4.multar_socio"] = CodigosCapacidad.Gobierno,
 
             // Auditoría interna administrativa (externa/deshabilitada por defecto)
             ["d14.auditoria_interna"] = CodigosCapacidad.AuditoriaInterna,
             ["d14.planificar_y_ejecutar_auditoria"] = CodigosCapacidad.AuditoriaInterna,
             ["d14.seguir_plan_de_accion"] = CodigosCapacidad.AuditoriaInterna,
             ["d14.revisar_cartera"] = CodigosCapacidad.AuditoriaInterna,
+            ["d14.verificar_bitacora_y_documentos"] = CodigosCapacidad.AuditoriaInterna,
 
             // Gestión normativa administrativa (externa/deshabilitada por defecto)
             ["d12.registrar_norma_y_obligaciones"] = CodigosCapacidad.GestionNormativa,
+            ["d12.versionar_parametro_normativo"] = CodigosCapacidad.GestionNormativa,
+            ["d12.atender_alertas_de_cumplimiento"] = CodigosCapacidad.GestionNormativa,
+
+            // Prevención de lavado de activos (configurable)
+            ["d11.analizar_alerta"] = CodigosCapacidad.PrevencionLavado,
+            ["d11.aplicar_debida_diligencia"] = CodigosCapacidad.PrevencionLavado,
+            ["d11.control_lavado_en_efectivo"] = CodigosCapacidad.PrevencionLavado,
+            ["d11.generar_resu_y_registrar_su_envio_manual"] = CodigosCapacidad.PrevencionLavado,
+            ["d11.generar_ros_y_registrar_su_envio_manual"] = CodigosCapacidad.PrevencionLavado,
+            ["d11.mantener_listas_factores_y_senales_de_alerta"] = CodigosCapacidad.PrevencionLavado,
+            ["d11.planificar_y_capacitar_en_prevencion"] = CodigosCapacidad.PrevencionLavado,
 
             // Capacidades financieras configurables
             ["d15.gestionar_aportaciones"] = CodigosCapacidad.Aportaciones,

@@ -66,7 +66,8 @@ public sealed class ServicioFondosInstitucionales(
     Contabilizar contabilizar,
     ITraductorErrores traductorErrores,
     ISesion sesion,
-    ISesionUsuarioRepositorio sesiones)
+    ISesionUsuarioRepositorio sesiones,
+    ControlAcceso.EvaluadorCapacidadInstitucional? evaluadorCapacidades = null)
 {
     public const string PermisoGestionarFondos = "d15.gestionar_fondos";
 
@@ -78,6 +79,17 @@ public sealed class ServicioFondosInstitucionales(
         long? montoCentavos,
         CancellationToken ct)
     {
+        if (evaluadorCapacidades is not null)
+        {
+            var capacidad = await evaluadorCapacidades
+                .ExigirOperacionPermitida(Dominio.Institucion.CodigosCapacidad.FondosInstitucionales, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
+        }
+
         if (!sesion.Autenticada || sesion.UsuarioId is not { } actorId || actorId == Guid.Empty)
         {
             return Error.Funcional("E-SEG-SESION", "Se requiere una sesión autenticada para gestionar fondos institucionales.");

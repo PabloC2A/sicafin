@@ -3,8 +3,12 @@ using Dapper;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using SICAFIN.Aplicacion.Aportaciones;
+using SICAFIN.Aplicacion.Cobranza;
 using SICAFIN.Aplicacion.Contabilidad;
 using SICAFIN.Aplicacion.ControlAcceso;
+using SICAFIN.Aplicacion.Fondos;
+using SICAFIN.Aplicacion.PrevencionLavado;
 using SICAFIN.Aplicacion.Recaudacion;
 using SICAFIN.Aplicacion.Regulacion;
 using SICAFIN.Aplicacion.Reportes;
@@ -12,6 +16,7 @@ using SICAFIN.Aplicacion.RiesgoCrediticio;
 using SICAFIN.Aplicacion.Socios;
 using SICAFIN.Aplicacion.Tesoreria;
 using SICAFIN.Dominio.ControlAcceso;
+using SICAFIN.Dominio.Institucion;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
@@ -348,6 +353,80 @@ public sealed class RemediacionOla2RbacYCatalogosPruebas : BaseDePrueba
                 ct);
             Assert.True(rConciliar.EsFallo);
             Assert.Equal("E-SEG-AUDITOR-SOLO-LECTURA", rConciliar.Error!.Codigo);
+        }
+    }
+
+    [Fact]
+    public async Task CapacidadesInstitucionales_DeshabilitadasEnCfgCapacidad_BloqueanModulosConfigurablesYFiltranPla()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var sp = CrearProveedorServicios();
+        using var scope = sp.CreateScope();
+
+        var evaluador = scope.ServiceProvider.GetRequiredService<EvaluadorCapacidadInstitucional>();
+        var svcAportaciones = scope.ServiceProvider.GetRequiredService<ServicioAportacionesPatrimoniales>();
+        var svcFondos = scope.ServiceProvider.GetRequiredService<ServicioFondosInstitucionales>();
+        var svcCobranza = scope.ServiceProvider.GetRequiredService<ServicioGestionarCobranza>();
+        var svcInversion = scope.ServiceProvider.GetRequiredService<ServicioRegistrarInversion>();
+        var svcAlertas = scope.ServiceProvider.GetRequiredService<ServicioAnalizarAlerta>();
+
+        // 1. EvaluadorCapacidadInstitucional mapea PREVENCION_LAVADO (d11.*).
+        Assert.True((await evaluador.ExigirPermisoHabilitadoPorCapacidad("d11.analizar_alerta", ct: ct)).EsExito);
+
+        // 2. Deshabilitar capacidades configurables en cfg_capacidad_institucion.
+        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+        using (var cn = AbrirConexion())
+        using (var tx = cn.BeginTransaction(deferred: false))
+        {
+            cn.Execute(
+                """
+                UPDATE cfg_capacidad_institucion
+                SET estado = 'DESHABILITADA'
+                WHERE capacidad_id IN (
+                    SELECT capacidad_id FROM cfg_capacidad
+                    WHERE codigo IN ('APORTACIONES', 'FONDOS_INSTITUCIONALES', 'GARANTIAS', 'INVERSIONES', 'COBRANZA', 'PREVENCION_LAVADO')
+                );
+                """,
+                transaction: tx);
+            tx.Commit();
+        }
+
+        // 3. Evaluador bloquea permiso d11.analizar_alerta tras deshabilitar PREVENCION_LAVADO.
+        var capPla = await evaluador.ExigirPermisoHabilitadoPorCapacidad("d11.analizar_alerta", ct: ct);
+        Assert.True(capPla.EsFallo);
+        Assert.Equal("E-INS-CAPACIDAD-DESHABILITADA", capPla.Error.Codigo);
+
+        // 4. Servicios configurables rechazan con E-INS-CAPACIDAD-DESHABILITADA.
+        var (contadorId, contadorSes) = SembrarUsuario("1710020121", "contador.cap.ola2", RolContadorId);
+        using (SesionActual.Establecer(contadorId, "contador.cap.ola2", contadorSes, ["CONTADOR"]))
+        {
+            var rApo = await svcAportaciones.DefinirProducto(
+                new DefinirProductoAportacionComando(Guid.CreateVersion7(), "APO-T4", "Aportación T4", 1000L),
+                ct);
+            Assert.True(rApo.EsFallo);
+            Assert.Equal("E-INS-CAPACIDAD-DESHABILITADA", rApo.Error.Codigo);
+
+            var rFon = await svcFondos.CrearFondo(
+                new CrearFondoInstitucionalComando(Guid.CreateVersion7(), "FON-T4", "Fondo T4", "CONTRIBUCION_SOCIO", 500L, "MENSUAL"),
+                ct);
+            Assert.True(rFon.EsFallo);
+            Assert.Equal("E-INS-CAPACIDAD-DESHABILITADA", rFon.Error.Codigo);
+
+            var rCob = await svcCobranza.ConsultarMora(new ConsultarMoraConsulta(), ct);
+            Assert.True(rCob.EsFallo);
+            Assert.Equal("E-INS-CAPACIDAD-DESHABILITADA", rCob.Error!.Codigo);
+
+            var rInv = await svcInversion.RegistrarInversion(
+                new RegistrarInversionComando(Guid.CreateVersion7(), Guid.CreateVersion7(), "PLAZO_FIJO", 100_000L, 50_000L, PlazoDias: 90),
+                ct);
+            Assert.True(rInv.EsFallo);
+            Assert.Equal("E-INS-CAPACIDAD-DESHABILITADA", rInv.Error!.Codigo);
+
+            var rPla = await svcAlertas.RevisarAlerta(
+                new RevisarAlertaComando(Guid.CreateVersion7(), Guid.CreateVersion7(), "Revisión T4"),
+                ct);
+            Assert.True(rPla.EsFallo);
+            Assert.Equal("E-INS-CAPACIDAD-DESHABILITADA", rPla.Error.Codigo);
         }
     }
 }

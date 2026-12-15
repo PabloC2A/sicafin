@@ -84,7 +84,8 @@ public sealed class ServicioRegistrarInversion(
     Contabilizar contabilizar,
     ISesionUsuarioRepositorio sesiones,
     ISesion sesion,
-    IAsientoContableRepositorio asientos)
+    IAsientoContableRepositorio asientos,
+    ControlAcceso.EvaluadorCapacidadInstitucional? evaluadorCapacidades = null)
 {
     private readonly IEntidadSfnRepositorio _entidadesSfn = entidadesSfn;
     private readonly IInversionRepositorio _inversiones = inversiones;
@@ -237,6 +238,17 @@ public sealed class ServicioRegistrarInversion(
         Guid actorId,
         CancellationToken ct)
     {
+        if (evaluadorCapacidades is not null)
+        {
+            var capacidad = await evaluadorCapacidades
+                .ExigirOperacionPermitida(Dominio.Institucion.CodigosCapacidad.Inversiones, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
+        }
+
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
         return PoliticaAutorizacion
             .PermisoEfectivo(

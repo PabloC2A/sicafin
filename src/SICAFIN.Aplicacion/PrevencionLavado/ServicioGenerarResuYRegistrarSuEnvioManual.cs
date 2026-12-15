@@ -104,7 +104,8 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManual(
     ISesionUsuarioRepositorio sesiones,
     ISesion sesion,
     ITraductorErrores traductorErrores,
-    TimeProvider? reloj = null)
+    TimeProvider? reloj = null,
+    ControlAcceso.EvaluadorCapacidadInstitucional? evaluadorCapacidades = null)
 {
     private readonly TimeProvider _reloj = reloj ?? TimeProvider.System;
     public const string RolOficialCumplimiento = "OFICIAL_CUMPLIMIENTO";
@@ -333,6 +334,17 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManual(
         Guid actorId,
         CancellationToken ct)
     {
+        if (evaluadorCapacidades is not null)
+        {
+            var capacidad = await evaluadorCapacidades
+                .ExigirOperacionPermitida(Dominio.Institucion.CodigosCapacidad.PrevencionLavado, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
+        }
+
         var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
         return PoliticaAutorizacion
             .PermisoEfectivo(
@@ -346,6 +358,17 @@ public sealed class ServicioGenerarResuYRegistrarSuEnvioManual(
         Guid actorId,
         CancellationToken ct)
     {
+        if (evaluadorCapacidades is not null)
+        {
+            var capacidad = await evaluadorCapacidades
+                .ExigirConsultaPermitida(Dominio.Institucion.CodigosCapacidad.PrevencionLavado, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
+        }
+
         var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
         return PoliticaAutorizacion
             .PermisoEfectivo(

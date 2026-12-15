@@ -111,7 +111,8 @@ public sealed class ServicioGestionarCobranza(
     IUsuarioAccesoRepositorio usuarios,
     ISesionUsuarioRepositorio sesionesUsuario,
     ISesion sesion,
-    ITraductorErrores traductorErrores)
+    ITraductorErrores traductorErrores,
+    ControlAcceso.EvaluadorCapacidadInstitucional? evaluadorCapacidades = null)
 {
     /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoGestionarCobranza = "d6.gestionar_cobranza";
@@ -322,6 +323,17 @@ public sealed class ServicioGestionarCobranza(
         Guid actorId,
         CancellationToken ct)
     {
+        if (evaluadorCapacidades is not null)
+        {
+            var capacidad = await evaluadorCapacidades
+                .ExigirConsultaPermitida(Dominio.Institucion.CodigosCapacidad.Cobranza, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
+        }
+
         var usuario = await _usuarios.ObtenerPorId(tx, actorId, ct).ConfigureAwait(false);
         if (usuario is null || usuario.Estado != EstadoUsuario.Activo)
         {
@@ -348,6 +360,17 @@ public sealed class ServicioGestionarCobranza(
         Guid actorId,
         CancellationToken ct)
     {
+        if (evaluadorCapacidades is not null)
+        {
+            var capacidad = await evaluadorCapacidades
+                .ExigirOperacionPermitida(Dominio.Institucion.CodigosCapacidad.Cobranza, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
+        }
+
         var usuario = await _usuarios.ObtenerPorId(tx, actorId, ct).ConfigureAwait(false);
         if (usuario is null || usuario.Estado != EstadoUsuario.Activo)
         {

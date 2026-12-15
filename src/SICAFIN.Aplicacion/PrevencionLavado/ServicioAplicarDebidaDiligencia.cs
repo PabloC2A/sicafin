@@ -121,7 +121,8 @@ public sealed class ServicioAplicarDebidaDiligencia(
     ISesionUsuarioRepositorio sesiones,
     IContraparteRepositorio contrapartes,
     IParametrosVigentes parametrosVigentes,
-    TimeProvider reloj)
+    TimeProvider reloj,
+    ControlAcceso.EvaluadorCapacidadInstitucional? evaluadorCapacidades = null)
 {
     public const string RolPermitido = "OFICIAL_CUMPLIMIENTO";
     public const string PermisoAplicar = "d11.aplicar_debida_diligencia";
@@ -314,6 +315,17 @@ public sealed class ServicioAplicarDebidaDiligencia(
 
     private async Task<Resultado> Autorizar(ITransaccionUnidadDeTrabajo tx, Guid actorId, CancellationToken ct)
     {
+        if (evaluadorCapacidades is not null)
+        {
+            var capacidad = await evaluadorCapacidades
+                .ExigirOperacionPermitida(Dominio.Institucion.CodigosCapacidad.PrevencionLavado, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
+        }
+
         var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
         return PoliticaAutorizacion
             .PermisoEfectivo(
