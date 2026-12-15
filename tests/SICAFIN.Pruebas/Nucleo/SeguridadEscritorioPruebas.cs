@@ -429,7 +429,7 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Equal(["Apertura de cuenta de ahorro", "Bloqueos y medidas sobre cuentas", "Depósitos, retiros y transferencias"],
                     modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
                 AbrirPortada(gruposInstitucion[3], "Caja y ventanilla");
-                Assert.Equal(["Turnos y arqueo", "Cobros de cuotas y cargos", "Movimientos con bóveda", "Supervisión de caja"],
+                Assert.Equal(["Turnos y arqueo", "Cobros de cuotas y cargos", "Movimientos con bóveda", "Supervisión de caja", "Recaudación compuesta y fondos"],
                     modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
                 Assert.Contains(gruposInstitucion[0].Items.OfType<MenuItem>(),
                     item => item.Header is EtiquetaIcono { Texto: "Personas y contactos" });
