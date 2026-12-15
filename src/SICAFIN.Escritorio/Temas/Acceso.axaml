@@ -1,4 +1,4 @@
-<Styles xmlns="https://github.com/avaloniaui"
+﻿<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Styles.Resources>
     <ResourceDictionary>
@@ -148,5 +148,53 @@
     <Setter Property="FontSize" Value="14" />
     <Setter Property="Foreground" Value="{StaticResource TintaAcceso}" />
     <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="Border.panel-conexion-acceso">
+    <Setter Property="Background" Value="{StaticResource CampoAcceso}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ExpanderHeaderBackgroundPressed}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="12" />
+  </Style>
+
+  <Style Selector="Expander.conexion-acceso">
+    <Setter Property="CornerRadius" Value="12" />
+  </Style>
+
+  <Style Selector="Border.direccion-conexion">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+    <Setter Property="Padding" Value="10,6" />
+    <Setter Property="CornerRadius" Value="8" />
+  </Style>
+
+  <Style Selector="Border.insignia-conexion">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="CornerRadius" Value="12" />
+  </Style>
+
+  <Style Selector="Border.insignia-conexion TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
+  </Style>
+
+  <Style Selector="Border.insignia-conexion.comprobando">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAdvertencia}" />
+    <Style Selector="^ TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource ColorTextoAdvertencia}" />
+    </Style>
+  </Style>
+
+  <Style Selector="Border.insignia-conexion.conectado">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieExito}" />
+    <Style Selector="^ TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource ColorExitoOscuro}" />
+    </Style>
+  </Style>
+
+  <Style Selector="Border.insignia-conexion.sin-conexion">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieError}" />
+    <Style Selector="^ TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource ColorTextoError}" />
+    </Style>
   </Style>
 </Styles>
