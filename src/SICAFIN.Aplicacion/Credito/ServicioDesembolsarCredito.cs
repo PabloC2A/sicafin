@@ -116,7 +116,8 @@ public sealed class ServicioDesembolsarCredito(
     IUsuarioAccesoRepositorio usuarios,
     ISesionUsuarioRepositorio sesionesUsuario,
     ISesion sesion,
-    TimeProvider reloj)
+    TimeProvider reloj,
+    IParametrosVigentes? parametrosVigentes = null)
 {
     /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoDesembolsarCredito = "d5.desembolsar_credito";
@@ -127,6 +128,8 @@ public sealed class ServicioDesembolsarCredito(
     private const string CodigoTipoDesembolso = "DESEMB";
     private const string CodigoTipoRetiroEfectivo = "RET_AHO";
     private const string ComponenteContableCapital = "CAPITAL";
+    private const string ComponenteContableFondeoEfectivo = "FONDEO_EFECTIVO";
+    private const string ComponenteContableFondeoBanco = "FONDEO_BANCO";
     private const string RolOficialCredito = "OFICIAL_CREDITO";
     private const string RolAuditor = "AUDITOR";
 
@@ -166,6 +169,7 @@ public sealed class ServicioDesembolsarCredito(
         sesion ?? throw new ArgumentNullException(nameof(sesion));
     private readonly TimeProvider _reloj =
         reloj ?? throw new ArgumentNullException(nameof(reloj));
+    private readonly IParametrosVigentes? _parametrosVigentes = parametrosVigentes;
 
     /// <summary>Desembolsa un crédito concedido devolviendo <see cref="RespuestaAplicacion{T}"/> para gRPC.</summary>
     public async Task<RespuestaAplicacion<DesembolsoCreditoDto>> DesembolsarParaServicio(
@@ -690,9 +694,17 @@ public sealed class ServicioDesembolsarCredito(
             documentoSoporte = documentoSoporte[..200];
         }
 
+        var montoAcreditarAhorro = Dinero.DeCentavos(checked(neto.Centavos + encaje.Centavos));
         var montoContable = canalEfectivo == CanalDesembolsoCredito.CuentaAhorro
-            ? credito.Monto
+            ? montoAcreditarAhorro
             : neto;
+        var componenteContable = canalEfectivo switch
+        {
+            CanalDesembolsoCredito.CuentaAhorro => ComponenteContableCapital,
+            CanalDesembolsoCredito.Efectivo => ComponenteContableFondeoEfectivo,
+            CanalDesembolsoCredito.OrdenPagoNoEfectivo => ComponenteContableFondeoBanco,
+            _ => ComponenteContableCapital,
+        };
 
         var solicitudContab = new SolicitudContabilizacion(
             tipoDesembolsoId.Value,
@@ -708,13 +720,32 @@ public sealed class ServicioDesembolsarCredito(
             [
                 new PartidaAContabilizar(
                     montoContable,
-                    Componente: ComponenteContableCapital,
+                    Componente: componenteContable,
                     ProductoId: credito.ProductoId,
                     SegmentoId: segmento.SegmentoId,
                     EstadoCartera: credito.EstadoCarteraComoTexto(),
                     SocioId: credito.SocioId,
                     Referencia: documentoSoporte),
             ]);
+
+        var baseDiasAnio = AnalisisCredito.BaseDiasAnioDefecto;
+        if (_parametrosVigentes is not null)
+        {
+            var baseDiasRes = await _parametrosVigentes.BaseDiasAnio(fecha, ct).ConfigureAwait(false);
+            if (baseDiasRes.EsFallo)
+            {
+                return baseDiasRes.Error;
+            }
+
+            if (baseDiasRes.Valor is not { } baseDiasVigente || baseDiasVigente <= 0)
+            {
+                return Error.Funcional(
+                    "E-REG-PARAMETRO-NO-VIGENTE",
+                    "No existe un parámetro BASE_DIAS_ANIO vigente y positivo para calcular la tasa efectiva del desembolso.");
+            }
+
+            baseDiasAnio = baseDiasVigente;
+        }
 
         var contabRes = await _contabilizar.EjecutarEnTransaccion(tx, solicitudContab, ct).ConfigureAwait(false);
         if (contabRes.EsFallo)
@@ -732,7 +763,8 @@ public sealed class ServicioDesembolsarCredito(
             segmento,
             producto.PctEncaje,
             otrosDescuentos,
-            adicionalNovacion);
+            adicionalNovacion,
+            baseDiasAnio);
         if (desembolsoRes.EsFallo)
         {
             return desembolsoRes.Error;
@@ -817,11 +849,12 @@ public sealed class ServicioDesembolsarCredito(
                 "La cuenta de ahorro del socio no tiene un contrato de ahorro válido para acreditar el desembolso.");
         }
 
+        var montoAcreditar = Dinero.DeCentavos(checked(desembolso.ValorNeto.Centavos + desembolso.ValorRetenidoReserva.Centavos));
         var movRes = cuentaAhorro.Depositar(
             Guid.CreateVersion7(),
             transaccionId,
             versionProductoId,
-            credito.Monto,
+            montoAcreditar,
             fecha);
         if (movRes.EsFallo)
         {

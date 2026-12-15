@@ -53,7 +53,7 @@ public sealed class ServicioDesembolsarCreditoPruebas : BaseDePrueba
     public async Task FlujoPrincipal_CreditoConcedido_ConDobleFirmaYSinTurnoAcreditaNetoContabilizaYEsIdempotente()
     {
         var ct = TestContext.Current.CancellationToken;
-        var esc = PrepararEscenario(montoCentavos: 100_000L, pctEncajeProducto: 50_000L);
+        var esc = PrepararEscenario(montoCentavos: 100_000L, pctEncajeProducto: 50_000L, tasaNominalProducto: 50_000L);
         var servicio = CrearServicio();
         using var sesion = Establecer(esc.OficialCredito);
 

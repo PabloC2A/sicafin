@@ -1016,6 +1016,41 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
     }
 
     /// <inheritdoc />
+    public async Task<(Guid VersionProductoId, long MontoAcreditadoCentavos)?> ResolverMovimientoDesembolso(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionDesembolsoId,
+        Guid cuentaAhorroId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT version_producto_id AS VersionProductoId,
+                   valor AS MontoAcreditadoCentavos
+            FROM aho_movimiento_ahorro
+            WHERE transaccion_id = @transaccionDesembolsoId
+              AND cuenta_ahorro_id = @cuentaAhorroId
+              AND naturaleza = 'C'
+            ORDER BY secuencia_movimiento DESC
+            LIMIT 1;
+            """;
+
+        var fila = await tx.Conexion.QuerySingleOrDefaultAsync<FilaMovimientoDesembolso>(
+            new CommandDefinition(
+                sql,
+                new { transaccionDesembolsoId, cuentaAhorroId },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+        return fila is null ? null : (fila.VersionProductoId, fila.MontoAcreditadoCentavos);
+    }
+
+    private sealed class FilaMovimientoDesembolso
+    {
+        public Guid VersionProductoId { get; init; }
+        public long MontoAcreditadoCentavos { get; init; }
+    }
+
+    /// <inheritdoc />
     public async Task<Guid?> ResolverVersionDeDesembolso(
         ITransaccionUnidadDeTrabajo tx,
         Guid transaccionDesembolsoId,

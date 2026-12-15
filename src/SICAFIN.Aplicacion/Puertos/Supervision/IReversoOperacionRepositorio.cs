@@ -345,6 +345,13 @@ public interface IReversoOperacionRepositorio
         Guid cuentaAhorroId,
         CancellationToken ct = default);
 
+    /// <summary>Resuelve el contrato y el monto originalmente acreditado en el desembolso.</summary>
+    Task<(Guid VersionProductoId, long MontoAcreditadoCentavos)?> ResolverMovimientoDesembolso(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionDesembolsoId,
+        Guid cuentaAhorroId,
+        CancellationToken ct = default);
+
     /// <summary>Resuelve el contrato en el que se acreditó el desembolso.</summary>
     Task<Guid?> ResolverVersionDeDesembolso(
         ITransaccionUnidadDeTrabajo tx,

@@ -623,6 +623,81 @@ public sealed class PagoCreditoRepositorio : IPagoCreditoRepositorio
             cancellationToken: ct));
     }
 
+    /// <inheritdoc />
+    public async Task LiberarGarantiasYBloqueosPorCancelacion(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid creditoId,
+        DateOnly fechaOperativa,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var fechaTexto = fechaOperativa.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        const string sqlCuentasAfectadas = """
+            SELECT DISTINCT cuenta_ahorro_id
+            FROM aho_bloqueo_ahorro
+            WHERE credito_id = @creditoId
+              AND estado = 'VIGENTE'
+              AND tipo IN ('ENCAJE_CREDITO', 'GARANTE')
+              AND cuenta_ahorro_id IS NOT NULL;
+            """;
+
+        var cuentasAfectadas = (await transaccion.Conexion.QueryAsync<Guid>(new CommandDefinition(
+            sqlCuentasAfectadas,
+            new { creditoId },
+            transaccion.Transaccion,
+            cancellationToken: ct)).ConfigureAwait(false)).ToArray();
+
+        const string sqlLiberarBloqueos = """
+            UPDATE aho_bloqueo_ahorro
+            SET estado = 'LIBERADO',
+                hasta = CASE WHEN @fechaTexto >= desde THEN @fechaTexto ELSE desde END
+            WHERE credito_id = @creditoId
+              AND estado = 'VIGENTE'
+              AND tipo IN ('ENCAJE_CREDITO', 'GARANTE');
+            """;
+
+        await transaccion.Conexion.ExecuteAsync(new CommandDefinition(
+            sqlLiberarBloqueos,
+            new { creditoId, fechaTexto },
+            transaccion.Transaccion,
+            cancellationToken: ct)).ConfigureAwait(false);
+
+        const string sqlRecalcularBloqueado = """
+            UPDATE aho_cuenta_ahorro
+            SET saldo_bloqueado = COALESCE((
+                SELECT SUM(b.valor)
+                FROM aho_bloqueo_ahorro b
+                WHERE b.cuenta_ahorro_id = @cuentaAhorroId
+                  AND b.estado = 'VIGENTE'
+            ), 0)
+            WHERE cuenta_ahorro_id = @cuentaAhorroId;
+            """;
+
+        foreach (var cuentaAhorroId in cuentasAfectadas)
+        {
+            await transaccion.Conexion.ExecuteAsync(new CommandDefinition(
+                sqlRecalcularBloqueado,
+                new { cuentaAhorroId },
+                transaccion.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+        }
+
+        const string sqlCerrarGarantiasReales = """
+            UPDATE cre_credito_garantia
+            SET hasta = CASE WHEN @fechaTexto >= desde THEN @fechaTexto ELSE desde END
+            WHERE credito_id = @creditoId
+              AND hasta IS NULL;
+            """;
+
+        await transaccion.Conexion.ExecuteAsync(new CommandDefinition(
+            sqlCerrarGarantiasReales,
+            new { creditoId, fechaTexto },
+            transaccion.Transaccion,
+            cancellationToken: ct)).ConfigureAwait(false);
+    }
+
     private sealed class FilaTitular
     {
         public string SocioId { get; init; } = string.Empty;

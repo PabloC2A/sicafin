@@ -39,7 +39,9 @@ public sealed record DesembolsoAnuladoDto(
     DateOnly FechaContable,
     Guid? AprobadoPor,
     Guid? SolicitudAprobacionId,
-    string HuellaIntencion);
+    string HuellaIntencion,
+    bool PendienteDobleFirma = false,
+    Guid? IntencionFinancieraId = null);
 
 /// <summary>
 /// Caso de uso Anular desembolso:
@@ -69,6 +71,7 @@ public sealed class ServicioAnularDesembolso
     private readonly IReversoOperacionRepositorio _repositorio;
     private readonly ITransaccionRepositorio _transacciones;
     private readonly Contabilizar _contabilizar;
+    private readonly TimeProvider _reloj;
 
     /// <summary>Inicializa el servicio de anulación de desembolsos de supervisión de caja.</summary>
     public ServicioAnularDesembolso(
@@ -78,7 +81,8 @@ public sealed class ServicioAnularDesembolso
         IUsuarioAccesoRepositorio usuarios,
         IReversoOperacionRepositorio repositorio,
         ITransaccionRepositorio transacciones,
-        Contabilizar contabilizar)
+        Contabilizar contabilizar,
+        TimeProvider? reloj = null)
     {
         ArgumentNullException.ThrowIfNull(ejecutor);
         ArgumentNullException.ThrowIfNull(sesion);
@@ -95,6 +99,7 @@ public sealed class ServicioAnularDesembolso
         _repositorio = repositorio;
         _transacciones = transacciones;
         _contabilizar = contabilizar;
+        _reloj = reloj ?? TimeProvider.System;
     }
 
     /// <summary>Anula el desembolso de un crédito vigente sin pagos en una sola unidad de trabajo idempotente.</summary>
@@ -230,19 +235,29 @@ public sealed class ServicioAnularDesembolso
                 "El neto del desembolso ya no está disponible en la cuenta de ahorro del socio (R-02).");
         }
 
-        var versionProductoId = await _repositorio
-            .ResolverVersionDeDesembolso(
-                tx,
-                desembolso.TransaccionDesembolsoId,
-                desembolso.CuentaAhorroId,
-                desembolso.ValorNetoCentavos,
-                ct)
+        var movDesembolso = await _repositorio
+            .ResolverMovimientoDesembolso(tx, desembolso.TransaccionDesembolsoId, desembolso.CuentaAhorroId, ct)
             .ConfigureAwait(false);
-        if (versionProductoId is null)
+        if (movDesembolso is null)
         {
             return Error.Funcional(
                 "E-AHO-SALDO-INSUFICIENTE",
-                "No existe saldo suficiente en la cuenta de ahorro para debitar el neto del desembolso.");
+                "No existe saldo suficiente en la cuenta de ahorro para debitar el desembolso.");
+        }
+
+        var versionProductoId = movDesembolso.Value.VersionProductoId;
+        var montoAnularCentavos = movDesembolso.Value.MontoAcreditadoCentavos > 0
+            ? movDesembolso.Value.MontoAcreditadoCentavos
+            : desembolso.ValorNetoCentavos;
+
+        var saldoVersionActual = await _repositorio
+            .ObtenerSaldoActualCuenta(tx, desembolso.CuentaAhorroId, versionProductoId, ct)
+            .ConfigureAwait(false);
+        if (saldoVersionActual < montoAnularCentavos)
+        {
+            return Error.Funcional(
+                "E-AHO-SALDO-INSUFICIENTE",
+                "No existe saldo suficiente en la cuenta de ahorro para debitar el desembolso.");
         }
 
         var tipoAnulacion = await _repositorio
@@ -257,14 +272,59 @@ public sealed class ServicioAnularDesembolso
 
         var requiereDobleFirma = tipoAnulacion.RequiereDobleFirma &&
             (tipoAnulacion.MontoDobleFirma.Centavos == 0 ||
-             desembolso.ValorNetoCentavos >= tipoAnulacion.MontoDobleFirma.Centavos);
+             montoAnularCentavos >= tipoAnulacion.MontoDobleFirma.Centavos);
 
         Guid? aprobadorEfectivo = null;
         if (requiereDobleFirma && comando.SolicitudAprobacionId is null)
         {
-            return Error.Funcional(
-                CodigosError.Tes013,
-                "La anulación de desembolso exige doble firma mediante una solicitud aprobada por otro supervisor (R-03).");
+            var intencionId = Guid.CreateVersion7();
+            var nuevaSolicitudId = Guid.CreateVersion7();
+            var cargaJson = JsonSerializer.Serialize(new
+            {
+                TransaccionOriginalId = desembolso.TransaccionDesembolsoId,
+                comando.CreditoId,
+                Motivo = motivoLimpio,
+            });
+
+            await _repositorio
+                .RegistrarIntencionYSolicitudAprobacion(
+                    tx,
+                    intencionId,
+                    comando.ComandoId.ToString("D"),
+                    OperacionAnularDesembolso,
+                    cargaJson,
+                    huella,
+                    nuevaSolicitudId,
+                    actorId,
+                    _reloj.GetUtcNow(),
+                    ct)
+                .ConfigureAwait(false);
+
+            var pendienteDto = new DesembolsoAnuladoDto(
+                desembolso.CreditoId,
+                desembolso.DesembolsoId,
+                desembolso.NumeroOperacion,
+                Guid.Empty,
+                string.Empty,
+                Guid.Empty,
+                string.Empty,
+                desembolso.CuentaAhorroId,
+                Guid.Empty,
+                montoAnularCentavos,
+                desembolso.SaldoContableCuentaCentavos,
+                BloqueosLiberados: 0,
+                MontoBloqueosLiberadosCentavos: 0,
+                EstadoCreditoResultante: "PENDIENTE_DOBLE_FIRMA",
+                desembolso.FechaDesembolso,
+                AprobadoPor: null,
+                SolicitudAprobacionId: nuevaSolicitudId,
+                HuellaIntencion: huella,
+                PendienteDobleFirma: true,
+                IntencionFinancieraId: intencionId);
+
+            return new SalidaComando<DesembolsoAnuladoDto>(
+                nuevaSolicitudId.ToString("D", CultureInfo.InvariantCulture),
+                pendienteDto);
         }
 
         if (comando.SolicitudAprobacionId is { } solicitudAprobacionId)
@@ -291,12 +351,12 @@ public sealed class ServicioAnularDesembolso
 
         var documentoSoporte = FormarDocumentoSoporte(desembolso.NumeroOperacion);
         var glosa = FormarGlosaAnulacion(desembolso.NumeroOperacion, motivoLimpio);
-        var valorNeto = Dinero.DeCentavos(desembolso.ValorNetoCentavos);
+        var valorAnulacion = Dinero.DeCentavos(montoAnularCentavos);
 
         // contabilización atómica de la transacción ANULACION y su asiento aprobado.
         var solicitudContab = new SolicitudContabilizacion(
             tipoAnulacion.TipoId,
-            valorNeto,
+            valorAnulacion,
             glosa,
             TurnoId: null,
             SocioId: desembolso.SocioId,
@@ -306,7 +366,7 @@ public sealed class ServicioAnularDesembolso
             Partidas:
             [
                 new PartidaAContabilizar(
-                    valorNeto,
+                    valorAnulacion,
                     Componente: ComponenteContableCapital,
                     ProductoId: desembolso.ProductoId,
                     SegmentoId: desembolso.SegmentoId,
@@ -325,16 +385,24 @@ public sealed class ServicioAnularDesembolso
 
         var contab = contabRes.Valor;
 
-        // Paso 4: debitar el neto de la cuenta de ahorro del socio (operación nueva, revierte_movimiento_id = NULL).
-        var saldoCuentaActual = await _repositorio
-            .ObtenerSaldoActualCuenta(tx, desembolso.CuentaAhorroId, versionProductoId.Value, ct)
+        // Paso 4: liberar primero los bloqueos/garantías de ahorro vinculados al crédito (incluyendo ENCAJE_CREDITO).
+        var bloqueosVigentes = await _repositorio
+            .ListarBloqueosGarantiaVigentesPorCredito(tx, desembolso.CreditoId, ct)
             .ConfigureAwait(false);
-        var saldoResultante = checked(saldoCuentaActual - desembolso.ValorNetoCentavos);
+        await _repositorio
+            .LiberarGarantiasYBloqueosDeCredito(tx, desembolso.CreditoId, bloqueosVigentes, contab.FechaContable, ct)
+            .ConfigureAwait(false);
+
+        // Paso 5: debitar el monto acreditado en la cuenta de ahorro del socio (bruto cuando hubo encaje depositado).
+        var saldoCuentaActual = await _repositorio
+            .ObtenerSaldoActualCuenta(tx, desembolso.CuentaAhorroId, versionProductoId, ct)
+            .ConfigureAwait(false);
+        var saldoResultante = checked(saldoCuentaActual - montoAnularCentavos);
         if (saldoResultante < 0)
         {
             return Error.Funcional(
                 CodigosError.Aho004,
-                "El saldo de la cuenta de ahorro es insuficiente para debitar el neto del desembolso.");
+                "El saldo de la cuenta de ahorro es insuficiente para debitar el desembolso.");
         }
 
         var secuencia = await _repositorio
@@ -348,23 +416,15 @@ public sealed class ServicioAnularDesembolso
                 movimientoDebitoId,
                 contab.TransaccionId,
                 desembolso.CuentaAhorroId,
-                versionProductoId.Value,
+                versionProductoId,
                 "D",
-                desembolso.ValorNetoCentavos,
+                montoAnularCentavos,
                 saldoResultante,
-                deltaSaldoContableCentavos: -desembolso.ValorNetoCentavos,
+                deltaSaldoContableCentavos: -montoAnularCentavos,
                 contab.FechaContable,
                 secuencia,
                 revierteMovimientoId: null,
                 ct)
-            .ConfigureAwait(false);
-
-        // Paso 5: liberar los bloqueos/garantías de ahorro vinculados al crédito.
-        var bloqueosVigentes = await _repositorio
-            .ListarBloqueosGarantiaVigentesPorCredito(tx, desembolso.CreditoId, ct)
-            .ConfigureAwait(false);
-        await _repositorio
-            .LiberarGarantiasYBloqueosDeCredito(tx, desembolso.CreditoId, bloqueosVigentes, contab.FechaContable, ct)
             .ConfigureAwait(false);
 
         // Dejar el crédito CANCELADO por la anulación del desembolso (conservando cre_desembolso y tes_transaccion original).
@@ -373,7 +433,7 @@ public sealed class ServicioAnularDesembolso
             .ConfigureAwait(false);
 
         var montoBloqueosLiberados = bloqueosVigentes.Sum(static b => b.ValorCentavos);
-        var saldoContableResultante = checked(desembolso.SaldoContableCuentaCentavos - desembolso.ValorNetoCentavos);
+        var saldoContableResultante = checked(desembolso.SaldoContableCuentaCentavos - montoAnularCentavos);
 
         var dto = new DesembolsoAnuladoDto(
             desembolso.CreditoId,
@@ -385,7 +445,7 @@ public sealed class ServicioAnularDesembolso
             contab.NumeroAsiento,
             desembolso.CuentaAhorroId,
             movimientoDebitoId,
-            desembolso.ValorNetoCentavos,
+            montoAnularCentavos,
             saldoContableResultante,
             bloqueosVigentes.Count,
             montoBloqueosLiberados,

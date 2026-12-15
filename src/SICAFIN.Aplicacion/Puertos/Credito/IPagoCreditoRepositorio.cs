@@ -162,4 +162,11 @@ public interface IPagoCreditoRepositorio
         Guid turnoId,
         Dinero monto,
         CancellationToken ct = default);
+
+    /// <summary>Libera bloqueos vigentes (<c>ENCAJE_CREDITO</c>/<c>GARANTE</c>) y garantías reales al cancelar el crédito.</summary>
+    Task LiberarGarantiasYBloqueosPorCancelacion(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid creditoId,
+        DateOnly fechaOperativa,
+        CancellationToken ct = default);
 }

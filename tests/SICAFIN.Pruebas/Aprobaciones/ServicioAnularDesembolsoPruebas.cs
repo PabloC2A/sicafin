@@ -110,14 +110,22 @@ public sealed class ServicioAnularDesembolsoPruebas : BaseDePrueba
 
     [Fact]
     [Trait("Criterio", "SCRUM-152/CA-6")]
-    public async Task ReglaR03_SinDobleFirmaAprobada_RechazaAnulacion()
+    public async Task ReglaR03_SinSolicitudAutogeneraPendienteYSinAprobarRechazaAnulacion()
     {
         var esc = SembrarEscenario(valorNeto: 80000, saldoInicialAntesDesembolso: 20000, bloqueoEncaje: 0);
         var servicio = CrearServicio();
         using var sesion = SesionActual.Establecer(esc.SupervisorId, "sup.d24", esc.SesionSupervisorId, ["SUPERVISOR"]);
 
-        var res = await servicio.AnularDesembolso(
+        var pend = await servicio.AnularDesembolso(
             new AnularDesembolsoComando(Guid.CreateVersion7(), esc.CreditoId, "Sin doble firma"),
+            TestContext.Current.CancellationToken);
+
+        Assert.False(pend.EsFallo);
+        Assert.True(pend.Datos!.PendienteDobleFirma);
+        Assert.NotNull(pend.Datos.SolicitudAprobacionId);
+
+        var res = await servicio.AnularDesembolso(
+            new AnularDesembolsoComando(Guid.CreateVersion7(), esc.CreditoId, "Sin doble firma", pend.Datos.SolicitudAprobacionId),
             TestContext.Current.CancellationToken);
 
         Assert.True(res.EsFallo);
@@ -342,11 +350,11 @@ public sealed class ServicioAnularDesembolsoPruebas : BaseDePrueba
             INSERT INTO cmp_producto_financiero(producto_id,tipo,codigo,nombre,estado,monto_minimo_apertura,vigente_desde)
             VALUES(@prodCre,'CREDITO','CRE-D24','Crédito D24','EN_EVALUACION',0,'2026-01-01');
             INSERT INTO cre_producto_credito(producto_id,segmento_id,nombre,metodo,tasa_nominal_anual,monto_maximo,plazo_max_meses,pct_encaje,garantes_requeridos)
-            VALUES(@prodCre,@segId,'Consumo D24','FRANCES',12000000,1000000,36,0,0);
+            VALUES(@prodCre,@segId,'Consumo D24','FRANCES',120000,1000000,36,0,0);
             INSERT INTO cre_solicitud_credito(solicitud_id,socio_id,producto_id,version_manual_id,monto,plazo_meses,destino,capacidad_pago,pct_sobre_activos,socio_es_dignatario,estado)
             VALUES(@solId,@socioId,@prodCre,@verId,@valorNeto,12,'Consumo',50000,100000,0,'APROBADA');
             INSERT INTO cre_credito(credito_id,numero_operacion,solicitud_id,socio_id,producto_id,monto,numero_cuotas,periodicidad_pago,tipo_origen,origen_operacion,tipo_operacion,destino_financiero,actividad_destino,parroquia_destino_id,fecha_concesion,fecha_vencimiento,tasa_nominal_anual,tasa_efectiva_anual,fecha_desembolso,tasa_maxima_aplicada,saldo_capital,estado_cartera,estado)
-            VALUES(@credId,'OP-D24-001',@solId,@socioId,@prodCre,@valorNeto,12,'MENSUAL','NUEVA','PROPIO','CREDITO','CONSUMO','GENERAL','PAR-D24','2026-11-01','2027-11-01',12000000,12680000,'2026-11-26',16770000,@valorNeto,'POR_VENCER','VIGENTE');
+            VALUES(@credId,'OP-D24-001',@solId,@socioId,@prodCre,@valorNeto,12,'MENSUAL','NUEVA','PROPIO','CREDITO','CONSUMO','GENERAL','PAR-D24','2026-11-01','2027-11-01',120000,126800,'2026-11-26',167700,@valorNeto,'POR_VENCER','VIGENTE');
             """,
             new
             {

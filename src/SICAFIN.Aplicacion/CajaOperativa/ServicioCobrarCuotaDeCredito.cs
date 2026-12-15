@@ -1104,6 +1104,10 @@ public sealed class ServicioCobrarCuotaDeCredito
 
         await _pagos.ActualizarCuotasPagadas(tx, resultadoPago.CuotasModificadas, ct).ConfigureAwait(false);
         await _pagos.ActualizarCreditoTrasPago(tx, credito, ct).ConfigureAwait(false);
+        if (credito.Estado == EstadoCredito.Cancelado)
+        {
+            await _pagos.LiberarGarantiasYBloqueosPorCancelacion(tx, credito.CreditoId, fecha, ct).ConfigureAwait(false);
+        }
         await _pagos.InsertarPagoYDetalles(tx, pagoPersistir, ct).ConfigureAwait(false);
 
         foreach (var (cuenta, mov) in movimientosAhorroADebitar)

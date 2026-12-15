@@ -180,6 +180,7 @@ public sealed class CreditoRepositorio : ICreditoRepositorio
     private const string SqlActualizarEstadoDesembolso = """
         UPDATE cre_credito
         SET fecha_desembolso = @fechaDesembolso,
+            tasa_efectiva_anual = @tasaEfectivaAnual,
             tasa_maxima_aplicada = @tasaMaximaAplicada,
             saldo_capital = @saldoCapital,
             estado = @estado
@@ -459,6 +460,7 @@ public sealed class CreditoRepositorio : ICreditoRepositorio
             {
                 creditoId = credito.CreditoId,
                 fechaDesembolso = credito.FechaDesembolso,
+                tasaEfectivaAnual = credito.TasaEfectivaAnual.Millonesimas,
                 tasaMaximaAplicada = credito.TasaMaximaAplicada?.Millonesimas,
                 saldoCapital = credito.SaldoCapital.Centavos,
                 estado = credito.EstadoComoTexto(),
