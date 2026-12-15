@@ -14,7 +14,13 @@
     <Setter Property="BorderBrush" Value="{DynamicResource ColorSecundario}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
-    <Setter Property="Padding" Value="{DynamicResource Espacio16}" />
+    <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
+    <Setter Property="Padding" Value="{DynamicResource RellenoControl}" />
+  </Style>
+
+  <Style Selector="Border.resumen-operacion > TextBlock,
+                   Border.resumen-operacion > SelectableTextBlock">
+    <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
 
   <Style Selector="Border.tarjeta-kpi">

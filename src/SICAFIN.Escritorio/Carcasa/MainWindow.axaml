@@ -73,6 +73,13 @@
         <pan:PanelRolesUsuario x:Name="FormularioRolesUsuario" DataContext="{Binding UsuariosActiva}" />
       </dialogos:SuperficieModal>
     </dialogos:CapaDialogo>
+    <dialogos:CapaDialogo x:Name="ModalAccesoUsuario" AnchoPreferido="580"
+                          IsVisible="{Binding UsuariosActiva.MostrarModalAcceso, FallbackValue=False}"
+                          ComandoCerrar="{Binding UsuariosActiva.CerrarModalAccesoCommand}">
+      <dialogos:SuperficieModal>
+        <pan:DialogoAccesoUsuario x:Name="FormularioAccesoUsuario" DataContext="{Binding UsuariosActiva}" />
+      </dialogos:SuperficieModal>
+    </dialogos:CapaDialogo>
     <dialogos:CapaDialogo x:Name="PanelAltaAhorro" Lateral="True"
                          IsVisible="{Binding ProductosAhorroActiva.MostrarEditorProducto, FallbackValue=False}"
                          ComandoCerrar="{Binding ProductosAhorroActiva.CancelarAltaCommand}">
@@ -286,6 +293,7 @@
           <Binding Path="!#ModalCerrarSuplencia.IsVisible" />
           <Binding Path="!#ModalNuevoUsuario.IsVisible" />
           <Binding Path="!#PanelRolesUsuario.IsVisible" />
+          <Binding Path="!#ModalAccesoUsuario.IsVisible" />
           <Binding Path="!#PanelAltaAhorro.IsVisible" />
           <Binding Path="!#SuperficieAccionAhorro.IsVisible" />
           <Binding Path="!#ModalReferencia.IsVisible" />

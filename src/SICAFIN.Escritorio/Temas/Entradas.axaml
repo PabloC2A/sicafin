@@ -51,6 +51,7 @@
     <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
     <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
     <Setter Property="Padding" Value="{DynamicResource RellenoControl}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 
   <Style Selector="ComboBox:pointerover /template/ Border#Background">

@@ -134,6 +134,7 @@ public sealed class CoberturaVisualEscritorioPruebas
                 (new DialogoCierreSuplencia(), porTipo[typeof(PantallaSuplenciaViewModel)]),
                 (new DialogoNuevoUsuario(), porTipo[typeof(PantallaUsuariosViewModel)]),
                 (new PanelRolesUsuario(), porTipo[typeof(PantallaUsuariosViewModel)]),
+                (new DialogoAccesoUsuario(), porTipo[typeof(PantallaUsuariosViewModel)]),
                 (new DialogoConfigurarTipo(), porTipo[typeof(PantallaTiposTransaccionViewModel)]),
                 (new VistaPreviaReporte(), new VistaPreviaReporteViewModel(canal, new ConsultaReporteContableSolicitud(), static _ => Task.FromResult<string?>(null))),
             };

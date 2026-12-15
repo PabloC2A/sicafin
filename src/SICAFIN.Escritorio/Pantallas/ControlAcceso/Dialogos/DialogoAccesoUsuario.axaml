@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoAccesoUsuario"
+             x:DataType="pan:PantallaUsuariosViewModel">
+  <dialogos:DialogoFormulario Titulo="Acceso de la cuenta"
+                              Subtitulo="Desbloquee la cuenta o registre su baja efectiva. La fecha solo se usa para dar de baja."
+                              MostrarBotonAceptar="False"
+                              TextoCancelar="Cerrar"
+                              ComandoCancelar="{Binding CerrarModalAccesoCommand}"
+                              MensajeError="{Binding MensajeErrorActual}"
+                              Ocupado="{Binding Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12">
+        <Border Classes="banner-informativo"
+                IsVisible="{Binding MensajeInformativoActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <SelectableTextBlock Text="{Binding MensajeInformativoActual}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </Border>
+
+        <StackPanel Spacing="12" IsVisible="{Binding !HayConfirmacionAcceso}" IsEnabled="{Binding PuedeEditar}">
+          <diseno:GrillaCamposAdaptativa AnchoColapso="500"
+                                         ColumnasMaximas="2"
+                                         ColumnSpacing="16"
+                                         RowSpacing="12">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Usuario para gestión de acceso" Classes="etiqueta-campo" />
+              <Border Classes="resumen-operacion">
+                <TextBlock Text="{Binding ResumenUsuarioAcceso}" TextWrapping="Wrap" />
+              </Border>
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+              <TextBlock x:Name="EtiquetaFechaBaja" Text="Fecha efectiva de baja" Classes="etiqueta-campo" />
+              <form:CampoFecha SelectedDate="{Binding FechaBajaAcceso, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                               AutomationProperties.LabeledBy="{Binding #EtiquetaFechaBaja}" />
+            </StackPanel>
+          </diseno:GrillaCamposAdaptativa>
+        </StackPanel>
+
+        <Border Classes="banner-advertencia" IsVisible="{Binding HayConfirmacionAcceso}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="{Binding ConfirmacionAcceso}"
+                       TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" />
+            <WrapPanel HorizontalAlignment="Right" ItemSpacing="12" LineSpacing="8">
+              <Button Classes="boton-secundario"
+                      Content="Cancelar"
+                      Command="{Binding CancelarGestionAccesoCommand}" />
+              <Button Classes="boton-precaucion"
+                      Content="Confirmar acción"
+                      Command="{Binding ConfirmarGestionAccesoCommand}" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+
+    <dialogos:DialogoFormulario.AccionesAdicionales>
+      <WrapPanel ItemSpacing="12"
+                 LineSpacing="8"
+                 IsVisible="{Binding !HayConfirmacionAcceso}"
+                 IsEnabled="{Binding PuedeEditar}">
+        <Button x:Name="BotonPrepararDesbloqueo"
+                Classes="boton-secundario"
+                Content="Desbloquear"
+                Command="{Binding PrepararDesbloqueoCommand}" />
+        <Button x:Name="BotonPrepararBaja"
+                Classes="boton-peligro"
+                Content="Dar de baja"
+                Command="{Binding PrepararBajaCommand}" />
+      </WrapPanel>
+    </dialogos:DialogoFormulario.AccionesAdicionales>
+  </dialogos:DialogoFormulario>
+</UserControl>
