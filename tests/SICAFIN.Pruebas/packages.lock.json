@@ -4,13 +4,13 @@
     "net10.0": {
       "Avalonia.Headless": {
         "type": "Direct",
-        "requested": "[12.2.0, )",
-        "resolved": "12.2.0",
-        "contentHash": "U4iPjY6RvonX5t8+u2zMLG91ElgGBlW5DtA23tWmfztDvJtTZuVwBQLkwCSWlNbBitNyUAWGl8vlz7c7iAIm8Q==",
+        "requested": "[12.2.1, )",
+        "resolved": "12.2.1",
+        "contentHash": "yJ0oD8NXmoatTN7hXFh/pMFyu+eIFo8uyMZpqr3+Q0eGRx5bFd/0UavRgBvOjF2zZHLZy/7VLDAuo5chVk0sTg==",
         "dependencies": {
-          "Avalonia": "12.2.0",
-          "Avalonia.Fonts.Inter": "12.2.0",
-          "Avalonia.HarfBuzz": "12.2.0"
+          "Avalonia": "12.2.1",
+          "Avalonia.Fonts.Inter": "12.2.1",
+          "Avalonia.HarfBuzz": "12.2.1"
         }
       },
       "FsCheck": {
@@ -483,7 +483,7 @@
           "Avalonia": "[12.2.1, )",
           "Avalonia.Controls.DataGrid": "[12.1.2, )",
           "Avalonia.Desktop": "[12.2.1, )",
-          "Avalonia.Fonts.Inter": "[12.2.0, )",
+          "Avalonia.Fonts.Inter": "[12.2.1, )",
           "CommunityToolkit.Mvvm": "[8.4.2, )",
           "FluentAvaloniaUI": "[3.1.0, )",
           "Grpc.Net.Client": "[2.85.0, )",
@@ -569,11 +569,11 @@
       },
       "Avalonia.Fonts.Inter": {
         "type": "CentralTransitive",
-        "requested": "[12.2.0, )",
-        "resolved": "12.2.0",
-        "contentHash": "IlTAKCjIktVrwmnmO3tluWetpuSJjyCybMlfTvxu/CP85hKPvpvAa3SnE4h6rm7Lr2bY1UD6Pargaq9bACLpjA==",
+        "requested": "[12.2.1, )",
+        "resolved": "12.2.1",
+        "contentHash": "hh4P6TUEKa649lk/RPqch4voIh5ierkvgnxY49+bTp5r3s5Ks/JCLu+9Sl9R9a0ohxz4xeViQiX0X7XzYMpYtQ==",
         "dependencies": {
-          "Avalonia": "12.2.0"
+          "Avalonia": "12.2.1"
         }
       },
       "ClosedXML": {

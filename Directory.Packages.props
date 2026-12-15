@@ -40,7 +40,7 @@
   <ItemGroup Label="Escritorio (solo marco MIT gratuito)">
     <PackageVersion Include="Avalonia" Version="12.2.1" />
     <PackageVersion Include="Avalonia.Desktop" Version="12.2.1" />
-    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.0" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.1" />
     <PackageVersion Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
     <PackageVersion Include="Material.Icons.Avalonia" Version="3.0.2" />
     <PackageVersion Include="FluentAvaloniaUI" Version="3.1.0" />
@@ -56,7 +56,7 @@
     <PackageVersion Include="FsCheck.Xunit.v3" Version="3.6.0" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.1" />
     <!-- Pruebas de vistas sin pantalla (aprobado por el PO el 25/11/2026). -->
-    <PackageVersion Include="Avalonia.Headless" Version="12.2.0" />
+    <PackageVersion Include="Avalonia.Headless" Version="12.2.1" />
   </ItemGroup>
 
 </Project>
