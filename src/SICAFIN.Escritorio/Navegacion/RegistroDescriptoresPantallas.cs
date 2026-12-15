@@ -1,7 +1,7 @@
 ﻿using System.Collections.Frozen;
 using Material.Icons;
-using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Escritorio.Pantallas;
 
 namespace SICAFIN.Escritorio.Navegacion;
 
