@@ -278,7 +278,9 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.False(superior.IsEffectivelyEnabled);
                 Assert.Equal(panel.Bounds.Width, superficie.Bounds.Right, precision: 1);
                 Assert.InRange(superficie.Bounds.Width, 1, 560);
-                Assert.Single(Assert.Single(roles.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>()).ColumnDefinitions);
+                var camposRoles = Assert.Single(roles.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>());
+                Assert.Equal(430, camposRoles.AnchoColapso);
+                Assert.Equal(2, camposRoles.ColumnDefinitions.Count);
                 ventana.Width = 1024;
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal(ventana.ClientSize, panel.Bounds.Size);

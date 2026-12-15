@@ -65,6 +65,9 @@
                     <TextBlock Text="Código cuenta contable (opcional)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding CodigoCuentaPago}" AutomationProperties.Name="Código cuenta contable (opcional)"/>
                   </StackPanel>
+                  </diseno:GrillaCamposAdaptativa>
+                      <TextBlock Text="Respaldo y doble firma" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
+                      <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Documento soporte *" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding DocumentoSoportePago}" AutomationProperties.Name="Documento soporte *"/>
@@ -88,7 +91,7 @@
                   <TextBlock x:Name="EtiquetaConceptoPago" Text="Concepto del pago *" Classes="etiqueta-campo" />
                   <TextBox Text="{Binding ConceptoPago}" AutomationProperties.LabeledBy="{Binding #EtiquetaConceptoPago}" />
                 </StackPanel>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar orden de pago"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar orden de pago"
                         Command="{Binding RegistrarOrdenPagoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenOrdenPago}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenOrdenPago, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -147,6 +150,9 @@
                     <TextBlock Text="Código cuenta contable (opcional)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding CodigoCuentaIngreso}" AutomationProperties.Name="Código cuenta contable (opcional)"/>
                   </StackPanel>
+                  </diseno:GrillaCamposAdaptativa>
+                      <TextBlock Text="Respaldo y doble firma" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
+                      <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding DocumentoSoporteIngreso}" AutomationProperties.Name="Documento soporte"/>
@@ -165,6 +171,9 @@
                               DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
                               AutomationProperties.Name="Aprobador de orden de ingreso (opcional)" />
                   </StackPanel>
+                  </diseno:GrillaCamposAdaptativa>
+                      <TextBlock Text="Licitud de fondos (si aplica)" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
+                      <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Beneficiario final (licitud, si aplica)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding BeneficiarioFinalLicitud}" AutomationProperties.Name="Beneficiario final (licitud, si aplica)"/>
@@ -190,7 +199,7 @@
                   <TextBlock x:Name="EtiquetaConceptoIngreso" Text="Concepto del ingreso" Classes="etiqueta-campo" />
                   <TextBox Text="{Binding ConceptoIngreso}" AutomationProperties.LabeledBy="{Binding #EtiquetaConceptoIngreso}" />
                 </StackPanel>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar orden de ingreso"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar orden de ingreso"
                         Command="{Binding RegistrarOrdenIngresoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenOrdenIngreso}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenOrdenIngreso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

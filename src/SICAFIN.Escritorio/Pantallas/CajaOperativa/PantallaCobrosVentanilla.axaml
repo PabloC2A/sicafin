@@ -38,14 +38,14 @@
                                      IsVisible="{Binding ResumenCredito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorCuotas.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="70,110,110,110,110,130,*" ColumnSpacing="10">
-                      <TextBlock Grid.Column="0" Text="NRO" Classes="encabezado-lista-entidad" />
+                    <Grid ColumnDefinitions="0.65*,1.05*,1*,1*,1*,1.3*,1.15*" ColumnSpacing="10">
+                      <TextBlock Grid.Column="0" Text="N.º" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="VENCE" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="CAPITAL" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="3" Text="INTERÉS" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="4" Text="MORA" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="5" Text="PENDIENTE" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="6" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="CAPITAL" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="3" Text="INTERÉS" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="4" Text="MORA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="5" Text="PENDIENTE" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="6" Text="ESTADO" Classes="encabezado-lista-entidad" HorizontalAlignment="Center" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -53,14 +53,15 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaCuotaCobroTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="70,110,110,110,110,130,*" ColumnSpacing="10">
-                              <TextBlock Grid.Column="0" Text="{Binding Numero}" />
-                              <TextBlock Grid.Column="1" Text="{Binding Vencimiento, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
-                              <TextBlock Grid.Column="2" Text="{Binding Capital}" />
-                              <TextBlock Grid.Column="3" Text="{Binding Interes}" />
-                              <TextBlock Grid.Column="4" Text="{Binding MoraPendiente}" />
-                              <TextBlock Grid.Column="5" Text="{Binding SaldoPendienteTotal}" />
-                              <TextBlock Grid.Column="6" Text="{Binding Estado}" />
+                            <Grid ColumnDefinitions="0.65*,1.05*,1*,1*,1*,1.3*,1.15*" ColumnSpacing="10">
+                              <TextBlock Grid.Column="0" Text="{Binding Numero}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding Vencimiento, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Text="{Binding Capital}" Classes="entidad-mono" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="3" Text="{Binding Interes}" Classes="entidad-mono" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="4" Text="{Binding MoraPendiente}" Classes="entidad-mono" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="5" Text="{Binding SaldoPendienteTotal}" Classes="entidad-mono" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" FontWeight="SemiBold" />
+                              <prim:InsigniaEstado Grid.Column="6" Texto="{Binding Estado}" Tipo="{Binding Estado}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -99,6 +100,9 @@
                     <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding DocumentoCuota}"  AutomationProperties.Name="Documento soporte"/>
                   </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <TextBlock Text="Doble firma (si aplica)" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
@@ -113,7 +117,7 @@
                               AutomationProperties.Name="Supervisor aprobador (opcional)" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cobrar cuota"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Cobrar cuota"
                         Command="{Binding CobrarCuotaCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenPagoCuota}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenPagoCuota, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -135,13 +139,13 @@
                                      IsVisible="{Binding ResumenSocioCargos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="720" IsVisible="{Binding !PaginadorCargos.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="150,110,110,110,120,*" ColumnSpacing="10">
+                    <Grid ColumnDefinitions="1.6*,1.05*,1*,1*,1.3*,1.15*" ColumnSpacing="10">
                       <TextBlock Grid.Column="0" Text="CONCEPTO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="FECHA" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="VALOR" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="3" Text="PAGADO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="4" Text="PENDIENTE" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="5" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="VALOR" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="3" Text="PAGADO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="4" Text="PENDIENTE" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="5" Text="ESTADO" Classes="encabezado-lista-entidad" HorizontalAlignment="Center" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -150,13 +154,14 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaCargoSocioTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="150,110,110,110,120,*" ColumnSpacing="10">
-                              <TextBlock Grid.Column="0" Text="{Binding CodigoConcepto}" />
-                              <TextBlock Grid.Column="1" Text="{Binding Fecha, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
-                              <TextBlock Grid.Column="2" Text="{Binding Valor}" />
-                              <TextBlock Grid.Column="3" Text="{Binding Pagado}" />
-                              <TextBlock Grid.Column="4" Text="{Binding SaldoPendiente}" />
-                              <TextBlock Grid.Column="5" Text="{Binding Estado}" />
+                            <Grid ColumnDefinitions="1.6*,1.05*,1*,1*,1.3*,1.15*" ColumnSpacing="10">
+                              <TextBlock Grid.Column="0" Text="{Binding CodigoConcepto}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding Fecha, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Text="{Binding Valor}" Classes="entidad-mono" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="3" Text="{Binding Pagado}" Classes="entidad-mono" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="4" Text="{Binding SaldoPendiente}" Classes="entidad-mono" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" FontWeight="SemiBold" />
+                              <prim:InsigniaEstado Grid.Column="5" Texto="{Binding Estado}" Tipo="{Binding Estado}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -197,6 +202,9 @@
                     <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding DocumentoCargo}"  AutomationProperties.Name="Documento soporte"/>
                   </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <TextBlock Text="Doble firma (si aplica)" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
@@ -211,7 +219,7 @@
                               AutomationProperties.Name="Supervisor aprobador del cargo" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cobrar cargo"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Cobrar cargo"
                         Command="{Binding CobrarCargoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenPagoCargo}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenPagoCargo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

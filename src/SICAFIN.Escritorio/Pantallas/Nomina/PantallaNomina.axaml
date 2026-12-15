@@ -40,14 +40,23 @@
             </StackPanel>
             <TextBlock Text="Ajustes manuales por concepto (opcional)" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
-              <TextBox Text="{Binding EmpleadoAjusteId}" PlaceholderText="Identificador empleado"  AutomationProperties.Name="Identificador empleado"/>
-              <TextBox Text="{Binding ConceptoAjusteId}" PlaceholderText="Identificador concepto nómina"  AutomationProperties.Name="Identificador concepto nómina"/>
-              <TextBox Text="{Binding ValorAjusteTexto}" PlaceholderText="Valor (USD)"  AutomationProperties.Name="Valor (USD)"/>
+              <StackPanel Spacing="4">
+                <TextBlock x:Name="EtiquetaEmpleadoAjusteId" Text="Identificador del empleado" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding EmpleadoAjusteId}" AutomationProperties.LabeledBy="{Binding #EtiquetaEmpleadoAjusteId}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock x:Name="EtiquetaConceptoAjusteId" Text="Identificador del concepto de nómina" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding ConceptoAjusteId}" AutomationProperties.LabeledBy="{Binding #EtiquetaConceptoAjusteId}" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock x:Name="EtiquetaValorAjusteTexto" Text="Valor del ajuste (USD)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding ValorAjusteTexto}" AutomationProperties.LabeledBy="{Binding #EtiquetaValorAjusteTexto}" />
+              </StackPanel>
             </diseno:GrillaCamposAdaptativa>
-            <StackPanel Orientation="Horizontal" Spacing="10">
+            <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
               <Button Classes="boton-secundario" Content="Agregar ajuste" Command="{Binding AgregarAjusteNominaCommand}" />
               <Button Classes="boton-secundario" Content="Quitar ajuste" Command="{Binding QuitarAjusteNominaCommand}" />
-            </StackPanel>
+            </WrapPanel>
             <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding AjustesManuales}"
                      SelectedItem="{Binding AjusteSeleccionado, Mode=TwoWay}"
                      IsVisible="{Binding AjustesManuales.Count}">
@@ -57,13 +66,13 @@
                     <Grid ColumnDefinitions="*,*,120" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding EmpleadoId}" TextTrimming="CharacterEllipsis" />
                       <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding ConceptoNominaId}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Grid.Column="2" Text="{Binding ValorTexto}" />
+                      <TextBlock Grid.Column="2" Text="{Binding ValorTexto}" TextAlignment="Right" />
                     </Grid>
                   </Border>
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
-            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Liquidar rol de pagos"
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Liquidar rol de pagos"
                     Command="{Binding LiquidarRolDePagosCommand}" />
             <SelectableTextBlock Text="{Binding ResumenLiquidacion}" TextWrapping="Wrap"
                                  IsVisible="{Binding ResumenLiquidacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -79,8 +88,8 @@
                   <TextBlock Grid.Column="0" Text="EMPLEADO ID" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="CONCEPTO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="2" Text="TIPO" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="3" Text="BASE" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="4" Text="VALOR" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="3" Text="BASE" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                  <TextBlock Grid.Column="4" Text="VALOR" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
               <tablas:TablaEstandar.Filas>
@@ -92,8 +101,8 @@
                           <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding EmpleadoId}" TextTrimming="CharacterEllipsis" />
                           <TextBlock Grid.Column="1" Text="{Binding CodigoConcepto}" />
                           <TextBlock Grid.Column="2" Text="{Binding TipoConcepto}" />
-                          <TextBlock Grid.Column="3" Text="{Binding Base}" />
-                          <TextBlock Grid.Column="4" Text="{Binding Valor}" />
+                          <TextBlock Grid.Column="3" Text="{Binding Base}" TextAlignment="Right" />
+                          <TextBlock Grid.Column="4" Text="{Binding Valor}" TextAlignment="Right" />
                         </Grid>
                       </Border>
                     </DataTemplate>
@@ -142,7 +151,7 @@
                 <TextBox Text="{Binding GlosaRol}"  AutomationProperties.Name="Glosa contable (opcional)"/>
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
-            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Aprobar rol de pagos"
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Aprobar rol de pagos"
                     Command="{Binding AprobarRolDePagosCommand}" />
             <SelectableTextBlock Text="{Binding ResumenAprobacion}" TextWrapping="Wrap"
                                  IsVisible="{Binding ResumenAprobacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

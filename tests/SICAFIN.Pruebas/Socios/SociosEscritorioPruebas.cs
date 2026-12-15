@@ -8,6 +8,7 @@ using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
+using CatalogoPermisos = SICAFIN.Contratos.Comun.CatalogoPermisos;
 
 namespace SICAFIN.Pruebas.Socios;
 
@@ -32,6 +33,91 @@ public sealed class SociosEscritorioPruebas
                 Assert.Equal("Número de identificación", buscador.MarcadorPosicion);
                 Assert.Contains(modelo.TiposIdentificacion, tipo => tipo.Etiqueta == "Pasaporte");
                 Assert.Contains(modelo.TiposIdentificacion, tipo => tipo.Etiqueta == "Refugiado");
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
+        });
+
+    [Theory]
+    [InlineData(1, "Admitir socio", 560)]
+    [InlineData(1, "Admitir socio", 1200)]
+    [InlineData(2, "Registrar baja de socio", 720)]
+    [InlineData(3, "Calcular liquidación", 720)]
+    [InlineData(3, "Pagar liquidación", 720)]
+    public Task CicloSocio_MantieneSuAccionPrincipalVisibleYAlineada(int indice, string texto, int ancho) =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var transporte = new TransporteSocios();
+            var sesion = new ConstructorSesionEscritorio()
+                .ConServidor(transporte)
+                .ConCapacidades(
+                    CatalogoPermisos.RegistrarPersona,
+                    CatalogoPermisos.AdmitirSocio,
+                    CatalogoPermisos.DarDeBajaSocio,
+                    CatalogoPermisos.LiquidarHaberesCalcular,
+                    CatalogoPermisos.LiquidarHaberesPagar);
+            using var canal = sesion.ConstruirCanal();
+            using var modelo = sesion.PrepararPantalla(new PantallaSociosViewModel(canal));
+            modelo.IndicePestana = indice;
+            var vista = new PantallaSocios { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = ancho, Height = 760 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                var boton = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                    control => control.IsEffectivelyVisible && Equals(control.Content, texto));
+                Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, boton.HorizontalAlignment);
+                System.Windows.Input.ICommand comando = texto switch
+                {
+                    "Admitir socio" => modelo.AdmitirSocioCommand,
+                    "Registrar baja de socio" => modelo.DarDeBajaSocioCommand,
+                    "Calcular liquidación" => modelo.LiquidarHaberesCommand,
+                    _ => modelo.PagarLiquidacionCommand,
+                };
+                Assert.Same(comando, boton.Command);
+                var nombreResultado = texto switch
+                {
+                    "Admitir socio" => "ResultadoAdmision",
+                    "Registrar baja de socio" => "ResultadoBaja",
+                    "Calcular liquidación" => "ResultadoLiquidacion",
+                    _ => "ResultadoPagoLiquidacion",
+                };
+                var resultado = Assert.IsType<Border>(vista.FindControl<Border>(nombreResultado));
+                Assert.False(resultado.IsVisible);
+                Assert.DoesNotContain(boton, resultado.GetVisualDescendants());
+
+                Assert.Contains(vista.GetVisualDescendants().OfType<Border>(),
+                    resumen => resumen.IsEffectivelyVisible && resumen.Classes.Contains("resumen-operacion"));
+
+                if (indice is 1 or 2)
+                {
+                    System.Windows.Input.ICommand[] comandosAdjuntos = indice == 1
+                        ? [modelo.ElegirSolicitudAdmisionCommand, modelo.ElegirEvidenciaAdmisionCommand]
+                        : [modelo.ElegirRespaldoBajaCommand];
+                    foreach (var comandoAdjunto in comandosAdjuntos)
+                    {
+                        var adjuntar = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
+                            control => control.IsEffectivelyVisible && ReferenceEquals(control.Command, comandoAdjunto));
+                        Assert.Equal(new Avalonia.Thickness(0), adjuntar.BorderThickness);
+                        Assert.False(string.IsNullOrWhiteSpace(Avalonia.Automation.AutomationProperties.GetName(adjuntar)));
+                        Assert.Equal(Avalonia.Automation.AutomationProperties.GetName(adjuntar), ToolTip.GetTip(adjuntar));
+                    }
+                }
+
+                if (indice == 1)
+                {
+                    var adjuntos = Assert.Single(vista.GetVisualDescendants().OfType<Grid>(),
+                        control => control.Name == "AdjuntosAdmision" && control.IsEffectivelyVisible);
+                    var columnasEsperadas = ancho == 1200 ? 2 : 1;
+                    Assert.Equal(columnasEsperadas, adjuntos.ColumnDefinitions.Count);
+                    Assert.Equal(columnasEsperadas == 2 ? 1 : 0, Grid.GetColumn(adjuntos.Children[1]));
+                    Assert.Equal(columnasEsperadas == 2 ? 0 : 1, Grid.GetRow(adjuntos.Children[1]));
+                }
             }
             finally
             {

@@ -38,7 +38,15 @@
                                   MostrarBotonLimpiar="False"
                                   ComandoBuscar="{Binding ConsultarManualCommand}" />
             </StackPanel>
-            <SelectableTextBlock Text="{Binding ResumenManual}" TextWrapping="Wrap"
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="TarjetaResultado" Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Manual consultado" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <TextBlock Text="Consulte una fecha de referencia para ver el manual aplicable." TextWrapping="Wrap"
+                       IsVisible="{Binding ResumenManual, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+            <SelectableTextBlock Text="{Binding ResumenManual}" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"
                                  IsVisible="{Binding ResumenManual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
         </Border>

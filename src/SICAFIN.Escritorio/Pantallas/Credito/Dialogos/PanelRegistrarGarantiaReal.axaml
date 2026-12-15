@@ -17,7 +17,8 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
-        <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+        <TextBlock Text="Crédito y respaldo" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Crédito *" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
@@ -25,7 +26,7 @@
             </Border>
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Tipo de garantía *" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaTipoGarantia" Text="Tipo de garantía *" Classes="etiqueta-campo" />
             <ComboBox ItemsSource="{Binding Pantalla.TiposGarantiaReal}" SelectedItem="{Binding Pantalla.TipoGarantiaActual}"
                       HorizontalAlignment="Stretch"
                       DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaGarantiasYGarantesViewModel+OpcionTipoGarantia}"  AutomationProperties.Name="Tipo de garantía"/>
@@ -39,13 +40,16 @@
             </Grid>
             <TextBlock Text="{Binding Pantalla.ResumenPersonaPropietaria}" Classes="texto-secundario" TextWrapping="Wrap" />
           </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <TextBlock Text="Avalúo y cobertura" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <form:CampoTexto Etiqueta="Valor de avalúo (USD) *" Texto="{Binding Pantalla.ValorAvaluoTexto}" Marcador="0.00" />
           <form:CampoTexto Etiqueta="Valor de realización (USD) *" Texto="{Binding Pantalla.ValorRealizacionTexto}" Marcador="0.00" />
           <form:CampoTexto Etiqueta="Valor cubierto (USD) *" Texto="{Binding Pantalla.ValorCubiertoTexto}" Marcador="0.00" />
           <StackPanel Spacing="4">
-            <TextBlock Text="Fecha de avalúo (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaFechaAvaluo" Text="Fecha de avalúo (DD/MM/AAAA) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.FechaAvaluo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                             AutomationProperties.Name="Fecha de avalúo" />
+                             AutomationProperties.Name="Fecha de avalúo" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaAvaluo}" />
           </StackPanel>
           <form:CampoTexto Etiqueta="Perito valuador *" Texto="{Binding Pantalla.Perito}" />
           <StackPanel Spacing="4">

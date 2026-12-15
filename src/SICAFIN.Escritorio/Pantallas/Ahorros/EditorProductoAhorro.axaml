@@ -25,7 +25,7 @@
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Identificación y aprobación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="190" ColumnSpacing="14" RowSpacing="12">
+            <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoColapso="400" ColumnSpacing="14" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Código *" Classes="etiqueta-campo" />
                 <TextBox x:Name="CodigoProductoAhorro" Text="{Binding CodigoProducto, Mode=TwoWay}" MaxLength="200"
@@ -37,8 +37,9 @@
                          AutomationProperties.Name="Nombre del producto" />
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Vigente desde *" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaVigenciaProducto" Text="Vigente desde *" Classes="etiqueta-campo" />
                 <form:CampoFecha x:Name="VigenciaProductoAhorro" AutomationProperties.Name="Vigente desde"
+                                 AutomationProperties.LabeledBy="{Binding #EtiquetaVigenciaProducto}"
                                  SelectedDate="{Binding VigenciaProducto, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" />
               </StackPanel>
               <StackPanel Spacing="4">
@@ -54,7 +55,7 @@
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Condiciones y tasa inicial" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="190" ColumnSpacing="14" RowSpacing="12">
+            <diseno:GrillaCamposAdaptativa x:Name="CamposCondicionesProducto" ColumnasMaximas="2" AnchoColapso="400" ColumnSpacing="14" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Monto de apertura (USD) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
                 <TextBox x:Name="MinimoAperturaAhorro" Text="{Binding MinimoApertura, Mode=TwoWay}" MaxLength="24"
@@ -96,13 +97,13 @@
         </StackPanel>
       </StackPanel>
     </ScrollViewer>
-    <WrapPanel Grid.Row="3" HorizontalAlignment="Right">
+    <WrapPanel Grid.Row="3" HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8">
       <Button Classes="boton-secundario" Content="Cancelar" Command="{Binding CancelarAltaCommand}"
-              IsEnabled="{Binding !Ocupado}" Margin="0,0,10,4" />
+              IsEnabled="{Binding !Ocupado}" />
       <Button Classes="boton-secundario" Content="Verificar resultado" Command="{Binding VerificarCommand}"
-              IsVisible="{Binding !CapturaHabilitada}" IsEnabled="{Binding !Ocupado}" Margin="0,0,10,4" />
+              IsVisible="{Binding !CapturaHabilitada}" IsEnabled="{Binding !Ocupado}" />
       <Button x:Name="GuardarProductoAhorro" Classes="boton-primario" Content="Registrar producto"
-              Command="{Binding GuardarProductoCommand}" IsEnabled="{Binding PuedeEditar}" Margin="0,0,0,4" />
+              Command="{Binding GuardarProductoCommand}" IsEnabled="{Binding PuedeEditar}" />
     </WrapPanel>
   </Grid>
 </UserControl>

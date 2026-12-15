@@ -24,11 +24,11 @@
                      Classes="texto-secundario" TextWrapping="Wrap" />
         </StackPanel>
         <StackPanel Spacing="6">
-          <TextBlock Text="Fecha de cierre" Classes="etiqueta-campo" />
+          <TextBlock x:Name="EtiquetaCierre" Text="Fecha de cierre" Classes="etiqueta-campo" TextWrapping="Wrap" />
           <form:CampoFecha x:Name="SelectorFechaCierre"
                               SelectedDate="{Binding FechaCierre, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                               HorizontalAlignment="Stretch"
-                              AutomationProperties.Name="Fecha de cierre" />
+                              AutomationProperties.LabeledBy="{Binding #EtiquetaCierre}" />
         </StackPanel>
         <Border Classes.banner-informativo="{Binding !Revocar}"
                 Classes.banner-advertencia="{Binding Revocar}">

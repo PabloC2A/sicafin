@@ -44,16 +44,16 @@
           <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="10">
               <TextBlock Text="Registrar consentimiento" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-              <TextBlock Text="Finalidad" Classes="etiqueta-campo" />
+              <TextBlock x:Name="EtiquetaFinalidadConsentimiento" Text="Finalidad" Classes="etiqueta-campo" />
               <TextBox x:Name="FinalidadConsentimiento" Text="{Binding Finalidad, Mode=TwoWay}" MaxLength="2000"
-                       AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" AutomationProperties.Name="Finalidad" />
+                       AcceptsReturn="True" TextWrapping="Wrap" MinHeight="60" AutomationProperties.LabeledBy="{Binding #EtiquetaFinalidadConsentimiento}" />
 
               <TextBlock Text="Respaldo firmado" Classes="etiqueta-campo" />
               <TextBlock Text="Adjunte el archivo firmado al otorgar el consentimiento. Para revocar, el respaldo es opcional."
                          TextWrapping="Wrap" Classes="texto-secundario" />
-              <WrapPanel Orientation="Horizontal">
-                <Button Classes="boton-secundario" Content="Elegir archivo" Command="{Binding ElegirArchivoCommand}" Margin="0,0,8,4" />
-                <Button Classes="boton-secundario" Content="Quitar archivo" Command="{Binding QuitarArchivoCommand}" Margin="0,0,8,4"
+              <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
+                <Button Classes="boton-secundario" Content="Elegir archivo" Command="{Binding ElegirArchivoCommand}" />
+                <Button Classes="boton-secundario" Content="Quitar archivo" Command="{Binding QuitarArchivoCommand}"
                         IsVisible="{Binding NombreArchivo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </WrapPanel>
               <SelectableTextBlock Text="{Binding NombreArchivo}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
@@ -65,9 +65,9 @@
                           DisplayMemberBinding="{Binding Etiqueta, x:DataType=pres:OpcionPoliticaRetencion}"
                           AutomationProperties.Name="Política de retención aplicable al respaldo" />
               </StackPanel>
-              <WrapPanel Orientation="Horizontal">
-                <Button Classes="boton-primario" Content="Otorgar consentimiento" Command="{Binding OtorgarCommand}" Margin="0,0,8,4" />
-                <Button Classes="boton-precaucion" Content="Revocar finalidad" Command="{Binding RevocarCommand}" Margin="0,0,8,4" />
+              <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
+                <Button Classes="boton-primario" Content="Otorgar consentimiento" Command="{Binding OtorgarCommand}" />
+                <Button Classes="boton-precaucion" Content="Revocar finalidad" Command="{Binding RevocarCommand}" />
               </WrapPanel>
             </StackPanel>
           </Border>
@@ -86,10 +86,10 @@
                   <DataTemplate x:DataType="pan:FilaConsentimiento">
                     <StackPanel Spacing="4" Margin="0,4">
                       <TextBlock Text="{Binding Finalidad}" TextWrapping="Wrap" FontWeight="SemiBold" />
-                      <StackPanel Orientation="Horizontal" Spacing="12">
+                      <WrapPanel ItemSpacing="12" LineSpacing="4">
                         <TextBlock Text="{Binding Estado}" />
                         <TextBlock Text="{Binding FechaUtc, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" Classes="texto-secundario" />
-                      </StackPanel>
+                      </WrapPanel>
                       <TextBlock Text="{Binding NombreArchivo}" IsVisible="{Binding TieneRespaldo}" TextWrapping="Wrap" />
                     </StackPanel>
                   </DataTemplate>
@@ -98,7 +98,7 @@
               <Panel IsVisible="{Binding PaginadorHistorial.HayResultados}">
                 <tablas:PaginacionControl DataContext="{Binding PaginadorHistorial}" />
               </Panel>
-              <Button Classes="boton-secundario" Content="Guardar respaldo seleccionado" Command="{Binding GuardarRespaldoCommand}"
+              <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Guardar respaldo seleccionado" Command="{Binding GuardarRespaldoCommand}"
                       IsEnabled="{Binding PuedeGuardar}" />
             </StackPanel>
           </Border>

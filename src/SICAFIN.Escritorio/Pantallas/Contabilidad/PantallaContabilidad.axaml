@@ -37,16 +37,16 @@
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
               <StackPanel Spacing="12">
                 <TextBlock Text="Cuentas registradas en el plan contable" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <tablas:TablaEstandar x:Name="TablaPlanCuentas" AnchoMinimoContenido="980"
+                <tablas:TablaEstandar x:Name="TablaPlanCuentas" AnchoMinimoContenido="840"
                                       IsVisible="{Binding !PaginadorPlanCuentas.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="130,*,70,110,110,190" ColumnSpacing="12">
+                    <Grid ColumnDefinitions="118,*,62,94,110,166" ColumnSpacing="12">
                       <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="NOMBRE" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="NIVEL" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="NIVEL" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                       <TextBlock Grid.Column="3" Text="PADRE" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="4" Text="NATURALEZA" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="5" Text="VIGENCIA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="NATURALEZA" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+                      <TextBlock Grid.Column="5" Text="VIGENCIA" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -56,13 +56,13 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaPlanCuentaTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="130,*,70,110,110,190" ColumnSpacing="12">
+                            <Grid ColumnDefinitions="118,*,62,94,110,166" ColumnSpacing="12">
                               <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Codigo}" FontWeight="Bold" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="1" Text="{Binding Nombre}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="2" Text="{Binding Nivel}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="3" Classes="entidad-mono" Text="{Binding CodigoPadre}" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="4" Text="{Binding Naturaleza}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="5" Text="{Binding Vigencia}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Text="{Binding Nivel}" TextAlignment="Center" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="3" Classes="entidad-mono" Text="{Binding CodigoPadre}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CodigoPadre}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="4" Text="{Binding Naturaleza}" TextAlignment="Center" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="5" Text="{Binding Vigencia}" TextAlignment="Center" ToolTip.Tip="{Binding Vigencia}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -73,7 +73,7 @@
                     <tablas:PaginacionControl DataContext="{Binding PaginadorPlanCuentas}" />
                   </tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
-                <Button Content="Usar como cuenta padre" Classes="boton-secundario" HorizontalAlignment="Left"
+                <Button Content="Usar como cuenta padre" Classes="boton-secundario" HorizontalAlignment="Right"
                         Command="{Binding UsarCuentaComoPadreCommand}" IsEnabled="{Binding PuedeEditar}"
                         IsVisible="{Binding CuentaSeleccionada, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 <prim:EstadoVacio Icono="Contabilidad"
@@ -95,17 +95,17 @@
               <TextBlock Text="Datos de la cuenta" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
               <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="240" ColumnSpacing="16" RowSpacing="12">
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Código contable" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <TextBlock x:Name="EtiquetaPlanCodigo" Text="Código contable" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <TextBox x:Name="CodigoCuenta" Text="{Binding Cuenta.Codigo, Mode=TwoWay}" MaxLength="200"
-                           AutomationProperties.Name="Código contable" />
+                           AutomationProperties.LabeledBy="{Binding #EtiquetaPlanCodigo}" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Nombre" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <TextBlock x:Name="EtiquetaPlanNombre" Text="Nombre" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <TextBox Text="{Binding Cuenta.Nombre, Mode=TwoWay}" MaxLength="200"
-                           AutomationProperties.Name="Nombre" />
+                           AutomationProperties.LabeledBy="{Binding #EtiquetaPlanNombre}" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Naturaleza" Classes="etiqueta-campo" />
+                  <TextBlock x:Name="EtiquetaPlanNaturaleza" Text="Naturaleza" Classes="etiqueta-campo" />
                   <ComboBox x:Name="NaturalezaCuenta" ItemsSource="{Binding Naturalezas}" SelectedValue="{Binding Cuenta.Naturaleza, Mode=TwoWay}"
                             SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionContable}" HorizontalAlignment="Stretch" AutomationProperties.Name="Naturaleza">
                     <ComboBox.ItemTemplate>
@@ -114,18 +114,18 @@
                   </ComboBox>
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Nivel" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <TextBlock x:Name="EtiquetaPlanNivel" Text="Nivel" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <TextBox Text="{Binding Cuenta.Nivel, Mode=TwoWay}" MaxLength="1"
-                           AutomationProperties.Name="Nivel" />
+                           AutomationProperties.LabeledBy="{Binding #EtiquetaPlanNivel}" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Código de la cuenta padre (según nivel)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <TextBlock x:Name="EtiquetaPlanPadre" Text="Código de la cuenta padre (según nivel)" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <TextBox Text="{Binding Cuenta.CodigoPadre, Mode=TwoWay}" MaxLength="200"
-                           AutomationProperties.Name="Código de la cuenta padre (según nivel)" />
+                           AutomationProperties.LabeledBy="{Binding #EtiquetaPlanPadre}" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Vigente desde" Classes="etiqueta-campo" />
-                  <form:CampoFecha SelectedDate="{Binding Cuenta.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
+                  <TextBlock x:Name="EtiquetaPlanVigente" Text="Vigente desde" Classes="etiqueta-campo" />
+                  <form:CampoFecha SelectedDate="{Binding Cuenta.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.LabeledBy="{Binding #EtiquetaPlanVigente}" />
                 </StackPanel>
               </diseno:GrillaCamposAdaptativa>
               <StackPanel Spacing="6">
@@ -175,16 +175,16 @@
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
               <StackPanel Spacing="12">
                 <TextBlock Text="Reglas vigentes de la matriz contable" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <tablas:TablaEstandar x:Name="TablaMatrizContable" AnchoMinimoContenido="1040"
+                <tablas:TablaEstandar x:Name="TablaMatrizContable" AnchoMinimoContenido="860"
                                       IsVisible="{Binding !PaginadorMatrizContable.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="180,80,120,*,*,120" ColumnSpacing="12">
+                    <Grid ColumnDefinitions="135,80,112,*,*,120" ColumnSpacing="12">
                       <TextBlock Grid.Column="0" Text="TIPO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="1" Text="MÓDULO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="MÓDULO" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                       <TextBlock Grid.Column="2" Text="COMPONENTE" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="3" Text="CUENTA DEBE" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="4" Text="CUENTA HABER" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="5" Text="VIGENTE DESDE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="5" Text="VIGENTE DESDE" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -194,13 +194,13 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaMatrizContableTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="180,80,120,*,*,120" ColumnSpacing="12">
-                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding TipoCodigo}" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="1" Text="{Binding Modulo}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="2" Text="{Binding Componente}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                            <Grid ColumnDefinitions="135,80,112,*,*,120" ColumnSpacing="12">
+                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding TipoCodigo}" ToolTip.Tip="{Binding TipoCodigo}" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding Modulo}" TextAlignment="Center" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Text="{Binding Componente}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Componente}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="3" Text="{Binding CuentaDebe}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CuentaDebe}" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="4" Text="{Binding CuentaHaber}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CuentaHaber}" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="5" Text="{Binding VigenteDesde, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="5" Text="{Binding VigenteDesde, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" TextAlignment="Center" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -227,7 +227,7 @@
 
             <Border x:Name="FormularioMatriz" Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="16">
-              <TextBlock Text="Cuentas de contrapartida" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+              <TextBlock Text="Alcance de la regla" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
               <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                 <StackPanel Spacing="4">
                   <TextBlock Text="Tipo de transacción *" Classes="etiqueta-campo" TextWrapping="Wrap" />
@@ -237,7 +237,7 @@
                             AutomationProperties.Name="Tipo de transacción" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Componente (opcional)" Classes="etiqueta-campo" />
+                  <TextBlock x:Name="EtiquetaMatrizComponente" Text="Componente (opcional)" Classes="etiqueta-campo" />
                   <ComboBox ItemsSource="{Binding Componentes}" SelectedValue="{Binding Matriz.Componente, Mode=TwoWay}"
                             SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionContable}" HorizontalAlignment="Stretch" AutomationProperties.Name="Componente (opcional)">
                     <ComboBox.ItemTemplate>
@@ -258,6 +258,9 @@
                     <TextBlock Text="{Binding ResumenSegmentoMatriz}" TextWrapping="Wrap" />
                   </Border>
                 </StackPanel>
+              </diseno:GrillaCamposAdaptativa>
+              <TextBlock Text="Cuentas de contrapartida y vigencia" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+              <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                 <StackPanel Spacing="4">
                   <TextBlock Text="Cuenta del debe *" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}" SelectedItem="{Binding CuentaDebeMatrizSeleccionada}"
@@ -273,7 +276,7 @@
                             AutomationProperties.Name="Cuenta del haber" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Estado de cartera (opcional)" Classes="etiqueta-campo" />
+                  <TextBlock x:Name="EtiquetaMatrizCartera" Text="Estado de cartera (opcional)" Classes="etiqueta-campo" />
                   <ComboBox ItemsSource="{Binding EstadosCartera}" SelectedValue="{Binding Matriz.EstadoCartera, Mode=TwoWay}"
                             SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionContable}" HorizontalAlignment="Stretch" AutomationProperties.Name="Estado de cartera (opcional)">
                     <ComboBox.ItemTemplate>
@@ -282,11 +285,11 @@
                   </ComboBox>
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Vigente desde" Classes="etiqueta-campo" />
-                  <form:CampoFecha SelectedDate="{Binding Matriz.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
+                  <TextBlock x:Name="EtiquetaMatrizVigente" Text="Vigente desde" Classes="etiqueta-campo" />
+                  <form:CampoFecha SelectedDate="{Binding Matriz.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.LabeledBy="{Binding #EtiquetaMatrizVigente}" />
                 </StackPanel>
               </diseno:GrillaCamposAdaptativa>
-              <Button Classes="boton-primario" HorizontalAlignment="Left" Content="Guardar regla contable" Command="{Binding GuardarMatrizCommand}" />
+              <Button Classes="boton-primario" HorizontalAlignment="Right" Content="Guardar regla contable" Command="{Binding GuardarMatrizCommand}" />
             </StackPanel>
           </Border>
           </StackPanel>
@@ -294,20 +297,23 @@
       <TabItem Header="Conceptos de nómina">
           <Border x:Name="FormularioNomina" Classes="tarjeta" Margin="0,12,0,0" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="16">
-              <TextBlock Text="Configuración del concepto" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+              <TextBlock Text="Identificación del concepto" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
               <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Código del concepto" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <TextBlock x:Name="EtiquetaNominaCodigo" Text="Código del concepto" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <TextBox Text="{Binding Concepto.Codigo, Mode=TwoWay}" MaxLength="200"
-                           AutomationProperties.Name="Código del concepto" />
+                           AutomationProperties.LabeledBy="{Binding #EtiquetaNominaCodigo}" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Nombre del concepto" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <TextBlock x:Name="EtiquetaNominaNombre" Text="Nombre del concepto" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <TextBox Text="{Binding Concepto.Nombre, Mode=TwoWay}" MaxLength="200"
-                           AutomationProperties.Name="Nombre del concepto" />
+                           AutomationProperties.LabeledBy="{Binding #EtiquetaNominaNombre}" />
                 </StackPanel>
+              </diseno:GrillaCamposAdaptativa>
+              <TextBlock Text="Clasificación y cálculo" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+              <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="228" ColumnSpacing="16" RowSpacing="12">
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Tipo" Classes="etiqueta-campo" />
+                  <TextBlock x:Name="EtiquetaNominaTipo" Text="Tipo" Classes="etiqueta-campo" />
                   <ComboBox ItemsSource="{Binding TiposConcepto}" SelectedValue="{Binding Concepto.Tipo, Mode=TwoWay}"
                             SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionContable}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo">
                     <ComboBox.ItemTemplate>
@@ -316,7 +322,7 @@
                   </ComboBox>
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Forma de cálculo" Classes="etiqueta-campo" />
+                  <TextBlock x:Name="EtiquetaNominaCalculo" Text="Forma de cálculo" Classes="etiqueta-campo" />
                   <ComboBox ItemsSource="{Binding FormasCalculo}" SelectedValue="{Binding Concepto.Calculo, Mode=TwoWay}"
                             SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionContable}" HorizontalAlignment="Stretch" AutomationProperties.Name="Forma de cálculo">
                     <ComboBox.ItemTemplate>
@@ -325,7 +331,7 @@
                   </ComboBox>
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Porcentaje en millonésimas (solo cálculo porcentual)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                  <TextBlock x:Name="EtiquetaNominaPorcentaje" Text="Porcentaje en millonésimas (solo cálculo porcentual)" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <TextBox Text="{Binding Concepto.Porcentaje, Mode=TwoWay}" MaxLength="10"
                            AutomationProperties.Name="Porcentaje en millonésimas (solo cálculo porcentual)" />
                 </StackPanel>
@@ -335,6 +341,9 @@
                     <TextBlock Text="{Binding ResumenArticuloConcepto}" TextWrapping="Wrap" />
                   </Border>
                 </StackPanel>
+              </diseno:GrillaCamposAdaptativa>
+              <TextBlock Text="Cuentas contables y vigencia" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+              <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                 <StackPanel Spacing="4">
                   <TextBlock Text="Cuenta del debe *" Classes="etiqueta-campo" TextWrapping="Wrap" />
                   <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}" SelectedItem="{Binding CuentaDebeConceptoSeleccionada}"
@@ -350,34 +359,45 @@
                             AutomationProperties.Name="Cuenta del haber del concepto" />
                 </StackPanel>
                 <StackPanel Spacing="4">
-                  <TextBlock Text="Vigente desde" Classes="etiqueta-campo" />
-                  <form:CampoFecha SelectedDate="{Binding Concepto.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente desde" />
+                  <TextBlock x:Name="EtiquetaNominaVigencia" Text="Vigente desde" Classes="etiqueta-campo" />
+                  <form:CampoFecha SelectedDate="{Binding Concepto.VigenteDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.LabeledBy="{Binding #EtiquetaNominaVigencia}" />
                 </StackPanel>
               </diseno:GrillaCamposAdaptativa>
-              <Button Classes="boton-primario" HorizontalAlignment="Left" Content="Guardar concepto" Command="{Binding GuardarConceptoCommand}" />
+              <Button Classes="boton-primario" HorizontalAlignment="Right" Content="Guardar concepto" Command="{Binding GuardarConceptoCommand}" />
             </StackPanel>
           </Border>
       </TabItem>
       <TabItem Header="Importar plan de cuentas">
-          <Border x:Name="FormularioImportacion" Classes="tarjeta" Margin="0,12,0,0" IsEnabled="{Binding PuedeEditar}">
-            <StackPanel Spacing="16">
-              <TextBlock Text="Archivo de importación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-              <TextBlock Text="Archivo CSV UTF-8 de hasta 2 MiB. Use comas, fechas AAAA-MM-DD e indicadores 0 o 1."
-                         TextWrapping="Wrap" />
-              <WrapPanel>
-                <Button Classes="boton-secundario" Content="Guardar plantilla CSV" Margin="0,0,8,4" Command="{Binding GuardarPlantillaCommand}" />
-                <Button Classes="boton-secundario" Content="Elegir archivo CSV" Margin="0,0,8,4" Command="{Binding ElegirCsvCommand}" />
+        <Border x:Name="FormularioImportacion" Classes="tarjeta" Margin="0,12,0,0" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Spacing="16">
+            <TextBlock Text="1. Preparar el archivo CSV" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <TextBlock Text="Archivo CSV UTF-8 de hasta 2 MiB. Use comas, fechas AAAA-MM-DD e indicadores 0 o 1."
+                       Classes="ayuda-campo" TextWrapping="Wrap" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="820" ColumnasMaximas="2" ColumnSpacing="20" RowSpacing="10">
+              <WrapPanel x:Name="AccionesArchivoPlan" ItemSpacing="8" LineSpacing="8">
+                <Button Classes="boton-secundario" Content="Guardar plantilla CSV" Command="{Binding GuardarPlantillaCommand}" />
+                <Button Classes="boton-secundario" Content="Elegir archivo CSV" Command="{Binding ElegirCsvCommand}" />
               </WrapPanel>
-              <SelectableTextBlock Text="{Binding ArchivoCsv}" TextWrapping="Wrap"
-                                   IsVisible="{Binding ArchivoCsv, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              <TextBlock Text="Resolución de aprobación (para cuentas usadas por la caja)" Classes="etiqueta-campo" TextWrapping="Wrap" />
-              <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" SelectedItem="{Binding ResolucionCsvSeleccionada}"
-                        HorizontalAlignment="Stretch"
-                        DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
-                        AutomationProperties.Name="Resolución de aprobación del lote" />
-              <Button Classes="boton-primario" HorizontalAlignment="Left" Content="Importar plan de cuentas" Command="{Binding ImportarCommand}" />
+              <StackPanel Spacing="4"
+                          IsVisible="{Binding ArchivoCsv, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="Archivo seleccionado" Classes="etiqueta-campo" />
+                <SelectableTextBlock Text="{Binding ArchivoCsv}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <TextBlock Text="2. Revisar e importar" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <StackPanel Spacing="4">
+                <TextBlock Text="Resolución de aprobación (para cuentas usadas por la caja)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" SelectedItem="{Binding ResolucionCsvSeleccionada}"
+                          HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                          AutomationProperties.Name="Resolución de aprobación del lote" />
+                <TextBlock Text="La resolución se requiere para las cuentas que usa la caja."
+                         Classes="ayuda-campo" TextWrapping="Wrap" />
             </StackPanel>
-          </Border>
+            <Button Classes="boton-primario" HorizontalAlignment="Right"
+                    Content="Importar plan de cuentas" Command="{Binding ImportarCommand}" />
+          </StackPanel>
+        </Border>
       </TabItem>
       </TabControl>
 

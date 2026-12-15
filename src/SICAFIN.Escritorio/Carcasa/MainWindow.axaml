@@ -116,8 +116,13 @@
                                    ComandoAceptar="{Binding ConfirmarOperacionCommand}"
                                    ComandoCancelar="{Binding CancelarConfirmacionCommand}">
           <dialogos:DialogoFormulario.ContenidoFormulario>
-            <SelectableTextBlock Text="{Binding ResumenConfirmacion}" TextWrapping="Wrap"
-                                 AutomationProperties.Name="Resumen de la operación de crédito" />
+            <Border x:Name="ResumenOperacionCredito" Classes="banner-informativo">
+              <StackPanel Spacing="6">
+                <TextBlock Text="Resumen de la operación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <SelectableTextBlock Text="{Binding ResumenConfirmacion}" TextWrapping="Wrap"
+                                     AutomationProperties.Name="Resumen de la operación de crédito" />
+              </StackPanel>
+            </Border>
           </dialogos:DialogoFormulario.ContenidoFormulario>
         </dialogos:DialogoFormulario>
       </dialogos:SuperficieModal>

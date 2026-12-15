@@ -3,6 +3,7 @@
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelAplicarBloqueoCuenta"
@@ -17,9 +18,9 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
-        <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
-            <TextBlock Text="Cuenta destino (número o identificador) *" Classes="etiqueta-campo" />
+            <TextBlock Text="Cuenta destino (número o identificador) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <TextBox Text="{Binding Pantalla.CuentaDestino}"  AutomationProperties.Name="Cuenta destino (número o identificador)"/>
           </StackPanel>
           <StackPanel Spacing="4">
@@ -53,10 +54,18 @@
                       AutomationProperties.Name="Política de retención documental" />
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
-        <StackPanel Orientation="Horizontal" Spacing="12">
-          <Button Classes="boton-secundario" Content="Adjuntar oficio digital" Command="{Binding Pantalla.ElegirOficioCommand}" />
-          <TextBlock Text="{Binding Pantalla.NombreOficio}" VerticalAlignment="Center" Classes="texto-secundario" />
-        </StackPanel>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <StackPanel Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="Oficio digital" Classes="etiqueta-campo" />
+            <TextBlock Text="{Binding Pantalla.NombreOficio}" Classes="texto-secundario" TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" />
+          </StackPanel>
+          <Button Grid.Column="1" Classes="boton-accion-fila" VerticalAlignment="Center"
+                  Command="{Binding Pantalla.ElegirOficioCommand}"
+                  AutomationProperties.Name="Adjuntar oficio digital" ToolTip.Tip="Adjuntar oficio digital">
+            <material:MaterialIcon Kind="Paperclip" Width="18" Height="18" Foreground="{DynamicResource ColorPrimario}" />
+          </Button>
+        </Grid>
       </StackPanel>
     </dialogos:DialogoFormulario.ContenidoFormulario>
   </dialogos:DialogoFormulario>

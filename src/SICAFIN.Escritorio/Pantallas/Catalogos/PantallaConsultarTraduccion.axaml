@@ -13,44 +13,64 @@
                                Subtitulo="Consulte qué código externo corresponde en la fecha del hecho, sin modificar el catálogo." />
       <Border Classes="tarjeta">
         <StackPanel IsEnabled="{Binding PuedeEditar}" Spacing="12">
-          <TextBlock Text="Datos de la consulta" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-          <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2"
-                                         ColumnSpacing="12" RowSpacing="8">
-            <StackPanel>
-              <TextBlock Text="Lista interna" />
-              <TextBox x:Name="ListaInterna" Text="{Binding ListaInterna, Mode=TwoWay}" AutomationProperties.Name="Lista interna" />
+          <TextBlock Text="Datos de la consulta" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
+            <StackPanel Spacing="4">
+              <TextBlock x:Name="EtiquetaListaInterna" Text="Lista interna" Classes="etiqueta-campo" />
+              <TextBox x:Name="ListaInterna" Text="{Binding ListaInterna, Mode=TwoWay}" AutomationProperties.LabeledBy="{Binding #EtiquetaListaInterna}" />
             </StackPanel>
-            <StackPanel>
-              <TextBlock Text="Código interno" />
-              <TextBox x:Name="ValorInterno" Text="{Binding ValorInterno, Mode=TwoWay}" AutomationProperties.Name="Código interno" />
+            <StackPanel Spacing="4">
+              <TextBlock x:Name="EtiquetaValorInterno" Text="Código interno" Classes="etiqueta-campo" />
+              <TextBox x:Name="ValorInterno" Text="{Binding ValorInterno, Mode=TwoWay}" AutomationProperties.LabeledBy="{Binding #EtiquetaValorInterno}" />
             </StackPanel>
-            <StackPanel>
-              <TextBlock Text="Fecha del hecho" />
+            <StackPanel Spacing="4">
+              <TextBlock x:Name="EtiquetaFechaHecho" Text="Fecha del hecho" Classes="etiqueta-campo" />
               <form:CampoFecha x:Name="FechaHecho"
-                         SelectedDate="{Binding FechaHecho, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                         AutomationProperties.Name="Fecha del hecho" />
-            </StackPanel>
-            <StackPanel>
-              <TextBlock Text="Código del ente (opcional)" TextWrapping="Wrap" />
-              <TextBox x:Name="CodigoEnte" MaxLength="200" Text="{Binding CodigoEnte, Mode=TwoWay}" AutomationProperties.Name="Código del ente (opcional)" />
-            </StackPanel>
-            <StackPanel>
-              <TextBlock Text="Número de catálogo (opcional)" TextWrapping="Wrap" />
-              <TextBox x:Name="NumeroCatalogo" Text="{Binding NumeroCatalogo, Mode=TwoWay}" AutomationProperties.Name="Número de catálogo (opcional)" />
+                               SelectedDate="{Binding FechaHecho, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                               AutomationProperties.LabeledBy="{Binding #EtiquetaFechaHecho}" />
             </StackPanel>
           </diseno:GrillaCamposAdaptativa>
-          <Button x:Name="ConsultarTraduccion" Classes="boton-primario" HorizontalAlignment="Left" Content="Consultar código externo" Command="{Binding ConsultarCommand}" />
+          <TextBlock Text="Filtros opcionales" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
+          <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoColapso="580" ColumnSpacing="16" RowSpacing="12">
+            <StackPanel Spacing="4">
+              <TextBlock x:Name="EtiquetaCodigoEnte" Text="Código del ente (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+              <TextBox x:Name="CodigoEnte" MaxLength="200" Text="{Binding CodigoEnte, Mode=TwoWay}"
+                       AutomationProperties.LabeledBy="{Binding #EtiquetaCodigoEnte}" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock x:Name="EtiquetaNumeroCatalogo" Text="Número de catálogo (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+              <TextBox x:Name="NumeroCatalogo" Text="{Binding NumeroCatalogo, Mode=TwoWay}"
+                       AutomationProperties.LabeledBy="{Binding #EtiquetaNumeroCatalogo}" />
+            </StackPanel>
+          </diseno:GrillaCamposAdaptativa>
+          <Button x:Name="ConsultarTraduccion" Classes="boton-primario" HorizontalAlignment="Right"
+                  Content="Consultar código externo" Command="{Binding ConsultarCommand}" />
         </StackPanel>
       </Border>
-      <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" />
-      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                           IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
       <Border Classes="tarjeta" IsVisible="{Binding Resultado, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <StackPanel Spacing="8">
-          <TextBlock Text="Código externo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-          <SelectableTextBlock Text="{Binding Resultado.CodigoExterno}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-          <TextBlock Text="{Binding Resultado.Descripcion}" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding Resultado.CatalogoNumero, StringFormat='Catálogo {0}'}" TextWrapping="Wrap" />
+        <StackPanel Spacing="12">
+          <TextBlock Text="Resultado de la consulta" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <diseno:GrillaCamposAdaptativa x:Name="ResumenTraduccion" ColumnasMaximas="3" AnchoMinimoColumna="200"
+                                        ColumnSpacing="16" RowSpacing="12">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Código externo" Classes="etiqueta-campo" />
+              <SelectableTextBlock Text="{Binding Resultado.CodigoExterno}" FontWeight="SemiBold"
+                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Descripción" Classes="etiqueta-campo" />
+              <TextBlock Text="{Binding Resultado.Descripcion}" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Número de catálogo" Classes="etiqueta-campo" />
+              <TextBlock Text="{Binding Resultado.CatalogoNumero}" Classes="entidad-mono" TextWrapping="Wrap" />
+            </StackPanel>
+          </diseno:GrillaCamposAdaptativa>
         </StackPanel>
       </Border>
     </StackPanel>
