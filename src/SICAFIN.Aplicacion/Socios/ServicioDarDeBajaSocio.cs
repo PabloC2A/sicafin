@@ -203,15 +203,11 @@ public sealed class ServicioDarDeBajaSocio
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolSecretario, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoDarDeBajaSocio, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Secretario vigente con el permiso d3.dar_de_baja_socio puede dar de baja socios.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoDarDeBajaSocio,
+                "Se requiere el permiso vigente d3.dar_de_baja_socio para dar de baja socios.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<SocioDadoDeBajaDto>>> EjecutarBajaEnTransaccionAsync(

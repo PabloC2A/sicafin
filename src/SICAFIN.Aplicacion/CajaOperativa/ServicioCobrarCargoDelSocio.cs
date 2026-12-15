@@ -382,15 +382,11 @@ public sealed class ServicioCobrarCargoDelSocio
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolCajero, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoCobrarCargo, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un cajero activo con el permiso d1.cobrar_cargo_del_socio puede cobrar cargos de socios.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoCobrarCargo,
+                "Se requiere el permiso vigente d1.cobrar_cargo_del_socio para cobrar cargos de socios.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<CobroCargoSocioDto>>> EjecutarCobroEnTransaccionAsync(

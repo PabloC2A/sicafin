@@ -273,15 +273,11 @@ public sealed class ServicioMoverEfectivoConLaBoveda
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolCajero, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoMoverEfectivo, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un cajero activo con el permiso d1.mover_efectivo_con_la_boveda puede mover efectivo con la bóveda.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoMoverEfectivo,
+                "Se requiere el permiso vigente d1.mover_efectivo_con_la_boveda para mover efectivo con la bóveda.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<MovimientoBovedaDto>>> EjecutarMovimientoEnTransaccionAsync(

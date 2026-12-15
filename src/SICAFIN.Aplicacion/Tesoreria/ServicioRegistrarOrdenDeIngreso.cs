@@ -193,13 +193,11 @@ public sealed class ServicioRegistrarOrdenDeIngreso
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolCajero, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoRegistrarOrdenDeIngreso, StringComparer.Ordinal))
-        {
-            return Error.Funcional("E-SEG-PERMISO-DENEGADO", "Solo un cajero activo con el permiso d9.registrar_orden_de_ingreso puede registrar órdenes de ingreso.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRegistrarOrdenDeIngreso,
+                "Se requiere el permiso efectivo d9.registrar_orden_de_ingreso para registrar órdenes de ingreso.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<OrdenDeIngresoDto>>> EjecutarEnTransaccionAsync(

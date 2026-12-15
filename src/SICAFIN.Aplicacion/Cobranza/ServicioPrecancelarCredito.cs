@@ -478,26 +478,18 @@ public sealed class ServicioPrecancelarCredito
             return Resultado.Exito();
         }
 
-        var tieneRolOperativo = rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal)
-            || rolesYPermisos.Roles.Contains(RolCajero, StringComparer.Ordinal);
-
-        if (!permitirAuditor
-            && rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal)
-            && !tieneRolOperativo)
+        if (!permitirAuditor && rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal))
         {
             return Error.Funcional(
                 "E-SEG-AUDITOR-SOLO-LECTURA",
                 "El rol Auditor tiene acceso de solo lectura y no puede ejecutar precancelaciones.");
         }
 
-        if (!tieneRolOperativo || !rolesYPermisos.Permisos.Contains(PermisoPrecancelarCredito, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un usuario autorizado con el permiso d6.precancelar_credito puede precancelar créditos.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoPrecancelarCredito,
+                "Solo un usuario autorizado con el permiso d6.precancelar_credito puede precancelar créditos.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<PrecancelacionCreditoDto>>> EjecutarPrecancelacionEnTransaccionAsync(

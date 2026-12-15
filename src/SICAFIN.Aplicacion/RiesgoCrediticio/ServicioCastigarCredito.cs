@@ -126,15 +126,11 @@ public sealed class ServicioCastigarCredito(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolContador, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoCastigarCredito, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO",
-                "Se requieren el rol Contador y el permiso d7.castigar_credito para castigar créditos.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoCastigarCredito,
+                "Se requiere el permiso efectivo d7.castigar_credito para castigar créditos.")
+            .Evaluar(rolesYPermisos);
     }
 
     private static (string CuentaIngreso, string CuentaInteresPorCobrar) ResolverCuentasIntereses(string codigoSegmento) =>

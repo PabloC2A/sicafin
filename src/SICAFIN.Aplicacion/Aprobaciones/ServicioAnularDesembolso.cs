@@ -164,21 +164,11 @@ public sealed class ServicioAnularDesembolso
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "El rol Auditor es de solo lectura y no puede anular desembolsos.");
-        }
-
-        if (!rolesYPermisos.Permisos.Contains(PermisoAnularDesembolso, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "No cuenta con el permiso d2.anular_desembolso para anular desembolsos.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoAnularDesembolso,
+                "No cuenta con el permiso d2.anular_desembolso para anular desembolsos.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<DesembolsoAnuladoDto>>> EjecutarEnTransaccionAsync(

@@ -208,15 +208,11 @@ public sealed class ServicioRegistrarNotaDeDebitoODeCredito
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolContador, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoRegistrarNota, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un contador activo con el permiso d8.registrar_nota_de_debito_o_de_credito puede registrar notas.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRegistrarNota,
+                "Se requiere el permiso vigente d8.registrar_nota_de_debito_o_de_credito para registrar notas.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<NotaContableDto>>> EjecutarNotaEnTransaccionAsync(

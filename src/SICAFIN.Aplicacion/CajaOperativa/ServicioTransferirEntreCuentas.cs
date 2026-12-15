@@ -280,15 +280,11 @@ public sealed class ServicioTransferirEntreCuentas
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolCajero, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoTransferirEntreCuentas, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un cajero activo con el permiso d1.transferir_entre_cuentas puede transferir entre cuentas.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoTransferirEntreCuentas,
+                "Se requiere el permiso vigente d1.transferir_entre_cuentas para transferir entre cuentas.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<TransferenciaEntreCuentasDto>>> EjecutarTransferenciaEnTransaccionAsync(

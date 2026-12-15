@@ -367,18 +367,13 @@ public sealed partial class ServicioLiquidarHaberes
                 "El usuario de la sesión no se encuentra activo para liquidar haberes.");
         }
 
+        _ = permitirCajero;
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        var rolValido = rolesYPermisos.Roles.Contains(RolSecretario, StringComparer.Ordinal)
-            || (permitirCajero && rolesYPermisos.Roles.Contains(RolCajero, StringComparer.Ordinal));
-
-        if (!rolValido || !rolesYPermisos.Permisos.Contains(PermisoLiquidarHaberes, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Se requiere un Secretario o Cajero autorizado con el permiso d3.liquidar_haberes.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoLiquidarHaberes,
+                "Se requiere el permiso vigente d3.liquidar_haberes para liquidar haberes.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<LiquidacionHaberesDto>>> EjecutarLiquidacionEnTransaccionAsync(

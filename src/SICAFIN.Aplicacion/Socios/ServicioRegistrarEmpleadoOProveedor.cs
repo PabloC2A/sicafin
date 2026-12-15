@@ -239,15 +239,11 @@ public sealed class ServicioRegistrarEmpleadoOProveedor
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolSecretario, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoRegistrarEmpleadoOProveedor, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Secretario vigente con el permiso d3.registrar_empleado_o_proveedor puede registrar o terminar empleados y proveedores.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRegistrarEmpleadoOProveedor,
+                "Se requiere el permiso vigente d3.registrar_empleado_o_proveedor para registrar o terminar empleados y proveedores.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<RolEmpleadoOProveedorDto>>> EjecutarRegistrarRolEnTransaccionAsync(

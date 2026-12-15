@@ -3,11 +3,14 @@ using Dapper;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using SICAFIN.Aplicacion.Contabilidad;
 using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Aplicacion.Recaudacion;
 using SICAFIN.Aplicacion.Regulacion;
 using SICAFIN.Aplicacion.Reportes;
+using SICAFIN.Aplicacion.RiesgoCrediticio;
 using SICAFIN.Aplicacion.Socios;
+using SICAFIN.Aplicacion.Tesoreria;
 using SICAFIN.Dominio.ControlAcceso;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
@@ -252,5 +255,99 @@ public sealed class RemediacionOla2RbacYCatalogosPruebas : BaseDePrueba
 
         tx.Commit();
         return (usuarioId, sesionId);
+    }
+
+    [Fact]
+    public async Task NucleoFinanciero_RolPersonalizadoConPermisosEfectivos_SuperaAutorizacionYBloqueaAuditor()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var sp = CrearProveedorServicios();
+        using var scope = sp.CreateScope();
+
+        var rolPersonalizadoId = Guid.CreateVersion7().ToString("D");
+        var permisosCustom = new[]
+        {
+            "d8.corregir_asiento",
+            "d9.conciliar_cuenta_bancaria",
+            "d9.registrar_orden_de_ingreso",
+            "d7.calificar_y_provisionar_cartera",
+        };
+        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+        using (var cn = AbrirConexion())
+        using (var tx = cn.BeginTransaction(deferred: false))
+        {
+            cn.Execute(
+                "INSERT INTO aud_rol (rol_id, nombre) VALUES (@rolId, 'OPERADOR_PERSONALIZADO_OLA2');",
+                new { rolId = rolPersonalizadoId },
+                tx);
+            foreach (var permiso in permisosCustom)
+            {
+                cn.Execute(
+                    "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+                    new { rolId = rolPersonalizadoId, permiso },
+                    tx);
+            }
+
+            tx.Commit();
+        }
+
+        var (customId, customSes) = SembrarUsuario("1710020111", "custom.ola2", rolPersonalizadoId);
+        var (auditorId, auditorSes) = SembrarUsuario("1710020112", "auditor.t2.ola2", RolAuditorId);
+
+        var svcCorregir = scope.ServiceProvider.GetRequiredService<ServicioCorregirAsiento>();
+        var svcConciliar = scope.ServiceProvider.GetRequiredService<ServicioConciliarCuentaBancaria>();
+        var svcOrdenIngreso = scope.ServiceProvider.GetRequiredService<ServicioRegistrarOrdenDeIngreso>();
+        var svcCalificar = scope.ServiceProvider.GetRequiredService<ServicioCalificarYProvisionarCartera>();
+
+        // 1. El rol personalizado (sin llamarse CONTADOR ni CAJERO) supera el control RBAC en cada servicio
+        // (falla únicamente por validación de dominio/entidad inexistente, nunca por E-SEG-PERMISO*).
+        using (SesionActual.Establecer(customId, "custom.ola2", customSes, ["OPERADOR_PERSONALIZADO_OLA2"]))
+        {
+            var rAsiento = await svcCorregir.CorregirAsiento(
+                new CorregirAsientoComando(Guid.CreateVersion7(), Guid.CreateVersion7(), "Ajuste"),
+                ct);
+            Assert.NotEqual("E-SEG-PERMISO-DENEGADO", rAsiento.Error?.Codigo);
+            Assert.NotEqual("E-SEG-PERMISO", rAsiento.Error?.Codigo);
+
+            var rConciliar = await svcConciliar.Conciliar(
+                new ConciliarCuentaBancariaComando(Guid.CreateVersion7(), Guid.CreateVersion7(), "2026-12", 0L),
+                ct);
+            Assert.NotEqual("E-SEG-PERMISO-DENEGADO", rConciliar.Error?.Codigo);
+            Assert.NotEqual("E-SEG-PERMISO", rConciliar.Error?.Codigo);
+
+            var rOrden = await svcOrdenIngreso.RegistrarOrdenIngreso(
+                new RegistrarOrdenDeIngresoComando(
+                    Guid.CreateVersion7(),
+                    Guid.CreateVersion7(),
+                    Guid.CreateVersion7(),
+                    null,
+                    "OTROS_INGRESOS",
+                    "Ingreso prueba",
+                    1000L),
+                ct);
+            Assert.NotEqual("E-SEG-PERMISO-DENEGADO", rOrden.Error?.Codigo);
+
+            var rCalificar = await svcCalificar.CalificarCartera(
+                new CalificarCarteraComando(Guid.CreateVersion7(), new DateOnly(2026, 12, 31)),
+                ct);
+            Assert.NotEqual("E-SEG-PERMISO-DENEGADO", rCalificar.Error?.Codigo);
+            Assert.NotEqual("E-SEG-PERMISO", rCalificar.Error?.Codigo);
+        }
+
+        // 2. AUDITOR queda bloqueado por solo lectura en los mismos servicios de escritura.
+        using (SesionActual.Establecer(auditorId, "auditor.t2.ola2", auditorSes, ["AUDITOR"]))
+        {
+            var rAsiento = await svcCorregir.CorregirAsiento(
+                new CorregirAsientoComando(Guid.CreateVersion7(), Guid.CreateVersion7(), "Ajuste"),
+                ct);
+            Assert.True(rAsiento.EsFallo);
+            Assert.Equal("E-SEG-AUDITOR-SOLO-LECTURA", rAsiento.Error!.Codigo);
+
+            var rConciliar = await svcConciliar.Conciliar(
+                new ConciliarCuentaBancariaComando(Guid.CreateVersion7(), Guid.CreateVersion7(), "2026-12", 0L),
+                ct);
+            Assert.True(rConciliar.EsFallo);
+            Assert.Equal("E-SEG-AUDITOR-SOLO-LECTURA", rConciliar.Error!.Codigo);
+        }
     }
 }

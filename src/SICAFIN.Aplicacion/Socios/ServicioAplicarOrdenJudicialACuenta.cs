@@ -576,15 +576,11 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolRepresentanteLegal, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoAplicarOrdenJudicial, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Representante Legal vigente con el permiso d3.aplicar_orden_judicial_a_una_cuenta puede aplicar o levantar órdenes judiciales.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoAplicarOrdenJudicial,
+                "Se requiere el permiso vigente d3.aplicar_orden_judicial_a_una_cuenta para aplicar o levantar órdenes judiciales.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<BloqueoAhorroDto>>> EjecutarAplicarOrdenEnTransaccionAsync(

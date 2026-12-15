@@ -259,15 +259,11 @@ public sealed class ServicioHacerArqueoSorpresivo
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolSupervisor, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoHacerArqueoSorpresivo, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un supervisor activo con el permiso d2.hacer_arqueo_sorpresivo puede ejecutar un arqueo sorpresivo.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoHacerArqueoSorpresivo,
+                "Se requiere el permiso vigente d2.hacer_arqueo_sorpresivo para ejecutar un arqueo sorpresivo.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<TurnoCaja>> ResolverTurnoAbiertoAsync(

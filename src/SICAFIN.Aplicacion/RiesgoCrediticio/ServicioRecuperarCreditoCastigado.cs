@@ -102,15 +102,11 @@ public sealed class ServicioRecuperarCreditoCastigado(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolContador, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoRecuperarCastigo, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO",
-                "Se requieren el rol Contador y el permiso habilitado para recuperar cartera castigada.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRecuperarCastigo,
+                "Se requiere el permiso efectivo habilitado para recuperar cartera castigada.")
+            .Evaluar(rolesYPermisos);
     }
 
     private sealed class EstrategiaRecuperarCastigo(

@@ -294,23 +294,18 @@ public sealed class ServicioRegistrarGarantia(
         }
 
         var rolesYPermisos = await _sesionesUsuario.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal)
-            && !rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal))
+        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal))
         {
             return Error.Funcional(
                 "E-SEG-AUDITOR-SOLO-LECTURA",
                 "El rol Auditor tiene acceso de solo lectura y no puede registrar garantías.");
         }
 
-        if (!rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoRegistrarGarantia, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Oficial de crédito vigente con el permiso d6.registrar_garantia puede ejecutar esta acción.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRegistrarGarantia,
+                "Se requiere el permiso vigente d6.registrar_garantia para ejecutar esta acción.")
+            .Evaluar(rolesYPermisos);
     }
 
     private static string CalcularHuella<T>(T carga)

@@ -336,15 +336,11 @@ public sealed class ServicioGestionarCobranza(
             return Resultado.Exito();
         }
 
-        if (!rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoGestionarCobranza, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Oficial de crédito vigente con el permiso d6.gestionar_cobranza puede consultar cobranza.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoGestionarCobranza,
+                "Se requiere el permiso vigente d6.gestionar_cobranza para consultar cobranza.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado> AutorizarActorEscrituraAsync(
@@ -361,23 +357,18 @@ public sealed class ServicioGestionarCobranza(
         }
 
         var rolesYPermisos = await _sesionesUsuario.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal)
-            && !rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal))
+        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal))
         {
             return Error.Funcional(
                 "E-SEG-AUDITOR-SOLO-LECTURA",
                 "El rol Auditor tiene acceso de solo lectura y no puede registrar gestiones de cobranza.");
         }
 
-        if (!rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoGestionarCobranza, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Oficial de crédito vigente con el permiso d6.gestionar_cobranza puede ejecutar esta acción.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoGestionarCobranza,
+                "Se requiere el permiso vigente d6.gestionar_cobranza para ejecutar esta acción.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<int>> ObtenerDiasMoraJudicialVigenteAsync(DateOnly fecha, CancellationToken ct)

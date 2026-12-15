@@ -136,15 +136,11 @@ public sealed class ServicioCalificarOtrosActivosDeRiesgo(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolContador, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoCalificarOtrosActivos, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO",
-                "Se requieren el rol Contador y el permiso d7.calificar_otros_activos_de_riesgo para esta operación.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoCalificarOtrosActivos,
+                "Se requiere el permiso efectivo d7.calificar_otros_activos_de_riesgo para esta operación.")
+            .Evaluar(rolesYPermisos);
     }
 
     private static string CalcularHuella<T>(T carga) =>

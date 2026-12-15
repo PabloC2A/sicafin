@@ -177,21 +177,11 @@ public sealed class ServicioRevertirTransaccion
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "El rol Auditor es de solo lectura y no puede revertir transacciones.");
-        }
-
-        if (!rolesYPermisos.Permisos.Contains(PermisoRevertirTransaccion, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "No cuenta con el permiso d2.revertir_transaccion para revertir transacciones.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRevertirTransaccion,
+                "No cuenta con el permiso d2.revertir_transaccion para revertir transacciones.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<TransaccionRevertidaDto>>> EjecutarEnTransaccionAsync(

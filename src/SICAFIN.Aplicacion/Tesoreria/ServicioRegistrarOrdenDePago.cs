@@ -210,13 +210,11 @@ public sealed class ServicioRegistrarOrdenDePago
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolCajero, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoRegistrarOrdenDePago, StringComparer.Ordinal))
-        {
-            return Error.Funcional("E-SEG-PERMISO-DENEGADO", "Solo un cajero activo con el permiso d9.registrar_orden_de_pago puede registrar órdenes de pago.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRegistrarOrdenDePago,
+                "Se requiere el permiso efectivo d9.registrar_orden_de_pago para registrar órdenes de pago.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<OrdenDePagoDto>>> EjecutarEnTransaccionAsync(
