@@ -7,8 +7,26 @@ namespace SICAFIN.Aplicacion.ProcesosProgramados;
 /// </summary>
 public interface IOrquestadorCicloProcesosProgramados
 {
-    /// <summary>Ejecuta los procesos programados pendientes para la fecha operativa indicada.</summary>
+    /// <summary>Ejecuta el ciclo diario completo de procesos programados para la fecha operativa indicada.</summary>
     Task EjecutarCicloAsync(DateOnly fechaOperativa, CancellationToken ct = default);
+
+    /// <summary>
+    /// Ejecuta únicamente los procesos seguros durante la jornada operativa <c>ABIERTA</c>, sin marcar como
+     /// completados el devengo diario ni la capitalización mensual antes del cierre del día.
+    /// </summary>
+    Task EjecutarCicloIntraDiaAsync(DateOnly fechaOperativa, CancellationToken ct = default) =>
+        EjecutarCicloAsync(fechaOperativa, ct);
+
+    /// <summary>
+    /// Ejecuta el cierre diario formal vía <see cref="PlanificadorProcesos.EjecutarCierreDiario"/>,
+    /// incluyendo el devengo diario y la capitalización mensual al cierre del día.
+    /// </summary>
+    Task<Resultado<ResultadoEjecucionProceso>> EjecutarCierreDiarioAsync(
+        DateOnly fechaOperativa,
+        Func<CancellationToken, Task<Resultado>> ejecutarRespaldoPrevio,
+        CancellationToken ct = default) =>
+        Task.FromResult<Resultado<ResultadoEjecucionProceso>>(
+            Error.Tecnico("E-COB-CIERRE-NO-SOPORTADO", "El orquestador no implementa EjecutarCierreDiarioAsync."));
 }
 
 /// <summary>
@@ -31,11 +49,34 @@ public sealed class OrquestadorCicloProcesosProgramados(
     private const string ProcesoCapitalizacionMensual = "COB_CAPITALIZACION_MENSUAL";
 
     /// <inheritdoc />
-    public async Task EjecutarCicloAsync(DateOnly fechaOperativa, CancellationToken ct = default)
+    public Task EjecutarCicloAsync(DateOnly fechaOperativa, CancellationToken ct = default) =>
+        EjecutarPasosAsync(fechaOperativa, incluirDevengoYCapitalizacion: true, fallarSiElementoFalla: false, ct);
+
+    /// <inheritdoc />
+    public Task EjecutarCicloIntraDiaAsync(DateOnly fechaOperativa, CancellationToken ct = default) =>
+        EjecutarPasosAsync(fechaOperativa, incluirDevengoYCapitalizacion: false, fallarSiElementoFalla: false, ct);
+
+    /// <inheritdoc />
+    public Task<Resultado<ResultadoEjecucionProceso>> EjecutarCierreDiarioAsync(
+        DateOnly fechaOperativa,
+        Func<CancellationToken, Task<Resultado>> ejecutarRespaldoPrevio,
+        CancellationToken ct = default) =>
+        planificador.EjecutarCierreDiario(
+            fechaOperativa,
+            ejecutarRespaldoPrevio,
+            token => EjecutarPasosAsync(fechaOperativa, incluirDevengoYCapitalizacion: true, fallarSiElementoFalla: true, token),
+            ct);
+
+    private async Task<Resultado> EjecutarPasosAsync(
+        DateOnly fechaOperativa,
+        bool incluirDevengoYCapitalizacion,
+        bool fallarSiElementoFalla,
+        CancellationToken ct)
     {
-        var pasos = new List<(string Codigo, Func<CancellationToken, Task<Resultado>> Accion)>
+        var pasos = new List<(string Codigo, Func<CancellationToken, Task<Resultado>> Accion)>();
+        if (incluirDevengoYCapitalizacion)
         {
-            (
+            pasos.Add((
                 ProcesoDevengoDiario,
                 async token =>
                 {
@@ -44,40 +85,41 @@ public sealed class OrquestadorCicloProcesosProgramados(
                         token).ConfigureAwait(false);
                     return ConvertirAResultado(r.EsFallo, r.Error?.Codigo, r.Error?.Mensaje);
                 }
-            ),
-            (
-                ProcesoMoraYDebito,
-                async token =>
-                {
-                    var r = await moraYDebito.ProcesarVencidas(
-                        new GenerarMoraYDebitarCuotasComando(Guid.CreateVersion7(), fechaOperativa),
-                        token).ConfigureAwait(false);
-                    return ConvertirAResultado(r.EsFallo, r.Error?.Codigo, r.Error?.Mensaje);
-                }
-            ),
-            (
-                ProcesoCuentasInactivas,
-                async token =>
-                {
-                    var r = await cuentasInactivas.MarcarInactivas(
-                        new MarcarCuentasInactivasComando(Guid.CreateVersion7(), fechaOperativa),
-                        token).ConfigureAwait(false);
-                    return ConvertirAResultado(r.EsFallo, r.Error?.Codigo, r.Error?.Mensaje);
-                }
-            ),
-            (
-                ProcesoCumplimiento,
-                async token =>
-                {
-                    var r = await reglasCumplimiento.EvaluarReglas(
-                        new EvaluarReglasDeCumplimientoComando(Guid.CreateVersion7(), fechaOperativa),
-                        token).ConfigureAwait(false);
-                    return ConvertirAResultado(r.EsFallo, r.Error?.Codigo, r.Error?.Mensaje);
-                }
-            ),
-        };
+            ));
+        }
 
-        if (fechaOperativa.AddDays(1).Month != fechaOperativa.Month)
+        pasos.Add((
+            ProcesoMoraYDebito,
+            async token =>
+            {
+                var r = await moraYDebito.ProcesarVencidas(
+                    new GenerarMoraYDebitarCuotasComando(Guid.CreateVersion7(), fechaOperativa),
+                    token).ConfigureAwait(false);
+                return ConvertirAResultado(r.EsFallo, r.Error?.Codigo, r.Error?.Mensaje);
+            }
+        ));
+        pasos.Add((
+            ProcesoCuentasInactivas,
+            async token =>
+            {
+                var r = await cuentasInactivas.MarcarInactivas(
+                    new MarcarCuentasInactivasComando(Guid.CreateVersion7(), fechaOperativa),
+                    token).ConfigureAwait(false);
+                return ConvertirAResultado(r.EsFallo, r.Error?.Codigo, r.Error?.Mensaje);
+            }
+        ));
+        pasos.Add((
+            ProcesoCumplimiento,
+            async token =>
+            {
+                var r = await reglasCumplimiento.EvaluarReglas(
+                    new EvaluarReglasDeCumplimientoComando(Guid.CreateVersion7(), fechaOperativa),
+                    token).ConfigureAwait(false);
+                return ConvertirAResultado(r.EsFallo, r.Error?.Codigo, r.Error?.Mensaje);
+            }
+        ));
+
+        if (incluirDevengoYCapitalizacion && fechaOperativa.AddDays(1).Month != fechaOperativa.Month)
         {
             pasos.Add((
                 ProcesoCapitalizacionMensual,
@@ -93,14 +135,26 @@ public sealed class OrquestadorCicloProcesosProgramados(
 
         foreach (var (codigo, accion) in pasos)
         {
-            _ = await planificador.EjecutarLote(
+            var lote = await planificador.EjecutarLote(
                 codigo,
                 fechaOperativa,
                 [codigo],
                 static k => k,
                 (_, token) => accion(token),
                 ct: ct).ConfigureAwait(false);
+            if (lote.EsFallo)
+            {
+                return lote.Error;
+            }
+
+            if (fallarSiElementoFalla && lote.Valor.RegistrosFallidos > 0 && lote.Valor.Errores.Count > 0)
+            {
+                var err = lote.Valor.Errores[0];
+                return Error.Funcional(err.CodigoError, err.Mensaje);
+            }
         }
+
+        return Resultado.Exito();
     }
 
     private static Resultado ConvertirAResultado(bool esFallo, string? codigo, string? mensaje) =>

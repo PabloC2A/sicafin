@@ -481,8 +481,8 @@ public sealed class CuentaAhorro
 
     /// <summary>
     /// Capitaliza intereses devengados en la cuenta acreditando el saldo contable
-    /// y dejando <see cref="InteresAcumulado"/> en cero. No reactiva cuentas en estado <c>INACTIVA</c>
-    /// ni altera la fecha del último movimiento del socio cuando la cuenta está inactiva.
+    /// y dejando <see cref="InteresAcumulado"/> en cero. Nunca reactiva cuentas en estado <c>INACTIVA</c>
+    /// ni avanza la fecha del último movimiento del socio, preservando la antigüedad de inactividad.
     /// </summary>
     public Resultado<MovimientoAhorro> CapitalizarInteres(
         Guid movimientoId,
@@ -497,7 +497,7 @@ public sealed class CuentaAhorro
             versionProductoId,
             interesCapitalizado,
             fechaValor,
-            reactivarYActualizarActividad: Estado != EstadoCuentaAhorro.Inactiva);
+            reactivarYActualizarActividad: false);
         if (movRes.EsFallo)
         {
             return movRes.Error;

@@ -32,16 +32,43 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
                         ORDER BY t.vigente_desde DESC, t.tasa_id DESC
                         LIMIT 1),
                        0
-                   ) AS TasaNominalAnualMillonesimas
+                   ) AS TasaNominalAnualMillonesimas,
+                   c.interes_acumulado AS InteresAcumuladoActualCentavos,
+                   COALESCE(
+                       (SELECT SUM(d.interes)
+                        FROM aho_interes_ahorro_diario d
+                        WHERE d.cuenta_ahorro_id = c.cuenta_ahorro_id
+                          AND d.capitalizacion_id IS NULL),
+                       0
+                   ) AS DevengosNoCapitalizadosMillonesimas
             FROM aho_cuenta_ahorro c
             WHERE c.estado = 'ACTIVA'
               AND c.saldo_contable > 0
             ORDER BY c.cuenta_ahorro_id ASC;
             """;
 
-        var filas = await tx.Conexion.QueryAsync<CuentaActivaParaDevengo>(
+        var filas = await tx.Conexion.QueryAsync<FilaCuentaDevengo>(
             new CommandDefinition(sql, new { fecha }, tx.Transaccion, cancellationToken: ct)).ConfigureAwait(false);
-        return filas.ToArray();
+        return
+        [
+            .. filas.Select(static f => new CuentaActivaParaDevengo(
+                f.CuentaAhorroId,
+                f.SocioId,
+                f.SaldoContableCentavos,
+                f.TasaNominalAnualMillonesimas,
+                f.InteresAcumuladoActualCentavos,
+                f.DevengosNoCapitalizadosMillonesimas)),
+        ];
+    }
+
+    private sealed class FilaCuentaDevengo
+    {
+        public Guid CuentaAhorroId { get; set; }
+        public Guid SocioId { get; set; }
+        public long SaldoContableCentavos { get; set; }
+        public long TasaNominalAnualMillonesimas { get; set; }
+        public long InteresAcumuladoActualCentavos { get; set; }
+        public long DevengosNoCapitalizadosMillonesimas { get; set; }
     }
 
     /// <inheritdoc />
@@ -96,6 +123,24 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
         return tx.Conexion.ExecuteAsync(
             new CommandDefinition(sql, new { cuentaAhorroId, interesAcumuladoCentavos }, tx.Transaccion, cancellationToken: ct));
     }
+
+    /// <inheritdoc />
+    public async Task<(Guid? CuentaGastoInteres410115Id, Guid? CuentaPasivoInteres250105Id)> ObtenerCuentasContablesDevengoAhorro(
+        ITransaccionUnidadDeTrabajo tx,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+        const string sql = """
+            SELECT
+                (SELECT cuenta_contable_id FROM con_plan_cuenta WHERE codigo = '410115' AND movimiento = 1 LIMIT 1) AS CuentaGasto,
+                (SELECT cuenta_contable_id FROM con_plan_cuenta WHERE codigo = '250105' AND movimiento = 1 LIMIT 1) AS CuentaPasivo;
+            """;
+        var fila = await tx.Conexion.QuerySingleOrDefaultAsync<FilaCuentasDevengo>(
+            new CommandDefinition(sql, transaction: tx.Transaccion, cancellationToken: ct)).ConfigureAwait(false);
+        return (fila?.CuentaGasto, fila?.CuentaPasivo);
+    }
+
+    private sealed record FilaCuentasDevengo(Guid? CuentaGasto, Guid? CuentaPasivo);
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<CuentaPendienteCapitalizacion>> ListarCuentasConDevengosPendientes(
@@ -202,8 +247,7 @@ public sealed class ProcesosFinancierosRepositorio : IProcesosFinancierosReposit
 
             UPDATE aho_cuenta_ahorro
             SET saldo_contable = saldo_contable + @interesCentavos,
-                interes_acumulado = 0,
-                fecha_ultimo_movimiento = @fechaValor
+                interes_acumulado = 0
             WHERE cuenta_ahorro_id = @cuentaAhorroId;
 
             INSERT INTO aho_capitalizacion_ahorro (

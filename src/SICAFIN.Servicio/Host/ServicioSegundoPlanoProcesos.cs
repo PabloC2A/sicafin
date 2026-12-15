@@ -89,7 +89,7 @@ public sealed partial class ServicioSegundoPlanoProcesos : BackgroundService
 
             using (sesion.AmbitoSistema())
             {
-                await orquestador.EjecutarCicloAsync(fechaOperativa, ct).ConfigureAwait(false);
+                await orquestador.EjecutarCicloIntraDiaAsync(fechaOperativa, ct).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)

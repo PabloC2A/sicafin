@@ -7,7 +7,9 @@ public sealed record CuentaActivaParaDevengo(
     Guid CuentaAhorroId,
     Guid SocioId,
     long SaldoContableCentavos,
-    long TasaNominalAnualMillonesimas);
+    long TasaNominalAnualMillonesimas,
+    long InteresAcumuladoActualCentavos = 0L,
+    long DevengosNoCapitalizadosMillonesimas = 0L);
 
 /// <summary>Registro diario de interés a persistir en <c>aho_interes_ahorro_diario</c>.</summary>
 public sealed record DevengoDiarioEntrada(
@@ -82,6 +84,10 @@ public interface IProcesosFinancierosRepositorio
         ITransaccionUnidadDeTrabajo tx,
         Guid cuentaAhorroId,
         long interesAcumuladoCentavos,
+        CancellationToken ct = default);
+
+    Task<(Guid? CuentaGastoInteres410115Id, Guid? CuentaPasivoInteres250105Id)> ObtenerCuentasContablesDevengoAhorro(
+        ITransaccionUnidadDeTrabajo tx,
         CancellationToken ct = default);
 
     Task<IReadOnlyList<CuentaPendienteCapitalizacion>> ListarCuentasConDevengosPendientes(
