@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Aportaciones;
+using SICAFIN.Aplicacion.Aprobaciones;
 using SICAFIN.Aplicacion.Cobranza;
 using SICAFIN.Aplicacion.Contabilidad;
 using SICAFIN.Aplicacion.ControlAcceso;
@@ -17,6 +18,7 @@ using SICAFIN.Aplicacion.Socios;
 using SICAFIN.Aplicacion.Tesoreria;
 using SICAFIN.Dominio.ControlAcceso;
 using SICAFIN.Dominio.Institucion;
+using SICAFIN.Dominio.ProteccionDatos;
 using SICAFIN.Pruebas.Comun;
 using SICAFIN.Servicio.Host;
 using SICAFIN.Servicio.Sesion;
@@ -427,6 +429,122 @@ public sealed class RemediacionOla2RbacYCatalogosPruebas : BaseDePrueba
                 ct);
             Assert.True(rPla.EsFallo);
             Assert.Equal("E-INS-CAPACIDAD-DESHABILITADA", rPla.Error.Codigo);
+        }
+    }
+
+    [Fact]
+    public async Task T5_DobleFirmaExpirada_PortabilidadNoAtendida_YEventoOperacionRevertido()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var sp = CrearProveedorServicios();
+        using var scope = sp.CreateScope();
+
+        // 1. SolicitudAprobacion.ValidarParaEjecucion rechaza expiración (> 24h) con E-AUD-EXPIRADA.
+        var solicitanteId = Guid.CreateVersion7();
+        var aprobadorId = Guid.CreateVersion7();
+        var aprobadaExpirada = new SolicitudAprobacion(
+            Guid.CreateVersion7(),
+            solicitanteId,
+            aprobadorId,
+            "APROBADA",
+            Instante.AddHours(-30),
+            Instante.AddHours(-25),
+            Guid.CreateVersion7(),
+            null);
+        var validacionExpirada = aprobadaExpirada.ValidarParaEjecucion(Instante, TimeSpan.FromHours(24));
+        Assert.True(validacionExpirada.EsFallo);
+        Assert.Equal("E-AUD-EXPIRADA", validacionExpirada.Error.Codigo);
+
+        // 2. ServicioAprobarOperacionConDobleFirma rechaza aprobar una solicitud pendiente expirada (>24h).
+        string rolSupervisorId;
+        using (var cnRol = AbrirConexion())
+        {
+            rolSupervisorId = cnRol.ExecuteScalar<string>("SELECT rol_id FROM aud_rol WHERE nombre = 'SUPERVISOR' LIMIT 1;")!;
+        }
+
+        var (cajeroId, cajeroSes) = SembrarUsuario("1710020131", "cajero.t5.ola2", RolCajeroId);
+        var (supId, supSes) = SembrarUsuario("1710020132", "sup.t5.ola2", rolSupervisorId);
+        var intencionId = Guid.CreateVersion7();
+        var solicitudExpId = Guid.CreateVersion7();
+        SesionDePrueba = cajeroSes;
+        using (var cn = AbrirConexion())
+        using (var tx = cn.BeginTransaction(deferred: false))
+        {
+            cn.Execute(
+                """
+                INSERT INTO aud_intencion_financiera (
+                    intencion_financiera_id, version, tipo_operacion, monto_centavos, fecha_operativa,
+                    solicitante_id, payload_canonico_json, huella_intencion, creada_en
+                ) VALUES (
+                    @intencionId, 1, 'D2.RevertirTransaccion', 1000, '2026-12-13',
+                    @solicitanteId, '{}', @huella, @fecha
+                );
+                INSERT INTO aud_solicitud_aprobacion (
+                    solicitud_aprobacion_id, operacion, tabla, registro_id, solicitante_id, aprobador_id,
+                    estado, fecha_solicitud, fecha_resolucion, intencion_financiera_id
+                ) VALUES (
+                    @solicitudId, 'D2.RevertirTransaccion', 'tes_transaccion', @registroId, @solicitanteId, NULL,
+                    'PENDIENTE', @fecha, NULL, @intencionId
+                );
+                """,
+                new
+                {
+                    intencionId = intencionId.ToString("D"),
+                    registroId = Guid.CreateVersion7().ToString("D"),
+                    solicitudId = solicitudExpId.ToString("D"),
+                    solicitanteId = cajeroId.ToString("D"),
+                    huella = new string('a', 64),
+                    fecha = Instante.AddHours(-30).ToString("yyyy-MM-ddTHH:mm:ss.fffZ", System.Globalization.CultureInfo.InvariantCulture),
+                },
+                tx);
+            tx.Commit();
+        }
+
+        var svcAprob = scope.ServiceProvider.GetRequiredService<ServicioAprobarOperacionConDobleFirma>();
+        using (SesionActual.Establecer(supId, "sup.t5.ola2", supSes, ["SUPERVISOR"]))
+        {
+            var resExp = await svcAprob.Resolver(
+                new ResolverSolicitudComando(Guid.CreateVersion7(), solicitudExpId, true, null),
+                ct);
+            Assert.True(resExp.EsFallo);
+            Assert.Equal("E-AUD-EXPIRADA", resExp.Error.Codigo);
+        }
+
+        // 3. SolicitudDerechoDatos.ValidarPortabilidad exige estado ATENDIDA.
+        var solPendiente = SolicitudDerechoDatos.Reconstruir(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DerechoTitular.Portabilidad,
+            Instante,
+            DateOnly.FromDateTime(Instante.UtcDateTime.AddDays(15)),
+            respondidaUtc: null,
+            resultado: null);
+        var resNoAtendida = solPendiente.ValidarPortabilidad(true, true, false);
+        Assert.True(resNoAtendida.EsFallo);
+        Assert.Equal("E-AUD-PORTABILIDAD-NO-ATENDIDA", resNoAtendida.Error.Codigo);
+
+        // 4. UnidadDeTrabajo registra resultado REVERTIDO en aud_evento_operacion para operaciones de reverso.
+        var uow = scope.ServiceProvider.GetRequiredService<SICAFIN.Aplicacion.Puertos.IUnidadDeTrabajo>();
+        var cmdRevId = Guid.CreateVersion7();
+        using (SesionActual.Establecer(supId, "sup.t5.ola2", supSes, ["CONTADOR"]))
+        {
+            await using var txUow = await uow.Iniciar(ct);
+            var conf = await txUow.Confirmar(
+                cmdRevId,
+                "D2.RevertirTransaccion",
+                "tes_transaccion",
+                Guid.CreateVersion7().ToString("D"),
+                "ok",
+                ct);
+            Assert.True(conf.EsExito);
+        }
+
+        using (var cnCheck = AbrirConexion())
+        {
+            var resultadoEvento = cnCheck.ExecuteScalar<string>(
+                "SELECT resultado FROM aud_evento_operacion WHERE comando_id = @id;",
+                new { id = cmdRevId.ToString("D") });
+            Assert.Equal("REVERTIDO", resultadoEvento);
         }
     }
 }

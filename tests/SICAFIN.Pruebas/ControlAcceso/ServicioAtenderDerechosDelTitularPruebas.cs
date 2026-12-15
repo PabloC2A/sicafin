@@ -317,6 +317,35 @@ public sealed class ServicioAtenderDerechosDelTitularPruebas : BaseDePrueba
         AssertExitoGrpc(respReg);
         var solicitudId = LeerTexto(LeerSubmensaje(respReg, "solicitud"), "solicitud_derecho_id");
 
+        // Antes de resolver en estado ATENDIDA, la exportación debe rechazarse (Ola 2 T5).
+        var respSinAtender = await InvocarRpcAsync(
+            grpc,
+            "ExportarDatosPortabilidad",
+            CrearContrato(
+                "ControlAcceso.ExportarDatosPortabilidadSolicitud",
+                ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
+                ("solicitud_derecho_id", solicitudId),
+                ("formato", 2),
+                ("titular_acreditado", true),
+                ("tratamiento_automatizado", true),
+                ("existe_excepcion_legal", false)),
+            callContext);
+        Assert.False((bool)respSinAtender.Descriptor.FindFieldByName("exito").Accessor.GetValue(respSinAtender)!);
+        Assert.Equal("E-AUD-PORTABILIDAD-NO-ATENDIDA", LeerTexto(LeerSubmensaje(respSinAtender, "error"), "codigo"));
+
+        // Resolver solicitud como ATENDIDA para habilitar la exportación de portabilidad.
+        var respAtendida = await InvocarRpcAsync(
+            grpc,
+            "ResponderSolicitudDerecho",
+            CrearContrato(
+                "ControlAcceso.ResponderSolicitudDerechoSolicitud",
+                ("comando_id", CrearContrato("Comun.ComandoId", ("valor", Guid.CreateVersion7().ToString("D")))),
+                ("solicitud_derecho_id", solicitudId),
+                ("resultado", 1), // ATENDIDA
+                ("motivo", "Identidad del titular verificada; se autoriza portabilidad.")),
+            callContext);
+        AssertExitoGrpc(respAtendida);
+
         // Exportación JSON por gRPC
         var respJson = await InvocarRpcAsync(
             grpc,

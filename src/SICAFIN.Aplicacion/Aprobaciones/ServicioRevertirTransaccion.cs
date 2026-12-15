@@ -399,6 +399,41 @@ public sealed class ServicioRevertirTransaccion
                     "Indique una solicitud de aprobación válida para la doble firma.");
             }
 
+            var datosSolicitud = await _transacciones
+                .ObtenerSolicitudParaEjecucion(tx, solicitudAprobacionId, ct)
+                .ConfigureAwait(false);
+            if (datosSolicitud is not null)
+            {
+                var solicitudDominio = new SolicitudAprobacion(
+                    datosSolicitud.SolicitudId,
+                    datosSolicitud.SolicitanteId,
+                    datosSolicitud.AprobadorId,
+                    datosSolicitud.Estado,
+                    datosSolicitud.FechaSolicitud,
+                    datosSolicitud.FechaResolucion,
+                    datosSolicitud.IntencionFinancieraId,
+                    datosSolicitud.MotivoRechazo);
+                var validacionEjecucion = solicitudDominio.ValidarParaEjecucion(
+                    _reloj.GetUtcNow(),
+                    vigenciaMaxima: TimeSpan.FromHours(24),
+                    yaConsumida: datosSolicitud.YaConsumida);
+                if (validacionEjecucion.EsFallo
+                    && string.Equals(validacionEjecucion.Error.Codigo, "E-AUD-EXPIRADA", StringComparison.Ordinal))
+                {
+                    return validacionEjecucion.Error;
+                }
+
+                if (string.Equals(datosSolicitud.Estado, "APROBADA", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(datosSolicitud.OperacionIntencion, OperacionRevertirTransaccion, StringComparison.Ordinal)
+                    && !string.IsNullOrWhiteSpace(datosSolicitud.HashIntencion)
+                    && !string.Equals(datosSolicitud.HashIntencion, huella, StringComparison.Ordinal))
+                {
+                    return Error.Funcional(
+                        "E-AUD-INTENCION-ALTERADA",
+                        "Los parámetros del reverso no coinciden con la intención financiera aprobada en doble firma.");
+                }
+            }
+
             var aprobadorSolicitud = await _transacciones
                 .ObtenerAprobadorDeSolicitudValida(tx, solicitudAprobacionId, actorId, ct)
                 .ConfigureAwait(false);

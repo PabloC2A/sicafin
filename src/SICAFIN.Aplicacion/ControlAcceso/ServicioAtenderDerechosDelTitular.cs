@@ -533,6 +533,13 @@ public sealed class ServicioAtenderDerechosDelTitular(
                 "No se encontraron datos del titular para la exportación de portabilidad.");
         }
 
+        if (string.IsNullOrWhiteSpace(datos.Identificacion) || string.IsNullOrWhiteSpace(datos.NumeroSocio))
+        {
+            return Error.Funcional(
+                "E-AUD-SOLICITANTE-NO-ACREDITADO",
+                "No es posible verificar la identidad persistida del titular para la exportación de portabilidad.");
+        }
+
         var ahoraUtc = reloj.GetUtcNow().ToUniversalTime();
         var (contenido, tipoContenido, extension) = GenerarArchivoPortabilidad(datos, formato, ahoraUtc);
         var huellaArchivo = Convert.ToHexStringLower(SHA256.HashData(contenido));

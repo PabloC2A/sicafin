@@ -137,6 +137,15 @@ public sealed class ServicioAprobarOperacionConDobleFirma(
             var solicitud = new SolicitudAprobacion(datos.SolicitudId, datos.SolicitanteId, datos.AprobadorId,
                 datos.Estado, datos.FechaSolicitud, datos.FechaResolucion, datos.IntencionFinancieraId, datos.MotivoRechazo);
             var fecha = reloj.GetUtcNow();
+            if (comando.Aprobar
+                && string.Equals(solicitud.Estado?.Trim(), "PENDIENTE", StringComparison.OrdinalIgnoreCase)
+                && fecha - solicitud.FechaSolicitud > TimeSpan.FromHours(24))
+            {
+                return Error.Funcional(
+                    "E-AUD-EXPIRADA",
+                    "La solicitud de doble firma expiró antes de ser aprobada; genere una nueva solicitud.");
+            }
+
             var resolucion = comando.Aprobar
                 ? solicitud.Aprobar(sesion.UsuarioId!.Value, fecha)
                 : solicitud.Rechazar(sesion.UsuarioId!.Value, fecha, motivo);

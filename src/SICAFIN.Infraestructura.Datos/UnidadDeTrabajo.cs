@@ -325,6 +325,8 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
             ArgumentException.ThrowIfNullOrWhiteSpace(registroId);
             ObjectDisposedException.ThrowIf(_liberada, this);
 
+            var sesionIdCaptura = Guid.Empty;
+            var actorCaptura = Guid.Empty;
             try
             {
                 var sesionTexto = await _conexion.ExecuteScalarAsync<string?>(
@@ -338,6 +340,7 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
                     return sinSesion;
                 }
 
+                sesionIdCaptura = sesionId;
                 var usuarioActual = await ObtenerUsuarioActual(_conexion, _transaccion, ct).ConfigureAwait(false);
                 if (usuarioActual is not { } actor)
                 {
@@ -346,6 +349,8 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
                     MetricasPersistencia.RechazosTraducidos.Add(1, new KeyValuePair<string, object?>("codigo", sesionDesconocida.Codigo));
                     return sesionDesconocida;
                 }
+
+                actorCaptura = actor;
 
                 // Verificación atómica dentro de BEGIN IMMEDIATE ante reintentos concurrentes que superaron
                 // la lectura previa: si ya existe en aud_comando_procesado, revierte las escrituras
@@ -414,6 +419,16 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
                 var error = _traductorErrores.Traducir(ex);
                 MetricasPersistencia.RechazosTraducidos.Add(1, new KeyValuePair<string, object?>("codigo", error.Codigo));
                 _registrarEvento?.Invoke("Rechazo", error.Codigo);
+                await RegistrarEventoRechazoTransversalAsync(
+                    comandoId,
+                    sesionIdCaptura,
+                    actorCaptura,
+                    _reloj.GetUtcNow(),
+                    operacion,
+                    entidadTabla,
+                    registroId,
+                    error,
+                    ct).ConfigureAwait(false);
                 return error;
             }
         }
@@ -431,11 +446,13 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
             const string sqlInsertEvento = """
                 INSERT INTO aud_evento_operacion (
                     evento_operacion_id, sesion_usuario_id, usuario_id, comando_id,
-                    fecha_hora_utc, modulo, operacion, entidad, recurso_id, resultado, detalle_resumen
+                    fecha_hora_utc, modulo, operacion, entidad, recurso_id, resultado,
+                    asiento_id, comprobante_codigo, detalle_resumen
                 )
                 SELECT
                     @eventoId, @sesionId, @usuarioId, @comandoId,
-                    @fechaHoraUtc, @modulo, @operacion, @entidad, @recursoId, 'EXITO', @detalleResumen
+                    @fechaHoraUtc, @modulo, @operacion, @entidad, @recursoId, @resultado,
+                    @asientoId, @comprobanteCodigo, @detalleResumen
                 WHERE NOT EXISTS (
                     SELECT 1 FROM aud_evento_operacion WHERE comando_id = @comandoId
                 );
@@ -445,6 +462,11 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
             var operacionAcotada = Acotar(operacion, 120);
             var entidadAcotada = Acotar(entidadTabla, 80);
             var recursoAcotado = Acotar(string.IsNullOrWhiteSpace(registroId) ? comandoId.ToString("D") : registroId, 80);
+            var resultado = EsOperacionDeReversoOAnulacion(operacionAcotada) ? "REVERTIDO" : "EXITO";
+            var (asientoId, comprobanteCodigo) = await ResolverReferenciasContablesAsync(
+                entidadAcotada,
+                recursoAcotado,
+                ct).ConfigureAwait(false);
 
             try
             {
@@ -461,7 +483,10 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
                         operacion = operacionAcotada,
                         entidad = entidadAcotada,
                         recursoId = recursoAcotado,
-                        detalleResumen = $"Operación {operacionAcotada} confirmada sobre {entidadAcotada}.",
+                        resultado,
+                        asientoId,
+                        comprobanteCodigo,
+                        detalleResumen = $"Operación {operacionAcotada} ({resultado}) confirmada sobre {entidadAcotada}.",
                     },
                     _transaccion,
                     cancellationToken: ct)).ConfigureAwait(false);
@@ -480,6 +505,115 @@ public sealed class UnidadDeTrabajo : IUnidadDeTrabajo
                 }
             }
         }
+
+        private async Task<(string? AsientoId, string? ComprobanteCodigo)> ResolverReferenciasContablesAsync(
+            string entidadTabla,
+            string recursoId,
+            CancellationToken ct)
+        {
+            if (!Guid.TryParse(recursoId, out _))
+            {
+                return (null, null);
+            }
+
+            try
+            {
+                if (string.Equals(entidadTabla, "tes_transaccion", StringComparison.OrdinalIgnoreCase))
+                {
+                    var fila = await _conexion.QuerySingleOrDefaultAsync<(string? AsientoId, string? Comprobante)>(
+                        new CommandDefinition(
+                            "SELECT asiento_id AS AsientoId, comprobante AS Comprobante FROM tes_transaccion WHERE transaccion_id = @id LIMIT 1;",
+                            new { id = recursoId },
+                            _transaccion,
+                            cancellationToken: ct)).ConfigureAwait(false);
+                    return (fila.AsientoId, string.IsNullOrWhiteSpace(fila.Comprobante) ? null : Acotar(fila.Comprobante, 80));
+                }
+
+                if (string.Equals(entidadTabla, "con_asiento_contable", StringComparison.OrdinalIgnoreCase))
+                {
+                    var existe = await _conexion.ExecuteScalarAsync<string?>(
+                        new CommandDefinition(
+                            "SELECT asiento_id FROM con_asiento_contable WHERE asiento_id = @id LIMIT 1;",
+                            new { id = recursoId },
+                            _transaccion,
+                            cancellationToken: ct)).ConfigureAwait(false);
+                    return (existe, null);
+                }
+            }
+            catch (SqliteException)
+            {
+                // Best-effort: nunca interrumpir la confirmación principal por enriquecimiento opcional.
+            }
+
+            return (null, null);
+        }
+
+        private async Task RegistrarEventoRechazoTransversalAsync(
+            Guid comandoId,
+            Guid sesionId,
+            Guid usuarioId,
+            DateTimeOffset procesadoEn,
+            string operacion,
+            string entidadTabla,
+            string registroId,
+            Error error,
+            CancellationToken ct)
+        {
+            if (sesionId == Guid.Empty || usuarioId == Guid.Empty)
+            {
+                return;
+            }
+
+            try
+            {
+                await using var txRechazo = await _conexion.BeginTransactionAsync(ct).ConfigureAwait(false);
+                var modulo = ResolverModuloDesdeEntidad(entidadTabla);
+                var operacionAcotada = Acotar(operacion, 120);
+                var entidadAcotada = Acotar(entidadTabla, 80);
+                var recursoAcotado = Acotar(string.IsNullOrWhiteSpace(registroId) ? comandoId.ToString("D") : registroId, 80);
+                var motivo = Acotar($"{error.Codigo}: {error.Mensaje}", 500);
+
+                await _conexion.ExecuteAsync(new CommandDefinition(
+                    """
+                    INSERT INTO aud_evento_operacion (
+                        evento_operacion_id, sesion_usuario_id, usuario_id, comando_id,
+                        fecha_hora_utc, modulo, operacion, entidad, recurso_id, resultado, motivo, detalle_resumen
+                    )
+                    SELECT
+                        @eventoId, @sesionId, @usuarioId, @comandoId,
+                        @fechaHoraUtc, @modulo, @operacion, @entidad, @recursoId, 'RECHAZADO', @motivo, @detalleResumen
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM aud_evento_operacion WHERE comando_id = @comandoId
+                    );
+                    """,
+                    new
+                    {
+                        eventoId = Guid.CreateVersion7(),
+                        sesionId,
+                        usuarioId,
+                        comandoId,
+                        fechaHoraUtc = procesadoEn,
+                        modulo,
+                        operacion = operacionAcotada,
+                        entidad = entidadAcotada,
+                        recursoId = recursoAcotado,
+                        motivo,
+                        detalleResumen = Acotar($"Operación {operacionAcotada} rechazada ({error.Codigo}).", 2000),
+                    },
+                    txRechazo,
+                    cancellationToken: ct)).ConfigureAwait(false);
+                await txRechazo.CommitAsync(ct).ConfigureAwait(false);
+            }
+            catch (SqliteException)
+            {
+                // Best-effort: nunca enmascarar el error original traducido.
+            }
+        }
+
+        private static bool EsOperacionDeReversoOAnulacion(string operacion) =>
+            operacion.Contains("Revertir", StringComparison.OrdinalIgnoreCase)
+            || operacion.Contains("Reverso", StringComparison.OrdinalIgnoreCase)
+            || operacion.Contains("Anular", StringComparison.OrdinalIgnoreCase);
 
         private static string ResolverModuloDesdeEntidad(string entidadTabla)
         {

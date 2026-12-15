@@ -85,6 +85,73 @@ public sealed class TransaccionRepositorio : ITransaccionRepositorio
     }
 
     /// <inheritdoc />
+    public async Task<SolicitudAprobacionEjecucionDatos?> ObtenerSolicitudParaEjecucion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid solicitudAprobacionId,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT s.solicitud_aprobacion_id AS SolicitudId,
+                   s.solicitante_id AS SolicitanteId,
+                   s.aprobador_id AS AprobadorId,
+                   s.estado AS Estado,
+                   s.fecha_solicitud AS FechaSolicitud,
+                   s.fecha_resolucion AS FechaResolucion,
+                   COALESCE(s.intencion_financiera_id, '00000000-0000-0000-0000-000000000000') AS IntencionFinancieraId,
+                   NULL AS MotivoRechazo,
+                   s.operacion AS OperacionIntencion,
+                   i.huella_intencion AS HashIntencion,
+                   EXISTS (
+                       SELECT 1
+                       FROM tes_transaccion t
+                       WHERE t.solicitud_aprobacion_id = s.solicitud_aprobacion_id
+                   ) AS YaConsumida
+            FROM aud_solicitud_aprobacion s
+            LEFT JOIN aud_intencion_financiera i ON i.intencion_financiera_id = s.intencion_financiera_id
+            WHERE s.solicitud_aprobacion_id = @solicitudAprobacionId
+            LIMIT 1;
+            """;
+
+        var fila = await tx.Conexion.QuerySingleOrDefaultAsync<FilaSolicitudEjecucion>(
+            new CommandDefinition(sql, new { solicitudAprobacionId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        if (fila is null)
+        {
+            return null;
+        }
+
+        return new SolicitudAprobacionEjecucionDatos(
+            fila.SolicitudId,
+            fila.SolicitanteId,
+            fila.AprobadorId,
+            fila.Estado,
+            fila.FechaSolicitud,
+            fila.FechaResolucion,
+            fila.IntencionFinancieraId,
+            fila.MotivoRechazo,
+            fila.OperacionIntencion,
+            fila.HashIntencion,
+            fila.YaConsumida != 0);
+    }
+
+    private sealed class FilaSolicitudEjecucion
+    {
+        public Guid SolicitudId { get; set; }
+        public Guid SolicitanteId { get; set; }
+        public Guid? AprobadorId { get; set; }
+        public string Estado { get; set; } = string.Empty;
+        public DateTimeOffset FechaSolicitud { get; set; }
+        public DateTimeOffset? FechaResolucion { get; set; }
+        public Guid IntencionFinancieraId { get; set; }
+        public string? MotivoRechazo { get; set; }
+        public string? OperacionIntencion { get; set; }
+        public string? HashIntencion { get; set; }
+        public long YaConsumida { get; set; }
+    }
+
+    /// <inheritdoc />
     public async Task<string> GenerarSiguienteComprobante(
         ITransaccionUnidadDeTrabajo tx,
         DateOnly fecha,

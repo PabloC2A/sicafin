@@ -54,6 +54,20 @@ public interface IAsientoContableRepositorio
     Task Aprobar(ITransaccionUnidadDeTrabajo tx, Guid asientoId, Guid aprobadoPor, CancellationToken ct);
 }
 
+/// <summary>Proyección de una solicitud de doble firma e intención financiera para validar su ejecución.</summary>
+public sealed record SolicitudAprobacionEjecucionDatos(
+    Guid SolicitudId,
+    Guid SolicitanteId,
+    Guid? AprobadorId,
+    string Estado,
+    DateTimeOffset FechaSolicitud,
+    DateTimeOffset? FechaResolucion,
+    Guid IntencionFinancieraId,
+    string? MotivoRechazo,
+    string? OperacionIntencion,
+    string? HashIntencion,
+    bool YaConsumida);
+
 /// <summary>Puerto de persistencia de <see cref="Transaccion"/>.</summary>
 public interface ITransaccionRepositorio
 {
@@ -69,6 +83,16 @@ public interface ITransaccionRepositorio
         Guid solicitudAprobacionId,
         Guid actorId,
         CancellationToken ct);
+
+    /// <summary>
+    /// Obtiene los metadatos completos de la solicitud de doble firma e intención financiera vinculada
+    /// para validar expiración (<c>E-AUD-EXPIRADA</c>) e integridad de intención (<c>E-AUD-INTENCION-ALTERADA</c>).
+    /// </summary>
+    Task<SolicitudAprobacionEjecucionDatos?> ObtenerSolicitudParaEjecucion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid solicitudAprobacionId,
+        CancellationToken ct) =>
+        Task.FromResult<SolicitudAprobacionEjecucionDatos?>(null);
 
     /// <summary>Genera el siguiente número consecutivo de comprobante de tesorería.</summary>
     Task<string> GenerarSiguienteComprobante(ITransaccionUnidadDeTrabajo tx, DateOnly fecha, CancellationToken ct);

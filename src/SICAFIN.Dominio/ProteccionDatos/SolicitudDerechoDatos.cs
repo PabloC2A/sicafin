@@ -363,6 +363,13 @@ public sealed class SolicitudDerechoDatos
                 "La exportación estructurada de datos solo puede ejecutarse sobre una solicitud de derecho de PORTABILIDAD.");
         }
 
+        if (Resultado != ResultadoSolicitudDerecho.Atendida)
+        {
+            return Error.Funcional(
+                "E-AUD-PORTABILIDAD-NO-ATENDIDA",
+                "La exportación de portabilidad requiere que la solicitud haya sido resuelta en estado ATENDIDA.");
+        }
+
         if (!titularAcreditado)
         {
             return Error.Funcional(
