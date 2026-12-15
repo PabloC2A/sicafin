@@ -69,7 +69,26 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     public TablaTextoViewModel TablaSolicitudes { get; } = new("SOLICITUD", "SOCIO", "DERECHO", "LÍMITE", "RESULTADO");
 
     // Consulta
+    [NotifyPropertyChangedFor(nameof(ResumenFiltroSocio))]
     [ObservableProperty] public partial string FiltroSocioId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FiltroIdentificacionSocio { get; set; } = string.Empty;
+
+    [NotifyPropertyChangedFor(nameof(ResumenFiltroSocio))]
+    [ObservableProperty] public partial string NombreFiltroSocio { get; private set; } = string.Empty;
+
+    public string ResumenFiltroSocio => string.IsNullOrWhiteSpace(FiltroSocioId)
+        ? "Mostrando solicitudes de todos los socios."
+        : string.IsNullOrWhiteSpace(NombreFiltroSocio)
+            ? "Filtrando por socio vinculado desde sesión."
+            : $"Filtrando solicitudes de {NombreFiltroSocio}.";
+
+    partial void OnFiltroIdentificacionSocioChanged(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value) && !string.IsNullOrWhiteSpace(NombreFiltroSocio))
+        {
+            NombreFiltroSocio = FiltroSocioId = string.Empty;
+        }
+    }
 
     // Registro
     [NotifyPropertyChangedFor(nameof(ResumenSocio))]
@@ -117,22 +136,50 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
         var op = Canal.Operativo;
         BuscarSocioCommand.Cancel();
         TipoIdentificacionSocioBusqueda = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
-        IdentificacionSocioBusqueda = NombreSocioEncontrado = string.Empty;
+        IdentificacionSocioBusqueda = NombreSocioEncontrado = NombreFiltroSocio = string.Empty;
         MostrarCapturaSocio = false;
         SocioId = FiltroSocioId = op.UltimoSocioId ?? string.Empty;
         SolicitudDerechoId = RespSolicitudDerechoId = ExpSolicitudDerechoId = op.UltimaSolicitudDerechoId ?? string.Empty;
     }
 
     [RelayCommand]
-    private Task ListarSolicitudesAsync(CancellationToken ct)
+    private async Task ListarSolicitudesAsync(CancellationToken ct)
     {
+        if (!string.IsNullOrWhiteSpace(FiltroIdentificacionSocio))
+        {
+            var version = VersionSesion;
+            var documento = FiltroIdentificacionSocio.Trim();
+            if (documento.Length is not (10 or 13) || !documento.All(char.IsAsciiDigit))
+            {
+                PublicarAviso(TipoNotificacion.Advertencia, "Ingrese una cédula o RUC válido para filtrar.");
+                return;
+            }
+
+            var tipoDocumento = documento.Length == 13 ? "R" : "C";
+            var (persona, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
+                Canal, tipoDocumento, documento, Plazo(), ct);
+            if (ct.IsCancellationRequested || !EsSesionVigente(version))
+            {
+                return;
+            }
+
+            if (persona is null || !persona.EsSocio || string.IsNullOrWhiteSpace(persona.SocioId))
+            {
+                PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró un socio con esa identificación.");
+                return;
+            }
+
+            FiltroSocioId = persona.SocioId;
+            NombreFiltroSocio = persona.NombreCompleto;
+        }
+
         if (!FormatosOperativos.TryParseUuidOpcional(FiltroSocioId, out var socio))
         {
             AvisarError("El identificador de socio del filtro no es válido.");
-            return Task.CompletedTask;
+            return;
         }
 
-        return LeerAsync(
+        await LeerAsync(
             token => Cliente.ListarSolicitudesDerechosAsync(
                 new ListarSolicitudesDerechosSolicitud { SocioId = socio },
                 deadline: Plazo(),
@@ -326,7 +373,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     {
         BuscarSocioCommand.Cancel();
         TipoIdentificacionSocioBusqueda = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
-        IdentificacionSocioBusqueda = NombreSocioEncontrado = string.Empty;
+        IdentificacionSocioBusqueda = NombreSocioEncontrado = FiltroIdentificacionSocio = NombreFiltroSocio = string.Empty;
         MostrarCapturaSocio = false;
         FiltroSocioId = SocioId = RecibidaUtc = SolicitudDerechoId = RespSolicitudDerechoId =
             Motivo = SustentoConservacion = RespondidaUtc = ExpSolicitudDerechoId = DetalleExcepcionLegal = string.Empty;

@@ -18,6 +18,29 @@
         <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
 
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Socio de operación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="10">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Tipo de identificación" Classes="etiqueta-campo" />
+              <ComboBox ItemsSource="{Binding TiposIdentificacionBusqueda}"
+                        SelectedItem="{Binding TipoIdentificacionSocio, Mode=TwoWay}"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="Tipo de identificación del socio" />
+            </StackPanel>
+            <form:CampoTexto Etiqueta="Cédula, RUC o pasaporte *"
+                             Texto="{Binding IdentificacionSocioBusqueda}" />
+            <Button HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                    Classes="boton-secundario" Content="Buscar socio"
+                    Command="{Binding BuscarSocioPorIdentificacionCommand}" />
+          </diseno:GrillaCamposAdaptativa>
+          <Border Classes="resumen-operacion">
+            <TextBlock Text="{Binding ResumenSocioSeleccionado}" TextWrapping="Wrap" />
+          </Border>
+        </StackPanel>
+      </Border>
+
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Recaudación compuesta">
           <StackPanel Margin="0,12,0,0" Spacing="16">
@@ -34,11 +57,24 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar recaudación compuesta" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="ID política de cuota *" Texto="{Binding PoliticaRecaudacionId}" />
-                  <form:CampoTexto Etiqueta="ID socio *" Texto="{Binding SocioRecaudacionId}" />
-                  <form:CampoTexto Etiqueta="ID tipo de transacción *" Texto="{Binding TipoTransaccionRecaudacionId}" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Política de cuota compuesta *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding PoliticasDisponibles}"
+                              SelectedItem="{Binding PoliticaSeleccionada, Mode=TwoWay}"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Seleccione una política..."
+                              AutomationProperties.Name="Política de cuota compuesta" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Tipo de transacción *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposTransaccionDisponibles}"
+                              SelectedItem="{Binding TipoTransaccionRecaudacionSeleccionado, Mode=TwoWay}"
+                              DisplayMemberBinding="{Binding Etiqueta}"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Seleccione tipo de transacción..."
+                              AutomationProperties.Name="Tipo de transacción recaudación" />
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="Monto total (USD) *" Texto="{Binding MontoRecaudacionTexto}" />
-                  <form:CampoTexto Etiqueta="ID turno de caja (opcional)" Texto="{Binding TurnoRecaudacionId}" />
                   <form:CampoTexto Etiqueta="Documento soporte (opcional)" Texto="{Binding DocumentoSoporteRecaudacion}" />
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar recaudación compuesta"
@@ -122,9 +158,23 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Operar cuenta de aportaciones de socio" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="ID socio *" Texto="{Binding SocioAportacionId}" />
-                  <form:CampoTexto Etiqueta="ID producto aportación" Texto="{Binding ProductoAportacionId}" />
-                  <form:CampoTexto Etiqueta="ID tipo transacción" Texto="{Binding TipoTransaccionAportacionId}" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Producto de aportación" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding ProductosAportacionDisponibles}"
+                              SelectedItem="{Binding ProductoAportacionSeleccionado, Mode=TwoWay}"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Seleccione un producto..."
+                              AutomationProperties.Name="Producto de aportación" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Tipo de transacción" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposTransaccionDisponibles}"
+                              SelectedItem="{Binding TipoTransaccionAportacionSeleccionado, Mode=TwoWay}"
+                              DisplayMemberBinding="{Binding Etiqueta}"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Seleccione tipo de transacción..."
+                              AutomationProperties.Name="Tipo de transacción aportación" />
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="Monto aportación (USD)" Texto="{Binding MontoAportacionTexto}" />
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Orientation="Horizontal" Spacing="10">
@@ -178,9 +228,23 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Movimientos del fondo" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="ID fondo *" Texto="{Binding FondoOperacionId}" />
-                  <form:CampoTexto Etiqueta="ID socio" Texto="{Binding SocioFondoId}" />
-                  <form:CampoTexto Etiqueta="ID tipo transacción *" Texto="{Binding TipoTransaccionFondoId}" />
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fondo institucional *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding FondosDisponibles}"
+                              SelectedItem="{Binding FondoSeleccionado, Mode=TwoWay}"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Seleccione un fondo..."
+                              AutomationProperties.Name="Fondo institucional" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Tipo de transacción *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposTransaccionDisponibles}"
+                              SelectedItem="{Binding TipoTransaccionFondoSeleccionado, Mode=TwoWay}"
+                              DisplayMemberBinding="{Binding Etiqueta}"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Seleccione tipo de transacción..."
+                              AutomationProperties.Name="Tipo de transacción fondo" />
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="Monto (USD) *" Texto="{Binding MontoFondoTexto}" />
                   <form:CampoTexto Etiqueta="Evento clave (para pago de beneficio)" Texto="{Binding EventoBeneficioFondo}" />
                 </diseno:GrillaCamposAdaptativa>

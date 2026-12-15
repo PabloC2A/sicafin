@@ -243,8 +243,32 @@ public sealed partial class PantallaSociosViewModel
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
+        var version = VersionSesion;
         var plazo = Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15));
+        var (parroquias, _) = await ConsultasRapidasCanal.ListarParroquiasAsync(Canal, plazo, ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        ParroquiasDisponibles.Clear();
+        foreach (var p in parroquias)
+        {
+            ParroquiasDisponibles.Add(p);
+        }
+
+        if (AltaPersona is { } alta)
+        {
+            ParroquiaAltaSeleccionada = !string.IsNullOrWhiteSpace(alta.Direccion.ParroquiaId)
+                ? ParroquiasDisponibles.FirstOrDefault(p => string.Equals(p.ParroquiaId, alta.Direccion.ParroquiaId, StringComparison.OrdinalIgnoreCase))
+                : ParroquiasDisponibles.FirstOrDefault();
+        }
+
         var (vinculos, _) = await ConsultasRapidasCanal.ListarVinculosComunesAsync(Canal, plazo, ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
         VinculosComunesDisponibles.Clear();
         VinculosComunesDisponibles.Add(new OpcionVinculoComunCatalogo(string.Empty, "Seleccione el vínculo común"));
         foreach (var v in vinculos)

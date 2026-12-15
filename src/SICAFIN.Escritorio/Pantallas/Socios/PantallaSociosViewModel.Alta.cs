@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Socios;
@@ -24,6 +25,20 @@ public sealed partial class PantallaSociosViewModel
 
     public IReadOnlyList<Opcion> TiposContactoAlta => [new("", "Sin contacto"), .. TiposContacto];
 
+    public ObservableCollection<OpcionParroquiaCatalogo> ParroquiasDisponibles { get; } = [];
+
+    [ObservableProperty]
+    public partial OpcionParroquiaCatalogo? ParroquiaAltaSeleccionada { get; set; }
+
+    partial void OnParroquiaAltaSeleccionadaChanged(OpcionParroquiaCatalogo? value)
+    {
+        if (AltaPersona is not null && value is not null
+            && (!string.IsNullOrWhiteSpace(value.ParroquiaId) || string.IsNullOrWhiteSpace(AltaPersona.Direccion.ParroquiaId)))
+        {
+            AltaPersona.Direccion.ParroquiaId = value.ParroquiaId;
+        }
+    }
+
     [RelayCommand]
     private void NuevaPersona()
     {
@@ -39,6 +54,9 @@ public sealed partial class PantallaSociosViewModel
         alta.Datos.Identificacion = Identificacion.Trim();
         Mensaje = null;
         AltaPersona = alta;
+        ParroquiaAltaSeleccionada = !string.IsNullOrWhiteSpace(alta.Direccion.ParroquiaId)
+            ? ParroquiasDisponibles.FirstOrDefault(p => string.Equals(p.ParroquiaId, alta.Direccion.ParroquiaId, StringComparison.OrdinalIgnoreCase))
+            : ParroquiasDisponibles.FirstOrDefault();
     }
 
     [RelayCommand]
@@ -47,6 +65,7 @@ public sealed partial class PantallaSociosViewModel
         if (PuedeEditar)
         {
             AltaPersona = null;
+            ParroquiaAltaSeleccionada = null;
             Mensaje = null;
         }
     }

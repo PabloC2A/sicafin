@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -9,6 +10,12 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Opción legible para listas desplegables en Gestión Documental.</summary>
+public sealed record OpcionDocumentalCatalogo(string Id, string Etiqueta)
+{
+    public override string ToString() => Etiqueta;
+}
+
 /// <summary>
 /// Pantalla dedicada de Gestión Documental Financiera y Políticas Institucionales versionadas,
 /// conectada a <see cref="ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient"/>.
@@ -17,6 +24,108 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
 {
     public PantallaGestionDocumentalViewModel(CanalServicio canal) : base(canal)
     {
+        AutorizacionesExternasDisponibles.Add(new OpcionDocumentalCatalogo(string.Empty, "Sin autorización externa"));
+        AutorizacionPoliticaSeleccionada = AutorizacionesExternasDisponibles[0];
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        await CargarAutorizacionesExternasAsync(ct).ConfigureAwait(false);
+    }
+
+    public IReadOnlyList<string> TiposIdentificacionBusqueda { get; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda;
+    public ObservableCollection<OpcionDocumentalCatalogo> AutorizacionesExternasDisponibles { get; } = [];
+    public ObservableCollection<OpcionDocumentalCatalogo> DocumentosExpedienteDisponibles { get; } = [];
+
+    [ObservableProperty] public partial string TipoIdentificacionSocioBusqueda { get; set; } = "Cédula";
+    [ObservableProperty] public partial string IdentificacionSocioBusqueda { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenSocioExpediente { get; private set; } = string.Empty;
+    [ObservableProperty] public partial OpcionDocumentalCatalogo? AutorizacionPoliticaSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionDocumentalCatalogo? DocumentoOrigenSeleccionado { get; set; }
+
+    partial void OnAutorizacionPoliticaSeleccionadaChanged(OpcionDocumentalCatalogo? value)
+    {
+        if (value is not null)
+        {
+            AutorizacionPoliticaId = value.Id;
+        }
+    }
+
+    partial void OnDocumentoOrigenSeleccionadoChanged(OpcionDocumentalCatalogo? value)
+    {
+        if (value is { Id.Length: > 0 })
+        {
+            DocumentoOrigenId = value.Id;
+        }
+    }
+
+    [RelayCommand]
+    private async Task BuscarSocioExpedienteAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
+            Canal,
+            TipoIdentificacionSocioBusqueda,
+            IdentificacionSocioBusqueda,
+            Plazo(15),
+            ct).ConfigureAwait(false);
+
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        if (socio is null)
+        {
+            AvisarError(aviso ?? "No se encontró la persona.");
+            return;
+        }
+
+        var idEntidad = !string.IsNullOrWhiteSpace(socio.SocioId) ? socio.SocioId : socio.PersonaId;
+        EntidadTipoConsulta = "SOCIO";
+        EntidadIdConsulta = idEntidad;
+        EntidadTipoRegistro = "SOCIO";
+        EntidadIdRegistro = idEntidad;
+        ResumenSocioExpediente = $"{socio.NombreCompleto} · {socio.Identificacion}";
+        AvisarExito($"Socio seleccionado para expediente: {socio.NombreCompleto}.");
+    }
+
+    private async Task CargarAutorizacionesExternasAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        try
+        {
+            using var llamada = Cliente.ListarAutorizacionesExternasAsync(
+                new ListarAutorizacionesExternasSolicitud(),
+                deadline: Plazo(15),
+                cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            if (ct.IsCancellationRequested || !EsSesionVigente(version) || !respuesta.Exito)
+            {
+                return;
+            }
+
+            AutorizacionesExternasDisponibles.Clear();
+            AutorizacionesExternasDisponibles.Add(new OpcionDocumentalCatalogo(string.Empty, "Sin autorización externa"));
+            foreach (var a in respuesta.Autorizaciones)
+            {
+                AutorizacionesExternasDisponibles.Add(new OpcionDocumentalCatalogo(
+                    a.AutorizacionId,
+                    $"{a.Referencia} · {a.EmitidaPor} ({a.FechaAutorizacion})"));
+            }
+
+            AutorizacionPoliticaSeleccionada = AutorizacionesExternasDisponibles.FirstOrDefault(x => x.Id == AutorizacionPoliticaId)
+                ?? AutorizacionesExternasDisponibles[0];
+        }
+        catch (Grpc.Core.RpcException)
+        {
+            // Degradación silenciosa si el perfil no tiene permiso de listar autorizaciones externas.
+        }
     }
 
     public string Titulo => "Gestión documental financiera";
@@ -110,9 +219,19 @@ public sealed partial class PantallaGestionDocumentalViewModel : PantallaOperati
                     d.EstadoCiclo,
                     d.ArchivoId,
                     d.RegistradoEnUtc)));
-                if (r.Documentos.Count > 0 && string.IsNullOrWhiteSpace(DocumentoOrigenId))
+                DocumentosExpedienteDisponibles.Clear();
+                foreach (var d in r.Documentos)
                 {
-                    DocumentoOrigenId = r.Documentos[0].DocumentoId;
+                    var etiqueta = string.IsNullOrWhiteSpace(d.NumeroDocumento)
+                        ? $"{d.CategoriaFinanciera} · {d.EstadoCiclo}"
+                        : $"{d.NumeroDocumento} · {d.CategoriaFinanciera} ({d.EstadoCiclo})";
+                    DocumentosExpedienteDisponibles.Add(new OpcionDocumentalCatalogo(d.DocumentoId, etiqueta));
+                }
+
+                if (DocumentosExpedienteDisponibles.Count > 0)
+                {
+                    DocumentoOrigenSeleccionado = DocumentosExpedienteDisponibles.FirstOrDefault(x => x.Id == DocumentoOrigenId)
+                        ?? DocumentosExpedienteDisponibles[0];
                 }
 
                 AvisarExito($"Expediente consultado: {r.Documentos.Count} documento(s) encontrado(s).");

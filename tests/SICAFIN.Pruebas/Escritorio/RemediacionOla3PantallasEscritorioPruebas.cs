@@ -87,6 +87,20 @@ public sealed class RemediacionOla3PantallasEscritorioPruebas
             vm.PoliticaRecaudacionId = string.Empty;
             await vm.RegistrarRecaudacionCompuestaCommand.ExecuteAsync(null);
             Assert.Contains("válidos", vm.Mensaje, StringComparison.OrdinalIgnoreCase);
+
+            // Selectores desplegables propagan los identificadores internos sin captura manual.
+            var politicaId = Guid.CreateVersion7().ToString("D");
+            var productoId = Guid.CreateVersion7().ToString("D");
+            var fondoId = Guid.CreateVersion7().ToString("D");
+            var tipoTxId = Guid.CreateVersion7().ToString("D");
+            vm.PoliticaSeleccionada = new OpcionRecaudacionCatalogo(politicaId, "POL-01");
+            vm.ProductoAportacionSeleccionado = new OpcionRecaudacionCatalogo(productoId, "AP-01");
+            vm.FondoSeleccionado = new OpcionRecaudacionCatalogo(fondoId, "FND-01");
+            vm.TipoTransaccionRecaudacionSeleccionado = new OpcionTipoTransaccionCatalogo(tipoTxId, "REC");
+            Assert.Equal(politicaId, vm.PoliticaRecaudacionId);
+            Assert.Equal(productoId, vm.ProductoAportacionId);
+            Assert.Equal(fondoId, vm.FondoOperacionId);
+            Assert.Equal(tipoTxId, vm.TipoTransaccionRecaudacionId);
         });
     }
 
@@ -126,6 +140,47 @@ public sealed class RemediacionOla3PantallasEscritorioPruebas
             vm.DocumentoOrigenId = string.Empty;
             await vm.RegistrarVersionFirmadaCommand.ExecuteAsync(null);
             Assert.Contains("UUID", vm.Mensaje, StringComparison.OrdinalIgnoreCase);
+
+            // Selectores de autorización externa y documento origen propagan sus identificadores.
+            var autId = Guid.CreateVersion7().ToString("D");
+            var docId = Guid.CreateVersion7().ToString("D");
+            vm.AutorizacionPoliticaSeleccionada = new OpcionDocumentalCatalogo(autId, "ACTA-01");
+            vm.DocumentoOrigenSeleccionado = new OpcionDocumentalCatalogo(docId, "DOC-01");
+            Assert.Equal(autId, vm.AutorizacionPoliticaId);
+            Assert.Equal(docId, vm.DocumentoOrigenId);
+        });
+    }
+
+    [Fact]
+    public async Task T4_PantallaDivisionTerritorial_SelectoresPropaganCodigosInecSinCapturaManual()
+    {
+        await SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var handler = new HttpClientHandler();
+            using var canal = new CanalServicio(
+                handler,
+                new OpcionesCanalServicio
+                {
+                    DireccionServidor = "https://127.0.0.1:5443",
+                    HuellaSpkiCaSha256 = new string('a', 64),
+                });
+
+            using var vm = new PantallaDivisionTerritorialViewModel(canal);
+            var vista = new PantallaDivisionTerritorial { DataContext = vm };
+            var panel = new PanelDivisionTerritorial { DataContext = new FormularioDivisionTerritorial(vm) };
+            Assert.NotNull(vista);
+            Assert.NotNull(panel);
+
+            vm.ProvinciaFiltroSeleccionada = new OpcionTerritorioCatalogo("17", "17 — Pichincha");
+            vm.CantonFiltroSeleccionado = new OpcionTerritorioCatalogo("1701", "1701 — Quito");
+            vm.ProvinciaPadreSeleccionada = new OpcionTerritorioCatalogo("09", "09 — Guayas");
+            vm.CantonPadreSeleccionado = new OpcionTerritorioCatalogo("0901", "0901 — Guayaquil");
+
+            Assert.Equal("17", vm.FiltroProvinciaId);
+            Assert.Equal("1701", vm.FiltroCantonId);
+            Assert.Equal("09", vm.CantonProvinciaId);
+            Assert.Equal("0901", vm.ParroquiaCantonId);
+            return Task.CompletedTask;
         });
     }
 }

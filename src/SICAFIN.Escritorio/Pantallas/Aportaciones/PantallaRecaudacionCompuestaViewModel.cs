@@ -24,6 +24,12 @@ public sealed record FilaReglaCuotaEntrada(
         : $"#{Orden} · {TipoDestino} · ${ValorFijoCentavos / 100m:0.00} fijo · Destino: {DestinoId}";
 }
 
+/// <summary>Opción legible para listas desplegables en Recaudación Compuesta, Aportaciones y Fondos.</summary>
+public sealed record OpcionRecaudacionCatalogo(string Id, string Etiqueta)
+{
+    public override string ToString() => Etiqueta;
+}
+
 /// <summary>
 /// Pantalla operativa para Recaudación Compuesta, Aportaciones Patrimoniales y Fondos Institucionales
 /// conectada a <see cref="AportacionesYFondosServicio.AportacionesYFondosServicioClient"/>.
@@ -32,6 +38,155 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
 {
     public PantallaRecaudacionCompuestaViewModel(CanalServicio canal) : base(canal)
     {
+    }
+
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        await CargarCatalogosAsync(ct).ConfigureAwait(false);
+    }
+
+    public IReadOnlyList<string> TiposIdentificacionBusqueda { get; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda;
+
+    public ObservableCollection<OpcionRecaudacionCatalogo> PoliticasDisponibles { get; } = [];
+    public ObservableCollection<OpcionRecaudacionCatalogo> ProductosAportacionDisponibles { get; } = [];
+    public ObservableCollection<OpcionRecaudacionCatalogo> FondosDisponibles { get; } = [];
+    public ObservableCollection<OpcionTipoTransaccionCatalogo> TiposTransaccionDisponibles { get; } = [];
+
+    [ObservableProperty] public partial string TipoIdentificacionSocio { get; set; } = "Cédula";
+    [ObservableProperty] public partial string IdentificacionSocioBusqueda { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenSocioSeleccionado { get; private set; } = "Busque un socio por cédula, RUC o pasaporte.";
+
+    [ObservableProperty] public partial OpcionRecaudacionCatalogo? PoliticaSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionRecaudacionCatalogo? ProductoAportacionSeleccionado { get; set; }
+    [ObservableProperty] public partial OpcionRecaudacionCatalogo? FondoSeleccionado { get; set; }
+    [ObservableProperty] public partial OpcionTipoTransaccionCatalogo? TipoTransaccionRecaudacionSeleccionado { get; set; }
+    [ObservableProperty] public partial OpcionTipoTransaccionCatalogo? TipoTransaccionAportacionSeleccionado { get; set; }
+    [ObservableProperty] public partial OpcionTipoTransaccionCatalogo? TipoTransaccionFondoSeleccionado { get; set; }
+
+    partial void OnPoliticaSeleccionadaChanged(OpcionRecaudacionCatalogo? value)
+    {
+        if (value is { Id.Length: > 0 })
+        {
+            PoliticaRecaudacionId = value.Id;
+        }
+    }
+
+    partial void OnProductoAportacionSeleccionadoChanged(OpcionRecaudacionCatalogo? value)
+    {
+        if (value is { Id.Length: > 0 })
+        {
+            ProductoAportacionId = value.Id;
+        }
+    }
+
+    partial void OnFondoSeleccionadoChanged(OpcionRecaudacionCatalogo? value)
+    {
+        if (value is { Id.Length: > 0 })
+        {
+            FondoOperacionId = value.Id;
+        }
+    }
+
+    partial void OnTipoTransaccionRecaudacionSeleccionadoChanged(OpcionTipoTransaccionCatalogo? value)
+    {
+        if (value is { TipoId.Length: > 0 })
+        {
+            TipoTransaccionRecaudacionId = value.TipoId;
+        }
+    }
+
+    partial void OnTipoTransaccionAportacionSeleccionadoChanged(OpcionTipoTransaccionCatalogo? value)
+    {
+        if (value is { TipoId.Length: > 0 })
+        {
+            TipoTransaccionAportacionId = value.TipoId;
+        }
+    }
+
+    partial void OnTipoTransaccionFondoSeleccionadoChanged(OpcionTipoTransaccionCatalogo? value)
+    {
+        if (value is { TipoId.Length: > 0 })
+        {
+            TipoTransaccionFondoId = value.TipoId;
+        }
+    }
+
+    [RelayCommand]
+    private async Task BuscarSocioPorIdentificacionAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
+            Canal,
+            TipoIdentificacionSocio,
+            IdentificacionSocioBusqueda,
+            Plazo(15),
+            ct).ConfigureAwait(false);
+
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        if (socio is null)
+        {
+            AvisarError(aviso ?? "No se encontró el socio.");
+            return;
+        }
+
+        if (!socio.EsSocio || string.IsNullOrWhiteSpace(socio.SocioId))
+        {
+            AvisarError($"La persona {socio.NombreCompleto} ({socio.Identificacion}) aún no está admitida como socia.");
+            return;
+        }
+
+        SocioRecaudacionId = socio.SocioId;
+        SocioAportacionId = socio.SocioId;
+        SocioFondoId = socio.SocioId;
+        ResumenSocioSeleccionado = $"{socio.NombreCompleto} · {socio.Identificacion}" +
+            (string.IsNullOrWhiteSpace(socio.NumeroSocio) ? string.Empty : $" · Socio N.º {socio.NumeroSocio}");
+        AvisarExito($"Socio seleccionado: {socio.NombreCompleto}.");
+    }
+
+    private async Task CargarCatalogosAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var (tipos, _) = await ConsultasRapidasCanal.ListarTiposTransaccionAsync(Canal, Plazo(15), ct).ConfigureAwait(false);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        TiposTransaccionDisponibles.Clear();
+        foreach (var tipo in tipos)
+        {
+            TiposTransaccionDisponibles.Add(tipo);
+        }
+
+        if (TiposTransaccionDisponibles.Count > 0)
+        {
+            TipoTransaccionRecaudacionSeleccionado ??= TiposTransaccionDisponibles[0];
+            TipoTransaccionAportacionSeleccionado ??= TiposTransaccionDisponibles[0];
+            TipoTransaccionFondoSeleccionado ??= TiposTransaccionDisponibles[0];
+        }
+
+        await ListarPoliticasActivasAsync(ct).ConfigureAwait(false);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        await ListarProductosAportacionAsync(ct).ConfigureAwait(false);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        await ListarFondosAsync(ct).ConfigureAwait(false);
     }
 
     public string Titulo => "Recaudación compuesta y fondos";
@@ -152,9 +307,18 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                     p.Periodicidad,
                     p.VigenteDesde,
                     p.CantidadReglas.ToString(CultureInfo.InvariantCulture))));
-                if (r.Politicas.Count > 0 && string.IsNullOrWhiteSpace(PoliticaRecaudacionId))
+                PoliticasDisponibles.Clear();
+                foreach (var p in r.Politicas)
                 {
-                    PoliticaRecaudacionId = r.Politicas[0].PoliticaCuotaId;
+                    PoliticasDisponibles.Add(new OpcionRecaudacionCatalogo(
+                        p.PoliticaCuotaId,
+                        $"{p.Codigo} (v{p.NumeroVersion} · {FormatearDolares(p.MontoReferencialCentavos)} · {p.Periodicidad})"));
+                }
+
+                if (PoliticasDisponibles.Count > 0)
+                {
+                    PoliticaSeleccionada = PoliticasDisponibles.FirstOrDefault(x => x.Id == PoliticaRecaudacionId)
+                        ?? PoliticasDisponibles[0];
                 }
 
                 AvisarExito($"Se consultaron {r.Politicas.Count} políticas activas de cuota compuesta.");
@@ -267,9 +431,18 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                     FormatearDolares(p.AportePeriodicoCentavos),
                     p.Periodicidad,
                     p.Estado)));
-                if (r.Productos.Count > 0 && string.IsNullOrWhiteSpace(ProductoAportacionId))
+                ProductosAportacionDisponibles.Clear();
+                foreach (var p in r.Productos)
                 {
-                    ProductoAportacionId = r.Productos[0].ProductoAportacionId;
+                    ProductosAportacionDisponibles.Add(new OpcionRecaudacionCatalogo(
+                        p.ProductoAportacionId,
+                        $"{p.Codigo} — {p.Nombre} ({FormatearDolares(p.ValorNominalCentavos)})"));
+                }
+
+                if (ProductosAportacionDisponibles.Count > 0)
+                {
+                    ProductoAportacionSeleccionado = ProductosAportacionDisponibles.FirstOrDefault(x => x.Id == ProductoAportacionId)
+                        ?? ProductosAportacionDisponibles[0];
                 }
 
                 AvisarExito($"Se consultaron {r.Productos.Count} productos de aportación.");
@@ -425,9 +598,18 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                     FormatearDolares(f.SaldoDisponibleCentavos),
                     FormatearDolares(f.ContribucionPeriodicaCentavos),
                     f.Devolutivo ? "Sí" : "No")));
-                if (r.Fondos.Count > 0 && string.IsNullOrWhiteSpace(FondoOperacionId))
+                FondosDisponibles.Clear();
+                foreach (var f in r.Fondos)
                 {
-                    FondoOperacionId = r.Fondos[0].FondoId;
+                    FondosDisponibles.Add(new OpcionRecaudacionCatalogo(
+                        f.FondoId,
+                        $"{f.Codigo} — {f.Nombre} ({FormatearDolares(f.SaldoDisponibleCentavos)})"));
+                }
+
+                if (FondosDisponibles.Count > 0)
+                {
+                    FondoSeleccionado = FondosDisponibles.FirstOrDefault(x => x.Id == FondoOperacionId)
+                        ?? FondosDisponibles[0];
                 }
 
                 AvisarExito($"Se consultaron {r.Fondos.Count} fondos institucionales.");
