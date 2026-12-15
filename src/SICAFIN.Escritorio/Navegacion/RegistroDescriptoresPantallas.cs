@@ -185,6 +185,13 @@ public static class RegistroDescriptoresPantallas
                 CatalogoPermisos.AdmitirSocio,
                 CatalogoPermisos.RecibirSolicitudDeCredito,
             ])),
+        new(typeof(PantallaGestionDocumentalViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Organizacion, "Organización", 5, MaterialIconKind.FolderFileOutline,
+            (s, _) => s.TieneAlgunaCapacidad([
+                CatalogoPermisos.DocumentosConsultar,
+                CatalogoPermisos.DocumentosAdjuntar,
+                CatalogoPermisos.InstitucionVer,
+                CatalogoPermisos.ConfigurarCapacidadesInstitucionales,
+            ])),
 
         // ---------- Administración · Sistema y Catálogos ----------
         new(typeof(PantallaTiposTransaccionViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 1, MaterialIconKind.SwapHorizontal,

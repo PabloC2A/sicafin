@@ -327,6 +327,12 @@ public static class CatalogoPermisos
     /// <summary>Permite actualizar versión y migrar la base de datos.</summary>
     public const string ActualizarVersionYMigrarLaBase = "d16.actualizar_version_y_migrar_la_base";
 
+    /// <summary>Permite adjuntar y registrar documentos financieros y versiones firmadas.</summary>
+    public const string DocumentosAdjuntar = "documentos.adjuntar";
+
+    /// <summary>Permite consultar expedientes documentales financieros.</summary>
+    public const string DocumentosConsultar = "documentos.consultar";
+
     /// <summary>Construye la capacidad de solo lectura asociada a un permiso funcional.</summary>
     public static string ParaLectura(string permiso) => $"{permiso}:lectura";
 }

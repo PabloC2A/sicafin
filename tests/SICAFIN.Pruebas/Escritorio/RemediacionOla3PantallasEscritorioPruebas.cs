@@ -89,4 +89,43 @@ public sealed class RemediacionOla3PantallasEscritorioPruebas
             Assert.Contains("válidos", vm.Mensaje, StringComparison.OrdinalIgnoreCase);
         });
     }
+
+    [Fact]
+    public async Task T3_PantallaGestionDocumental_RegistradaEnCatalogoYValidaEntradasEnHeadless()
+    {
+        await SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var handler = new HttpClientHandler();
+            using var canal = new CanalServicio(
+                handler,
+                new OpcionesCanalServicio
+                {
+                    DireccionServidor = "https://127.0.0.1:5443",
+                    HuellaSpkiCaSha256 = new string('a', 64),
+                });
+
+            var catalogo = new CatalogoPantallas(canal);
+            Assert.Contains(catalogo.Pantallas, p => p is PantallaGestionDocumentalViewModel);
+            Assert.True(RegistroDescriptoresPantallas.EstaRegistrada(typeof(PantallaGestionDocumentalViewModel)));
+
+            using var vm = new PantallaGestionDocumentalViewModel(canal);
+            var vista = new PantallaGestionDocumental { DataContext = vm };
+            Assert.NotNull(vista);
+            Assert.Contains(SICAFIN.Contratos.Comun.CatalogoPermisos.DocumentosConsultar, vm.Permisos);
+            Assert.Contains(SICAFIN.Contratos.Comun.CatalogoPermisos.DocumentosAdjuntar, vm.Permisos);
+
+            // Sin UUIDs válidos, consulta y registro emiten aviso claro sin lanzar excepción.
+            vm.EntidadIdConsulta = string.Empty;
+            await vm.ListarExpedienteCommand.ExecuteAsync(null);
+            Assert.Contains("UUID", vm.Mensaje, StringComparison.OrdinalIgnoreCase);
+
+            vm.ArchivoIdRegistro = string.Empty;
+            await vm.RegistrarDocumentoCommand.ExecuteAsync(null);
+            Assert.Contains("UUID", vm.Mensaje, StringComparison.OrdinalIgnoreCase);
+
+            vm.DocumentoOrigenId = string.Empty;
+            await vm.RegistrarVersionFirmadaCommand.ExecuteAsync(null);
+            Assert.Contains("UUID", vm.Mensaje, StringComparison.OrdinalIgnoreCase);
+        });
+    }
 }
