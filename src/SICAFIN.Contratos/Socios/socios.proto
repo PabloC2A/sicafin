@@ -223,6 +223,39 @@ message RegistrarPersonaRespuesta {
   sicafin.comun.v1.Error error = 4;
 }
 
+// Consulta paginada de solo lectura del padrón.
+message ListarPadronSociosSolicitud {
+  string busqueda = 1; // Nombre o razón social, identificación o número de socio.
+  string estado = 2; // ACTIVO, RETIRADO, EXCLUIDO, FALLECIDO o vacío para todos.
+  int32 pagina = 3; // Base 1; 0 usa la primera página.
+  int32 tamano_pagina = 4; // 0 usa 20; máximo 100.
+}
+
+message PadronSocioResumen {
+  string socio_id = 1;
+  string persona_id = 2;
+  string numero_socio = 3;
+  string tipo_identificacion = 4;
+  string identificacion = 5;
+  string nombre_completo = 6;
+  string estado = 7;
+  string fecha_ingreso = 8; // AAAA-MM-DD.
+  string correo_principal = 9;
+  string telefono_principal = 10; // Celular principal.
+}
+
+message ListarPadronSociosRespuesta {
+  bool exito = 1;
+  sicafin.comun.v1.Error error = 2;
+  repeated PadronSocioResumen socios = 3;
+  int32 total_registros = 4; // Con los filtros aplicados, antes de paginar.
+  int32 total_padron = 5; // Los KPI son globales, no dependen de los filtros.
+  int32 total_activos = 6;
+  int32 total_en_proceso_o_pendientes = 7; // Siempre 0: el esquema no tiene estos estados.
+  int32 total_inactivos_o_baja = 8; // RETIRADO, EXCLUIDO y FALLECIDO.
+  int32 total_fallecidos = 9; // Subconjunto del total inactivo.
+}
+
 // Consulta de persona por número de identificación.
 message BuscarPersonaSolicitud {
   string identificacion = 1;
@@ -686,6 +719,7 @@ service ServicioSocios {
   rpc ConsultarConsentimientos (ConsultarConsentimientosSolicitud) returns (ConsultarConsentimientosRespuesta);
   rpc ObtenerRespaldoConsentimiento (ObtenerRespaldoConsentimientoSolicitud) returns (ObtenerRespaldoConsentimientoRespuesta);
   rpc BuscarPersona (BuscarPersonaSolicitud) returns (BuscarPersonaRespuesta);
+  rpc ListarPadronSocios (ListarPadronSociosSolicitud) returns (ListarPadronSociosRespuesta);
   rpc RegistrarPersona (RegistrarPersonaSolicitud) returns (RegistrarPersonaRespuesta);
   rpc ActualizarContactosPersona (ActualizarContactosPersonaSolicitud) returns (ActualizarContactosPersonaRespuesta);
   rpc AdmitirSocio (AdmitirSocioSolicitud) returns (AdmitirSocioRespuesta);

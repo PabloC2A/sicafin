@@ -177,7 +177,7 @@ public sealed record RespuestaActualizarContactosPersona(
 /// busca por identificación, valida cédula/RUC, registra una sola vez a la persona con direcciones,
 /// contactos, relaciones y consentimiento inicial opcional dentro de una transacción <c>BEGIN IMMEDIATE</c>.
 /// </summary>
-public sealed class ServicioRegistrarPersona
+public sealed partial class ServicioRegistrarPersona
 {
     /// <summary>Permiso funcional requerido para buscar y registrar personas.</summary>
     public const string PermisoRegistrarPersona = "d3.registrar_persona";
@@ -198,6 +198,7 @@ public sealed class ServicioRegistrarPersona
     private readonly TimeProvider _reloj;
     private readonly IAlmacenArchivoDigital? _almacen;
     private readonly ISocioRepositorio? _socios;
+    private readonly IPadronSociosRepositorio? _padronSocios;
 
     /// <summary>Inicializa el servicio transaccional de registro único de personas.</summary>
     public ServicioRegistrarPersona(
@@ -210,7 +211,8 @@ public sealed class ServicioRegistrarPersona
         ITraductorErrores traductorErrores,
         TimeProvider reloj,
         IAlmacenArchivoDigital? almacen = null,
-        ISocioRepositorio? socios = null)
+        ISocioRepositorio? socios = null,
+        IPadronSociosRepositorio? padronSocios = null)
     {
         ArgumentNullException.ThrowIfNull(unidadDeTrabajo);
         ArgumentNullException.ThrowIfNull(personas);
@@ -231,6 +233,7 @@ public sealed class ServicioRegistrarPersona
         _reloj = reloj;
         _almacen = almacen;
         _socios = socios;
+        _padronSocios = padronSocios;
     }
 
     /// <summary>Ejecuta <see cref="BuscarPersona"/> devolviendo DTO desacoplado de dominio.</summary>
