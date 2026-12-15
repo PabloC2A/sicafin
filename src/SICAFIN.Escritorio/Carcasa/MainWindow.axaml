@@ -15,9 +15,15 @@
         Width="1280" Height="800"
         MinWidth="800" MinHeight="560"
         WindowStartupLocation="CenterScreen">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+K" Command="{Binding AbrirBusquedaAyudaCommand}"
+                CommandParameter="{Binding #CarcasaPrincipal.IsEnabled}" />
+  </Window.KeyBindings>
+
   <Window.Styles>
     <Style Selector="diseno|EncabezadoPagina">
       <Setter Property="ComandoRuta" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).AbrirSeccionCommand}" />
+      <Setter Property="ComandoGuia" Value="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ComandoGuiaPagina}" />
     </Style>
     <Style Selector="dialogos|CapaDialogo">
       <Setter Property="Background" Value="{DynamicResource ColorVeloModal}" />
@@ -138,6 +144,80 @@
       </dialogos:SuperficieModal>
     </dialogos:CapaDialogo>
 
+    <dialogos:CapaDialogo x:Name="ModalAyudaEscritorio" Lateral="{Binding MostrarGuiaAyuda}"
+                          AnchoPreferido="620" IsVisible="{Binding MostrarAyudaEscritorio}"
+                          ComandoCerrar="{Binding CerrarAyudaCommand}">
+      <dialogos:SuperficieModal>
+        <Grid Margin="{DynamicResource Espacio24}" RowDefinitions="Auto,Auto,*,Auto"
+              RowSpacing="{DynamicResource SeparacionLg}">
+          <TextBox x:Name="ConsultaGlobal" Grid.Row="1" IsVisible="{Binding MostrarBusquedaAyuda}"
+                   Text="{Binding ConsultaAyuda, Mode=TwoWay}" MaxLength="100"
+                   PlaceholderText="Buscar pantallas y guías" AutomationProperties.Name="Buscar pantallas y guías" />
+
+          <dialogos:EncabezadoDialogo Titulo="{Binding TituloAyuda}"
+                                      ComandoCerrar="{Binding CerrarAyudaCommand}" />
+          <ScrollViewer Grid.Row="2" MaxHeight="440" HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,12,0">
+              <StackPanel Spacing="{DynamicResource SeparacionSm}" IsVisible="{Binding MostrarListaAyuda}">
+                <TextBlock Text="No hay pantallas o guías disponibles para esta búsqueda."
+                           IsVisible="{Binding AyudaSinResultados}" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" />
+                <ItemsControl ItemsSource="{Binding ResultadosAyuda}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ResultadoAyuda">
+                      <Button Classes="boton-secundario ayuda-resultado" HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Left" AutomationProperties.Name="{Binding Titulo}"
+                              Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ElegirResultadoAyudaCommand}"
+                              CommandParameter="{Binding}">
+                        <StackPanel Spacing="{DynamicResource SeparacionXs}">
+                          <TextBlock Text="{Binding Titulo}" Classes="ayuda-resultado-titulo" TextWrapping="Wrap" />
+                          <TextBlock Text="{Binding Modulo}" Classes="texto-secundario" TextWrapping="Wrap" />
+                        </StackPanel>
+                      </Button>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+              <Border Classes="ayuda-paso" IsVisible="{Binding MostrarGuiaAyuda}">
+                <StackPanel Spacing="{DynamicResource SeparacionLg}">
+                  <StackPanel Spacing="{DynamicResource SeparacionSm}">
+                    <TextBlock Text="{Binding ProgresoAyuda}" Classes="ayuda-progreso-etiqueta"
+                               AutomationProperties.LiveSetting="Polite" />
+                    <ProgressBar Classes="ayuda-progreso" Minimum="0" Maximum="{Binding TotalPasosAyuda}"
+                                 Value="{Binding NumeroPasoAyuda, Mode=OneWay}"
+                                 AutomationProperties.Name="Progreso de la guía" />
+                  </StackPanel>
+                  <StackPanel Spacing="{DynamicResource SeparacionSm}">
+                    <TextBlock Text="{Binding TituloPasoAyuda}" Classes="ayuda-paso-titulo"
+                               TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
+                    <TextBlock Text="{Binding DetallePasoAyuda}" Classes="ayuda-paso-detalle" TextWrapping="Wrap" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+          <StackPanel Grid.Row="3" Spacing="{DynamicResource SeparacionLg}" IsVisible="{Binding MostrarGuiaAyuda}">
+            <Border Classes="ayuda-aviso">
+              <TextBlock Classes="mensaje-dialogo"
+                         Text="El asistente le orienta; no ejecuta ni aprueba operaciones. Usted revisa y confirma cada acción." />
+            </Border>
+            <WrapPanel HorizontalAlignment="Right" ItemSpacing="{DynamicResource SeparacionSm}"
+                       LineSpacing="{DynamicResource SeparacionSm}">
+              <Button Classes="boton-secundario" Content="{Binding TextoIrAPantallaAyuda}"
+                      AutomationProperties.Name="{Binding TextoIrAPantallaAyuda}" Command="{Binding IrAPantallaDesdeAyudaCommand}" />
+              <Button Classes="boton-secundario ayuda-paso-accion" Content="Anterior" AutomationProperties.Name="Paso anterior"
+                      IsEnabled="{Binding AyudaPuedeRetroceder}"
+                      Command="{Binding RetrocederAyudaCommand}" />
+              <Button x:Name="SiguientePasoAyuda" Classes="boton-primario ayuda-paso-accion" Content="Siguiente"
+                      AutomationProperties.Name="Paso siguiente"
+                      IsEnabled="{Binding AyudaPuedeAvanzar}" Command="{Binding AvanzarAyudaCommand}" />
+            </WrapPanel>
+          </StackPanel>
+        </Grid>
+      </dialogos:SuperficieModal>
+    </dialogos:CapaDialogo>
+
     <!-- Notificación flotante reactiva al tema con cierre automático. -->
     <Border x:Name="NotificacionFlotante"
             Classes="notificacion-flotante"
@@ -207,6 +287,7 @@
           <Binding Path="!#ModalConfigurarTipo.IsVisible" />
           <Binding Path="!#PanelFormularioFlotante.IsVisible" />
           <Binding Path="!#ModalApariencia.IsVisible" />
+          <Binding Path="!#ModalAyudaEscritorio.IsVisible" />
         </MultiBinding>
       </Grid.IsEnabled>
       <navc:BarraLateral x:Name="BarraLateralPrincipal"
