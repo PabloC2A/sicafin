@@ -25,13 +25,26 @@ public sealed partial class PantallaSociosViewModel : IPaginable
     private const int TamanoPaginaPadron = 20;
     private string _busquedaAplicada = string.Empty;
     private string _estadoAplicado = string.Empty;
+    private bool _suprimirConsultaEstado;
 
     public IReadOnlyList<Opcion> EstadosPadron { get; } =
         [new("", "Todos los estados"), new("ACTIVO", "Activo"), new("RETIRADO", "Retirado"),
          new("EXCLUIDO", "Excluido"), new("FALLECIDO", "Fallecido")];
 
-    [ObservableProperty] public partial string BusquedaPadron { get; set; } = string.Empty;
-    [ObservableProperty] public partial Opcion? EstadoPadron { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HayFiltrosPadron))]
+    public partial string BusquedaPadron { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HayFiltrosPadron))]
+    public partial Opcion? EstadoPadron { get; set; }
+
+    [ObservableProperty]
+    public partial FilaPadronSocio? FilaPadronSeleccionada { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DocumentoFichaVisible), nameof(CorreoFichaVisible), nameof(CelularFichaVisible))]
+    public partial bool MostrarDatosSensibles { get; private set; }
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MostrarPadronVacio))]
     public partial bool CargandoPadron { get; private set; }
@@ -65,15 +78,27 @@ public sealed partial class PantallaSociosViewModel : IPaginable
 
     public bool MostrarPadron => !MostrarAltaPersona && !HayPersona;
     public bool MostrarFichaSocio => HayPersona && !MostrarAltaPersona;
+    public bool EsSocioActual => !string.IsNullOrWhiteSpace(Persona?.SocioId);
+    public bool NoEsSocioActual => Persona is not null && !EsSocioActual;
+    public bool MostrarAccionAdmitir => PuedeAdmitirSocio && NoEsSocioActual;
+    public bool MostrarAccionBaja => PuedeDarDeBajaSocio && EsSocioActual;
+    public bool MostrarAccionLiquidacion => PuedeVerLiquidacion && EsSocioActual;
+    public bool HayFiltrosPadron => !string.IsNullOrWhiteSpace(BusquedaPadron) || !string.IsNullOrEmpty(EstadoPadron?.Codigo);
     public bool PadronTieneResultados => FilasPadron.Count > 0;
     public bool MostrarPadronVacio => PadronConsultado && !PadronTieneResultados && !CargandoPadron;
     public string InicialesFicha => ObtenerIniciales(NombrePersona);
+    public string InicialAvatarFicha => string.IsNullOrWhiteSpace(NombrePersona)
+        ? "S"
+        : char.ToUpperInvariant(NombrePersona.Trim()[0]).ToString();
     public string EstadoFicha => EtiquetaEstado(Persona?.EstadoSocio);
     public string TipoInsigniaFicha => TipoInsigniaEstado(Persona?.EstadoSocio);
     public string NumeroFicha => ValorVisible(Persona?.NumeroSocio);
     public string DocumentoFicha => Persona is { } p ? $"{EtiquetaDocumento(p.TipoIdentificacion)} · {p.Identificacion}" : "—";
+    public string DocumentoFichaVisible => MostrarDatosSensibles ? DocumentoFicha : EnmascararDocumento(Persona?.TipoIdentificacion, Persona?.Identificacion);
     public string CorreoFicha => ContactoPrincipalFicha("EMAIL");
+    public string CorreoFichaVisible => MostrarDatosSensibles ? CorreoFicha : EnmascararCorreo(CorreoFicha);
     public string CelularFicha => ContactoPrincipalFicha("CELULAR");
+    public string CelularFichaVisible => MostrarDatosSensibles ? CelularFicha : EnmascararTelefono(CelularFicha);
     public string FechaIngresoFicha => FilaFicha?.FechaIngreso ?? "—";
 
     private bool PuedeRetrocederPadron => PaginaActual > 1;
@@ -96,6 +121,47 @@ public sealed partial class PantallaSociosViewModel : IPaginable
     ICommand IPaginable.PaginaSiguienteCommand => PaginaSiguientePadronCommand;
     ICommand IPaginable.IrAPaginaCommand => IrAPaginaPadronCommand;
 
+    partial void OnEstadoPadronChanged(Opcion? value)
+    {
+        if (!_suprimirConsultaEstado && PadronConsultado && !CargandoPadron)
+        {
+            _ = ConsultarPadronCommand.ExecuteAsync(null);
+        }
+    }
+
+    [RelayCommand]
+    private void AlternarDatosSensibles() => MostrarDatosSensibles = !MostrarDatosSensibles;
+
+    [RelayCommand]
+    private void IrAPestanaFicha(string? indiceTexto)
+    {
+        if (!int.TryParse(indiceTexto, out var indice) || indice < 0 || indice > 3)
+        {
+            return;
+        }
+
+        IndicePestana = indice;
+        if (indice == 1 && Persona is { } persona)
+        {
+            AdmisionPersonaId = persona.PersonaId;
+            TipoIdentificacionAdmisionBusqueda = EtiquetaDocumento(persona.TipoIdentificacion);
+            IdentificacionAdmisionBusqueda = persona.Identificacion;
+        }
+        else if (indice == 2 && Persona is { SocioId.Length: > 0 } socio)
+        {
+            BajaSocioId = socio.SocioId;
+            TipoIdentificacionBajaBusqueda = EtiquetaDocumento(socio.TipoIdentificacion);
+            IdentificacionBajaBusqueda = socio.Identificacion;
+        }
+        else if (indice == 3 && Persona is { SocioId.Length: > 0 } socioLiq)
+        {
+            LiquidacionSocioId = socioLiq.SocioId;
+        }
+    }
+
+    [RelayCommand]
+    private Task AbrirFichaSeleccionadaAsync(CancellationToken ct) => AbrirFichaPadronAsync(FilaPadronSeleccionada, ct);
+
     [RelayCommand]
     private Task ConsultarPadronAsync(CancellationToken ct) =>
         CargarPadronAsync(1, BusquedaPadron.Trim(), EstadoPadron?.Codigo ?? string.Empty, ct);
@@ -108,8 +174,17 @@ public sealed partial class PantallaSociosViewModel : IPaginable
             return Task.CompletedTask;
         }
 
-        BusquedaPadron = string.Empty;
-        EstadoPadron = EstadosPadron[0];
+        _suprimirConsultaEstado = true;
+        try
+        {
+            BusquedaPadron = string.Empty;
+            EstadoPadron = EstadosPadron[0];
+        }
+        finally
+        {
+            _suprimirConsultaEstado = false;
+        }
+
         return ConsultarPadronAsync(ct);
     }
 
@@ -132,6 +207,7 @@ public sealed partial class PantallaSociosViewModel : IPaginable
             return Task.CompletedTask;
         }
 
+        MostrarDatosSensibles = false;
         LimpiarResultado();
         LimpiarCicloSocio();
         Mensaje = null;
@@ -158,11 +234,12 @@ public sealed partial class PantallaSociosViewModel : IPaginable
     [RelayCommand]
     private async Task AbrirFichaPorDocumentoAsync(CancellationToken ct)
     {
-        if (!PuedeEditar || !MostrarPadron)
+        if (!PuedeEditar || MostrarAltaPersona)
         {
             return;
         }
 
+        MostrarDatosSensibles = false;
         LimpiarCicloSocio();
         await BuscarAsync(ct);
         if (Persona is not { } persona)
@@ -289,17 +366,66 @@ public sealed partial class PantallaSociosViewModel : IPaginable
 
     private void ReiniciarPadron()
     {
-        BusquedaPadron = _busquedaAplicada = _estadoAplicado = string.Empty;
-        EstadoPadron = EstadosPadron[0];
-        ErrorPadron = null;
-        CargandoPadron = false;
-        LimpiarDatosPadron();
+        _suprimirConsultaEstado = true;
+        try
+        {
+            BusquedaPadron = _busquedaAplicada = _estadoAplicado = string.Empty;
+            EstadoPadron = EstadosPadron[0];
+            FilaPadronSeleccionada = null;
+            MostrarDatosSensibles = false;
+            ErrorPadron = null;
+            CargandoPadron = false;
+            LimpiarDatosPadron();
+        }
+        finally
+        {
+            _suprimirConsultaEstado = false;
+        }
     }
 
     private string ContactoPrincipalFicha(string tipo) => ValorVisible(Persona?.Contactos
         .FirstOrDefault(c => c.Principal && c.Tipo == tipo)?.Valor);
 
     private static string ValorVisible(string? valor) => string.IsNullOrWhiteSpace(valor) ? "—" : valor;
+
+    private static string EnmascararDocumento(string? tipo, string? numero)
+    {
+        if (string.IsNullOrWhiteSpace(numero))
+        {
+            return "—";
+        }
+
+        var limpio = numero.Trim();
+        var visible = limpio.Length <= 4 ? limpio : string.Concat(new string('•', Math.Min(6, limpio.Length - 4)), limpio[^4..]);
+        return $"{EtiquetaDocumento(tipo ?? string.Empty)}: {visible}";
+    }
+
+    private static string EnmascararCorreo(string correo)
+    {
+        if (string.IsNullOrWhiteSpace(correo) || correo == "—")
+        {
+            return "—";
+        }
+
+        var indiceArroba = correo.IndexOf('@');
+        if (indiceArroba <= 1)
+        {
+            return correo;
+        }
+
+        return $"{correo[0]}••••{correo[indiceArroba..]}";
+    }
+
+    private static string EnmascararTelefono(string telefono)
+    {
+        if (string.IsNullOrWhiteSpace(telefono) || telefono == "—")
+        {
+            return "—";
+        }
+
+        var limpio = telefono.Trim();
+        return limpio.Length <= 4 ? limpio : string.Concat(new string('•', Math.Min(6, limpio.Length - 4)), limpio[^4..]);
+    }
 
     internal static string ObtenerIniciales(string nombre) => string.Concat(nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries)
         .Take(2).Select(static palabra => char.ToUpperInvariant(palabra[0])));

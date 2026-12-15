@@ -46,8 +46,11 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HayPersona), nameof(NombrePersona), nameof(MostrarPadron), nameof(MostrarFichaSocio))]
     [NotifyPropertyChangedFor(nameof(TituloVistaSocios), nameof(RutaVistaSocios), nameof(SubtituloVistaSocios))]
-    [NotifyPropertyChangedFor(nameof(InicialesFicha), nameof(EstadoFicha), nameof(TipoInsigniaFicha), nameof(NumeroFicha),
-        nameof(DocumentoFicha), nameof(CorreoFicha), nameof(CelularFicha))]
+    [NotifyPropertyChangedFor(nameof(InicialesFicha), nameof(InicialAvatarFicha), nameof(EstadoFicha), nameof(TipoInsigniaFicha), nameof(NumeroFicha),
+        nameof(DocumentoFicha), nameof(CorreoFicha), nameof(CelularFicha),
+        nameof(DocumentoFichaVisible), nameof(CorreoFichaVisible), nameof(CelularFichaVisible),
+        nameof(EsSocioActual), nameof(NoEsSocioActual),
+        nameof(MostrarAccionAdmitir), nameof(MostrarAccionBaja), nameof(MostrarAccionLiquidacion))]
     [NotifyPropertyChangedFor(nameof(ResumenSocioBaja), nameof(ResumenSocioLiquidacion), nameof(ResumenLiquidacionAPagar))]
     public partial PersonaResumen? Persona { get; private set; }
 
