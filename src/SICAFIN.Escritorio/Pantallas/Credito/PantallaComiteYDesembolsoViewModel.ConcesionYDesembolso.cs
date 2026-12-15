@@ -55,7 +55,8 @@ public sealed partial class PantallaComiteYDesembolsoViewModel
             || MetodoAmortizacion is not { } metodo
             || string.IsNullOrWhiteSpace(NumeroPagare)
             || string.IsNullOrWhiteSpace(CustodioPagare)
-            || !FormatosOperativos.TryParseUuid(ParroquiaDestinoId, out var parroquiaId)
+            || string.IsNullOrWhiteSpace(ParroquiaDestinoId)
+            || ParroquiaDestinoId.Trim().Length > 30
             || !FormatosOperativos.TryParseUuidOpcional(ArchivoPagareId, out var archivoPagareId)
             || !FormatosOperativos.TryParseCentavos(CargosInicialesTexto, out var cargosCentavos, permitirCero: true))
         {
@@ -81,7 +82,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel
             MetodoAmortizacion = metodo.Valor,
             NumeroPagare = NumeroPagare.Trim(),
             CustodioPagare = CustodioPagare.Trim(),
-            ParroquiaDestinoId = parroquiaId.ToString("D"),
+            ParroquiaDestinoId = ParroquiaDestinoId.Trim(),
             NumeroOperacion = NumeroOperacion.Trim(),
             TipoTitulo = TipoTitulo,
             ArchivoPagareId = archivoPagareId,

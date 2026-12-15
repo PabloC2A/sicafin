@@ -44,7 +44,7 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
     public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.ConciliarCuentaBancaria];
 
 
-    public IReadOnlyList<string> TiposMovimiento { get; } = ["DEBITO", "CREDITO"];
+    public IReadOnlyList<string> TiposMovimiento { get; } = ["TRANSFERENCIA_ENTRANTE", "TRANSFERENCIA_SALIENTE", "DEPOSITO", "RETIRO", "NOTA_DEBITO", "NOTA_CREDITO"];
 
     public ObservableCollection<FilaMovimientoBancoEntrada> MovimientosEntrada { get; } = [];
     public PaginadorLista<FilaPartidaConciliatoriaTabla> PaginadorPartidas { get; } = new(8);
@@ -57,7 +57,7 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
     [NotifyPropertyChangedFor(nameof(ResumenCuentaInstMovimientos))]
     public partial string CuentaInstMovimientosId { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial string TipoMovimiento { get; set; } = "CREDITO";
+    [ObservableProperty] public partial string TipoMovimiento { get; set; } = "DEPOSITO";
     [ObservableProperty] public partial string FechaMovimiento { get; set; } = string.Empty;
     [ObservableProperty] public partial string ValorMovimientoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ReferenciaMovimiento { get; set; } = string.Empty;
@@ -311,7 +311,7 @@ public sealed partial class PantallaConciliacionBancariaViewModel(CanalServicio 
         CuentaInstMovimientosId = FechaMovimiento = ValorMovimientoTexto = ReferenciaMovimiento =
             TransaccionMovimientoId = ResumenMovimientos = CuentaInstConciliacionId = PeriodoConciliacion =
             SaldoEstadoCuentaTexto = ConciliacionConsultaId = string.Empty;
-        TipoMovimiento = "CREDITO";
+        TipoMovimiento = "DEPOSITO";
         MovimientoSeleccionado = null;
         MovimientosEntrada.Clear();
         LimpiarConciliacion();

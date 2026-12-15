@@ -78,7 +78,7 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
     ];
 
 
-    public IReadOnlyList<string> FormatosEstructura { get; } = ["XML", "TXT", "CSV", "EXCEL", "JSON"];
+    public IReadOnlyList<string> FormatosEstructura { get; } = ["ZIP", "ZIP_XML_MD5", "XML_UAFE"];
 
     public ObservableCollection<FilaCampoEstructuraEntrada> CamposEntrada { get; } = [];
     public ObservableCollection<FilaReglaCuadreEntrada> ReglasEntrada { get; } = [];
@@ -106,7 +106,7 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
 
     [ObservableProperty] public partial string CodigoEstructuraConfig { get; set; } = string.Empty;
     [ObservableProperty] public partial string VersionManual { get; set; } = string.Empty;
-    [ObservableProperty] public partial string FormatoEstructura { get; set; } = "XML";
+    [ObservableProperty] public partial string FormatoEstructura { get; set; } = "ZIP";
     [ObservableProperty] public partial string PatronNombre { get; set; } = string.Empty;
     [ObservableProperty] public partial string Aplicabilidad { get; set; } = string.Empty;
     [ObservableProperty] public partial string VigenteDesde { get; set; } = string.Empty;
@@ -355,7 +355,7 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
         EnteId = CodigoEstructuraConfig = VersionManual = PatronNombre = Aplicabilidad = VigenteDesde = VigenteHasta =
             RequiereEstructuraId = CerrarEstructuraAnteriorId = FechaCierreAnterior = NombreCampo = DominioCampo =
             OrigenCampo = CatalogoCampoId = DescripcionRegla = CuentaReglaId = FiltroRegla = ResumenConfiguracion = string.Empty;
-        FormatoEstructura = "XML";
+        FormatoEstructura = "ZIP";
         OrdenCampoTexto = "1";
         LongitudCampoTexto = "50";
         CampoObligatorio = true;

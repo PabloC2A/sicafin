@@ -29,7 +29,7 @@ public sealed partial class PantallaEmpleadosProveedoresViewModel(CanalServicio 
         [new("EMPLEADO", "Empleado"), new("PROVEEDOR", "Proveedor")];
 
     public IReadOnlyList<OpcionTexto> EstadosProveedor { get; } =
-        [new("INACTIVO", "Inactivo"), new("BLOQUEADO", "Bloqueado"), new("SUSPENDIDO", "Suspendido")];
+        [new("ACTIVO", "Activo"), new("INACTIVO", "Inactivo")];
 
     [ObservableProperty] public partial OpcionTexto? TipoIdentificacionBusqueda { get; set; }
     [ObservableProperty] public partial string IdentificacionBusqueda { get; set; } = string.Empty;

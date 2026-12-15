@@ -78,6 +78,11 @@ public sealed class SociosEscritorioPruebas
             pantalla.BajaCausa = pantalla.CausasBaja[0];
             pantalla.BajaFechaSolicitud = "2026-12-07";
             pantalla.BajaMotivoSalida = "Retiro voluntario del socio";
+            await using (var streamBaja = new MemoryStream(Encoding.UTF8.GetBytes("respaldo-baja-pdf")))
+            {
+                await pantalla.CargarRespaldoBajaAsync("respaldo.pdf", streamBaja, CancellationToken.None);
+            }
+
             await pantalla.DarDeBajaSocioCommand.ExecuteAsync(null);
             Assert.Contains("Baja registrada", pantalla.Mensaje);
 

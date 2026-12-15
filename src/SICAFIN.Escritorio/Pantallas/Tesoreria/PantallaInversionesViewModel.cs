@@ -35,9 +35,9 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
     public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarInversion];
 
 
-    public IReadOnlyList<string> TiposInversion { get; } = ["CDP", "POLIZA", "BONO", "FONDO"];
+    public IReadOnlyList<string> TiposInversion { get; } = ["CUENTA_AHORRO", "PLAZO_FIJO"];
     public IReadOnlyList<string> BasesDias { get; } = ["360", "365"];
-    public IReadOnlyList<string> PeriodicidadesPago { get; } = ["MENSUAL", "TRIMESTRAL", "SEMESTRAL", "AL_VENCIMIENTO"];
+    public IReadOnlyList<string> PeriodicidadesPago { get; } = ["MENSUAL", "TRIMESTRAL", "SEMESTRAL", "ANUAL", "AL_VENCIMIENTO"];
 
     public PaginadorLista<FilaCuotaInversionTabla> PaginadorCronograma { get; } = new(10);
     public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } = [];
@@ -54,7 +54,7 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
     [NotifyPropertyChangedFor(nameof(ResumenEntidadSfn))]
     public partial string EntidadSfnId { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial string TipoInversion { get; set; } = "CDP";
+    [ObservableProperty] public partial string TipoInversion { get; set; } = "PLAZO_FIJO";
     [ObservableProperty] public partial string MontoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string TasaTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string FechaApertura { get; set; } = string.Empty;
@@ -340,7 +340,7 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
         EntidadSfnId = MontoTexto = TasaTexto = FechaApertura = PlazoDiasTexto = FechaVencimiento =
             CuentaContableId = ResolucionId = SolicitudAprobacionId = TipoTransaccionId =
             Glosa = DocumentoSoporte = InversionConsultaId = string.Empty;
-        TipoInversion = "CDP";
+        TipoInversion = "PLAZO_FIJO";
         BaseDiasTexto = "360";
         PeriodicidadPago = "AL_VENCIMIENTO";
         CuentaContableSeleccionada = null;

@@ -49,7 +49,7 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
     public IReadOnlyList<OpcionBloqueo> TiposMedida { get; } =
     [
         new("JUDICIAL", "Retención judicial (monto)"),
-        new("BLOQUEADA", "Inmovilización total de cuenta"),
+        new("INMOVILIZAR_CUENTA", "Inmovilización total de cuenta"),
         new("RETENCION_PLA", "Retención UAFE (PLA)"),
     ];
 
@@ -460,7 +460,7 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
             return false;
         }
 
-        oficio = FormatosOperativos.CrearArchivoRespaldo(archivo, "OFICIO_JUDICIAL", "CONFIDENCIAL", politicaId.ToString("D"));
+        oficio = FormatosOperativos.CrearArchivoRespaldo(archivo, "EVIDENCIA", "CONFIDENCIAL", politicaId.ToString("D"));
         return true;
     }
 

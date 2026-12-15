@@ -226,16 +226,16 @@
                               AutomationProperties.Name="Resolución aprobada (requerido en exclusión)" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Política documental (si adjunta respaldo)" Classes="etiqueta-campo" />
+                    <TextBlock Text="Política documental *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding PoliticasRetencion}" SelectedItem="{Binding BajaPoliticaRetencionSeleccionada}"
                               HorizontalAlignment="Stretch"
                               DisplayMemberBinding="{Binding Etiqueta, x:DataType=pres:OpcionPoliticaRetencion}"
-                              AutomationProperties.Name="Política documental (si adjunta respaldo)" />
+                              AutomationProperties.Name="Política documental *" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding BajaMotivoSalida}" MaxLength="400" PlaceholderText="Motivo de salida"  AutomationProperties.Name="Registrar baja de socio"/>
+                <TextBox Text="{Binding BajaMotivoSalida}" MaxLength="30" PlaceholderText="Motivo de salida (máx. 30 caracteres) *"  AutomationProperties.Name="Registrar baja de socio"/>
                 <StackPanel Orientation="Horizontal" Spacing="12">
-                  <Button Classes="boton-secundario" Content="Adjuntar respaldo (opcional)"
+                  <Button Classes="boton-secundario" Content="Adjuntar respaldo *"
                           Command="{Binding ElegirRespaldoBajaCommand}" />
                   <TextBlock Text="{Binding NombreArchivoRespaldoBaja}" VerticalAlignment="Center" Classes="texto-secundario" />
                 </StackPanel>

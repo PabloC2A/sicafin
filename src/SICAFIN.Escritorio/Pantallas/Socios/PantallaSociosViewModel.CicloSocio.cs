@@ -22,8 +22,9 @@ public sealed partial class PantallaSociosViewModel
 
     public IReadOnlyList<Opcion> CausasBaja { get; } =
     [
-        new("RETIRO_VOLUNTARIO", "Retiro voluntario"),
+        new("RETIRO", "Retiro voluntario"),
         new("EXCLUSION", "Exclusión por resolución"),
+        new("PERDIDA_DE_VINCULO", "Pérdida de vínculo"),
         new("FALLECIMIENTO", "Fallecimiento"),
     ];
 
@@ -455,12 +456,12 @@ public sealed partial class PantallaSociosViewModel
             FechaSolicitud = fechaSol.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             EsFundador = AdmisionEsFundador,
             Solicitud = FormatosOperativos.CrearArchivoRespaldo(
-                archivoSol, "SOLICITUD_ADMISION", "INTERNA", politicaId.ToString("D")),
+                archivoSol, "FORMULARIO", "INTERNA", politicaId.ToString("D")),
         };
         if (_archivoEvidenciaAdmision is { } archivoEv)
         {
             solicitud.Evidencia = FormatosOperativos.CrearArchivoRespaldo(
-                archivoEv, "EVIDENCIA_VINCULO", "INTERNA", politicaId.ToString("D"));
+                archivoEv, "EVIDENCIA", "INTERNA", politicaId.ToString("D"));
         }
 
         return EjecutarEscrituraAsync(
@@ -525,7 +526,12 @@ public sealed partial class PantallaSociosViewModel
             }
 
             solicitud.DocumentoRespaldo = FormatosOperativos.CrearArchivoRespaldo(
-                archivoRespaldo, "RESPALDO_BAJA_SOCIO", "CONFIDENCIAL", politicaBajaId.ToString("D"));
+                archivoRespaldo, "FORMULARIO", "CONFIDENCIAL", politicaBajaId.ToString("D"));
+        }
+        else if (causa.Codigo is "RETIRO" or "FALLECIMIENTO")
+        {
+            PublicarAviso(TipoNotificacion.Error, "Adjunte el documento de respaldo obligatorio para registrar la baja.");
+            return Task.CompletedTask;
         }
 
         return EjecutarEscrituraAsync(

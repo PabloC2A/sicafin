@@ -37,7 +37,7 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
     ];
 
 
-    public IReadOnlyList<string> BasesReparto { get; } = ["OPERACIONES", "APORTACIONES", "SALDO_AHORRO"];
+    public IReadOnlyList<string> BasesReparto { get; } = ["AHORRO_PROMEDIO", "INTERESES_PAGADOS"];
 
     public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } =
         [new OpcionResolucionOrganoCatalogo(string.Empty, "Sin resolución vinculada")];
@@ -59,7 +59,7 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenEjercicioCierre))]
     public partial string EjercicioId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string BaseReparto { get; set; } = "OPERACIONES";
+    [ObservableProperty] public partial string BaseReparto { get; set; } = "AHORRO_PROMEDIO";
     [ObservableProperty] public partial string PctReservaTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionAsambleaSeleccionada { get; set; }
     [ObservableProperty] public partial string ResolucionAsambleaId { get; set; } = string.Empty;
@@ -393,7 +393,7 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
         PeriodoCierreId = DirectorioRespaldoPeriodo = ResumenCierrePeriodo =
             EjercicioId = PctReservaTexto = ResolucionAsambleaId = AuditoriaControlId =
             DirectorioRespaldoEjercicio = ResumenAprobacionEjercicio = string.Empty;
-        BaseReparto = "OPERACIONES";
+        BaseReparto = "AHORRO_PROMEDIO";
         ResolucionAsambleaSeleccionada = ResolucionesDisponibles.FirstOrDefault();
         InvalidarPropuesta();
     }

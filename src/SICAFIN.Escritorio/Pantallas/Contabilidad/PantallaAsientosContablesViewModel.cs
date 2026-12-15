@@ -53,7 +53,7 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
     ];
 
 
-    public IReadOnlyList<string> TiposAsiento { get; } = ["DIARIO", "AJUSTE", "CIERRE", "APERTURA"];
+    public IReadOnlyList<string> TiposAsiento { get; } = ["DIARIO", "AJUSTE", "PROVISION", "DEPRECIACION", "CIERRE"];
 
     public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } =
         [new OpcionCuentaContableCatalogo(string.Empty, "Seleccione una cuenta contable")];
