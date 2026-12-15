@@ -47,6 +47,8 @@ public static class RegistroDescriptoresPantallas
             EvaluarDefecto),
         new(typeof(PantallaSupervisionCajaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Caja y ventanilla", 14, MaterialIconKind.ShieldAccountOutline,
             EvaluarDefecto),
+        new(typeof(PantallaRecaudacionCompuestaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Caja y ventanilla", 15, MaterialIconKind.CashMultiple,
+            EvaluarDefecto),
 
         // ---------- Institución · Créditos ----------
         new(typeof(PantallaSolicitudCreditoViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Créditos", 15, MaterialIconKind.FileDocumentOutline,

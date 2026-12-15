@@ -42,4 +42,51 @@ public sealed class RemediacionOla3PantallasEscritorioPruebas
             Assert.Equal(autId, vm.AutorizacionExternaId);
         });
     }
+
+    [Fact]
+    public async Task T2_PantallaRecaudacionCompuesta_RegistradaEnCatalogoYValidaReglasEnHeadless()
+    {
+        await SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var handler = new HttpClientHandler();
+            using var canal = new CanalServicio(
+                handler,
+                new OpcionesCanalServicio
+                {
+                    DireccionServidor = "https://127.0.0.1:5443",
+                    HuellaSpkiCaSha256 = new string('a', 64),
+                });
+
+            var catalogo = new CatalogoPantallas(canal);
+            Assert.Contains(catalogo.Pantallas, p => p is PantallaRecaudacionCompuestaViewModel);
+            Assert.True(RegistroDescriptoresPantallas.EstaRegistrada(typeof(PantallaRecaudacionCompuestaViewModel)));
+
+            using var vm = new PantallaRecaudacionCompuestaViewModel(canal);
+            var vista = new PantallaRecaudacionCompuesta { DataContext = vm };
+            Assert.NotNull(vista);
+
+            // Agregar y quitar reglas de distribución de cuota compuesta.
+            vm.TipoDestinoRegla = "AHORRO";
+            vm.ModoRegla = "FIJO";
+            vm.ValorReglaTexto = "30.00";
+            vm.AgregarReglaCommand.Execute(null);
+            Assert.Single(vm.ReglasPolitica);
+            Assert.Equal(3000L, vm.ReglasPolitica[0].ValorFijoCentavos);
+
+            vm.ModoRegla = "PORCENTAJE";
+            vm.ValorReglaTexto = "25.50";
+            vm.AgregarReglaCommand.Execute(null);
+            Assert.Equal(2, vm.ReglasPolitica.Count);
+            Assert.Equal(255_000L, vm.ReglasPolitica[1].PorcentajeMillonesimas);
+
+            vm.ReglaSeleccionada = vm.ReglasPolitica[0];
+            vm.QuitarReglaCommand.Execute(null);
+            Assert.Single(vm.ReglasPolitica);
+
+            // Validación sin UUIDs en recaudación compuesta no lanza excepción y muestra aviso.
+            vm.PoliticaRecaudacionId = string.Empty;
+            await vm.RegistrarRecaudacionCompuestaCommand.ExecuteAsync(null);
+            Assert.Contains("válidos", vm.Mensaje, StringComparison.OrdinalIgnoreCase);
+        });
+    }
 }
