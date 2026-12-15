@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
@@ -169,11 +170,14 @@
             </StackPanel>
 
             <StackPanel Spacing="4">
-              <TextBlock x:Name="EtiquetaResolucion" Text="Identificador de la resolución (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
-              <TextBox x:Name="CampoResolucion"
-                       Text="{Binding ResolucionId}"
-                       MaxLength="36"
-                       AutomationProperties.LabeledBy="{Binding #EtiquetaResolucion}" />
+              <TextBlock x:Name="EtiquetaResolucion" Text="Resolución de respaldo (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+              <ComboBox x:Name="CampoResolucion"
+                        ItemsSource="{Binding ResolucionesDisponibles}"
+                        SelectedItem="{Binding ResolucionSeleccionada, Mode=TwoWay}"
+                        DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                        HorizontalAlignment="Stretch"
+                        PlaceholderText="Sin resolución de respaldo"
+                        AutomationProperties.LabeledBy="{Binding #EtiquetaResolucion}" />
             </StackPanel>
 
             <Button x:Name="BotonRegistrarSuplencia"

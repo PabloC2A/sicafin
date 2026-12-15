@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:dia="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -27,9 +28,14 @@
                      TextWrapping="Wrap" />
         </Border>
         <StackPanel Spacing="4">
-          <TextBlock Text="Identificador de la resolución aprobada *" Classes="etiqueta-campo" TextWrapping="Wrap" />
-          <TextBox x:Name="ResolucionAccionAhorro" Text="{Binding ResolucionCambio, Mode=TwoWay}" MaxLength="36"
-                   AutomationProperties.Name="Identificador de resolución aprobada" />
+          <TextBlock Text="Resolución aprobada *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+          <ComboBox x:Name="ResolucionAccionAhorro"
+                    ItemsSource="{Binding ResolucionesDisponibles}"
+                    SelectedItem="{Binding ResolucionCambioSeleccionada, Mode=TwoWay}"
+                    DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                    HorizontalAlignment="Stretch"
+                    PlaceholderText="Seleccione una resolución..."
+                    AutomationProperties.Name="Resolución aprobada" />
         </StackPanel>
         <StackPanel IsVisible="{Binding EsRetiro}" Spacing="4">
           <CheckBox x:Name="IndicarFechaRetiroAhorro" Content="Indicar fecha de fin de vigencia"
@@ -78,10 +84,14 @@
                      MinHeight="68" TextWrapping="Wrap" AutomationProperties.Name="Controles de riesgo" />
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Identificador de la resolución de evaluación (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
-            <TextBox Text="{Binding ResolucionEvaluacion, Mode=TwoWay}" MaxLength="36"
-                     AutomationProperties.Name="Identificador de la resolución de evaluación" />
-            <TextBlock Text="Si lo deja vacío, el servicio usa la resolución de activación." Classes="ayuda-campo" TextWrapping="Wrap" />
+            <TextBlock Text="Resolución de evaluación (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <ComboBox ItemsSource="{Binding ResolucionesEvaluacionDisponibles}"
+                      SelectedItem="{Binding ResolucionEvaluacionSeleccionada, Mode=TwoWay}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                      HorizontalAlignment="Stretch"
+                      PlaceholderText="Usar la misma resolución de activación"
+                      AutomationProperties.Name="Resolución de evaluación" />
+            <TextBlock Text="Si no elige otra resolución, el servicio usa la resolución de activación." Classes="ayuda-campo" TextWrapping="Wrap" />
           </StackPanel>
         </StackPanel>
       </StackPanel>

@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
@@ -83,6 +84,47 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     /// <summary>Resolución opcional de respaldo.</summary>
     [ObservableProperty]
     public partial string ResolucionId { get; set; } = string.Empty;
+
+    /// <summary>Resoluciones institucionales disponibles como respaldo opcional de la suplencia.</summary>
+    public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } =
+    [
+        new(string.Empty, "Sin resolución de respaldo"),
+    ];
+
+    /// <summary>Resolución seleccionada desde el catálogo.</summary>
+    [ObservableProperty]
+    public partial OpcionResolucionOrganoCatalogo? ResolucionSeleccionada { get; set; }
+
+    partial void OnResolucionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null)
+        {
+            ResolucionId = value.ResolucionId;
+        }
+    }
+
+    private async Task CargarResolucionesInicialesAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var (_, resoluciones, _) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(
+            Canal,
+            Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)),
+            ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        ResolucionesDisponibles.Clear();
+        ResolucionesDisponibles.Add(new OpcionResolucionOrganoCatalogo(string.Empty, "Sin resolución de respaldo"));
+        foreach (var r in resoluciones)
+        {
+            ResolucionesDisponibles.Add(r);
+        }
+
+        ResolucionSeleccionada = ResolucionesDisponibles.FirstOrDefault(x => x.ResolucionId == ResolucionId)
+            ?? ResolucionesDisponibles[0];
+    }
 
     /// <summary>Identificador de la suplencia por cerrar.</summary>
     [NotifyPropertyChangedFor(nameof(ResumenSuplencia))]

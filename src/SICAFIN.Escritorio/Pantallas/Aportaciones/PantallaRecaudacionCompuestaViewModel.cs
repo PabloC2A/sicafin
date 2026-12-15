@@ -55,6 +55,10 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
     public ObservableCollection<OpcionRecaudacionCatalogo> PoliticasDisponibles { get; } = [];
     public ObservableCollection<OpcionRecaudacionCatalogo> ProductosAportacionDisponibles { get; } = [];
     public ObservableCollection<OpcionRecaudacionCatalogo> FondosDisponibles { get; } = [];
+    public ObservableCollection<OpcionRecaudacionCatalogo> DestinosReglaDisponibles { get; } =
+    [
+        new(string.Empty, "Sin destino específico"),
+    ];
     public ObservableCollection<OpcionTipoTransaccionCatalogo> TiposTransaccionDisponibles { get; } = [];
 
     [ObservableProperty] public partial string TipoIdentificacionSocio { get; set; } = "Cédula";
@@ -64,6 +68,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
     [ObservableProperty] public partial OpcionRecaudacionCatalogo? PoliticaSeleccionada { get; set; }
     [ObservableProperty] public partial OpcionRecaudacionCatalogo? ProductoAportacionSeleccionado { get; set; }
     [ObservableProperty] public partial OpcionRecaudacionCatalogo? FondoSeleccionado { get; set; }
+    [ObservableProperty] public partial OpcionRecaudacionCatalogo? DestinoReglaSeleccionado { get; set; }
     [ObservableProperty] public partial OpcionTipoTransaccionCatalogo? TipoTransaccionRecaudacionSeleccionado { get; set; }
     [ObservableProperty] public partial OpcionTipoTransaccionCatalogo? TipoTransaccionAportacionSeleccionado { get; set; }
     [ObservableProperty] public partial OpcionTipoTransaccionCatalogo? TipoTransaccionFondoSeleccionado { get; set; }
@@ -90,6 +95,32 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
         {
             FondoOperacionId = value.Id;
         }
+    }
+
+    partial void OnDestinoReglaSeleccionadoChanged(OpcionRecaudacionCatalogo? value)
+    {
+        if (value is not null)
+        {
+            DestinoReglaId = value.Id;
+        }
+    }
+
+    private void RefrescarDestinosRegla()
+    {
+        DestinosReglaDisponibles.Clear();
+        DestinosReglaDisponibles.Add(new OpcionRecaudacionCatalogo(string.Empty, "Sin destino específico"));
+        foreach (var f in FondosDisponibles)
+        {
+            DestinosReglaDisponibles.Add(new OpcionRecaudacionCatalogo(f.Id, $"Fondo: {f.Etiqueta}"));
+        }
+
+        foreach (var p in ProductosAportacionDisponibles)
+        {
+            DestinosReglaDisponibles.Add(new OpcionRecaudacionCatalogo(p.Id, $"Aportación: {p.Etiqueta}"));
+        }
+
+        DestinoReglaSeleccionado = DestinosReglaDisponibles.FirstOrDefault(x => x.Id == DestinoReglaId)
+            ?? DestinosReglaDisponibles[0];
     }
 
     partial void OnTipoTransaccionRecaudacionSeleccionadoChanged(OpcionTipoTransaccionCatalogo? value)
@@ -445,6 +476,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                         ?? ProductosAportacionDisponibles[0];
                 }
 
+                RefrescarDestinosRegla();
                 AvisarExito($"Se consultaron {r.Productos.Count} productos de aportación.");
             },
             "No se pudo listar los productos de aportación.",
@@ -612,6 +644,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                         ?? FondosDisponibles[0];
                 }
 
+                RefrescarDestinosRegla();
                 AvisarExito($"Se consultaron {r.Fondos.Count} fondos institucionales.");
             },
             "No se pudo listar los fondos institucionales.",

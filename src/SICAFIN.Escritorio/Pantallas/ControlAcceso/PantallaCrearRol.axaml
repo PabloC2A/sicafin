@@ -96,7 +96,7 @@
                                    TextTrimming="CharacterEllipsis"
                                    ToolTip.Tip="{Binding Nombre}" />
                         <TextBlock Classes="texto-secundario" TextTrimming="CharacterEllipsis">
-                          <Run Text="{Binding CantidadPermisos}" FontWeight="SemiBold" /><Run Text=" permisos · " /><Run Text="{Binding RolId}" />
+                          <Run Text="{Binding CantidadPermisos}" FontWeight="SemiBold" /><Run Text=" permisos" />
                         </TextBlock>
                       </StackPanel>
                     </Grid>

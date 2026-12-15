@@ -105,7 +105,11 @@
                   <ComboBox ItemsSource="{Binding ModosRegla}" SelectedItem="{Binding ModoRegla}"
                             HorizontalAlignment="Stretch" AutomationProperties.Name="Modo de distribución" />
                   <TextBox Text="{Binding ValorReglaTexto}" PlaceholderText="Valor USD o %" AutomationProperties.Name="Valor regla" />
-                  <TextBox Text="{Binding DestinoReglaId}" PlaceholderText="ID destino (opcional)" AutomationProperties.Name="ID destino" />
+                  <ComboBox ItemsSource="{Binding DestinosReglaDisponibles}"
+                            SelectedItem="{Binding DestinoReglaSeleccionado, Mode=TwoWay}"
+                            HorizontalAlignment="Stretch"
+                            PlaceholderText="Destino (opcional)"
+                            AutomationProperties.Name="Destino de la regla" />
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Button Classes="boton-secundario" Content="Agregar regla" Command="{Binding AgregarReglaCommand}" />
