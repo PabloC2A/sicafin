@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Text.Json;
 using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Supervision;
@@ -720,19 +721,61 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
     {
         ArgumentNullException.ThrowIfNull(tx);
 
+        Guid transaccionOriginalId = Guid.Empty;
+        Guid? turnoIdPayload = null;
+        using (var doc = JsonDocument.Parse(cargaJson))
+        {
+            if (doc.RootElement.TryGetProperty("TransaccionOriginalId", out var propTx) && propTx.ValueKind == JsonValueKind.String &&
+                Guid.TryParse(propTx.GetString(), out var parsedTx))
+            {
+                transaccionOriginalId = parsedTx;
+            }
+
+            if (doc.RootElement.TryGetProperty("TurnoId", out var propTurno) && propTurno.ValueKind == JsonValueKind.String &&
+                Guid.TryParse(propTurno.GetString(), out var parsedTurno) && parsedTurno != Guid.Empty)
+            {
+                turnoIdPayload = parsedTurno;
+            }
+        }
+
+        var origDatos = transaccionOriginalId != Guid.Empty
+            ? await tx.Conexion.QuerySingleOrDefaultAsync<FilaIntencionTransaccion>(
+                new CommandDefinition(
+                    "SELECT valor AS ValorCentavos, turno_id AS TurnoId, fecha_contable AS FechaContable FROM tes_transaccion WHERE transaccion_id = @id LIMIT 1;",
+                    new { id = transaccionOriginalId },
+                    tx.Transaccion,
+                    cancellationToken: ct)).ConfigureAwait(false)
+            : null;
+
+        var fechaOperativaTexto = origDatos?.FechaContable
+            ?? await tx.Conexion.ExecuteScalarAsync<string?>(
+                new CommandDefinition(
+                    "SELECT fecha_negocio FROM reg_fecha_operativa WHERE estado = 'ABIERTA' ORDER BY fecha_negocio DESC LIMIT 1;",
+                    transaction: tx.Transaccion,
+                    cancellationToken: ct)).ConfigureAwait(false)
+            ?? solicitadoEnUtc.ToUniversalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        var montoCentavos = origDatos?.ValorCentavos > 0 ? origDatos.ValorCentavos : 1L;
+        var turnoEfectivoId = turnoIdPayload ?? origDatos?.TurnoId;
+        var registroId = transaccionOriginalId != Guid.Empty ? transaccionOriginalId.ToString("D", CultureInfo.InvariantCulture) : intencionId.ToString("D", CultureInfo.InvariantCulture);
+
         const string sql = """
             INSERT INTO aud_intencion_financiera (
-                intencion_id, comando_id, operacion, carga_json, huella, estado, creado_por, creado_en_utc
+                intencion_financiera_id, version, tipo_operacion, cuenta_id, version_producto_id,
+                monto_centavos, turno_id, fecha_operativa, solicitante_id,
+                payload_canonico_json, huella_intencion, creada_en
             ) VALUES (
-                @intencionId, @comandoId, @operacion, @cargaJson, @huella, 'PENDIENTE', @solicitadoPor, @solicitadoEnUtc
+                @intencionId, 1, @operacion, NULL, NULL,
+                @montoCentavos, @turnoEfectivoId, @fechaOperativaTexto, @solicitadoPor,
+                @cargaJson, @huellaNormalizada, @solicitadoEnUtc
             );
 
             INSERT INTO aud_solicitud_aprobacion (
-                solicitud_aprobacion_id, intencion_id, solicitado_por, aprobado_por, estado,
-                solicitado_en_utc, resuelto_en_utc, comentario
+                solicitud_aprobacion_id, operacion, tabla, registro_id, solicitante_id,
+                aprobador_id, estado, fecha_solicitud, fecha_resolucion, intencion_financiera_id
             ) VALUES (
-                @solicitudAprobacionId, @intencionId, @solicitadoPor, NULL, 'PENDIENTE',
-                @solicitadoEnUtc, NULL, NULL
+                @solicitudAprobacionId, @operacion, 'tes_transaccion', @registroId, @solicitadoPor,
+                NULL, 'PENDIENTE', @solicitadoEnUtc, NULL, @intencionId
             );
             """;
 
@@ -742,17 +785,22 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
                 new
                 {
                     intencionId,
-                    comandoId,
                     operacion,
-                    cargaJson,
-                    huella,
-                    solicitudAprobacionId,
+                    montoCentavos,
+                    turnoEfectivoId = turnoEfectivoId?.ToString("D", CultureInfo.InvariantCulture),
+                    fechaOperativaTexto,
                     solicitadoPor,
+                    cargaJson,
+                    huellaNormalizada = huella.Trim().ToLowerInvariant(),
                     solicitadoEnUtc = solicitadoEnUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
+                    solicitudAprobacionId,
+                    registroId,
                 },
                 tx.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
     }
+
+    private sealed record FilaIntencionTransaccion(long ValorCentavos, Guid? TurnoId, string FechaContable);
 
     /// <inheritdoc />
     public async Task<CargoSocioEstadoDatos?> ResolverCargoSocioParaReverso(

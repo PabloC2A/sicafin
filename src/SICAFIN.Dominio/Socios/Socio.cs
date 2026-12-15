@@ -252,7 +252,8 @@ public sealed class Socio
             certificadoPorDignatarioId,
             fechaIngreso,
             proximaRevisionVinculo,
-            certificadoPorUsuarioId);
+            certificadoPorUsuarioId,
+            solicitudFirmada.ArchivoId);
         if (verificacion.EsFallo)
         {
             return verificacion.Error;

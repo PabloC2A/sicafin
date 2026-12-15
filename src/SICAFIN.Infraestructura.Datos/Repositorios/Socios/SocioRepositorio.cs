@@ -39,7 +39,9 @@ public sealed class SocioRepositorio : ISocioRepositorio
                vinculo_id AS VinculoId,
                evidencia AS Evidencia,
                archivo_id AS ArchivoIdTexto,
-               certificado_por AS CertificadoPor,
+               solicitud_archivo_id AS SolicitudArchivoIdTexto,
+               certificado_por AS CertificadoPorTexto,
+               certificado_por_usuario_id AS CertificadoPorUsuarioIdTexto,
                fecha AS Fecha,
                proxima_revision AS ProximaRevision
         FROM per_verificacion_vinculo
@@ -55,7 +57,9 @@ public sealed class SocioRepositorio : ISocioRepositorio
                causa AS CausaTexto,
                fecha_solicitud AS FechaSolicitud,
                fecha_efecto AS FechaEfecto,
-               resolucion_id AS ResolucionIdTexto
+               resolucion_id AS ResolucionIdTexto,
+               archivo_id AS ArchivoIdTexto,
+               autorizacion_id AS AutorizacionIdTexto
         FROM per_socio_estado_hist
         WHERE socio_id = @socioId
         ORDER BY fecha_efecto ASC, hist_id ASC;
@@ -208,17 +212,17 @@ public sealed class SocioRepositorio : ISocioRepositorio
 
     private const string SqlInsertarVerificacionVinculo = """
         INSERT INTO per_verificacion_vinculo (
-            verificacion_vinculo_id, socio_id, vinculo_id, evidencia, archivo_id, certificado_por, certificado_por_usuario_id, fecha, proxima_revision
+            verificacion_vinculo_id, socio_id, vinculo_id, evidencia, archivo_id, solicitud_archivo_id, certificado_por, certificado_por_usuario_id, fecha, proxima_revision
         ) VALUES (
-            @verificacionVinculoId, @socioId, @vinculoId, @evidencia, @archivoId, @certificadoPor, @certificadoPorUsuarioId, @fecha, @proximaRevision
+            @verificacionVinculoId, @socioId, @vinculoId, @evidencia, @archivoId, @solicitudArchivoId, @certificadoPor, @certificadoPorUsuarioId, @fecha, @proximaRevision
         );
         """;
 
     private const string SqlInsertarHistorialEstado = """
         INSERT INTO per_socio_estado_hist (
-            hist_id, socio_id, estado_anterior, estado_nuevo, causa, fecha_solicitud, fecha_efecto, resolucion_id, autorizacion_id
+            hist_id, socio_id, estado_anterior, estado_nuevo, causa, fecha_solicitud, fecha_efecto, resolucion_id, autorizacion_id, archivo_id
         ) VALUES (
-            @histId, @socioId, @estadoAnterior, @estadoNuevo, @causa, @fechaSolicitud, @fechaEfecto, @resolucionId, @autorizacionId
+            @histId, @socioId, @estadoAnterior, @estadoNuevo, @causa, @fechaSolicitud, @fechaEfecto, @resolucionId, @autorizacionId, @archivoId
         );
         """;
 
@@ -572,6 +576,7 @@ public sealed class SocioRepositorio : ISocioRepositorio
                         vinculoId = v.VinculoId,
                         evidencia = v.Evidencia,
                         archivoId = v.ArchivoId?.ToString("D", CultureInfo.InvariantCulture),
+                        solicitudArchivoId = v.SolicitudArchivoId?.ToString("D", CultureInfo.InvariantCulture),
                         certificadoPor = v.CertificadoPor?.ToString("D", CultureInfo.InvariantCulture),
                         certificadoPorUsuarioId = v.CertificadoPorUsuarioId?.ToString("D", CultureInfo.InvariantCulture),
                         fecha = v.Fecha,
@@ -597,6 +602,7 @@ public sealed class SocioRepositorio : ISocioRepositorio
                         fechaEfecto = h.FechaEfecto,
                         resolucionId = h.ResolucionId?.ToString("D", CultureInfo.InvariantCulture),
                         autorizacionId = h.AutorizacionId?.ToString("D", CultureInfo.InvariantCulture),
+                        archivoId = h.ArchivoRespaldoId?.ToString("D", CultureInfo.InvariantCulture),
                     },
                     transaccion.Transaccion,
                     cancellationToken: ct)).ConfigureAwait(false);
@@ -719,6 +725,7 @@ public sealed class SocioRepositorio : ISocioRepositorio
                     fechaEfecto = historialBaja.FechaEfecto,
                     resolucionId = historialBaja.ResolucionId?.ToString("D", CultureInfo.InvariantCulture),
                     autorizacionId = historialBaja.AutorizacionId?.ToString("D", CultureInfo.InvariantCulture),
+                    archivoId = historialBaja.ArchivoRespaldoId?.ToString("D", CultureInfo.InvariantCulture),
                 },
                 transaccion.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
@@ -757,9 +764,11 @@ public sealed class SocioRepositorio : ISocioRepositorio
             v.VinculoId,
             v.Evidencia,
             string.IsNullOrWhiteSpace(v.ArchivoIdTexto) ? null : Guid.ParseExact(v.ArchivoIdTexto, "D"),
-            v.CertificadoPor,
+            string.IsNullOrWhiteSpace(v.CertificadoPorTexto) ? null : Guid.ParseExact(v.CertificadoPorTexto, "D"),
             v.Fecha,
-            v.ProximaRevision));
+            v.ProximaRevision,
+            string.IsNullOrWhiteSpace(v.CertificadoPorUsuarioIdTexto) ? null : Guid.ParseExact(v.CertificadoPorUsuarioIdTexto, "D"),
+            string.IsNullOrWhiteSpace(v.SolicitudArchivoIdTexto) ? null : Guid.ParseExact(v.SolicitudArchivoIdTexto, "D")));
 
         var historial = filasHist.Select(h =>
         {
@@ -779,7 +788,9 @@ public sealed class SocioRepositorio : ISocioRepositorio
                 causa.Valor,
                 h.FechaSolicitud,
                 h.FechaEfecto,
-                string.IsNullOrWhiteSpace(h.ResolucionIdTexto) ? null : Guid.ParseExact(h.ResolucionIdTexto, "D"));
+                string.IsNullOrWhiteSpace(h.ResolucionIdTexto) ? null : Guid.ParseExact(h.ResolucionIdTexto, "D"),
+                string.IsNullOrWhiteSpace(h.ArchivoIdTexto) ? null : Guid.ParseExact(h.ArchivoIdTexto, "D"),
+                string.IsNullOrWhiteSpace(h.AutorizacionIdTexto) ? null : Guid.ParseExact(h.AutorizacionIdTexto, "D"));
         });
 
         return Socio.Reconstruir(
@@ -811,7 +822,9 @@ public sealed class SocioRepositorio : ISocioRepositorio
         Guid VinculoId,
         string Evidencia,
         string? ArchivoIdTexto,
-        Guid CertificadoPor,
+        string? SolicitudArchivoIdTexto,
+        string? CertificadoPorTexto,
+        string? CertificadoPorUsuarioIdTexto,
         DateOnly Fecha,
         DateOnly ProximaRevision);
 
@@ -823,7 +836,9 @@ public sealed class SocioRepositorio : ISocioRepositorio
         string CausaTexto,
         DateOnly FechaSolicitud,
         DateOnly FechaEfecto,
-        string? ResolucionIdTexto);
+        string? ResolucionIdTexto,
+        string? ArchivoIdTexto,
+        string? AutorizacionIdTexto);
 
     private sealed record FilaInstitucion(Guid InstitucionId, string TipoEntidadTexto);
 

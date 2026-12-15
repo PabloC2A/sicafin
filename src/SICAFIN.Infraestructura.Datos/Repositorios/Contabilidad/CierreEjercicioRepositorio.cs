@@ -297,13 +297,14 @@ public sealed class CierreEjercicioRepositorio : ICierreEjercicioRepositorio
                             JOIN con_periodo_contable p ON p.periodo_contable_id = c.periodo_contable_id
                             WHERE ca2.socio_id = s.socio_id
                               AND p.ejercicio_id = @ejercicioId),
-                           NULLIF(ca.saldo_promedio_mes, 0),
-                           ca.saldo_contable,
+                           NULLIF(COALESCE(SUM(ca.saldo_promedio_mes), 0), 0),
+                           COALESCE(SUM(ca.saldo_contable), 0),
                            0
                        ) AS BaseCentavos
                 FROM per_socio s
                 LEFT JOIN aho_cuenta_ahorro ca ON ca.socio_id = s.socio_id
                 WHERE s.estado = 'ACTIVO'
+                GROUP BY s.socio_id
                 ORDER BY s.socio_id ASC;
                 """;
 

@@ -146,7 +146,8 @@ public sealed class HistorialEstadoSocio
         DateOnly fechaSolicitud,
         DateOnly fechaEfecto,
         Guid? resolucionId,
-        Guid? archivoRespaldoId = null) =>
+        Guid? archivoRespaldoId = null,
+        Guid? autorizacionId = null) =>
         new(
             histId,
             socioId,
@@ -156,5 +157,6 @@ public sealed class HistorialEstadoSocio
             fechaSolicitud,
             fechaEfecto,
             resolucionId,
-            archivoRespaldoId);
+            archivoRespaldoId,
+            autorizacionId);
 }

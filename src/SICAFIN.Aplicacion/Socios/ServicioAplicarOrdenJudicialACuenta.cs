@@ -478,7 +478,7 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
                 plazoEjecucionRes.Valor,
                 plazoVigenciaRes.Valor,
                 ahoraUtc,
-                archivoOficioId: null,
+                archivoOficioId: b.ArchivoId,
                 huellaOficio: null,
                 huellaSolicitud: string.Empty)).ToArray();
 
@@ -702,7 +702,8 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
                 fechaOperativa.Value,
                 comando.OrdenNumero,
                 comando.OrdenAutoridad,
-                recibidaUtc);
+                recibidaUtc,
+                archivoOficio?.ArchivoId);
             if (bloqueoRes.EsFallo)
             {
                 return bloqueoRes.Error;
@@ -751,7 +752,8 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
                     fechaOperativa.Value,
                     comando.OrdenNumero,
                     comando.OrdenAutoridad,
-                    recibidaUtc)
+                    recibidaUtc,
+                    archivoOficio?.ArchivoId)
                 : BloqueoAhorro.CrearOrdenJudicial(
                     Guid.CreateVersion7(),
                     cuenta.CuentaAhorroId,
@@ -759,7 +761,8 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
                     fechaOperativa.Value,
                     comando.OrdenNumero,
                     comando.OrdenAutoridad,
-                    recibidaUtc);
+                    recibidaUtc,
+                    archivoOficio?.ArchivoId);
 
             if (creacionBloqueo.EsFallo)
             {

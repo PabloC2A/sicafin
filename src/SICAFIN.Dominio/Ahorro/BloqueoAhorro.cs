@@ -55,7 +55,8 @@ public sealed class BloqueoAhorro
         string? ordenAutoridad,
         DateTimeOffset? ordenRecibidaEnUtc,
         string? ratificacionNumero,
-        string? levantamientoNumero)
+        string? levantamientoNumero,
+        Guid? archivoId = null)
     {
         BloqueoId = bloqueoId;
         CuentaAhorroId = cuentaAhorroId;
@@ -70,6 +71,7 @@ public sealed class BloqueoAhorro
         OrdenRecibidaEnUtc = ordenRecibidaEnUtc;
         RatificacionNumero = ratificacionNumero;
         LevantamientoNumero = levantamientoNumero;
+        ArchivoId = archivoId;
     }
 
     /// <summary>Identificador único del bloqueo (<c>aho_bloqueo_ahorro.bloqueo_id</c>).</summary>
@@ -99,6 +101,9 @@ public sealed class BloqueoAhorro
     /// <summary>Número oficial de la orden emitida por juez o UAFE.</summary>
     public string? OrdenNumero { get; }
 
+    /// <summary>Archivo digital del oficio o respaldo de bloqueo (<c>cmp_archivo_digital.archivo_id</c>).</summary>
+    public Guid? ArchivoId { get; }
+
     /// <summary>Autoridad emisora de la orden (<c>UAFE</c> o autoridad judicial).</summary>
     public string? OrdenAutoridad { get; }
 
@@ -121,7 +126,8 @@ public sealed class BloqueoAhorro
         DateOnly desde,
         string ordenNumero,
         string ordenAutoridad,
-        DateTimeOffset ordenRecibidaEnUtc)
+        DateTimeOffset ordenRecibidaEnUtc,
+        Guid? archivoId = null)
     {
         var validacionComun = ValidarCamposOrden(
             bloqueoId,
@@ -134,6 +140,11 @@ public sealed class BloqueoAhorro
         if (validacionComun.EsFallo)
         {
             return validacionComun.Error;
+        }
+
+        if (archivoId == Guid.Empty)
+        {
+            return Error.Funcional("E-CMP-ARCHIVO-ID", "El identificador del archivo digital de respaldo no puede ser vacío.");
         }
 
         return new BloqueoAhorro(
@@ -149,7 +160,8 @@ public sealed class BloqueoAhorro
             ordenAutoridad.Trim(),
             ordenRecibidaEnUtc.ToUniversalTime(),
             ratificacionNumero: null,
-            levantamientoNumero: null);
+            levantamientoNumero: null,
+            archivoId);
     }
 
     /// <summary>
@@ -163,7 +175,8 @@ public sealed class BloqueoAhorro
         DateOnly desde,
         string ordenNumero,
         string ordenAutoridad,
-        DateTimeOffset ordenRecibidaEnUtc)
+        DateTimeOffset ordenRecibidaEnUtc,
+        Guid? archivoId = null)
     {
         var validacionComun = ValidarCamposOrden(
             bloqueoId,
@@ -176,6 +189,11 @@ public sealed class BloqueoAhorro
         if (validacionComun.EsFallo)
         {
             return validacionComun.Error;
+        }
+
+        if (archivoId == Guid.Empty)
+        {
+            return Error.Funcional("E-CMP-ARCHIVO-ID", "El identificador del archivo digital de respaldo no puede ser vacío.");
         }
 
         var autoridadLimpia = ordenAutoridad.Trim();
@@ -199,7 +217,8 @@ public sealed class BloqueoAhorro
             AutoridadUafe,
             ordenRecibidaEnUtc.ToUniversalTime(),
             ratificacionNumero: null,
-            levantamientoNumero: null);
+            levantamientoNumero: null,
+            archivoId);
     }
 
     /// <summary>
@@ -444,7 +463,8 @@ public sealed class BloqueoAhorro
         string? ordenAutoridad,
         DateTimeOffset? ordenRecibidaEnUtc,
         string? ratificacionNumero,
-        string? levantamientoNumero) =>
+        string? levantamientoNumero,
+        Guid? archivoId = null) =>
         new(
             bloqueoId,
             cuentaAhorroId,
@@ -458,7 +478,8 @@ public sealed class BloqueoAhorro
             ordenAutoridad,
             ordenRecibidaEnUtc?.ToUniversalTime(),
             ratificacionNumero,
-            levantamientoNumero);
+            levantamientoNumero,
+            archivoId);
 
     /// <summary>Convierte texto canónico de <c>aho_bloqueo_ahorro.tipo</c> hacia <see cref="TipoBloqueoAhorro"/>.</summary>
     public static Resultado<TipoBloqueoAhorro> ParsearTipo(string? valor) =>

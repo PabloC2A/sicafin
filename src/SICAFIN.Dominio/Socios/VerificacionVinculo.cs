@@ -19,13 +19,15 @@ public sealed class VerificacionVinculo
         Guid? certificadoPor,
         DateOnly fecha,
         DateOnly proximaRevision,
-        Guid? certificadoPorUsuarioId = null)
+        Guid? certificadoPorUsuarioId = null,
+        Guid? solicitudArchivoId = null)
     {
         VerificacionVinculoId = verificacionVinculoId;
         SocioId = socioId;
         VinculoId = vinculoId;
         Evidencia = evidencia;
         ArchivoId = archivoId;
+        SolicitudArchivoId = solicitudArchivoId;
         CertificadoPor = certificadoPor;
         CertificadoPorUsuarioId = certificadoPorUsuarioId;
         Fecha = fecha;
@@ -46,6 +48,9 @@ public sealed class VerificacionVinculo
 
     /// <summary>Respaldo digital archivado de la evidencia (<c>cmp_archivo_digital.archivo_id</c>).</summary>
     public Guid? ArchivoId { get; }
+
+    /// <summary>Respaldo digital de la solicitud firmada (<c>cmp_archivo_digital.archivo_id</c>).</summary>
+    public Guid? SolicitudArchivoId { get; }
 
     /// <summary>Dignatario vigente que certifica la verificación cuando Gobierno está activo (<c>gob_dignatario.dignatario_id</c>).</summary>
     public Guid? CertificadoPor { get; }
@@ -69,7 +74,8 @@ public sealed class VerificacionVinculo
         Guid? certificadoPor,
         DateOnly fecha,
         DateOnly proximaRevision,
-        Guid? certificadoPorUsuarioId = null)
+        Guid? certificadoPorUsuarioId = null,
+        Guid? solicitudArchivoId = null)
     {
         if (verificacionVinculoId == Guid.Empty || socioId == Guid.Empty)
         {
@@ -98,6 +104,13 @@ public sealed class VerificacionVinculo
             return Error.Funcional(
                 "E-CMP-ARCHIVO-ID",
                 "El identificador del archivo digital de evidencia no puede ser vacío.");
+        }
+
+        if (solicitudArchivoId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-CMP-ARCHIVO-ID",
+                "El identificador del archivo digital de solicitud no puede ser vacío.");
         }
 
         if (certificadoPor == Guid.Empty || certificadoPorUsuarioId == Guid.Empty)
@@ -130,7 +143,8 @@ public sealed class VerificacionVinculo
             certificadoPor,
             fecha,
             proximaRevision,
-            certificadoPorUsuarioId);
+            certificadoPorUsuarioId,
+            solicitudArchivoId);
     }
 
     /// <summary>Reconstruye una verificación persistida en <c>per_verificacion_vinculo</c>.</summary>
@@ -140,9 +154,11 @@ public sealed class VerificacionVinculo
         Guid vinculoId,
         string evidencia,
         Guid? archivoId,
-        Guid certificadoPor,
+        Guid? certificadoPor,
         DateOnly fecha,
-        DateOnly proximaRevision) =>
+        DateOnly proximaRevision,
+        Guid? certificadoPorUsuarioId = null,
+        Guid? solicitudArchivoId = null) =>
         new(
             verificacionVinculoId,
             socioId,
@@ -151,5 +167,7 @@ public sealed class VerificacionVinculo
             archivoId,
             certificadoPor,
             fecha,
-            proximaRevision);
+            proximaRevision,
+            certificadoPorUsuarioId,
+            solicitudArchivoId);
 }
