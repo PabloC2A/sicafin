@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using Dapper;
 using Google.Protobuf;
 using Grpc.Core;
@@ -343,7 +343,7 @@ public sealed class ServicioAbrirTurnoPruebas : BaseDePrueba
         builder.Configuration.Sources.Clear();
         builder.Services.AddGrpc();
         var modulos = RegistroServicios.Registrar(builder.Services, builder.Configuration);
-        builder.Services.AddSingleton(CrearFabricaParaPruebas());
+        builder.Services.AddSingleton(CrearFabricaOperativaConSesionActual());
         await using var aplicacion = builder.Build();
         RegistroServicios.Mapear(aplicacion, modulos);
 
@@ -366,20 +366,11 @@ public sealed class ServicioAbrirTurnoPruebas : BaseDePrueba
 
     private (EjecutorComandoIdempotente Ejecutor, UsuarioRepositorio Usuarios) CrearEjecutor()
     {
-        var fabrica = CrearFabricaParaPruebas();
+        var fabrica = CrearFabricaOperativaConSesionActual();
 
         var traductor = new TraductorErrores();
         var ejecutor = new EjecutorComandoIdempotente(new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System), traductor);
         return (ejecutor, new UsuarioRepositorio(new ConsultaSql(fabrica)));
-    }
-
-    private FabricaConexiones CrearFabricaParaPruebas()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
     }
 
     private Escenario Preparar(bool conPermiso = true, bool conFecha = true)
@@ -393,8 +384,8 @@ public sealed class ServicioAbrirTurnoPruebas : BaseDePrueba
 
         cn.Execute(
             """
-            INSERT INTO reg_provincia VALUES ('17', 'Pichincha');
-            INSERT INTO reg_canton VALUES ('1701', '17', 'Quito');
+            INSERT OR IGNORE INTO reg_provincia VALUES ('17', 'Pichincha');
+            INSERT OR IGNORE INTO reg_canton VALUES ('1701', '17', 'Quito');
             INSERT INTO reg_parroquia VALUES ('170101', '1701', 'Centro', 'URBANA');
             INSERT INTO reg_institucion (
                 institucion_id, ruc, denominacion, tipo_entidad, resolucion_seps, fecha_resolucion,
@@ -425,7 +416,13 @@ public sealed class ServicioAbrirTurnoPruebas : BaseDePrueba
         if (conPermiso)
         {
             cn.Execute(
-                "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, 'd1.abrir_turno', 0);",
+                "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, 'd1.abrir_turno', 0);",
+                new { rol = RolCajeroId }, tx);
+        }
+        else
+        {
+            cn.Execute(
+                "UPDATE aud_rol_permiso SET permiso = 'd1.abrir_turno.revocado_prueba' WHERE rol_id = @rol AND permiso = 'd1.abrir_turno';",
                 new { rol = RolCajeroId }, tx);
         }
 

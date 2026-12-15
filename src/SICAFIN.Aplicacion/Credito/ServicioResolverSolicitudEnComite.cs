@@ -89,6 +89,23 @@ public sealed record ResolucionSolicitudComiteDto(
     IReadOnlyList<VotoComiteRegistradoDto> VotosRegistrados,
     ExcepcionCreditoRegistradaDto? ExcepcionRegistrada);
 
+/// <summary>Comando idempotente para aprobar o negar una solicitud de crédito con referencia de autorización externa sin <c>gob_*</c>.</summary>
+public sealed record ResolverSolicitudConAutorizacionExternaComando(
+    Guid ComandoId,
+    Guid SolicitudId,
+    Guid AutorizacionExternaId,
+    bool Aprobada,
+    string? Observacion = null);
+
+/// <summary>Proyección de salida para una solicitud resuelta con autorización institucional externa.</summary>
+public sealed record SolicitudResueltaConAutorizacionDto(
+    Guid SolicitudId,
+    Guid AutorizacionExternaId,
+    string EstadoSolicitud,
+    string ReferenciaAutorizacion,
+    string? Observacion = null,
+    string? HuellaSolicitud = null);
+
 /// <summary>
 /// Caso de uso Resolver solicitud en comité:
 /// consulta el nivel de aprobación del manual de crédito según monto y riesgo, verifica expediente completo
@@ -110,15 +127,15 @@ public sealed class ServicioResolverSolicitudEnComite(
     IUsuarioAccesoRepositorio usuarios,
     ISesionUsuarioRepositorio sesionesUsuario,
     ISesion sesion,
-    TimeProvider? reloj = null)
+    TimeProvider? reloj = null,
+    IReferenciaAutorizacionRepositorio? autorizacionesExternas = null,
+    IEventoOperacionRepositorio? historialAuditoria = null)
 {
     /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoResolverSolicitudEnComite = "d5.resolver_solicitud_en_comite";
 
     private const string OperacionResolver = "D5.ResolverSolicitudEnComite";
     private const string TablaSolicitudCredito = "cre_solicitud_credito";
-    private const string RolOficialCredito = "OFICIAL_CREDITO";
-    private const string RolAuditor = "AUDITOR";
 
     private readonly EjecutorComandoIdempotente _ejecutor =
         ejecutor ?? throw new ArgumentNullException(nameof(ejecutor));
@@ -292,6 +309,232 @@ public sealed class ServicioResolverSolicitudEnComite(
             : Error.Funcional(respuesta.Error.Codigo, respuesta.Error.Mensaje);
     }
 
+    /// <summary>
+    /// Resuelve una solicitud de crédito (<c>APROBADA</c> o <c>NEGADA</c>) respaldada en una referencia
+    /// de autorización externa (<c>aut_referencia_autorizacion</c>), sin exigir sesiones, quórum ni órganos
+    /// internos en <c>gob_*</c>.
+    /// </summary>
+    public async Task<Resultado<SolicitudResueltaConAutorizacionDto>> ResolverConAutorizacionExterna(
+        ResolverSolicitudConAutorizacionExternaComando comando,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+        if (comando.ComandoId == Guid.Empty)
+        {
+            return Error.Funcional("E-COM-COMANDO-INVALIDO", "El identificador del comando es obligatorio.");
+        }
+
+        if (comando.SolicitudId == Guid.Empty)
+        {
+            return Error.Funcional("E-CRE-SOLICITUD-ID", "El identificador de la solicitud de crédito es obligatorio.");
+        }
+
+        if (comando.AutorizacionExternaId == Guid.Empty)
+        {
+            return Error.Funcional("E-AUT-ID", "El identificador de autorización externa es obligatorio.");
+        }
+
+        if (autorizacionesExternas is null)
+        {
+            return Error.Tecnico("E-AUT-NO-CONFIGURADO", "El repositorio de autorizaciones externas no está configurado.");
+        }
+
+        var actor = ValidarSesionActiva();
+        if (actor.EsFallo)
+        {
+            return actor.Error;
+        }
+
+        var sesionId = _sesion.SesionId!.Value;
+        var huellaSolicitud = HuellaCanonicaComando.Calcular(comando);
+        var estrategia = new EstrategiaResolverAutorizacionExterna(
+            this,
+            comando,
+            actor.Valor,
+            sesionId,
+            huellaSolicitud,
+            autorizacionesExternas,
+            historialAuditoria,
+            reloj ?? TimeProvider.System);
+
+        return await _ejecutor.Ejecutar(estrategia, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Resuelve una solicitud con autorización externa devolviendo <see cref="RespuestaAplicacion{T}"/>
+    /// para la frontera gRPC.
+    /// </summary>
+    public async Task<RespuestaAplicacion<SolicitudResueltaConAutorizacionDto>> ResolverConAutorizacionExternaParaServicio(
+        ResolverSolicitudConAutorizacionExternaComando comando,
+        CancellationToken ct = default)
+    {
+        var resultado = await ResolverConAutorizacionExterna(comando, ct).ConfigureAwait(false);
+        return resultado.EsExito
+            ? RespuestaAplicacion.Exito(resultado.Valor)
+            : RespuestaAplicacion.Fallo<SolicitudResueltaConAutorizacionDto>(
+                resultado.Error.Codigo,
+                resultado.Error.Mensaje,
+                resultado.Error.Tipo == TipoError.Tecnico);
+    }
+
+    private sealed class EstrategiaResolverAutorizacionExterna(
+        ServicioResolverSolicitudEnComite servicio,
+        ResolverSolicitudConAutorizacionExternaComando comando,
+        Guid actorId,
+        Guid sesionId,
+        string huellaSolicitud,
+        IReferenciaAutorizacionRepositorio autorizaciones,
+        IEventoOperacionRepositorio? historial,
+        TimeProvider reloj) : IEstrategiaComandoIdempotente<SolicitudResueltaConAutorizacionDto>
+    {
+        public Guid ComandoId => comando.ComandoId;
+        public string Operacion => "creditos.resolver_con_autorizacion_externa";
+        public string EntidadTabla => TablaSolicitudCredito;
+
+        public Resultado<SolicitudResueltaConAutorizacionDto> ResolverIdempotencia(ComandoProcesado existente)
+        {
+            var previo = existente.Como<SolicitudResueltaConAutorizacionDto>();
+            if (!string.Equals(previo.HuellaSolicitud, huellaSolicitud, StringComparison.Ordinal))
+            {
+                return Error.Funcional(
+                    "E-COM-IDEMPOTENCIA-CONFLICTO",
+                    "El comando ya fue procesado con una decisión, autorización u observación diferente.");
+            }
+
+            return previo;
+        }
+
+        public async Task<Resultado<SalidaComando<SolicitudResueltaConAutorizacionDto>>> Ejecutar(
+            ITransaccionUnidadDeTrabajo tx,
+            CancellationToken token = default)
+        {
+            var auth = await servicio.AutorizarActorEnTransaccionAsync(tx, actorId, token).ConfigureAwait(false);
+            if (auth.EsFallo)
+            {
+                return auth.Error;
+            }
+
+            var aut = await autorizaciones.ObtenerPorId(tx, comando.AutorizacionExternaId, token)
+                .ConfigureAwait(false);
+            if (aut is null)
+            {
+                return Error.Funcional("E-AUT-NO-ENCONTRADA", "La referencia de autorización externa indicada no existe.");
+            }
+
+            var solicitud = await servicio._solicitudes.ObtenerPorId(tx, comando.SolicitudId, token).ConfigureAwait(false);
+            if (solicitud is null)
+            {
+                return Error.Funcional("E-CRE-SOLICITUD-NO-ENCONTRADA", "La solicitud de crédito indicada no existe.");
+            }
+
+            var producto = await servicio._productos.ObtenerPorId(tx, solicitud.ProductoId, token)
+                .ConfigureAwait(false);
+            if (producto is null)
+            {
+                return Error.Funcional(
+                    "E-CRE-PRODUCTO-NO-ENCONTRADO",
+                    "El producto de crédito asociado a la solicitud no existe.");
+            }
+
+            var expediente = await servicio._expedientes.ObtenerPorSolicitudId(
+                tx,
+                solicitud.SolicitudId,
+                producto.RequisitosDocumentales,
+                producto.GarantesRequeridos > 0,
+                token).ConfigureAwait(false);
+            if (expediente is not null)
+            {
+                var asociacion = solicitud.AsociarExpediente(expediente);
+                if (asociacion.EsFallo)
+                {
+                    return asociacion.Error;
+                }
+            }
+
+            var analisis = await servicio._analisisRepositorio.ObtenerPorSolicitudId(tx, solicitud.SolicitudId, token)
+                .ConfigureAwait(false);
+            if (analisis is null)
+            {
+                return Error.Funcional(
+                    "E-CRE-ANALISIS-NO-ENCONTRADO",
+                    "La solicitud debe contar con análisis de capacidad de pago previo para resolverse.");
+            }
+
+            var observacionLimpia = string.IsNullOrWhiteSpace(comando.Observacion)
+                ? null
+                : comando.Observacion.Trim();
+
+            Resultado transicion;
+            if (comando.Aprobada)
+            {
+                transicion = solicitud.AprobarConAutorizacionExterna(
+                    aut.AutorizacionId,
+                    analisis.Sobreendeudado,
+                    observacionLimpia);
+            }
+            else
+            {
+                var negacion = solicitud.NegarConAutorizacionExterna(aut.AutorizacionId, observacionLimpia);
+                transicion = negacion.EsExito ? Resultado.Exito() : negacion.Error;
+                if (negacion.EsExito)
+                {
+                    observacionLimpia = negacion.Valor;
+                }
+            }
+
+            if (transicion.EsFallo)
+            {
+                return transicion.Error;
+            }
+
+            var estadoTexto = solicitud.EstadoComoTexto();
+            await servicio._solicitudes.ActualizarAutorizacionExternaYEstado(
+                tx,
+                solicitud.SolicitudId,
+                aut.AutorizacionId,
+                solicitud.Estado,
+                token).ConfigureAwait(false);
+
+            var resumenEvento = string.IsNullOrWhiteSpace(observacionLimpia)
+                ? $"Solicitud {solicitud.SolicitudId:D} marcada como {estadoTexto} con {aut.Referencia}"
+                : $"Solicitud {solicitud.SolicitudId:D} marcada como {estadoTexto} con {aut.Referencia}. Observación: {observacionLimpia}";
+
+            if (historial is not null)
+            {
+                var ahora = reloj.GetUtcNow();
+                var evento = SICAFIN.Dominio.Bitacora.EventoOperacionAuditoria.Crear(
+                    Guid.CreateVersion7(),
+                    sesionId,
+                    actorId,
+                    comando.ComandoId,
+                    ahora,
+                    "CREDITO",
+                    Operacion,
+                    TablaSolicitudCredito,
+                    solicitud.SolicitudId.ToString("D"),
+                    SICAFIN.Dominio.Bitacora.ResultadoEventoOperacion.Exito,
+                    motivo: observacionLimpia,
+                    autorizacionId: aut.AutorizacionId,
+                    detalleResumen: resumenEvento);
+                if (evento.EsFallo)
+                {
+                    return evento.Error;
+                }
+
+                await historial.Insertar(tx, evento.Valor, token).ConfigureAwait(false);
+            }
+
+            var dto = new SolicitudResueltaConAutorizacionDto(
+                solicitud.SolicitudId,
+                aut.AutorizacionId,
+                estadoTexto,
+                aut.Referencia,
+                observacionLimpia,
+                huellaSolicitud);
+            return new SalidaComando<SolicitudResueltaConAutorizacionDto>(solicitud.SolicitudId.ToString("D"), dto);
+        }
+    }
+
     private Resultado<Guid> ValidarSesionActiva() =>
         _sesion.Autenticada
         && !_sesion.EsSistema
@@ -318,23 +561,11 @@ public sealed class ServicioResolverSolicitudEnComite(
         }
 
         var rolesYPermisos = await _sesionesUsuario.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal)
-            && !rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-AUDITOR-SOLO-LECTURA",
-                "El rol Auditor tiene acceso de solo lectura y no puede resolver solicitudes de crédito.");
-        }
-
-        if (!rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoResolverSolicitudEnComite, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Oficial de crédito vigente con el permiso d5.resolver_solicitud_en_comite puede ejecutar esta acción.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoResolverSolicitudEnComite,
+                "Se requiere el permiso vigente para resolver solicitudes de crédito.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<ContextoComite>> CargarContextoComiteAsync(

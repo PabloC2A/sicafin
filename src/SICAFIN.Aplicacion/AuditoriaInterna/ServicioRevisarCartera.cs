@@ -385,27 +385,18 @@ public sealed class ServicioRevisarCartera(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal))
+        var autorizado = PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRevisarCartera,
+                "Se requiere el permiso efectivo para revisar cartera.",
+                excluirAuditor: false)
+            .Evaluar(rolesYPermisos);
+        if (autorizado.EsFallo)
         {
-            return Error.Funcional(
-                CodigoErrorPermiso,
-                "Se requiere el rol Auditor para revisar cartera.");
+            return Error.Funcional(CodigoErrorPermiso, autorizado.Error.Mensaje);
         }
 
-        var independencia = RevisionCartera.ValidarIndependencia(rolesYPermisos.Roles);
-        if (independencia.EsFallo)
-        {
-            return independencia.Error;
-        }
-
-        if (!rolesYPermisos.Permisos.Contains(PermisoRevisarCartera, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                CodigoErrorPermiso,
-                "El usuario no posee el permiso requerido para revisar cartera.");
-        }
-
-        return Resultado.Exito();
+        return RevisionCartera.ValidarIndependencia(rolesYPermisos.Roles);
     }
 
     private static string CalcularHuella<T>(T carga)

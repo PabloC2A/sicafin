@@ -122,15 +122,11 @@ public sealed class ServicioCalificarYProvisionarCartera(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolContador, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoCalificarCartera, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO",
-                "Se requieren el rol Contador y el permiso d7.calificar_y_provisionar_cartera para calificar cartera.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoCalificarCartera,
+                "Se requiere el permiso efectivo d7.calificar_y_provisionar_cartera para calificar cartera.")
+            .Evaluar(rolesYPermisos);
     }
 
     private static (long PorVencer, long NoDevenga, long Vencido) DescomponerSaldo(CreditoParaCorteDatos credito)

@@ -11,6 +11,8 @@ public static class CodigosError
     public const string Aho006 = "E-AHO-006";
     public const string Aho007 = "E-AHO-007";
     public const string Aho008 = "E-AHO-008";
+    public const string Aho009 = "E-AHO-009";
+    public const string Aho010 = "E-AHO-010";
     public const string Aud001 = "E-AUD-001";
     public const string Aud002 = "E-AUD-002";
     public const string Aud003 = "E-AUD-003";
@@ -76,6 +78,7 @@ public static class CodigosError
     public const string Dat004 = "E-DAT-004";
     public const string Dat005 = "E-DAT-005";
     public const string Dat006 = "E-DAT-006";
+    public const string DocInmutable = "E-DOC-INMUTABLE";
     public const string PersistenciaDuplicado = "E-DAT-DUPLICADO";
     public const string PersistenciaMotor = "E-DAT-MOTOR";
     public const string PersistenciaObligatorio = "E-DAT-OBLIGATORIO";
@@ -108,6 +111,7 @@ public static class CodigosError
     public const string Rep007 = "E-REP-007";
     public const string Rep008 = "E-REP-008";
     public const string Seg001 = "E-SEG-001";
+    public const string Seg002 = "E-SEG-002";
     public const string Tes001 = "E-TES-001";
     public const string Tes002 = "E-TES-002";
     public const string Tes003 = "E-TES-003";

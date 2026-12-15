@@ -354,7 +354,7 @@ public sealed class ServicioGestionarIncidenteDeSeguridadPruebas : BaseDePrueba
 
     private ServicioGestionarIncidenteDeSeguridad CrearServicio(TimeProvider? reloj = null)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var time = reloj ?? new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 15, 0, 0, TimeSpan.Zero));
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, time);
@@ -374,7 +374,7 @@ public sealed class ServicioGestionarIncidenteDeSeguridadPruebas : BaseDePrueba
 
     private SeguridadYAdministracionGrpc CrearGrpc(TimeProvider reloj)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var sesion = new SesionActual();
         var uow = new UnidadDeTrabajo(fabrica, traductor, reloj);
@@ -422,15 +422,6 @@ public sealed class ServicioGestionarIncidenteDeSeguridadPruebas : BaseDePrueba
             NullLogger<SeguridadYAdministracionGrpc>.Instance,
             consultas,
             servicioIncidenteSeguridad: servicioIncidentes);
-    }
-
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
     }
 
     private static UsuarioSembrado SembrarUsuario(

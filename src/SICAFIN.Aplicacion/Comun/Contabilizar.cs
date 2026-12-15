@@ -13,6 +13,15 @@ using SICAFIN.Dominio.Contabilidad;
 
 namespace SICAFIN.Aplicacion.Comun;
 
+/// <summary>Datos mínimos de una cuenta del plan contable consultada por código.</summary>
+public sealed record CuentaPlanPorCodigoDatos(
+    Guid CuentaContableId,
+    string Codigo,
+    bool Movimiento,
+    bool TieneSubcuentas,
+    DateOnly VigenteDesde,
+    DateOnly? VigenteHasta);
+
 /// <summary>Puerto de persistencia de <see cref="AsientoContable"/> y sus consultas operativas.</summary>
 public interface IAsientoContableRepositorio
 {
@@ -29,6 +38,12 @@ public interface IAsientoContableRepositorio
         DateOnly fecha,
         CancellationToken ct);
 
+    /// <summary>Consulta una cuenta del plan contable por su código canónico (sin puntos).</summary>
+    Task<CuentaPlanPorCodigoDatos?> ObtenerCuentaPorCodigo(
+        ITransaccionUnidadDeTrabajo tx,
+        string codigoCanonico,
+        CancellationToken ct);
+
     /// <summary>Genera el siguiente número consecutivo de asiento contable.</summary>
     Task<string> GenerarSiguienteNumeroAsiento(ITransaccionUnidadDeTrabajo tx, DateOnly fecha, CancellationToken ct);
 
@@ -38,6 +53,20 @@ public interface IAsientoContableRepositorio
     /// <summary>Aprueba en base de datos el asiento previamente insertado en estado <c>BORRADOR</c>.</summary>
     Task Aprobar(ITransaccionUnidadDeTrabajo tx, Guid asientoId, Guid aprobadoPor, CancellationToken ct);
 }
+
+/// <summary>Proyección de una solicitud de doble firma e intención financiera para validar su ejecución.</summary>
+public sealed record SolicitudAprobacionEjecucionDatos(
+    Guid SolicitudId,
+    Guid SolicitanteId,
+    Guid? AprobadorId,
+    string Estado,
+    DateTimeOffset FechaSolicitud,
+    DateTimeOffset? FechaResolucion,
+    Guid IntencionFinancieraId,
+    string? MotivoRechazo,
+    string? OperacionIntencion,
+    string? HashIntencion,
+    bool YaConsumida);
 
 /// <summary>Puerto de persistencia de <see cref="Transaccion"/>.</summary>
 public interface ITransaccionRepositorio
@@ -54,6 +83,16 @@ public interface ITransaccionRepositorio
         Guid solicitudAprobacionId,
         Guid actorId,
         CancellationToken ct);
+
+    /// <summary>
+    /// Obtiene los metadatos completos de la solicitud de doble firma e intención financiera vinculada
+    /// para validar expiración (<c>E-AUD-EXPIRADA</c>) e integridad de intención (<c>E-AUD-INTENCION-ALTERADA</c>).
+    /// </summary>
+    Task<SolicitudAprobacionEjecucionDatos?> ObtenerSolicitudParaEjecucion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid solicitudAprobacionId,
+        CancellationToken ct) =>
+        Task.FromResult<SolicitudAprobacionEjecucionDatos?>(null);
 
     /// <summary>Genera el siguiente número consecutivo de comprobante de tesorería.</summary>
     Task<string> GenerarSiguienteComprobante(ITransaccionUnidadDeTrabajo tx, DateOnly fecha, CancellationToken ct);
@@ -91,7 +130,8 @@ public sealed record SolicitudContabilizacion(
     Guid? SolicitudAprobacionId = null,
     IReadOnlyList<PartidaAContabilizar>? Partidas = null,
     TipoAsiento TipoAsiento = TipoAsiento.Diario,
-    bool PermitirSesionSistema = false);
+    bool PermitirSesionSistema = false,
+    IReadOnlyList<PartidaAContabilizar>? PartidasDebe = null);
 
 /// <summary>Comando autónomo e idempotente para ejecutar <see cref="Contabilizar"/>.</summary>
 public sealed record ComandoContabilizacion(
@@ -129,6 +169,58 @@ public sealed class Contabilizar(
         WriteIndented = false,
     };
     private readonly GeneradorAsientos _generador = new();
+
+    internal async Task<Resultado<MatrizContable>> ResolverImputacion(
+        ITransaccionUnidadDeTrabajo tx, ContextoMatrizContable contexto, CancellationToken ct)
+    {
+        var reglas = await asientos.ListarMatrizVigente(tx, contexto.TipoId, contexto.FechaContable, ct).ConfigureAwait(false);
+        return GeneradorAsientos.SeleccionarRegla(reglas, contexto);
+    }
+
+    internal async Task<Resultado<Guid>> ResolverCuentaContableParaOrdenAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        string codigoCuentaContable,
+        DateOnly fechaOperativa,
+        CancellationToken ct)
+    {
+        var codigoLimpio = codigoCuentaContable.Trim();
+        var validacionSintaxis = CuentaContable.ValidarCodigoYMovimiento(codigoLimpio, movimiento: true, tieneSubcuentas: false);
+        if (validacionSintaxis.EsFallo)
+        {
+            return validacionSintaxis.Error;
+        }
+
+        var codigoCanonico = codigoLimpio.Replace(".", string.Empty, StringComparison.Ordinal);
+        var cuenta = await asientos.ObtenerCuentaPorCodigo(tx, codigoCanonico, ct).ConfigureAwait(false);
+        if (cuenta is null)
+        {
+            return Error.Funcional(
+                "E-CON-CUENTA-NO-ENCONTRADA",
+                $"La cuenta contable '{codigoLimpio}' no existe en el plan de cuentas.");
+        }
+
+        if (!cuenta.Movimiento || cuenta.TieneSubcuentas)
+        {
+            return Error.Funcional(
+                "E-CON-012",
+                $"La cuenta contable '{cuenta.Codigo}' no admite movimientos (debe ser una cuenta hoja).");
+        }
+
+        var validacionCuenta = CuentaContable.ValidarMovimiento(cuenta.Codigo, cuenta.TieneSubcuentas);
+        if (validacionCuenta.EsFallo)
+        {
+            return validacionCuenta.Error;
+        }
+
+        if (fechaOperativa < cuenta.VigenteDesde || (cuenta.VigenteHasta is { } vigenteHasta && fechaOperativa > vigenteHasta))
+        {
+            return Error.Funcional(
+                "E-CON-013",
+                $"La cuenta contable '{cuenta.Codigo}' no está vigente para la fecha operativa {fechaOperativa:yyyy-MM-dd}.");
+        }
+
+        return cuenta.CuentaContableId;
+    }
 
     /// <summary>
     /// Ejecuta dentro de la transacción <c>BEGIN IMMEDIATE</c> abierta por el llamador,
@@ -251,7 +343,8 @@ public sealed class Contabilizar(
                 periodo,
                 partidas,
                 reglas,
-                solicitud.TipoAsiento);
+                solicitud.TipoAsiento,
+                solicitud.PartidasDebe);
 
             var datosContables = new DatosTransaccionContable(transaccion.TipoId, transaccion.FechaContable, transaccion.Valor);
             var borradorAsiento = _generador.Contabilizar(datosContables, solicitudAsiento);

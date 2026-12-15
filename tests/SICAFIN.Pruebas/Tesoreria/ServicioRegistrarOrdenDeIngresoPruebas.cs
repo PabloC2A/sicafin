@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using Dapper;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
@@ -329,8 +329,8 @@ public sealed class ServicioRegistrarOrdenDeIngresoPruebas : BaseDePrueba
             INSERT INTO aud_usuario_rol(usuario_id,rol_id,desde,asignado_por) VALUES(@cajero,@rolCaj,'2026-01-01',@sys);
             INSERT OR IGNORE INTO aud_rol_permiso(rol_id,permiso,monto_limite) VALUES(@rolCaj,@permIng,999999999999999);
 
-            INSERT INTO reg_provincia(provincia_id,nombre) VALUES('PRV-D96','Pichincha');
-            INSERT INTO reg_canton(canton_id,provincia_id,nombre) VALUES('CAN-D96','PRV-D96','Quito');
+            INSERT OR IGNORE INTO reg_provincia(provincia_id,nombre) VALUES('PRV-D96','Pichincha');
+            INSERT OR IGNORE INTO reg_canton(canton_id,provincia_id,nombre) VALUES('CAN-D96','PRV-D96','Quito');
             INSERT INTO reg_parroquia(parroquia_id,canton_id,nombre,tipo) VALUES('PAR-D96','CAN-D96','Centro','URBANA');
             INSERT INTO reg_institucion(institucion_id,ruc,denominacion,tipo_entidad,resolucion_seps,fecha_resolucion,
                 estado_juridico,estado_regularizacion,fecha_limite_regularizacion,seguro_depositos,telefono,correo_electronico,exige_testigo_arqueo)

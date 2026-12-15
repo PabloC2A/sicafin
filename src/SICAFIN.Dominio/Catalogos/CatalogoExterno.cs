@@ -81,9 +81,9 @@ public sealed class ValorCatalogo
             return Error.Funcional("E-CMP-VALOR-DESCRIPCION", $"La descripción no puede superar {LongitudMaximaDescripcion} caracteres.");
         }
 
-        if (vigenteHasta is not null && vigenteHasta.Value < vigenteDesde)
+        if (!new RangoVigencia(vigenteDesde, vigenteHasta).EsValido)
         {
-            return Error.Funcional("E-REG-FECHA-INVALIDA", "La fecha de fin de vigencia no puede ser anterior al inicio.");
+            return Error.Funcional("E-REG-FECHA-INVALIDA", "Indique un inicio de vigencia válido y un fin igual o posterior.");
         }
 
         return new ValorCatalogo(valorId, catalogoId, codigoLimpio, descripcionLimpia, vigenteDesde, vigenteHasta);
@@ -99,8 +99,10 @@ public sealed class ValorCatalogo
         DateOnly? vigenteHasta) =>
         new(valorId, catalogoId, codigo, descripcion, vigenteDesde, vigenteHasta);
 
+    internal ValorCatalogo Copiar() => (ValorCatalogo)MemberwiseClone();
+
     /// <summary>Cierra la vigencia del valor respetando el candado <c>E-DAT-004</c>.</summary>
-    public Resultado CerrarVigencia(DateOnly fechaCierre)
+    internal Resultado CerrarVigencia(DateOnly fechaCierre)
     {
         if (VigenteHasta is not null)
         {
@@ -118,15 +120,11 @@ public sealed class ValorCatalogo
 
     /// <summary>Indica si el valor estaba vigente en la fecha del hecho evaluada.</summary>
     public bool EstaVigenteEn(DateOnly fecha) =>
-        fecha >= VigenteDesde && (VigenteHasta is null || fecha <= VigenteHasta.Value);
+        new RangoVigencia(VigenteDesde, VigenteHasta).Contiene(fecha);
 
     /// <summary>Determina si existe solapamiento de vigencia con otro intervalo para el mismo código.</summary>
-    public bool SeSolapaCon(DateOnly desde, DateOnly? hasta)
-    {
-        var finPropio = VigenteHasta ?? DateOnly.MaxValue;
-        var finOtro = hasta ?? DateOnly.MaxValue;
-        return VigenteDesde <= finOtro && desde <= finPropio;
-    }
+    public bool SeSolapaCon(DateOnly desde, DateOnly? hasta) =>
+        new RangoVigencia(VigenteDesde, VigenteHasta).SeSolapaCon(new(desde, hasta));
 }
 
 /// <summary>
@@ -206,9 +204,9 @@ public sealed class HomologacionCodigo
             return Error.Funcional("E-CMP-VALOR-INTERNO", $"El valor interno no puede superar {LongitudMaximaTexto} caracteres.");
         }
 
-        if (vigenteHasta is not null && vigenteHasta.Value < vigenteDesde)
+        if (!new RangoVigencia(vigenteDesde, vigenteHasta).EsValido)
         {
-            return Error.Funcional("E-REG-FECHA-INVALIDA", "La fecha de fin de vigencia de la homologación no puede ser anterior al inicio.");
+            return Error.Funcional("E-REG-FECHA-INVALIDA", "La homologación requiere una fecha de inicio y un fin igual o posterior.");
         }
 
         return new HomologacionCodigo(homologacionId, listaLimpia, valorLimpio, valorId, vigenteDesde, vigenteHasta);
@@ -224,8 +222,10 @@ public sealed class HomologacionCodigo
         DateOnly? vigenteHasta) =>
         new(homologacionId, listaInterna, valorInterno, valorId, vigenteDesde, vigenteHasta);
 
+    internal HomologacionCodigo Copiar() => (HomologacionCodigo)MemberwiseClone();
+
     /// <summary>Cierra la vigencia de la homologación respetando <c>E-DAT-004</c>.</summary>
-    public Resultado CerrarVigencia(DateOnly fechaCierre)
+    internal Resultado CerrarVigencia(DateOnly fechaCierre)
     {
         if (VigenteHasta is not null)
         {
@@ -243,15 +243,11 @@ public sealed class HomologacionCodigo
 
     /// <summary>Indica si la homologación aplica a la fecha del hecho consultada.</summary>
     public bool EstaVigenteEn(DateOnly fecha) =>
-        fecha >= VigenteDesde && (VigenteHasta is null || fecha <= VigenteHasta.Value);
+        new RangoVigencia(VigenteDesde, VigenteHasta).Contiene(fecha);
 
     /// <summary>Determina si existe solapamiento con otra homologación de la misma clave interna.</summary>
-    public bool SeSolapaCon(DateOnly desde, DateOnly? hasta)
-    {
-        var finPropio = VigenteHasta ?? DateOnly.MaxValue;
-        var finOtro = hasta ?? DateOnly.MaxValue;
-        return VigenteDesde <= finOtro && desde <= finPropio;
-    }
+    public bool SeSolapaCon(DateOnly desde, DateOnly? hasta) =>
+        new RangoVigencia(VigenteDesde, VigenteHasta).SeSolapaCon(new(desde, hasta));
 }
 
 /// <summary>
@@ -278,8 +274,8 @@ public sealed class CatalogoExterno
         Nombre = nombre;
         VersionFuente = versionFuente;
         VigenteDesde = vigenteDesde;
-        Valores = valores;
-        Homologaciones = homologaciones;
+        Valores = Array.AsReadOnly(valores.Select(static v => v.Copiar()).ToArray());
+        Homologaciones = Array.AsReadOnly(homologaciones.Select(static h => h.Copiar()).ToArray());
     }
 
     public Guid CatalogoId { get; }
@@ -340,10 +336,15 @@ public sealed class CatalogoExterno
             return validacionVersion.Error;
         }
 
+        if (vigenteDesde == default)
+        {
+            return Error.Funcional("E-REG-FECHA-INVALIDA", "La vigencia del catálogo requiere una fecha de inicio.");
+        }
+
         var listaValores = (valores ?? []).ToArray();
         var listaHomologaciones = (homologaciones ?? []).ToArray();
 
-        var validacionValores = ValidarNoSolapeValores(catalogoId, listaValores);
+        var validacionValores = ValidarNoSolapeValores(catalogoId, vigenteDesde, listaValores);
         if (validacionValores.EsFallo)
         {
             return validacionValores.Error;
@@ -434,10 +435,18 @@ public sealed class CatalogoExterno
 
         var listaNormalizada = listaInterna.Trim().ToUpperInvariant();
         var valorNormalizado = valorInterno.Trim().ToUpperInvariant();
-        var mapaValores = valores.DistinctBy(v => v.ValorId).ToDictionary(v => v.ValorId);
+        var mapaValores = new Dictionary<Guid, ValorCatalogo>();
+        foreach (var valor in valores)
+        {
+            if (valor is null || (!mapaValores.TryAdd(valor.ValorId, valor) && !ReferenceEquals(mapaValores[valor.ValorId], valor)))
+            {
+                return Error.Funcional("E-CMP-VALOR-INVALIDO", "Cada valor del catálogo debe tener una identidad única.");
+            }
+        }
+
 
         var coincidencias = homologaciones
-            .Where(h => string.Equals(h.ListaInterna, listaNormalizada, StringComparison.Ordinal)
+            .Where(h => h is not null && string.Equals(h.ListaInterna, listaNormalizada, StringComparison.Ordinal)
                 && string.Equals(h.ValorInterno, valorNormalizado, StringComparison.Ordinal)
                 && h.EstaVigenteEn(fechaOperativa))
             .Select(h => mapaValores.GetValueOrDefault(h.ValorId))
@@ -478,25 +487,57 @@ public sealed class CatalogoExterno
         return limpio;
     }
 
-    private static Resultado ValidarNoSolapeValores(Guid catalogoId, ValorCatalogo[] valores)
+    public Resultado CerrarVigenciaValor(Guid valorId, DateOnly fechaCierre)
     {
-        for (var i = 0; i < valores.Length; i++)
+        var valor = Valores.FirstOrDefault(v => v.ValorId == valorId);
+        if (valor is null)
         {
-            if (valores[i].CatalogoId != catalogoId)
+            return Error.Funcional("E-CMP-VALOR-NO-ENCONTRADO", "No existe el valor en este catálogo.");
+        }
+
+        if (Homologaciones.Any(h => h.ValorId == valorId && (h.VigenteHasta is null || h.VigenteHasta > fechaCierre)))
+        {
+            return Error.Funcional("E-REG-FECHA-INVALIDA", "Cierre primero las homologaciones que exceden la vigencia del valor.");
+        }
+
+        return valor.CerrarVigencia(fechaCierre);
+    }
+
+    public Resultado CerrarVigenciaHomologacion(Guid homologacionId, DateOnly fechaCierre)
+    {
+        var homologacion = Homologaciones.FirstOrDefault(h => h.HomologacionId == homologacionId);
+        return homologacion is null
+            ? Error.Funcional("E-CMP-HOMOLOGACION-NO-ENCONTRADA", "No existe la homologación en este catálogo.")
+            : homologacion.CerrarVigencia(fechaCierre);
+    }
+
+    private static Resultado ValidarNoSolapeValores(Guid catalogoId, DateOnly desde, ValorCatalogo[] valores)
+    {
+        var ids = new HashSet<Guid>();
+        var anteriores = new Dictionary<string, ValorCatalogo>(StringComparer.Ordinal);
+        foreach (var valor in valores.OrderBy(static v => v?.VigenteDesde))
+        {
+            if (valor is null || valor.ValorId == Guid.Empty || !ids.Add(valor.ValorId))
+            {
+                return Error.Funcional("E-CMP-VALOR-INVALIDO", "Cada valor del catálogo debe tener una identidad única.");
+            }
+
+            if (valor.CatalogoId != catalogoId)
             {
                 return Error.Funcional("E-CMP-CATALOGO-INVALIDO", "Todos los valores deben pertenecer al mismo catálogo.");
             }
 
-            for (var j = i + 1; j < valores.Length; j++)
+            if (valor.VigenteHasta < desde || !new RangoVigencia(valor.VigenteDesde, valor.VigenteHasta).EsValido)
             {
-                if (string.Equals(valores[i].Codigo, valores[j].Codigo, StringComparison.Ordinal)
-                    && valores[i].SeSolapaCon(valores[j].VigenteDesde, valores[j].VigenteHasta))
-                {
-                    return Error.Funcional(
-                        CodigosError.Dat006,
-                        $"El código externo '{valores[i].Codigo}' tiene vigencias solapadas dentro del catálogo.");
-                }
+                return Error.Funcional("E-REG-FECHA-INVALIDA", "La vigencia del valor debe coincidir al menos en parte con la del catálogo.");
             }
+
+            if (anteriores.TryGetValue(valor.Codigo, out var anterior) && anterior.SeSolapaCon(valor.VigenteDesde, valor.VigenteHasta))
+            {
+                return Error.Funcional(CodigosError.Dat006, $"El código externo '{valor.Codigo}' tiene vigencias solapadas dentro del catálogo.");
+            }
+
+            anteriores[valor.Codigo] = valor;
         }
 
         return Resultado.Exito();
@@ -505,36 +546,33 @@ public sealed class CatalogoExterno
     private static Resultado ValidarHomologaciones(ValorCatalogo[] valores, HomologacionCodigo[] homologaciones)
     {
         var valoresPorId = valores.ToDictionary(v => v.ValorId);
-        for (var i = 0; i < homologaciones.Length; i++)
+        var ids = new HashSet<Guid>();
+        var anteriores = new Dictionary<(string Lista, string Codigo), HomologacionCodigo>();
+        foreach (var homologacion in homologaciones.OrderBy(static h => h?.VigenteDesde))
         {
-            var homologacion = homologaciones[i];
+            if (homologacion is null || homologacion.HomologacionId == Guid.Empty || !ids.Add(homologacion.HomologacionId))
+            {
+                return Error.Funcional("E-CMP-HOMOLOGACION-INVALIDA", "Cada homologación debe tener una identidad única.");
+            }
+
             if (!valoresPorId.TryGetValue(homologacion.ValorId, out var valor))
             {
-                return Error.Funcional(
-                    "E-CMP-VALOR-NO-ENCONTRADO",
-                    "La homologación apunta a un valor que no forma parte del catálogo.");
+                return Error.Funcional("E-CMP-VALOR-NO-ENCONTRADO", "La homologación apunta a un valor que no forma parte del catálogo.");
             }
 
-            if (homologacion.VigenteDesde < valor.VigenteDesde
-                || (valor.VigenteHasta is { } finValor
-                    && (homologacion.VigenteHasta is null || homologacion.VigenteHasta.Value > finValor)))
+            var vigencia = new RangoVigencia(homologacion.VigenteDesde, homologacion.VigenteHasta);
+            if (!vigencia.EsValido || !new RangoVigencia(valor.VigenteDesde, valor.VigenteHasta).Contiene(vigencia))
             {
-                return Error.Funcional(
-                    "E-REG-FECHA-INVALIDA",
-                    $"La vigencia de la homologación '{homologacion.ListaInterna}/{homologacion.ValorInterno}' excede la vigencia del valor externo '{valor.Codigo}'.");
+                return Error.Funcional("E-REG-FECHA-INVALIDA", $"La vigencia de la homologación excede la del valor externo '{valor.Codigo}'.");
             }
 
-            for (var j = i + 1; j < homologaciones.Length; j++)
+            var clave = (homologacion.ListaInterna, homologacion.ValorInterno);
+            if (anteriores.TryGetValue(clave, out var anterior) && anterior.SeSolapaCon(vigencia.Desde, vigencia.Hasta))
             {
-                if (string.Equals(homologacion.ListaInterna, homologaciones[j].ListaInterna, StringComparison.Ordinal)
-                    && string.Equals(homologacion.ValorInterno, homologaciones[j].ValorInterno, StringComparison.Ordinal)
-                    && homologacion.SeSolapaCon(homologaciones[j].VigenteDesde, homologaciones[j].VigenteHasta))
-                {
-                    return Error.Funcional(
-                        CodigosError.Dat006,
-                        $"La homologación '{homologacion.ListaInterna}/{homologacion.ValorInterno}' tiene vigencias solapadas.");
-                }
+                return Error.Funcional(CodigosError.Dat006, $"La homologación '{clave.ListaInterna}/{clave.ValorInterno}' tiene vigencias solapadas.");
             }
+
+            anteriores[clave] = homologacion;
         }
 
         return Resultado.Exito();

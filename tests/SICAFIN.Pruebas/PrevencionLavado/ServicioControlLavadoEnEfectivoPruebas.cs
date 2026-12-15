@@ -665,7 +665,7 @@ public sealed class ServicioControlLavadoEnEfectivoPruebas : BaseDePrueba
         var periodoOctubreId = Guid.CreateVersion7();
         var periodoNoviembreId = Guid.CreateVersion7();
         var productoAhorroId = Guid.CreateVersion7();
-        var componenteAhorroId = Guid.CreateVersion7();
+        var versionProductoId = Guid.CreateVersion7();
         var cuentaAhorroId = Guid.CreateVersion7();
 
         var previa = SesionDePrueba;
@@ -880,11 +880,14 @@ public sealed class ServicioControlLavadoEnEfectivoPruebas : BaseDePrueba
                     ) VALUES (
                         @productoAhorroId, 'AHORRO', @codigoProducto, 'Ahorro Vista Prueba', 'EN_EVALUACION', 0, '2026-01-01'
                     );
+                    INSERT INTO pla_evaluacion_riesgo_producto(evaluacion_riesgo_id,producto_id,riesgos_identificados,nivel_riesgo,controles,fecha)
+                    VALUES(@productoAhorroId,@productoAhorroId,'Riesgo','BAJO','Control','2025-01-01');
+                    UPDATE cmp_producto_financiero SET estado='ACTIVO', evaluacion_riesgo_id=@productoAhorroId WHERE producto_id=@productoAhorroId;
 
-                    INSERT INTO aho_componente_ahorro (
-                        componente_id, producto_id, codigo, activo, retirable, saldo_minimo
+                    INSERT INTO aho_version_producto (
+                        version_producto_id, producto_id, codigo, activo, retirable, saldo_minimo
                     ) VALUES (
-                        @componenteAhorroId, @productoAhorroId, 'VISTA', 1, 1, 0
+                        @versionProductoId, @productoAhorroId, 'VISTA', 1, 1, 0
                     );
 
                     INSERT INTO aho_cuenta_ahorro (
@@ -895,14 +898,13 @@ public sealed class ServicioControlLavadoEnEfectivoPruebas : BaseDePrueba
                         0, 0, 0, 0, 'ACTIVA'
                     );
 
-                    INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo)
-                    VALUES (@cuentaAhorroId, @componenteAhorroId, 0);
+                    INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) VALUES (@cuentaAhorroId, @versionProductoId);
                     """,
                     new
                     {
                         productoAhorroId = productoAhorroId.ToString("D"),
                         codigoProducto = $"AHO-{sufijo}",
-                        componenteAhorroId = componenteAhorroId.ToString("D"),
+                        versionProductoId = versionProductoId.ToString("D"),
                         cuentaAhorroId = cuentaAhorroId.ToString("D"),
                         socioId = socioId.ToString("D"),
                         numeroCuenta = $"CTA-{sufijo}",
@@ -924,7 +926,7 @@ public sealed class ServicioControlLavadoEnEfectivoPruebas : BaseDePrueba
                 incluirOficialVigente ? oficialVigenteId : null,
                 incluirOficialSeparado ? oficialSeparadoId : null,
                 incluirCuentaAhorro ? cuentaAhorroId : null,
-                incluirCuentaAhorro ? componenteAhorroId : null);
+                incluirCuentaAhorro ? versionProductoId : null);
         }
         finally
         {
@@ -1218,7 +1220,7 @@ public sealed class ServicioControlLavadoEnEfectivoPruebas : BaseDePrueba
             var movId = Guid.CreateVersion7();
             var fechaTexto = fechaValor.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             var cuentaId = esc.CuentaAhorroId!.Value.ToString("D");
-            var componenteId = esc.ComponenteAhorroId!.Value.ToString("D");
+            var versionProductoId = esc.VersionProductoId!.Value.ToString("D");
 
             var ultimaSecuencia = cn.ExecuteScalar<long>(
                 "SELECT COALESCE(MAX(secuencia_movimiento), 0) FROM aho_movimiento_ahorro WHERE cuenta_ahorro_id = @cuentaId;",
@@ -1229,12 +1231,12 @@ public sealed class ServicioControlLavadoEnEfectivoPruebas : BaseDePrueba
                 SELECT COALESCE(
                     (SELECT saldo_resultante
                      FROM aho_movimiento_ahorro
-                     WHERE cuenta_ahorro_id = @cuentaId AND componente_id = @componenteId
+                     WHERE cuenta_ahorro_id = @cuentaId AND version_producto_id = @versionProductoId
                      ORDER BY secuencia_movimiento DESC
                      LIMIT 1),
                     0);
                 """,
-                new { cuentaId, componenteId },
+                new { cuentaId, versionProductoId },
                 tx);
             var nuevoSaldo = naturaleza == "C" ? saldoAnterior + valorCentavos : saldoAnterior - valorCentavos;
 
@@ -1270,16 +1272,13 @@ public sealed class ServicioControlLavadoEnEfectivoPruebas : BaseDePrueba
                 );
 
                 INSERT INTO aho_movimiento_ahorro (
-                    movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+                    movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id,
                     naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
                 ) VALUES (
-                    @movId, @txId, @cuentaId, @componenteId,
+                    @movId, @txId, @cuentaId, @versionProductoId,
                     @naturaleza, @valor, @saldoResultante, @fecha, @secuencia
                 );
 
-                UPDATE aho_saldo_componente
-                SET saldo = @saldoResultante
-                WHERE cuenta_ahorro_id = @cuentaId AND componente_id = @componenteId;
 
                 UPDATE aho_cuenta_ahorro
                 SET saldo_contable = @saldoResultante,
@@ -1308,7 +1307,7 @@ public sealed class ServicioControlLavadoEnEfectivoPruebas : BaseDePrueba
                     hashTx = Convert.ToHexStringLower(SHA256.HashData(txId.ToByteArray())),
                     movId = movId.ToString("D"),
                     cuentaId,
-                    componenteId,
+                    versionProductoId,
                     naturaleza,
                     saldoResultante = nuevoSaldo,
                     secuencia = ultimaSecuencia + 1,
@@ -1372,7 +1371,7 @@ public sealed class ServicioControlLavadoEnEfectivoPruebas : BaseDePrueba
         Guid? OficialVigenteId,
         Guid? OficialSeparadoId,
         Guid? CuentaAhorroId,
-        Guid? ComponenteAhorroId);
+        Guid? VersionProductoId);
 
     private sealed class EntornoPrueba : IHostEnvironment
     {

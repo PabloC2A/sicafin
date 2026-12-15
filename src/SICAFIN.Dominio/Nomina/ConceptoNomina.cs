@@ -16,7 +16,7 @@ public sealed record ConceptoNomina(
             Tipo is not ("INGRESO" or "DESCUENTO" or "APORTE_PATRONAL" or "PROVISION") ||
             Calculo is not ("FIJO" or "PORCENTAJE" or "MANUAL") ||
             (Calculo == "PORCENTAJE") != Porcentaje.HasValue ||
-            Porcentaje is < -999_999_999 or > 999_999_999 ||
+            Porcentaje is < 0 or > Tasa.MaximoMillonesimas ||
             CuentaDebeId == Guid.Empty || CuentaHaberId == Guid.Empty || CuentaDebeId == CuentaHaberId)
         {
             return Error.Funcional("E-CON-NOMINA", "Revise el concepto de nómina, su forma de cálculo y las cuentas contables.");

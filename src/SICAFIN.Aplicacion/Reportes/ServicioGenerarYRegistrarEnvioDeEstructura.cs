@@ -116,6 +116,7 @@ public sealed class ServicioGenerarYRegistrarEnvioDeEstructura(
             OperacionPreparar,
             TablaReporte,
             (tx, token) => PrepararEnTxAsync(tx, comando, actorId, token),
+            autorizar: (tx, token) => AutorizarAsync(tx, actorId, token),
             ct: ct);
     }
 
@@ -136,6 +137,7 @@ public sealed class ServicioGenerarYRegistrarEnvioDeEstructura(
             OperacionRegistrarEnvio,
             TablaReporte,
             (tx, token) => RegistrarEnvioEnTxAsync(tx, comando, actorId, token),
+            autorizar: (tx, token) => AutorizarAsync(tx, actorId, token),
             ct: ct);
     }
 
@@ -156,6 +158,7 @@ public sealed class ServicioGenerarYRegistrarEnvioDeEstructura(
             OperacionRegistrarAcuse,
             TablaReporte,
             (tx, token) => RegistrarAcuseEnTxAsync(tx, comando, actorId, token),
+            autorizar: (tx, token) => AutorizarAsync(tx, actorId, token),
             ct: ct);
     }
 

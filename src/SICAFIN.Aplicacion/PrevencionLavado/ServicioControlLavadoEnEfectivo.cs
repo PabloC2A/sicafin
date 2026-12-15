@@ -304,6 +304,19 @@ public sealed class ServicioControlLavadoEnEfectivo(
     }
 
     /// <summary>
+    /// Registra una alerta <c>PENDIENTE</c> en una transacción independiente tras el rechazo
+    /// de una operación financiera cuya transacción principal ya fue revertida.
+    /// </summary>
+    public async Task<Resultado<Guid>> RegistrarAlertaTrasRechazo(
+        RegistrarAlertaRechazoEfectivoComando comando,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+        await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+        return await RegistrarAlertaRechazoEnSecuencial(tx, comando, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Evalúa una operación en efectivo de forma autónoma. Si resulta rechazada por
     /// <c>EFECTIVO_MAXIMO</c> o <c>FRACCIONAMIENTO</c>, ejecuta <c>ROLLBACK</c> y registra
     /// secuencialmente la alerta <c>PENDIENTE</c> antes de devolver el resultado del rechazo.
@@ -530,7 +543,7 @@ public sealed class ServicioControlLavadoEnEfectivo(
     }
 
     /// <summary>
-    /// Versión adaptada a <see cref="RespuestaAplicacion{T}"/> con <see cref="EjecutorComandoIdempotente.EjecutarParaServicio{T}"/>
+    /// Versión adaptada a <see cref="RespuestaAplicacion{T}"/> con <see cref="EjecutorComandoIdempotente.EjecutarParaServicio{T}(IEstrategiaComandoIdempotente{T}, CancellationToken)"/>
     /// para consumo directo desde gRPC.
     /// </summary>
     public Task<RespuestaAplicacion<FormularioLicitudRegistradoDto>> RegistrarFormularioLicitudParaServicio(
@@ -1072,11 +1085,18 @@ public sealed class ServicioControlLavadoEnEfectivo(
     private async Task<Resultado> Autorizar(ITransaccionUnidadDeTrabajo tx, Guid actorId, CancellationToken ct)
     {
         var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        return actor.Roles.Any(RolesOperativosPermitidos.Contains)
+        if (actor.Roles.Contains("AUDITOR", StringComparer.Ordinal))
+        {
+            return Error.Funcional(
+                "E-SEG-AUDITOR-SOLO-LECTURA",
+                "El rol Auditor tiene acceso exclusivo de solo lectura evaluadora y no puede operar el control de lavado en efectivo.");
+        }
+
+        return actor.Permisos.Count > 0 || actor.Roles.Any(RolesOperativosPermitidos.Contains)
             ? Resultado.Exito()
             : Error.Funcional(
-                "E-SEG-PERMISO",
-                "Su usuario no tiene rol autorizado para operar el control de lavado en efectivo.");
+                "E-SEG-PERMISO-DENEGADO",
+                "Su usuario no tiene permisos operativos vigentes para operar el control de lavado en efectivo.");
     }
 
     private static Error? ValidarComandoEvaluacion(EvaluarControlEfectivoComando comando)

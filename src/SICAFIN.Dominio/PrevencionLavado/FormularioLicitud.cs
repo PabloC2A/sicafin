@@ -49,7 +49,7 @@ public sealed class FormularioLicitud
         OrigenFondos = origenFondos;
         DestinoFondos = destinoFondos;
         Forma = forma;
-        FirmadoUtc = firmadoUtc;
+        FirmadoUtc = firmadoUtc.ToUniversalTime();
         ArchivoId = archivoId;
     }
 
@@ -172,7 +172,7 @@ public sealed class FormularioLicitud
             return Error.Funcional(CodigoErrorDatos, "La fecha operativa del formulario de licitud es obligatoria.");
         }
 
-        if (efectivoAcumuladoMes.Centavos < 0)
+        if (efectivoAcumuladoMes.Centavos is < 0 or > Dinero.MaximoCentavos)
         {
             return Error.Funcional(CodigoErrorDatos, "El efectivo acumulado mensual no puede ser negativo.");
         }

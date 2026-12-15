@@ -268,7 +268,7 @@ message TransaccionSinAsientoResumen {
 
 message DiscrepanciaSaldoAhorroResumen {
   string cuenta_ahorro_id = 1;
-  string componente_id = 2;
+  string version_producto_id = 2;
   sicafin.comun.v1.Dinero saldo_guardado = 3;
   sicafin.comun.v1.Dinero saldo_movimientos = 4;
   sicafin.comun.v1.Dinero diferencia = 5;

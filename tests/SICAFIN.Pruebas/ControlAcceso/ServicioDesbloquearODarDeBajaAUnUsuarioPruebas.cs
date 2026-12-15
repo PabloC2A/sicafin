@@ -470,7 +470,14 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
         var contextoSesion = new ContextoSesionPruebas();
 
         var (_, objetivoId, _) = SembrarUsuarioConSesion("objetivo.authz", hash, "0102030912", "BLOQUEADO", RolCajeroId, null, abrirSesion: false);
-        var (_, adminSinPermisoId, sesionAdminSinPermiso) = SembrarUsuarioConSesion("admin.sinpermiso", hash, "0102030913", "ACTIVO", RolAdminId, ["d13.administrar_usuarios"]);
+        var rolSoloAdministrarUsuariosId = Guid.CreateVersion7().ToString("D");
+        using (var cnRol = AbrirConexionDirecta())
+        {
+            cnRol.Execute(
+                "INSERT INTO aud_rol (rol_id, nombre) VALUES (@rolId, 'SOPORTE_USUARIOS_SIN_BAJA');",
+                new { rolId = rolSoloAdministrarUsuariosId });
+        }
+        var (_, adminSinPermisoId, sesionAdminSinPermiso) = SembrarUsuarioConSesion("admin.sinpermiso", hash, "0102030913", "ACTIVO", rolSoloAdministrarUsuariosId, ["d13.administrar_usuarios"]);
         var (_, cajeroConPermisoId, sesionCajero) = SembrarUsuarioConSesion("cajero.authz", hash, "0102030914", "ACTIVO", RolCajeroId, [Usuario.PermisoDesbloquearODarDeBaja]);
         var (_, auditorId, sesionAuditor) = SembrarUsuarioConSesion("auditor.authz", hash, "0102030915", "ACTIVO", RolAuditorId, null);
 
@@ -497,11 +504,10 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuarioPruebas : BaseDePrueb
         Assert.Equal("E-SEG-PERMISO-DENEGADO", rechazoSinPermiso.Error.Codigo);
 
         EstablecerSesionActor(contextoSesion, cajeroConPermisoId, sesionCajero);
-        var rechazoCajero = await servicioAcceso.GestionarAcceso(
+        var autorizadoCajeroConPermiso = await servicioAcceso.GestionarAcceso(
             new GestionarAccesoUsuarioComando(Guid.CreateVersion7(), objetivoId, AccionAccesoUsuario.Desbloquear),
             ct);
-        Assert.True(rechazoCajero.EsFallo);
-        Assert.Equal("E-SEG-PERMISO-DENEGADO", rechazoCajero.Error.Codigo);
+        Assert.True(autorizadoCajeroConPermiso.EsExito);
 
         EstablecerSesionActor(contextoSesion, auditorId, sesionAuditor);
         var rechazoAuditor = await servicioAcceso.GestionarAcceso(

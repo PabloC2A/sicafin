@@ -135,7 +135,8 @@ public sealed class ServicioPlanificarYCapacitarEnPrevencion(
     IParametrosVigentes parametrosVigentes,
     ISesionUsuarioRepositorio sesiones,
     ISesion sesion,
-    ITraductorErrores traductorErrores)
+    ITraductorErrores traductorErrores,
+    ControlAcceso.EvaluadorCapacidadInstitucional? evaluadorCapacidades = null)
 {
     public const string RolOficialCumplimiento = "OFICIAL_CUMPLIMIENTO";
     public const string RolAuditor = "AUDITOR";
@@ -408,20 +409,23 @@ public sealed class ServicioPlanificarYCapacitarEnPrevencion(
         Guid actorId,
         CancellationToken ct)
     {
-        var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (actor.Roles.Contains(RolAuditor, StringComparer.Ordinal))
+        if (evaluadorCapacidades is not null)
         {
-            return Error.Funcional(
-                CodigoErrorAuditorSoloLectura,
-                "El rol Auditor tiene acceso exclusivo de solo lectura y no puede registrar planes ni capacitaciones PLA.");
+            var capacidad = await evaluadorCapacidades
+                .ExigirOperacionPermitida(Dominio.Institucion.CodigosCapacidad.PrevencionLavado, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
         }
 
-        return actor.Roles.Contains(RolOficialCumplimiento, StringComparer.Ordinal)
-            && actor.Permisos.Contains(PermisoPlanificarYCapacitar, StringComparer.Ordinal)
-                ? Resultado.Exito()
-                : Error.Funcional(
-                    CodigoErrorPermiso,
-                    "Se requieren el rol Oficial de cumplimiento y el permiso d11.planificar_y_capacitar_en_prevencion.");
+        var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoPlanificarYCapacitar,
+                "Se requiere el permiso efectivo d11.planificar_y_capacitar_en_prevencion.")
+            .Evaluar(actor);
     }
 
     private async Task<Resultado> AutorizarLectura(
@@ -429,15 +433,24 @@ public sealed class ServicioPlanificarYCapacitarEnPrevencion(
         Guid actorId,
         CancellationToken ct)
     {
-        var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        var rolHabilitado = actor.Roles.Contains(RolOficialCumplimiento, StringComparer.Ordinal)
-            || actor.Roles.Contains(RolAuditor, StringComparer.Ordinal);
+        if (evaluadorCapacidades is not null)
+        {
+            var capacidad = await evaluadorCapacidades
+                .ExigirConsultaPermitida(Dominio.Institucion.CodigosCapacidad.PrevencionLavado, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
+        }
 
-        return rolHabilitado && actor.Permisos.Contains(PermisoPlanificarYCapacitar, StringComparer.Ordinal)
-            ? Resultado.Exito()
-            : Error.Funcional(
-                CodigoErrorPermiso,
-                "Se requiere el rol Oficial de cumplimiento o Auditor con permiso d11.planificar_y_capacitar_en_prevencion.");
+        var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoPlanificarYCapacitar,
+                "Se requiere el permiso efectivo d11.planificar_y_capacitar_en_prevencion.",
+                excluirAuditor: false)
+            .Evaluar(actor);
     }
 
     private async Task<Resultado<SalidaComando<OficialRegistradoDto>>> EjecutarRegistrarOficial(

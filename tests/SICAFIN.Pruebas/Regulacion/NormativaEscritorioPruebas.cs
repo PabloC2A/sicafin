@@ -351,7 +351,7 @@ public sealed class NormativaEscritorioPruebas
         public bool PerderRespuestaAlta { get; init; }
         public bool ConfirmarAlta { get; set; }
         public string ProductoId { get; } = Guid.CreateVersion7().ToString("D");
-        public string ComponenteId { get; } = Guid.CreateVersion7().ToString("D");
+        public string VersionProductoId { get; } = Guid.CreateVersion7().ToString("D");
         public string TasaId { get; } = Guid.CreateVersion7().ToString("D");
         public string Estado { get; set; } = "ACTIVO";
         public bool EvaluacionExistente { get; init; }
@@ -406,7 +406,7 @@ public sealed class NormativaEscritorioPruebas
                                 respuesta = new
                                 {
                                     tasaId = TasaId,
-                                    componenteId = ComponenteId,
+                                    versionProductoId = VersionProductoId,
                                     tasaNominalAnualMillonesimas = Campo<long>(cambio, "tasa_nominal_anual_millonesimas"),
                                     vigenteDesde = Campo<string>(cambio, "vigente_desde"),
                                     resolucionId = Campo<string>(cambio, "resolucion_id"),
@@ -431,7 +431,7 @@ public sealed class NormativaEscritorioPruebas
                     return PerderRespuestaCambio
                         ? Grpc(Mensaje("Regulacion.TasaAhorroRespuesta"), "2")
                         : Grpc(Mensaje("Regulacion.TasaAhorroRespuesta", ("tasa", Mensaje("Regulacion.TasaAhorroDatos",
-                            ("tasa_id", TasaId), ("componente_id", ComponenteId),
+                            ("tasa_id", TasaId), ("version_producto_id", VersionProductoId),
                             ("tasa_nominal_anual_millonesimas", Campo<long>(cambio, "tasa_nominal_anual_millonesimas")),
                             ("vigente_desde", Campo<string>(cambio, "vigente_desde")), ("resolucion_id", Campo<string>(cambio, "resolucion_id"))))));
                 }
@@ -468,8 +468,8 @@ public sealed class NormativaEscritorioPruebas
                     Mensaje("Comun.Error", ("codigo", "E-SEG-SESION-VENCIDA"), ("mensaje", "La sesión caducó.")))));
             }
 
-            var componente = Mensaje("Regulacion.ComponenteAhorroDatos", ("componente_id", ComponenteId), ("saldo_minimo_centavos", 501L));
-            Repetido(componente, "tasas").Add(Mensaje("Regulacion.TasaAhorroDatos",
+            var condiciones = Mensaje("Regulacion.CondicionesAhorroDatos", ("version_producto_id", VersionProductoId), ("saldo_minimo_centavos", 501L));
+            Repetido(condiciones, "tasas").Add(Mensaje("Regulacion.TasaAhorroDatos",
                 ("tasa_nominal_anual_millonesimas", 40_123L), ("vigente_desde", "2026-11-28"), ("vigente_hasta", "2026-12-31")));
             for (var i = 0; i < CantidadProductos; i++)
             {
@@ -477,7 +477,7 @@ public sealed class NormativaEscritorioPruebas
                     ("producto_id", i == 0 ? ProductoId : Guid.CreateVersion7().ToString("D")),
                     ("evaluacion_riesgo_id", EvaluacionExistente ? Guid.CreateVersion7().ToString("D") : string.Empty),
                     ("nombre", "Ahorro a la vista"), ("estado", Estado), ("monto_minimo_apertura_centavos", 1500L),
-                    ("componente", componente)));
+                    ("condiciones", condiciones)));
             }
             return Grpc(respuesta);
         }

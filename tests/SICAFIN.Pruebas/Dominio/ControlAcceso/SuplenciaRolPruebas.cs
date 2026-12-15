@@ -97,6 +97,8 @@ public sealed class SuplenciaRolPruebas
 
         // Sin feriados: del 2026-11-02 al 2026-12-15 hay 32 días laborables (> 30) -> rechaza
         Assert.Equal(32, SuplenciaRol.ContarDiasHabiles(desde, hasta));
+        Assert.Throws<ArgumentOutOfRangeException>(() => SuplenciaRol.ContarDiasHabiles(hasta, desde));
+        Assert.Throws<ArgumentOutOfRangeException>(() => SuplenciaRol.ContarDiasHabiles(default, hasta));
 
         // Con 2 feriados entre semana (2 y 3 de noviembre) + 1 sábado feriado que no descuenta dos veces: quedan 30 hábiles
         DateOnly[] feriados =

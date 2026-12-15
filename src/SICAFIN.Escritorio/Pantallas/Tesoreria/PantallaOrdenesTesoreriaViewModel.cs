@@ -352,21 +352,23 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
             ? Canal.Operativo.UltimaSolicitudAprobacionId
             : SolicitudAprobacionPagoId;
         if (!FormatosOperativos.TryParseUuid(turnoTexto, out var turnoId)
-            || !FormatosOperativos.TryParseUuidOpcional(PersonaBeneficiarioId, out var personaId)
+            || !FormatosOperativos.TryParseUuid(PersonaBeneficiarioId, out var personaId)
             || !FormatosOperativos.TryParseUuidOpcional(ProveedorPagoId, out var proveedorId)
             || !FormatosOperativos.TryParseUuidOpcional(solTexto, out var solAprobId)
             || !FormatosOperativos.TryParseUuidOpcional(AprobadoPorPago, out var aprobadoPor)
             || !FormatosOperativos.TryParseCentavos(MontoPagoTexto, out var monto)
+            || string.IsNullOrWhiteSpace(BeneficiarioNombre)
+            || string.IsNullOrWhiteSpace(DocumentoSoportePago)
             || string.IsNullOrWhiteSpace(ConceptoPago))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique identificador de turno, monto positivo, concepto y identificadores opcionales.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique turno, beneficiario obligatorio, monto positivo, documento soporte, concepto y campos opcionales.");
             return;
         }
 
         var solicitud = new RegistrarOrdenPagoSolicitud
         {
             TurnoId = turnoId.ToString("D"),
-            PersonaBeneficiarioId = personaId,
+            PersonaBeneficiarioId = personaId.ToString("D"),
             ProveedorId = proveedorId,
             BeneficiarioNombre = BeneficiarioNombre.Trim(),
             Concepto = ConceptoPago.Trim(),
@@ -428,22 +430,23 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
             ? Canal.Operativo.UltimaSolicitudAprobacionId
             : SolicitudAprobacionIngresoId;
         if (!FormatosOperativos.TryParseUuid(turnoTexto, out var turnoId)
-            || !FormatosOperativos.TryParseUuidOpcional(PersonaEntregaId, out var personaId)
+            || !FormatosOperativos.TryParseUuid(PersonaEntregaId, out var personaId)
             || !FormatosOperativos.TryParseUuidOpcional(SocioIngresoId, out var socioId)
             || !FormatosOperativos.TryParseUuidOpcional(solTexto, out var solAprobId)
             || !FormatosOperativos.TryParseUuidOpcional(AprobadoPorIngreso, out var aprobadoPor)
             || !FormatosOperativos.TryParseUuidOpcional(ArchivoLicitudId, out var archivoLicitudId)
             || !FormatosOperativos.TryParseCentavos(MontoIngresoTexto, out var monto)
+            || string.IsNullOrWhiteSpace(QuienEntregaNombre)
             || string.IsNullOrWhiteSpace(ConceptoIngreso))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique identificador de turno, monto positivo, concepto y identificadores opcionales.");
+            PublicarAviso(TipoNotificacion.Error, "Verifique turno, persona que entrega obligatoria, monto positivo, concepto y campos opcionales.");
             return;
         }
 
         var solicitud = new RegistrarOrdenIngresoSolicitud
         {
             TurnoId = turnoId.ToString("D"),
-            PersonaEntregaId = personaId,
+            PersonaEntregaId = personaId.ToString("D"),
             SocioId = socioId,
             QuienEntregaNombre = QuienEntregaNombre.Trim(),
             Concepto = ConceptoIngreso.Trim(),

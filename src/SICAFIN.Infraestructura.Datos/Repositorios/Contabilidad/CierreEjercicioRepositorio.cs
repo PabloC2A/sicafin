@@ -297,13 +297,14 @@ public sealed class CierreEjercicioRepositorio : ICierreEjercicioRepositorio
                             JOIN con_periodo_contable p ON p.periodo_contable_id = c.periodo_contable_id
                             WHERE ca2.socio_id = s.socio_id
                               AND p.ejercicio_id = @ejercicioId),
-                           NULLIF(ca.saldo_promedio_mes, 0),
-                           ca.saldo_contable,
+                           NULLIF(COALESCE(SUM(ca.saldo_promedio_mes), 0), 0),
+                           COALESCE(SUM(ca.saldo_contable), 0),
                            0
                        ) AS BaseCentavos
                 FROM per_socio s
                 LEFT JOIN aho_cuenta_ahorro ca ON ca.socio_id = s.socio_id
                 WHERE s.estado = 'ACTIVO'
+                GROUP BY s.socio_id
                 ORDER BY s.socio_id ASC;
                 """;
 
@@ -428,7 +429,8 @@ public sealed class CierreEjercicioRepositorio : ICierreEjercicioRepositorio
                 utilidad_terceros,
                 es_excedente,
                 resolucion_asamblea_id,
-                auditoria_control_id
+                auditoria_control_id,
+                autorizacion_id
             ) VALUES (
                 @CierreId,
                 @EjercicioId,
@@ -437,7 +439,8 @@ public sealed class CierreEjercicioRepositorio : ICierreEjercicioRepositorio
                 @UtilidadTerceros,
                 @EsExcedente,
                 @ResolucionAsambleaId,
-                @AuditoriaControlId
+                @AuditoriaControlId,
+                @AutorizacionId
             );
             """;
 
@@ -454,6 +457,7 @@ public sealed class CierreEjercicioRepositorio : ICierreEjercicioRepositorio
                     EsExcedente = cierre.EsExcedente ? 1 : 0,
                     cierre.ResolucionAsambleaId,
                     cierre.AuditoriaControlId,
+                    AutorizacionId = cierre.AutorizacionId?.ToString("D"),
                 },
                 tx.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);

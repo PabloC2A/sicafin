@@ -20,6 +20,12 @@ public interface IAsientoCorreccionRepositorio
         Guid asientoOriginalId,
         CancellationToken ct = default);
 
+    /// <summary>Indica si el asiento está vinculado directamente a un registro operativo en <c>tes_transaccion</c>.</summary>
+    Task<bool> TieneTransaccionTesoreriaVinculada(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid asientoId,
+        CancellationToken ct = default);
+
     /// <summary>Obtiene la fecha operativa actualmente abierta en <c>reg_fecha_operativa</c>.</summary>
     Task<DateOnly?> ObtenerFechaOperativaAbierta(
         ITransaccionUnidadDeTrabajo tx,

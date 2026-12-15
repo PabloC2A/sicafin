@@ -84,7 +84,8 @@ public sealed class ServicioRegistrarInversion(
     Contabilizar contabilizar,
     ISesionUsuarioRepositorio sesiones,
     ISesion sesion,
-    IAsientoContableRepositorio asientos)
+    IAsientoContableRepositorio asientos,
+    ControlAcceso.EvaluadorCapacidadInstitucional? evaluadorCapacidades = null)
 {
     private readonly IEntidadSfnRepositorio _entidadesSfn = entidadesSfn;
     private readonly IInversionRepositorio _inversiones = inversiones;
@@ -99,7 +100,7 @@ public sealed class ServicioRegistrarInversion(
     public static readonly Guid TipoTransaccionInversionId = Guid.Parse("5b3cd016-445b-56af-92a6-775163f335f9");
 
     public const string CodigoErrorSesion = "E-SEG-SESION";
-    public const string CodigoErrorPermiso = "E-SEG-PERMISO";
+    public const string CodigoErrorPermiso = "E-SEG-PERMISO-DENEGADO";
     public const string CodigoErrorComandoId = "E-COM-COMANDO-ID";
     public const string CodigoErrorIdempotenciaConflicto = "E-COM-IDEMPOTENCIA-CONFLICTO";
     public const string CodigoErrorEntidadNoAutorizada = "E-TES-ENTIDAD-NO-AUTORIZADA";
@@ -237,16 +238,23 @@ public sealed class ServicioRegistrarInversion(
         Guid actorId,
         CancellationToken ct)
     {
-        var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolContador, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoRegistrarInversion, StringComparer.Ordinal))
+        if (evaluadorCapacidades is not null)
         {
-            return Error.Funcional(
-                CodigoErrorPermiso,
-                "Se requieren el rol Contador y el permiso d9.registrar_inversion para operar inversiones.");
+            var capacidad = await evaluadorCapacidades
+                .ExigirOperacionPermitida(Dominio.Institucion.CodigosCapacidad.Inversiones, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
         }
 
-        return Resultado.Exito();
+        var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRegistrarInversion,
+                "Se requiere el permiso efectivo d9.registrar_inversion para operar inversiones.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<int>> ResolverBaseDiasAsync(

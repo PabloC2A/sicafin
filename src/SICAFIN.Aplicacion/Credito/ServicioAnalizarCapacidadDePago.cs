@@ -112,8 +112,6 @@ public sealed class ServicioAnalizarCapacidadDePago(
     private const string OperacionDesistir = "D5.DesistirSolicitudCredito";
     private const string TablaAnalisisCredito = "cre_analisis_credito";
     private const string TablaSolicitudCredito = "cre_solicitud_credito";
-    private const string RolOficialCredito = "OFICIAL_CREDITO";
-    private const string RolAuditor = "AUDITOR";
     private const string CodigoParametroRatioMaxEndeudamiento = "RATIO_MAX_ENDEUDAMIENTO";
 
     private readonly EjecutorComandoIdempotente _ejecutor =
@@ -251,23 +249,11 @@ public sealed class ServicioAnalizarCapacidadDePago(
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal)
-            && !rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-AUDITOR-SOLO-LECTURA",
-                "El rol Auditor tiene acceso de solo lectura y no puede analizar ni desistir solicitudes.");
-        }
-
-        if (!rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoAnalizarCapacidadDePago, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Oficial de crédito vigente con el permiso d5.analizar_capacidad_de_pago puede ejecutar esta acción.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoAnalizarCapacidadDePago,
+                "Se requiere el permiso vigente para analizar capacidad de pago o desistir solicitudes de crédito.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<AnalisisCapacidadPagoDto>>> PersistirAnalisisAsync(

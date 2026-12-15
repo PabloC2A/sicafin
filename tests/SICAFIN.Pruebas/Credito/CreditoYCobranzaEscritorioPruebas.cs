@@ -199,7 +199,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             comiteVm.MetodoAmortizacion = comiteVm.MetodosAmortizacion[0];
             comiteVm.NumeroPagare = "PAG-2026-0099";
             comiteVm.CustodioPagare = "Gerencia General";
-            comiteVm.ParroquiaDestinoId = Guid.CreateVersion7().ToString("D");
+            comiteVm.ParroquiaDestinoId = "170150";
             comiteVm.SocioGarantePropuestoId = Guid.CreateVersion7().ToString("D");
             comiteVm.PctBloqueoGaranteTexto = "10.00";
             comiteVm.AgregarGarantePropuestoCommand.Execute(null);

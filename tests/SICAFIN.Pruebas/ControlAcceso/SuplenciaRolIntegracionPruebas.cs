@@ -306,7 +306,7 @@ public sealed class SuplenciaRolIntegracionPruebas : BaseDePrueba
         TimeProvider reloj,
         CancellationToken ct)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var uow = new UnidadDeTrabajo(fabrica, new TraductorErroresRespaldo(), reloj);
         var repoSesiones = new SesionUsuarioRepositorio();
         await using var tx = await uow.Iniciar(ct);
@@ -330,18 +330,9 @@ public sealed class SuplenciaRolIntegracionPruebas : BaseDePrueba
         return login.Valor;
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioIniciarSesion CrearServicioIniciarSesion(TimeProvider reloj, DerivadorClaves derivador)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         return new ServicioIniciarSesion(
             new UnidadDeTrabajo(fabrica, new TraductorErroresRespaldo(), reloj),
             new UsuarioRepositorio(new ConsultaSql(fabrica)),
@@ -354,7 +345,7 @@ public sealed class SuplenciaRolIntegracionPruebas : BaseDePrueba
 
     private ServicioAdministrarUsuariosYRoles CrearServicioAdministracion(TimeProvider reloj, DerivadorClaves derivador)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErroresRespaldo();
         var consultas = new ConsultaSql(fabrica);
         return new ServicioAdministrarUsuariosYRoles(
@@ -372,7 +363,7 @@ public sealed class SuplenciaRolIntegracionPruebas : BaseDePrueba
 
     private ValidadorSesion CrearValidadorSesion(TimeProvider reloj) =>
         new(
-            CrearFabrica(),
+            CrearFabricaOperativaConSesionActual(),
             Options.Create(new OpcionesSeguridad()),
             NullLogger<ValidadorSesion>.Instance,
             reloj);

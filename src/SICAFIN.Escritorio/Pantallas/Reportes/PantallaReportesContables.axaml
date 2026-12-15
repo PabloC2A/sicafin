@@ -27,7 +27,7 @@
       </Border>
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Reportes básicos" IsVisible="{Binding PuedeBasicos}">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Balance general, resultados, comprobación y mayor" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -100,7 +100,7 @@
         </TabItem>
 
         <TabItem Header="Otros reportes" IsVisible="{Binding PuedeOtros}">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Diario general, saldos, flujo de efectivo, presupuesto y plan de cuentas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -171,7 +171,7 @@
         </TabItem>
 
         <TabItem Header="Vista previa y exportación" IsVisible="{Binding PuedeStreaming}">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar y exportar a PDF o Excel" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -206,6 +206,8 @@
                   <Button Classes="boton-primario" Content="Vista previa" Command="{Binding ConsultarStreamingCommand}" />
                   <Button Classes="boton-secundario" Content="Exportar PDF" Command="{Binding ExportarStreamingPdfCommand}" />
                   <Button Classes="boton-secundario" Content="Exportar Excel" Command="{Binding ExportarStreamingExcelCommand}" />
+                  <Button Classes="boton-secundario" Content="Abrir" Command="{Binding AbrirStreamingCommand}" IsEnabled="{Binding TieneArchivoStreaming}" />
+                  <Button Classes="boton-secundario" Content="Imprimir" Command="{Binding ImprimirStreamingCommand}" />
                 </StackPanel>
                 <SelectableTextBlock Text="{Binding ResumenStreaming}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenStreaming, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

@@ -9,7 +9,7 @@ namespace SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 
 /// <summary>
 /// Repositorio SQL directo con Dapper para <see cref="Organo"/>
-/// (<c>gob_organo</c>; extendido por).
+/// (<c>gob_organo</c>).
 /// </summary>
 public sealed class OrganoRepositorio : IOrganoRepositorio
 {

@@ -37,8 +37,10 @@
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Directorio de respaldo (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DirectorioRespaldoPeriodo}"  AutomationProperties.Name="Directorio de respaldo (opcional)"/>
+                    <TextBlock Text="Directorio de respaldo" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="Configurado automáticamente en el servidor" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Cerrar período contable"
@@ -123,8 +125,10 @@
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Directorio respaldo (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding DirectorioRespaldoEjercicio}"  AutomationProperties.Name="Directorio respaldo (opcional)"/>
+                    <TextBlock Text="Directorio de respaldo" Classes="etiqueta-campo" />
+                    <Border Classes="resumen-operacion">
+                      <TextBlock Text="Configurado automáticamente en el servidor" TextWrapping="Wrap" />
+                    </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Aprobar cierre de ejercicio"

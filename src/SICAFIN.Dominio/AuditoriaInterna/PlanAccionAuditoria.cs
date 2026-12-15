@@ -95,6 +95,11 @@ public sealed class PlanAccion
             return Error.Funcional(CodigoErrorDatos, "El usuario responsable del plan de acción es obligatorio.");
         }
 
+        if (fechaCompromiso == default(DateOnly))
+        {
+            return Error.Funcional(CodigoErrorDatos, "La fecha de compromiso no es válida.");
+        }
+
         if (string.IsNullOrWhiteSpace(accion))
         {
             return Error.Funcional(CodigoErrorDatos, "La descripción de la acción comprometida es obligatoria.");
@@ -163,15 +168,15 @@ public sealed class PlanAccion
                 "El responsable del plan de acción no puede verificar ni cerrar su propio cumplimiento.");
         }
 
+        if (verificadoPor.HasValue != (rolesVerificador is not null))
+        {
+            return Error.Funcional(
+                CodigoErrorIndependencia,
+                "El verificador y sus roles deben informarse juntos.");
+        }
+
         if (rolesVerificador is not null)
         {
-            if (!rolesVerificador.Contains(Auditor.RolAuditor, StringComparer.Ordinal))
-            {
-                return Error.Funcional(
-                    CodigoErrorIndependencia,
-                    "Solo un usuario con rol Auditor puede verificar seguimientos de planes de acción.");
-            }
-
             var independencia = Auditor.ValidarIndependencia(rolesVerificador);
             if (independencia.EsFallo)
             {

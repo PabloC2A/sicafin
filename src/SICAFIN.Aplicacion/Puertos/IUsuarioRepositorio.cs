@@ -84,4 +84,12 @@ public interface IUsuarioAdministracionRepositorio : IUsuarioRepositorio
     Task<bool> EsAdministradorVigente(
         Guid usuarioId,
         CancellationToken ct = default);
+
+    /// <summary>Indica en solo lectura si ya existe al menos un usuario humano (distinto de <c>sistema</c>).</summary>
+    Task<bool> ExistenUsuariosHumanos(CancellationToken ct = default);
+
+    /// <summary>Indica dentro de una transacción activa si ya existe al menos un usuario humano.</summary>
+    Task<bool> ExistenUsuariosHumanos(
+        ITransaccionUnidadDeTrabajo transaccion,
+        CancellationToken ct = default);
 }

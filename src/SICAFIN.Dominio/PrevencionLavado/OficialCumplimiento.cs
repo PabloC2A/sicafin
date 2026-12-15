@@ -278,11 +278,19 @@ public sealed class OficialCumplimiento
                 "El oficial de cumplimiento ya registra una fecha de separación.");
         }
 
-        if (fechaSeparacion == default)
+        if (fechaSeparacion == default || fechaSeparacion < FechaCalificacion)
         {
             return Error.Funcional(
                 "E-PLA-OC-FECHA-SEPARACION",
-                "La fecha de separación del oficial de cumplimiento es obligatoria.");
+                "La fecha de separación del oficial de cumplimiento es obligatoria y no puede ser anterior a su calificación.");
+        }
+
+        if ((fechaAvisoSalidaSeps is { } avisoSeps && (avisoSeps == default || avisoSeps < fechaSeparacion))
+            || (fechaAvisoSalidaUafe is { } avisoUafe && (avisoUafe == default || avisoUafe < fechaSeparacion)))
+        {
+            return Error.Funcional(
+                "E-PLA-OC-FECHA-AVISO",
+                "La fecha de aviso de salida a SEPS o UAFE debe ser válida y no puede preceder a la fecha de separación.");
         }
 
         if (archivoInformeFinId == Guid.Empty

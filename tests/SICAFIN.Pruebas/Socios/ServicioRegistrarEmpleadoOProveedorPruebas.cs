@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Dapper;
 using Grpc.Core;
 using Microsoft.Extensions.Configuration;
@@ -305,7 +305,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
         servicios.AddLogging();
         servicios.AddSingleton<IHostEnvironment>(new EntornoDesarrolloPrueba());
         RegistroServicios.Registrar(servicios, configuracion);
-        servicios.AddSingleton(CrearFabrica());
+        servicios.AddSingleton(CrearFabricaOperativaConSesionActual());
         await using var sp = servicios.BuildServiceProvider();
         using var scope = sp.CreateScope();
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IEmpleadoRepositorio>());
@@ -384,7 +384,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
         if (otorgarPermisoSecretario)
         {
             cn.Execute(
-                "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+                "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
                 new
                 {
                     rolId = RolSecretarioId.ToString("D"),
@@ -422,18 +422,9 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
         return login.Valor;
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioIniciarSesion CrearServicioIniciarSesion(TimeProvider reloj, DerivadorClaves derivador)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         return new ServicioIniciarSesion(
             new UnidadDeTrabajo(fabrica, new TraductorErrores(), reloj),
             new UsuarioRepositorio(new ConsultaSql(fabrica)),
@@ -446,7 +437,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
 
     private ServicioRegistrarEmpleadoOProveedor CrearServicio(TimeProvider reloj)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, reloj);
         var consultas = new ConsultaSql(fabrica);
@@ -464,7 +455,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
 
     private ServicioRegistrarPersona CrearServicioRegistrarPersona(TimeProvider reloj)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var consentimientos = new ConsentimientoDatosRepositorio();
         return new ServicioRegistrarPersona(
@@ -481,7 +472,7 @@ public sealed class ServicioRegistrarEmpleadoOProveedorPruebas : BaseDePrueba
 
     private ServicioRegistrarConsentimientoDeDatos CrearServicioConsentimientos(TimeProvider reloj)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var consentimientos = new ConsentimientoDatosRepositorio();
         return new ServicioRegistrarConsentimientoDeDatos(

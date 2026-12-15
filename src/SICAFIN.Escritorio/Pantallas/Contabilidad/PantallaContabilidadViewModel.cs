@@ -184,7 +184,21 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     /// <summary>Opciones disponibles para el formulario.</summary>
     public IReadOnlyList<OpcionContable> Naturalezas { get; } = [new("D", "Deudora"), new("A", "Acreedora")];
     /// <summary>Opciones disponibles para el formulario.</summary>
-    public IReadOnlyList<OpcionContable> Componentes { get; } = [new("", "Sin componente"), new("CAPITAL", "Capital"), new("INTERES", "Interés"), new("MORA", "Mora")];
+    public IReadOnlyList<OpcionContable> Componentes { get; } =
+    [
+        new("", "Sin componente"),
+        new("CAPITAL", "Capital"),
+        new("INTERES", "Interés"),
+        new("MORA", "Mora"),
+        new("FONDEO_EFECTIVO", "Fondeo: efectivo"),
+        new("FONDEO_AHORRO", "Fondeo: ahorro"),
+        new("FONDEO_BANCO", "Fondeo: banco"),
+        new("FONDEO_APORTACION", "Fondeo: aportación"),
+        new("AHORRO", "Ahorro"),
+        new("APORTACION_PATRIMONIAL", "Aportación patrimonial"),
+        new("FONDO_INSTITUCIONAL", "Fondo institucional"),
+        new("CARGO_SOCIO", "Cargo al socio"),
+    ];
     /// <summary>Opciones disponibles para el formulario.</summary>
     public IReadOnlyList<OpcionContable> EstadosCartera { get; } = [new("", "Sin estado"), new("POR_VENCER", "Por vencer"), new("NO_DEVENGA", "No devenga"), new("VENCIDA", "Vencida"), new("CASTIGADA", "Castigada")];
     /// <summary>Opciones disponibles para el formulario.</summary>

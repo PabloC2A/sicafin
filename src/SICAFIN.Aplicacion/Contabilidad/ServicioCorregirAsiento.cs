@@ -130,15 +130,11 @@ public sealed class ServicioCorregirAsiento(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolContador, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoCorregirAsiento, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO",
-                "Se requieren el rol Contador y el permiso para corregir asientos contables.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoCorregirAsiento,
+                "Se requiere el permiso vigente para corregir asientos contables.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<CorreccionAsientoDto>>> EjecutarCorreccionAsync(
@@ -185,6 +181,14 @@ public sealed class ServicioCorregirAsiento(
             return Error.Funcional(
                 CodigosError.Con002,
                 "Transición de estado no permitida; el asiento seleccionado ya se encuentra anulado.");
+        }
+
+        if (original.Origen == OrigenAsiento.Automatico &&
+            await asientos.TieneTransaccionTesoreriaVinculada(tx, original.AsientoId, ct).ConfigureAwait(false))
+        {
+            return Error.Funcional(
+                "E-CON-ASIENTO-AUTOMATICO-TES",
+                "Un asiento automático vinculado a una transacción operativa debe revertirse mediante supervisión de caja o anulación operativa, no con reverso contable puro.");
         }
 
         var reversoExistente = await asientos.ObtenerReversoPorAsientoOriginalId(tx, original.AsientoId, ct).ConfigureAwait(false);

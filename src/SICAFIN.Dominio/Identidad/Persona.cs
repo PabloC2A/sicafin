@@ -1,7 +1,5 @@
 ﻿using SICAFIN.Dominio.Comun;
 
-
-
 namespace SICAFIN.Dominio.Identidad;
 
 /// <summary>Datos de identificación y filiación para registrar una persona natural o jurídica.</summary>
@@ -29,370 +27,6 @@ public sealed record DatosPerfilSocioeconomicoPersona(
     string? RucPersonaNatural = null,
     bool EnRegistroEmprendimiento = false,
     bool? EsPep = null);
-
-/// <summary>Dirección domiciliaria o laboral con vigencia controlada (<c>per_persona_direccion</c>).</summary>
-public sealed class DireccionPersona
-{
-    private DireccionPersona(
-        Guid direccionId,
-        Guid personaId,
-        string parroquiaId,
-        string tipo,
-        string direccion,
-        string? referencia,
-        DateOnly vigenteDesde,
-        DateOnly? vigenteHasta)
-    {
-        DireccionId = direccionId;
-        PersonaId = personaId;
-        ParroquiaId = parroquiaId;
-        Tipo = tipo;
-        Direccion = direccion;
-        Referencia = referencia;
-        VigenteDesde = vigenteDesde;
-        VigenteHasta = vigenteHasta;
-    }
-
-    /// <summary>Identificador único de la dirección.</summary>
-    public Guid DireccionId { get; }
-
-    /// <summary>Persona titular de la dirección.</summary>
-    public Guid PersonaId { get; }
-
-    /// <summary>Parroquia perteneciente a la división territorial (<c>reg_parroquia.parroquia_id</c>).</summary>
-    public string ParroquiaId { get; }
-
-    /// <summary>Clasificación de la dirección (<c>DOMICILIO</c> o <c>TRABAJO</c>).</summary>
-    public string Tipo { get; }
-
-    /// <summary>Descripción exacta de la dirección.</summary>
-    public string Direccion { get; }
-
-    /// <summary>Referencia geográfica opcional.</summary>
-    public string? Referencia { get; }
-
-    /// <summary>Inicio de vigencia de la dirección.</summary>
-    public DateOnly VigenteDesde { get; }
-
-    /// <summary>Fecha de cierre de vigencia, o <c>null</c> si sigue vigente.</summary>
-    public DateOnly? VigenteHasta { get; private set; }
-
-    /// <summary>Crea una dirección validando parroquia, tipo, longitud y rango de vigencia.</summary>
-    public static Resultado<DireccionPersona> Crear(
-        Guid direccionId,
-        Guid personaId,
-        string parroquiaId,
-        string tipo,
-        string direccion,
-        string? referencia,
-        DateOnly vigenteDesde,
-        DateOnly? vigenteHasta = null)
-    {
-        if (direccionId == Guid.Empty || personaId == Guid.Empty)
-        {
-            return Error.Funcional("E-PER-DIRECCION-ID", "El identificador de dirección y persona es obligatorio.");
-        }
-
-        var parroquia = parroquiaId?.Trim() ?? string.Empty;
-        if (string.IsNullOrEmpty(parroquia) || parroquia.Length > 30)
-        {
-            return Error.Funcional("E-PER-PARROQUIA-INVALIDA", "La parroquia de la dirección es obligatoria y no puede superar 30 caracteres.");
-        }
-
-        var tipoNorm = tipo?.Trim().ToUpperInvariant() ?? string.Empty;
-        if (tipoNorm is not ("DOMICILIO" or "TRABAJO"))
-        {
-            return Error.Funcional("E-PER-TIPO-DIRECCION", "El tipo de dirección debe ser DOMICILIO o TRABAJO.");
-        }
-
-        var dirNorm = direccion?.Trim() ?? string.Empty;
-        if (string.IsNullOrEmpty(dirNorm) || dirNorm.Length > 2000)
-        {
-            return Error.Funcional("E-PER-DIRECCION-TEXTO", "La dirección es obligatoria y no puede superar 2000 caracteres.");
-        }
-
-        var refNorm = string.IsNullOrWhiteSpace(referencia) ? null : referencia.Trim();
-        if (refNorm is not null && refNorm.Length > 200)
-        {
-            return Error.Funcional("E-PER-DIRECCION-REFERENCIA", "La referencia no puede superar 200 caracteres.");
-        }
-
-        if (vigenteHasta is { } hasta && hasta < vigenteDesde)
-        {
-            return Error.Funcional("E-PER-DIRECCION-VIGENCIA", "La fecha de cierre de la dirección no puede ser anterior al inicio.");
-        }
-
-        return new DireccionPersona(direccionId, personaId, parroquia, tipoNorm, dirNorm, refNorm, vigenteDesde, vigenteHasta);
-    }
-
-    /// <summary>Reconstruye una dirección persistida desde base de datos.</summary>
-    public static DireccionPersona Reconstruir(
-        Guid direccionId,
-        Guid personaId,
-        string parroquiaId,
-        string tipo,
-        string direccion,
-        string? referencia,
-        DateOnly vigenteDesde,
-        DateOnly? vigenteHasta) =>
-        new(direccionId, personaId, parroquiaId, tipo, direccion, referencia, vigenteDesde, vigenteHasta);
-
-    /// <summary>Cierra la vigencia de la dirección si aún permanece abierta (<c>E-DAT-004</c> si ya estaba cerrada).</summary>
-    public Resultado CerrarVigencia(DateOnly fechaCierre)
-    {
-        if (VigenteHasta is not null)
-        {
-            return Error.Funcional(CodigosError.Dat004, "La vigencia de la dirección ya estaba cerrada.");
-        }
-
-        if (fechaCierre < VigenteDesde)
-        {
-            return Error.Funcional("E-PER-DIRECCION-VIGENCIA", "La fecha de cierre no puede ser anterior al inicio.");
-        }
-
-        VigenteHasta = fechaCierre;
-        return Resultado.Exito();
-    }
-
-    /// <summary>Indica si la dirección se encuentra vigente en <paramref name="fecha"/>.</summary>
-    public bool EstaVigenteEn(DateOnly fecha) =>
-        fecha >= VigenteDesde && (VigenteHasta is null || fecha <= VigenteHasta.Value);
-
-    internal bool SeSolapaCon(DateOnly desde, DateOnly? hasta)
-    {
-        var finExistente = VigenteHasta ?? DateOnly.MaxValue;
-        var finNuevo = hasta ?? DateOnly.MaxValue;
-        return VigenteDesde <= finNuevo && desde <= finExistente;
-    }
-}
-
-/// <summary>Medio de contacto registrado para una persona (<c>per_persona_contacto</c>).</summary>
-public sealed class ContactoPersona
-{
-    private ContactoPersona(
-        Guid contactoId,
-        Guid personaId,
-        string tipo,
-        string valor,
-        bool principal)
-    {
-        ContactoId = contactoId;
-        PersonaId = personaId;
-        Tipo = tipo;
-        Valor = valor;
-        Principal = principal;
-    }
-
-    /// <summary>Identificador único del medio de contacto.</summary>
-    public Guid ContactoId { get; }
-
-    /// <summary>Persona titular del contacto.</summary>
-    public Guid PersonaId { get; }
-
-    /// <summary>Tipo de contacto (<c>CELULAR</c>, <c>FIJO</c> o <c>EMAIL</c>).</summary>
-    public string Tipo { get; }
-
-    /// <summary>Dato de contacto (número o correo electrónico).</summary>
-    public string Valor { get; }
-
-    /// <summary>Indica si constituye el contacto principal de la persona.</summary>
-    public bool Principal { get; }
-
-    /// <summary>Crea un contacto validando tipo permitido y longitud del valor.</summary>
-    public static Resultado<ContactoPersona> Crear(
-        Guid contactoId,
-        Guid personaId,
-        string tipo,
-        string valor,
-        bool principal)
-    {
-        if (contactoId == Guid.Empty || personaId == Guid.Empty)
-        {
-            return Error.Funcional("E-PER-CONTACTO-ID", "El identificador de contacto y persona es obligatorio.");
-        }
-
-        var tipoNorm = tipo?.Trim().ToUpperInvariant() ?? string.Empty;
-        if (tipoNorm is not ("CELULAR" or "FIJO" or "EMAIL"))
-        {
-            return Error.Funcional("E-PER-TIPO-CONTACTO", "El tipo de contacto debe ser CELULAR, FIJO o EMAIL.");
-        }
-
-        var valorNorm = valor?.Trim() ?? string.Empty;
-        if (string.IsNullOrEmpty(valorNorm) || valorNorm.Length > 200)
-        {
-            return Error.Funcional("E-PER-CONTACTO-VALOR", "El valor de contacto es obligatorio y no puede superar 200 caracteres.");
-        }
-
-        if (tipoNorm == "EMAIL" && !EsCorreoValido(valorNorm))
-        {
-            return Error.Funcional("E-PER-EMAIL-INVALIDO", "El correo electrónico del contacto no tiene un formato válido.");
-        }
-
-        return new ContactoPersona(contactoId, personaId, tipoNorm, valorNorm, principal);
-    }
-
-    private static bool EsCorreoValido(string correo)
-    {
-        if (string.IsNullOrEmpty(correo) || correo.Length > 200 || correo.Any(char.IsWhiteSpace))
-        {
-            return false;
-        }
-
-        var arroba = correo.IndexOf('@');
-        if (arroba <= 0 || arroba != correo.LastIndexOf('@') || arroba >= correo.Length - 1)
-        {
-            return false;
-        }
-
-        var dominio = correo[(arroba + 1)..];
-        var punto = dominio.IndexOf('.');
-        return punto > 0 && punto < dominio.Length - 1;
-    }
-
-    /// <summary>Reconstruye un contacto persistido desde base de datos.</summary>
-    public static ContactoPersona Reconstruir(
-        Guid contactoId,
-        Guid personaId,
-        string tipo,
-        string valor,
-        bool principal) =>
-        new(contactoId, personaId, tipo, valor, principal);
-}
-
-/// <summary>Relación de parentesco, sociedad o dependencia (<c>per_persona_relacion</c>).</summary>
-public sealed class RelacionPersona
-{
-    private RelacionPersona(
-        Guid relacionId,
-        Guid personaOrigenId,
-        Guid personaDestinoId,
-        Guid tipoRelacionId,
-        int? grado,
-        long? porcentajeMillonesimas,
-        DateOnly vigenteDesde,
-        DateOnly? vigenteHasta)
-    {
-        RelacionId = relacionId;
-        PersonaOrigenId = personaOrigenId;
-        PersonaDestinoId = personaDestinoId;
-        TipoRelacionId = tipoRelacionId;
-        Grado = grado;
-        PorcentajeMillonesimas = porcentajeMillonesimas;
-        VigenteDesde = vigenteDesde;
-        VigenteHasta = vigenteHasta;
-    }
-
-    /// <summary>Identificador único de la relación.</summary>
-    public Guid RelacionId { get; }
-
-    /// <summary>Persona origen vinculada.</summary>
-    public Guid PersonaOrigenId { get; }
-
-    /// <summary>Persona destino vinculada (distinta de origen).</summary>
-    public Guid PersonaDestinoId { get; }
-
-    /// <summary>Tipo de relación (<c>per_tipo_relacion.tipo_relacion_id</c>).</summary>
-    public Guid TipoRelacionId { get; }
-
-    /// <summary>Grado de parentesco o vínculo cuando aplica.</summary>
-    public int? Grado { get; }
-
-    /// <summary>Porcentaje de participación en millonésimas (<c>long</c>).</summary>
-    public long? PorcentajeMillonesimas { get; }
-
-    /// <summary>Inicio de vigencia de la relación.</summary>
-    public DateOnly VigenteDesde { get; }
-
-    /// <summary>Fecha de cierre de vigencia, o <c>null</c> si permanece abierta.</summary>
-    public DateOnly? VigenteHasta { get; private set; }
-
-    /// <summary>Crea una relación validando ausencia de auto-vínculo, grado, porcentaje y vigencia.</summary>
-    public static Resultado<RelacionPersona> Crear(
-        Guid relacionId,
-        Guid personaOrigenId,
-        Guid personaDestinoId,
-        Guid tipoRelacionId,
-        int? grado,
-        long? porcentajeMillonesimas,
-        DateOnly vigenteDesde,
-        DateOnly? vigenteHasta = null)
-    {
-        if (relacionId == Guid.Empty || personaOrigenId == Guid.Empty || personaDestinoId == Guid.Empty || tipoRelacionId == Guid.Empty)
-        {
-            return Error.Funcional("E-PER-RELACION-ID", "Los identificadores de la relación de persona son obligatorios.");
-        }
-
-        if (personaOrigenId == personaDestinoId)
-        {
-            return Error.Funcional("E-PER-AUTORELACION", "Una persona no puede vincularse consigo misma.");
-        }
-
-        if (grado is < 0)
-        {
-            return Error.Funcional("E-PER-GRADO-INVALIDO", "El grado de vinculación no puede ser negativo.");
-        }
-
-        if (porcentajeMillonesimas is { } pct && (pct < 0 || pct > Tasa.CienPorCientoMillonesimas))
-        {
-            return Error.Funcional("E-PER-PORCENTAJE-INVALIDO", "El porcentaje de vinculación debe ubicarse entre 0 % y 100 %.");
-        }
-
-        if (vigenteHasta is { } hasta && hasta < vigenteDesde)
-        {
-            return Error.Funcional("E-PER-RELACION-VIGENCIA", "La fecha de cierre de la relación no puede ser anterior al inicio.");
-        }
-
-        return new RelacionPersona(
-            relacionId,
-            personaOrigenId,
-            personaDestinoId,
-            tipoRelacionId,
-            grado,
-            porcentajeMillonesimas,
-            vigenteDesde,
-            vigenteHasta);
-    }
-
-    /// <summary>Reconstruye una relación persistida desde base de datos.</summary>
-    public static RelacionPersona Reconstruir(
-        Guid relacionId,
-        Guid personaOrigenId,
-        Guid personaDestinoId,
-        Guid tipoRelacionId,
-        int? grado,
-        long? porcentajeMillonesimas,
-        DateOnly vigenteDesde,
-        DateOnly? vigenteHasta) =>
-        new(relacionId, personaOrigenId, personaDestinoId, tipoRelacionId, grado, porcentajeMillonesimas, vigenteDesde, vigenteHasta);
-
-    /// <summary>Cierra la vigencia de la relación si aún estaba abierta (<c>E-DAT-004</c> si ya estaba cerrada).</summary>
-    public Resultado CerrarVigencia(DateOnly fechaCierre)
-    {
-        if (VigenteHasta is not null)
-        {
-            return Error.Funcional(CodigosError.Dat004, "La vigencia de la relación ya estaba cerrada.");
-        }
-
-        if (fechaCierre < VigenteDesde)
-        {
-            return Error.Funcional("E-PER-RELACION-VIGENCIA", "La fecha de cierre no puede ser anterior al inicio.");
-        }
-
-        VigenteHasta = fechaCierre;
-        return Resultado.Exito();
-    }
-
-    /// <summary>Indica si la dirección se encuentra vigente en <paramref name="fecha"/>.</summary>
-    public bool EstaVigenteEn(DateOnly fecha) =>
-        fecha >= VigenteDesde && (VigenteHasta is null || fecha <= VigenteHasta.Value);
-
-    internal bool SeSolapaCon(DateOnly desde, DateOnly? hasta)
-    {
-        var finExistente = VigenteHasta ?? DateOnly.MaxValue;
-        var finNuevo = hasta ?? DateOnly.MaxValue;
-        return VigenteDesde <= finNuevo && desde <= finExistente;
-    }
-}
 
 /// <summary>
 /// Raíz de agregado de persona natural o jurídica (<c>per_persona</c>), titular de direcciones,
@@ -454,11 +88,11 @@ public sealed class Persona
         RucPersonaNatural = rucPersonaNatural;
         EnRegistroEmprendimiento = enRegistroEmprendimiento;
         EsPep = esPep;
-        RegistradoEnUtc = registradoEnUtc;
+        RegistradoEnUtc = registradoEnUtc.ToUniversalTime();
         _direcciones = direcciones is null ? [] : [.. direcciones];
         _contactos = contactos is null ? [] : [.. contactos];
         _relaciones = relaciones is null ? [] : [.. relaciones];
-        _consentimientos = consentimientos is null ? [] : [.. consentimientos];
+        _consentimientos = consentimientos is null ? [] : [.. consentimientos.OrderBy(c => c.FechaUtc).ThenByDescending(c => c.Otorgado)];
     }
 
     /// <summary>Identificador único de la persona (<c>per_persona.persona_id</c>).</summary>
@@ -537,47 +171,8 @@ public sealed class Persona
     public IReadOnlyList<ConsentimientoDatos> Consentimientos => _consentimientos.AsReadOnly();
 
     /// <summary>Valida el algoritmo oficial módulo 10 para cédula ecuatoriana de 10 dígitos.</summary>
-    public static bool EsCedulaEcuatorianaValida(string? cedula)
-    {
-        if (string.IsNullOrWhiteSpace(cedula))
-        {
-            return false;
-        }
-
-        var texto = cedula.Trim();
-        if (texto.Length != 10 || !texto.All(char.IsAsciiDigit))
-        {
-            return false;
-        }
-
-        var provincia = (texto[0] - '0') * 10 + (texto[1] - '0');
-        if ((provincia < 1 || provincia > 24) && provincia != 30)
-        {
-            return false;
-        }
-
-        var tercerDigito = texto[2] - '0';
-        if (tercerDigito > 5)
-        {
-            return false;
-        }
-
-        var suma = 0;
-        for (var i = 0; i < 9; i++)
-        {
-            var producto = (texto[i] - '0') * (i % 2 == 0 ? 2 : 1);
-            if (producto >= 10)
-            {
-                producto -= 9;
-            }
-
-            suma += producto;
-        }
-
-        var residuo = suma % 10;
-        var esperado = residuo == 0 ? 0 : 10 - residuo;
-        return esperado == (texto[9] - '0');
-    }
+    public static bool EsCedulaEcuatorianaValida(string? cedula) =>
+        IdentificacionEcuatoriana.EsCedulaValida(cedula);
 
     /// <summary>
     /// Valida el tipo y número de identificación según la normativa ecuatoriana vigente
@@ -598,9 +193,12 @@ public sealed class Persona
         {
             return Error.Funcional(
                 "E-PER-IDENTIFICACION-INVALIDA",
-                tipo is "C" or "R"
-                    ? "Cédula inválida — verifique el número"
-                    : "La identificación de pasaporte o refugiado debe tener entre 3 y 15 caracteres.");
+                tipo switch
+                {
+                    "C" => "Cédula inválida — verifique el número",
+                    "R" => "RUC inválido — verifique el número",
+                    _ => "La identificación de pasaporte o refugiado debe tener entre 3 y 15 caracteres.",
+                });
         }
 
         return tipo switch
@@ -608,7 +206,7 @@ public sealed class Persona
             "C" when !EsCedulaEcuatorianaValida(texto) =>
                 Error.Funcional("E-PER-IDENTIFICACION-INVALIDA", "Cédula inválida — verifique el número"),
             "R" when !IdentificacionEcuatoriana.EsRucValido(texto) =>
-                Error.Funcional("E-PER-IDENTIFICACION-INVALIDA", "Cédula inválida — verifique el número"),
+                Error.Funcional("E-PER-IDENTIFICACION-INVALIDA", "RUC inválido — verifique el número"),
             "P" or "F" when texto.Length < 3 =>
                 Error.Funcional(
                     "E-PER-IDENTIFICACION-INVALIDA",
@@ -697,6 +295,17 @@ public sealed class Persona
         }
 
         var tipoIdNorm = tipoIdentificacion.Trim().ToUpperInvariant();
+        if ((tipoPersNorm == "J" && tipoIdNorm != "R")
+            || (tipoIdNorm == "R" && (tipoPersNorm == "N") != (idValida.Valor[2] <= '5')))
+        {
+            return Error.Funcional("E-PER-TIPO-IDENTIFICACION", "La identificación no corresponde al tipo de persona.");
+        }
+
+        if (fechaNacimiento == default || registradoEnUtc == default)
+        {
+            return Error.Funcional("E-PER-DATOS-OBLIGATORIOS", "Las fechas de nacimiento o constitución y registro son obligatorias.");
+        }
+
         var nombresNorm = nombres?.Trim() ?? string.Empty;
         if (string.IsNullOrEmpty(nombresNorm) || nombresNorm.Length > 200)
         {
@@ -765,7 +374,7 @@ public sealed class Persona
                 || !IdentificacionEcuatoriana.EsRucValido(rucNaturalNorm)
                 || !EsCedulaEcuatorianaValida(rucNaturalNorm[..10])))
         {
-            return Error.Funcional("E-PER-IDENTIFICACION-INVALIDA", "Cédula inválida — verifique el número");
+            return Error.Funcional("E-PER-IDENTIFICACION-INVALIDA", "RUC inválido — verifique el número");
         }
 
         return new Persona(
@@ -1019,23 +628,31 @@ public sealed class Persona
     }
 
     /// <summary>Indica si la última manifestación registrada para <paramref name="finalidad"/> se encuentra vigente.</summary>
-    public bool TieneConsentimientoVigente(string finalidad)
+    public bool TieneConsentimientoVigente(string finalidad) => UltimaManifestacion(finalidad)?.Otorgado == true;
+
+    private ConsentimientoDatos? UltimaManifestacion(string finalidad)
     {
-        if (string.IsNullOrWhiteSpace(finalidad))
+        var limpia = finalidad?.Trim();
+        return _consentimientos.FindLast(c => string.Equals(c.Finalidad, limpia, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private Resultado<ConsentimientoDatos> RegistrarManifestacion(Resultado<ConsentimientoDatos> resultado)
+    {
+        if (resultado.EsFallo)
         {
-            return false;
+            return resultado.Error;
         }
 
-        var finalidadLimpia = finalidad.Trim();
-        for (var i = _consentimientos.Count - 1; i >= 0; i--)
+        var nueva = resultado.Valor;
+        if (UltimaManifestacion(nueva.Finalidad) is { } previa && nueva.FechaUtc <= previa.FechaUtc)
         {
-            if (string.Equals(_consentimientos[i].Finalidad, finalidadLimpia, StringComparison.OrdinalIgnoreCase))
-            {
-                return _consentimientos[i].Otorgado;
-            }
+            return Error.Funcional(
+                "E-PER-FECHA-CONSENTIMIENTO", "La nueva manifestación debe ser posterior a la última de esa finalidad.");
         }
 
-        return false;
+        var indice = _consentimientos.FindLastIndex(c => c.FechaUtc <= nueva.FechaUtc);
+        _consentimientos.Insert(indice + 1, nueva);
+        return nueva;
     }
 
     /// <summary>
@@ -1061,13 +678,7 @@ public sealed class Persona
             finalidad,
             fechaUtc,
             archivoId);
-        if (creacion.EsFallo)
-        {
-            return creacion.Error;
-        }
-
-        _consentimientos.Add(creacion.Valor);
-        return creacion.Valor;
+        return RegistrarManifestacion(creacion);
     }
 
     /// <summary>
@@ -1101,13 +712,7 @@ public sealed class Persona
             finalidadLimpia,
             fechaUtc,
             archivoId);
-        if (revocatoria.EsFallo)
-        {
-            return revocatoria.Error;
-        }
-
-        _consentimientos.Add(revocatoria.Valor);
-        return revocatoria.Valor;
+        return RegistrarManifestacion(revocatoria);
     }
 
     /// <summary>

@@ -43,8 +43,11 @@ public readonly record struct Dinero : IComparable<Dinero>
     /// <summary>Indica si el monto es estrictamente negativo.</summary>
     public bool EsNegativo => Centavos < 0;
 
+    /// <summary>Indica si una cantidad en centavos se encuentra dentro del rango admitido [<see cref="MinimoCentavos"/>, <see cref="MaximoCentavos"/>].</summary>
+    public static bool EsRangoValido(long centavos) => centavos is >= MinimoCentavos and <= MaximoCentavos;
+
     /// <summary>Indica si el monto se encuentra dentro del rango admitido [<see cref="MinimoCentavos"/>, <see cref="MaximoCentavos"/>].</summary>
-    public bool EstaEnRangoPermitido => Centavos is >= MinimoCentavos and <= MaximoCentavos;
+    public bool EstaEnRangoPermitido => EsRangoValido(Centavos);
 
     /// <summary>Construye un monto entero directamente desde centavos sin redondeo adicional.</summary>
     public static Dinero DeCentavos(long centavos) => new(centavos);
@@ -180,6 +183,14 @@ public readonly record struct Dinero : IComparable<Dinero>
 
     /// <inheritdoc />
     public override string ToString() => ADolares().ToString("N2", CultureInfo.InvariantCulture);
+
+    internal static string FormatearCentavos(Int128 centavos)
+    {
+        var signo = centavos < 0 ? "-" : string.Empty;
+        var entero = Int128.Abs(centavos / 100);
+        var fraccion = Int128.Abs(centavos % 100);
+        return string.Create(CultureInfo.InvariantCulture, $"{signo}{entero:N0}.{fraccion:00}");
+    }
 
     public static Dinero operator +(Dinero izquierda, Dinero derecha) => izquierda.Sumar(derecha);
 

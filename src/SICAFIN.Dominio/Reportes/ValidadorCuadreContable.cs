@@ -11,8 +11,7 @@ public sealed record DiferenciaCuadre(
     long DiferenciaCentavos);
 
 /// <summary>
-/// Reglas puras de dominio para validar ecuaciones y totales de control contables
-///
+/// Reglas puras de dominio para validar ecuaciones y totales de control contables.
 /// </summary>
 public static class ValidadorCuadreContable
 {
@@ -26,6 +25,11 @@ public static class ValidadorCuadreContable
         long patrimonioCentavos,
         long resultadoCentavos)
     {
+        if (!EnRango(activoCentavos, pasivoCentavos, patrimonioCentavos, resultadoCentavos))
+        {
+            return Error.Funcional("E-REP-RANGO", "El balance contiene importes fuera del rango monetario.");
+        }
+
         var ladoDerecho = checked(pasivoCentavos + patrimonioCentavos + resultadoCentavos);
         var diferencia = checked(activoCentavos - ladoDerecho);
         if (diferencia != 0L)
@@ -48,6 +52,12 @@ public static class ValidadorCuadreContable
         long saldoDeudorCentavos,
         long saldoAcreedorCentavos)
     {
+        if (!EnRango(sumaDebeCentavos, sumaHaberCentavos, saldoDeudorCentavos, saldoAcreedorCentavos)
+            || sumaDebeCentavos < 0 || sumaHaberCentavos < 0 || saldoDeudorCentavos < 0 || saldoAcreedorCentavos < 0)
+        {
+            return Error.Funcional("E-REP-RANGO", "Las sumas y saldos deben ser no negativos y estar dentro del rango monetario.");
+        }
+
         if (sumaDebeCentavos != sumaHaberCentavos)
         {
             return Error.Funcional(
@@ -74,6 +84,11 @@ public static class ValidadorCuadreContable
         long variacionMovimientosCentavos,
         long saldoFinalCentavos)
     {
+        if (!EnRango(saldoInicialCentavos, variacionMovimientosCentavos, saldoFinalCentavos))
+        {
+            return Error.Funcional("E-REP-RANGO", "El mayor contiene importes fuera del rango monetario.");
+        }
+
         var esperado = checked(saldoInicialCentavos + variacionMovimientosCentavos);
         if (esperado != saldoFinalCentavos)
         {
@@ -83,5 +98,18 @@ public static class ValidadorCuadreContable
         }
 
         return Resultado.Exito();
+    }
+
+    private static bool EnRango(params ReadOnlySpan<long> importes)
+    {
+        foreach (var importe in importes)
+        {
+            if (!Dinero.EsRangoValido(importe))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

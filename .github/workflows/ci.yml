@@ -26,7 +26,7 @@ jobs:
   # la protección de master en GitHub y la aprobación obligatoria de @PabloC2A en CODEOWNERS.
   proteccion-datos:
     name: proteccion-datos
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,7 +48,7 @@ jobs:
             $archivos = git diff --no-renames --name-only $base HEAD
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $cambios = @($archivos | Where-Object { $_ -match '^"?(?:database|tools/generador-esquema)/' })
+          $cambios = @($archivos | Where-Object { $_ -match '^"?database/' })
           if (-not $cambios) { Write-Host 'Sin modificaciones en rutas de datos protegidas.'; exit 0 }
 
           if ($env:EVENT_NAME -ne 'pull_request') {
@@ -66,26 +66,9 @@ jobs:
             Write-Error ("Cambio en rutas protegidas sin etiqueta de excepción autorizada:`n" + ($cambios -join "`n"))
           }
 
-  esquema-generado:
-    name: esquema-generado
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.13'
-      - name: Verificar regeneración reproducible, paridad y pruebas de esquema SQLite
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -I -X utf8 tools/generador-esquema/generar.py --verificar
-          python3 -I -X utf8 database/sqlite/pruebas/verificar_entrega.py
-          python3 -I -X utf8 database/sqlite/pruebas/probar_esquema.py
-
   escaneo-secretos:
     name: escaneo-secretos
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 5
     permissions:
       contents: read
@@ -94,43 +77,48 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Detectar secretos con Gitleaks
-        shell: bash
+      - name: Detectar secretos con Gitleaks (Windows x64)
+        shell: pwsh
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
           EVENT_BEFORE: ${{ github.event.before }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
-          set -euo pipefail
-          version='8.24.3'
-          sha_esperado='9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c'
-          dir_tool="${RUNNER_TOOL_CACHE}/gitleaks/${version}/x64"
-          bin="${dir_tool}/gitleaks"
-          if [[ ! -x "${bin}" ]]; then
-            mkdir -p "${dir_tool}"
-            tarball="${RUNNER_TEMP}/gitleaks_${version}_linux_x64.tar.gz"
-            curl -4 -fsSL -o "${tarball}" "https://github.com/gitleaks/gitleaks/releases/download/v${version}/gitleaks_${version}_linux_x64.tar.gz"
-            echo "${sha_esperado}  ${tarball}" | sha256sum -c -
-            tar -xzf "${tarball}" -C "${dir_tool}" gitleaks
-            rm -f "${tarball}"
-            chmod +x "${bin}"
-          fi
+          $ErrorActionPreference = 'Stop'
+          $version = '8.24.3'
+          $shaEsperado = '3f1a35578631dbfe633cc5b49e6c906e55ff14a4bfd7336a10fb27fe33b6dcd2'
+          $dirTool = Join-Path $env:RUNNER_TOOL_CACHE "gitleaks/$version/x64"
+          $bin = Join-Path $dirTool 'gitleaks.exe'
 
-          if [[ "${EVENT_NAME}" == "pull_request" ]]; then
-            rango="origin/${BASE_REF}..HEAD"
-          elif [[ "${EVENT_NAME}" == "push" && ! "${EVENT_BEFORE}" =~ ^0*$ ]]; then
-            rango="${EVENT_BEFORE}..${COMMIT_SHA}"
-          else
-            rango="HEAD~1..HEAD"
-          fi
+          if (-not (Test-Path -LiteralPath $bin)) {
+            New-Item -ItemType Directory -Force -Path $dirTool | Out-Null
+            $zip = Join-Path $env:RUNNER_TEMP "gitleaks_${version}_windows_x64.zip"
+            Invoke-WebRequest -Uri "https://github.com/gitleaks/gitleaks/releases/download/v${version}/gitleaks_${version}_windows_x64.zip" -OutFile $zip
+            $shaReal = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($shaReal -ne $shaEsperado) {
+              Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+              throw "Hash SHA-256 inválido para gitleaks. Esperado: $shaEsperado; obtenido: $shaReal"
+            }
+            Expand-Archive -LiteralPath $zip -DestinationPath $dirTool -Force
+            Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+          }
 
-          "${bin}" git --no-banner --redact --log-opts="${rango}"
+          if ($env:EVENT_NAME -eq 'pull_request') {
+            $rango = "origin/$($env:BASE_REF)..HEAD"
+          } elseif ($env:EVENT_NAME -eq 'push' -and $env:EVENT_BEFORE -and $env:EVENT_BEFORE -notmatch '^0*$') {
+            $rango = "$($env:EVENT_BEFORE)..$($env:COMMIT_SHA)"
+          } else {
+            $rango = 'HEAD~1..HEAD'
+          }
+
+          & $bin git --no-banner --redact --log-opts="$rango"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   validacion:
     name: Compilación y pruebas
-    needs: [proteccion-datos, esquema-generado]
-    runs-on: windows-latest
+    needs: [proteccion-datos, escaneo-secretos]
+    runs-on: [self-hosted, Windows, X64]
     timeout-minutes: 30
     env:
       TEMPORALES_CI: sicafin-validacion-${{ github.run_id }}-${{ github.run_attempt }}
@@ -139,13 +127,6 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
-      - name: Caché de paquetes NuGet
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/packages.lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-nuget-
       - name: Restaurar con packages.lock.json bloqueados
         run: dotnet restore SICAFIN.slnx --locked-mode
       - name: Verificar formato conforme a .editorconfig
@@ -256,7 +237,7 @@ jobs:
           $docs = git ls-files docs | Where-Object { -not $_.StartsWith('docs/adr/') -and -not $_.StartsWith('docs/agentes/') -and -not $_.StartsWith('docs/operacion/') -and $_ -ne 'docs/LICENCIAS_TERCEROS.md' }
           if ($presentes -or $docs) { Write-Error ("Rutas legadas en el árbol:`n" + (@($presentes) + @($docs) -join "`n")) }
 
-          git check-ignore src/SICAFIN.Dominio/SICAFIN.Dominio.csproj tests/SICAFIN.Pruebas/SICAFIN.Pruebas.csproj database/sqlite/caja-inicial.db
+          git check-ignore src/SICAFIN.Dominio/SICAFIN.Dominio.csproj tests/SICAFIN.Pruebas/SICAFIN.Pruebas.csproj database/sqlite/schema.sql database/sqlite/semilla.sql
           if ($LASTEXITCODE -eq 0) { Write-Error 'El .gitignore excluye rutas que deben versionarse.' }
-          if (-not (git ls-files database/sqlite/caja-inicial.db)) { Write-Error 'caja-inicial.db no está versionada.' }
+          if (-not (git ls-files database/sqlite/schema.sql) -or -not (git ls-files database/sqlite/semilla.sql)) { Write-Error 'schema.sql o semilla.sql no están versionados.' }
           exit 0

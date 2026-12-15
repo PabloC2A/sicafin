@@ -70,6 +70,11 @@ public sealed class SociosEscritorioPruebas
                 await pantalla.CargarSolicitudAdmisionAsync("solicitud.pdf", stream, CancellationToken.None);
             }
 
+            await using (var streamEv = new MemoryStream(Encoding.UTF8.GetBytes("evidencia-vinculo-pdf")))
+            {
+                await pantalla.CargarEvidenciaAdmisionAsync("evidencia.pdf", streamEv, CancellationToken.None);
+            }
+
             await pantalla.AdmitirSocioCommand.ExecuteAsync(null);
             Assert.Contains("Socio admitido", pantalla.Mensaje);
             Assert.Equal(transporte.SocioId, pantalla.BajaSocioId);
@@ -78,10 +83,23 @@ public sealed class SociosEscritorioPruebas
             pantalla.BajaCausa = pantalla.CausasBaja[0];
             pantalla.BajaFechaSolicitud = "2026-12-07";
             pantalla.BajaMotivoSalida = "Retiro voluntario del socio";
+            await using (var streamBaja = new MemoryStream(Encoding.UTF8.GetBytes("respaldo-baja-pdf")))
+            {
+                await pantalla.CargarRespaldoBajaAsync("respaldo.pdf", streamBaja, CancellationToken.None);
+            }
+
             await pantalla.DarDeBajaSocioCommand.ExecuteAsync(null);
             Assert.Contains("Baja registrada", pantalla.Mensaje);
 
             await pantalla.LiquidarHaberesCommand.ExecuteAsync(null);
+            Assert.Contains("firma", pantalla.ResumenLiquidacion);
+            Assert.Equal(transporte.FirmaCompensacionId, canal.Operativo.UltimaSolicitudAprobacionId);
+            Assert.Empty(pantalla.PagoLiquidacionId);
+            Assert.Null(canal.Operativo.UltimaLiquidacionId);
+            Assert.Empty(pantalla.PagoSolicitudAprobacionId);
+
+            await pantalla.LiquidarHaberesCommand.ExecuteAsync(null);
+            Assert.Equal(transporte.FirmaCompensacionId, transporte.FirmaRecibida);
             Assert.Contains("Liquidación calculada", pantalla.Mensaje);
             Assert.Equal(transporte.LiquidacionId, pantalla.PagoLiquidacionId);
 
@@ -102,6 +120,8 @@ public sealed class SociosEscritorioPruebas
 
             using var apertura = new PantallaAperturaAhorroViewModel(canal);
             apertura.CambiarUsuario(Guid.CreateVersion7());
+            await apertura.AbrirFormularioAperturaCommand.ExecuteAsync(null);
+            Assert.NotNull(apertura.OfertaSeleccionada);
             apertura.SocioId = transporte.SocioId;
             apertura.DepositoInicialTexto = "25.50";
             apertura.TurnoId = Guid.CreateVersion7().ToString("D");
@@ -160,6 +180,8 @@ public sealed class SociosEscritorioPruebas
     {
         public string PersonaId { get; } = Guid.CreateVersion7().ToString("D");
         public string SocioId { get; } = Guid.CreateVersion7().ToString("D");
+        public string FirmaCompensacionId { get; } = Guid.CreateVersion7().ToString("D");
+        public string? FirmaRecibida { get; private set; }
         public string LiquidacionId { get; } = Guid.CreateVersion7().ToString("D");
         public string SolicitudAprobacionId { get; } = Guid.CreateVersion7().ToString("D");
         public string CuentaAhorroId { get; } = Guid.CreateVersion7().ToString("D");
@@ -200,6 +222,19 @@ public sealed class SociosEscritorioPruebas
 
             if (ruta.EndsWith("/LiquidarHaberes", StringComparison.Ordinal))
             {
+                var sol = ContratosGrpcPrueba.LeerSolicitud("Socios.LiquidarHaberesSolicitud", payload);
+                FirmaRecibida = ContratosGrpcPrueba.Campo<string>(sol, "solicitud_compensacion_id");
+                if (string.IsNullOrEmpty(FirmaRecibida) && ContratosGrpcPrueba.Campo<bool>(sol, "admite_firma_compensacion"))
+                {
+                    return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
+                        "Socios.LiquidarHaberesRespuesta",
+                        ("exito", true),
+                        ("liquidacion", ContratosGrpcPrueba.Crear(
+                            "Socios.LiquidacionHaberesResumen",
+                            ("solicitud_compensacion_pendiente_id", FirmaCompensacionId),
+                            ("estado", "PENDIENTE_FIRMA")))));
+                }
+
                 return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
                     "Socios.LiquidarHaberesRespuesta",
                     ("exito", true),
@@ -225,9 +260,16 @@ public sealed class SociosEscritorioPruebas
                         ("liquidacion_id", LiquidacionId)))));
             }
 
+            if (ruta.EndsWith("/ListarOfertasAhorro", StringComparison.Ordinal))
+            {
+                return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.OfertaAhorro());
+            }
+
             if (ruta.EndsWith("/AbrirCuentaDeAhorro", StringComparison.Ordinal))
             {
                 var sol = ContratosGrpcPrueba.LeerSolicitud("Socios.AbrirCuentaDeAhorroSolicitud", payload);
+                Assert.True(Guid.TryParse(ContratosGrpcPrueba.Campo<string>(sol, "producto_id"), out _));
+                Assert.True(Guid.TryParse(ContratosGrpcPrueba.Campo<string>(sol, "version_esperada_id"), out _));
                 UltimoDepositoInicialCentavos = ContratosGrpcPrueba.Campo<long>(sol, "deposito_inicial_centavos");
                 return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
                     "Socios.AbrirCuentaDeAhorroRespuesta",

@@ -1,5 +1,6 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
+using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Dominio.Comun;
@@ -120,10 +121,9 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContable(
         Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado<ResultadoContable>>> registrar,
         CancellationToken ct)
     {
-        if (!sesion.Autenticada || sesion.EsSistema || sesion.UsuarioId is not { } actorId ||
-            !sesion.Roles.Contains("CONTADOR", StringComparer.Ordinal))
+        if (!sesion.Autenticada || sesion.EsSistema || sesion.UsuarioId is not { } actorId)
         {
-            return Error.Funcional("E-SEG-PERMISO", "Solo una persona con el rol Contador puede mantener el catálogo contable.");
+            return Error.Funcional("E-SEG-PERMISO", "Debe iniciar sesión para mantener el catálogo contable.");
         }
 
         if (comandoId == Guid.Empty || comandoId.Version != 7)
@@ -135,10 +135,14 @@ public sealed class ServicioMantenerPlanDeCuentasYMatrizContable(
         {
             await using var tx = await unidad.Iniciar(ct).ConfigureAwait(false);
             var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-            if (!rolesYPermisos.Roles.Contains("CONTADOR", StringComparer.Ordinal) ||
-                !rolesYPermisos.Permisos.Contains(PermisoMantenerPlanDeCuentas, StringComparer.Ordinal))
+            var autorizacion = PoliticaAutorizacion
+                .PermisoEfectivo(
+                    PermisoMantenerPlanDeCuentas,
+                    "Se requiere el permiso vigente para mantener el catálogo contable y las matrices.")
+                .Evaluar(rolesYPermisos);
+            if (autorizacion.EsFallo)
             {
-                return Error.Funcional("E-SEG-PERMISO", "Se requieren el rol Contador y el permiso para mantener el catálogo contable.");
+                return Error.Funcional("E-SEG-PERMISO", autorizacion.Error.Mensaje);
             }
 
             var procesado = await tx.YaProcesado(comandoId, operacion, tabla, ct).ConfigureAwait(false);

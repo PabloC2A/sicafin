@@ -94,12 +94,17 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
                 await socios.CargarSolicitudAdmisionAsync("solicitud.pdf", s, CancellationToken.None);
             }
 
+            await using (var ev = new MemoryStream(Encoding.UTF8.GetBytes("evidencia-pdf")))
+            {
+                await socios.CargarEvidenciaAdmisionAsync("evidencia.pdf", ev, CancellationToken.None);
+            }
+
             await socios.AdmitirSocioCommand.ExecuteAsync(null);
             Assert.Equal(transporte.SocioId, canal.Operativo.UltimoSocioId);
 
             using var apertura = new PantallaAperturaAhorroViewModel(canal);
             apertura.CambiarUsuario(actorId);
-            apertura.PrecargarDesdeSesionCommand.Execute(null);
+            await apertura.AbrirFormularioAperturaCommand.ExecuteAsync(null);
             await apertura.AbrirCuentaCommand.ExecuteAsync(null);
             Assert.Equal(transporte.CuentaAhorroId, canal.Operativo.UltimaCuentaAhorroId);
 
@@ -178,6 +183,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             // 5. Supervisor realiza arqueo sorpresivo, reverso y anulación de desembolso
             sup.Denominaciones[0].CantidadTexto = "3";
             await sup.PrevisualizarSorpresivoCommand.ExecuteAsync(null);
+            sup.TestigoSorpresivoId = Guid.CreateVersion7().ToString("D");
             sup.PoliticaRetencionId = Guid.CreateVersion7().ToString("D");
             await using (var s = new MemoryStream(Encoding.UTF8.GetBytes("acta-sorpresiva")))
             {
@@ -234,6 +240,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             using var supervision = new PantallaSupervisionCajaViewModel(canal);
             supervision.CambiarUsuario(actor);
             supervision.TurnoSorpresivoId = transporte.TurnoId;
+            supervision.TestigoSorpresivoId = Guid.CreateVersion7().ToString("D");
             supervision.PoliticaRetencionId = Guid.CreateVersion7().ToString("D");
             await using var actaSorpresiva = new MemoryStream(Encoding.UTF8.GetBytes("acta-prueba"));
             await supervision.CargarActaSorpresivaAsync("acta.pdf", actaSorpresiva, CancellationToken.None);
@@ -347,6 +354,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
                     "Socios.AdmitirSocioRespuesta",
                     ("exito", true),
                     ("socio", ContratosGrpcPrueba.Crear("Socios.SocioResumen", ("socio_id", SocioId), ("numero_socio", "SOC-001"), ("estado", "ACTIVO")))),
+                "ListarOfertasAhorro" => ContratosGrpcPrueba.OfertaAhorro(),
                 "AbrirCuentaDeAhorro" => ContratosGrpcPrueba.Crear(
                     "Socios.AbrirCuentaDeAhorroRespuesta",
                     ("exito", true),

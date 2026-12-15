@@ -416,7 +416,7 @@ public sealed class ServicioConfigurarCanalesDePagoPruebas : BaseDePrueba
         builder.Configuration.Sources.Clear();
         builder.Services.AddGrpc();
         var modulos = RegistroServicios.Registrar(builder.Services, builder.Configuration);
-        builder.Services.AddSingleton(CrearFabricaParaPruebas());
+        builder.Services.AddSingleton(CrearFabricaOperativaConSesionActual());
         await using var aplicacion = builder.Build();
         RegistroServicios.Mapear(aplicacion, modulos);
 
@@ -492,7 +492,7 @@ public sealed class ServicioConfigurarCanalesDePagoPruebas : BaseDePrueba
 
         var configurado = await ConfigurarRolPagosAsync(servicio, escenario, ct);
 
-        var fabrica = CrearFabricaParaPruebas();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var ejecutor = new EjecutorComandoIdempotente(new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System), traductor);
 
@@ -564,7 +564,7 @@ public sealed class ServicioConfigurarCanalesDePagoPruebas : BaseDePrueba
 
     private ServicioConfigurarCanalesDePago CrearServicio()
     {
-        var fabrica = CrearFabricaParaPruebas();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var consultas = new ConsultaSql(fabrica);
         var traductor = new TraductorErrores();
         var ejecutor = new EjecutorComandoIdempotente(new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System), traductor);
@@ -576,15 +576,6 @@ public sealed class ServicioConfigurarCanalesDePagoPruebas : BaseDePrueba
             new ParametrosVigentes(consultas),
             traductor,
             new SesionActual());
-    }
-
-    private FabricaConexiones CrearFabricaParaPruebas()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
     }
 
     private Escenario Preparar(bool conPermiso = true)
@@ -611,6 +602,13 @@ public sealed class ServicioConfigurarCanalesDePagoPruebas : BaseDePrueba
         {
             cn.Execute(
                 "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, @permiso, 0);",
+                new { rol = RolRepresentanteId, permiso = ServicioConfigurarCanalesDePago.PermisoConfigurarCanales },
+                tx);
+        }
+        else
+        {
+            cn.Execute(
+                "UPDATE aud_rol_permiso SET permiso = 'd12.configurar_canales.revocado_prueba' WHERE rol_id = @rol AND permiso = @permiso;",
                 new { rol = RolRepresentanteId, permiso = ServicioConfigurarCanalesDePago.PermisoConfigurarCanales },
                 tx);
         }

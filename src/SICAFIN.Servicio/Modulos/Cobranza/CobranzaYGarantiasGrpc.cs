@@ -50,7 +50,7 @@ public sealed class CobranzaYGarantiasGrpc(
             return FalloRegistrarReal("E-CRE-GARANTIA-ID", "El identificador de la garantía existente no tiene el formato UUID requerido.", false);
         }
 
-        var personaPropietariaId = Guid.Empty;
+        Guid personaPropietariaId;
         var fechaAvaluo = default(DateOnly);
         if (!garantiaExistenteId.HasValue)
         {

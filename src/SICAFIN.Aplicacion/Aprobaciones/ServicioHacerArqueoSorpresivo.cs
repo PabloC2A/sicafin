@@ -145,7 +145,7 @@ public sealed class ServicioHacerArqueoSorpresivo
             return RespuestaAplicacion.Fallo<ArqueoSorpresivoCalculadoDto>(actor.Error.Codigo, actor.Error.Mensaje);
         }
 
-        if (consulta.Detalles is null || consulta.Detalles.Count == 0)
+        if (consulta.Detalles is not { Count: > 0 })
         {
             return RespuestaAplicacion.Fallo<ArqueoSorpresivoCalculadoDto>(
                 "E-TES-ARQUEO-SIN-DETALLE",
@@ -219,7 +219,7 @@ public sealed class ServicioHacerArqueoSorpresivo
                 "El identificador del comando es obligatorio.");
         }
 
-        if (comando.Detalles is null || comando.Detalles.Count == 0)
+        if (comando.Detalles is not { Count: > 0 })
         {
             return RespuestaAplicacion.Fallo<ArqueoSorpresivoCerradoDto>(
                 "E-TES-ARQUEO-SIN-DETALLE",
@@ -259,15 +259,11 @@ public sealed class ServicioHacerArqueoSorpresivo
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolSupervisor, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoHacerArqueoSorpresivo, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un supervisor activo con el permiso d2.hacer_arqueo_sorpresivo puede ejecutar un arqueo sorpresivo.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoHacerArqueoSorpresivo,
+                "Se requiere el permiso vigente d2.hacer_arqueo_sorpresivo para ejecutar un arqueo sorpresivo.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<TurnoCaja>> ResolverTurnoAbiertoAsync(
@@ -455,6 +451,9 @@ public sealed class ServicioHacerArqueoSorpresivo
         public Guid ComandoId => comando.ComandoId;
         public string Operacion => OperacionHacerArqueoSorpresivo;
         public string EntidadTabla => TablaArqueoCaja;
+
+        public Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado>> Autorizar =>
+            (tx, ct) => servicio.AutorizarSupervisorAsync(tx, supervisorId, ct);
 
         public Task<Resultado<SalidaComando<ArqueoSorpresivoCerradoDto>>> Ejecutar(
             ITransaccionUnidadDeTrabajo transaccion,

@@ -47,6 +47,8 @@ public static class RegistroDescriptoresPantallas
             EvaluarDefecto),
         new(typeof(PantallaSupervisionCajaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Caja y ventanilla", 14, MaterialIconKind.ShieldAccountOutline,
             EvaluarDefecto),
+        new(typeof(PantallaRecaudacionCompuestaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Caja y ventanilla", 15, MaterialIconKind.CashMultiple,
+            EvaluarDefecto),
 
         // ---------- Institución · Créditos ----------
         new(typeof(PantallaSolicitudCreditoViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Créditos", 15, MaterialIconKind.FileDocumentOutline,
@@ -91,13 +93,23 @@ public static class RegistroDescriptoresPantallas
         new(typeof(PantallaIncidentesSeguridadViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Privacidad y seguridad", 41, MaterialIconKind.ShieldLockOutline,
             EvaluarDefecto),
 
-        // ---------- Institución · Auditoría interna ----------
+        // ---------- Institución · Historial de auditoría y verificación ----------
+        new(typeof(PantallaHistorialAuditoriaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Historial de auditoría", 47, MaterialIconKind.History,
+            (s, _) => s.TieneAlgunaCapacidad([
+                CatalogoPermisos.AuditoriaConsultar,
+                CatalogoPermisos.AuditoriaVerificarIntegridad,
+            ])),
+        new(typeof(PantallaIntegridadAuditoriaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Historial de auditoría", 48, MaterialIconKind.ShieldCheckOutline,
+            (s, p) => s.TieneAlgunaCapacidad([
+                CatalogoPermisos.AuditoriaConsultar,
+                CatalogoPermisos.AuditoriaVerificarIntegridad,
+            ]) || s.TieneAccesoOperativoOLectura(p.Permisos)),
+
+        // ---------- Institución · Auditoría interna (deshabilitada por defecto si capacidad es externa) ----------
         new(typeof(PantallaAuditoriasYHallazgosViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Auditoría interna", 50, MaterialIconKind.ScaleBalance,
             (s, _) => s.TieneCapacidad(CatalogoPermisos.AuditoriaInterna),
             OrdenAccesoRapido: 9, TituloAccesoRapido: "Auditorías y hallazgos"),
         new(typeof(PantallaPlanesAccionAuditoriaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Auditoría interna", 51, MaterialIconKind.ScaleBalance,
-            EvaluarDefecto),
-        new(typeof(PantallaIntegridadAuditoriaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Auditoría interna", 52, MaterialIconKind.ScaleBalance,
             EvaluarDefecto),
         new(typeof(PantallaRevisionCarteraAuditoriaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Auditoría interna", 53, MaterialIconKind.ScaleBalance,
             EvaluarDefecto),
@@ -164,6 +176,22 @@ public static class RegistroDescriptoresPantallas
             EvaluarDefecto),
         new(typeof(PantallaDivisionTerritorialViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Organizacion, "Organización", 2, MaterialIconKind.CogOutline,
             EvaluarDefecto),
+        new(typeof(PantallaCapacidadesInstitucionalesViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Organizacion, "Organización", 3, MaterialIconKind.ToggleSwitchOutline,
+            (s, _) => s.TieneCapacidad(CatalogoPermisos.ConfigurarCapacidadesInstitucionales)),
+        new(typeof(PantallaAutorizacionesExternasViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Organizacion, "Organización", 4, MaterialIconKind.FileSign,
+            (s, _) => s.TieneAlgunaCapacidad([
+                CatalogoPermisos.InstitucionVer,
+                CatalogoPermisos.ConfigurarCapacidadesInstitucionales,
+                CatalogoPermisos.AdmitirSocio,
+                CatalogoPermisos.RecibirSolicitudDeCredito,
+            ])),
+        new(typeof(PantallaGestionDocumentalViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Organizacion, "Organización", 5, MaterialIconKind.FolderFileOutline,
+            (s, _) => s.TieneAlgunaCapacidad([
+                CatalogoPermisos.DocumentosConsultar,
+                CatalogoPermisos.DocumentosAdjuntar,
+                CatalogoPermisos.InstitucionVer,
+                CatalogoPermisos.ConfigurarCapacidadesInstitucionales,
+            ])),
 
         // ---------- Administración · Sistema y Catálogos ----------
         new(typeof(PantallaTiposTransaccionViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 1, MaterialIconKind.SwapHorizontal,
@@ -181,7 +209,11 @@ public static class RegistroDescriptoresPantallas
         new(typeof(PantallaSenalesAlertaViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 7, MaterialIconKind.ShieldCheckOutline,
             EvaluarDefecto),
         new(typeof(PantallaParametrosYFeriadosViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 8, MaterialIconKind.CogOutline,
-            EvaluarDefecto),
+            (s, p) => s.TieneAlgunaCapacidad([
+                CatalogoPermisos.VersionarParametroNormativo,
+                CatalogoPermisos.InstitucionVer,
+                CatalogoPermisos.ConfigurarCapacidadesInstitucionales,
+            ]) || EvaluarDefecto(s, p)),
         new(typeof(PantallaPoliticasRiesgoViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 9, MaterialIconKind.ShieldCheckOutline,
             EvaluarDefecto),
         new(typeof(PantallaNormasYAlertasViewModel), ModuloMenuSuperior.Administracion, GrupoAdministracion.Sistema, "Sistema", 10, MaterialIconKind.ShieldCheckOutline,

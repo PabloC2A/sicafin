@@ -9,12 +9,14 @@
 /// <param name="NombreUsuario">Nombre de usuario asociado para establecer el ámbito de sesión.</param>
 /// <param name="HuellaToken">Resumen SHA-256 hexadecimal almacenado en <c>aud_sesion_usuario.huella_token</c>.</param>
 /// <param name="Roles">Roles efectivos vigentes del usuario en la fecha operativa actual.</param>
+/// <param name="InicioUtc">Instante UTC de creación de la sesión en <c>aud_sesion_usuario.inicio</c> para expiración absoluta (ASVS 7.3.2).</param>
 public sealed record SesionActivaParaValidacion(
     Guid SesionId,
     Guid UsuarioId,
     string NombreUsuario,
     string? HuellaToken,
-    IReadOnlyList<string> Roles);
+    IReadOnlyList<string> Roles,
+    DateTimeOffset? InicioUtc = null);
 
 /// <summary>
 /// Resultado técnico del intento de cierre de una sesión vencida en <c>aud_sesion_usuario</c>

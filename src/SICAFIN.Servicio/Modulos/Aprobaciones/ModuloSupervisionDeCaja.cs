@@ -1,7 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection.Extensions;
 using SICAFIN.Aplicacion.Aprobaciones;
 using SICAFIN.Aplicacion.Comun;
-using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.CajaOperativa;
 using SICAFIN.Aplicacion.Puertos.Catalogos;
 using SICAFIN.Aplicacion.Puertos.Contabilidad;

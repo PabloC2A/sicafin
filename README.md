@@ -19,7 +19,7 @@ El código anterior a la replanificación reside en la etiqueta git `legado` (`g
 | `src/SICAFIN.Servicio` | Host y raíz de composición | Contratos, Aplicación, las tres infraestructuras |
 | `src/SICAFIN.Escritorio` | Interfaz Avalonia | Contratos |
 | `tests/SICAFIN.Pruebas` | Pruebas (`xunit.v3` + `Microsoft.Testing.Platform`) | todos menos Contratos |
-| `database/` | Diccionario de datos, modelo físico SQLite (`database/sqlite/`) y `caja-inicial.db` | — |
+| `database/` | Fuente única canónica del modelo físico SQLite (`database/sqlite/schema.sql` y `semilla.sql`, embebidos en `SICAFIN.Infraestructura.Datos`) | — |
 | `build/` | Targets de MSBuild (`AvisosTerceros.targets`) y textos SPDX de licencias | — |
 | `docs/` | ADRs (`docs/adr/`), guías (`docs/agentes/`, `docs/operacion/`) e inventario `docs/LICENCIAS_TERCEROS.md` | — |
 | `sqlite/` | Artefactos de despliegue generados desde `database/sqlite/` (`U-02`) | — |
@@ -113,64 +113,17 @@ Write-Host "HuellaAlmacen servidor: $($srv.Thumbprint)"
 Write-Host "HuellaSpkiCaSha256 CA: $huellaSpki"
 ```
 
-### 2. Inicializar `caja.db` local cifrada desde `database/sqlite/`
+### 2. Inicializar o migrar `caja.db` local cifrada desde la fuente única embebida
 
-`database/sqlite/caja-inicial.db` se entrega **sin cifrar** (`application_id = 1129463873`, `user_version = 4`) y nunca se modifica directamente. Para ejecutar la suite automatizada (`dotnet test`) no hace falta inicializar nada manualmente: `BaseDePrueba` copia `caja-inicial.db` a una carpeta temporal por cada prueba y la abre con `FabricaConexiones` en modo de prueba sin cifrado.
+La fuente única del esquema SQLite reside en `database/sqlite/schema.sql` y `database/sqlite/semilla.sql` (`application_id = 1129463873`, `user_version = 11`), embebidos directamente en `SICAFIN.Infraestructura.Datos`. Para ejecutar la suite automatizada (`dotnet test`) no hace falta inicializar nada manualmente: `BaseDePrueba` construye una única plantilla temporal en caché desde el esquema embebido vía `FabricaConexiones`.
 
-Para ejecutar `SICAFIN.Servicio` en local sí necesitas una base cifrada con **SQLite3MC** (`cipher=sqlcipher&legacy=4`): `VerificacionArranque` rechaza bases sin cifrar y `SqliteConnection.BackupDatabase` / `RespaldoBase.GenerarCopia` solo respaldan desde una base operativa ya cifrada hacia un destino cifrado (`ADR-039`, porque SQLCipher v4 reserva bytes por página). Tampoco sirve un binario genérico `sqlite3`, ya que carece de `SQLite3MC` y de las funciones escalares `sha256()` y `ctx_sesion()`.
+Para ejecutar `SICAFIN.Servicio` en local necesitas una base cifrada con **SQLite3MC** (`cipher=sqlcipher&legacy=4`):
 
-Para crear `%LOCALAPPDATA%\SICAFIN\dev\caja.db` con una clave de desarrollo de 256 bits (por ejemplo, `"x'<64 caracteres hexadecimales>'"`), ejecuta un flujo C# sobre `SICAFIN.Infraestructura.Datos` (`FabricaConexiones` + `FuncionesSql`):
+- **Inicialización recomendada (flujo automático de desarrollo):** ejecuta `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/dev-local.ps1`. El script compila `SICAFIN.Servicio`, inicializa la base cifrada si no existe (`--inicializar-base`), ejecuta migraciones pendientes con respaldo cifrado previo si la base está en una versión anterior (`--migrar-base`) y aprovisiona el usuario de desarrollo.
+- **Inicialización manual desde CLI:** `SICAFIN.Servicio --inicializar-base --Datos:RutaBase=<ruta> --Datos:ClaveBase=<clave> --Datos:Proteccion=Dpapi` (internamente invoca `FabricaConexiones.InicializarBaseCifrada`).
+- **Migración manual de una base existente:** `SICAFIN.Servicio --migrar-base --Datos:RutaBase=<ruta> --Datos:ClaveBase=<clave> --Datos:Proteccion=Dpapi` (genera respaldo cifrado verificado previo antes de aplicar migraciones).
 
-- **Opción A (cifrar una copia de `database/sqlite/caja-inicial.db`):** copia `database/sqlite/caja-inicial.db` a `%LOCALAPPDATA%\SICAFIN\dev\caja.db`, ábrela en C# con `SQLite3MC` sin clave (`Mode = SqliteOpenMode.ReadWrite`), ejecuta `PRAGMA journal_mode = DELETE; PRAGMA cipher = 'sqlcipher'; PRAGMA legacy = 4; PRAGMA rekey = '<clave>';`, cierra y valida con `FabricaConexiones.VerificarArranque()`. Una vez operativa, puedes generar copias cifradas adicionales con `RespaldoBase.GenerarCopia`.
-- **Opción B (reconstruir desde SQL sobre una base cifrada vacía, equivalente a `FabricaConexionesPruebas.CrearCopiaCifrada`):**
-
-```csharp
-using Microsoft.Data.Sqlite;
-using SICAFIN.Infraestructura.Datos.Conexion;
-
-var ruta = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SICAFIN", "dev", "caja.db");
-var clave = "<CLAVE_DESARROLLO_256_BITS>";
-var sesionInstalacion = Guid.Parse("01920000-0000-7000-8000-000000000001");
-Directory.CreateDirectory(Path.GetDirectoryName(ruta)!);
-
-var cadena = new SqliteConnectionStringBuilder
-{
-    DataSource = $"{new Uri(Path.GetFullPath(ruta)).AbsoluteUri}?cipher=sqlcipher&legacy=4",
-    Mode = SqliteOpenMode.ReadWriteCreate,
-    Password = clave,
-    Pooling = false,
-}.ToString();
-
-using (var cn = new SqliteConnection(cadena))
-{
-    cn.Open();
-    FuncionesSql.Registrar(cn, () => sesionInstalacion); // Registra sha256() y ctx_sesion()
-    using var cmd = cn.CreateCommand();
-    cmd.CommandText = "PRAGMA application_id = 1129463873; PRAGMA foreign_keys = ON; PRAGMA user_version = 4;";
-    cmd.ExecuteNonQuery();
-
-    using (var tx = cn.BeginTransaction(deferred: false))
-    {
-        cmd.Transaction = tx;
-        cmd.CommandText = File.ReadAllText("database/sqlite/schema_completo.sql");
-        cmd.ExecuteNonQuery();
-        tx.Commit();
-    }
-
-    cmd.Transaction = null;
-    cmd.CommandText = File.ReadAllText("database/sqlite/05_semilla.sql");
-    cmd.ExecuteNonQuery();
-    cmd.CommandText = "PRAGMA auto_vacuum = INCREMENTAL; VACUUM; PRAGMA journal_mode = WAL;";
-    cmd.ExecuteNonQuery();
-}
-
-var fabrica = new FabricaConexiones(
-    new OpcionesConexion { RutaBase = ruta, ClaveBase = clave, Proteccion = ProteccionClave.Ninguna },
-    () => null);
-var arranque = fabrica.VerificarArranque(); // Debe devolver EstadoArranque.Operativo
-```
-
-> **Advertencia:** si se omiten `PRAGMA user_version = 4;` o `PRAGMA application_id = 1129463873;` (por ejemplo, si `user_version` queda menor a `4`), `VerificacionArranque` clasifica la base en `EstadoArranque.Restringido` y bloquea la operación normal del servicio. Verifica siempre que `arranque.Estado == EstadoArranque.Operativo`, que `PRAGMA integrity_check;` devuelve `ok` y que el archivo no inicia con `SQLite format 3`.
+> **Advertencia:** si una base operativa tiene una `user_version` menor a `FabricaConexiones.VersionEsquemaActual` (`11`), `VerificacionArranque` la clasifica en `EstadoArranque.Restringido` y solo permite administración técnica (respaldo y migración mediante `--migrar-base`). Verifica siempre que `arranque.Estado == EstadoArranque.Operativo`, que `PRAGMA integrity_check;` devuelve `ok` y que el archivo no inicia con `SQLite format 3`.
 
 ### 3. Configurar `appsettings.Development.json` y arrancar
 
@@ -245,7 +198,7 @@ Esta comprobación no sustituye el arranque manual en una estación limpia ni va
 
 ## Datos y licencias
 
-- `database/` es la fuente única del esquema SQLite y de la base entregada `database/sqlite/caja-inicial.db`. Solo se cambia por PR con la aprobación de `@PabloC2A` (`.github/CODEOWNERS`) y el check `proteccion-datos`.
+- `database/sqlite/` es la fuente única canónica del esquema SQLite (`schema.sql` y `semilla.sql`, embebidos en `SICAFIN.Infraestructura.Datos`). Solo se cambia por PR con la aprobación de `@PabloC2A` (`.github/CODEOWNERS`) y el check `proteccion-datos`.
 - `docs/LICENCIAS_TERCEROS.md` registra toda dependencia directa y transitiva. Un paquete que no conste allí hace fallar las pruebas de arquitectura (`DEC-88`).
 
 ## Para agentes y desarrolladores

@@ -22,8 +22,9 @@ public sealed partial class PantallaSociosViewModel
 
     public IReadOnlyList<Opcion> CausasBaja { get; } =
     [
-        new("RETIRO_VOLUNTARIO", "Retiro voluntario"),
+        new("RETIRO", "Retiro voluntario"),
         new("EXCLUSION", "Exclusión por resolución"),
+        new("PERDIDA_DE_VINCULO", "Pérdida de vínculo"),
         new("FALLECIMIENTO", "Fallecimiento"),
     ];
 
@@ -34,6 +35,7 @@ public sealed partial class PantallaSociosViewModel
     ];
 
     public IReadOnlyList<OpcionPoliticaRetencion> PoliticasRetencion { get; } = CatalogoPoliticasRetencion.Predeterminadas;
+    public IReadOnlyList<string> TiposIdentificacionBusqueda { get; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda;
 
     public ObservableCollection<OpcionVinculoComunCatalogo> VinculosComunesDisponibles { get; } =
         [new OpcionVinculoComunCatalogo(string.Empty, "Seleccione el vínculo común")];
@@ -65,6 +67,7 @@ public sealed partial class PantallaSociosViewModel
     public bool PuedeVerLiquidacion => PuedeLiquidarHaberes || PuedePagarLiquidacion;
 
     // --- Admisión ---
+    [ObservableProperty] public partial string TipoIdentificacionAdmisionBusqueda { get; set; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
     [ObservableProperty] public partial string IdentificacionAdmisionBusqueda { get; set; } = string.Empty;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenPersonaAdmision))]
@@ -88,6 +91,7 @@ public sealed partial class PantallaSociosViewModel
     [ObservableProperty] public partial string ResumenSocioAdmitido { get; private set; } = string.Empty;
 
     // --- Baja ---
+    [ObservableProperty] public partial string TipoIdentificacionBajaBusqueda { get; set; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
     [ObservableProperty] public partial string IdentificacionBajaBusqueda { get; set; } = string.Empty;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenSocioBaja), nameof(ResumenSocioLiquidacion))]
@@ -110,6 +114,7 @@ public sealed partial class PantallaSociosViewModel
     [NotifyPropertyChangedFor(nameof(ResumenSocioLiquidacion))]
     public partial string LiquidacionSocioId { get; set; } = string.Empty;
     [ObservableProperty] public partial string PlazoDiasEstatutoTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FirmaCompensacionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenLiquidacion { get; private set; } = string.Empty;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenLiquidacionAPagar))]
@@ -295,7 +300,9 @@ public sealed partial class PantallaSociosViewModel
     private async Task BuscarPersonaAdmisionAsync(CancellationToken ct)
     {
         var entrada = IdentificacionAdmisionBusqueda.Trim();
-        var tipo = entrada.Length == 13 && entrada.All(char.IsDigit) ? "RUC" : "Cédula";
+        var tipo = TipoIdentificacionAdmisionBusqueda == "Cédula" && entrada.Length == 13 && entrada.All(char.IsDigit)
+            ? "RUC"
+            : TipoIdentificacionAdmisionBusqueda;
         var (persona, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
             Canal, tipo, entrada, Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), ct);
         PersonaAdmisionEncontrada = persona;
@@ -312,7 +319,9 @@ public sealed partial class PantallaSociosViewModel
     private async Task BuscarSocioBajaAsync(CancellationToken ct)
     {
         var entrada = IdentificacionBajaBusqueda.Trim();
-        var tipo = entrada.Length == 13 && entrada.All(char.IsDigit) ? "RUC" : "Cédula";
+        var tipo = TipoIdentificacionBajaBusqueda == "Cédula" && entrada.Length == 13 && entrada.All(char.IsDigit)
+            ? "RUC"
+            : TipoIdentificacionBajaBusqueda;
         var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
             Canal, tipo, entrada, Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), ct);
         SocioBajaEncontrado = socio;
@@ -444,6 +453,12 @@ public sealed partial class PantallaSociosViewModel
             return Task.CompletedTask;
         }
 
+        if (_archivoEvidenciaAdmision is not { } archivoEv)
+        {
+            PublicarAviso(TipoNotificacion.Error, "Adjunte la evidencia del vínculo común antes de registrar.");
+            return Task.CompletedTask;
+        }
+
         var solicitud = new AdmitirSocioSolicitud
         {
             PersonaId = personaId.ToString("D"),
@@ -454,13 +469,10 @@ public sealed partial class PantallaSociosViewModel
             FechaSolicitud = fechaSol.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             EsFundador = AdmisionEsFundador,
             Solicitud = FormatosOperativos.CrearArchivoRespaldo(
-                archivoSol, "SOLICITUD_ADMISION", "INTERNA", politicaId.ToString("D")),
+                archivoSol, "FORMULARIO", "INTERNA", politicaId.ToString("D")),
+            Evidencia = FormatosOperativos.CrearArchivoRespaldo(
+                archivoEv, "EVIDENCIA", "INTERNA", politicaId.ToString("D")),
         };
-        if (_archivoEvidenciaAdmision is { } archivoEv)
-        {
-            solicitud.Evidencia = FormatosOperativos.CrearArchivoRespaldo(
-                archivoEv, "EVIDENCIA_VINCULO", "INTERNA", politicaId.ToString("D"));
-        }
 
         return EjecutarEscrituraAsync(
             "D3.AdmitirSocio",
@@ -524,7 +536,12 @@ public sealed partial class PantallaSociosViewModel
             }
 
             solicitud.DocumentoRespaldo = FormatosOperativos.CrearArchivoRespaldo(
-                archivoRespaldo, "RESPALDO_BAJA_SOCIO", "CONFIDENCIAL", politicaBajaId.ToString("D"));
+                archivoRespaldo, "FORMULARIO", "CONFIDENCIAL", politicaBajaId.ToString("D"));
+        }
+        else if (causa.Codigo is "RETIRO" or "FALLECIMIENTO")
+        {
+            PublicarAviso(TipoNotificacion.Error, "Adjunte el documento de respaldo obligatorio para registrar la baja.");
+            return Task.CompletedTask;
         }
 
         return EjecutarEscrituraAsync(
@@ -566,7 +583,18 @@ public sealed partial class PantallaSociosViewModel
             return Task.CompletedTask;
         }
 
-        var solicitud = new LiquidarHaberesSolicitud { SocioId = socioId.ToString("D") };
+        if (!FormatosOperativos.TryParseUuidOpcional(FirmaCompensacionId, out var firmaId))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Verifique el identificador de la firma de compensación.");
+            return Task.CompletedTask;
+        }
+
+        var solicitud = new LiquidarHaberesSolicitud
+        {
+            SocioId = socioId.ToString("D"),
+            AdmiteFirmaCompensacion = true,
+            SolicitudCompensacionId = firmaId,
+        };
         if (!string.IsNullOrWhiteSpace(PlazoDiasEstatutoTexto))
         {
             if (!int.TryParse(PlazoDiasEstatutoTexto.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var plazo) || plazo <= 0)
@@ -591,6 +619,20 @@ public sealed partial class PantallaSociosViewModel
             r =>
             {
                 var l = r.Liquidacion!;
+                PagoSolicitudAprobacionId = PagoAprobadoPor = ResumenPagoLiquidacion = string.Empty;
+                if (!string.IsNullOrEmpty(l.SolicitudCompensacionPendienteId))
+                {
+                    PagoLiquidacionId = string.Empty;
+                    Canal.Operativo.UltimaLiquidacionId = null;
+                    FirmaCompensacionId = l.SolicitudCompensacionPendienteId;
+                    Canal.Operativo.UltimaSolicitudAprobacionId = FirmaCompensacionId;
+                    ResumenLiquidacion = $"Compensación de {FormatosOperativos.FormatearDolares(l.DeudasCompensadasCentavos)} pendiente de firma. "
+                        + $"Solicitud {FirmaCompensacionId}. Después de la aprobación, vuelva a calcular la liquidación.";
+                    PublicarAviso(TipoNotificacion.Advertencia, "El supervisor debe aprobar la compensación antes de liquidar.");
+                    return;
+                }
+
+                FirmaCompensacionId = string.Empty;
                 Canal.Operativo.UltimaLiquidacionId = l.LiquidacionId;
                 PagoLiquidacionId = l.LiquidacionId;
                 ResumenLiquidacion = $"Liquidación {l.LiquidacionId} ({l.Estado}) · Bruto {FormatosOperativos.FormatearDolares(l.HaberesBrutosCentavos)} · "
@@ -682,6 +724,7 @@ public sealed partial class PantallaSociosViewModel
         _archivoEvidenciaAdmision = null;
         _archivoRespaldoBaja = null;
         NombreArchivoSolicitudAdmision = NombreArchivoEvidenciaAdmision = NombreArchivoRespaldoBaja = string.Empty;
+        TipoIdentificacionAdmisionBusqueda = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
         IdentificacionAdmisionBusqueda = AdmisionPersonaId = AdmisionVinculoId = AdmisionResolucionId = AdmisionDignatarioId =
             AdmisionDescripcionEvidencia = ResumenSocioAdmitido = string.Empty;
         PersonaAdmisionEncontrada = null;
@@ -693,6 +736,7 @@ public sealed partial class PantallaSociosViewModel
         AdmisionEsFundador = false;
         AdmisionFechaSolicitud = DateOnly.FromDateTime(Canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
+        TipoIdentificacionBajaBusqueda = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
         IdentificacionBajaBusqueda = BajaSocioId = BajaMotivoSalida = BajaResolucionId = ResumenBajaSocio = string.Empty;
         SocioBajaEncontrado = null;
         BajaResolucionSeleccionada = ResolucionesDisponibles.FirstOrDefault();
@@ -701,7 +745,7 @@ public sealed partial class PantallaSociosViewModel
         BajaCausa = null;
         BajaFechaSolicitud = DateOnly.FromDateTime(Canal.Reloj.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-        LiquidacionSocioId = PlazoDiasEstatutoTexto = ResumenLiquidacion = string.Empty;
+        LiquidacionSocioId = PlazoDiasEstatutoTexto = FirmaCompensacionId = ResumenLiquidacion = string.Empty;
         PagoLiquidacionId = PagoTurnoId = PagoDocumentoSoporte = PagoSolicitudAprobacionId = PagoAprobadoPor =
             PagoBeneficiarioFinal = PagoOrigenFondos = PagoDestinoFondos = PagoFormaLicitud = PagoArchivoLicitudId =
             ResumenPagoLiquidacion = string.Empty;

@@ -254,15 +254,11 @@ public sealed class ServicioAtenderAlertasDeCumplimiento(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolPermitido, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoAtenderAlertas, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Se requieren el rol Representante Legal y el permiso para atender alertas de cumplimiento.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoAtenderAlertas,
+                "Se requiere el permiso efectivo para atender alertas de cumplimiento.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<AlertaCumplimientoDto>>> EjecutarGestionarAsync(

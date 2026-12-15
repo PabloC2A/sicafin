@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.ControlAcceso;
@@ -339,8 +339,8 @@ public sealed class ConfigurarInstitucionIntegracionPruebas : BaseDePrueba
         using var tx = cn.BeginTransaction(deferred: false);
         cn.Execute(
             """
-            INSERT INTO reg_provincia (provincia_id, nombre) VALUES ('11', 'Loja');
-            INSERT INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1101', '11', 'Loja');
+            INSERT OR IGNORE INTO reg_provincia (provincia_id, nombre) VALUES ('11', 'Loja');
+            INSERT OR IGNORE INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1101', '11', 'Loja');
             INSERT INTO reg_parroquia (parroquia_id, canton_id, nombre, tipo) VALUES
                 ('110150', '1101', 'El Sagrario', 'URBANA'),
                 ('110151', '1101', 'San Sebastián', 'URBANA');
@@ -424,18 +424,9 @@ public sealed class ConfigurarInstitucionIntegracionPruebas : BaseDePrueba
         return login.Valor;
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioIniciarSesion CrearServicioIniciarSesion(TimeProvider reloj, DerivadorClaves derivador)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         return new ServicioIniciarSesion(
             new UnidadDeTrabajo(fabrica, new TraductorErrores(), reloj),
             new UsuarioRepositorio(new ConsultaSql(fabrica)),
@@ -448,7 +439,7 @@ public sealed class ConfigurarInstitucionIntegracionPruebas : BaseDePrueba
 
     private ServicioConfigurarInstitucionYOficinas CrearServicioConfiguracion(TimeProvider reloj)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         return new ServicioConfigurarInstitucionYOficinas(
             new UnidadDeTrabajo(fabrica, traductor, reloj),

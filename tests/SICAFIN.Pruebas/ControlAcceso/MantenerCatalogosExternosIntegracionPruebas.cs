@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.ControlAcceso;
@@ -762,19 +762,7 @@ public sealed class MantenerCatalogosExternosIntegracionPruebas : BaseDePrueba
     {
         SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
         InsertarUsuarioConRol("admin.catalogos", "0102030405", Rol.AdministradorSistemaId, hashClave);
-        var cajeroId = InsertarUsuarioConRol("cajero.catalogos", "0102030406", RolCajeroId, hashClave);
-
-        using var cn = AbrirConexion();
-        using var tx = cn.BeginTransaction(deferred: false);
-        cn.Execute(
-            """
-            INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite)
-            VALUES (@rolId, @permiso, 0);
-            """,
-            new { rolId = RolCajeroId.ToString("D"), permiso = ServicioMantenerCatalogosExternos.PermisoMantenerCatalogosExternos },
-            tx);
-        tx.Commit();
-        _ = cajeroId;
+        _ = InsertarUsuarioConRol("cajero.catalogos", "0102030406", RolCajeroId, hashClave);
     }
 
     private Guid InsertarUsuarioConRol(string nombreUsuario, string cedula, Guid rolId, string hashClave)
@@ -843,18 +831,9 @@ public sealed class MantenerCatalogosExternosIntegracionPruebas : BaseDePrueba
         return login.Valor;
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioIniciarSesion CrearServicioIniciarSesion(TimeProvider reloj, DerivadorClaves derivador)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         return new ServicioIniciarSesion(
             new UnidadDeTrabajo(fabrica, new TraductorErrores(), reloj),
             new UsuarioRepositorio(new ConsultaSql(fabrica)),
@@ -867,7 +846,7 @@ public sealed class MantenerCatalogosExternosIntegracionPruebas : BaseDePrueba
 
     private ServicioMantenerCatalogosExternos CrearServicioCatalogos(TimeProvider reloj)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         return new ServicioMantenerCatalogosExternos(
             new UnidadDeTrabajo(fabrica, traductor, reloj),

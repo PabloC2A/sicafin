@@ -254,15 +254,11 @@ public sealed class ServicioElaborarInformeDeCalificacion(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolContador, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoElaborarInforme, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO",
-                "Se requieren el rol Contador y el permiso d7.elaborar_informe_de_calificacion para esta operación.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoElaborarInforme,
+                "Se requiere el permiso efectivo d7.elaborar_informe_de_calificacion para esta operación.")
+            .Evaluar(rolesYPermisos);
     }
 
     private static InformeCalificacionDto Proyectar(InformeCalificacion informe, string huella) =>

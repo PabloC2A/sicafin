@@ -126,10 +126,12 @@
                 <TextBlock Text="Registrar admisión de socio" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Persona por admitir (cédula o RUC)" Classes="etiqueta-campo" />
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                      <TextBox Text="{Binding IdentificacionAdmisionBusqueda}" PlaceholderText="Cédula o RUC" AutomationProperties.Name="Cédula o RUC de la persona por admitir" />
-                      <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar" Command="{Binding BuscarPersonaAdmisionCommand}" />
+                    <TextBlock Text="Persona por admitir *" Classes="etiqueta-campo" />
+                    <Grid ColumnDefinitions="120,*,Auto" ColumnSpacing="8">
+                      <ComboBox Grid.Column="0" ItemsSource="{Binding TiposIdentificacionBusqueda}" SelectedItem="{Binding TipoIdentificacionAdmisionBusqueda}"
+                                HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de identificación para admisión" />
+                      <TextBox Grid.Column="1" Text="{Binding IdentificacionAdmisionBusqueda}" PlaceholderText="Documento de identidad" AutomationProperties.Name="Identificación de la persona por admitir" />
+                      <Button Grid.Column="2" Classes="boton-secundario" Content="Buscar" Command="{Binding BuscarPersonaAdmisionCommand}" />
                     </Grid>
                     <Border Classes="resumen-operacion">
                       <TextBlock Text="{Binding ResumenPersonaAdmision}" TextWrapping="Wrap" />
@@ -172,10 +174,10 @@
                          PlaceholderText="Descripción de la evidencia del vínculo común"  AutomationProperties.Name="Registrar admisión de socio"/>
                 <CheckBox Content="Socio fundador" IsChecked="{Binding AdmisionEsFundador}" />
                 <StackPanel Orientation="Horizontal" Spacing="12">
-                  <Button Classes="boton-secundario" Content="Adjuntar solicitud firmada"
+                  <Button Classes="boton-secundario" Content="Adjuntar solicitud firmada *"
                           Command="{Binding ElegirSolicitudAdmisionCommand}" />
                   <TextBlock Text="{Binding NombreArchivoSolicitudAdmision}" VerticalAlignment="Center" Classes="texto-secundario" />
-                  <Button Classes="boton-secundario" Content="Adjuntar evidencia (opcional)"
+                  <Button Classes="boton-secundario" Content="Adjuntar evidencia *"
                           Command="{Binding ElegirEvidenciaAdmisionCommand}" />
                   <TextBlock Text="{Binding NombreArchivoEvidenciaAdmision}" VerticalAlignment="Center" Classes="texto-secundario" />
                 </StackPanel>
@@ -199,10 +201,12 @@
                 <TextBlock Text="Registrar baja de socio" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Socio (cédula o RUC)" Classes="etiqueta-campo" />
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                      <TextBox Text="{Binding IdentificacionBajaBusqueda}" PlaceholderText="Cédula o RUC del socio" AutomationProperties.Name="Cédula o RUC del socio" />
-                      <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar" Command="{Binding BuscarSocioBajaCommand}" />
+                    <TextBlock Text="Socio *" Classes="etiqueta-campo" />
+                    <Grid ColumnDefinitions="120,*,Auto" ColumnSpacing="8">
+                      <ComboBox Grid.Column="0" ItemsSource="{Binding TiposIdentificacionBusqueda}" SelectedItem="{Binding TipoIdentificacionBajaBusqueda}"
+                                HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de identificación para baja" />
+                      <TextBox Grid.Column="1" Text="{Binding IdentificacionBajaBusqueda}" PlaceholderText="Documento de identidad del socio" AutomationProperties.Name="Identificación del socio" />
+                      <Button Grid.Column="2" Classes="boton-secundario" Content="Buscar" Command="{Binding BuscarSocioBajaCommand}" />
                     </Grid>
                     <Border Classes="resumen-operacion">
                       <TextBlock Text="{Binding ResumenSocioBaja}" TextWrapping="Wrap" />
@@ -226,16 +230,16 @@
                               AutomationProperties.Name="Resolución aprobada (requerido en exclusión)" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Política documental (si adjunta respaldo)" Classes="etiqueta-campo" />
+                    <TextBlock Text="Política documental *" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding PoliticasRetencion}" SelectedItem="{Binding BajaPoliticaRetencionSeleccionada}"
                               HorizontalAlignment="Stretch"
                               DisplayMemberBinding="{Binding Etiqueta, x:DataType=pres:OpcionPoliticaRetencion}"
-                              AutomationProperties.Name="Política documental (si adjunta respaldo)" />
+                              AutomationProperties.Name="Política documental *" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <TextBox Text="{Binding BajaMotivoSalida}" MaxLength="400" PlaceholderText="Motivo de salida"  AutomationProperties.Name="Registrar baja de socio"/>
+                <TextBox Text="{Binding BajaMotivoSalida}" MaxLength="30" PlaceholderText="Motivo de salida (máx. 30 caracteres) *"  AutomationProperties.Name="Registrar baja de socio"/>
                 <StackPanel Orientation="Horizontal" Spacing="12">
-                  <Button Classes="boton-secundario" Content="Adjuntar respaldo (opcional)"
+                  <Button Classes="boton-secundario" Content="Adjuntar respaldo *"
                           Command="{Binding ElegirRespaldoBajaCommand}" />
                   <TextBlock Text="{Binding NombreArchivoRespaldoBaja}" VerticalAlignment="Center" Classes="texto-secundario" />
                 </StackPanel>
@@ -267,6 +271,11 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Plazo estatutario en días (opcional)" Classes="etiqueta-campo" />
                     <TextBox Text="{Binding PlazoDiasEstatutoTexto}"  AutomationProperties.Name="Plazo estatutario en días (opcional)"/>
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Solicitud de firma de compensación (opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding FirmaCompensacionId}" AutomationProperties.Name="Solicitud de firma de compensación"
+                             PlaceholderText="Deje vacío para iniciar una solicitud" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Calcular liquidación"

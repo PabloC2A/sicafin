@@ -478,7 +478,7 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
                 plazoEjecucionRes.Valor,
                 plazoVigenciaRes.Valor,
                 ahoraUtc,
-                archivoOficioId: null,
+                archivoOficioId: b.ArchivoId,
                 huellaOficio: null,
                 huellaSolicitud: string.Empty)).ToArray();
 
@@ -576,15 +576,11 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolRepresentanteLegal, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoAplicarOrdenJudicial, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Representante Legal vigente con el permiso d3.aplicar_orden_judicial_a_una_cuenta puede aplicar o levantar órdenes judiciales.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoAplicarOrdenJudicial,
+                "Se requiere el permiso vigente d3.aplicar_orden_judicial_a_una_cuenta para aplicar o levantar órdenes judiciales.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<BloqueoAhorroDto>>> EjecutarAplicarOrdenEnTransaccionAsync(
@@ -652,7 +648,7 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
 
         var archivoOficio = archivoRes.Valor;
 
-        var (saldoBloqueadoAntes, saldoDisponibleVistaAntes) = await _bloqueos
+        var (_, saldoDisponibleVistaAntes) = await _bloqueos
             .ObtenerDisponibilidadCuenta(tx, cuenta.CuentaAhorroId, ct)
             .ConfigureAwait(false);
 
@@ -702,7 +698,8 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
                 fechaOperativa.Value,
                 comando.OrdenNumero,
                 comando.OrdenAutoridad,
-                recibidaUtc);
+                recibidaUtc,
+                archivoOficio?.ArchivoId);
             if (bloqueoRes.EsFallo)
             {
                 return bloqueoRes.Error;
@@ -751,7 +748,8 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
                     fechaOperativa.Value,
                     comando.OrdenNumero,
                     comando.OrdenAutoridad,
-                    recibidaUtc)
+                    recibidaUtc,
+                    archivoOficio?.ArchivoId)
                 : BloqueoAhorro.CrearOrdenJudicial(
                     Guid.CreateVersion7(),
                     cuenta.CuentaAhorroId,
@@ -759,7 +757,8 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
                     fechaOperativa.Value,
                     comando.OrdenNumero,
                     comando.OrdenAutoridad,
-                    recibidaUtc);
+                    recibidaUtc,
+                    archivoOficio?.ArchivoId);
 
             if (creacionBloqueo.EsFallo)
             {
@@ -1083,17 +1082,14 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
             return Error.Funcional("E-AHO-CUENTA-NO-ENCONTRADA", "La cuenta de ahorro asociada no existe.");
         }
 
-        var productoCtx = await _cuentas.ObtenerProductoAhorroVigente(tx, fechaOperativa.Value, ct).ConfigureAwait(false);
-        if (productoCtx is null && cuenta.SaldosComponentes.Count == 0)
+        if (cuenta.Contrato is not { } contrato)
         {
             return Error.Funcional(
                 "E-AHO-PRODUCTO-NO-VIGENTE",
-                "No existe un componente de ahorro vigente asociado a la cuenta para registrar el egreso.");
+                "No existe un contrato de ahorro asociado a la cuenta para registrar el egreso.");
         }
 
-        var componenteId = cuenta.SaldosComponentes.Count > 0
-            ? cuenta.SaldosComponentes[0].ComponenteId
-            : productoCtx!.Componente.ComponenteId;
+        var versionProductoId = contrato.VersionProductoId;
 
         var archivoRes = await ArchivarOficioSiPresenteAsync(
             tx,
@@ -1205,7 +1201,7 @@ public sealed class ServicioAplicarOrdenJudicialACuenta
         var debitoRes = cuenta.DebitarPorTrasladoJudicial(
             Guid.CreateVersion7(),
             contab.TransaccionId,
-            componenteId,
+            versionProductoId,
             montoTraslado,
             fechaOperativa.Value);
         if (debitoRes.EsFallo)

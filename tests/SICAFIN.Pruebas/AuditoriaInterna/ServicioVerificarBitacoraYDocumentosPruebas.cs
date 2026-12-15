@@ -286,7 +286,14 @@ public sealed class ServicioVerificarBitacoraYDocumentosPruebas : BaseDePrueba
             Assert.Equal(ServicioVerificarBitacoraYDocumentos.CodigoErrorPermiso, rechazoCajero.Error.Codigo);
         }
 
-        // Auditor sin permiso d14.verificar_bitacora_y_documentos (antes de concederlo en aud_rol_permiso).
+        // Auditor sin permiso d14.verificar_bitacora_y_documentos ni su equivalente auditoria.verificar_integridad.
+        using (var cnRev = AbrirConexion())
+        {
+            cnRev.Execute(
+                "UPDATE aud_rol_permiso SET permiso = 'auditoria.verificar_integridad.revocado_prueba' WHERE rol_id = @rolId AND permiso = 'auditoria.verificar_integridad';",
+                new { rolId = IdRolAuditor.ToString("D") });
+        }
+
         using (EstablecerSesion(esc.AuditorSinPermiso, [ServicioVerificarBitacoraYDocumentos.RolAuditor]))
         {
             var rechazoPermiso = await servicio.Verificar(new VerificarBitacoraYDocumentosConsulta(), ct);
@@ -440,6 +447,22 @@ public sealed class ServicioVerificarBitacoraYDocumentosPruebas : BaseDePrueba
             "cajero.d14.4",
             IdRolCajero,
             permiso: null);
+
+        if (!concederPermisoAuditor)
+        {
+            cn.Execute(
+                """
+                UPDATE aud_rol_permiso
+                SET permiso = 'd14.verificar_bitacora.revocado_prueba'
+                WHERE rol_id = @rolId AND permiso = @permiso;
+                """,
+                new
+                {
+                    rolId = IdRolAuditor.ToString("D"),
+                    permiso = ServicioVerificarBitacoraYDocumentos.PermisoVerificarBitacoraYDocumentos,
+                },
+                tx);
+        }
 
         tx.Commit();
         return new EscenarioSembrado(auditorUsuario, auditorSinPermiso, cajeroUsuario);

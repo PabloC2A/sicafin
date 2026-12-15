@@ -25,7 +25,8 @@ public sealed record AprobarCierreEjercicioComando(
     Guid? AuditoriaControlId = null,
     string BaseReparto = "AHORRO_PROMEDIO",
     long? PctReservaAprobadoMillonesimas = null,
-    string? DirectorioRespaldo = null);
+    string? DirectorioRespaldo = null,
+    Guid? AutorizacionExternaId = null);
 
 /// <summary>Participación individual propuesta o aprobada para un socio (solo tipos primitivos).</summary>
 public sealed record ExcedenteSocioDto(
@@ -234,15 +235,11 @@ public sealed class ServicioCerrarEjercicioYAbrirElSiguiente(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolContador, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoCerrarEjercicio, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO",
-                "Se requieren el rol Contador y el permiso para cerrar el ejercicio contable.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoCerrarEjercicio,
+                "Se requiere el permiso vigente para cerrar el ejercicio contable.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<PreparacionCierre>> PrepararCierreAsync(
@@ -357,11 +354,11 @@ public sealed class ServicioCerrarEjercicioYAbrirElSiguiente(
             return Error.Funcional(CodigosError.PersistenciaValidacion, "Seleccione un ejercicio contable válido.");
         }
 
-        if (comando.ResolucionAsambleaId == Guid.Empty || comando.AuditoriaControlId == Guid.Empty)
+        if (comando.ResolucionAsambleaId == Guid.Empty || comando.AuditoriaControlId == Guid.Empty || comando.AutorizacionExternaId == Guid.Empty)
         {
             return Error.Funcional(
                 CodigosError.PersistenciaValidacion,
-                "Los identificadores de resolución de asamblea e informe de control no son válidos.");
+                "Los identificadores de resolución de asamblea, autorización externa e informe de control no son válidos.");
         }
 
         var baseRepartoResultado = CierreEjercicio.ParsearBaseReparto(comando.BaseReparto);
@@ -403,7 +400,7 @@ public sealed class ServicioCerrarEjercicioYAbrirElSiguiente(
         var cierre = prep.Cierre;
         var ejercicio = prep.Ejercicio;
 
-        var aprobacionCierre = cierre.Aprobar(comando.ResolucionAsambleaId, comando.AuditoriaControlId);
+        var aprobacionCierre = cierre.Aprobar(comando.ResolucionAsambleaId, comando.AuditoriaControlId, comando.AutorizacionExternaId);
         if (aprobacionCierre.EsFallo)
         {
             return aprobacionCierre.Error;

@@ -63,7 +63,7 @@ public sealed class ProcesosProgramadosRepositorio : IProcesosProgramadosReposit
             f.CausalCierre,
             productoId: null,
             ultimaSecuenciaMovimiento: 0,
-            saldosComponentes: [])).ToArray();
+            versionProductoId: null)).ToArray();
     }
 
     /// <inheritdoc />

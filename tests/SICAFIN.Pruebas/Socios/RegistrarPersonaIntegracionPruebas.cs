@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -327,7 +327,6 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
         var hashClave = derivador.Derivar("Clave!Secretario#2026");
 
         var personaOrigenId = PrepararEscenarioBase(hashClave, otorgarPermisoSecretario: false);
-        OtorgarPermisoARol(RolCajeroId);
 
         var servicioLogin = CrearServicioIniciarSesion(reloj, derivador);
         var servicio = CrearServicioRegistrarPersona(reloj);
@@ -341,7 +340,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
             Assert.Equal("E-SEG-PERMISO-DENEGADO", res.Error.Codigo);
         }
 
-        // 2. Cajero aunque tenga el permiso es rechazado (RBAC estricto de rol SECRETARIO).
+        // 2. Cajero sin permiso d3.registrar_persona es rechazado.
         var sesionCajero = await IniciarSesionAsync(servicioLogin, "cajero.personas", "Clave!Secretario#2026", ct);
         using (SesionActual.Establecer(sesionCajero.UsuarioId, sesionCajero.NombreUsuario, sesionCajero.SesionUsuarioId, sesionCajero.Roles))
         {
@@ -461,16 +460,14 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
             Assert.Equal("E-SEG-PERMISO-DENEGADO", ObtenerCodigoErrorContrato(contactosDenegados));
         }
 
-        // 2. RBAC denegado para CAJERO incluso con el permiso asignado
-        OtorgarPermisoARol(RolCajeroId);
+        // 2. RBAC denegado para CAJERO sin el permiso asignado
         var sesionCajero = await IniciarSesionAsync(servicioLogin, "cajero.personas", "Clave!Secretario#2026", ct);
         using (SesionActual.Establecer(sesionCajero.UsuarioId, sesionCajero.NombreUsuario, sesionCajero.SesionUsuarioId, sesionCajero.Roles))
         {
             var reqBuscarCajero = CrearMensajeContrato("SICAFIN.Contratos.Socios.BuscarPersonaSolicitud");
             FijarPropiedad(reqBuscarCajero, "Identificacion", CedulaExistente);
             var buscarCajero = await InvocarGrpcAsync(grpc, nameof(SociosGrpc.BuscarPersona), reqBuscarCajero, contexto);
-            Assert.False((bool)ObtenerPropiedad(buscarCajero, "Exito")!);
-            Assert.Equal("E-SEG-PERMISO-DENEGADO", ObtenerCodigoErrorContrato(buscarCajero));
+            Assert.True((bool)ObtenerPropiedad(buscarCajero, "Exito")!);
 
             var contactosCajero = await InvocarGrpcAsync(
                 grpc,
@@ -483,6 +480,20 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
 
         // 3. Flujo gRPC exitoso con SECRETARIO autorizado + errores sintácticos de transporte
         OtorgarPermisoARol(RolSecretarioId);
+        using (var cnRol = AbrirConexion())
+        {
+            cnRol.Execute(
+                """
+                INSERT OR IGNORE INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
+                SELECT usuario_id, @rolSecretarioId, '2026-01-01', NULL, @asignadoPor
+                FROM aud_usuario WHERE nombre_usuario = 'secretario.personas';
+                """,
+                new
+                {
+                    rolSecretarioId = RolSecretarioId.ToString("D"),
+                    asignadoPor = SesionActual.UsuarioSistemaId.ToString("D"),
+                });
+        }
         var sesionSec = await IniciarSesionAsync(servicioLogin, "secretario.personas", "Clave!Secretario#2026", ct);
         using (SesionActual.Establecer(sesionSec.UsuarioId, sesionSec.NombreUsuario, sesionSec.SesionUsuarioId, sesionSec.Roles))
         {
@@ -660,7 +671,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
             Assert.Equal("E-PER-GRADO-SUPERA-MAXIMO", gradoSuperaMaximo.Error.Codigo);
 
             // Compensación en almacén binario ante DbException posterior a _almacen.Guardar
-            var fabrica = CrearFabrica();
+            var fabrica = CrearFabricaOperativaConSesionActual();
             var traductor = new TraductorErrores();
             var repoConsentimientosReal = new ConsentimientoDatosRepositorio();
             var servicioConFalloEnConsentimiento = new ServicioRegistrarPersona(
@@ -732,8 +743,8 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
 
         cn.Execute(
             """
-            INSERT INTO reg_provincia (provincia_id, nombre) VALUES ('01', 'Azuay');
-            INSERT INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('0101', '01', 'Cuenca');
+            INSERT OR IGNORE INTO reg_provincia (provincia_id, nombre) VALUES ('01', 'Azuay');
+            INSERT OR IGNORE INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('0101', '01', 'Cuenca');
             INSERT INTO reg_parroquia (parroquia_id, canton_id, nombre, tipo) VALUES (@parroquiaId, '0101', 'Bellavista', 'URBANA');
             """,
             new { parroquiaId = ParroquiaPruebaId },
@@ -785,8 +796,6 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
                 @usuarioCajeroId, @personaCajeroId, 'cajero.personas', @hashClave, 0, 'ACTIVO', '2026-01-01'
             );
             INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
-            VALUES (@usuarioSecretarioId, @rolSecretarioId, '2026-01-01', NULL, @asignadoPor);
-            INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
             VALUES (@usuarioCajeroId, @rolCajeroId, '2026-01-01', NULL, @asignadoPor);
             """,
             new
@@ -798,7 +807,6 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
                 usuarioSecretarioId = usuarioSecretarioId.ToString("D"),
                 usuarioCajeroId = usuarioCajeroId.ToString("D"),
                 hashClave,
-                rolSecretarioId = RolSecretarioId.ToString("D"),
                 rolCajeroId = RolCajeroId.ToString("D"),
                 asignadoPor = SesionActual.UsuarioSistemaId.ToString("D"),
             },
@@ -807,7 +815,30 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
         if (otorgarPermisoSecretario)
         {
             cn.Execute(
-                "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+                """
+                INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, hasta, asignado_por)
+                VALUES (@usuarioSecretarioId, @rolSecretarioId, '2026-01-01', NULL, @asignadoPor);
+                """,
+                new
+                {
+                    usuarioSecretarioId = usuarioSecretarioId.ToString("D"),
+                    rolSecretarioId = RolSecretarioId.ToString("D"),
+                    asignadoPor = SesionActual.UsuarioSistemaId.ToString("D"),
+                },
+                tx);
+        }
+
+        if (otorgarPermisoSecretario)
+        {
+            cn.Execute(
+                "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+                new { rolId = RolSecretarioId.ToString("D"), permiso = ServicioRegistrarPersona.PermisoRegistrarPersona },
+                tx);
+        }
+        else
+        {
+            cn.Execute(
+                "UPDATE aud_rol_permiso SET permiso = 'd3.registrar_persona.revocado_prueba' WHERE rol_id = @rolId AND permiso = @permiso;",
                 new { rolId = RolSecretarioId.ToString("D"), permiso = ServicioRegistrarPersona.PermisoRegistrarPersona },
                 tx);
         }
@@ -822,7 +853,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
         using var cn = AbrirConexion();
         using var tx = cn.BeginTransaction(deferred: false);
         cn.Execute(
-            "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+            "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
             new { rolId = rolId.ToString("D"), permiso = ServicioRegistrarPersona.PermisoRegistrarPersona },
             tx);
         tx.Commit();
@@ -872,18 +903,9 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
         return login.Valor;
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioIniciarSesion CrearServicioIniciarSesion(TimeProvider reloj, DerivadorClaves derivador)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         return new ServicioIniciarSesion(
             new UnidadDeTrabajo(fabrica, new TraductorErrores(), reloj),
             new UsuarioRepositorio(new ConsultaSql(fabrica)),
@@ -896,7 +918,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
 
     private ServicioRegistrarPersona CrearServicioRegistrarPersona(TimeProvider reloj, IAlmacenArchivoDigital? almacen = null)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var archivos = new ArchivoDigitalRepositorio();
         var consentimientos = new ConsentimientoDatosRepositorio();
@@ -914,7 +936,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
 
     private ServicioRegistrarConsentimientoDeDatos CrearServicioConsentimientos(TimeProvider reloj, IAlmacenArchivoDigital? almacen = null)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var consentimientos = new ConsentimientoDatosRepositorio();
         return new ServicioRegistrarConsentimientoDeDatos(

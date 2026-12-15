@@ -347,15 +347,6 @@ public sealed class ServicioCerrarPeriodoContablePruebas : BaseDePrueba
         Assert.Equal(2_200L, corte.Valor.SaldoFinal.Centavos);
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioCerrarPeriodoContable CrearServicio(
         TimeProvider reloj,
         IRespaldoBase respaldoBase,
@@ -363,7 +354,7 @@ public sealed class ServicioCerrarPeriodoContablePruebas : BaseDePrueba
         string? directorioRespaldos = null)
     {
         var traductor = new TraductorErrores();
-        var uow = new UnidadDeTrabajo(CrearFabrica(), traductor, reloj);
+        var uow = new UnidadDeTrabajo(CrearFabricaOperativaConSesionActual(), traductor, reloj);
         var ejecutor = new EjecutorComandoIdempotente(uow, traductor);
 
         return new ServicioCerrarPeriodoContable(

@@ -27,7 +27,9 @@ public sealed class IncidenteSeguridadRepositorio : IIncidenteSeguridadRepositor
                notificado_desde_encargado AS NotificadoDesdeEncargadoUtc,
                riesgo_improbable AS RiesgoImprobable,
                justificacion_riesgo AS JustificacionRiesgo,
-               medidas AS Medidas
+               medidas AS Medidas,
+               medidas_correctivas AS MedidasCorrectivas,
+               cerrado AS Cerrado
         FROM aud_incidente_seguridad
         WHERE incidente_id = @incidenteId
         LIMIT 1;
@@ -47,7 +49,9 @@ public sealed class IncidenteSeguridadRepositorio : IIncidenteSeguridadRepositor
                notificado_desde_encargado AS NotificadoDesdeEncargadoUtc,
                riesgo_improbable AS RiesgoImprobable,
                justificacion_riesgo AS JustificacionRiesgo,
-               medidas AS Medidas
+               medidas AS Medidas,
+               medidas_correctivas AS MedidasCorrectivas,
+               cerrado AS Cerrado
         FROM aud_incidente_seguridad
         WHERE (@soloDatosPersonales IS NULL OR afecta_datos_personales = @soloDatosPersonales)
         ORDER BY detectado DESC, incidente_id DESC
@@ -85,7 +89,9 @@ public sealed class IncidenteSeguridadRepositorio : IIncidenteSeguridadRepositor
             notificado_desde_encargado,
             riesgo_improbable,
             justificacion_riesgo,
-            medidas
+            medidas,
+            medidas_correctivas,
+            cerrado
         ) VALUES (
             @incidenteId,
             @detectado,
@@ -100,7 +106,9 @@ public sealed class IncidenteSeguridadRepositorio : IIncidenteSeguridadRepositor
             @notificadoDesdeEncargado,
             @riesgoImprobable,
             @justificacionRiesgo,
-            @medidas
+            @medidas,
+            @medidasCorrectivas,
+            @cerrado
         );
         """;
 
@@ -119,7 +127,9 @@ public sealed class IncidenteSeguridadRepositorio : IIncidenteSeguridadRepositor
             notificado_desde_encargado = @notificadoDesdeEncargado,
             riesgo_improbable = @riesgoImprobable,
             justificacion_riesgo = @justificacionRiesgo,
-            medidas = @medidas
+            medidas = @medidas,
+            medidas_correctivas = @medidasCorrectivas,
+            cerrado = @cerrado
         WHERE incidente_id = @incidenteId;
         """;
 
@@ -233,7 +243,9 @@ public sealed class IncidenteSeguridadRepositorio : IIncidenteSeguridadRepositor
                 notificadoDesdeEncargado = incidente.NotificadoDesdeEncargadoUtc,
                 riesgoImprobable = incidente.RiesgoImprobable ? 1 : 0,
                 justificacionRiesgo = incidente.JustificacionRiesgo,
-                medidas = incidente.Medidas,
+                medidas = incidente.MedidasContencion,
+                medidasCorrectivas = incidente.MedidasCorrectivas,
+                cerrado = incidente.Cerrado ? 1 : 0,
             },
             transaccion.Transaccion,
             cancellationToken: ct)).ConfigureAwait(false);
@@ -264,7 +276,9 @@ public sealed class IncidenteSeguridadRepositorio : IIncidenteSeguridadRepositor
                 notificadoDesdeEncargado = incidente.NotificadoDesdeEncargadoUtc,
                 riesgoImprobable = incidente.RiesgoImprobable ? 1 : 0,
                 justificacionRiesgo = incidente.JustificacionRiesgo,
-                medidas = incidente.Medidas,
+                medidas = incidente.MedidasContencion,
+                medidasCorrectivas = incidente.MedidasCorrectivas,
+                cerrado = incidente.Cerrado ? 1 : 0,
             },
             transaccion.Transaccion,
             cancellationToken: ct)).ConfigureAwait(false);
@@ -339,7 +353,8 @@ public sealed class IncidenteSeguridadRepositorio : IIncidenteSeguridadRepositor
             fila.NotificadoDesdeEncargadoUtc,
             fila.RiesgoImprobable != 0,
             fila.JustificacionRiesgo,
-            fila.Medidas);
+            fila.Medidas,
+            fila.MedidasCorrectivas);
     }
 
     private sealed class FilaIncidente
@@ -358,5 +373,7 @@ public sealed class IncidenteSeguridadRepositorio : IIncidenteSeguridadRepositor
         public long RiesgoImprobable { get; init; }
         public string? JustificacionRiesgo { get; init; }
         public string Medidas { get; init; } = string.Empty;
+        public string? MedidasCorrectivas { get; init; }
+        public long Cerrado { get; init; }
     }
 }

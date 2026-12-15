@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text;
 using Dapper;
 using Google.Protobuf;
@@ -332,7 +332,7 @@ public sealed class ServicioCerrarTurnoConArqueoPruebas : BaseDePrueba
         builder.Configuration.Sources.Clear();
         builder.Services.AddGrpc();
         var modulos = RegistroServicios.Registrar(builder.Services, builder.Configuration);
-        builder.Services.AddSingleton(CrearFabricaParaPruebas());
+        builder.Services.AddSingleton(CrearFabricaOperativaConSesionActual());
         await using var aplicacion = builder.Build();
         RegistroServicios.Mapear(aplicacion, modulos);
 
@@ -346,7 +346,7 @@ public sealed class ServicioCerrarTurnoConArqueoPruebas : BaseDePrueba
 
     private ServicioCerrarTurnoConArqueo CrearServicio()
     {
-        var fabrica = CrearFabricaParaPruebas();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System);
         var ejecutor = new EjecutorComandoIdempotente(uow, traductor);
@@ -370,7 +370,7 @@ public sealed class ServicioCerrarTurnoConArqueoPruebas : BaseDePrueba
 
     private ServicioAbrirTurno CrearServicioAbrirTurno()
     {
-        var fabrica = CrearFabricaParaPruebas();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var ejecutor = new EjecutorComandoIdempotente(new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System), traductor);
         return new ServicioAbrirTurno(
@@ -384,18 +384,9 @@ public sealed class ServicioCerrarTurnoConArqueoPruebas : BaseDePrueba
 
     private EjecutorComandoIdempotente CrearEjecutor()
     {
-        var fabrica = CrearFabricaParaPruebas();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         return new EjecutorComandoIdempotente(new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System), traductor);
-    }
-
-    private FabricaConexiones CrearFabricaParaPruebas()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
     }
 
     private Escenario Preparar(long saldoSistemaCentavos, bool exigeTestigo, bool abrirTurno = true)
@@ -408,8 +399,8 @@ public sealed class ServicioCerrarTurnoConArqueoPruebas : BaseDePrueba
 
         cn.Execute(
             """
-            INSERT INTO reg_provincia VALUES ('17', 'Pichincha');
-            INSERT INTO reg_canton VALUES ('1701', '17', 'Quito');
+            INSERT OR IGNORE INTO reg_provincia VALUES ('17', 'Pichincha');
+            INSERT OR IGNORE INTO reg_canton VALUES ('1701', '17', 'Quito');
             INSERT INTO reg_parroquia VALUES ('170101', '1701', 'Centro', 'URBANA');
             INSERT INTO reg_institucion (
                 institucion_id, ruc, denominacion, tipo_entidad, resolucion_seps, fecha_resolucion,
@@ -438,7 +429,7 @@ public sealed class ServicioCerrarTurnoConArqueoPruebas : BaseDePrueba
         var supervisor = SembrarUsuario(cn, tx, "supervisor.d1.testigo", "1710000012");
 
         cn.Execute(
-            "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, 'd1.cerrar_turno_con_arqueo', 0);",
+            "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, 'd1.cerrar_turno_con_arqueo', 0);",
             new { rol = RolCajeroId }, tx);
 
         if (abrirTurno)

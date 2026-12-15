@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -61,7 +61,7 @@ public sealed record CobrarCargoDelSocioComando(
     DatosFormularioLicitudEntrada? FormularioLicitud = null,
     string? CodigoTipoTransaccion = null);
 
-/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> mediante.</summary>
+/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c>.</summary>
 public sealed record ComprobanteCobroCargoDto(
     string NombreArchivo,
     string TipoContenido,
@@ -382,15 +382,11 @@ public sealed class ServicioCobrarCargoDelSocio
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolCajero, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoCobrarCargo, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un cajero activo con el permiso d1.cobrar_cargo_del_socio puede cobrar cargos de socios.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoCobrarCargo,
+                "Se requiere el permiso vigente d1.cobrar_cargo_del_socio para cobrar cargos de socios.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<CobroCargoSocioDto>>> EjecutarCobroEnTransaccionAsync(
@@ -897,23 +893,17 @@ public sealed class ServicioCobrarCargoDelSocio
         return turno;
     }
 
-    private async Task RegistrarAlertaSecuencialTrasRechazoAsync(RechazoPlaPendiente rechazo, CancellationToken ct)
-    {
-        var txSecuencial = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
-        await _controlLavado
-            .RegistrarAlertaRechazoEnSecuencial(
-                txSecuencial,
-                new RegistrarAlertaRechazoEfectivoComando(
-                    rechazo.PersonaId,
-                    rechazo.SocioId,
-                    rechazo.FechaOperativa,
-                    rechazo.Monto.Centavos,
-                    rechazo.CodigoSenalPla,
-                    rechazo.Motivo,
-                    ComandoId: null),
-                ct)
-            .ConfigureAwait(false);
-    }
+    private Task<Resultado<Guid>> RegistrarAlertaSecuencialTrasRechazoAsync(RechazoPlaPendiente rechazo, CancellationToken ct) =>
+        _controlLavado.RegistrarAlertaTrasRechazo(
+            new RegistrarAlertaRechazoEfectivoComando(
+                rechazo.PersonaId,
+                rechazo.SocioId,
+                rechazo.FechaOperativa,
+                rechazo.Monto.Centavos,
+                rechazo.CodigoSenalPla,
+                rechazo.Motivo,
+                ComandoId: null),
+            ct);
 
     private async Task<ComprobanteCobroCargoDto?> EmitirComprobantePostCommitAsync(
         CobroCargoSocioDto datos,
@@ -984,34 +974,8 @@ public sealed class ServicioCobrarCargoDelSocio
         return (json, huella);
     }
 
-    private static string CalcularHuellaSolicitud(CobrarCargoDelSocioComando comando)
-    {
-        var carga = new
-        {
-            comando.CargoSocioId,
-            comando.MontoCentavos,
-            comando.TurnoId,
-            DocumentoSoporte = string.IsNullOrWhiteSpace(comando.DocumentoSoporte) ? null : comando.DocumentoSoporte.Trim(),
-            comando.SolicitudAprobacionId,
-            comando.AprobadoPor,
-            CodigoTipoTransaccion = string.IsNullOrWhiteSpace(comando.CodigoTipoTransaccion)
-                ? CodigoTipoTransaccionPorDefecto
-                : comando.CodigoTipoTransaccion.Trim().ToUpperInvariant(),
-            FormularioLicitud = comando.FormularioLicitud is null
-                ? null
-                : new
-                {
-                    BeneficiarioFinal = comando.FormularioLicitud.BeneficiarioFinal?.Trim(),
-                    OrigenFondos = comando.FormularioLicitud.OrigenFondos?.Trim(),
-                    DestinoFondos = comando.FormularioLicitud.DestinoFondos?.Trim(),
-                    Forma = comando.FormularioLicitud.Forma?.Trim().ToUpperInvariant(),
-                    comando.FormularioLicitud.ArchivoId,
-                },
-        };
-
-        var json = JsonSerializer.Serialize(carga, OpcionesJsonCanonico);
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
-    }
+    private static string CalcularHuellaSolicitud(CobrarCargoDelSocioComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
     private sealed record RechazoPlaPendiente(
         Guid SocioId,

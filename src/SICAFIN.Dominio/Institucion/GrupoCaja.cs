@@ -20,7 +20,7 @@ public sealed class GrupoCaja
         VocalesDirectivo = vocalesDirectivo;
         VocalesControl = vocalesControl;
         RegimenPrevencion = regimenPrevencion;
-        _requisitos = requisitos.ToArray();
+        _requisitos = requisitos.Where(r => r is null || r.GrupoId == grupoId).ToArray();
     }
 
     public Guid GrupoId { get; }
@@ -35,17 +35,25 @@ public sealed class GrupoCaja
     public static Resultado<GrupoCaja> Crear(Guid grupoId, string codigo, Dinero activosDesde, Dinero? activosHasta, int vocalesDirectivo, int vocalesControl, Guid regimenPrevencion, IEnumerable<RequisitoCargo> requisitos)
     {
         ArgumentNullException.ThrowIfNull(requisitos);
-        if (grupoId == Guid.Empty || regimenPrevencion == Guid.Empty || codigo is not ("G1" or "G2" or "G3") || activosDesde.Centavos < 0 || activosHasta?.Centavos < activosDesde.Centavos || vocalesDirectivo < 0 || vocalesControl < 0)
+        if (grupoId == Guid.Empty || regimenPrevencion == Guid.Empty || codigo is not ("G1" or "G2" or "G3")
+            || activosDesde.Centavos is < 0 or > Dinero.MaximoCentavos || activosHasta?.Centavos < activosDesde.Centavos
+            || activosHasta is { EstaEnRangoPermitido: false } || vocalesDirectivo < 0 || vocalesControl < 0)
         {
             return Error.Funcional("E-GOB-GRUPO", "Los datos del grupo de caja no son válidos.");
         }
 
-        return new GrupoCaja(grupoId, codigo, activosDesde, activosHasta, vocalesDirectivo, vocalesControl, regimenPrevencion, requisitos);
+        var requisitosGrupo = requisitos.ToArray();
+        if (requisitosGrupo.Any(r => r is null || !new RangoVigencia(r.VigenteDesde, r.VigenteHasta).EsValido))
+        {
+            return Error.Funcional("E-GOB-GRUPO", "Los requisitos deben corresponder al grupo y tener una vigencia válida.");
+        }
+
+        return new GrupoCaja(grupoId, codigo, activosDesde, activosHasta, vocalesDirectivo, vocalesControl, regimenPrevencion, requisitosGrupo);
     }
 
     /// <summary>Devuelve los requisitos del cargo vigentes en la fecha solicitada.</summary>
     public IReadOnlyList<RequisitoCargo> Requisitos(string cargo, DateOnly fecha) =>
-        _requisitos.Where(r => r.GrupoId == GrupoId && r.Cargo == cargo && r.VigenteDesde <= fecha && (r.VigenteHasta is null || r.VigenteHasta >= fecha)).ToArray();
+        _requisitos.Where(r => r.GrupoId == GrupoId && r.Cargo == cargo && new RangoVigencia(r.VigenteDesde, r.VigenteHasta).Contiene(fecha)).ToArray();
 
     /// <summary>Indica si el cargo exige caución en este grupo a la fecha indicada (<c>CAUCION</c> en <c>reg_requisito_cargo</c>).</summary>
     public bool ExigeCaucion(string? cargoNormativo, DateOnly fecha) =>

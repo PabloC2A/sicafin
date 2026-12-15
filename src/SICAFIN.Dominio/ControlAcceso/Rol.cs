@@ -85,13 +85,13 @@ public sealed class Rol
     {
         if (rolId == Guid.Empty)
         {
-            return Error.Funcional("E-AUD-019", "El identificador del rol es obligatorio.");
+            return Error.Funcional(CodigosError.Aud019, "El identificador del rol es obligatorio.");
         }
 
         if (string.IsNullOrWhiteSpace(nombre) || nombre.Trim().Length > 200)
         {
             return Error.Funcional(
-                "E-AUD-019",
+                CodigosError.Aud019,
                 "El nombre del rol es obligatorio y no puede superar 200 caracteres.");
         }
 
@@ -104,14 +104,14 @@ public sealed class Rol
             if (item is null || string.IsNullOrWhiteSpace(item.Permiso) || item.Permiso.Trim().Length > 200)
             {
                 return Error.Funcional(
-                    "E-AUD-019",
+                    CodigosError.Aud019,
                     "Cada permiso del rol es obligatorio y no puede superar 200 caracteres.");
             }
 
             if (item.MontoLimite.Centavos < 0 || item.MontoLimite.Centavos > MontoLimiteMaximoCentavos)
             {
                 return Error.Funcional(
-                    "E-AUD-019",
+                    CodigosError.Aud019,
                     "El monto límite del permiso no puede ser negativo ni superar el máximo permitido.");
             }
 
@@ -119,7 +119,7 @@ public sealed class Rol
             if (!permisosUnicos.Add(codigoLimpio))
             {
                 return Error.Funcional(
-                    "E-AUD-019",
+                    CodigosError.Aud019,
                     "No se permiten permisos duplicados en la definición de un rol.");
             }
 
@@ -129,7 +129,7 @@ public sealed class Rol
         if (permisosNormalizados.Count == 0)
         {
             return Error.Funcional(
-                "E-AUD-019",
+                CodigosError.Aud019,
                 "Todo rol creado administrativamente debe declarar al menos un permiso.");
         }
 
@@ -142,7 +142,7 @@ public sealed class Rol
                 if (incompatibleId == Guid.Empty || incompatibleId == rolId)
                 {
                     return Error.Funcional(
-                        "E-AUD-019",
+                        CodigosError.Aud019,
                         "La lista de roles incompatibles contiene un identificador inválido o igual al propio rol.");
                 }
 

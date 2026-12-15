@@ -31,7 +31,7 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Presentar solicitud al comité" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <form:CampoBusqueda TextoBusqueda="{Binding SolicitudComiteId, Mode=TwoWay}" LongitudMaxima="36"
+                <form:CampoBusqueda TextoBusqueda="{Binding SolicitudComiteId, Mode=TwoWay}" LongitudMaxima="80"
                                     MarcadorPosicion="Código de la solicitud analizada"
                                     MostrarBotonLimpiar="False"
                                     AutomationProperties.Name="Presentar solicitud al comité"
@@ -124,6 +124,37 @@
                         IsVisible="{Binding ResumenResolucionComite, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                   <SelectableTextBlock Text="{Binding ResumenResolucionComite}" TextWrapping="Wrap" />
                 </Border>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Resolver solicitud mediante autorización externa" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Autorización externa *" Classes="etiqueta-campo" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <ComboBox Grid.Column="0"
+                                ItemsSource="{Binding AutorizacionesExternasDisponibles}"
+                                SelectedItem="{Binding AutorizacionExternaSeleccionada}"
+                                HorizontalAlignment="Stretch"
+                                DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaComiteYDesembolsoViewModel+OpcionAutorizacionExterna}"
+                                AutomationProperties.Name="Autorización externa" />
+                      <Button Grid.Column="1" Classes="boton-secundario" Content="Actualizar"
+                              Command="{Binding CargarAutorizacionesExternasCommand}" />
+                    </Grid>
+                  </StackPanel>
+                  <StackPanel Spacing="4" VerticalAlignment="Bottom">
+                    <CheckBox Content="Aprobar solicitud (desmarcar para negar)"
+                              IsChecked="{Binding AprobadaAutorizacionExterna}" />
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+                <TextBox Text="{Binding ObservacionesAutorizacionExterna}" MaxLength="400"
+                         PlaceholderText="Observaciones de la resolución externa (opcional)"
+                         AutomationProperties.Name="Observaciones de la resolución externa" />
+                <Button HorizontalAlignment="Right" Classes="boton-primario"
+                        Content="Resolver con autorización externa"
+                        Command="{Binding ResolverConAutorizacionExternaCommand}" />
               </StackPanel>
             </Border>
           </StackPanel>

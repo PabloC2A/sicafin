@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using Grpc.Core;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Socios;
@@ -7,6 +8,11 @@ using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
+
+public sealed record OfertaApertura(string ProductoId, string VersionId, string Descripcion)
+{
+    public override string ToString() => Descripcion;
+}
 
 /// <summary>Formulario modal para abrir una cuenta de ahorro a la vista.</summary>
 public sealed record FormularioAbrirCuentaAhorro(PantallaAperturaAhorroViewModel Pantalla);
@@ -51,6 +57,11 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     [NotifyPropertyChangedFor(nameof(ResumenPrevioApertura), nameof(ResumenSocioSeleccionado))]
     public partial string SocioId { get; set; } = string.Empty;
 
+    [ObservableProperty] public partial IReadOnlyList<OfertaApertura> Ofertas { get; private set; } = [];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenPrevioApertura))]
+    public partial OfertaApertura? OfertaSeleccionada { get; set; }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenPrevioApertura))]
     public partial string DepositoInicialTexto { get; set; } = string.Empty;
@@ -87,7 +98,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
                 ? FormatosOperativos.FormatearDolares(centavos)
                 : FormatosOperativos.FormatearDolares(0);
             var caja = string.IsNullOrWhiteSpace(TurnoId) ? "Sin turno indicado" : $"Turno {TurnoId.Trim()}";
-            return $"Titular: {titular} · Depósito inicial: {deposito} · {caja}";
+            return $"Titular: {titular} · {OfertaSeleccionada?.Descripcion ?? "Seleccione un producto"} · Depósito inicial: {deposito} · {caja}";
         }
     }
 
@@ -101,12 +112,51 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     }
 
     [RelayCommand]
-    private void AbrirFormularioApertura()
+    private async Task AbrirFormularioAperturaAsync(CancellationToken ct)
     {
-        if (PuedeEditar)
+        if (!PuedeEditar)
         {
-            PrecargarDesdeSesion();
-            AbrirModalFlotante(new FormularioAbrirCuentaAhorro(this), 640);
+            return;
+        }
+
+        PrecargarDesdeSesion();
+        OfertaSeleccionada = null;
+        Ofertas = [];
+        AbrirModalFlotante(new FormularioAbrirCuentaAhorro(this), 640);
+        try
+        {
+            using var llamada = Canal.Cliente<ServicioSocios.ServicioSociosClient>()
+                .ListarOfertasAhorroAsync(new ListarOfertasAhorroSolicitud(), deadline: Plazo(), cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync;
+            ct.ThrowIfCancellationRequested();
+            if (respuesta.Error is { } error)
+            {
+                PublicarAviso(TipoNotificacion.Error, error.Mensaje, error.Codigo);
+                NotificarErrorSesion(error.Codigo);
+                return;
+            }
+
+            Ofertas = respuesta.Ofertas.Select(o => new OfertaApertura(o.ProductoId, o.VersionProductoId,
+                $"{o.Codigo} · {o.Nombre} · saldo mínimo {FormatosOperativos.FormatearDolares(o.SaldoMinimoCentavos)}" +
+                (o.Retirable ? string.Empty : " · sin retiro a la vista"))).ToArray();
+            if (Ofertas.Count == 1)
+            {
+                OfertaSeleccionada = Ofertas[0];
+            }
+            else if (Ofertas.Count == 0)
+            {
+                PublicarAviso(TipoNotificacion.Error, "No hay productos de ahorro en oferta para la fecha operativa.");
+            }
+        }
+        catch (RpcException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (RpcException)
+        {
+            PublicarAviso(TipoNotificacion.Error, "No se pudo consultar las ofertas. Vuelva a abrir el formulario.");
         }
     }
 
@@ -182,9 +232,17 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
             return Task.CompletedTask;
         }
 
+        if (OfertaSeleccionada is not { } oferta)
+        {
+            PublicarAviso(TipoNotificacion.Error, "Seleccione un producto de ahorro vigente.");
+            return Task.CompletedTask;
+        }
+
         var solicitud = new AbrirCuentaDeAhorroSolicitud
         {
             SocioId = socio.ToString("D"),
+            ProductoId = oferta.ProductoId,
+            VersionEsperadaId = oferta.VersionId,
             TurnoId = turnoId,
             DocumentoSoporte = DocumentoSoporte.Trim(),
         };
@@ -243,6 +301,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
 
     protected override void AlLiberar()
     {
+        CancelarConsultaActiva(AbrirFormularioAperturaCommand);
         CancelarConsultaActiva(BuscarSocioCommand);
         base.AlLiberar();
     }
@@ -252,6 +311,8 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
         SocioEncontrado = null;
         AvisoBusquedaSocio = IdentificacionBusqueda = string.Empty;
         TipoIdentificacionBusqueda = "Cédula";
+        OfertaSeleccionada = null;
+        Ofertas = [];
         SocioId = DepositoInicialTexto = TurnoId = DocumentoSoporte = ResumenApertura = string.Empty;
         CuentaSeleccionada = null;
         _cuentasSesion.Clear();

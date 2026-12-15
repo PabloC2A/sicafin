@@ -7,7 +7,6 @@ using SICAFIN.Aplicacion.Puertos.Cobranza;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Credito;
 using SICAFIN.Aplicacion.Puertos.Regulacion;
-using SICAFIN.Dominio.AuditoriaInterna;
 using SICAFIN.Dominio.Cobranza;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.ControlAcceso;
@@ -112,7 +111,8 @@ public sealed class ServicioGestionarCobranza(
     IUsuarioAccesoRepositorio usuarios,
     ISesionUsuarioRepositorio sesionesUsuario,
     ISesion sesion,
-    ITraductorErrores traductorErrores)
+    ITraductorErrores traductorErrores,
+    ControlAcceso.EvaluadorCapacidadInstitucional? evaluadorCapacidades = null)
 {
     /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoGestionarCobranza = "d6.gestionar_cobranza";
@@ -244,9 +244,9 @@ public sealed class ServicioGestionarCobranza(
         var huella = CalcularHuella(new
         {
             comando.CreditoId,
-            Etapa = comando.Etapa?.Trim().ToUpperInvariant(),
-            Medio = comando.Medio?.Trim().ToUpperInvariant(),
-            Resultado = comando.Resultado?.Trim().ToUpperInvariant(),
+            Etapa = string.IsNullOrWhiteSpace(comando.Etapa) ? null : comando.Etapa.Trim().ToUpperInvariant(),
+            Medio = string.IsNullOrWhiteSpace(comando.Medio) ? null : comando.Medio.Trim().ToUpperInvariant(),
+            Resultado = string.IsNullOrWhiteSpace(comando.Resultado) ? null : comando.Resultado.Trim().ToUpperInvariant(),
             comando.CompromisoPago,
             NumeroJuicio = string.IsNullOrWhiteSpace(comando.NumeroJuicio) ? null : comando.NumeroJuicio.Trim(),
             Abogado = string.IsNullOrWhiteSpace(comando.AbogadoPatrocinador) ? null : comando.AbogadoPatrocinador.Trim(),
@@ -323,6 +323,17 @@ public sealed class ServicioGestionarCobranza(
         Guid actorId,
         CancellationToken ct)
     {
+        if (evaluadorCapacidades is not null)
+        {
+            var capacidad = await evaluadorCapacidades
+                .ExigirConsultaPermitida(Dominio.Institucion.CodigosCapacidad.Cobranza, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
+        }
+
         var usuario = await _usuarios.ObtenerPorId(tx, actorId, ct).ConfigureAwait(false);
         if (usuario is null || usuario.Estado != EstadoUsuario.Activo)
         {
@@ -337,15 +348,11 @@ public sealed class ServicioGestionarCobranza(
             return Resultado.Exito();
         }
 
-        if (!rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoGestionarCobranza, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Oficial de crédito vigente con el permiso d6.gestionar_cobranza puede consultar cobranza.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoGestionarCobranza,
+                "Se requiere el permiso vigente d6.gestionar_cobranza para consultar cobranza.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado> AutorizarActorEscrituraAsync(
@@ -353,6 +360,17 @@ public sealed class ServicioGestionarCobranza(
         Guid actorId,
         CancellationToken ct)
     {
+        if (evaluadorCapacidades is not null)
+        {
+            var capacidad = await evaluadorCapacidades
+                .ExigirOperacionPermitida(Dominio.Institucion.CodigosCapacidad.Cobranza, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
+        }
+
         var usuario = await _usuarios.ObtenerPorId(tx, actorId, ct).ConfigureAwait(false);
         if (usuario is null || usuario.Estado != EstadoUsuario.Activo)
         {
@@ -362,23 +380,18 @@ public sealed class ServicioGestionarCobranza(
         }
 
         var rolesYPermisos = await _sesionesUsuario.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal)
-            && !rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal))
+        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal))
         {
             return Error.Funcional(
                 "E-SEG-AUDITOR-SOLO-LECTURA",
                 "El rol Auditor tiene acceso de solo lectura y no puede registrar gestiones de cobranza.");
         }
 
-        if (!rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoGestionarCobranza, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Oficial de crédito vigente con el permiso d6.gestionar_cobranza puede ejecutar esta acción.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoGestionarCobranza,
+                "Se requiere el permiso vigente d6.gestionar_cobranza para ejecutar esta acción.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<int>> ObtenerDiasMoraJudicialVigenteAsync(DateOnly fecha, CancellationToken ct)

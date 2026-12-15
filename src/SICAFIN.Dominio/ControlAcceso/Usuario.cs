@@ -71,6 +71,11 @@ public sealed class Usuario
         ArgumentException.ThrowIfNullOrWhiteSpace(nombreUsuario);
         ArgumentException.ThrowIfNullOrWhiteSpace(hashClave);
 
+        if (!Enum.IsDefined(estado) || fechaAlta == default || fechaBaja < fechaAlta)
+        {
+            throw new ArgumentException("Estado o fechas de usuario incoherentes.", nameof(estado));
+        }
+
         UsuarioId = usuarioId;
         PersonaId = personaId;
         NombreUsuario = nombreUsuario.Trim();
@@ -321,14 +326,19 @@ public sealed class Usuario
         if (usuarioId == Guid.Empty || personaId == Guid.Empty)
         {
             return Error.Funcional(
-                "E-AUD-010",
+                CodigosError.Aud010,
                 "Los identificadores de usuario y persona son obligatorios.");
+        }
+
+        if (fechaAlta == default)
+        {
+            return Error.Funcional(CodigosError.Aud010, "La fecha de alta del usuario es obligatoria.");
         }
 
         if (string.IsNullOrWhiteSpace(nombreUsuario) || nombreUsuario.Trim().Length > 50)
         {
             return Error.Funcional(
-                "E-AUD-010",
+                CodigosError.Aud010,
                 "El nombre de usuario es obligatorio y no puede superar 50 caracteres.");
         }
 
@@ -365,8 +375,9 @@ public sealed class Usuario
     public void CargarAsignaciones(IEnumerable<AsignacionRolUsuario> asignaciones)
     {
         ArgumentNullException.ThrowIfNull(asignaciones);
+        var copia = asignaciones.ToArray();
         _asignacionesRol.Clear();
-        _asignacionesRol.AddRange(asignaciones);
+        _asignacionesRol.AddRange(copia);
     }
 
     /// <summary>
@@ -399,14 +410,14 @@ public sealed class Usuario
         if (rolId == Guid.Empty || asignadoPor == Guid.Empty)
         {
             return Error.Funcional(
-                "E-AUD-014",
+                CodigosError.Aud014,
                 "El rol y el usuario que realiza la asignación son obligatorios.");
         }
 
-        if (hasta is not null && hasta.Value < desde)
+        if (desde == default || hasta < desde)
         {
             return Error.Funcional(
-                "E-AUD-014",
+                CodigosError.Aud014,
                 "La fecha de fin de la asignación de rol no puede ser anterior a la fecha de inicio.");
         }
 
@@ -415,13 +426,13 @@ public sealed class Usuario
         var limiteNuevo = hasta ?? DateOnly.MaxValue;
         foreach (var existente in _asignacionesRol)
         {
-            if (existente.RolId == rolId)
-            {
-                continue;
-            }
-
             var limiteExistente = existente.Hasta ?? DateOnly.MaxValue;
             var periodosSolapados = existente.Desde <= limiteNuevo && desde <= limiteExistente;
+            if (periodosSolapados && existente.RolId == rolId)
+            {
+                return Error.Funcional(CodigosError.Dat006, "El rol ya se encuentra asignado en un período solapado.");
+            }
+
             if (!periodosSolapados || !rolesIncompatibles.Contains(existente.RolId))
             {
                 continue;
@@ -440,26 +451,9 @@ public sealed class Usuario
             if (!autorizadoPorSuplencia)
             {
                 return Error.Funcional(
-                    "E-AUD-012",
+                    CodigosError.Aud012,
                     "El usuario ya posee un rol incompatible vigente en el mismo período.");
             }
-        }
-
-        var indicePrevio = _asignacionesRol.FindIndex(a => a.RolId == rolId);
-        if (indicePrevio >= 0)
-        {
-            var previa = _asignacionesRol[indicePrevio];
-            var limitePrevio = previa.Hasta ?? DateOnly.MaxValue;
-            if (previa.Desde <= limiteNuevo && desde <= limitePrevio)
-            {
-                return Error.Funcional(
-                    "E-DAT-006",
-                    "El rol ya se encuentra asignado al usuario en un período solapado.");
-            }
-
-            var reemplazo = new AsignacionRolUsuario(rolId, desde, hasta, asignadoPor);
-            _asignacionesRol[indicePrevio] = reemplazo;
-            return reemplazo;
         }
 
         var nueva = new AsignacionRolUsuario(rolId, desde, hasta, asignadoPor);
@@ -485,23 +479,24 @@ public sealed class Usuario
 
         if (rolId == Guid.Empty)
         {
-            return Error.Funcional("E-AUD-011", "El identificador del rol a retirar es obligatorio.");
+            return Error.Funcional(CodigosError.Aud011, "El identificador del rol a retirar es obligatorio.");
         }
 
-        var indice = _asignacionesRol.FindIndex(a => a.RolId == rolId);
+        var indice = _asignacionesRol.FindIndex(a =>
+            a.RolId == rolId && a.Desde <= fechaRetiro && (a.Hasta is null || fechaRetiro <= a.Hasta));
         if (indice < 0)
         {
-            return Error.Funcional("E-AUD-011", "El usuario no tiene asignado el rol indicado.");
+            if (!_asignacionesRol.Any(a => a.RolId == rolId))
+            {
+                return Error.Funcional(CodigosError.Aud011, "El usuario no tiene asignado el rol indicado.");
+            }
+
+            return _asignacionesRol.Any(a => a.RolId == rolId && a.Hasta < fechaRetiro)
+                ? Error.Funcional(CodigosError.Aud013, "No se puede extender un período de asignación ya cerrado.")
+                : Error.Funcional(CodigosError.Aud014, "La fecha de retiro no puede preceder al inicio de la asignación.");
         }
 
         var actual = _asignacionesRol[indice];
-        if (fechaRetiro < actual.Desde)
-        {
-            return Error.Funcional(
-                "E-AUD-014",
-                "La fecha de retiro del rol no puede ser anterior a su fecha de inicio.");
-        }
-
         if (rolId == Rol.OficialCumplimientoId && suplenciasRelacionadas is not null)
         {
             var autorizadaVigente = suplenciasRelacionadas.Any(s =>
@@ -526,7 +521,7 @@ public sealed class Usuario
                 if (suplenciaCerradaExcedida)
                 {
                     return Error.Funcional(
-                        "E-AUD-013",
+                        CodigosError.Aud013,
                         "No se puede re-extender un rol temporal cuya suplencia ya fue finalizada o revocada.");
                 }
             }
@@ -553,15 +548,16 @@ public sealed class Usuario
 
         if (rolId == Guid.Empty)
         {
-            return Error.Funcional("E-AUD-011", "El identificador del rol a cerrar es obligatorio.");
+            return Error.Funcional(CodigosError.Aud011, "El identificador del rol a cerrar es obligatorio.");
         }
 
         ArgumentNullException.ThrowIfNull(suplenciaCerrada);
 
-        if (suplenciaCerrada.Estado == EstadoSuplenciaRol.Vigente || suplenciaCerrada.FechaCierre is not { } fechaCierre)
+        if (suplenciaCerrada.UsuarioSuplenteId != UsuarioId || suplenciaCerrada.RolSuplidoId != rolId
+            || suplenciaCerrada.Estado == EstadoSuplenciaRol.Vigente || suplenciaCerrada.FechaCierre is not { } fechaCierre)
         {
             return Error.Funcional(
-                "E-AUD-016",
+                CodigosError.Aud016,
                 "La suplencia debe estar cerrada con fecha de cierre para invalidar el rol asociado.");
         }
 
@@ -571,7 +567,7 @@ public sealed class Usuario
             && a.Desde <= suplenciaCerrada.Hasta);
         if (indice < 0)
         {
-            return Error.Funcional("E-AUD-011", "El usuario no tiene una asignación vinculada a esa suplencia.");
+            return Error.Funcional(CodigosError.Aud011, "El usuario no tiene una asignación vinculada a esa suplencia.");
         }
 
         var actual = _asignacionesRol[indice];

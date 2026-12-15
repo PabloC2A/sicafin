@@ -331,7 +331,7 @@ public sealed class ServicioAtenderDerechosDelTitular(
                 "El socio titular indicado no existe en el registro institucional.");
         }
 
-        var fechaRecepcion = DateOnly.FromDateTime(recibidaUtc.UtcDateTime);
+        var fechaRecepcion = FechaInstitucional.DesdeUtc(recibidaUtc);
         var codigoParametro = SolicitudDerechoDatos.ObtenerCodigoParametroPlazo(derecho);
         var parametro = await parametrosVigentes.ObtenerVigente(codigoParametro, fechaRecepcion, ct).ConfigureAwait(false);
         if (parametro is null)
@@ -426,7 +426,7 @@ public sealed class ServicioAtenderDerechosDelTitular(
             resultado = entidad.Resultado is { } rPrev ? SolicitudDerechoDatos.ResultadoATexto(rPrev) : null,
         });
 
-        var fechaReferencia = DateOnly.FromDateTime(respondidaUtc.UtcDateTime);
+        var fechaReferencia = FechaInstitucional.DesdeUtc(respondidaUtc);
         var conservacion = await solicitudes.EvaluarConservacionDocumental(tx, entidad.SocioId, fechaReferencia, ct).ConfigureAwait(false);
         var sustentoAplicado = string.IsNullOrWhiteSpace(sustentoConservacion)
             ? null
@@ -531,6 +531,13 @@ public sealed class ServicioAtenderDerechosDelTitular(
             return Error.Funcional(
                 "E-PER-SOCIO-NO-ENCONTRADO",
                 "No se encontraron datos del titular para la exportación de portabilidad.");
+        }
+
+        if (string.IsNullOrWhiteSpace(datos.Identificacion) || string.IsNullOrWhiteSpace(datos.NumeroSocio))
+        {
+            return Error.Funcional(
+                "E-AUD-SOLICITANTE-NO-ACREDITADO",
+                "No es posible verificar la identidad persistida del titular para la exportación de portabilidad.");
         }
 
         var ahoraUtc = reloj.GetUtcNow().ToUniversalTime();
@@ -732,12 +739,22 @@ public sealed class ServicioAtenderDerechosDelTitular(
 
     private static string EscaparCsv(string valor)
     {
-        if (!valor.Contains(',') && !valor.Contains('"') && !valor.Contains('\r') && !valor.Contains('\n'))
+        if (string.IsNullOrEmpty(valor))
         {
-            return valor;
+            return string.Empty;
         }
 
-        return $"\"{valor.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
+        // Defensa contra CSV Formula Injection (OWASP): neutralizar prefijos ejecutables en hojas de cálculo.
+        var seguro = valor[0] is '=' or '+' or '-' or '@' or '\t' or '\r'
+            ? $"'{valor}"
+            : valor;
+
+        if (!seguro.Contains(',') && !seguro.Contains('"') && !seguro.Contains('\r') && !seguro.Contains('\n'))
+        {
+            return seguro;
+        }
+
+        return $"\"{seguro.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
     }
 
     private bool ValidarSesionActiva(out Guid actorId, out Guid sesionId, out ErrorAplicacion? error)
@@ -766,18 +783,14 @@ public sealed class ServicioAtenderDerechosDelTitular(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        var esAdministrador = rolesYPermisos.Roles.Contains("ADMINISTRADOR_SISTEMA", StringComparer.Ordinal);
-        var esAuditor = rolesYPermisos.Roles.Contains("AUDITOR", StringComparer.Ordinal);
-        var tienePermiso = rolesYPermisos.Permisos.Contains(PermisoAtenderDerechosDelTitular, StringComparer.Ordinal);
-
-        if (!esAdministrador || esAuditor || !tienePermiso)
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un administrador del sistema autorizado con el permiso d13.atender_derechos_del_titular puede atender derechos del titular.");
-        }
-
-        return Resultado.Exito();
+        var autorizacion = PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoAtenderDerechosDelTitular,
+                "Se requiere el permiso vigente d13.atender_derechos_del_titular para atender derechos del titular.")
+            .Evaluar(rolesYPermisos);
+        return autorizacion.EsFallo
+            ? Error.Funcional("E-SEG-PERMISO-DENEGADO", autorizacion.Error.Mensaje)
+            : Resultado.Exito();
     }
 
     private static SolicitudDerechoDto MapearSolicitud(

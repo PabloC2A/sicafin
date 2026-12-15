@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Dapper;
 using Grpc.Core;
 using Microsoft.Extensions.Configuration;
@@ -63,8 +63,14 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
             Assert.True(respInactivo.EsFallo);
             Assert.Equal("E-PER-SOCIO-NO-ACTIVO", respInactivo.Error.Codigo);
 
-            // flujo principal abre cuenta ACTIVA con saldo cero.
-            var comando = new AbrirCuentaDeAhorroComando(Guid.CreateVersion7(), esc.SocioActivoId);
+            var ofertas = await servicio.ListarOfertasParaServicio(ct);
+            var oferta = Assert.Single(ofertas.Datos!);
+            Assert.Equal(esc.ProductoId, oferta.ProductoId);
+            var comando = new AbrirCuentaDeAhorroComando(Guid.CreateVersion7(), esc.SocioActivoId,
+                ProductoId: oferta.ProductoId, VersionEsperadaId: oferta.VersionProductoId);
+            var anterior = await servicio.AbrirCuentaParaServicio(comando with { VersionEsperadaId = Guid.CreateVersion7() }, ct);
+            Assert.Equal("E-AHO-VERSION-OBSOLETA", anterior.Error!.Codigo);
+            Assert.Equal(0L, ContarFilas("aho_cuenta_ahorro"));
             var resp = await servicio.AbrirCuentaParaServicio(comando, ct);
             Assert.True(resp.Exito, resp.EsFallo ? resp.Error.Mensaje : string.Empty);
 
@@ -96,7 +102,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
         }
 
         Assert.Equal(1L, ContarFilas($"aho_cuenta_ahorro WHERE socio_id = '{esc.SocioActivoId:D}' AND estado = 'ACTIVA' AND saldo_contable = 0"));
-        Assert.Equal(1L, ContarFilas($"aho_saldo_componente WHERE saldo = 0"));
+        Assert.Equal(1L, ContarFilas($"aho_contrato_ahorro JOIN aho_cuenta_ahorro USING (cuenta_ahorro_id) WHERE saldo_contable = 0"));
         Assert.Equal(0L, ContarFilas("aho_movimiento_ahorro"));
         VerificarCadenaBitacoraIntegra();
     }
@@ -132,6 +138,11 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
             Assert.True(segunda.Datos!.YaExistia);
             Assert.Equal(primera.Datos.Cuenta.CuentaAhorroId, segunda.Datos.Cuenta.CuentaAhorroId);
             Assert.Equal(primera.Datos.Cuenta.NumeroCuenta, segunda.Datos.Cuenta.NumeroCuenta);
+
+            var distinta = await servicio.AbrirCuentaParaServicio(
+                new AbrirCuentaDeAhorroComando(Guid.CreateVersion7(), esc.SocioActivoId, ProductoId: Guid.CreateVersion7()), ct);
+            Assert.True(distinta.EsFallo);
+            Assert.Equal("E-AHO-CONTRATO-DISTINTO", distinta.Error.Codigo);
 
             // Validación del adaptador gRPC (sin using SICAFIN.Contratos)
             var grpc = new SociosGrpc(
@@ -259,7 +270,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
             Assert.True(falloContable.EsFallo);
             Assert.Equal(0L, ContarFilas($"aho_cuenta_ahorro WHERE socio_id = '{socioRollbackId:D}'"));
             Assert.Equal(1L, ContarFilas("aho_cuenta_ahorro"));
-            Assert.Equal(1L, ContarFilas("aho_saldo_componente"));
+            Assert.Equal(1L, ContarFilas("aho_contrato_ahorro"));
             Assert.Equal(1L, ContarFilas("aho_movimiento_ahorro"));
             Assert.Equal(1L, ContarFilas("tes_transaccion"));
             Assert.Equal(1L, ContarFilas("con_asiento_contable"));
@@ -267,7 +278,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
         }
 
         Assert.Equal(1L, ContarFilas($"aho_cuenta_ahorro WHERE socio_id = '{esc.SocioActivoId:D}' AND saldo_contable = 2500"));
-        Assert.Equal(1L, ContarFilas("aho_saldo_componente WHERE saldo = 2500"));
+        Assert.Equal(1L, ContarFilas("aho_contrato_ahorro JOIN aho_cuenta_ahorro USING (cuenta_ahorro_id) WHERE saldo_contable = 2500"));
         Assert.Equal(1L, ContarFilas("aho_movimiento_ahorro WHERE naturaleza = 'C' AND valor = 2500 AND saldo_resultante = 2500"));
         Assert.Equal(1L, ContarFilas("tes_transaccion WHERE valor = 2500 AND estado = 'V'"));
         Assert.Equal(1L, ContarFilas("con_asiento_contable WHERE estado = 'APROBADO'"));
@@ -312,7 +323,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
         servicios.AddLogging();
         servicios.AddSingleton<IHostEnvironment>(new EntornoDesarrolloPrueba());
         RegistroServicios.Registrar(servicios, configuracion);
-        servicios.AddSingleton(CrearFabrica());
+        servicios.AddSingleton(CrearFabricaOperativaConSesionActual());
         await using var sp = servicios.BuildServiceProvider();
         using var scope = sp.CreateScope();
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<ICuentaAhorroRepositorio>());
@@ -379,7 +390,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
         if (otorgarPermisoSecretario)
         {
             cn.Execute(
-                "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+                "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
                 new { rolId = RolSecretarioId.ToString("D"), permiso = ServicioAbrirCuentaDeAhorro.PermisoAbrirCuentaDeAhorro },
                 tx);
         }
@@ -452,7 +463,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
 
         var productoId = Guid.CreateVersion7();
         var evaluacionId = Guid.CreateVersion7();
-        var componenteId = Guid.CreateVersion7();
+        var versionProductoId = Guid.CreateVersion7();
         cn.Execute(
             """
             INSERT INTO cmp_producto_financiero (
@@ -467,17 +478,17 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
                 @evaluacionId, @productoId, 'Riesgo operativo básico', 'BAJO', 'Control de montos y listas', '2026-01-01'
             );
 
-            INSERT INTO aho_componente_ahorro (
-                componente_id, producto_id, codigo, activo, retirable, saldo_minimo
+            INSERT INTO aho_version_producto (
+                version_producto_id, producto_id, codigo, activo, retirable, saldo_minimo
             ) VALUES (
-                @componenteId, @productoId, 'VISTA', 1, 1, 0
+                @versionProductoId, @productoId, 'VISTA', 1, 1, 0
             );
             """,
             new
             {
                 productoId = productoId.ToString("D"),
                 evaluacionId = evaluacionId.ToString("D"),
-                componenteId = componenteId.ToString("D"),
+                versionProductoId = versionProductoId.ToString("D"),
                 montoMinimo = montoMinimoAperturaCentavos,
             },
             tx);
@@ -485,7 +496,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
         tx.Commit();
 
         var socioActivoId = InsertarSocio("0901020305", "SOC-000001", "ACTIVO");
-        return new EscenarioAhorro(socioActivoId, productoId, componenteId, turnoId, periodoId);
+        return new EscenarioAhorro(socioActivoId, productoId, versionProductoId, turnoId, periodoId);
     }
 
     private Guid InsertarSocio(string identificacion, string numeroSocio, string estado)
@@ -574,18 +585,9 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
         return login.Valor;
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioIniciarSesion CrearServicioIniciarSesion(TimeProvider reloj, DerivadorClaves derivador)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         return new ServicioIniciarSesion(
             new UnidadDeTrabajo(fabrica, new TraductorErrores(), reloj),
             new UsuarioRepositorio(new ConsultaSql(fabrica)),
@@ -598,7 +600,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
 
     private ServicioAbrirCuentaDeAhorro CrearServicioAbrirCuenta(TimeProvider reloj)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, reloj);
         var consultas = new ConsultaSql(fabrica);
@@ -619,12 +621,12 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
             new SocioRepositorio(),
             new CuentaAhorroRepositorio(),
             new ParametrosVigentes(consultas),
-            contabilizar);
+            contabilizar, uow, traductor);
     }
 
     private ServicioRegistrarPersona CrearServicioRegistrarPersona(TimeProvider reloj)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var consentimientos = new ConsentimientoDatosRepositorio();
         return new ServicioRegistrarPersona(
@@ -641,7 +643,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
 
     private ServicioRegistrarConsentimientoDeDatos CrearServicioConsentimientos(TimeProvider reloj)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var consentimientos = new ConsentimientoDatosRepositorio();
         return new ServicioRegistrarConsentimientoDeDatos(
@@ -659,7 +661,7 @@ public sealed class ServicioAbrirCuentaDeAhorroPruebas : BaseDePrueba
     private sealed record EscenarioAhorro(
         Guid SocioActivoId,
         Guid ProductoId,
-        Guid ComponenteId,
+        Guid VersionProductoId,
         Guid TurnoAbiertoId,
         Guid PeriodoContableId);
 

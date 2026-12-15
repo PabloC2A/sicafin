@@ -63,11 +63,17 @@ public sealed class ServicioAbrirTurno(
     {
         var cajero = await usuarios.ObtenerPorId(tx, cajeroId, ct).ConfigureAwait(false);
         var permisos = await sesiones.ObtenerRolesYPermisos(tx, cajeroId, ct).ConfigureAwait(false);
-        if (cajero is null || cajero.Estado != EstadoUsuario.Activo ||
-            !permisos.Roles.Contains(RolCajero, StringComparer.Ordinal) ||
-            !permisos.Permisos.Contains(PermisoAbrirTurno, StringComparer.Ordinal))
+        if (cajero is null || cajero.Estado != EstadoUsuario.Activo)
         {
             return Error.Funcional("E-SEG-PERMISO-DENEGADO", "Su usuario no tiene permiso para abrir un turno de ventanilla.");
+        }
+
+        var evaluacion = PoliticaAutorizacion
+            .PermisoEfectivo(PermisoAbrirTurno, "Su usuario no tiene permiso para abrir un turno de ventanilla.")
+            .Evaluar(permisos);
+        if (evaluacion.EsFallo)
+        {
+            return evaluacion.Error;
         }
 
         return cajero;

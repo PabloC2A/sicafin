@@ -4,6 +4,7 @@ using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.ProcesosProgramados;
 using SICAFIN.Dominio.Ahorro;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Contabilidad;
 
 
 namespace SICAFIN.Aplicacion.ProcesosProgramados;
@@ -32,7 +33,8 @@ public sealed class ServicioDevengarInteresDiario(
     ISesion sesion,
     ISesionUsuarioRepositorio sesiones,
     IParametrosVigentes parametros,
-    IProcesosFinancierosRepositorio financieros)
+    IProcesosFinancierosRepositorio financieros,
+    IAsientoContableRepositorio? asientos = null)
 {
     public const string PermisoDevengarInteres = "d15.devengar_interes_diario";
     private const string Operacion = "D15.DevengarInteresDiario";
@@ -103,6 +105,7 @@ public sealed class ServicioDevengarInteresDiario(
         var registrados = 0;
         var omitidos = 0;
         long totalMillonesimas = 0;
+        long totalDeltaCentavos = 0;
         Guid? primerId = null;
 
         foreach (var cuenta in cuentas)
@@ -141,8 +144,37 @@ public sealed class ServicioDevengarInteresDiario(
                     calc.Valor.InteresMillonesimasCentavo),
                 ct).ConfigureAwait(false);
 
+            var totalMillonesimasCuenta = checked(cuenta.DevengosNoCapitalizadosMillonesimas + calc.Valor.InteresMillonesimasCentavo);
+            var acumuladoRes = MotorInteres.CapitalizarMes([totalMillonesimasCuenta]);
+            if (acumuladoRes.EsFallo)
+            {
+                return acumuladoRes.Error;
+            }
+
+            var nuevoAcumuladoCentavos = acumuladoRes.Valor.Centavos;
+            await financieros.ActualizarInteresAcumuladoCuenta(
+                tx,
+                cuenta.CuentaAhorroId,
+                nuevoAcumuladoCentavos,
+                ct).ConfigureAwait(false);
+
+            var deltaCuenta = nuevoAcumuladoCentavos - cuenta.InteresAcumuladoActualCentavos;
+            if (deltaCuenta > 0)
+            {
+                totalDeltaCentavos += deltaCuenta;
+            }
+
             registrados++;
             totalMillonesimas += calc.Valor.InteresMillonesimasCentavo;
+        }
+
+        if (totalDeltaCentavos > 0 && asientos is { } asientosRepo)
+        {
+            var contabRes = await ContabilizarDevengoDiarioAsync(tx, asientosRepo, comando.Fecha, totalDeltaCentavos, ct).ConfigureAwait(false);
+            if (contabRes.EsFallo)
+            {
+                return contabRes.Error;
+            }
         }
 
         var dto = new DevengarInteresDiarioDto(
@@ -153,6 +185,78 @@ public sealed class ServicioDevengarInteresDiario(
             omitidos,
             totalMillonesimas);
         return new SalidaComando<DevengarInteresDiarioDto>((primerId ?? comando.ComandoId).ToString("D"), dto);
+    }
+
+    private async Task<Resultado> ContabilizarDevengoDiarioAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        IAsientoContableRepositorio asientosRepo,
+        DateOnly fecha,
+        long montoCentavos,
+        CancellationToken ct)
+    {
+        var periodo = await asientosRepo.ObtenerPeriodoParaFecha(tx, fecha, ct).ConfigureAwait(false);
+        if (periodo is null || !periodo.EstaAbierto)
+        {
+            return Error.Funcional(
+                CodigosError.Con008,
+                "No existe un periodo contable abierto para contabilizar el devengo diario de intereses.");
+        }
+
+        var (cuentaDebeId, cuentaHaberId) = await financieros.ObtenerCuentasContablesDevengoAhorro(tx, ct).ConfigureAwait(false);
+        if (cuentaDebeId is not { } debeId || cuentaHaberId is not { } haberId)
+        {
+            return Error.Tecnico(
+                "E-CON-CUENTA-NO-CONFIGURADA",
+                "Faltan las cuentas contables 410115 o 250105 para contabilizar el devengo diario.");
+        }
+
+        var numeroAsiento = await asientosRepo.GenerarSiguienteNumeroAsiento(tx, fecha, ct).ConfigureAwait(false);
+        var borradorRes = AsientoContable.CrearBorrador(
+            numeroAsiento,
+            periodo.PeriodoContableId,
+            fecha,
+            TipoAsiento.Provision,
+            OrigenAsiento.Automatico,
+            $"Devengo diario de intereses de ahorro {fecha:yyyy-MM-dd}",
+            AsientoContable.UsuarioSistemaId);
+        if (borradorRes.EsFallo)
+        {
+            return borradorRes.Error;
+        }
+
+        var asiento = borradorRes.Valor;
+        var monto = Dinero.DeCentavos(montoCentavos);
+        var refDevengo = $"DEVENGO-{fecha:yyyyMMdd}";
+        var debeRes = asiento.Debitar(debeId, monto, null, refDevengo);
+        if (debeRes.EsFallo)
+        {
+            return debeRes.Error;
+        }
+
+        var haberRes = asiento.Acreditar(haberId, monto, null, refDevengo);
+        if (haberRes.EsFallo)
+        {
+            return haberRes.Error;
+        }
+
+        var ambitoSistema = sesion.EsSistema ? null : sesion.AmbitoSistema();
+        try
+        {
+            await asientosRepo.InsertarBorradorYDetalles(tx, asiento, ct).ConfigureAwait(false);
+            var aprobacion = asiento.Aprobar(AsientoContable.UsuarioSistemaId);
+            if (aprobacion.EsFallo)
+            {
+                return aprobacion.Error;
+            }
+
+            await asientosRepo.Aprobar(tx, asiento.AsientoId, AsientoContable.UsuarioSistemaId, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            ambitoSistema?.Dispose();
+        }
+
+        return Resultado.Exito();
     }
 
     private sealed class EstrategiaDevengar(

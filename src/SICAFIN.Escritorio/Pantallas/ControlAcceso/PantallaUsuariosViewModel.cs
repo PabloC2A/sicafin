@@ -1,13 +1,22 @@
-﻿using System.Globalization;
+﻿using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
+using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
+
+/// <summary>Opción legible de rol para selectores sin exponer identificadores UUID al operador.</summary>
+public sealed record OpcionRolUsuario(string RolId, string Nombre)
+{
+    /// <inheritdoc />
+    public override string ToString() => Nombre;
+}
 
 /// <summary>Fila de usuario mostrada en la tabla de cuentas registradas.</summary>
 /// <param name="UsuarioId">Identificador UUID del usuario.</param>
@@ -105,6 +114,41 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
     [ObservableProperty]
     public partial string PersonaId { get; set; } = string.Empty;
 
+    /// <summary>Cédula o pasaporte para buscar la persona al crear un usuario sin escribir UUID.</summary>
+    [ObservableProperty]
+    public partial string IdentificacionPersonaBusqueda { get; set; } = string.Empty;
+
+    /// <summary>Resumen legible de la persona localizada para el nuevo usuario.</summary>
+    [ObservableProperty]
+    public partial string ResumenPersonaSeleccionada { get; set; } = "Busque por cédula o pasaporte.";
+
+    /// <summary>Catálogo de roles cargados desde el servidor para selección sin UUID.</summary>
+    public ObservableCollection<OpcionRolUsuario> RolesDisponibles { get; } = [];
+
+    /// <summary>Rol seleccionado en el panel lateral de asignación/retiro.</summary>
+    [ObservableProperty]
+    public partial OpcionRolUsuario? RolSeleccionado { get; set; }
+
+    /// <summary>Rol seleccionado para añadir a la lista de roles iniciales del nuevo usuario.</summary>
+    [ObservableProperty]
+    public partial OpcionRolUsuario? RolInicialSeleccionado { get; set; }
+
+    /// <summary>Resumen legible de la cuenta en el panel de gestión de roles.</summary>
+    public string ResumenUsuarioRoles =>
+        string.IsNullOrWhiteSpace(UsuarioId)
+            ? "Seleccione una cuenta de la tabla."
+            : UsuarioSeleccionado is { } fila && string.Equals(fila.UsuarioId, UsuarioId, StringComparison.OrdinalIgnoreCase)
+                ? string.IsNullOrWhiteSpace(fila.Nombres) ? fila.Codigo : $"{fila.Codigo} · {fila.Nombres}"
+                : $"Cuenta seleccionada ({UsuarioId})";
+
+    partial void OnRolSeleccionadoChanged(OpcionRolUsuario? value)
+    {
+        if (value is not null)
+        {
+            RolId = value.RolId;
+        }
+    }
+
     /// <summary>Nombre de usuario.</summary>
     [ObservableProperty]
     public partial string NombreUsuario { get; set; } = string.Empty;
@@ -152,10 +196,12 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
             UsuarioId = value.UsuarioId;
             UsuarioAccesoId = value.UsuarioId;
         }
+
+        OnPropertyChanged(nameof(ResumenUsuarioRoles));
     }
 
     [RelayCommand]
-    private void AbrirFormularioNuevoUsuario()
+    private async Task AbrirFormularioNuevoUsuarioAsync(CancellationToken ct)
     {
         if (!PuedeEditar || MostrarPanelRoles)
         {
@@ -163,7 +209,13 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         }
 
         Mensaje = string.Empty;
+        if (string.IsNullOrWhiteSpace(FechaAlta))
+        {
+            FechaAlta = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
+
         MostrarModalNuevoUsuario = true;
+        await CargarRolesDisponiblesAsync(ct);
     }
 
     [RelayCommand]
@@ -177,12 +229,135 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
     }
 
     [RelayCommand]
-    private void AbrirPanelRoles()
+    private async Task AbrirPanelRolesAsync(CancellationToken ct)
     {
-        if (PuedeEditar && !MostrarModalNuevoUsuario)
+        if (!PuedeEditar || MostrarModalNuevoUsuario)
         {
-            Mensaje = string.Empty;
-            MostrarPanelRoles = true;
+            return;
+        }
+
+        Mensaje = string.Empty;
+        var hoy = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (string.IsNullOrWhiteSpace(Desde))
+        {
+            Desde = hoy;
+        }
+
+        if (string.IsNullOrWhiteSpace(FechaRetiro))
+        {
+            FechaRetiro = hoy;
+        }
+
+        OnPropertyChanged(nameof(ResumenUsuarioRoles));
+        MostrarPanelRoles = true;
+        await CargarRolesDisponiblesAsync(ct);
+    }
+
+    [RelayCommand]
+    private async Task BuscarPersonaParaUsuarioAsync(CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(IdentificacionPersonaBusqueda))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Ingrese la cédula o pasaporte de la persona.");
+            return;
+        }
+
+        try
+        {
+            using var llamada = Canal.Cliente<ServicioSocios.ServicioSociosClient>()
+                .BuscarPersonaAsync(
+                    new BuscarPersonaSolicitud { Identificacion = IdentificacionPersonaBusqueda.Trim() },
+                    deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(10)),
+                    cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            if (!respuesta.Exito || !respuesta.Encontrada || respuesta.Persona is null)
+            {
+                PublicarAviso(TipoNotificacion.Error, respuesta.Error?.Mensaje ?? "No se encontró una persona con esa identificación.");
+                return;
+            }
+
+            PersonaId = respuesta.Persona.PersonaId;
+            ResumenPersonaSeleccionada = $"{respuesta.Persona.Identificacion} · {respuesta.Persona.Nombres} {respuesta.Persona.Apellidos}".Trim();
+            PublicarAviso(TipoNotificacion.Exito, $"Persona localizada: {ResumenPersonaSeleccionada}");
+        }
+        catch (OperationCanceledException)
+        {
+            // Cancelación cooperativa
+        }
+        catch (Exception ex)
+        {
+            PublicarAviso(TipoNotificacion.Error, $"No se pudo consultar la persona: {ex.Message}");
+        }
+    }
+
+    [RelayCommand]
+    private void AgregarRolInicial()
+    {
+        if (RolInicialSeleccionado is null)
+        {
+            PublicarAviso(TipoNotificacion.Error, "Seleccione un rol del listado antes de agregarlo.");
+            return;
+        }
+
+        var fechaInicio = string.IsNullOrWhiteSpace(FechaAlta)
+            ? DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+            : FechaAlta.Trim();
+        var linea = $"{RolInicialSeleccionado.RolId};{fechaInicio};";
+        var existentes = RolesInicialesTexto.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (existentes.Any(l => l.StartsWith(RolInicialSeleccionado.RolId + ";", StringComparison.OrdinalIgnoreCase)))
+        {
+            return;
+        }
+
+        RolesInicialesTexto = string.IsNullOrWhiteSpace(RolesInicialesTexto)
+            ? linea
+            : $"{RolesInicialesTexto.TrimEnd()}{Environment.NewLine}{linea}";
+    }
+
+    private async Task CargarRolesDisponiblesAsync(CancellationToken ct)
+    {
+        if (RolesDisponibles.Count > 0 || UsuarioActualId is null)
+        {
+            return;
+        }
+
+        try
+        {
+            using var llamada = Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
+                .ConsultarRolesAsync(
+                    new ConsultarRolesSolicitud { FiltroTexto = string.Empty },
+                    deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(10)),
+                    cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            if (!respuesta.Exito)
+            {
+                return;
+            }
+
+            RolesDisponibles.Clear();
+            foreach (var rol in respuesta.Roles.OrderBy(r => r.Nombre, StringComparer.OrdinalIgnoreCase))
+            {
+                RolesDisponibles.Add(new OpcionRolUsuario(rol.RolId, rol.Nombre));
+            }
+
+            if (RolSeleccionado is null && RolesDisponibles.Count > 0)
+            {
+                RolSeleccionado = RolesDisponibles.FirstOrDefault(r => string.Equals(r.RolId, RolId, StringComparison.OrdinalIgnoreCase))
+                    ?? RolesDisponibles[0];
+            }
+
+            if (RolInicialSeleccionado is null && RolesDisponibles.Count > 0)
+            {
+                RolInicialSeleccionado = RolesDisponibles[0];
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Cancelación cooperativa
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, $"No se pudo cargar el catálogo de roles ({ex.Message}). Reabra el panel para reintentar.");
         }
     }
 
@@ -294,6 +469,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         }
 
         var solicitud = new AsignarRolSolicitud { UsuarioId = usuario, RolId = rol, Desde = desde, Hasta = hasta };
+        var asignado = false;
         await EjecutarEscrituraAsync(
             "D13.AsignarRol",
             async (id, token) =>
@@ -306,10 +482,15 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
             r => r.Exito ? null : r.Error ?? new Error { Mensaje = "El servidor no confirmó la operación." },
             _ =>
             {
+                asignado = true;
                 MostrarPanelRoles = false;
                 PublicarAviso(TipoNotificacion.Exito, "Rol asignado al usuario.");
             },
             ct);
+        if (asignado && !ct.IsCancellationRequested)
+        {
+            await ConsultarUsuariosAsync(_filtroUsuariosAplicado, ct, usuario);
+        }
     }
 
     [RelayCommand]
@@ -327,6 +508,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         }
 
         var solicitud = new RetirarRolSolicitud { UsuarioId = usuario, RolId = rol, FechaRetiro = fecha };
+        var retirado = false;
         await EjecutarEscrituraAsync(
             "D13.RetirarRol",
             async (id, token) =>
@@ -339,10 +521,15 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
             r => r.Exito ? null : r.Error ?? new Error { Mensaje = "El servidor no confirmó la operación." },
             _ =>
             {
+                retirado = true;
                 MostrarPanelRoles = false;
                 PublicarAviso(TipoNotificacion.Exito, "Retiro de rol registrado.");
             },
             ct);
+        if (retirado && !ct.IsCancellationRequested)
+        {
+            await ConsultarUsuariosAsync(_filtroUsuariosAplicado, ct, usuario);
+        }
     }
 
     [RelayCommand]

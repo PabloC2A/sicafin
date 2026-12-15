@@ -343,7 +343,7 @@ public sealed class TablaAmortizacion
                 "El método de amortización debe ser FRANCES o ALEMAN; no existe método flat.");
         }
 
-        if (monto.Centavos <= 0)
+        if (monto.Centavos is <= 0 or > Dinero.MaximoCentavos)
         {
             return Error.Funcional("E-CRE-MONTO-INVALIDO", "El monto del crédito debe ser mayor que cero.");
         }
@@ -353,7 +353,7 @@ public sealed class TablaAmortizacion
             return Error.Funcional("E-CRE-PLAZO-INVALIDO", "El número de cuotas debe ser mayor que cero.");
         }
 
-        if (tasaNominalAnual.Millonesimas <= 0)
+        if (tasaNominalAnual.Millonesimas is <= 0 or > Tasa.MaximoMillonesimas)
         {
             return Error.Funcional("E-CRE-TASA-INVALIDA", "La tasa nominal anual debe ser mayor que cero.");
         }
@@ -381,6 +381,13 @@ public sealed class TablaAmortizacion
                 "Las retenciones y cargos iniciales no pueden ser iguales o superiores al monto concedido.");
         }
 
+        var inicio = fechaPrimerVencimiento ?? fechaConcesion;
+        var mesesDisponibles = ((9999 - inicio.Year) * 12) + 12 - inicio.Month;
+        if (numeroCuotas > PlazoMaximoAnios * 12 + 1 || numeroCuotas - (fechaPrimerVencimiento.HasValue ? 1 : 0) > mesesDisponibles)
+        {
+            return Error.Funcional("E-CRE-PLAZO-SUPERA-MAXIMO", "El plazo excede el calendario permitido.");
+        }
+
         var primerVencimiento = fechaPrimerVencimiento ?? fechaConcesion.AddMonths(1);
         if (primerVencimiento <= fechaConcesion)
         {
@@ -404,7 +411,7 @@ public sealed class TablaAmortizacion
             ? fechaConcesion.AddMonths(numeroCuotas)
             : primerVencimiento.AddMonths(numeroCuotas - 1);
 
-        if (vencimientoFinal > fechaConcesion.AddYears(PlazoMaximoAnios))
+        if (fechaConcesion.Year <= 9999 - PlazoMaximoAnios && vencimientoFinal > fechaConcesion.AddYears(PlazoMaximoAnios))
         {
             return Error.Funcional(
                 "E-CRE-PLAZO-SUPERA-MAXIMO",
@@ -422,6 +429,7 @@ public sealed class TablaAmortizacion
 
         var cuotas = new List<CuotaCredito>(numeroCuotas);
         var saldoRestante = monto.Centavos;
+        var totalPagar = monto.Centavos;
 
         for (var numero = 1; numero <= numeroCuotas; numero++)
         {
@@ -433,10 +441,14 @@ public sealed class TablaAmortizacion
                     : primerVencimiento.AddMonths(numero - 1);
 
             var tasaPeriodo = tasaProporcion * diasPeriodo / baseDiasAnio;
-            var interesCentavos = checked((long)Math.Round(
-                saldoRestante * tasaPeriodo,
-                0,
-                MidpointRounding.AwayFromZero));
+            var interes = Math.Round(saldoRestante * tasaPeriodo, 0, MidpointRounding.AwayFromZero);
+            if (interes > Dinero.MaximoCentavos - totalPagar)
+            {
+                return Error.Funcional("E-CRE-MONTO-INVALIDO", "El total a pagar excede el límite permitido.");
+            }
+
+            var interesCentavos = (long)interes;
+            totalPagar += interesCentavos;
 
             long capitalCentavos;
             if (numero == numeroCuotas)
@@ -469,16 +481,21 @@ public sealed class TablaAmortizacion
                 Dinero.DeCentavos(saldoRestante)));
         }
 
-        var tie = CalcularTasaEfectivaAnual(
+        var tie = EvaluarTasaEfectivaAnual(
             monto.Centavos - retenciones.Centavos,
             cuotas,
             baseDiasAnio);
+
+        if (tie.EsFallo)
+        {
+            return tie.Error;
+        }
 
         return new TablaAmortizacion(
             metodo,
             baseDiasAnio,
             tasaNominalAnual,
-            tie,
+            tie.Valor,
             monto,
             retenciones,
             cuotas);
@@ -493,10 +510,19 @@ public sealed class TablaAmortizacion
         IReadOnlyList<CuotaCredito> cuotas,
         int baseDiasAnio)
     {
+        var calculo = EvaluarTasaEfectivaAnual(flujoNetoEntregadoCentavos, cuotas, baseDiasAnio);
+        return calculo.EsExito ? calculo.Valor : throw new ArgumentException(calculo.Error.Mensaje, nameof(cuotas));
+    }
+
+    public static Resultado<Tasa> EvaluarTasaEfectivaAnual(
+        long flujoNetoEntregadoCentavos,
+        IReadOnlyList<CuotaCredito> cuotas,
+        int baseDiasAnio)
+    {
         ArgumentNullException.ThrowIfNull(cuotas);
         if (flujoNetoEntregadoCentavos <= 0 || cuotas.Count == 0 || baseDiasAnio <= 0)
         {
-            return Tasa.Cero;
+            return Error.Funcional("E-CRE-TIE-FLUJO", "La tasa requiere un flujo positivo, cuotas y una base de días válida.");
         }
 
         var flujos = new (decimal Monto, int DiasAcumulados)[cuotas.Count];
@@ -504,7 +530,12 @@ public sealed class TablaAmortizacion
         var sumaFlujos = 0m;
         for (var i = 0; i < cuotas.Count; i++)
         {
-            diasAcumulados = checked(diasAcumulados + cuotas[i].DiasPeriodo);
+            if (cuotas[i] is not { DiasPeriodo: > 0 } cuota || cuota.DiasPeriodo > int.MaxValue - diasAcumulados)
+            {
+                return Error.Funcional("E-CRE-TIE-FLUJO", "El período de la cuota no es válido.");
+            }
+
+            diasAcumulados += cuota.DiasPeriodo;
             var total = (decimal)cuotas[i].TotalCuota.Centavos;
             flujos[i] = (total, diasAcumulados);
             sumaFlujos += total;
@@ -520,8 +551,13 @@ public sealed class TablaAmortizacion
         var bajo = 1m;
         var alto = 1.002m;
 
-        while (ValorPresente(alto, flujos) > flujoNeto && alto < 1.25m)
+        while (ValorPresente(alto, flujos) > flujoNeto)
         {
+            if (alto >= 1m + (decimal)Tasa.MaximoMillonesimas / Tasa.CienPorCientoMillonesimas)
+            {
+                return Error.Funcional("E-CRE-TIE-RANGO", "La tasa efectiva excede el límite representable.");
+            }
+
             alto = 1m + ((alto - 1m) * 2m);
         }
 
@@ -539,17 +575,16 @@ public sealed class TablaAmortizacion
         }
 
         var factorDiario = (bajo + alto) / 2m;
-        var factorAnual = PotenciaSegura(factorDiario, baseDiasAnio) ?? 1000m;
-        var tieDecimal = Math.Max(0m, factorAnual - 1m);
-        if (tieDecimal > 999m)
+        var factorAnual = PotenciaSegura(factorDiario, baseDiasAnio);
+        if (factorAnual is null || factorAnual.Value - 1m > (decimal)Tasa.MaximoMillonesimas / Tasa.CienPorCientoMillonesimas)
         {
-            tieDecimal = 999m;
+            return Error.Funcional("E-CRE-TIE-RANGO", "La tasa efectiva excede el límite representable.");
         }
 
-        return Tasa.DeProporcion(tieDecimal);
+        return Tasa.DeProporcion(factorAnual.Value - 1m);
     }
 
-    private static long CalcularCuotaObjetivoFrances(
+    internal static long CalcularCuotaObjetivoFrances(
         long capitalCentavos,
         int numeroCuotas,
         decimal tasaNominalAnual,
@@ -564,15 +599,9 @@ public sealed class TablaAmortizacion
                 MidpointRounding.AwayFromZero));
         }
 
-        var factor = 1m;
-        var baseFactor = 1m + iRegular;
-        for (var k = 0; k < numeroCuotas; k++)
-        {
-            factor *= baseFactor;
-        }
-
-        var cuota = capitalCentavos * (iRegular * factor) / (factor - 1m);
-        return checked((long)Math.Round(cuota, 0, MidpointRounding.AwayFromZero));
+        var descuento = PotenciaSegura(1m / (1m + iRegular), numeroCuotas) ?? 0m;
+        var cuota = capitalCentavos * iRegular / (1m - descuento);
+        return (long)Math.Min(Dinero.MaximoCentavos + 1m, Math.Round(cuota, 0, MidpointRounding.AwayFromZero));
     }
 
     private static decimal ValorPresente(decimal factorDiario, (decimal Monto, int DiasAcumulados)[] flujos)

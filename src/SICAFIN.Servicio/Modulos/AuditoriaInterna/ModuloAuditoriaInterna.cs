@@ -29,24 +29,6 @@ public sealed class ModuloAuditoriaInterna : IModuloServicio
         servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
         servicios.TryAddScoped<IEventoBitacoraRepositorio, EventoBitacoraRepositorio>();
         servicios.TryAddScoped<ISelloBitacoraRepositorio, SelloBitacoraRepositorio>();
-        servicios.TryAddSingleton<IAlmacenArchivoDigital>(sp =>
-        {
-            var directorioConfigurado = configuracion["AlmacenArchivos:Directorio"];
-            if (!string.IsNullOrWhiteSpace(directorioConfigurado))
-            {
-                return new AlmacenArchivoDigitalLocal(directorioConfigurado);
-            }
-
-            var rutaBase = configuracion["Datos:RutaBase"]
-                ?? Environment.GetEnvironmentVariable("SICAFIN_RUTA_BD")
-                ?? sp.GetService<FabricaConexiones>()?.Opciones.RutaBase;
-
-            var carpetaBase = string.IsNullOrWhiteSpace(rutaBase)
-                ? AppContext.BaseDirectory
-                : Path.GetDirectoryName(Path.GetFullPath(rutaBase)) ?? AppContext.BaseDirectory;
-
-            return new AlmacenArchivoDigitalLocal(Path.Combine(carpetaBase, "archivos_digitales"));
-        });
 
         servicios.AddScoped<IAuditoriaInternaRepositorio, AuditoriaInternaRepositorio>();
         servicios.AddScoped<IPlanAccionAuditoriaRepositorio, PlanAccionAuditoriaRepositorio>();

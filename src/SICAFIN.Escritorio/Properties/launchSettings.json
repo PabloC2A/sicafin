@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "SICAFIN.Escritorio": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "SICAFIN_ESCRITORIO_CONFIG": "%LOCALAPPDATA%\\SICAFIN\\dev\\escritorio.json"
+      }
+    }
+  }
+}

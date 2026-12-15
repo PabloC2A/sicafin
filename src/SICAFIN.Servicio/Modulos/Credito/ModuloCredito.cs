@@ -44,24 +44,6 @@ public sealed class ModuloCredito : IModuloServicio
         servicios.TryAddScoped<IUsuarioAccesoRepositorio>(sp => sp.GetRequiredService<UsuarioRepositorio>());
         servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
         servicios.TryAddScoped<IArchivoDigitalRepositorio, ArchivoDigitalRepositorio>();
-        servicios.TryAddSingleton<IAlmacenArchivoDigital>(sp =>
-        {
-            var directorioConfigurado = configuracion["AlmacenArchivos:Directorio"];
-            if (!string.IsNullOrWhiteSpace(directorioConfigurado))
-            {
-                return new AlmacenArchivoDigitalLocal(directorioConfigurado);
-            }
-
-            var rutaBase = configuracion["Datos:RutaBase"]
-                ?? Environment.GetEnvironmentVariable("SICAFIN_RUTA_BD")
-                ?? sp.GetService<FabricaConexiones>()?.Opciones.RutaBase;
-
-            var carpetaBase = string.IsNullOrWhiteSpace(rutaBase)
-                ? AppContext.BaseDirectory
-                : Path.GetDirectoryName(Path.GetFullPath(rutaBase)) ?? AppContext.BaseDirectory;
-
-            return new AlmacenArchivoDigitalLocal(Path.Combine(carpetaBase, "archivos_digitales"));
-        });
 
         servicios.TryAddScoped<IProductoCreditoRepositorio, ProductoCreditoRepositorio>();
         servicios.TryAddScoped<ISegmentoCreditoRepositorio, SegmentoCreditoRepositorio>();

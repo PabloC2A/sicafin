@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Security.Cryptography;
 using Dapper;
 using Grpc.Core;
@@ -6,6 +6,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using SICAFIN.Aplicacion.Aprobaciones;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.PrevencionLavado;
 using SICAFIN.Aplicacion.Puertos;
@@ -52,6 +53,23 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
     private const string HashClavePrueba = "$argon2id$v=19$m=65536,t=3,p=4$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
     private static readonly DateTimeOffset AhoraBaseUtc = new(2026, 11, 26, 10, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void SemillaIncluyeCompensacionSinEfectivoSinImponerCuentas()
+    {
+        using var cn = AbrirConexion();
+        var tipos = cn.Query<string>(
+            """
+            SELECT tipo_id FROM tes_tipo_transaccion
+            WHERE codigo = @codigo AND modulo = 'AHO' AND naturaleza = 'E'
+              AND afecta_efectivo = 0 AND permitida_norma = 1
+              AND requiere_doble_firma = 1 AND monto_doble_firma = 0;
+            """, new { codigo = TipoTransaccion.CompensacionCargos });
+        var tipo = Assert.Single(tipos);
+        Assert.Equal(0L, cn.ExecuteScalar<long>(
+            "SELECT COUNT(*) FROM con_matriz_contable WHERE tipo_id = @tipo;", new { tipo }));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+    }
 
     [Fact]
     [Trait("Criterio", "SCRUM-77/CA-1")]
@@ -182,7 +200,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
             var resPago = await servicio.PagarLiquidacion(
                 new PagarLiquidacionHaberesComando(Guid.CreateVersion7(), resLiq.Valor.LiquidacionId, MedioPago: "EFECTIVO"),
                 ct);
-            Assert.True(resPago.EsExito);
+            Assert.True(resPago.EsExito, resPago.EsFallo ? resPago.Error.Mensaje : null);
             Assert.Equal(0L, resPago.Valor.ValorNetoPagadoCentavos);
             Assert.Null(resPago.Valor.TransaccionId);
             Assert.Equal("CANCELADA", resPago.Valor.EstadoCuenta);
@@ -193,6 +211,248 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
             "SELECT pagado, estado FROM per_cargo_socio WHERE socio_id = @id LIMIT 1;",
             new { id = esc.SocioId.ToString("D") });
         Assert.Equal((30_000L, "PENDIENTE"), cargo);
+        var movimiento = cn.QuerySingle<(long Debito, long ValorTransaccion, long SaldoFinal, string Estado)>(
+            """
+            SELECT m.valor, t.valor, m.saldo_resultante, a.estado
+            FROM aho_movimiento_ahorro m
+            JOIN tes_transaccion t ON t.transaccion_id = m.transaccion_id
+            JOIN tes_tipo_transaccion tipo ON tipo.tipo_id = t.tipo_id
+            JOIN con_asiento_contable a ON a.asiento_id = t.asiento_id
+            WHERE m.cuenta_ahorro_id = @id AND m.naturaleza = 'D'
+              AND tipo.codigo = 'COMPENSACION_CARGOS' AND t.turno_id IS NULL;
+            """, new { id = esc.CuentaId.ToString("D") });
+        Assert.Equal((30_000L, 30_000L, 0L, "APROBADO"), movimiento);
+        Assert.Equal(0L, cn.ExecuteScalar<long>(
+            "SELECT SUM(saldo_contable) FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;",
+            new { id = esc.CuentaId.ToString("D") }));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Theory]
+    [InlineData("DIAS", 90, null, true)]
+    [InlineData("DIAS", 90, 90, true)]
+    [InlineData("DIAS", 90, 120, false)]
+    [InlineData("DIAS", 0, null, false)]
+    [InlineData("DIAS_TERMINO", 90, null, false)]
+    public async Task PlazoConfiguradoRigeDesdeLaSalidaSinSustitucionesSilenciosas(
+        string unidad, int valor, int? solicitado, bool valido)
+    {
+        var esc = Preparar(30_000, 0, 0, false, false);
+        using var cn = AbrirConexion();
+        var agregado = cn.Execute(
+            """
+            INSERT INTO reg_parametro_normativo (parametro_id, articulo_id, codigo, valor, unidad, vigente_desde)
+            SELECT @id, articulo_id, @codigo, @valor, @unidad, '2026-01-01'
+            FROM reg_parametro_normativo WHERE codigo = 'EFECTIVO_MAXIMO' LIMIT 1;
+            """, new
+            {
+                id = Guid.CreateVersion7().ToString("D"),
+                codigo = ServicioLiquidarHaberes.CodigoPlazoLiquidacion,
+                valor,
+                unidad,
+            });
+        Assert.Equal(1, agregado);
+        cn.Execute(
+            """
+            UPDATE reg_parametro_normativo SET vigente_hasta = '2026-11-25' WHERE codigo = @codigo;
+            INSERT INTO reg_parametro_normativo (parametro_id, articulo_id, codigo, valor, unidad, vigente_desde)
+            SELECT @id, articulo_id, codigo, 45, 'DIAS', '2026-11-26'
+            FROM reg_parametro_normativo WHERE codigo = @codigo;
+            """, new { id = Guid.CreateVersion7().ToString("D"), codigo = ServicioLiquidarHaberes.CodigoPlazoLiquidacion });
+
+        using var sesion = Establecer(esc.Secretario, "SECRETARIO");
+        var resultado = await CrearServicio().Liquidar(
+            new(Guid.CreateVersion7(), esc.SocioId, solicitado), TestContext.Current.CancellationToken);
+        var fecha = cn.ExecuteScalar<string>("SELECT fecha_limite FROM per_liquidacion_haberes WHERE socio_id = @socio;",
+            new { socio = esc.SocioId.ToString("D") });
+        if (valido)
+        {
+            Assert.True(resultado.EsExito, resultado.EsFallo ? resultado.Error.Mensaje : null);
+            Assert.Equal(new DateOnly(2026, 11, 25), resultado.Valor.FechaPerdidaCalidad);
+            Assert.Equal(new DateOnly(2027, 2, 23), resultado.Valor.FechaLimite);
+            Assert.Equal("2027-02-23", fecha);
+        }
+        else
+        {
+            Assert.True(resultado.EsFallo);
+            Assert.Equal("E-PER-LIQ-PLAZO-INVALIDO", resultado.Error.Codigo);
+            Assert.Null(fecha);
+        }
+    }
+
+    [Theory]
+    [InlineData("GARANTE")]
+    [InlineData("ENCAJE_CREDITO")]
+    public async Task RetencionVigenteNoCongelaUnaLiquidacionImpagableYPermiteReintentoTrasLiberacion(string tipo)
+    {
+        var esc = Preparar(30_000, 500, 12_000, false, false);
+        using var cn = AbrirConexion();
+        var ids = new { id = Guid.CreateVersion7().ToString("D"), tipo, cuenta = esc.CuentaId.ToString("D"), socio = esc.SocioId.ToString("D") };
+        cn.Execute(
+            """
+            INSERT INTO aho_bloqueo_ahorro (bloqueo_id, cuenta_ahorro_id, tipo, valor, desde, estado)
+            VALUES (@id, @cuenta, @tipo, 1000, '2026-11-20', 'VIGENTE');
+            """, ids);
+
+        var servicio = CrearServicio();
+        var ct = TestContext.Current.CancellationToken;
+        using var sesion = Establecer(esc.Secretario, "SECRETARIO");
+        var comando = new LiquidarHaberesComando(Guid.CreateVersion7(), esc.SocioId);
+        var bloqueada = await servicio.Liquidar(comando, ct);
+        Assert.True(bloqueada.EsFallo);
+        Assert.Equal("E-PER-LIQ-RETENCION-VIGENTE", bloqueada.Error.Codigo);
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM per_liquidacion_haberes WHERE socio_id = @socio;", ids));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aho_capitalizacion_ahorro;"));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT pagado FROM per_cargo_socio WHERE socio_id = @socio;", ids));
+        Assert.Equal(30_000L, cn.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @cuenta;", ids));
+
+        Assert.Equal(1, cn.Execute(
+            "UPDATE aho_bloqueo_ahorro SET estado = 'LIBERADO', hasta = '2026-11-26' WHERE bloqueo_id = @id;", ids));
+        var reintento = await servicio.Liquidar(comando, ct);
+        Assert.True(reintento.EsExito, reintento.EsFallo ? reintento.Error.Mensaje : null);
+        Assert.Equal(18_500L, reintento.Valor.ValorNetoCentavos);
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Fact]
+    public async Task FirmaDeCompensacionVinculaElDesgloseYSeConsumeUnaSolaVezSinTurno()
+    {
+        var esc = Preparar(30_000, 500, 12_000, false, false);
+        var servicio = CrearServicio();
+        var ct = TestContext.Current.CancellationToken;
+        using var cn = AbrirConexion();
+        cn.Execute("UPDATE tes_tipo_transaccion SET requiere_doble_firma = 1 WHERE codigo = 'COMPENSACION_CARGOS';");
+        var comando = new LiquidarHaberesComando(Guid.CreateVersion7(), esc.SocioId) { AdmiteFirmaCompensacion = true };
+        Guid solicitud;
+        using (Establecer(esc.Secretario, "SECRETARIO"))
+        {
+            var pendiente = await servicio.Liquidar(comando, ct);
+            Assert.True(pendiente.EsExito, pendiente.EsFallo ? pendiente.Error.Mensaje : null);
+            Assert.Equal("PENDIENTE_FIRMA", pendiente.Valor.Estado);
+            Assert.Equal(Guid.Empty, pendiente.Valor.LiquidacionId);
+            Assert.Null(pendiente.Valor.TransaccionCapitalizacionId);
+            solicitud = Assert.IsType<Guid>(pendiente.Valor.SolicitudCompensacionPendienteId);
+            var grpc = new SociosGrpc(null!, null!, servicioLiquidarHaberes: servicio);
+            var solicitudGrpc = CrearMensajeGrpc(
+                "SICAFIN.Contratos.Socios.LiquidarHaberesSolicitud",
+                ("ComandoId", CrearComandoIdGrpc(comando.ComandoId)),
+                ("SocioId", esc.SocioId.ToString("D")),
+                ("AdmiteFirmaCompensacion", true));
+            var respuesta = await InvocarGrpcAsync(grpc, nameof(SociosGrpc.LiquidarHaberes), solicitudGrpc, new ContextoGrpcPrueba(ct));
+            Assert.True((bool)ObtenerPropiedad(respuesta, "Exito")!);
+            var resumen = ObtenerPropiedad(respuesta, "Liquidacion")!;
+            Assert.Equal(solicitud.ToString("D"), ObtenerPropiedad(resumen, "SolicitudCompensacionPendienteId"));
+            Assert.Equal(string.Empty, ObtenerPropiedad(resumen, "LiquidacionId"));
+            var sinResolver = await servicio.Liquidar(comando with
+            {
+                ComandoId = Guid.CreateVersion7(),
+                SolicitudCompensacionId = solicitud,
+            }, ct);
+            Assert.Equal("E-TES-013", sinResolver.Error.Codigo);
+        }
+
+        var ids = new { socio = esc.SocioId.ToString("D"), sol = solicitud.ToString("D"), sup = esc.Supervisor.Id.ToString("D") };
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM per_liquidacion_haberes WHERE socio_id = @socio;", ids));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aho_capitalizacion_ahorro;"));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT pagado FROM per_cargo_socio WHERE socio_id = @socio;", ids));
+        Assert.Equal(1L, cn.ExecuteScalar<long>(
+            "SELECT COUNT(*) FROM aud_intencion_financiera WHERE monto_centavos = 12000 AND turno_id IS NULL;"));
+
+        cn.Execute("INSERT OR IGNORE INTO aud_rol_permiso(rol_id, permiso, monto_limite) VALUES (@rol, @permiso, 0);",
+            new { rol = RolSupervisorId, permiso = ServicioAprobarOperacionConDobleFirma.Permiso });
+        using (Establecer(esc.Supervisor, "SUPERVISOR"))
+        {
+            var fabrica = new FabricaConexiones(
+                new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
+                SesionActual.ObtenerSesionSql);
+            Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
+            var reloj = new FakeTimeProvider(AhoraBaseUtc);
+            var traductor = new TraductorErrores();
+            var supervisor = new ServicioAprobarOperacionConDobleFirma(
+                new UnidadDeTrabajo(fabrica, traductor, reloj), new SolicitudAprobacionRepositorio(),
+                new SesionUsuarioRepositorio(), new SesionActual(), traductor, reloj);
+            var consulta = await supervisor.ConsultarSolicitud(solicitud, ct);
+            Assert.True(consulta.EsExito, consulta.EsFallo ? consulta.Error.Mensaje : null);
+            Assert.Equal(12_000L, consulta.Valor.MontoCentavos);
+            var aprobacion = await supervisor.Resolver(new(Guid.CreateVersion7(), solicitud, Aprobar: true), ct);
+            Assert.True(aprobacion.EsExito, aprobacion.EsFallo ? aprobacion.Error.Mensaje : null);
+        }
+
+        using (Establecer(esc.Secretario, "SECRETARIO"))
+        {
+            var ejecutar = comando with { ComandoId = Guid.CreateVersion7(), SolicitudCompensacionId = solicitud };
+            Assert.Equal("E-COM-IDEMPOTENCIA-CONFLICTO",
+                (await servicio.Liquidar(ejecutar with { ComandoId = comando.ComandoId }, ct)).Error.Codigo);
+            var alterado = await servicio.Liquidar(ejecutar with { ComandoId = Guid.CreateVersion7(), PlazoDiasEstatuto = 45 }, ct);
+            Assert.Equal("E-AUD-INTENCION-DISTINTA", alterado.Error.Codigo);
+            cn.Execute("UPDATE per_cargo_socio SET pagado = 1 WHERE socio_id = @socio;", ids);
+            var montoDistinto = await servicio.Liquidar(ejecutar with { ComandoId = Guid.CreateVersion7() }, ct);
+            Assert.Equal("E-AUD-INTENCION-DISTINTA", montoDistinto.Error.Codigo);
+            Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aho_capitalizacion_ahorro;"));
+            cn.Execute("UPDATE per_cargo_socio SET pagado = 0 WHERE socio_id = @socio;", ids);
+            const string cambiarVigencia = """
+                UPDATE con_matriz_contable SET vigente_desde = @desde
+                WHERE tipo_id IN (SELECT tipo_id FROM tes_tipo_transaccion WHERE codigo = 'COMPENSACION_CARGOS');
+                """;
+            Assert.Equal(1, cn.Execute(cambiarVigencia, new { desde = "2026-02-01" }));
+            var cambioMatriz = await servicio.Liquidar(ejecutar with { ComandoId = Guid.CreateVersion7() }, ct);
+            Assert.Equal("E-AUD-INTENCION-DISTINTA", cambioMatriz.Error.Codigo);
+            Assert.Equal(1, cn.Execute(cambiarVigencia, new { desde = "2026-01-01" }));
+            var final = await servicio.Liquidar(ejecutar, ct);
+            Assert.True(final.EsExito, final.EsFallo ? final.Error.Mensaje : null);
+            Assert.Null(final.Valor.SolicitudCompensacionPendienteId);
+            Assert.Equal(18_500L, final.Valor.ValorNetoCentavos);
+            Assert.Equal(final.Valor.LiquidacionId, (await servicio.Liquidar(ejecutar, ct)).Valor.LiquidacionId);
+            Assert.Equal("E-PER-LIQ-DUPLICADA",
+                (await servicio.Liquidar(ejecutar with { ComandoId = Guid.CreateVersion7() }, ct)).Error.Codigo);
+        }
+
+        Assert.Equal(1L, cn.ExecuteScalar<long>(
+            """
+            SELECT COUNT(*) FROM tes_transaccion WHERE solicitud_aprobacion_id = @sol
+              AND aprobado_por = @sup AND turno_id IS NULL AND valor = 12000;
+            """, ids));
+        Assert.Equal(1L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aho_capitalizacion_ahorro;"));
+        Assert.Equal(12_000L, cn.ExecuteScalar<long>("SELECT pagado FROM per_cargo_socio WHERE socio_id = @socio;", ids));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
+    }
+
+    [Theory]
+    [InlineData(false, false, "E-TES-TIPO-NO-CONFIGURADO")]
+    [InlineData(true, false, "E-CON-021")]
+    [InlineData(true, true, "E-TES-013")]
+    public async Task CompensacionSinAutorizacionRevierteCapitalizacionLiquidacionYCargos(
+        bool configurarTipo, bool dobleFirma, string codigo)
+    {
+        var esc = Preparar(30_000, 500, 50_000, false, false, configurarCompensacion: configurarTipo);
+        using var cn = AbrirConexion();
+        if (!configurarTipo)
+        {
+            // Reproduce el catálogo anterior en la copia aislada, sin eliminar filas de auditoría.
+            Assert.Equal(1, cn.Execute(
+                "UPDATE tes_tipo_transaccion SET codigo = 'TIPO_ANTERIOR' WHERE codigo = 'COMPENSACION_CARGOS';"));
+        }
+        else
+        {
+            cn.Execute(dobleFirma
+                ? "UPDATE tes_tipo_transaccion SET requiere_doble_firma = 1 WHERE codigo = 'COMPENSACION_CARGOS';"
+                : """
+                  UPDATE con_matriz_contable SET vigente_desde = '2027-01-01'
+                  WHERE tipo_id IN (SELECT tipo_id FROM tes_tipo_transaccion WHERE codigo = 'COMPENSACION_CARGOS');
+                  """);
+        }
+
+        using var sesion = Establecer(esc.Secretario, "SECRETARIO");
+        var resultado = await CrearServicio().Liquidar(new(Guid.CreateVersion7(), esc.SocioId), TestContext.Current.CancellationToken);
+        Assert.True(resultado.EsFallo);
+        Assert.Equal(codigo, resultado.Error.Codigo);
+
+        var ids = new { socio = esc.SocioId.ToString("D"), cuenta = esc.CuentaId.ToString("D") };
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM per_liquidacion_haberes WHERE socio_id = @socio;", ids));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT pagado FROM per_cargo_socio WHERE socio_id = @socio;", ids));
+        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aho_capitalizacion_ahorro WHERE cuenta_ahorro_id = @cuenta;", ids));
+        Assert.Equal(30_000L, cn.ExecuteScalar<long>("SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @cuenta;", ids));
+        Assert.Equal(1L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aho_movimiento_ahorro WHERE cuenta_ahorro_id = @cuenta;", ids));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
 
@@ -528,14 +788,15 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
         bool conTurnoAbierto,
         bool requiereDobleFirma,
         long montoDobleFirmaCentavos = 0L,
-        bool periodoCerrado = false)
+        bool periodoCerrado = false,
+        bool configurarCompensacion = true)
     {
         var cajaId = Guid.CreateVersion7();
         var turnoId = Guid.CreateVersion7();
         var socioId = Guid.CreateVersion7();
         var cuentaId = Guid.CreateVersion7();
         var productoId = Guid.CreateVersion7();
-        var componenteId = Guid.CreateVersion7();
+        var versionProductoId = Guid.CreateVersion7();
         var evaluacionId = Guid.CreateVersion7();
         var ejercicioId = Guid.CreateVersion7();
         var periodoOctId = Guid.CreateVersion7();
@@ -553,8 +814,8 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
 
         cn.Execute(
             """
-            INSERT INTO reg_provincia VALUES ('17', 'Pichincha');
-            INSERT INTO reg_canton VALUES ('1701', '17', 'Quito');
+            INSERT OR IGNORE INTO reg_provincia VALUES ('17', 'Pichincha');
+            INSERT OR IGNORE INTO reg_canton VALUES ('1701', '17', 'Quito');
             INSERT INTO reg_parroquia VALUES ('170101', '1701', 'Centro', 'URBANA');
             INSERT INTO reg_institucion (
                 institucion_id, ruc, denominacion, tipo_entidad, resolucion_seps, fecha_resolucion,
@@ -634,7 +895,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
             ) VALUES (
                 @eval, @producto, 'Riesgo bajo de captacion a la vista', 'BAJO', 'Control de umbrales PLA', '2026-01-01'
             );
-            INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, saldo_minimo)
+            INSERT INTO aho_version_producto (version_producto_id, producto_id, codigo, activo, retirable, saldo_minimo)
             VALUES (@componente, @producto, 'VISTA', 1, 1, 500);
             INSERT INTO aho_cuenta_ahorro (
                 cuenta_ahorro_id, socio_id, numero_cuenta, tipo_cuenta, tipo_deposito, fecha_apertura,
@@ -657,7 +918,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
                 socio = socioId.ToString("D"),
                 producto = productoId.ToString("D"),
                 eval = evaluacionId.ToString("D"),
-                componente = componenteId.ToString("D"),
+                componente = versionProductoId.ToString("D"),
                 cuenta = cuentaId.ToString("D"),
                 saldoInicial = saldoInicialCentavos,
                 interesDevengado = interesDevengadoCentavos,
@@ -711,15 +972,14 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
                     @txId, @tipoCap, @asiento, 'CMP-SEED-0001', @monto, @fechaSeed,
                     '2026-10-15T10:00:00.000Z', 'V', @socio, @cajero, @hashTx
                 );
+                INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) VALUES (@cuenta, @componente);
                 INSERT INTO aho_movimiento_ahorro (
-                    movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id, naturaleza,
+                    movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id, naturaleza,
                     valor, saldo_resultante, fecha_valor, secuencia_movimiento
                 ) VALUES (
                     @movId, @txId, @cuenta, @componente, 'C',
                     @monto, @monto, @fechaSeed, 1
                 );
-                INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo)
-                VALUES (@cuenta, @componente, @monto);
                 """,
                 new
                 {
@@ -733,7 +993,7 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
                     hashTx = Convert.ToHexStringLower(SHA256.HashData(txSeedId.ToByteArray())),
                     movId = movSeedId.ToString("D"),
                     cuenta = cuentaId.ToString("D"),
-                    componente = componenteId.ToString("D"),
+                    componente = versionProductoId.ToString("D"),
                 },
                 tx);
             SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
@@ -741,8 +1001,8 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
         else
         {
             cn.Execute(
-                "INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo) VALUES (@cuenta, @componente, 0);",
-                new { cuenta = cuentaId.ToString("D"), componente = componenteId.ToString("D") },
+                "INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) VALUES (@cuenta, @componente);",
+                new { cuenta = cuentaId.ToString("D"), componente = versionProductoId.ToString("D") },
                 tx);
         }
 
@@ -764,6 +1024,29 @@ public sealed class ServicioLiquidarHaberesPruebas : BaseDePrueba
                     interes = interesDevengadoCentavos,
                 },
                 tx);
+        }
+
+        if (cargoPendienteCentavos > 0 && configurarCompensacion)
+        {
+            cn.Execute(
+                """
+                UPDATE tes_tipo_transaccion SET requiere_doble_firma = 0, monto_doble_firma = 0
+                WHERE codigo = @codigo;
+                INSERT INTO con_plan_cuenta (cuenta_contable_id, codigo, nombre, nivel, padre_id, naturaleza,
+                    movimiento, reportable_seps, usada_por_caja, vigente_desde)
+                SELECT @auxiliar, '1699', 'Auxiliar de prueba', 3, cuenta_contable_id, 'D', 1, 0, 1, '2026-01-01'
+                FROM con_plan_cuenta WHERE codigo = '16';
+                INSERT INTO con_matriz_contable (matriz_id, tipo_id, cuenta_debe_id, cuenta_haber_id, vigente_desde)
+                SELECT @matriz, t.tipo_id, c.cuenta_contable_id, @auxiliar, '2026-01-01'
+                FROM tes_tipo_transaccion t CROSS JOIN con_plan_cuenta c
+                WHERE t.codigo = @codigo AND c.codigo = '210135';
+                """,
+                new
+                {
+                    codigo = TipoTransaccion.CompensacionCargos,
+                    auxiliar = Guid.CreateVersion7().ToString("D"),
+                    matriz = Guid.CreateVersion7().ToString("D"),
+                }, tx);
         }
 
         if (cargoPendienteCentavos > 0)

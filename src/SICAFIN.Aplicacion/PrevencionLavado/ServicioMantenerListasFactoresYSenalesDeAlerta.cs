@@ -38,7 +38,8 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlerta(
     ISesionUsuarioRepositorio sesiones,
     IListaControlRepositorio listas,
     IFactorRiesgoRepositorio factores,
-    ISenalAlertaRepositorio senales)
+    ISenalAlertaRepositorio senales,
+    ControlAcceso.EvaluadorCapacidadInstitucional? evaluadorCapacidades = null)
 {
     public const string RolPermitido = "OFICIAL_CUMPLIMIENTO";
     public const string PermisoMantener = "d11.mantener_listas_factores_y_senales_de_alerta";
@@ -105,12 +106,23 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlerta(
 
     private async Task<Resultado> Autorizar(ITransaccionUnidadDeTrabajo tx, Guid actorId, CancellationToken ct)
     {
+        if (evaluadorCapacidades is not null)
+        {
+            var capacidad = await evaluadorCapacidades
+                .ExigirOperacionPermitida(Dominio.Institucion.CodigosCapacidad.PrevencionLavado, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
+        }
+
         var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        return actor.Roles.Contains(RolPermitido, StringComparer.Ordinal)
-            && actor.Permisos.Contains(PermisoMantener, StringComparer.Ordinal)
-                ? Resultado.Exito()
-                : Error.Funcional("E-SEG-PERMISO",
-                    "Se requieren el rol Oficial de cumplimiento y el permiso para mantener listas, factores y señales.");
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoMantener,
+                "Se requiere el permiso efectivo para mantener listas, factores y señales.")
+            .Evaluar(actor);
     }
 
     private async Task<Resultado<Guid>> RegistrarLista(

@@ -17,7 +17,7 @@ public sealed partial class PantallaNormativaViewModel
     [ObservableProperty] public partial string? MinimoApertura { get; set; }
     [ObservableProperty] public partial string? SaldoMinimo { get; set; }
     [ObservableProperty] public partial string? TasaInicial { get; set; }
-    [ObservableProperty] public partial string? CodigoComponente { get; set; }
+    [ObservableProperty] public partial string? CodigoModalidad { get; set; }
     [ObservableProperty] public partial bool Retirable { get; set; }
     [ObservableProperty] public partial string? AportePeriodico { get; set; }
     [ObservableProperty] public partial PeriodicidadAhorro? Periodicidad { get; set; }
@@ -111,7 +111,7 @@ public sealed partial class PantallaNormativaViewModel
             MontoMinimoAperturaCentavos = apertura,
             SaldoMinimoCentavos = saldo,
             Retirable = Retirable,
-            CodigoComponente = CodigoComponente?.Trim() ?? string.Empty,
+            CodigoModalidad = CodigoModalidad?.Trim() ?? string.Empty,
             TasaNominalAnualMillonesimas = tasa,
             VigenteDesde = vigencia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             ResolucionId = resolucion.ToString("D"),
@@ -145,7 +145,7 @@ public sealed partial class PantallaNormativaViewModel
     private void LimpiarEditorProducto()
     {
         MostrarEditorProducto = false;
-        CodigoProducto = NombreProducto = MinimoApertura = SaldoMinimo = TasaInicial = CodigoComponente = AportePeriodico = ResolucionProducto = null;
+        CodigoProducto = NombreProducto = MinimoApertura = SaldoMinimo = TasaInicial = CodigoModalidad = AportePeriodico = ResolucionProducto = null;
         Periodicidad = null;
         VigenciaProducto = null;
         Retirable = false;

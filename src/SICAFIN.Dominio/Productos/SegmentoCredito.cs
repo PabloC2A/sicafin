@@ -112,6 +112,9 @@ public sealed class TasaMaxima
             vigenteHasta,
             registradoEn.ToUniversalTime());
 
+    internal TasaMaxima Copiar() =>
+        new(TasaMaximaId, SegmentoId, NormaId, TasaEfectivaMaxima, VigenteDesde, VigenteHasta, RegistradoEn);
+
     internal Resultado CerrarVigencia(DateOnly fechaCierre)
     {
         if (VigenteHasta is not null)
@@ -167,7 +170,7 @@ public sealed class SegmentoCredito
         SegmentoId = segmentoId;
         Codigo = codigo;
         Nombre = nombre;
-        _tasasMaximas = [.. tasasMaximas.OrderBy(static t => t.VigenteDesde)];
+        _tasasMaximas = [.. tasasMaximas.OrderBy(static t => t.VigenteDesde).Select(static t => t.Copiar())];
     }
 
     public Guid SegmentoId { get; }
@@ -213,7 +216,23 @@ public sealed class SegmentoCredito
                 $"El nombre del segmento no supera {LongitudMaximaTexto} caracteres.");
         }
 
-        return new SegmentoCredito(segmentoId, codigoLimpio, nombreLimpio, tasasMaximas ?? []);
+        var historial = (tasasMaximas ?? []).OrderBy(static t => t?.VigenteDesde).ToArray();
+        var ids = new HashSet<Guid>();
+        TasaMaxima? anterior = null;
+        foreach (var tasa in historial)
+        {
+            if (tasa is null || tasa.SegmentoId != segmentoId || tasa.TasaMaximaId == Guid.Empty
+                || !ids.Add(tasa.TasaMaximaId) || !new RangoVigencia(tasa.VigenteDesde, tasa.VigenteHasta).EsValido
+                || tasa.TasaEfectivaMaxima.Millonesimas is < 0 or > Tasa.MaximoMillonesimas
+                || anterior?.SeSolapaCon(tasa.VigenteDesde, tasa.VigenteHasta) == true)
+            {
+                return Error.Funcional(CodigosError.Dat006, "El historial del segmento contiene tasas inválidas o solapadas.");
+            }
+
+            anterior = tasa;
+        }
+
+        return new SegmentoCredito(segmentoId, codigoLimpio, nombreLimpio, historial);
     }
 
     /// <summary>Rehidrata un segmento de crédito y sus tasas máximas desde persistencia.</summary>
@@ -239,6 +258,11 @@ public sealed class SegmentoCredito
             return Error.Funcional(
                 "E-CRE-TASA-VIGENCIA",
                 "La fecha operativa para verificar la tasa máxima del segmento es obligatoria.");
+        }
+
+        if (tasaEfectivaPropuesta.Millonesimas is < 0 or > Tasa.MaximoMillonesimas)
+        {
+            return Error.Funcional("E-CRE-TASA-MAXIMA-INVALIDA", "La tasa propuesta está fuera del rango permitido.");
         }
 
         if (TasaMaximaVigente(fecha) is not { } tasaMaxima)
@@ -267,7 +291,7 @@ public sealed class SegmentoCredito
         DateOnly fecha,
         int periodosPorAnio = 12)
     {
-        var teaRes = tasaNominalAnual.ANominalEfectivaAnual(periodosPorAnio);
+        var teaRes = tasaNominalAnual.ATasaEfectivaAnual(periodosPorAnio);
         if (teaRes.EsFallo)
         {
             return teaRes.Error;
@@ -307,6 +331,11 @@ public sealed class SegmentoCredito
 
         foreach (var existente in _tasasMaximas)
         {
+            if (existente.TasaMaximaId == tasaMaximaId)
+            {
+                return Error.Funcional(CodigosError.Dat006, "La tasa máxima ya está registrada en este segmento.");
+            }
+
             if (existente.VigenteHasta is null && desde > existente.VigenteDesde && abiertaParaCerrar is null)
             {
                 abiertaParaCerrar = existente;

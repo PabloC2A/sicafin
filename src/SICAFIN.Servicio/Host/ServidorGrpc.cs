@@ -4,7 +4,6 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Servicio.Sesion;
 
 [assembly: InternalsVisibleTo("SICAFIN.Pruebas")]
@@ -56,9 +55,8 @@ public static partial class ServidorGrpc
         {
             if (certificados is not null)
             {
-                var certificadoTls = certificados.Hoja;
                 builder.Services.AddHostedService(sp => new MonitorVencimientoCertificado(
-                    certificadoTls,
+                    sp.GetRequiredService<CertificadosTls>().Hoja,
                     sp.GetRequiredService<ILogger<MonitorVencimientoCertificado>>(),
                     sp.GetRequiredService<TimeProvider>()));
             }

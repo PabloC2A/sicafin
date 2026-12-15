@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -7,6 +7,7 @@ using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Aplicacion.PrevencionLavado;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
+using SICAFIN.Aplicacion.Puertos.Aportaciones;
 using SICAFIN.Aplicacion.Puertos.CajaOperativa;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Socios;
@@ -25,7 +26,11 @@ namespace SICAFIN.Aplicacion.Socios;
 public sealed record LiquidarHaberesComando(
     Guid ComandoId,
     Guid SocioId,
-    int? PlazoDiasEstatuto = null);
+    int? PlazoDiasEstatuto = null)
+{
+    public bool AdmiteFirmaCompensacion { get; init; }
+    public Guid? SolicitudCompensacionId { get; init; }
+}
 
 /// <summary>Proyección DTO de la liquidación de haberes calculada y persistida. Libre de tipos de <c>SICAFIN.Dominio</c>.</summary>
 public sealed record LiquidacionHaberesDto(
@@ -47,7 +52,11 @@ public sealed record LiquidacionHaberesDto(
     string Estado,
     Guid? TransaccionCapitalizacionId,
     Guid? AsientoCapitalizacionId,
-    string HuellaSolicitud);
+    string HuellaSolicitud)
+{
+    /// <summary>Si existe, solo se registró la solicitud. La liquidación aún no existe.</summary>
+    public Guid? SolicitudCompensacionPendienteId { get; init; }
+}
 
 /// <summary>Comando idempotente para aprobar/pagar la liquidación de haberes y cancelar la cuenta de ahorro.</summary>
 public sealed record PagarLiquidacionHaberesComando(
@@ -99,7 +108,7 @@ public sealed record PagoLiquidacionHaberesDto(
 /// cierra la cuenta de ahorro en estado <c>CANCELADA</c> salvo orden judicial vigente y
 /// emite comprobante post-commit.
 /// </summary>
-public sealed class ServicioLiquidarHaberes
+public sealed partial class ServicioLiquidarHaberes
 {
     /// <summary>Permiso funcional requerido en <c>aud_rol_permiso</c> para liquidar haberes.</summary>
     public const string PermisoLiquidarHaberes = "d3.liquidar_haberes";
@@ -144,6 +153,7 @@ public sealed class ServicioLiquidarHaberes
     private readonly ServicioControlLavadoEnEfectivo _controlLavado;
     private readonly TimeProvider _reloj;
     private readonly IExportadorReporte? _exportadorReporte;
+    private readonly ICuentaAportacionRepositorio? _aportaciones;
 
     /// <summary>Inicializa el servicio transaccional de liquidación de haberes.</summary>
     public ServicioLiquidarHaberes(
@@ -160,7 +170,8 @@ public sealed class ServicioLiquidarHaberes
         Contabilizar contabilizar,
         ServicioControlLavadoEnEfectivo controlLavado,
         TimeProvider? reloj = null,
-        IExportadorReporte? exportadorReporte = null)
+        IExportadorReporte? exportadorReporte = null,
+        ICuentaAportacionRepositorio? aportaciones = null)
     {
         ArgumentNullException.ThrowIfNull(ejecutor);
         ArgumentNullException.ThrowIfNull(unidadDeTrabajo);
@@ -189,6 +200,7 @@ public sealed class ServicioLiquidarHaberes
         _controlLavado = controlLavado;
         _reloj = reloj ?? TimeProvider.System;
         _exportadorReporte = exportadorReporte;
+        _aportaciones = aportaciones;
     }
 
     /// <summary>Calcula, capitaliza intereses y registra la liquidación de haberes devolviendo <see cref="RespuestaAplicacion{T}"/>.</summary>
@@ -219,6 +231,11 @@ public sealed class ServicioLiquidarHaberes
             return RespuestaAplicacion.Fallo<LiquidacionHaberesDto>(
                 "E-PER-SOCIO-REQUERIDO",
                 "El identificador del socio es obligatorio.");
+        }
+
+        if (comando.SolicitudCompensacionId == Guid.Empty)
+        {
+            return RespuestaAplicacion.Fallo<LiquidacionHaberesDto>(CodigosError.Tes013, "La solicitud de firma no es válida.");
         }
 
         var huella = CalcularHuellaLiquidar(comando);
@@ -350,24 +367,20 @@ public sealed class ServicioLiquidarHaberes
                 "El usuario de la sesión no se encuentra activo para liquidar haberes.");
         }
 
+        _ = permitirCajero;
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        var rolValido = rolesYPermisos.Roles.Contains(RolSecretario, StringComparer.Ordinal)
-            || (permitirCajero && rolesYPermisos.Roles.Contains(RolCajero, StringComparer.Ordinal));
-
-        if (!rolValido || !rolesYPermisos.Permisos.Contains(PermisoLiquidarHaberes, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Se requiere un Secretario o Cajero autorizado con el permiso d3.liquidar_haberes.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoLiquidarHaberes,
+                "Se requiere el permiso vigente d3.liquidar_haberes para liquidar haberes.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<LiquidacionHaberesDto>>> EjecutarLiquidacionEnTransaccionAsync(
         ITransaccionUnidadDeTrabajo tx,
         LiquidarHaberesComando comando,
         string huellaSolicitud,
+        Guid actorId,
         CancellationToken ct)
     {
         var fechaOperativa = await _socios.ObtenerFechaOperativaAbierta(tx, ct).ConfigureAwait(false);
@@ -401,6 +414,18 @@ public sealed class ServicioLiquidarHaberes
                 "El socio ya cuenta con una liquidación de haberes registrada.");
         }
 
+        if (_aportaciones is not null)
+        {
+            var cuentaAportaciones = await _aportaciones.ObtenerPorSocioId(tx, socio.SocioId, ct).ConfigureAwait(false);
+            if (cuentaAportaciones is not null
+                && (cuentaAportaciones.CapitalAportado.Centavos > 0 || cuentaAportaciones.CertificadosEmitidos > 0))
+            {
+                return Error.Funcional(
+                    "E-APO-LIQUIDACION-PENDIENTE",
+                    "El socio mantiene capital o certificados de aportaciones patrimoniales sin liquidar; liquide la cuenta de aportaciones antes de cerrar haberes.");
+            }
+        }
+
         var cuenta = await _cuentas.ObtenerPorSocioId(tx, socio.SocioId, ct).ConfigureAwait(false);
         if (cuenta is null)
         {
@@ -427,15 +452,109 @@ public sealed class ServicioLiquidarHaberes
                 "Una cuenta BLOQUEADA por orden judicial no se cancela ni liquida hasta que se levante la orden.");
         }
 
+        var disponibilidad = ValidarFondosParaCierre(cuenta, contexto);
+        if (disponibilidad.EsFallo)
+        {
+            return disponibilidad.Error;
+        }
+
         var saldoAhorroPrevio = cuenta.SaldoContable;
         var interesPendiente = contexto.InteresDevengadoPendiente;
+        var plazo = await ResolverPlazoDiasAsync(comando.PlazoDiasEstatuto, socio.FechaSalida ?? fecha, ct).ConfigureAwait(false);
+        if (plazo.EsFallo)
+        {
+            return plazo.Error;
+        }
+
+        var desgloseRes = LiquidacionHaberes.CalcularDesglose(
+            saldoAhorroPrevio,
+            interesPendiente,
+            contexto.DeudaCreditos,
+            contexto.DeudaCargosSocio,
+            contexto.RetencionGarantiaVigente);
+        if (desgloseRes.EsFallo)
+        {
+            return desgloseRes.Error;
+        }
+
+        var liqRes = socio.LiquidarHaberes(
+            Guid.CreateVersion7(),
+            fecha,
+            saldoAhorroPrevio,
+            interesPendiente,
+            contexto.DeudaCreditos,
+            contexto.DeudaCargosSocio,
+            contexto.RetencionGarantiaVigente,
+            plazo.Valor);
+        if (liqRes.EsFallo)
+        {
+            return liqRes.Error;
+        }
+
+        var liquidacion = liqRes.Valor;
+        var desglose = desgloseRes.Valor;
+
+        if (desglose.DeudasCompensadas > desglose.DeudaCargos)
+        {
+            return Error.Funcional("E-PER-LIQ-CREDITO", "Regularice el crédito antes de liquidar. No se puede descontar capital sin imputar el pago a sus cuotas.");
+        }
+
+        var dto = new LiquidacionHaberesDto(
+            LiquidacionId: liquidacion.LiquidacionId,
+            SocioId: socio.SocioId,
+            CuentaAhorroId: cuenta.CuentaAhorroId,
+            NumeroCuenta: cuenta.NumeroCuenta,
+            FechaPerdidaCalidad: liquidacion.FechaPerdidaCalidad,
+            SaldoAhorroCentavos: desglose.SaldoAhorro.Centavos,
+            InteresCapitalizadoCentavos: desglose.InteresPendiente.Centavos,
+            HaberesBrutosCentavos: desglose.HaberesBrutos.Centavos,
+            RetencionGarantiaCentavos: desglose.RetencionGarantia.Centavos,
+            DeudaCreditosCentavos: desglose.DeudaCreditos.Centavos,
+            DeudaCargosCentavos: desglose.DeudaCargos.Centavos,
+            DeudasCompensadasCentavos: desglose.DeudasCompensadas.Centavos,
+            SaldoDeudaEnCobranzaCentavos: desglose.SaldoDeudaEnCobranza.Centavos,
+            ValorNetoCentavos: desglose.ValorNeto.Centavos,
+            FechaLimite: liquidacion.FechaLimite,
+            Estado: liquidacion.Estado == EstadoLiquidacionHaberes.Pagada ? "PAGADA" : "PENDIENTE",
+            TransaccionCapitalizacionId: null,
+            AsientoCapitalizacionId: null,
+            HuellaSolicitud: huellaSolicitud);
+
+        PlanCompensacion? plan = null;
+        if (desglose.DeudasCompensadas.EsPositivo)
+        {
+            var preparacion = await PrepararCompensacion(tx, comando, cuenta, contexto, liquidacion, fecha, actorId, ct)
+                .ConfigureAwait(false);
+            if (preparacion.EsFallo)
+            {
+                return preparacion.Error;
+            }
+
+            plan = preparacion.Valor;
+            if (plan.SolicitudPendienteId is { } pendiente)
+            {
+                // Solo la intención y la solicitud quedan confirmadas, sin movimientos financieros.
+                return new SalidaComando<LiquidacionHaberesDto>(pendiente.ToString("D"), dto with
+                {
+                    LiquidacionId = Guid.Empty,
+                    Estado = "PENDIENTE_FIRMA",
+                    InteresCapitalizadoCentavos = 0,
+                    SolicitudCompensacionPendienteId = pendiente,
+                });
+            }
+        }
+        else if (comando.SolicitudCompensacionId.HasValue)
+        {
+            return Error.Funcional(CodigoErrorIntencionDistinta, "La liquidación ya no requiere compensar cargos.");
+        }
+
         Guid? transaccionCapId = null;
         Guid? asientoCapId = null;
 
         // (UR-27, RF-08): capitalizar intereses devengados hasta la fecha de liquidación antes de liquidar.
         if (interesPendiente.Centavos > 0)
         {
-            var productoCtx = await _cuentas.ObtenerProductoAhorroVigente(tx, fecha, ct).ConfigureAwait(false);
+            var productoCtx = await _cuentas.ObtenerProductoContratado(tx, cuenta.CuentaAhorroId, fecha, ct).ConfigureAwait(false);
             if (productoCtx is null)
             {
                 return Error.Funcional(
@@ -480,11 +599,11 @@ public sealed class ServicioLiquidarHaberes
             transaccionCapId = contabCap.Valor.TransaccionId;
             asientoCapId = contabCap.Valor.AsientoId;
 
-            var componenteId = ResolverComponenteCuenta(cuenta, productoCtx.Componente.ComponenteId);
+        var versionProductoId = productoCtx.Condiciones.VersionProductoId;
             var movCapRes = cuenta.CapitalizarInteres(
                 Guid.CreateVersion7(),
                 contabCap.Valor.TransaccionId,
-                componenteId,
+                versionProductoId,
                 interesPendiente,
                 fecha);
             if (movCapRes.EsFallo)
@@ -503,71 +622,20 @@ public sealed class ServicioLiquidarHaberes
                 ct).ConfigureAwait(false);
         }
 
-        var plazoDias = await ResolverPlazoDiasAsync(comando.PlazoDiasEstatuto, fecha, ct).ConfigureAwait(false);
-
-        var desgloseRes = LiquidacionHaberes.CalcularDesglose(
-            saldoAhorroPrevio,
-            interesPendiente,
-            contexto.DeudaCreditos,
-            contexto.DeudaCargosSocio,
-            contexto.RetencionGarantiaVigente);
-        if (desgloseRes.EsFallo)
-        {
-            return desgloseRes.Error;
-        }
-
-        var liqRes = socio.LiquidarHaberes(
-            Guid.CreateVersion7(),
-            fecha,
-            saldoAhorroPrevio,
-            interesPendiente,
-            contexto.DeudaCreditos,
-            contexto.DeudaCargosSocio,
-            contexto.RetencionGarantiaVigente,
-            plazoDias);
-        if (liqRes.EsFallo)
-        {
-            return liqRes.Error;
-        }
-
-        var liquidacion = liqRes.Valor;
-        var desglose = desgloseRes.Valor;
-
         await _liquidaciones.Insertar(tx, liquidacion, ct).ConfigureAwait(false);
 
-        // Si hubo compensación aplicable a cargos del socio, aplicarla sobre per_cargo_socio.
-        var montoCompensadoCargos = Math.Min(desglose.DeudasCompensadas.Centavos, desglose.DeudaCargos.Centavos);
-        if (montoCompensadoCargos > 0)
+        if (plan is not null)
         {
-            await _liquidaciones
-                .AplicarCompensacionCargosSocio(tx, socio.SocioId, Dinero.DeCentavos(montoCompensadoCargos), ct)
-                .ConfigureAwait(false);
+            var compensacion = await CompensarCargosAsync(tx, cuenta, contexto, liquidacion, plan, fecha, ct).ConfigureAwait(false);
+            if (compensacion.EsFallo)
+            {
+                return compensacion.Error;
+            }
         }
-
-        var dto = new LiquidacionHaberesDto(
-            LiquidacionId: liquidacion.LiquidacionId,
-            SocioId: socio.SocioId,
-            CuentaAhorroId: cuenta.CuentaAhorroId,
-            NumeroCuenta: cuenta.NumeroCuenta,
-            FechaPerdidaCalidad: liquidacion.FechaPerdidaCalidad,
-            SaldoAhorroCentavos: desglose.SaldoAhorro.Centavos,
-            InteresCapitalizadoCentavos: desglose.InteresPendiente.Centavos,
-            HaberesBrutosCentavos: desglose.HaberesBrutos.Centavos,
-            RetencionGarantiaCentavos: desglose.RetencionGarantia.Centavos,
-            DeudaCreditosCentavos: desglose.DeudaCreditos.Centavos,
-            DeudaCargosCentavos: desglose.DeudaCargos.Centavos,
-            DeudasCompensadasCentavos: desglose.DeudasCompensadas.Centavos,
-            SaldoDeudaEnCobranzaCentavos: desglose.SaldoDeudaEnCobranza.Centavos,
-            ValorNetoCentavos: desglose.ValorNeto.Centavos,
-            FechaLimite: liquidacion.FechaLimite,
-            Estado: liquidacion.Estado == EstadoLiquidacionHaberes.Pagada ? "PAGADA" : "PENDIENTE",
-            TransaccionCapitalizacionId: transaccionCapId,
-            AsientoCapitalizacionId: asientoCapId,
-            HuellaSolicitud: huellaSolicitud);
 
         return new SalidaComando<LiquidacionHaberesDto>(
             liquidacion.LiquidacionId.ToString("D", CultureInfo.InvariantCulture),
-            dto);
+            dto with { TransaccionCapitalizacionId = transaccionCapId, AsientoCapitalizacionId = asientoCapId });
     }
 
     private async Task<Resultado<SalidaComando<PagoLiquidacionHaberesDto>>> EjecutarPagoEnTransaccionAsync(
@@ -629,30 +697,22 @@ public sealed class ServicioLiquidarHaberes
                 "Una cuenta BLOQUEADA por orden judicial no se cancela hasta que se levante la orden.");
         }
 
+        var disponibilidad = ValidarFondosParaCierre(cuenta, contexto);
+        if (disponibilidad.EsFallo)
+        {
+            return disponibilidad.Error;
+        }
+
         var causalCierre = ResolverCausalCierre(socio);
 
-        // cuando las deudas superan los haberes el valor neto es cero; se compensa el saldo y se cierra la cuenta sin egresar efectivo.
-        if (liquidacion.ValorNeto.Centavos == 0)
+        if (cuenta.SaldoContable != liquidacion.ValorNeto)
         {
-            if (liquidacion.DeudasCompensadas.Centavos > 0 && cuenta.SaldoContable.Centavos > 0)
-            {
-                var productoCero = await _cuentas.ObtenerProductoAhorroVigente(tx, fecha, ct).ConfigureAwait(false);
-                var componenteCeroId = ResolverComponenteCuenta(cuenta, productoCero?.Componente.ComponenteId ?? Guid.Empty);
-                if (componenteCeroId == Guid.Empty)
-                {
-                    return Error.Funcional(
-                        "E-AHO-COMPONENTE-NO-VIGENTE",
-                        "No se encontró un componente de ahorro vigente para compensar la liquidación.");
-                }
+            return Error.Funcional("E-PER-LIQ-SALDO", "El saldo de la cuenta ya no coincide con el neto de la liquidación. Revise sus movimientos.");
+        }
 
-                var montoCompensar = Dinero.DeCentavos(Math.Min(cuenta.SaldoContable.Centavos, liquidacion.DeudasCompensadas.Centavos));
-                var compCeroRes = cuenta.AplicarCompensacionLiquidacion(componenteCeroId, montoCompensar, fecha);
-                if (compCeroRes.EsFallo)
-                {
-                    return compCeroRes.Error;
-                }
-            }
-
+        // La compensación ya se registró con su propia transacción y asiento al liquidar.
+        if (liquidacion.ValorNeto.EsCero)
+        {
             var cierreRes = cuenta.Cerrar(fecha, causalCierre, contexto.TieneBloqueoJudicialVigente);
             if (cierreRes.EsFallo)
             {
@@ -725,7 +785,7 @@ public sealed class ServicioLiquidarHaberes
                 $"No existe el tipo de transacción {codigoTipoTx} configurado en tes_tipo_transaccion.");
         }
 
-        var productoCtx = await _cuentas.ObtenerProductoAhorroVigente(tx, fecha, ct).ConfigureAwait(false);
+        var productoCtx = await _cuentas.ObtenerProductoContratado(tx, cuenta.CuentaAhorroId, fecha, ct).ConfigureAwait(false);
         if (productoCtx is null)
         {
             return Error.Funcional(
@@ -797,7 +857,7 @@ public sealed class ServicioLiquidarHaberes
             }
         }
 
-        var componenteId = ResolverComponenteCuenta(cuenta, productoCtx.Componente.ComponenteId);
+        var versionProductoId = productoCtx.Condiciones.VersionProductoId;
 
         // (R-03): doble firma desde el monto configurado en tes_tipo_transaccion.
         var reglaDobleFirma = await _cuentas
@@ -818,7 +878,7 @@ public sealed class ServicioLiquidarHaberes
 
             var (payloadIntencionJson, huellaIntencion) = ConstruirIntencionFinancieraCanon(
                 cuenta.CuentaAhorroId,
-                componenteId,
+                versionProductoId,
                 montoNeto.Centavos,
                 turno.TurnoId,
                 fecha,
@@ -835,7 +895,7 @@ public sealed class ServicioLiquidarHaberes
                     Version: 1,
                     OperacionPagarLiquidacion,
                     cuenta.CuentaAhorroId,
-                    componenteId,
+                    versionProductoId,
                     montoNeto.Centavos,
                     turno.TurnoId,
                     fecha,
@@ -887,7 +947,7 @@ public sealed class ServicioLiquidarHaberes
                 actorId,
                 comando.AprobadoPor,
                 cuenta.CuentaAhorroId,
-                componenteId,
+                versionProductoId,
                 montoNeto.Centavos,
                 turno?.TurnoId,
                 fecha,
@@ -946,12 +1006,11 @@ public sealed class ServicioLiquidarHaberes
             formularioLicitudId = licitudRes.Valor.LicitudId;
         }
 
-        var montoDebitoTotal = cuenta.SaldoContable.Centavos > 0 ? cuenta.SaldoContable : montoNeto;
         var debitoRes = cuenta.DebitarPorLiquidacion(
             Guid.CreateVersion7(),
             contab.TransaccionId,
-            componenteId,
-            montoDebitoTotal,
+            versionProductoId,
+            montoNeto,
             fecha);
         if (debitoRes.EsFallo)
         {
@@ -1010,20 +1069,35 @@ public sealed class ServicioLiquidarHaberes
             dto);
     }
 
-    private async Task<int> ResolverPlazoDiasAsync(int? plazoSolicitado, DateOnly fechaOperativa, CancellationToken ct)
+    // La liquidación definitiva es única e inmutable. Un remanente retenido impediría
+    // cancelar la cuenta incluso después de liberar el bloqueo, pues el neto ya estaría fijado.
+    private static Resultado ValidarFondosParaCierre(CuentaAhorro cuenta, ContextoLiquidacionSocio contexto)
     {
-        if (plazoSolicitado.HasValue)
+        if (contexto.RetencionGarantiaVigente.EsPositivo || cuenta.SaldoBloqueado.EsPositivo)
         {
-            return plazoSolicitado.Value;
+            return Error.Funcional("E-PER-LIQ-RETENCION-VIGENTE",
+                "El ahorro mantiene fondos retenidos. Reintente la liquidación definitiva cuando se liberen.");
         }
 
-        var parametro = await _parametrosVigentes
-            .ObtenerVigente(CodigoPlazoLiquidacion, fechaOperativa, ct)
-            .ConfigureAwait(false);
+        return Resultado.Exito();
+    }
 
-        return parametro is { Valor: > 0 and <= 3650 }
-            ? (int)parametro.Valor
-            : LiquidacionHaberes.PlazoEstatutoDefectoDias;
+    private async Task<Resultado<int>> ResolverPlazoDiasAsync(int? solicitado, DateOnly fechaPerdida, CancellationToken ct)
+    {
+        var parametro = await _parametrosVigentes.ObtenerVigente(CodigoPlazoLiquidacion, fechaPerdida, ct).ConfigureAwait(false);
+        if (parametro is null)
+        {
+            return solicitado ?? LiquidacionHaberes.PlazoEstatutoDefectoDias;
+        }
+
+        if (parametro.Unidad != "DIAS" || parametro.Valor is <= 0 or > 3650
+            || (solicitado.HasValue && solicitado.Value != parametro.Valor))
+        {
+            return Error.Funcional("E-PER-LIQ-PLAZO-INVALIDO",
+                "El plazo debe coincidir con la configuración vigente en días calendario a la fecha de salida.");
+        }
+
+        return (int)parametro.Valor;
     }
 
     private async Task<Resultado<TurnoCaja>> ResolverTurnoAbiertoCajeroAsync(
@@ -1067,7 +1141,7 @@ public sealed class ServicioLiquidarHaberes
         Guid actorId,
         Guid? aprobadoPorExplicito,
         Guid cuentaAhorroId,
-        Guid componenteId,
+        Guid versionProductoId,
         long montoCentavos,
         Guid? turnoId,
         DateOnly fechaOperativa,
@@ -1136,7 +1210,7 @@ public sealed class ServicioLiquidarHaberes
         {
             var (_, huellaEsperada) = ConstruirIntencionFinancieraCanon(
                 cuentaAhorroId,
-                componenteId,
+                versionProductoId,
                 montoCentavos,
                 tid,
                 fechaOperativa,
@@ -1144,7 +1218,7 @@ public sealed class ServicioLiquidarHaberes
 
             if (!string.Equals(solicitud.TipoOperacionIntencion, OperacionPagarLiquidacion, StringComparison.Ordinal)
                 || solicitud.CuentaIdIntencion != cuentaAhorroId
-                || solicitud.ComponenteIdIntencion != componenteId
+                || solicitud.VersionProductoIdIntencion != versionProductoId
                 || solicitud.MontoCentavosIntencion != montoCentavos
                 || solicitud.TurnoIdIntencion != tid
                 || solicitud.FechaOperativaIntencion != fechaOperativa
@@ -1160,23 +1234,17 @@ public sealed class ServicioLiquidarHaberes
         return aprobadorId;
     }
 
-    private async Task RegistrarAlertaSecuencialTrasRechazoAsync(RechazoPlaPendiente rechazo, CancellationToken ct)
-    {
-        var txSecuencial = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
-        await _controlLavado
-            .RegistrarAlertaRechazoEnSecuencial(
-                txSecuencial,
-                new RegistrarAlertaRechazoEfectivoComando(
-                    rechazo.PersonaId,
-                    rechazo.SocioId,
-                    rechazo.FechaOperativa,
-                    rechazo.Monto.Centavos,
-                    rechazo.CodigoSenalPla,
-                    rechazo.Motivo,
-                    ComandoId: null),
-                ct)
-            .ConfigureAwait(false);
-    }
+    private Task<Resultado<Guid>> RegistrarAlertaSecuencialTrasRechazoAsync(RechazoPlaPendiente rechazo, CancellationToken ct) =>
+        _controlLavado.RegistrarAlertaTrasRechazo(
+            new RegistrarAlertaRechazoEfectivoComando(
+                rechazo.PersonaId,
+                rechazo.SocioId,
+                rechazo.FechaOperativa,
+                rechazo.Monto.Centavos,
+                rechazo.CodigoSenalPla,
+                rechazo.Motivo,
+                ComandoId: null),
+            ct);
 
     private async Task<ComprobanteLiquidacionDto?> EmitirComprobantePostCommitAsync(
         PagoLiquidacionHaberesDto datos,
@@ -1220,13 +1288,6 @@ public sealed class ServicioLiquidarHaberes
             archivo.Contenido,
             archivo.HuellaSha256);
     }
-
-    private static Guid ResolverComponenteCuenta(CuentaAhorro cuenta, Guid componenteDefectoId) =>
-        cuenta.SaldosComponentes.Any(s => s.ComponenteId == componenteDefectoId)
-            ? componenteDefectoId
-            : cuenta.SaldosComponentes.Count > 0
-                ? cuenta.SaldosComponentes[0].ComponenteId
-                : componenteDefectoId;
 
     private static string ResolverCausalCierre(Socio socio)
     {
@@ -1274,11 +1335,10 @@ public sealed class ServicioLiquidarHaberes
 
     private static string CalcularHuellaLiquidar(LiquidarHaberesComando comando)
     {
-        var carga = new
-        {
-            comando.SocioId,
-            comando.PlazoDiasEstatuto,
-        };
+        // Conservar la huella de los comandos emitidos antes del soporte de firma.
+        object carga = comando.AdmiteFirmaCompensacion || comando.SolicitudCompensacionId.HasValue
+            ? new { comando.SocioId, comando.PlazoDiasEstatuto, comando.AdmiteFirmaCompensacion, comando.SolicitudCompensacionId }
+            : new { comando.SocioId, comando.PlazoDiasEstatuto };
 
         var json = JsonSerializer.Serialize(carga, OpcionesJsonCanonico);
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
@@ -1312,7 +1372,7 @@ public sealed class ServicioLiquidarHaberes
 
     private static (string PayloadJson, string HuellaSha256) ConstruirIntencionFinancieraCanon(
         Guid cuentaId,
-        Guid componenteId,
+        Guid versionProductoId,
         long montoCentavos,
         Guid turnoId,
         DateOnly fechaOperativa,
@@ -1323,7 +1383,8 @@ public sealed class ServicioLiquidarHaberes
             version = 1,
             tipoOperacion = OperacionPagarLiquidacion,
             cuentaId = cuentaId.ToString("D"),
-            componenteId = componenteId.ToString("D"),
+            // Preserve the signed JSON field of version 1, including outstanding approvals.
+            componenteId = versionProductoId.ToString("D"),
             montoCentavos,
             turnoId = turnoId.ToString("D"),
             fechaOperativa = fechaOperativa.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
@@ -1361,7 +1422,7 @@ public sealed class ServicioLiquidarHaberes
         public Task<Resultado<SalidaComando<LiquidacionHaberesDto>>> Ejecutar(
             ITransaccionUnidadDeTrabajo transaccion,
             CancellationToken ct = default) =>
-            propietario.EjecutarLiquidacionEnTransaccionAsync(transaccion, comando, huellaSolicitud, ct);
+            propietario.EjecutarLiquidacionEnTransaccionAsync(transaccion, comando, huellaSolicitud, actorId, ct);
 
         public Resultado<LiquidacionHaberesDto> ResolverIdempotencia(ComandoProcesado existente)
         {

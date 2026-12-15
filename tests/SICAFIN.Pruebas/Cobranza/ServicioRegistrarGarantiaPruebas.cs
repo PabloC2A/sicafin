@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using Dapper;
 using Microsoft.Data.Sqlite;
@@ -414,8 +414,8 @@ public sealed class ServicioRegistrarGarantiaPruebas : BaseDePrueba
 
         cn.Execute(
             """
-            INSERT INTO reg_provincia (provincia_id, nombre) VALUES (@provinciaId, 'Pichincha');
-            INSERT INTO reg_canton (canton_id, provincia_id, nombre) VALUES (@cantonId, @provinciaId, 'Quito');
+            INSERT OR IGNORE INTO reg_provincia (provincia_id, nombre) VALUES (@provinciaId, 'Pichincha');
+            INSERT OR IGNORE INTO reg_canton (canton_id, provincia_id, nombre) VALUES (@cantonId, @provinciaId, 'Quito');
             INSERT INTO reg_parroquia (parroquia_id, canton_id, nombre, tipo) VALUES (@parroquiaId, @cantonId, 'Centro', 'URBANA');
 
             INSERT INTO gob_organo (organo_id, tipo, es_unipersonal, modalidad_asamblea)
@@ -538,7 +538,7 @@ public sealed class ServicioRegistrarGarantiaPruebas : BaseDePrueba
         {
             var prodAhoId = Guid.CreateVersion7().ToString("D");
             var evalAhoId = Guid.CreateVersion7().ToString("D");
-            var componenteId = Guid.CreateVersion7().ToString("D");
+            var versionProductoId = Guid.CreateVersion7().ToString("D");
             var tipoTxId = cn.QuerySingle<string>(
                 "SELECT tipo_id FROM tes_tipo_transaccion WHERE codigo = 'CAPITALIZACION' LIMIT 1;",
                 transaction: tx);
@@ -581,8 +581,8 @@ public sealed class ServicioRegistrarGarantiaPruebas : BaseDePrueba
                 INSERT INTO pla_evaluacion_riesgo_producto (evaluacion_riesgo_id, producto_id, riesgos_identificados, nivel_riesgo, controles, resolucion_id, fecha)
                 VALUES (@evalAhoId, @prodAhoId, 'Riesgo liquidez', 'BAJO', 'Control', @resolucionId, '2026-01-05');
                 UPDATE cmp_producto_financiero SET estado = 'ACTIVO', evaluacion_riesgo_id = @evalAhoId WHERE producto_id = @prodAhoId;
-                INSERT INTO aho_componente_ahorro (componente_id, producto_id, codigo, activo, retirable, resolucion_id, saldo_minimo)
-                VALUES (@componenteId, @prodAhoId, @codComp, 1, 1, @resolucionId, 0);
+                INSERT INTO aho_version_producto (version_producto_id, producto_id, codigo, activo, retirable, resolucion_id, saldo_minimo)
+                VALUES (@versionProductoId, @prodAhoId, @codComp, 1, 1, @resolucionId, 0);
 
                 INSERT INTO con_asiento_contable (
                     asiento_id, numero, periodo_contable_id, fecha, tipo, origen, glosa, estado,
@@ -603,15 +603,14 @@ public sealed class ServicioRegistrarGarantiaPruebas : BaseDePrueba
                     @txSaldoId, @comp, NULL, @tipoTxId, @socioGaranteId, '2026-11-26', '2026-11-26T10:00:00.000Z',
                     @saldoGarante, 'V', @actorSistema, @asientoId, @hashTx
                 );
+                INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) VALUES (@ctaGarId, @versionProductoId);
                 INSERT INTO aho_movimiento_ahorro (
-                    movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id, naturaleza,
+                    movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id, naturaleza,
                     valor, saldo_resultante, fecha_valor, secuencia_movimiento
                 ) VALUES (
-                    @movId, @txSaldoId, @ctaGarId, @componenteId, 'C',
+                    @movId, @txSaldoId, @ctaGarId, @versionProductoId, 'C',
                     @saldoGarante, @saldoGarante, '2026-11-26', 1
                 );
-                INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo)
-                VALUES (@ctaGarId, @componenteId, @saldoGarante);
                 """,
                 new
                 {
@@ -637,7 +636,7 @@ public sealed class ServicioRegistrarGarantiaPruebas : BaseDePrueba
                     hashTx = new string('b', 64),
                     movId = Guid.CreateVersion7().ToString("D"),
                     ctaGarId = cuentaGaranteId.ToString("D"),
-                    componenteId,
+                    versionProductoId,
                 },
                 tx);
         }

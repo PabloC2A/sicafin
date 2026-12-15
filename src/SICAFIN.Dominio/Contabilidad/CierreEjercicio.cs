@@ -101,7 +101,8 @@ public sealed class CierreEjercicio
         Guid? auditoriaControlId,
         bool aprobado,
         ReservaLegal? reservaLegal,
-        DistribucionExcedente? distribucionExcedente)
+        DistribucionExcedente? distribucionExcedente,
+        Guid? autorizacionId = null)
     {
         CierreId = cierreId;
         EjercicioId = ejercicioId;
@@ -114,6 +115,7 @@ public sealed class CierreEjercicio
         Aprobado = aprobado;
         ReservaLegal = reservaLegal;
         DistribucionExcedente = distribucionExcedente;
+        AutorizacionId = autorizacionId;
     }
 
     /// <summary>Identificador único del cierre de ejercicio.</summary>
@@ -136,6 +138,9 @@ public sealed class CierreEjercicio
 
     /// <summary>Resolución de asamblea general que aprobó el cierre y distribución.</summary>
     public Guid? ResolucionAsambleaId { get; private set; }
+
+    /// <summary>Referencia de autorización institucional externa que respalda el cierre y distribución.</summary>
+    public Guid? AutorizacionId { get; private set; }
 
     /// <summary>Informe o auditoría del órgano de control previo a la resolución.</summary>
     public Guid? AuditoriaControlId { get; private set; }
@@ -219,7 +224,8 @@ public sealed class CierreEjercicio
         Guid? resolucionAsambleaId,
         Guid? auditoriaControlId,
         ReservaLegal? reservaLegal = null,
-        DistribucionExcedente? distribucionExcedente = null)
+        DistribucionExcedente? distribucionExcedente = null,
+        bool aprobado = true)
     {
         if (cierreId == Guid.Empty || ejercicioId == Guid.Empty)
         {
@@ -240,7 +246,7 @@ public sealed class CierreEjercicio
             esExcedente,
             resolucionAsambleaId,
             auditoriaControlId,
-            aprobado: true,
+            aprobado,
             reservaLegal,
             distribucionExcedente);
     }
@@ -481,16 +487,16 @@ public sealed class CierreEjercicio
     /// <summary>
     /// Aprueba formalmente el cierre de ejercicio con su resolución de asamblea y auditoría de control.
     /// </summary>
-    public Resultado Aprobar(Guid? resolucionAsambleaId, Guid? auditoriaControlId = null)
+    public Resultado Aprobar(Guid? resolucionAsambleaId, Guid? auditoriaControlId = null, Guid? autorizacionId = null)
     {
         if (Aprobado)
         {
             return Error.Funcional("E-CON-CIERRE-APROBADO", "El cierre del ejercicio ya fue aprobado.");
         }
 
-        if (resolucionAsambleaId == Guid.Empty || auditoriaControlId == Guid.Empty)
+        if (resolucionAsambleaId == Guid.Empty || auditoriaControlId == Guid.Empty || autorizacionId == Guid.Empty)
         {
-            return Error.Funcional(CodigosError.PersistenciaValidacion, "Los identificadores de resolución y auditoría no son válidos.");
+            return Error.Funcional(CodigosError.PersistenciaValidacion, "Los identificadores de resolución, autorización y auditoría no son válidos.");
         }
 
         if (EsExcedente && ExcedenteBaseSocios.Centavos > 0)
@@ -510,11 +516,11 @@ public sealed class CierreEjercicio
                     "Debe calcular la distribución del excedente remanente antes de aprobar el cierre.");
             }
 
-            if (DistribucionExcedente is { Monto.Centavos: > 0 } && resolucionAsambleaId is null)
+            if (DistribucionExcedente is { Monto.Centavos: > 0 } && resolucionAsambleaId is null && autorizacionId is null)
             {
                 return Error.Funcional(
                     "E-CON-RESOLUCION-ASAMBLEA",
-                    "Se requiere la resolución de la asamblea general para aprobar la distribución de excedentes.");
+                    "Se requiere la resolución de la asamblea general o una referencia de autorización externa para aprobar la distribución de excedentes.");
             }
         }
         else if (ReservaLegal is not null || DistribucionExcedente is not null)
@@ -526,6 +532,7 @@ public sealed class CierreEjercicio
 
         ResolucionAsambleaId = resolucionAsambleaId;
         AuditoriaControlId = auditoriaControlId;
+        AutorizacionId = autorizacionId;
         Aprobado = true;
         return Comun.Resultado.Exito();
     }

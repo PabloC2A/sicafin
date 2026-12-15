@@ -44,7 +44,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
 
 
     public IReadOnlyList<string> TiposEntidadSfn { get; } = ["BANCO", "COOPERATIVA", "MUTUALISTA"];
-    public IReadOnlyList<string> TiposCuentaBancaria { get; } = ["CORRIENTE", "AHORROS", "RECAUDACION"];
+    public IReadOnlyList<string> TiposCuentaBancaria { get; } = ["AHORROS"];
 
     public PaginadorLista<FilaEntidadSfnTabla> PaginadorEntidades { get; } = new(8);
     public PaginadorLista<FilaCuentaInstitucionalTabla> PaginadorCuentas { get; } = new(8);
@@ -84,7 +84,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
     [ObservableProperty] public partial string TipoNuevaEntidad { get; set; } = "BANCO";
     [ObservableProperty] public partial string CodigoNuevaEntidad { get; set; } = string.Empty;
     [ObservableProperty] public partial string NumeroCuenta { get; set; } = string.Empty;
-    [ObservableProperty] public partial string TipoCuenta { get; set; } = "CORRIENTE";
+    [ObservableProperty] public partial string TipoCuenta { get; set; } = "AHORROS";
     [ObservableProperty] public partial string FirmasAutorizadas { get; set; } = string.Empty;
     [ObservableProperty] public partial string CuentaContableId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCuenta { get; private set; } = string.Empty;
@@ -316,7 +316,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
             TipoEntidad = string.IsNullOrWhiteSpace(TipoNuevaEntidad) ? "BANCO" : TipoNuevaEntidad,
             CodigoEntidad = CodigoNuevaEntidad.Trim(),
             Numero = NumeroCuenta.Trim(),
-            TipoCuenta = string.IsNullOrWhiteSpace(TipoCuenta) ? "CORRIENTE" : TipoCuenta,
+            TipoCuenta = string.IsNullOrWhiteSpace(TipoCuenta) ? "AHORROS" : TipoCuenta,
             FirmasAutorizadas = FirmasAutorizadas.Trim(),
             CuentaContableId = cuentaContableId.ToString("D"),
         };
@@ -358,7 +358,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
             NumeroCuenta = FirmasAutorizadas = CuentaContableId = ResumenCuenta = string.Empty;
         TipoEntidad = "BANCO";
         TipoNuevaEntidad = "BANCO";
-        TipoCuenta = "CORRIENTE";
+        TipoCuenta = "AHORROS";
         EntidadSeleccionada = null;
         CuentaContableSeleccionada = null;
         _entidades.Clear();

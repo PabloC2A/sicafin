@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Security.Cryptography;
 using Dapper;
 using Google.Protobuf;
@@ -444,7 +444,7 @@ public sealed class ServicioMoverEfectivoConLaBovedaPruebas : BaseDePrueba
         builder.Configuration.Sources.Clear();
         builder.Services.AddGrpc();
         var modulos = RegistroServicios.Registrar(builder.Services, builder.Configuration);
-        builder.Services.AddSingleton(CrearFabricaParaPruebas());
+        builder.Services.AddSingleton(CrearFabricaOperativaConSesionActual());
         await using var aplicacion = builder.Build();
         RegistroServicios.Mapear(aplicacion, modulos);
 
@@ -459,7 +459,7 @@ public sealed class ServicioMoverEfectivoConLaBovedaPruebas : BaseDePrueba
 
     private ServicioMoverEfectivoConLaBoveda CrearServicio(IExportadorReporte? exportador = null)
     {
-        var fabrica = CrearFabricaParaPruebas();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System);
         var consultaSql = new ConsultaSql(fabrica);
@@ -491,7 +491,7 @@ public sealed class ServicioMoverEfectivoConLaBovedaPruebas : BaseDePrueba
 
     private ServicioAbrirTurno CrearServicioAbrirTurno()
     {
-        var fabrica = CrearFabricaParaPruebas();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System);
         var ejecutor = new EjecutorComandoIdempotente(uow, traductor);
@@ -503,15 +503,6 @@ public sealed class ServicioMoverEfectivoConLaBovedaPruebas : BaseDePrueba
             usuarios,
             new SesionUsuarioRepositorio(),
             new SesionActual());
-    }
-
-    private FabricaConexiones CrearFabricaParaPruebas()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
     }
 
     private void AprobarSolicitud(Guid solicitudId, UsuarioPrueba supervisor)
@@ -548,8 +539,8 @@ public sealed class ServicioMoverEfectivoConLaBovedaPruebas : BaseDePrueba
 
         cn.Execute(
             """
-            INSERT INTO reg_provincia VALUES ('17', 'Pichincha');
-            INSERT INTO reg_canton VALUES ('1701', '17', 'Quito');
+            INSERT OR IGNORE INTO reg_provincia VALUES ('17', 'Pichincha');
+            INSERT OR IGNORE INTO reg_canton VALUES ('1701', '17', 'Quito');
             INSERT INTO reg_parroquia VALUES ('170101', '1701', 'Centro', 'URBANA');
             INSERT INTO reg_institucion (
                 institucion_id, ruc, denominacion, tipo_entidad, resolucion_seps, fecha_resolucion,
@@ -570,7 +561,7 @@ public sealed class ServicioMoverEfectivoConLaBovedaPruebas : BaseDePrueba
             UPDATE tes_tipo_transaccion
             SET requiere_doble_firma = @requiereDobleFirma,
                 monto_doble_firma = @montoDobleFirma
-            WHERE tipo_id = @tipoOrdenIngreso;
+            WHERE tipo_id IN (@tipoOrdenIngreso, '01920000-0000-7000-8000-00000000d001');
             """,
             new
             {

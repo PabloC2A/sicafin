@@ -67,6 +67,11 @@ public sealed class NivelAprobacion
                 "El nivel de aprobación requiere identificadores válidos de nivel, versión de manual y órgano.");
         }
 
+        if (!Enum.IsDefined(riesgoMax) || registradoEnUtc == default)
+        {
+            return Error.Funcional("E-CRE-NIVEL-DATOS", "El riesgo máximo y la fecha de registro deben ser válidos.");
+        }
+
         if (montoDesde.Centavos < 0 || montoDesde.Centavos > MontoMaximoPermitidoCentavos)
         {
             return Error.Funcional(

@@ -1006,6 +1006,182 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
         Assert.Equal(0L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'migracion_transaccional';"));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MigracionContratos_ConservaElDiarioORevierteAnteUnDescuadre(bool descuadrar)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var clave = ClaveAleatoria();
+        var ruta = Path.Combine(CarpetaTemporal, "contratos.db");
+        using (var sEsq = typeof(FabricaConexiones).Assembly.GetManifestResourceStream("SICAFIN.Esquema.schema.sql"))
+        using (var sSem = typeof(FabricaConexiones).Assembly.GetManifestResourceStream("SICAFIN.Esquema.semilla.sql"))
+        using (var rEsq = new StreamReader(sEsq!))
+        using (var rSem = new StreamReader(sSem!))
+        {
+            var esqV4 = ConstruirEsquemaV4DesdeActual(rEsq.ReadToEnd());
+            var semV16 = ConstruirSemillaV16DesdeActual(rSem.ReadToEnd());
+            FabricaConexiones.CrearBaseCifradaConSqlParaPruebas(ruta, clave, esqV4, semV16, versionEsquema: 4);
+        }
+
+        var cadena = FabricaConexiones.CadenaConexion(ruta, clave);
+        using (var anterior = new SqliteConnection(cadena))
+        {
+            anterior.Open();
+            FuncionesSql.Registrar(anterior, () => SesionInstalacion);
+            Ejecutar(anterior, "PRAGMA foreign_keys = ON;");
+            Ejecutar(anterior, File.ReadAllText(RutasRepositorio.Ruta(
+                "tests", "SICAFIN.Pruebas", "Infraestructura", "ContratosAhorroV4.sql")));
+            if (descuadrar)
+            {
+                Ejecutar(anterior, "UPDATE aho_saldo_componente SET saldo = saldo - 1;");
+            }
+        }
+
+        var fabrica = Fabrica(ruta, clave, () => SesionInstalacion);
+        Assert.Equal(EstadoArranque.Restringido, fabrica.VerificarArranque().Estado);
+        var respaldo = new RespaldoBase(fabrica, TimeProvider.System);
+        var copia = await respaldo.GenerarCopia(Path.Combine(CarpetaTemporal, "contratos-respaldo.db"), ct);
+        Assert.True(copia.EsExito, copia.EsFallo ? copia.Error.Mensaje : string.Empty);
+        var actualizador = ActualizadorBase.ConMigracionesIncluidas(fabrica, new Dictionary<int, string>(), respaldo);
+        var resultado = await actualizador.AplicarMigraciones(FabricaConexiones.VersionEsquemaActual, ct);
+
+        using var conexion = new SqliteConnection(cadena);
+        conexion.Open();
+        FuncionesSql.Registrar(conexion, () => SesionInstalacion);
+        Assert.Equal(0L, Escalar(conexion, "SELECT count(*) FROM v_aud_cadena_rota;"));
+        Assert.Equal(0L, Escalar(conexion, "SELECT count(*) FROM pragma_foreign_key_check;"));
+        Assert.Equal(50000L, Escalar(conexion, "SELECT saldo_contable FROM aho_cuenta_ahorro;"));
+        if (descuadrar)
+        {
+            Assert.True(resultado.EsFallo);
+            Assert.Equal("E-OPE-MIGRACION-CONTRATO", resultado.Error.Codigo);
+            Assert.Equal(4L, Escalar(conexion, "PRAGMA user_version;"));
+            Assert.Equal(49999L, Escalar(conexion, "SELECT saldo FROM aho_saldo_componente;"));
+            Assert.Equal(0L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE name = 'aho_contrato_ahorro';"));
+            return;
+        }
+
+        Assert.True(resultado.EsExito, resultado.EsFallo ? resultado.Error.Mensaje : string.Empty);
+        Assert.Equal((long)FabricaConexiones.VersionEsquemaActual, Escalar(conexion, "PRAGMA user_version;"));
+        Assert.Equal(1L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'cre_pago_fuente';"));
+        Assert.Equal(1L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'apo_cuenta_aportacion';"));
+        Assert.Equal(1L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE type = 'view' AND name = 'v_apo_conciliacion_saldos';"));
+        Assert.Equal(1L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'fon_fondo_institucional';"));
+        Assert.Equal(1L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE type = 'view' AND name = 'v_fon_conciliacion_saldos';"));
+        Assert.Equal(1L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'rec_politica_cuota';"));
+        Assert.Equal(1L, Escalar(conexion, "SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = 'uq_cre_medida_alivio_territorio__ambito';"));
+        Assert.Equal(1L, Escalar(conexion, "SELECT count(*) FROM pragma_table_info('cre_medida_alivio_territorio') WHERE name = 'territorio_alivio_id' AND pk = 1;"));
+        Assert.Equal(0L, Escalar(conexion, "SELECT count(*) FROM v_aho_conciliacion_saldos;"));
+        Assert.Equal(1L, Escalar(conexion, """
+            SELECT count(*) FROM aho_contrato_ahorro
+            JOIN aho_movimiento_ahorro USING (cuenta_ahorro_id, version_producto_id)
+            JOIN aho_version_producto USING (version_producto_id)
+            JOIN aho_tasa_ahorro USING (version_producto_id)
+            WHERE numero_version = 1 AND saldo_resultante = 50000 AND tasa_nominal_anual = 45000
+              AND movimiento_id = '00000000-0000-0000-0000-000000000009';
+            """));
+        Assert.True((long)Escalar(conexion, """
+            SELECT count(*) FROM sqlite_master
+            WHERE type = 'trigger'
+              AND (name LIKE 'trg_apo_%__aud_%' OR name LIKE 'trg_fon_%__aud_%' OR name LIKE 'trg_rec_%__aud_%');
+            """)! >= 33L);
+
+        // Verificar que tras migrar desde v4 hasta la versión actual, el alta de un fondo queda auditada
+        var fondoAudId = Guid.CreateVersion7().ToString("D");
+        Ejecutar(conexion, $"INSERT INTO fon_fondo_institucional (fondo_id, codigo, nombre, saldo_disponible, activo) VALUES ('{fondoAudId}', 'FON_MIG_AUD', 'Fondo Migrado Auditado', 0, 1);");
+        Assert.Equal(1L, Escalar(conexion, $"SELECT count(*) FROM aud_bitacora_auditoria WHERE tabla = 'fon_fondo_institucional' AND registro_id = '{fondoAudId}' AND accion = 'INSERT';"));
+        Assert.Equal(0L, Escalar(conexion, "SELECT count(*) FROM v_aud_cadena_rota;"));
+    }
+
+    internal static string ConstruirEsquemaV4DesdeActual(string sql) =>
+        ConstruirEsquemaV16DesdeActual(sql)
+            .Replace("    vigente_hasta TEXT CHECK (date(vigente_hasta) IS vigente_hasta),\n    autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),\n", "    vigente_hasta TEXT CHECK (date(vigente_hasta) IS vigente_hasta),\n", StringComparison.Ordinal)
+            .Replace(",\n    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n) STRICT;\nCREATE TABLE cmp_archivo_digital", "\n) STRICT;\nCREATE TABLE cmp_archivo_digital", StringComparison.Ordinal)
+            .Replace("    es_fundador INTEGER NOT NULL CHECK (es_fundador IN (0, 1)),\n    autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),\n", "    es_fundador INTEGER NOT NULL CHECK (es_fundador IN (0, 1)),\n", StringComparison.Ordinal)
+            .Replace("    FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT,\n    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n) STRICT;", "    FOREIGN KEY (persona_id) REFERENCES per_persona (persona_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n) STRICT;", StringComparison.Ordinal)
+            .Replace("    resolucion_id TEXT CHECK (length(resolucion_id) = 36),\n    autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),\n", "    resolucion_id TEXT CHECK (length(resolucion_id) = 36),\n", StringComparison.Ordinal)
+            .Replace("    FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,\n    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n) STRICT;\nCREATE TABLE per_concepto_cargo", "    FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n) STRICT;\nCREATE TABLE per_concepto_cargo", StringComparison.Ordinal)
+            .Replace("    estado TEXT NOT NULL DEFAULT 'INGRESADA' CHECK (estado IN ('INGRESADA', 'EN_ANALISIS', 'APROBADA', 'NEGADA', 'DESISTIDA')),\n    autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),\n", "    estado TEXT NOT NULL DEFAULT 'INGRESADA' CHECK (estado IN ('INGRESADA', 'EN_ANALISIS', 'APROBADA', 'NEGADA', 'DESISTIDA')),\n", StringComparison.Ordinal)
+            .Replace("    FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,\n    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n) STRICT;\nCREATE TABLE cre_credito", "    FOREIGN KEY (resolucion_id) REFERENCES gob_resolucion_organo (resolucion_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n) STRICT;\nCREATE TABLE cre_credito", StringComparison.Ordinal)
+            .Replace("    auditoria_control_id TEXT CHECK (length(auditoria_control_id) = 36),\n    autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),\n", "    auditoria_control_id TEXT CHECK (length(auditoria_control_id) = 36),\n", StringComparison.Ordinal)
+            .Replace("    FOREIGN KEY (auditoria_control_id) REFERENCES aud_auditoria (auditoria_id) ON UPDATE RESTRICT ON DELETE RESTRICT,\n    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n) STRICT;\nCREATE TABLE con_reserva_legal", "    FOREIGN KEY (auditoria_control_id) REFERENCES aud_auditoria (auditoria_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n) STRICT;\nCREATE TABLE con_reserva_legal", StringComparison.Ordinal)
+            .Replace("'resolucion_id', NEW.resolucion_id, 'autorizacion_id', NEW.autorizacion_id", "'resolucion_id', NEW.resolucion_id", StringComparison.Ordinal)
+            .Replace("'resolucion_id', OLD.resolucion_id, 'autorizacion_id', OLD.autorizacion_id", "'resolucion_id', OLD.resolucion_id", StringComparison.Ordinal);
+
+    internal static string ConstruirEsquemaV16DesdeActual(string sql) =>
+        sql.Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace("    solicitud_archivo_id TEXT CHECK (solicitud_archivo_id IS NULL OR length(solicitud_archivo_id) = 36),\n", string.Empty, StringComparison.Ordinal)
+            .Replace("    FOREIGN KEY (solicitud_archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT,\n", string.Empty, StringComparison.Ordinal)
+            .Replace("    resolucion_id TEXT CHECK (length(resolucion_id) = 36),\n    autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),\n    archivo_id TEXT CHECK (archivo_id IS NULL OR length(archivo_id) = 36),\n", "    resolucion_id TEXT CHECK (length(resolucion_id) = 36),\n    autorizacion_id TEXT CHECK (autorizacion_id IS NULL OR length(autorizacion_id) = 36),\n", StringComparison.Ordinal)
+            .Replace("    levantamiento_numero TEXT CHECK (length(trim(levantamiento_numero)) > 0 AND length(levantamiento_numero) <= 200),\n    archivo_id TEXT CHECK (archivo_id IS NULL OR length(archivo_id) = 36),\n", "    levantamiento_numero TEXT CHECK (length(trim(levantamiento_numero)) > 0 AND length(levantamiento_numero) <= 200),\n", StringComparison.Ordinal)
+            .Replace("    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT,\n    FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n", "    FOREIGN KEY (autorizacion_id) REFERENCES aut_referencia_autorizacion (autorizacion_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n", StringComparison.Ordinal)
+            .Replace("    FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT,\n    FOREIGN KEY (archivo_id) REFERENCES cmp_archivo_digital (archivo_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n", "    FOREIGN KEY (credito_id) REFERENCES cre_credito (credito_id) ON UPDATE RESTRICT ON DELETE RESTRICT\n", StringComparison.Ordinal)
+            .Replace("    revierte_asiento_id TEXT CHECK (length(revierte_asiento_id) = 36),\n", "    revierte_asiento_id TEXT UNIQUE CHECK (length(revierte_asiento_id) = 36),\n", StringComparison.Ordinal)
+            .Replace("    medidas_correctivas TEXT CHECK (medidas_correctivas IS NULL OR (length(trim(medidas_correctivas)) > 0 AND length(medidas_correctivas) <= 2000)),\n", string.Empty, StringComparison.Ordinal)
+            .Replace("    cerrado INTEGER NOT NULL DEFAULT 0 CHECK (cerrado IN (0, 1)),\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE INDEX ix_per_verificacion_vinculo__solicitud_archivo_id ON per_verificacion_vinculo (solicitud_archivo_id);\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE INDEX ix_per_verificacion_vinculo__certificado_por_usuario_id ON per_verificacion_vinculo (certificado_por_usuario_id);\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE INDEX ix_per_socio_estado_hist__archivo_id ON per_socio_estado_hist (archivo_id);\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE INDEX ix_aho_bloqueo_ahorro__archivo_id ON aho_bloqueo_ahorro (archivo_id);\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE UNIQUE INDEX uq_con_asiento_contable__revierte_activo ON con_asiento_contable (revierte_asiento_id) WHERE revierte_asiento_id IS NOT NULL AND estado <> 'ANULADO';\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE UNIQUE INDEX uq_rep_reporte_emitido__version_inicial ON rep_reporte_emitido (clase, tipo, COALESCE(estructura_id, ''), COALESCE(tipo_estado, ''), COALESCE(obligacion_id, ''), periodo_contable_id, fecha_corte) WHERE reemplaza_emision_id IS NULL AND estado <> 'GENERADO';\n", string.Empty, StringComparison.Ordinal)
+            .Replace(", 'solicitud_archivo_id', NEW.solicitud_archivo_id, 'certificado_por', NEW.certificado_por, 'certificado_por_usuario_id', NEW.certificado_por_usuario_id", ", 'certificado_por', NEW.certificado_por", StringComparison.Ordinal)
+            .Replace(", 'solicitud_archivo_id', OLD.solicitud_archivo_id, 'certificado_por', OLD.certificado_por, 'certificado_por_usuario_id', OLD.certificado_por_usuario_id", ", 'certificado_por', OLD.certificado_por", StringComparison.Ordinal)
+            .Replace("'resolucion_id', NEW.resolucion_id, 'autorizacion_id', NEW.autorizacion_id, 'archivo_id', NEW.archivo_id", "'resolucion_id', NEW.resolucion_id, 'autorizacion_id', NEW.autorizacion_id", StringComparison.Ordinal)
+            .Replace("'resolucion_id', OLD.resolucion_id, 'autorizacion_id', OLD.autorizacion_id, 'archivo_id', OLD.archivo_id", "'resolucion_id', OLD.resolucion_id, 'autorizacion_id', OLD.autorizacion_id", StringComparison.Ordinal)
+            .Replace("'levantamiento_numero', NEW.levantamiento_numero, 'archivo_id', NEW.archivo_id", "'levantamiento_numero', NEW.levantamiento_numero", StringComparison.Ordinal)
+            .Replace("'levantamiento_numero', OLD.levantamiento_numero, 'archivo_id', OLD.archivo_id", "'levantamiento_numero', OLD.levantamiento_numero", StringComparison.Ordinal)
+            .Replace(", 'medidas_correctivas', NEW.medidas_correctivas, 'cerrado', NEW.cerrado", string.Empty, StringComparison.Ordinal)
+            .Replace(", 'medidas_correctivas', OLD.medidas_correctivas, 'cerrado', OLD.cerrado", string.Empty, StringComparison.Ordinal)
+            .Replace(", solicitud_archivo_id, certificado_por, certificado_por_usuario_id,", ", certificado_por,", StringComparison.Ordinal)
+            .Replace(", resolucion_id, autorizacion_id, archivo_id ", ", resolucion_id ", StringComparison.Ordinal)
+            .Replace("CREATE TRIGGER trg_aud_incidente_seguridad__inmutable_cerrado BEFORE UPDATE ON aud_incidente_seguridad\nWHEN OLD.cerrado = 1\nBEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_incidente_seguridad: un incidente cerrado es inmutable'); END;\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE TRIGGER trg_aud_solicitud_derecho_datos__respuesta_congelada BEFORE UPDATE OF respondida, resultado ON aud_solicitud_derecho_datos\nWHEN OLD.respondida IS NOT NULL\nBEGIN SELECT RAISE(ABORT, 'E-DAT-002: aud_solicitud_derecho_datos: una solicitud ya respondida no puede modificarse'); END;\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE TRIGGER trg_rep_reporte_emitido__envio_congelado BEFORE UPDATE OF enviado ON rep_reporte_emitido\nWHEN OLD.enviado IS NOT NULL AND NEW.enviado IS NOT OLD.enviado\nBEGIN SELECT RAISE(ABORT, 'E-DAT-002: rep_reporte_emitido: el registro de envio ya fue fijado y es inmutable'); END;\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CREATE TRIGGER trg_rep_reporte_emitido__acuse_congelado BEFORE UPDATE OF acuse_recibo, acuse_archivo_id ON rep_reporte_emitido\nWHEN OLD.acuse_recibo IS NOT NULL AND (NEW.acuse_recibo IS NOT OLD.acuse_recibo OR NEW.acuse_archivo_id IS NOT OLD.acuse_archivo_id)\nBEGIN SELECT RAISE(ABORT, 'E-DAT-002: rep_reporte_emitido: el acuse de recibo ya fue registrado y es inmutable'); END;\n", string.Empty, StringComparison.Ordinal);
+
+    internal static string ConstruirSemillaV16DesdeActual(string seed) =>
+        string.Join('\n', seed
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Split('\n')
+            .Where(linea =>
+                !linea.Contains("01920000-0000-7000-8000-00000000c1", StringComparison.Ordinal) &&
+                !linea.Contains("01920000-0000-7000-8000-00000000d001", StringComparison.Ordinal) &&
+                !linea.Contains("01920000-0000-7000-8000-00000000d002", StringComparison.Ordinal) &&
+                !linea.Contains("01920000-0000-7000-8000-00000000d003", StringComparison.Ordinal) &&
+                !linea.Contains("01920000-0000-7000-8000-00000000d004", StringComparison.Ordinal) &&
+                !linea.Contains("01920000-0000-7000-8000-00000000d005", StringComparison.Ordinal) &&
+                !linea.Contains("110115000001", StringComparison.Ordinal) &&
+                !linea.Contains("250400000001", StringComparison.Ordinal) &&
+                !linea.Contains("340000000001", StringComparison.Ordinal) &&
+                !linea.Contains("340100000001", StringComparison.Ordinal) &&
+                !linea.Contains("450100000001", StringComparison.Ordinal) &&
+                !linea.Contains("560500000001", StringComparison.Ordinal)));
+
+    [Fact]
+    public async Task MigracionParcialAVersionIntermedia_NoLanzaExcepcionTrasConfirmarUserVersion()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var clave = "clave-parcial-v5-0123456789abcdef";
+        var ruta = CrearCopiaCifrada("parcial-v5.db", clave, versionEsquema: 4);
+        var fabrica = Fabrica(ruta, clave);
+        Assert.Equal(EstadoArranque.Restringido, fabrica.VerificarArranque().Estado);
+
+        var respaldo = new RespaldoBase(fabrica, TimeProvider.System);
+        var copia = await respaldo.GenerarCopia(Path.Combine(CarpetaTemporal, "parcial-v5-respaldo.db"), ct);
+        Assert.True(copia.EsExito, copia.EsFallo ? copia.Error.Mensaje : string.Empty);
+
+        var actualizador = ActualizadorBase.ConMigraciones(
+            fabrica,
+            new Dictionary<int, string> { [5] = "SELECT 1;" },
+            respaldo);
+
+        var res = await actualizador.AplicarMigraciones(5, ct);
+        Assert.True(res.EsExito, res.EsFallo ? res.Error.Mensaje : string.Empty);
+        Assert.Equal(5, await actualizador.ObtenerVersionActual(ct));
+    }
+
     private static FabricaConexiones Fabrica(string ruta, string clave, Func<Guid?>? sesionActual = null) =>
         new(new OpcionesConexion { RutaBase = ruta, ClaveBase = clave, Proteccion = ProteccionClave.Ninguna }, sesionActual ?? (() => null));
 
@@ -1014,31 +1190,7 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
     private string CrearCopiaCifrada(string nombre, string clave, int? versionEsquema = null)
     {
         var destino = Path.Combine(CarpetaTemporal, nombre);
-        Directory.CreateDirectory(Path.GetDirectoryName(destino)!);
-        var cadena = new SqliteConnectionStringBuilder(FabricaConexiones.CadenaConexion(destino, clave))
-        {
-            Mode = SqliteOpenMode.ReadWriteCreate,
-        }.ToString();
-
-        using var conexion = new SqliteConnection(cadena);
-        conexion.Open();
-        FuncionesSql.Registrar(conexion, () => SesionInstalacion);
-        Ejecutar(conexion, "PRAGMA application_id = 1129463873; PRAGMA foreign_keys = ON;");
-        Ejecutar(conexion, $"PRAGMA user_version = {(versionEsquema ?? FabricaConexiones.VersionEsquemaActual).ToString(CultureInfo.InvariantCulture)};");
-
-        using (var transaccion = conexion.BeginTransaction(deferred: false))
-        using (var comando = conexion.CreateCommand())
-        {
-            comando.Transaction = transaccion;
-            comando.CommandText = File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "schema_completo.sql"));
-            comando.ExecuteNonQuery();
-            transaccion.Commit();
-        }
-
-        Ejecutar(conexion, File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "05_semilla.sql")));
-        Ejecutar(conexion, "PRAGMA auto_vacuum = INCREMENTAL;");
-        Ejecutar(conexion, "VACUUM;");
-        Ejecutar(conexion, "PRAGMA journal_mode = WAL;");
+        FabricaConexiones.CrearBaseCifradaParaPruebas(destino, clave, versionEsquema);
         return destino;
     }
 

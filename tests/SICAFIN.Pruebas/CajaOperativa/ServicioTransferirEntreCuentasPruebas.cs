@@ -361,7 +361,7 @@ public sealed class ServicioTransferirEntreCuentasPruebas : BaseDePrueba
             INSERT INTO pla_evaluacion_riesgo_producto(evaluacion_riesgo_id,producto_id,riesgos_identificados,nivel_riesgo,controles,resolucion_id,fecha)
             VALUES(@eval,@prod,'Liquidez','BAJO','Control',@res,'2026-01-05');
             UPDATE cmp_producto_financiero SET estado='ACTIVO', evaluacion_riesgo_id=@eval WHERE producto_id=@prod;
-            INSERT INTO aho_componente_ahorro(componente_id,producto_id,codigo,activo,retirable,resolucion_id,saldo_minimo)
+            INSERT INTO aho_version_producto(version_producto_id,producto_id,codigo,activo,retirable,resolucion_id,saldo_minimo)
             VALUES(@comp,@prod,'CAPITAL',1,1,@res,0);
 
             INSERT INTO per_persona(persona_id,tipo_persona,tipo_identificacion,identificacion,nombres,apellidos,
@@ -410,8 +410,8 @@ public sealed class ServicioTransferirEntreCuentasPruebas : BaseDePrueba
                 bloqOrig = bloqueoOrigenCentavos,
             });
 
-        SembrarSaldoComponente(cn, periodoId, sOrig, ctaOrig, compId, saldoOrigenCentavos, "ORIG");
-        SembrarSaldoComponente(cn, periodoId, sDest, ctaDest, compId, saldoDestinoCentavos, "DEST");
+        SembrarSaldoInicialCuenta(cn, periodoId, sOrig, ctaOrig, compId, saldoOrigenCentavos, "ORIG");
+        SembrarSaldoInicialCuenta(cn, periodoId, sDest, ctaDest, compId, saldoDestinoCentavos, "DEST");
 
         if (bloqueoOrigenCentavos > 0)
         {
@@ -426,12 +426,12 @@ public sealed class ServicioTransferirEntreCuentasPruebas : BaseDePrueba
         return new EscenarioD19(cajeroId, sesionCajeroId, supervisorId, sesionSupervisorId, ctaOrig, ctaDest);
     }
 
-    private static void SembrarSaldoComponente(
+    private static void SembrarSaldoInicialCuenta(
         Microsoft.Data.Sqlite.SqliteConnection cn,
         Guid periodoId,
         Guid socioId,
         Guid cuentaId,
-        Guid componenteId,
+        Guid versionProductoId,
         long saldo,
         string sufijo)
     {
@@ -451,9 +451,9 @@ public sealed class ServicioTransferirEntreCuentasPruebas : BaseDePrueba
             UPDATE con_asiento_contable SET estado='APROBADO', aprobado_por=@sys WHERE asiento_id=@asiento;
             INSERT INTO tes_transaccion(transaccion_id,comprobante,turno_id,tipo_id,socio_id,fecha_contable,fecha_hora_real,valor,estado,registrado_por,asiento_id,hash_registro)
             VALUES(@tx,@comp,NULL,@tipo,@soc,'2026-11-26','2026-11-26T09:00:00.000Z',@val,'V',@sys,@asiento,@h);
-            INSERT INTO aho_movimiento_ahorro(movimiento_id,transaccion_id,cuenta_ahorro_id,componente_id,naturaleza,valor,saldo_resultante,fecha_valor,secuencia_movimiento)
+            INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) VALUES (@cta, @compId);
+            INSERT INTO aho_movimiento_ahorro(movimiento_id,transaccion_id,cuenta_ahorro_id,version_producto_id,naturaleza,valor,saldo_resultante,fecha_valor,secuencia_movimiento)
             VALUES(@mov,@tx,@cta,@compId,'C',@val,@val,'2026-11-26',1);
-            INSERT INTO aho_saldo_componente(cuenta_ahorro_id,componente_id,saldo) VALUES(@cta,@compId,@val);
             """,
             new
             {
@@ -473,7 +473,7 @@ public sealed class ServicioTransferirEntreCuentasPruebas : BaseDePrueba
                 tipo = SemillaContablePrueba.TipoCapitalizacion,
                 mov = Guid.CreateVersion7(),
                 cta = cuentaId,
-                compId = componenteId,
+                compId = versionProductoId,
             });
     }
 

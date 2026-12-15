@@ -583,8 +583,8 @@ public sealed class ServicioVersionarParametroNormativoPruebas : BaseDePrueba
         Assert.True(respuesta.EsFallo);
         Assert.Equal("E-SEG-PERMISO-DENEGADO", respuesta.Error.Codigo);
 
-        var actorOtroRol = PrepararActor(conPermiso: true, rolId: RolSecretarioId);
-        using var sesionOtro = Establecer(actorOtroRol, "SECRETARIO");
+        var actorOtroRolSinPermiso = PrepararActor(conPermiso: false, rolId: RolSecretarioId);
+        using var sesionOtro = Establecer(actorOtroRolSinPermiso, "SECRETARIO");
         var rechazoRol = await servicio.VersionarParametro(new VersionarParametroNormativoComando(
             Guid.CreateVersion7(),
             "TOPE_ACTIVOS",
@@ -714,6 +714,17 @@ public sealed class ServicioVersionarParametroNormativoPruebas : BaseDePrueba
         {
             cn.Execute(
                 "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+                new
+                {
+                    rolId,
+                    permiso = ServicioVersionarParametroNormativo.PermisoVersionarParametroNormativo,
+                },
+                tx);
+        }
+        else
+        {
+            cn.Execute(
+                "UPDATE aud_rol_permiso SET permiso = 'd12.versionar_parametro.revocado_prueba' WHERE rol_id = @rolId AND permiso = @permiso;",
                 new
                 {
                     rolId,

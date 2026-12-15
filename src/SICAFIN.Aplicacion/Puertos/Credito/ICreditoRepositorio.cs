@@ -55,6 +55,16 @@ public interface ICreditoRepositorio
         string numeroOperacion,
         CancellationToken ct = default);
 
+    /// <summary>Resuelve un crédito por su identificador o, en su defecto, por su número de operación.</summary>
+    Task<SICAFIN.Dominio.Credito.Credito?> ObtenerPorIdONumero(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid? creditoId,
+        string? numeroOperacion,
+        CancellationToken ct = default) =>
+        creditoId is { } id && id != Guid.Empty
+            ? ObtenerPorId(transaccion, id, ct)
+            : ObtenerPorNumeroOperacion(transaccion, numeroOperacion!.Trim(), ct);
+
     /// <summary>Inserta el crédito concedido, su tabla de cuotas, su título en custodia y sus garantes.</summary>
     Task Insertar(
         ITransaccionUnidadDeTrabajo transaccion,

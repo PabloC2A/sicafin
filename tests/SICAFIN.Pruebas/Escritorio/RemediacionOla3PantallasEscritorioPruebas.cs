@@ -1,0 +1,131 @@
+using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Pruebas.Comun;
+using Xunit;
+
+namespace SICAFIN.Pruebas.Escritorio;
+
+[Trait("Categoria", "Escritorio")]
+[Trait("Historia", "OLA3")]
+public sealed class RemediacionOla3PantallasEscritorioPruebas
+{
+    [Fact]
+    public async Task T1_PantallaComiteYDesembolso_ExponeAutorizacionExternaYValidaEntradasEnHeadless()
+    {
+        await SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var handler = new HttpClientHandler();
+            using var canal = new CanalServicio(
+                handler,
+                new OpcionesCanalServicio
+                {
+                    DireccionServidor = "https://127.0.0.1:5443",
+                    HuellaSpkiCaSha256 = new string('a', 64),
+                });
+            using var vm = new PantallaComiteYDesembolsoViewModel(canal);
+            var vista = new PantallaComiteYDesembolso { DataContext = vm };
+
+            Assert.NotNull(vista);
+            Assert.NotEmpty(vm.AutorizacionesExternasDisponibles);
+            Assert.True(vm.AprobadaAutorizacionExterna);
+
+            // Sin UUIDs válidos, el comando de resolución por autorización externa avisa error sin lanzar excepción.
+            vm.SolicitudComiteId = string.Empty;
+            vm.AutorizacionExternaId = string.Empty;
+            await vm.ResolverConAutorizacionExternaCommand.ExecuteAsync(null);
+            Assert.Contains("autorización externa", vm.Mensaje, StringComparison.OrdinalIgnoreCase);
+
+            // Seleccionar una opción del selector propaga AutorizacionExternaId.
+            var autId = Guid.CreateVersion7().ToString("D");
+            vm.AutorizacionExternaSeleccionada = new PantallaComiteYDesembolsoViewModel.OpcionAutorizacionExterna(autId, "Acta 001");
+            Assert.Equal(autId, vm.AutorizacionExternaId);
+        });
+    }
+
+    [Fact]
+    public async Task T2_PantallaRecaudacionCompuesta_RegistradaEnCatalogoYValidaReglasEnHeadless()
+    {
+        await SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var handler = new HttpClientHandler();
+            using var canal = new CanalServicio(
+                handler,
+                new OpcionesCanalServicio
+                {
+                    DireccionServidor = "https://127.0.0.1:5443",
+                    HuellaSpkiCaSha256 = new string('a', 64),
+                });
+
+            var catalogo = new CatalogoPantallas(canal);
+            Assert.Contains(catalogo.Pantallas, p => p is PantallaRecaudacionCompuestaViewModel);
+            Assert.True(RegistroDescriptoresPantallas.EstaRegistrada(typeof(PantallaRecaudacionCompuestaViewModel)));
+
+            using var vm = new PantallaRecaudacionCompuestaViewModel(canal);
+            var vista = new PantallaRecaudacionCompuesta { DataContext = vm };
+            Assert.NotNull(vista);
+
+            // Agregar y quitar reglas de distribución de cuota compuesta.
+            vm.TipoDestinoRegla = "AHORRO";
+            vm.ModoRegla = "FIJO";
+            vm.ValorReglaTexto = "30.00";
+            vm.AgregarReglaCommand.Execute(null);
+            Assert.Single(vm.ReglasPolitica);
+            Assert.Equal(3000L, vm.ReglasPolitica[0].ValorFijoCentavos);
+
+            vm.ModoRegla = "PORCENTAJE";
+            vm.ValorReglaTexto = "25.50";
+            vm.AgregarReglaCommand.Execute(null);
+            Assert.Equal(2, vm.ReglasPolitica.Count);
+            Assert.Equal(255_000L, vm.ReglasPolitica[1].PorcentajeMillonesimas);
+
+            vm.ReglaSeleccionada = vm.ReglasPolitica[0];
+            vm.QuitarReglaCommand.Execute(null);
+            Assert.Single(vm.ReglasPolitica);
+
+            // Validación sin UUIDs en recaudación compuesta no lanza excepción y muestra aviso.
+            vm.PoliticaRecaudacionId = string.Empty;
+            await vm.RegistrarRecaudacionCompuestaCommand.ExecuteAsync(null);
+            Assert.Contains("válidos", vm.Mensaje, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    [Fact]
+    public async Task T3_PantallaGestionDocumental_RegistradaEnCatalogoYValidaEntradasEnHeadless()
+    {
+        await SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var handler = new HttpClientHandler();
+            using var canal = new CanalServicio(
+                handler,
+                new OpcionesCanalServicio
+                {
+                    DireccionServidor = "https://127.0.0.1:5443",
+                    HuellaSpkiCaSha256 = new string('a', 64),
+                });
+
+            var catalogo = new CatalogoPantallas(canal);
+            Assert.Contains(catalogo.Pantallas, p => p is PantallaGestionDocumentalViewModel);
+            Assert.True(RegistroDescriptoresPantallas.EstaRegistrada(typeof(PantallaGestionDocumentalViewModel)));
+
+            using var vm = new PantallaGestionDocumentalViewModel(canal);
+            var vista = new PantallaGestionDocumental { DataContext = vm };
+            Assert.NotNull(vista);
+            Assert.Contains(SICAFIN.Contratos.Comun.CatalogoPermisos.DocumentosConsultar, vm.Permisos);
+            Assert.Contains(SICAFIN.Contratos.Comun.CatalogoPermisos.DocumentosAdjuntar, vm.Permisos);
+
+            // Sin UUIDs válidos, consulta y registro emiten aviso claro sin lanzar excepción.
+            vm.EntidadIdConsulta = string.Empty;
+            await vm.ListarExpedienteCommand.ExecuteAsync(null);
+            Assert.Contains("UUID", vm.Mensaje, StringComparison.OrdinalIgnoreCase);
+
+            vm.ArchivoIdRegistro = string.Empty;
+            await vm.RegistrarDocumentoCommand.ExecuteAsync(null);
+            Assert.Contains("UUID", vm.Mensaje, StringComparison.OrdinalIgnoreCase);
+
+            vm.DocumentoOrigenId = string.Empty;
+            await vm.RegistrarVersionFirmadaCommand.ExecuteAsync(null);
+            Assert.Contains("UUID", vm.Mensaje, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+}

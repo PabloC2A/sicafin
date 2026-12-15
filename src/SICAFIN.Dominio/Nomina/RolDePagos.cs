@@ -174,6 +174,11 @@ public sealed class RolPagos
             return validacionParametros.Error;
         }
 
+        if (periodo.Anio is < 1 or > 9999 || periodo.Mes is < 1 or > 12)
+        {
+            return Error.Funcional(CodigosError.Con008, "El periodo de nómina no es válido.");
+        }
+
         var fechaInicioPeriodo = new DateOnly(periodo.Anio, periodo.Mes, 1);
         var fechaFinPeriodo = new DateOnly(periodo.Anio, periodo.Mes, DateTime.DaysInMonth(periodo.Anio, periodo.Mes));
         var empleadosActivos = empleados
@@ -205,6 +210,13 @@ public sealed class RolPagos
         var detalles = new List<DetalleRolPagos>();
         foreach (var empleado in empleadosActivos)
         {
+            var mesParcial = empleado.FechaIngreso > fechaInicioPeriodo || empleado.FechaSalida < fechaFinPeriodo;
+            if (mesParcial && conceptos.Any(c => string.Equals(c.Codigo, "SUELDO", StringComparison.OrdinalIgnoreCase)
+                && !mapaAjustes.Valor.ContainsKey((empleado.EmpleadoId, c.ConceptoNominaId))))
+            {
+                return Error.Funcional("E-CON-ROL-MES-PARCIAL", "Indique el sueldo proporcional del empleado para el mes parcial.");
+            }
+
             var resultadoEmpleado = LiquidarEmpleado(
                 rolPagosId,
                 empleado,
@@ -363,6 +375,11 @@ public sealed class RolPagos
             return Error.Funcional(
                 CodigosError.PersistenciaValidacion,
                 "El identificador del asiento contable es obligatorio.");
+        }
+
+        if (AsientoId.HasValue)
+        {
+            return Error.Funcional(CodigosError.Con018, "El rol de pagos ya tiene un asiento vinculado.");
         }
 
         AsientoId = asientoId;

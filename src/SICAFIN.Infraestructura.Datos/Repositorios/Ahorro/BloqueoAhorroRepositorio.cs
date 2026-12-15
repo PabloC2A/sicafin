@@ -30,7 +30,8 @@ public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
                b.orden_autoridad AS OrdenAutoridad,
                b.orden_recibida_en AS OrdenRecibidaEnTexto,
                b.ratificacion_numero AS RatificacionNumero,
-               b.levantamiento_numero AS LevantamientoNumero
+               b.levantamiento_numero AS LevantamientoNumero,
+               b.archivo_id AS ArchivoIdTexto
         FROM aho_bloqueo_ahorro b
         """;
 
@@ -84,11 +85,11 @@ public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
         INSERT INTO aho_bloqueo_ahorro (
             bloqueo_id, cuenta_ahorro_id, tipo, credito_id, valor,
             desde, hasta, estado, orden_numero, orden_autoridad,
-            orden_recibida_en, ratificacion_numero, levantamiento_numero
+            orden_recibida_en, ratificacion_numero, levantamiento_numero, archivo_id
         ) VALUES (
             @bloqueoId, @cuentaAhorroId, @tipo, @creditoId, @valor,
             @desde, @hasta, @estado, @ordenNumero, @ordenAutoridad,
-            @ordenRecibidaEn, @ratificacionNumero, @levantamientoNumero
+            @ordenRecibidaEn, @ratificacionNumero, @levantamientoNumero, @archivoId
         );
         """;
 
@@ -111,24 +112,12 @@ public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
 
     private const string SqlInsertarMovimiento = """
         INSERT INTO aho_movimiento_ahorro (
-            movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id, naturaleza,
+            movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id, naturaleza,
             valor, saldo_resultante, fecha_valor, secuencia_movimiento, revierte_movimiento_id
         ) VALUES (
-            @movimientoId, @transaccionId, @cuentaAhorroId, @componenteId, @naturaleza,
+            @movimientoId, @transaccionId, @cuentaAhorroId, @versionProductoId, @naturaleza,
             @valor, @saldoResultante, @fechaValor, @secuenciaMovimiento, @revierteMovimientoId
         );
-        """;
-
-    private const string SqlActualizarSaldoComponente = """
-        UPDATE aho_saldo_componente
-        SET saldo = @saldo
-        WHERE cuenta_ahorro_id = @cuentaAhorroId
-          AND componente_id = @componenteId;
-        """;
-
-    private const string SqlInsertarSaldoComponente = """
-        INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo)
-        VALUES (@cuentaAhorroId, @componenteId, @saldo);
         """;
 
     private const string SqlActualizarCuentaTrasTraslado = """
@@ -294,6 +283,7 @@ public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
                     ordenRecibidaEn = bloqueo.OrdenRecibidaEnUtc?.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
                     ratificacionNumero = bloqueo.RatificacionNumero,
                     levantamientoNumero = bloqueo.LevantamientoNumero,
+                    archivoId = bloqueo.ArchivoId?.ToString("D", CultureInfo.InvariantCulture),
                 },
                 transaccion.Transaccion,
                 cancellationToken: ct));
@@ -319,6 +309,7 @@ public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
                     estado = bloqueo.EstadoComoTexto(),
                     ratificacionNumero = bloqueo.RatificacionNumero,
                     levantamientoNumero = bloqueo.LevantamientoNumero,
+                    archivoId = bloqueo.ArchivoId?.ToString("D", CultureInfo.InvariantCulture),
                 },
                 transaccion.Transaccion,
                 cancellationToken: ct));
@@ -369,7 +360,7 @@ public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
                     movimientoId = movimiento.MovimientoId,
                     transaccionId = movimiento.TransaccionId,
                     cuentaAhorroId = movimiento.CuentaAhorroId,
-                    componenteId = movimiento.ComponenteId,
+                    versionProductoId = movimiento.VersionProductoId,
                     naturaleza = movimiento.Naturaleza,
                     valor = movimiento.Valor,
                     saldoResultante = movimiento.SaldoResultante,
@@ -379,33 +370,6 @@ public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
                 },
                 transaccion.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
-
-        var filas = await transaccion.Conexion.ExecuteAsync(
-            new CommandDefinition(
-                SqlActualizarSaldoComponente,
-                new
-                {
-                    cuentaAhorroId = cuenta.CuentaAhorroId,
-                    componenteId = movimiento.ComponenteId,
-                    saldo = movimiento.SaldoResultante,
-                },
-                transaccion.Transaccion,
-                cancellationToken: ct)).ConfigureAwait(false);
-
-        if (filas == 0)
-        {
-            await transaccion.Conexion.ExecuteAsync(
-                new CommandDefinition(
-                    SqlInsertarSaldoComponente,
-                    new
-                    {
-                        cuentaAhorroId = cuenta.CuentaAhorroId,
-                        componenteId = movimiento.ComponenteId,
-                        saldo = movimiento.SaldoResultante,
-                    },
-                    transaccion.Transaccion,
-                    cancellationToken: ct)).ConfigureAwait(false);
-        }
 
         await transaccion.Conexion.ExecuteAsync(
             new CommandDefinition(
@@ -452,6 +416,10 @@ public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
             ? null
             : DateTimeOffset.Parse(fila.OrdenRecibidaEnTexto, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
 
+        Guid? archivoId = string.IsNullOrWhiteSpace(fila.ArchivoIdTexto)
+            ? null
+            : Guid.ParseExact(fila.ArchivoIdTexto, "D");
+
         return BloqueoAhorro.Reconstruir(
             fila.BloqueoId,
             cuentaId,
@@ -465,7 +433,8 @@ public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
             fila.OrdenAutoridad,
             recibida,
             fila.RatificacionNumero,
-            fila.LevantamientoNumero);
+            fila.LevantamientoNumero,
+            archivoId);
     }
 
     private sealed record FilaBloqueo(
@@ -481,7 +450,8 @@ public sealed class BloqueoAhorroRepositorio : IBloqueoAhorroRepositorio
         string? OrdenAutoridad,
         string? OrdenRecibidaEnTexto,
         string? RatificacionNumero,
-        string? LevantamientoNumero);
+        string? LevantamientoNumero,
+        string? ArchivoIdTexto);
 
     private sealed record FilaDisponibilidad(
         long SaldoBloqueadoVigenteCentavos,

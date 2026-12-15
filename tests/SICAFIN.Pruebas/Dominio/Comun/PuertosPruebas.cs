@@ -12,6 +12,7 @@ public sealed class PuertosPruebas
 {
     private static readonly string[] PuertosEsperados =
     [
+        nameof(IParametroInstitucionalRepositorio),
         nameof(IParametrosVigentes),
         nameof(IBitacora),
         nameof(IConsultasContables),

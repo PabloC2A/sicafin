@@ -103,7 +103,8 @@ public sealed class ServicioMantenerManualDeCredito(
     IArchivoDigitalRepositorio archivos,
     IParametrosVigentes parametrosVigentes,
     ITraductorErrores traductorErrores,
-    TimeProvider? reloj = null)
+    TimeProvider? reloj = null,
+    IAlmacenArchivoDigital? almacen = null)
 {
     private readonly TimeProvider _reloj = reloj ?? TimeProvider.System;
     public const string RolPermitido = "REPRESENTANTE_LEGAL";
@@ -240,15 +241,11 @@ public sealed class ServicioMantenerManualDeCredito(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolPermitido, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoMantenerManualDeCredito, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Se requieren el rol Representante Legal y el permiso para mantener el manual de crédito.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoMantenerManualDeCredito,
+                "Se requiere el permiso efectivo para mantener el manual de crédito.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<VersionManualCreditoDto>>> EjecutarVersionarAsync(
@@ -322,6 +319,7 @@ public sealed class ServicioMantenerManualDeCredito(
         var ahoraUtc = _reloj.GetUtcNow();
         Guid? archivoIdFinal = comando.ArchivoId;
         string? huellaArchivo = null;
+        byte[]? contenidoArchivoNuevo = null;
 
         if (comando.NuevoArchivo is { } nuevoArchivo)
         {
@@ -360,6 +358,7 @@ public sealed class ServicioMantenerManualDeCredito(
             await archivos.Insertar(tx, archivoRes.Valor, ct).ConfigureAwait(false);
             archivoIdFinal = archivoRes.Valor.ArchivoId;
             huellaArchivo = archivoRes.Valor.Huella;
+            contenidoArchivoNuevo = nuevoArchivo.Contenido;
         }
         else if (archivoIdFinal is { } idExistente)
         {
@@ -457,6 +456,11 @@ public sealed class ServicioMantenerManualDeCredito(
         if (requisitosConstruidos.Count > 0)
         {
             await requisitos.InsertarLote(tx, requisitosConstruidos, ct).ConfigureAwait(false);
+        }
+
+        if (almacen is not null && archivoIdFinal is { } archivoGuardadoId && contenidoArchivoNuevo is not null)
+        {
+            await almacen.Guardar(archivoGuardadoId, contenidoArchivoNuevo, ct).ConfigureAwait(false);
         }
 
         var dto = ProyectarVersionDto(version, huellaArchivo, requisitosConstruidos);

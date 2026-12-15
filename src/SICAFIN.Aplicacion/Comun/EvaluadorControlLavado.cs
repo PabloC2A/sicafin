@@ -1,4 +1,4 @@
-﻿using SICAFIN.Aplicacion.PrevencionLavado;
+using SICAFIN.Aplicacion.PrevencionLavado;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Dominio.Comun;
 
@@ -97,10 +97,8 @@ public sealed class EvaluadorControlLavado
             return;
         }
 
-        var txSecuencial = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
         await _controlLavado
-            .RegistrarAlertaRechazoEnSecuencial(
-                txSecuencial,
+            .RegistrarAlertaTrasRechazo(
                 new RegistrarAlertaRechazoEfectivoComando(
                     rechazo.PersonaId,
                     rechazo.SocioId,

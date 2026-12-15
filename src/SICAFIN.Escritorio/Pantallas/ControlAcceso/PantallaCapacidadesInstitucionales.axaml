@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaCapacidadesInstitucionales"
+             x:DataType="pan:PantallaCapacidadesInstitucionalesViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Capacidades institucionales"
+                               RutaNavegacion="Inicio › Administración › Organización › Capacidades institucionales"
+                               Subtitulo="Habilite o deshabilite módulos configurables y complementarios según el modelo operativo de la caja." />
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="12">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock Text="Matriz de capacidades" Classes="encabezado-tarjeta" VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
+            <Button Content="Cargar capacidades" Classes="boton-primario" Command="{Binding CargarCapacidadesCommand}" />
+          </StackPanel>
+          <tablas:TablaTexto DataContext="{Binding TablaCapacidades}" />
+        </StackPanel>
+      </Border>
+      <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Configurar capacidad seleccionada" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+            <form:CampoTexto Etiqueta="Código seleccionado" Texto="{Binding CodigoSeleccionado}" />
+            <form:CampoTexto Etiqueta="Nombre" Texto="{Binding NombreSeleccionado}" />
+            <form:CampoTexto Etiqueta="Categoría" Texto="{Binding CategoriaSeleccionada}" />
+          </diseno:GrillaCamposAdaptativa>
+          <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="4" ColumnSpacing="16" RowSpacing="12">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Estado" />
+              <ComboBox ItemsSource="{Binding EstadosDisponibles}" SelectedItem="{Binding EstadoSeleccionado}" HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="Estado de la capacidad institucional" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Modalidad" />
+              <ComboBox ItemsSource="{Binding ModalidadesDisponibles}" SelectedItem="{Binding ModalidadSeleccionada}" HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="Modalidad de operación de la capacidad" />
+            </StackPanel>
+            <form:CampoTexto Etiqueta="Vigente desde (yyyy-MM-dd)" Texto="{Binding VigenteDesdeTexto}" />
+            <form:CampoTexto Etiqueta="Vigente hasta (opcional)" Texto="{Binding VigenteHastaTexto}" />
+          </diseno:GrillaCamposAdaptativa>
+          <form:CampoTexto Etiqueta="Motivo del cambio (opcional)" Texto="{Binding MotivoCambioTexto}" />
+          <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Guardar configuración"
+                  Command="{Binding GuardarCapacidadCommand}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

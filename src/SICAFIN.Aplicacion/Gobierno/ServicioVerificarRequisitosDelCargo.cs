@@ -386,23 +386,11 @@ public sealed class ServicioVerificarRequisitosDelCargo
         }
 
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal)
-            && !rolesYPermisos.Roles.Contains(RolSecretario, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-AUDITOR-SOLO-LECTURA",
-                "El rol Auditor tiene acceso de solo lectura y no puede registrar verificaciones de requisitos.");
-        }
-
-        if (!rolesYPermisos.Roles.Contains(RolSecretario, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoVerificarRequisitosDelCargo, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Secretario vigente con el permiso d4.verificar_requisitos_del_cargo puede ejecutar esta acción.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoVerificarRequisitosDelCargo,
+                "Se requiere el permiso efectivo d4.verificar_requisitos_del_cargo para ejecutar esta acción.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<VerificacionRequisitoDto>>> PersistirVerificacionAsync(

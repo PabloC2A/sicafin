@@ -30,7 +30,7 @@ public enum MetodoCalificacion
 /// </summary>
 public sealed class MatrizCalificacion
 {
-    public const long MaximoPorcentaje = 100_000_000L;
+    public const long MaximoPorcentaje = PorcentajeProvision.CienPorCiento;
 
     private static readonly HashSet<string> CategoriasCartera =
     [

@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Globalization;
 using System.Net;
 using System.Net.Http;
@@ -653,15 +653,15 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                 AssertErrorFuncional(respCajeroConfig, "E-SEG-PERMISO-DENEGADO");
 
                 var respCajeroListar = await ListarCajasAsync(invocador, consultaValida, tokenCajero, ct);
-                AssertErrorFuncional(respCajeroListar, "E-SEG-PERMISO-DENEGADO");
+                Assert.True((bool)respCajeroListar.Descriptor.FindFieldByName("exito").Accessor.GetValue(respCajeroListar)!);
 
-                // 4. Usuario AUDITOR sin permiso -> E-SEG-PERMISO-DENEGADO.
+                // 4. Usuario AUDITOR sin permiso de escritura -> configuración rechazada, lectura de catálogo permitida.
                 var (tokenAuditor, _) = await IniciarSesionAsync(invocador, "auditor.cajas", ContraseniaPrueba, ct);
                 var respAuditorConfig = await ConfigurarCajasAsync(invocador, solicitudValida, tokenAuditor, ct);
-                AssertErrorFuncional(respAuditorConfig, "E-SEG-PERMISO-DENEGADO");
+                AssertErrorFuncional(respAuditorConfig, "E-SEG-AUDITOR-SOLO-LECTURA");
 
                 var respAuditorListar = await ListarCajasAsync(invocador, consultaValida, tokenAuditor, ct);
-                AssertErrorFuncional(respAuditorListar, "E-SEG-PERMISO-DENEGADO");
+                Assert.True((bool)respAuditorListar.Descriptor.FindFieldByName("exito").Accessor.GetValue(respAuditorListar)!);
 
                 using var cn = fabrica.Abrir();
                 Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM tes_caja;"));
@@ -712,8 +712,8 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
 
         cn.Execute(
             """
-            INSERT INTO reg_provincia (provincia_id, nombre) VALUES ('11', 'Loja');
-            INSERT INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1101', '11', 'Loja');
+            INSERT OR IGNORE INTO reg_provincia (provincia_id, nombre) VALUES ('11', 'Loja');
+            INSERT OR IGNORE INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1101', '11', 'Loja');
             INSERT INTO reg_parroquia (parroquia_id, canton_id, nombre, tipo) VALUES
                 ('110150', '1101', 'El Sagrario', 'URBANA');
             """,

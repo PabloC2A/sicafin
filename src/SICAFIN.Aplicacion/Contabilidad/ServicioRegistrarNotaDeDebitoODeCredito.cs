@@ -208,15 +208,11 @@ public sealed class ServicioRegistrarNotaDeDebitoODeCredito
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolContador, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoRegistrarNota, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un contador activo con el permiso d8.registrar_nota_de_debito_o_de_credito puede registrar notas.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRegistrarNota,
+                "Se requiere el permiso vigente d8.registrar_nota_de_debito_o_de_credito para registrar notas.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<NotaContableDto>>> EjecutarNotaEnTransaccionAsync(
@@ -264,7 +260,7 @@ public sealed class ServicioRegistrarNotaDeDebitoODeCredito
             return Error.Funcional("E-PER-SOCIO-NO-ACTIVO", "El socio titular de la cuenta debe encontrarse ACTIVO.");
         }
 
-        var productoCtx = await _cuentas.ObtenerProductoAhorroVigente(tx, fecha, ct).ConfigureAwait(false);
+        var productoCtx = await _cuentas.ObtenerProductoContratado(tx, cuenta.CuentaAhorroId, fecha, ct).ConfigureAwait(false);
         if (productoCtx is null)
         {
             return Error.Funcional("E-AHO-PRODUCTO-NO-VIGENTE", "No existe un producto de ahorro a la vista activo vigente.");
@@ -285,7 +281,7 @@ public sealed class ServicioRegistrarNotaDeDebitoODeCredito
         if (esDebito)
         {
             (_, saldoDisponibleVista) = await _cuentas.ObtenerDisponibilidadRetiro(tx, cuenta.CuentaAhorroId, ct).ConfigureAwait(false);
-            var maximoRetirable = CuentaAhorro.CalcularMontoMaximoRetirable(saldoDisponibleVista, productoCtx.Componente.SaldoMinimo);
+            var maximoRetirable = CuentaAhorro.CalcularMontoMaximoRetirable(saldoDisponibleVista, productoCtx.Condiciones.SaldoMinimo);
             if (monto.Centavos > maximoRetirable.Centavos)
             {
                 return Error.Funcional(
@@ -354,9 +350,7 @@ public sealed class ServicioRegistrarNotaDeDebitoODeCredito
             }
         }
 
-        var componenteId = cuenta.SaldosComponentes.Any(s => s.ComponenteId == productoCtx.Componente.ComponenteId)
-            ? productoCtx.Componente.ComponenteId
-            : (cuenta.SaldosComponentes.Count > 0 ? cuenta.SaldosComponentes[0].ComponenteId : productoCtx.Componente.ComponenteId);
+        var versionProductoId = productoCtx.Condiciones.VersionProductoId;
 
         var reglaDobleFirma = await _cuentas.ObtenerReglaDobleFirmaTipoTransaccion(tx, tipoId.Value, ct).ConfigureAwait(false);
         var requiereDobleFirma = reglaDobleFirma is { RequiereDobleFirma: true } regla
@@ -387,7 +381,7 @@ public sealed class ServicioRegistrarNotaDeDebitoODeCredito
                     Version: 1,
                     OperacionRegistrarNota,
                     cuenta.CuentaAhorroId,
-                    componenteId,
+                    versionProductoId,
                     monto.Centavos,
                     TurnoId: null,
                     fecha,
@@ -477,12 +471,12 @@ public sealed class ServicioRegistrarNotaDeDebitoODeCredito
             var movRes = cuenta.Retirar(
                 Guid.CreateVersion7(),
                 contab.TransaccionId,
-                componenteId,
+                versionProductoId,
                 monto,
                 fecha,
                 saldoDisponibleVista,
-                productoCtx.Componente.SaldoMinimo,
-                productoCtx.Componente.Retirable);
+                productoCtx.Condiciones.SaldoMinimo,
+                productoCtx.Condiciones.Retirable);
             if (movRes.EsFallo)
             {
                 return movRes.Error;
@@ -496,7 +490,7 @@ public sealed class ServicioRegistrarNotaDeDebitoODeCredito
             var movRes = cuenta.Depositar(
                 Guid.CreateVersion7(),
                 contab.TransaccionId,
-                componenteId,
+                versionProductoId,
                 monto,
                 fecha);
             if (movRes.EsFallo)
@@ -544,6 +538,9 @@ public sealed class ServicioRegistrarNotaDeDebitoODeCredito
         public string Operacion => OperacionRegistrarNota;
         public string EntidadTabla => TablaTransaccion;
         public RechazoResuPendiente? RechazoResuPendiente { get; private set; }
+
+        public Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado>> Autorizar =>
+            (tx, ct) => servicio.AutorizarContadorAsync(tx, contadorId, ct);
 
         public Task<Resultado<SalidaComando<NotaContableDto>>> Ejecutar(
             ITransaccionUnidadDeTrabajo transaccion,

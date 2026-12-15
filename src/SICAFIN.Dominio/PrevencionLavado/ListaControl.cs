@@ -23,6 +23,11 @@ public sealed class ListaControl
 
     public static Resultado<ListaControl> Crear(Guid listaId, string? fuente, DateOnly fechaVersion)
     {
+        if (listaId == Guid.Empty)
+        {
+            return Error.Funcional("E-PLA-LISTA-ID", "Indique el identificador de la lista de control.");
+        }
+
         var fuenteValida = TextoObligatorio.Validar(fuente, LongitudMaximaFuente, "E-PLA-LISTA-FUENTE", "la fuente de la lista");
         if (fuenteValida.EsFallo)
         {

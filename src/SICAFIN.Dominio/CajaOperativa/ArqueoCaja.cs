@@ -112,6 +112,10 @@ public sealed class ArqueoCaja
         ArchivoId = archivoId;
         AsientoId = asientoId;
         Justificacion = justificacion;
+        ExcepcionSinTestigo = estado == EstadoArqueo.Cerrado && tipo == TipoArqueo.CierreDiario && testigoId is null;
+        JustificacionExcepcionSinTestigo = ExcepcionSinTestigo
+            ? justificacion ?? JustificacionExcepcionSinTestigoDefecto
+            : null;
         _detalles.AddRange(detalles);
     }
 
@@ -181,6 +185,11 @@ public sealed class ArqueoCaja
         Guid? arqueoId = null)
     {
         ArgumentNullException.ThrowIfNull(turno);
+
+        if (fechaHoraUtc == default || arqueoId == Guid.Empty)
+        {
+            return Error.Funcional("E-TES-ARQUEO-DATOS", "Indique una fecha y un identificador válidos para el arqueo.");
+        }
 
         if (!Enum.IsDefined(tipo))
         {
@@ -415,6 +424,11 @@ public sealed class ArqueoCaja
             return Error.Funcional(
                 "E-TES-ARQUEO-NO-CERRADO",
                 "Debe cerrar el arqueo antes de adjuntar el acta firmada.");
+        }
+
+        if (ArchivoId.HasValue)
+        {
+            return Error.Funcional("E-TES-ARQUEO-ACTA", "El arqueo ya tiene un acta firmada.");
         }
 
         if (acta.TipoDocumental != TipoDocumental.Acta)

@@ -111,6 +111,11 @@ public sealed class CorteCuentaAhorro
             return Error.Funcional(CodigosError.PersistenciaValidacion, "Las fechas del corte de cuenta de ahorro son obligatorias.");
         }
 
+        if (fechaUltimaTransaccion > fechaCorte)
+        {
+            return Error.Funcional(CodigosError.PersistenciaValidacion, "La fecha de última transacción no puede ser posterior a la fecha de corte.");
+        }
+
         if (valorIngresos.Centavos < 0 || valorEgresos.Centavos < 0 || interesPorPagar.Centavos < 0)
         {
             return Error.Funcional(CodigosError.PersistenciaValidacion, "Los ingresos, egresos e interés por pagar no pueden ser negativos.");
@@ -121,7 +126,13 @@ public sealed class CorteCuentaAhorro
             return Error.Funcional(CodigosError.PersistenciaValidacion, "Los contadores de movimientos no pueden ser negativos.");
         }
 
-        if (Math.Abs(tasaVigenteMillonesimas) > LimiteTasaMillonesimas)
+        if ((valorIngresos.Centavos > 0 && numeroIngresos == 0) ||
+            (valorEgresos.Centavos > 0 && numeroEgresos == 0))
+        {
+            return Error.Funcional(CodigosError.PersistenciaValidacion, "Los montos de ingresos o egresos requieren al menos un movimiento registrado.");
+        }
+
+        if (tasaVigenteMillonesimas is < 0 or > LimiteTasaMillonesimas)
         {
             return Error.Funcional(CodigosError.PersistenciaValidacion, "La tasa vigente excede el límite permitido.");
         }
@@ -137,12 +148,15 @@ public sealed class CorteCuentaAhorro
             return Error.Funcional(CodigosError.PersistenciaValidacion, "El estado de la cuenta de ahorro es obligatorio y no debe superar 30 caracteres.");
         }
 
-        var saldoFinalCentavos = checked(saldoInicial.Centavos + valorIngresos.Centavos - valorEgresos.Centavos);
-        if (Math.Abs(saldoInicial.Centavos) > LimiteCentavos ||
-            Math.Abs(valorIngresos.Centavos) > LimiteCentavos ||
-            Math.Abs(valorEgresos.Centavos) > LimiteCentavos ||
-            Math.Abs(saldoFinalCentavos) > LimiteCentavos ||
-            Math.Abs(interesPorPagar.Centavos) > LimiteCentavos)
+        if (saldoInicial.Centavos is < 0 or > LimiteCentavos ||
+            valorIngresos.Centavos > LimiteCentavos || valorEgresos.Centavos > LimiteCentavos ||
+            interesPorPagar.Centavos > LimiteCentavos)
+        {
+            return Error.Funcional(CodigosError.PersistenciaValidacion, "Los montos del corte de cuenta de ahorro no son válidos.");
+        }
+
+        var saldoFinalCentavos = saldoInicial.Centavos + valorIngresos.Centavos - valorEgresos.Centavos;
+        if (saldoFinalCentavos is < 0 or > LimiteCentavos)
         {
             return Error.Funcional(CodigosError.PersistenciaValidacion, "Los montos del corte de cuenta de ahorro exceden el límite permitido.");
         }

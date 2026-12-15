@@ -161,23 +161,11 @@ public sealed class ServicioMultarSocio
         }
 
         var rolesYPermisos = await _sesionesUsuario.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal)
-            && !rolesYPermisos.Roles.Contains(RolSecretario, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-AUDITOR-SOLO-LECTURA",
-                "El rol Auditor tiene acceso de solo lectura y no puede registrar multas a socios.");
-        }
-
-        if (!rolesYPermisos.Roles.Contains(RolSecretario, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoMultarSocio, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Secretario vigente con el permiso d4.multar_socio puede ejecutar esta acción.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoMultarSocio,
+                "Se requiere el permiso efectivo d4.multar_socio para ejecutar esta acción.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<MultarSocioDto>>> PersistirMultasAsync(
@@ -390,26 +378,8 @@ public sealed class ServicioMultarSocio
         return Resultado<long?>.Exito(parametro.Valor);
     }
 
-    private static string CalcularHuellaSolicitud(MultarSocioComando comando)
-    {
-        var causalNormalizada = string.IsNullOrWhiteSpace(comando.Causal)
-            ? "INASISTENCIA"
-            : comando.Causal.Trim().ToUpperInvariant();
-        var socios = comando.SociosIds is null
-            ? string.Empty
-            : string.Join(',', comando.SociosIds.Select(id => id.ToString("D")));
-
-        var texto = string.Join(
-            '|',
-            comando.SesionId.ToString("D"),
-            comando.ConceptoId.ToString("D"),
-            causalNormalizada,
-            comando.MontoBaseCentavos?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-            comando.Observacion?.Trim() ?? string.Empty,
-            socios);
-
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(texto)));
-    }
+    private static string CalcularHuellaSolicitud(MultarSocioComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
     private static Resultado<T> ConvertirAResultado<T>(RespuestaAplicacion<T> respuesta)
     {

@@ -13,5 +13,17 @@ public sealed partial class VentanaAcercaDe : Window
         DataContext = new VentanaAcercaDeViewModel();
     }
 
+    /// <inheritdoc />
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        AdaptadorPantallaVentana.AplicarADialogo(
+            this,
+            anchoDeseadoDip: 760,
+            altoDeseadoDip: 600,
+            anchoMinimoDeseadoDip: 480,
+            altoMinimoDeseadoDip: 380);
+    }
+
     private void Cerrar(object? sender, RoutedEventArgs e) => Close();
 }

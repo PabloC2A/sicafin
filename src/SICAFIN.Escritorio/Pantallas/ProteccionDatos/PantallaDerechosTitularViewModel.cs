@@ -116,6 +116,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     {
         var op = Canal.Operativo;
         BuscarSocioCommand.Cancel();
+        TipoIdentificacionSocioBusqueda = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
         IdentificacionSocioBusqueda = NombreSocioEncontrado = string.Empty;
         MostrarCapturaSocio = false;
         SocioId = FiltroSocioId = op.UltimoSocioId ?? string.Empty;
@@ -324,6 +325,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     protected override void LimpiarFormulario()
     {
         BuscarSocioCommand.Cancel();
+        TipoIdentificacionSocioBusqueda = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
         IdentificacionSocioBusqueda = NombreSocioEncontrado = string.Empty;
         MostrarCapturaSocio = false;
         FiltroSocioId = SocioId = RecibidaUtc = SolicitudDerechoId = RespSolicitudDerechoId =
@@ -337,7 +339,12 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
         TablaSolicitudes.Limpiar();
     }
 
-    /// <summary>Cédula o RUC para buscar en el registro de personas.</summary>
+    public IReadOnlyList<string> TiposIdentificacionBusqueda { get; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda;
+
+    [ObservableProperty]
+    public partial string TipoIdentificacionSocioBusqueda { get; set; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
+
+    /// <summary>Documento de identidad para buscar en el registro de personas.</summary>
     [ObservableProperty]
     public partial string IdentificacionSocioBusqueda { get; set; } = string.Empty;
 
@@ -367,16 +374,27 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     {
         var version = VersionSesion;
         var documento = IdentificacionSocioBusqueda.Trim();
-        if (documento.Length is not (10 or 13) || !documento.All(char.IsAsciiDigit))
+        var codigoTipo = ConsultasRapidasCanal.NormalizarCodigoTipoIdentificacion(TipoIdentificacionSocioBusqueda);
+        if (codigoTipo == "C" && documento.Length == 13 && documento.All(char.IsAsciiDigit))
         {
-            PublicarAviso(TipoNotificacion.Advertencia, "Ingrese una cédula o RUC válido.");
+            codigoTipo = "R";
+        }
+
+        var esValido = codigoTipo switch
+        {
+            "C" => documento.Length == 10 && documento.All(char.IsAsciiDigit),
+            "R" => documento.Length == 13 && documento.All(char.IsAsciiDigit),
+            _ => documento.Length >= 4,
+        };
+        if (!esValido)
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, "Ingrese una identificación válida según el tipo seleccionado.");
             return;
         }
 
         SocioId = NombreSocioEncontrado = string.Empty;
-        var tipoDocumento = documento.Length == 13 ? "R" : "C";
         var (persona, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
-            Canal, tipoDocumento, documento, Plazo(), ct);
+            Canal, codigoTipo, documento, Plazo(), ct);
         if (ct.IsCancellationRequested || !EsSesionVigente(version))
         {
             return;

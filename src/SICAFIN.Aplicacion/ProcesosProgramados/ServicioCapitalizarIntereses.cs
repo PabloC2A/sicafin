@@ -141,6 +141,34 @@ public sealed class ServicioCapitalizarIntereses(
                 continue;
             }
 
+            var cuentaDominio = await cuentasAhorro.ObtenerPorId(tx, cuenta.CuentaAhorroId, ct).ConfigureAwait(false);
+            if (cuentaDominio is null)
+            {
+                errores.Add(new ErrorCapitalizacionCuentaDto(
+                    cuenta.CuentaAhorroId,
+                    "E-AHO-CUENTA-NO-ENCONTRADA",
+                    "No se encontró la cuenta de ahorro para capitalizar intereses."));
+                continue;
+            }
+
+            if (cuentaDominio.Estado == EstadoCuentaAhorro.Cancelada)
+            {
+                errores.Add(new ErrorCapitalizacionCuentaDto(
+                    cuenta.CuentaAhorroId,
+                    CodigosError.Aho007,
+                    "Una cuenta cancelada no admite capitalización de intereses."));
+                continue;
+            }
+
+            if (cuentaDominio.Contrato?.VersionProductoId != cuenta.VersionProductoId)
+            {
+                errores.Add(new ErrorCapitalizacionCuentaDto(
+                    cuenta.CuentaAhorroId,
+                    "E-AHO-CONTRATO",
+                    "El movimiento no corresponde a la versión contratada."));
+                continue;
+            }
+
             var contabRes = await contabilizar.EjecutarEnTransaccion(
                 tx,
                 new SolicitudContabilizacion(
@@ -169,20 +197,31 @@ public sealed class ServicioCapitalizarIntereses(
 
             var capId = Guid.CreateVersion7();
             var movId = Guid.CreateVersion7();
+            var movCapRes = cuentaDominio.CapitalizarInteres(
+                movId,
+                contabRes.Valor.TransaccionId,
+                cuenta.VersionProductoId,
+                interes,
+                comando.FechaCierreMes);
+            if (movCapRes.EsFallo)
+            {
+                return movCapRes.Error;
+            }
+
             primerId ??= capId;
 
             await financieros.RegistrarCapitalizacionYMovimiento(
                 tx,
                 capId,
                 cuenta.CuentaAhorroId,
-                cuenta.ComponenteAhorroId,
+                cuenta.VersionProductoId,
                 contabRes.Valor.TransaccionId,
                 movId,
                 periodo,
                 comando.FechaCierreMes,
                 interes.Centavos,
-                cuenta.SaldoComponenteCentavos + interes.Centavos,
-                cuenta.UltimaSecuenciaMovimiento + 1,
+                movCapRes.Valor.SaldoResultante.Centavos,
+                movCapRes.Valor.SecuenciaMovimiento,
                 ct).ConfigureAwait(false);
 
             capitalizadas++;

@@ -8,6 +8,7 @@ using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Catalogos;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Socios;
+using SICAFIN.Dominio.Bitacora;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.ControlAcceso;
 using SICAFIN.Dominio.GestionDocumental;
@@ -42,7 +43,8 @@ public sealed record AdmitirSocioComando(
     Guid? CertificadoPorDignatarioId = null,
     string? DescripcionEvidencia = null,
     DateOnly? FechaSolicitud = null,
-    bool EsFundador = false);
+    bool EsFundador = false,
+    Guid? AutorizacionExternaId = null);
 
 /// <summary>Proyección DTO de la verificación de vínculo común registrada.</summary>
 public sealed record VerificacionVinculoDto(
@@ -67,7 +69,8 @@ public sealed record SocioAdmitidoDto(
     Guid HistId,
     Guid ResolucionId,
     VerificacionVinculoDto VerificacionVinculo,
-    string HuellaSolicitud);
+    string HuellaSolicitud,
+    Guid? AutorizacionExternaId = null);
 
 /// <summary>
 /// Caso de uso Admitir socio:
@@ -84,7 +87,6 @@ public sealed class ServicioAdmitirSocio
     /// <summary>Código del parámetro normativo de periodicidad máxima de actualización de contrapartes.</summary>
     public const string CodigoMaxMesesActualizacion = "MAX_MESES_ACTUALIZACION_CONTRAPARTE";
 
-    private const string RolSecretario = "SECRETARIO";
     private const string OperacionAdmitirSocio = "D3.AdmitirSocio";
     private const string TablaSocio = "per_socio";
     private const string UnidadMeses = "MESES";
@@ -99,6 +101,8 @@ public sealed class ServicioAdmitirSocio
     private readonly IAlmacenArchivoDigital? _almacen;
     private readonly IParametrosVigentes _parametrosVigentes;
     private readonly TimeProvider _reloj;
+    private readonly IReferenciaAutorizacionRepositorio? _autorizacionesExternas;
+    private readonly IEventoOperacionRepositorio? _historialAuditoria;
 
     /// <summary>Inicializa el servicio transaccional de admisión de socios.</summary>
     public ServicioAdmitirSocio(
@@ -111,7 +115,9 @@ public sealed class ServicioAdmitirSocio
         IArchivoDigitalRepositorio archivos,
         IAlmacenArchivoDigital? almacen,
         IParametrosVigentes parametrosVigentes,
-        TimeProvider reloj)
+        TimeProvider reloj,
+        IReferenciaAutorizacionRepositorio? autorizacionesExternas = null,
+        IEventoOperacionRepositorio? historialAuditoria = null)
     {
         ArgumentNullException.ThrowIfNull(ejecutor);
         ArgumentNullException.ThrowIfNull(sesion);
@@ -133,6 +139,8 @@ public sealed class ServicioAdmitirSocio
         _almacen = almacen;
         _parametrosVigentes = parametrosVigentes;
         _reloj = reloj;
+        _autorizacionesExternas = autorizacionesExternas;
+        _historialAuditoria = historialAuditoria;
     }
 
     /// <summary>
@@ -231,15 +239,11 @@ public sealed class ServicioAdmitirSocio
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolSecretario, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoAdmitirSocio, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Secretario vigente con el permiso d3.admitir_socio puede admitir socios.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisosSistema.SociosAdmitir,
+                "Se requiere el permiso vigente para admitir socios.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<SocioAdmitidoDto>>> EjecutarAdmisionEnTransaccionAsync(
@@ -344,36 +348,63 @@ public sealed class ServicioAdmitirSocio
                 "No existe un vínculo común vigente configurado para la institución.");
         }
 
-        var resolucion = await _socios.ObtenerResolucionAdmision(tx, comando.ResolucionId, ct).ConfigureAwait(false);
-        if (resolucion is null)
-        {
-            return Error.Funcional(
-                "E-PER-RESOLUCION-NO-ENCONTRADA",
-                "La resolución del órgano directivo indicada no existe.");
-        }
+        Guid? resolucionAplicadaId = null;
+        Guid? dignatarioCertificadorId = null;
+        Guid? autorizacionExternaId = null;
+        Guid? usuarioCertificadorId = null;
 
-        if (!string.Equals(resolucion.TipoOrgano, "DIRECTIVO", StringComparison.Ordinal) || !resolucion.SesionConQuorum)
+        if (comando.AutorizacionExternaId is { } autId)
         {
-            return Error.Funcional(
-                "E-PER-RESOLUCION-ORGANO",
-                "La admisión de socios requiere una resolución adoptada por el órgano directivo con quórum válido.");
-        }
+            if (_autorizacionesExternas is not null)
+            {
+                var aut = await _autorizacionesExternas.ObtenerPorId(tx, autId, ct).ConfigureAwait(false);
+                if (aut is null)
+                {
+                    return Error.Funcional(
+                        "E-AUT-NO-ENCONTRADA",
+                        "La referencia de autorización institucional externa indicada no existe.");
+                }
+            }
 
-        var dignatario = await _socios
-            .ObtenerDignatarioCertificador(tx, comando.CertificadoPorDignatarioId, actorId, fechaOperativa.Value, ct)
-            .ConfigureAwait(false);
-        if (dignatario is null)
-        {
-            return Error.Funcional(
-                "E-PER-DIGNATARIO-CERTIFICADOR",
-                "No existe un dignatario vigente que certifique la verificación del vínculo común.");
+            autorizacionExternaId = autId;
+            usuarioCertificadorId = actorId;
         }
-
-        if (!dignatario.EnFunciones)
+        else
         {
-            return Error.Funcional(
-                "E-PER-DIGNATARIO-CESADO",
-                "El dignatario certificador ya cesó en sus funciones o aún no inicia su período.");
+            var resolucion = await _socios.ObtenerResolucionAdmision(tx, comando.ResolucionId, ct).ConfigureAwait(false);
+            if (resolucion is null)
+            {
+                return Error.Funcional(
+                    "E-PER-RESOLUCION-NO-ENCONTRADA",
+                    "La resolución del órgano directivo indicada no existe.");
+            }
+
+            if (!string.Equals(resolucion.TipoOrgano, "DIRECTIVO", StringComparison.Ordinal) || !resolucion.SesionConQuorum)
+            {
+                return Error.Funcional(
+                    "E-PER-RESOLUCION-ORGANO",
+                    "La admisión de socios requiere una resolución adoptada por el órgano directivo con quórum válido.");
+            }
+
+            var dignatario = await _socios
+                .ObtenerDignatarioCertificador(tx, comando.CertificadoPorDignatarioId, actorId, fechaOperativa.Value, ct)
+                .ConfigureAwait(false);
+            if (dignatario is null)
+            {
+                return Error.Funcional(
+                    "E-PER-DIGNATARIO-CERTIFICADOR",
+                    "No existe un dignatario vigente que certifique la verificación del vínculo común.");
+            }
+
+            if (!dignatario.EnFunciones)
+            {
+                return Error.Funcional(
+                    "E-PER-DIGNATARIO-CESADO",
+                    "El dignatario certificador ya cesó en sus funciones o aún no inicia su período.");
+            }
+
+            resolucionAplicadaId = resolucion.ResolucionId;
+            dignatarioCertificadorId = dignatario.DignatarioId;
         }
 
         var parametroMeses = await _parametrosVigentes
@@ -414,9 +445,11 @@ public sealed class ServicioAdmitirSocio
             solicitudArchivo,
             evidenciaArchivo,
             comando.DescripcionEvidencia,
-            dignatario.DignatarioId,
-            resolucion.ResolucionId,
-            comando.EsFundador);
+            dignatarioCertificadorId,
+            resolucionAplicadaId,
+            comando.EsFundador,
+            autorizacionExternaId,
+            usuarioCertificadorId);
         if (socioRes.EsFallo)
         {
             return socioRes.Error;
@@ -436,6 +469,27 @@ public sealed class ServicioAdmitirSocio
         // Paso 4: admitir socio, registrar verificación del vínculo y abrir su historial en ACTIVO.
         await _socios.Insertar(tx, socio, ct).ConfigureAwait(false);
 
+        if (_historialAuditoria is not null && _sesion.SesionId is { } sesionActualId)
+        {
+            var ev = EventoOperacionAuditoria.Crear(
+                Guid.CreateVersion7(),
+                sesionActualId,
+                actorId,
+                comando.ComandoId,
+                ahoraUtc,
+                "SOCIOS",
+                PermisosSistema.SociosAdmitir,
+                TablaSocio,
+                socio.SocioId.ToString("D"),
+                ResultadoEventoOperacion.Exito,
+                autorizacionId: autorizacionExternaId,
+                detalleResumen: $"Socio admitido {socio.NumeroSocio}");
+            if (ev.EsExito)
+            {
+                await _historialAuditoria.Insertar(tx, ev.Valor, ct).ConfigureAwait(false);
+            }
+        }
+
         var verificacion = socio.VerificacionVinculos[0];
         var historial = socio.HistorialEstados[0];
 
@@ -447,7 +501,7 @@ public sealed class ServicioAdmitirSocio
             socio.EstadoComoTexto(),
             socio.EsFundador,
             historial.HistId,
-            historial.ResolucionId!.Value,
+            historial.ResolucionId ?? Guid.Empty,
             new VerificacionVinculoDto(
                 verificacion.VerificacionVinculoId,
                 verificacion.VinculoId,
@@ -455,10 +509,11 @@ public sealed class ServicioAdmitirSocio
                 verificacion.Evidencia,
                 evidenciaArchivo.ArchivoId,
                 solicitudArchivo.ArchivoId,
-                verificacion.CertificadoPor,
+                verificacion.CertificadoPor ?? verificacion.CertificadoPorUsuarioId!.Value,
                 verificacion.Fecha,
                 verificacion.ProximaRevision),
-            huellaSolicitud);
+            huellaSolicitud,
+            autorizacionExternaId);
 
         return new SalidaComando<SocioAdmitidoDto>(socio.SocioId.ToString("D"), dto);
     }
@@ -470,11 +525,18 @@ public sealed class ServicioAdmitirSocio
             return Error.Funcional("E-PER-PERSONA-REQUERIDA", "El identificador de la persona es obligatorio.");
         }
 
-        if (comando.ResolucionId == Guid.Empty)
+        if (comando.AutorizacionExternaId is { } autId && autId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-AUT-ID-INVALIDO",
+                "El identificador de la autorización institucional externa no puede ser vacío.");
+        }
+
+        if (comando.AutorizacionExternaId is null && comando.ResolucionId == Guid.Empty)
         {
             return Error.Funcional(
                 "E-PER-RESOLUCION-REQUERIDA",
-                "Debe indicar la resolución del órgano directivo que aprueba la admisión.");
+                "Debe indicar una referencia de autorización externa o la resolución del órgano directivo que aprueba la admisión.");
         }
 
         if (comando.VinculoId is { } vinculoId && vinculoId == Guid.Empty)
@@ -590,46 +652,8 @@ public sealed class ServicioAdmitirSocio
         }
     }
 
-    private static string CalcularHuellaSolicitud(AdmitirSocioComando comando)
-    {
-        var carga = new
-        {
-            comando.PersonaId,
-            comando.ResolucionId,
-            comando.VinculoId,
-            comando.CertificadoPorDignatarioId,
-            DescripcionEvidencia = comando.DescripcionEvidencia?.Trim(),
-            FechaSolicitud = comando.FechaSolicitud?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            comando.EsFundador,
-            Solicitud = ResumirArchivoParaHuella(comando.Solicitud),
-            Evidencia = ResumirArchivoParaHuella(comando.Evidencia),
-        };
-
-        var json = JsonSerializer.Serialize(carga);
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
-    }
-
-    private static object? ResumirArchivoParaHuella(ArchivoAdmisionEntrada? entrada)
-    {
-        if (entrada is null)
-        {
-            return null;
-        }
-
-        var huellaBytes = Convert.ToHexStringLower(SHA256.HashData(entrada.Contenido.Span));
-        return new
-        {
-            Nombre = entrada.NombreArchivo?.Trim(),
-            Clasificacion = entrada.Clasificacion?.Trim().ToUpperInvariant(),
-            TipoDocumental = entrada.TipoDocumental?.Trim().ToUpperInvariant(),
-            entrada.PoliticaRetencionId,
-            ConservarHasta = entrada.ConservarHasta?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            HuellaInformada = entrada.HuellaSha256Esperada?.Trim().ToLowerInvariant(),
-            entrada.TamanoBytesDeclarado,
-            TamanoReal = entrada.Contenido.Length,
-            HuellaContenido = huellaBytes,
-        };
-    }
+    private static string CalcularHuellaSolicitud(AdmitirSocioComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
     private sealed class EstrategiaAdmitirSocio(
         ServicioAdmitirSocio propietario,

@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using Microsoft.Data.Sqlite;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.RiesgoCrediticio;
@@ -365,8 +365,8 @@ public sealed class ServicioCastigarCreditoPruebas : BaseDePrueba
 
         cn.Execute(
             """
-            INSERT INTO reg_provincia (provincia_id, nombre) VALUES (@prv, 'Pichincha');
-            INSERT INTO reg_canton (canton_id, provincia_id, nombre) VALUES (@can, @prv, 'Quito');
+            INSERT OR IGNORE INTO reg_provincia (provincia_id, nombre) VALUES (@prv, 'Pichincha');
+            INSERT OR IGNORE INTO reg_canton (canton_id, provincia_id, nombre) VALUES (@can, @prv, 'Quito');
             INSERT INTO reg_parroquia (parroquia_id, canton_id, nombre, tipo) VALUES (@par, @can, 'Centro', 'URBANA');
 
             INSERT INTO gob_organo (organo_id, tipo, es_unipersonal, modalidad_asamblea)
@@ -429,8 +429,8 @@ public sealed class ServicioCastigarCreditoPruebas : BaseDePrueba
                 @creditoId, @numOp, @solicitudId, @socioId, @prodId, 150000, 12,
                 'MENSUAL', 'NUEVA', 'PROPIO', 'CREDITO', 'NA',
                 'CONSUMO', 'GENERAL', @par, 'GQ',
-                '2026-11-10', '2027-11-10', 12000000, 12000000,
-                '2026-11-10', 16770000, @interesDev, 150000, 150000, 1090, 'VENCIDA', 'VIGENTE'
+                '2026-11-10', '2027-11-10', 120000, 120000,
+                '2026-11-10', 167700, @interesDev, 150000, 150000, 1090, 'VENCIDA', 'VIGENTE'
             );
 
             INSERT INTO cre_corte_credito (

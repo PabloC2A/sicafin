@@ -26,7 +26,8 @@ public sealed record DarDeBajaSocioComando(
     string? MotivoSalida = null,
     Guid? ResolucionId = null,
     Guid? ArchivoRespaldoId = null,
-    ArchivoAdmisionEntrada? DocumentoRespaldo = null);
+    ArchivoAdmisionEntrada? DocumentoRespaldo = null,
+    Guid? AutorizacionExternaId = null);
 
 /// <summary>
 /// Proyección DTO del socio dado de baja, su asiento histórico inmutable y alertas normativas
@@ -202,15 +203,11 @@ public sealed class ServicioDarDeBajaSocio
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolSecretario, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoDarDeBajaSocio, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Secretario vigente con el permiso d3.dar_de_baja_socio puede dar de baja socios.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoDarDeBajaSocio,
+                "Se requiere el permiso vigente d3.dar_de_baja_socio para dar de baja socios.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<SocioDadoDeBajaDto>>> EjecutarBajaEnTransaccionAsync(
@@ -241,6 +238,13 @@ public sealed class ServicioDarDeBajaSocio
             return Error.Funcional(
                 "E-PER-RESOLUCION-REQUERIDA",
                 "El identificador de la resolución no puede ser vacío.");
+        }
+
+        if (comando.AutorizacionExternaId is { } autIdCheck && autIdCheck == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-AUT-ID",
+                "El identificador de autorización externa no puede ser vacío.");
         }
 
         if (comando.ArchivoRespaldoId is { } aid && aid == Guid.Empty)
@@ -280,14 +284,14 @@ public sealed class ServicioDarDeBajaSocio
             return evaluacionBaja.Error;
         }
 
-        // Validar resolución si es exclusión / pérdida de vínculo o si se informó explícitamente.
+        // Validar respaldo de decisión si es exclusión / pérdida de vínculo (resolución de gobierno o autorización externa).
         if (causa is CausaCambioEstadoSocio.Exclusion or CausaCambioEstadoSocio.PerdidaDeVinculo)
         {
-            if (!comando.ResolucionId.HasValue)
+            if (!comando.ResolucionId.HasValue && !comando.AutorizacionExternaId.HasValue)
             {
                 return Error.Funcional(
                     "E-PER-RESOLUCION-REQUERIDA",
-                    "La exclusión del socio requiere una resolución del órgano competente.");
+                    "La exclusión del socio requiere una resolución del órgano competente o una referencia de autorización externa.");
             }
         }
 
@@ -380,25 +384,29 @@ public sealed class ServicioDarDeBajaSocio
                 fechaOperativa.Value,
                 archivoRespaldoId ?? Guid.Empty,
                 comando.MotivoSalida,
-                comando.ResolucionId),
+                comando.ResolucionId,
+                comando.AutorizacionExternaId),
             CausaCambioEstadoSocio.Exclusion => socio.Excluir(
                 fechaSolicitud,
                 fechaOperativa.Value,
-                comando.ResolucionId ?? Guid.Empty,
+                comando.ResolucionId,
                 porPerdidaDeVinculo: false,
-                comando.MotivoSalida),
+                comando.MotivoSalida,
+                comando.AutorizacionExternaId),
             CausaCambioEstadoSocio.PerdidaDeVinculo => socio.Excluir(
                 fechaSolicitud,
                 fechaOperativa.Value,
-                comando.ResolucionId ?? Guid.Empty,
+                comando.ResolucionId,
                 porPerdidaDeVinculo: true,
-                comando.MotivoSalida),
+                comando.MotivoSalida,
+                comando.AutorizacionExternaId),
             CausaCambioEstadoSocio.Fallecimiento => socio.RegistrarFallecimiento(
                 fechaSolicitud,
                 fechaOperativa.Value,
                 archivoRespaldoId ?? Guid.Empty,
                 comando.MotivoSalida,
-                comando.ResolucionId),
+                comando.ResolucionId,
+                comando.AutorizacionExternaId),
             _ => Error.Funcional(
                 "E-PER-CAUSA-BAJA",
                 "La causa de baja indicada no es válida."),
@@ -515,44 +523,8 @@ public sealed class ServicioDarDeBajaSocio
         }
     }
 
-    private static string CalcularHuellaSolicitud(DarDeBajaSocioComando comando)
-    {
-        var carga = new
-        {
-            comando.SocioId,
-            Causa = comando.Causa?.Trim().ToUpperInvariant(),
-            FechaSolicitud = comando.FechaSolicitud?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            MotivoSalida = comando.MotivoSalida?.Trim(),
-            comando.ResolucionId,
-            comando.ArchivoRespaldoId,
-            DocumentoRespaldo = ResumirArchivoParaHuella(comando.DocumentoRespaldo),
-        };
-
-        var json = JsonSerializer.Serialize(carga);
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
-    }
-
-    private static object? ResumirArchivoParaHuella(ArchivoAdmisionEntrada? entrada)
-    {
-        if (entrada is null)
-        {
-            return null;
-        }
-
-        var huellaBytes = Convert.ToHexStringLower(SHA256.HashData(entrada.Contenido.Span));
-        return new
-        {
-            Nombre = entrada.NombreArchivo?.Trim(),
-            Clasificacion = entrada.Clasificacion?.Trim().ToUpperInvariant(),
-            TipoDocumental = entrada.TipoDocumental?.Trim().ToUpperInvariant(),
-            entrada.PoliticaRetencionId,
-            ConservarHasta = entrada.ConservarHasta?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            HuellaInformada = entrada.HuellaSha256Esperada?.Trim().ToLowerInvariant(),
-            entrada.TamanoBytesDeclarado,
-            TamanoReal = entrada.Contenido.Length,
-            HuellaContenido = huellaBytes,
-        };
-    }
+    private static string CalcularHuellaSolicitud(DarDeBajaSocioComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
     private sealed class EstrategiaDarDeBajaSocio(
         ServicioDarDeBajaSocio propietario,

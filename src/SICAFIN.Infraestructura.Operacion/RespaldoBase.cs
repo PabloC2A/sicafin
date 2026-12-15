@@ -1,4 +1,5 @@
-﻿using System.Security.Cryptography;
+﻿using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
@@ -26,18 +27,20 @@ public sealed class RespaldoBase : IRespaldoBase
     private readonly FabricaConexiones _fabrica;
     private readonly TimeProvider _reloj;
     private readonly TimeSpan _ventanaRpo;
+    private readonly string _directorioArchivos;
     private readonly Lock _sincronizacion = new();
     private MetadatoRespaldoRpo? _ultimoRespaldo;
 
     /// <summary>Crea el servicio de respaldo con la ventana RPO por defecto de 30 minutos.</summary>
     /// <param name="fabrica">Fábrica única de conexiones cifradas.</param>
     /// <param name="reloj">Reloj del sistema o de pruebas para evaluar el RPO.</param>
-    public RespaldoBase(FabricaConexiones fabrica, TimeProvider reloj)
-        : this(fabrica, reloj, VentanaRpoPorDefecto)
+    /// <param name="directorioArchivos">Carpeta de respaldos digitales binarios asociada a la base.</param>
+    public RespaldoBase(FabricaConexiones fabrica, TimeProvider reloj, string? directorioArchivos = null)
+        : this(fabrica, reloj, VentanaRpoPorDefecto, directorioArchivos)
     {
     }
 
-    private RespaldoBase(FabricaConexiones fabrica, TimeProvider reloj, TimeSpan ventanaRpo)
+    private RespaldoBase(FabricaConexiones fabrica, TimeProvider reloj, TimeSpan ventanaRpo, string? directorioArchivos = null)
     {
         ArgumentNullException.ThrowIfNull(fabrica);
         ArgumentNullException.ThrowIfNull(reloj);
@@ -49,11 +52,12 @@ public sealed class RespaldoBase : IRespaldoBase
         _fabrica = fabrica;
         _reloj = reloj;
         _ventanaRpo = ventanaRpo;
+        _directorioArchivos = ResolverDirectorioArchivos(fabrica, directorioArchivos);
     }
 
     /// <summary>Crea una instancia con una ventana RPO explícita.</summary>
-    public static RespaldoBase ConVentanaRpo(FabricaConexiones fabrica, TimeProvider reloj, TimeSpan ventanaRpo) =>
-        new(fabrica, reloj, ventanaRpo);
+    public static RespaldoBase ConVentanaRpo(FabricaConexiones fabrica, TimeProvider reloj, TimeSpan ventanaRpo, string? directorioArchivos = null) =>
+        new(fabrica, reloj, ventanaRpo, directorioArchivos);
 
     /// <inheritdoc />
     public async Task<Resultado<RespaldoVerificado>> GenerarCopia(string destino, CancellationToken ct = default)
@@ -84,6 +88,8 @@ public sealed class RespaldoBase : IRespaldoBase
         }
 
         var rutaTemporal = Path.Combine(carpetaDestino, $".{Path.GetFileName(destinoCompleto)}.{Guid.CreateVersion7():N}.tmp");
+        var rutaZipDestino = ObtenerRutaPaqueteArchivos(destinoCompleto);
+        var rutaZipTemporal = Path.Combine(carpetaDestino, $".{Path.GetFileName(rutaZipDestino)}.{Guid.CreateVersion7():N}.tmp");
 
         try
         {
@@ -123,6 +129,7 @@ public sealed class RespaldoBase : IRespaldoBase
 
             var huella = await CalcularSha256Minusculo(rutaTemporal, ct).ConfigureAwait(false);
             ColocarArchivoAtomico(rutaTemporal, destinoCompleto);
+            EmpaquetarArchivosDigitales(rutaZipTemporal, rutaZipDestino);
 
             var ahoraUtc = _reloj.GetUtcNow();
             RegistrarUltimoRespaldo(new MetadatoRespaldoRpo(destinoCompleto, huella, ahoraUtc));
@@ -145,6 +152,7 @@ public sealed class RespaldoBase : IRespaldoBase
         finally
         {
             IntentarEliminar(rutaTemporal);
+            IntentarEliminar(rutaZipTemporal);
         }
     }
 
@@ -238,6 +246,11 @@ public sealed class RespaldoBase : IRespaldoBase
                 return Error.Tecnico("E-OPE-RESPALDO-CLAVE-DEBIL", "El respaldo se dejó abrir con una clave distinta a la configurada.");
             }
 
+            if (ValidarPaqueteArchivosSiExiste(ObtenerRutaPaqueteArchivos(rutaCompleta)) is { } errorPaquete)
+            {
+                return errorPaquete;
+            }
+
             return Resultado<bool>.Exito(true);
         }
         catch (ErrorConexion error)
@@ -274,6 +287,9 @@ public sealed class RespaldoBase : IRespaldoBase
 
         var rutaTemporal = Path.Combine(carpetaBase, $".{Path.GetFileName(rutaBase)}.{Guid.CreateVersion7():N}.restore.tmp");
         var rutaBak = rutaBase + ".restore.bak";
+        var rutaZipOrigen = ObtenerRutaPaqueteArchivos(rutaRespaldo);
+        var carpetaArchivosTmp = _directorioArchivos + $".{Guid.CreateVersion7():N}.restore.tmp";
+        var carpetaArchivosBak = _directorioArchivos + ".restore.bak";
 
         try
         {
@@ -347,6 +363,8 @@ public sealed class RespaldoBase : IRespaldoBase
                     File.Move(rutaTemporal, rutaBase);
                 }
 
+                var reemplazoArchivos = PrepararYReemplazarArchivosDigitales(rutaZipOrigen, carpetaArchivosTmp, carpetaArchivosBak);
+
                 var arranque = _fabrica.VerificarArranqueDuranteMantenimiento(exclusion);
                 if (arranque.Estado == EstadoArranque.Fallido)
                 {
@@ -356,10 +374,16 @@ public sealed class RespaldoBase : IRespaldoBase
                         _fabrica.VerificarArranqueDuranteMantenimiento(exclusion);
                     }
 
+                    if (reemplazoArchivos)
+                    {
+                        RevertirArchivosDigitales(carpetaArchivosBak);
+                    }
+
                     return Error.Tecnico("E-OPE-RESTAURACION-ARRANQUE", "La base restaurada no superó la verificación de arranque.");
                 }
 
                 IntentarEliminar(rutaBak);
+                IntentarEliminarDirectorio(carpetaArchivosBak);
                 return Resultado.Exito();
             }
         }
@@ -379,6 +403,7 @@ public sealed class RespaldoBase : IRespaldoBase
         finally
         {
             IntentarEliminar(rutaTemporal);
+            IntentarEliminarDirectorio(carpetaArchivosTmp);
         }
     }
 
@@ -697,6 +722,149 @@ public sealed class RespaldoBase : IRespaldoBase
     }
 
     private string RutaMetadatoRpo => Path.ChangeExtension(Path.GetFullPath(_fabrica.Opciones.RutaBase), ".rpo.json");
+
+    private static string ResolverDirectorioArchivos(FabricaConexiones fabrica, string? directorioArchivos)
+    {
+        if (!string.IsNullOrWhiteSpace(directorioArchivos))
+        {
+            return Path.GetFullPath(directorioArchivos);
+        }
+
+        var carpetaBase = Path.GetDirectoryName(Path.GetFullPath(fabrica.Opciones.RutaBase)) ?? AppContext.BaseDirectory;
+        return Path.Combine(carpetaBase, "archivos_digitales");
+    }
+
+    private static string ObtenerRutaPaqueteArchivos(string rutaRespaldo) => $"{rutaRespaldo}.archivos.zip";
+
+    private void EmpaquetarArchivosDigitales(string rutaZipTemporal, string rutaZipDestino)
+    {
+        if (!Directory.Exists(_directorioArchivos))
+        {
+            IntentarEliminar(rutaZipDestino);
+            return;
+        }
+
+        var archivos = Directory.GetFiles(_directorioArchivos, "*", SearchOption.AllDirectories);
+        if (archivos.Length == 0)
+        {
+            IntentarEliminar(rutaZipDestino);
+            return;
+        }
+
+        using (var archivoZip = ZipFile.Open(rutaZipTemporal, ZipArchiveMode.Create))
+        {
+            foreach (var archivo in archivos)
+            {
+                var entrada = Path.GetRelativePath(_directorioArchivos, archivo).Replace('\\', '/');
+                archivoZip.CreateEntryFromFile(archivo, entrada, CompressionLevel.Optimal);
+            }
+        }
+
+        ColocarArchivoAtomico(rutaZipTemporal, rutaZipDestino);
+    }
+
+    private static Error? ValidarPaqueteArchivosSiExiste(string rutaZip)
+    {
+        if (!File.Exists(rutaZip))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var zip = ZipFile.OpenRead(rutaZip);
+            var baseSimulada = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "sicafin-verif-zip")) + Path.DirectorySeparatorChar;
+            foreach (var entrada in zip.Entries)
+            {
+                var destino = Path.GetFullPath(Path.Combine(baseSimulada, entrada.FullName));
+                if (!destino.StartsWith(baseSimulada, StringComparison.OrdinalIgnoreCase))
+                {
+                    return Error.Tecnico("E-OPE-RESPALDO-INTEGRIDAD", "El paquete de archivos digitales contiene rutas inválidas.");
+                }
+            }
+
+            return null;
+        }
+        catch (InvalidDataException)
+        {
+            return Error.Tecnico("E-OPE-RESPALDO-INTEGRIDAD", "El paquete de archivos digitales del respaldo está dañado.");
+        }
+    }
+
+    private bool PrepararYReemplazarArchivosDigitales(string rutaZipOrigen, string carpetaTmp, string carpetaBak)
+    {
+        if (!File.Exists(rutaZipOrigen))
+        {
+            return false;
+        }
+
+        Directory.CreateDirectory(carpetaTmp);
+        var prefijoTmp = Path.GetFullPath(carpetaTmp) + Path.DirectorySeparatorChar;
+        using (var zip = ZipFile.OpenRead(rutaZipOrigen))
+        {
+            foreach (var entrada in zip.Entries)
+            {
+                var destinoArchivo = Path.GetFullPath(Path.Combine(carpetaTmp, entrada.FullName));
+                if (!destinoArchivo.StartsWith(prefijoTmp, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new IOException("Ruta inválida en paquete de archivos digitales.");
+                }
+
+                if (string.IsNullOrEmpty(entrada.Name))
+                {
+                    Directory.CreateDirectory(destinoArchivo);
+                    continue;
+                }
+
+                var dirPadre = Path.GetDirectoryName(destinoArchivo);
+                if (!string.IsNullOrEmpty(dirPadre))
+                {
+                    Directory.CreateDirectory(dirPadre);
+                }
+
+                entrada.ExtractToFile(destinoArchivo, overwrite: true);
+            }
+        }
+
+        IntentarEliminarDirectorio(carpetaBak);
+        if (Directory.Exists(_directorioArchivos))
+        {
+            Directory.Move(_directorioArchivos, carpetaBak);
+        }
+
+        var dirPadreDestino = Path.GetDirectoryName(_directorioArchivos);
+        if (!string.IsNullOrEmpty(dirPadreDestino))
+        {
+            Directory.CreateDirectory(dirPadreDestino);
+        }
+
+        Directory.Move(carpetaTmp, _directorioArchivos);
+        return true;
+    }
+
+    private void RevertirArchivosDigitales(string carpetaBak)
+    {
+        IntentarEliminarDirectorio(_directorioArchivos);
+        if (Directory.Exists(carpetaBak))
+        {
+            Directory.Move(carpetaBak, _directorioArchivos);
+        }
+    }
+
+    private static void IntentarEliminarDirectorio(string carpeta)
+    {
+        try
+        {
+            if (Directory.Exists(carpeta))
+            {
+                Directory.Delete(carpeta, recursive: true);
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // Limpieza auxiliar de temporales.
+        }
+    }
 
     private void RegistrarUltimoRespaldo(MetadatoRespaldoRpo metadato)
     {

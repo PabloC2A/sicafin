@@ -275,6 +275,16 @@ public sealed partial class ValidadorSesion : Interceptor
         }
 
         var ahora = _reloj.GetUtcNow();
+        if (sesion.InicioUtc is { } inicioUtc
+            && ahora - inicioUtc > TimeSpan.FromMinutes(Opciones.MinutosExpiracionAbsoluta))
+        {
+            _ultimaActividad.TryRemove(sesion.SesionId, out _);
+            await CerrarSesionPorVencimiento(sesion.SesionId, sesion.UsuarioId, sesion.NombreUsuario, ahora).ConfigureAwait(false);
+            return ResultadoValidacionSesion.Rechazada(
+                CodigoSesionVencida,
+                "La sesión alcanzó su duración máxima permitida; inicie sesión nuevamente.");
+        }
+
         if (!_ultimaActividad.TryGetValue(sesion.SesionId, out var ultimaActividad)
             || ahora - ultimaActividad > TimeSpan.FromMinutes(Opciones.MinutosInactividad))
         {

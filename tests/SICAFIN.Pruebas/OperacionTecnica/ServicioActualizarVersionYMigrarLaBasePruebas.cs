@@ -1,9 +1,7 @@
 ﻿using System.Globalization;
-using System.Net;
 using System.Reflection;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
-using System.Security.Cryptography.X509Certificates;
 using Dapper;
 using Grpc.Core;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -232,26 +230,5 @@ public sealed partial class ServicioActualizarVersionYMigrarLaBasePruebas : Base
                 "INSERT OR IGNORE INTO aud_rol_permiso(rol_id, permiso, monto_limite) VALUES(@rolId, @permiso, 0);",
                 new { rolId = rolId.ToString("D"), permiso = ServicioActualizarVersionYMigrarLaBase.PermisoActualizarVersion });
         }
-    }
-
-    private static X509Certificate2 CrearCa(RSA rsaCa)
-    {
-        var req = new CertificateRequest("CN=SICAFIN CA D16 Test", rsaCa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-        req.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
-        req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
-        return req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
-    }
-
-    private static X509Certificate2 CrearCertificado(string sujeto, RSA rsaSrv, X509Certificate2 certCa)
-    {
-        var req = new CertificateRequest(sujeto, rsaSrv, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-        var san = new SubjectAlternativeNameBuilder();
-        san.AddDnsName("localhost");
-        san.AddIpAddress(IPAddress.Loopback);
-        req.CertificateExtensions.Add(san.Build());
-        req.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, false));
-        req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
-        using var emitido = req.Create(certCa, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddDays(30), Guid.NewGuid().ToByteArray());
-        return emitido.CopyWithPrivateKey(rsaSrv);
     }
 }

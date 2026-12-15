@@ -238,9 +238,9 @@ public sealed class Inversion
         Guid? resolucionId = null,
         Guid? inversionId = null)
     {
-        if (plazoDias < 0)
+        if (plazoDias < 0 || plazoDias > DateOnly.MaxValue.DayNumber - apertura.DayNumber)
         {
-            return Error.Funcional(CodigoErrorDatos, "El plazo en días de la inversión no puede ser negativo.");
+            return Error.Funcional(CodigoErrorDatos, "El plazo en días de la inversión debe ser no negativo y producir una fecha válida.");
         }
 
         return Constituir(
@@ -591,6 +591,11 @@ public sealed class Inversion
     /// <summary>Vincula el asiento contable aprobado a la inversión manteniendo sus demás atributos inmutables.</summary>
     public Resultado<Inversion> VincularAsiento(Guid asientoId)
     {
+        if (AsientoId.HasValue)
+        {
+            return Error.Funcional(CodigoErrorEstado, "La inversión ya tiene un asiento vinculado.");
+        }
+
         if (asientoId == Guid.Empty)
         {
             return Error.Funcional(CodigoErrorDatos, "El identificador del asiento contable no es válido.");

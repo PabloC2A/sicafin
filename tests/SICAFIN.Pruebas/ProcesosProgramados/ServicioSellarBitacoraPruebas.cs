@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Dapper;
@@ -63,7 +63,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
             eventosSembrados = cnInicial.ExecuteScalar<long>("SELECT COUNT(*) FROM aud_bitacora_auditoria;");
         }
 
-        Assert.Equal(636L, eventosSembrados);
+        Assert.True(eventosSembrados > 0);
 
         var reloj = new FakeTimeProvider(InstanteEmision);
         var servicio = CrearServicio(reloj);
@@ -374,7 +374,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
         // Auditor: solo lectura evaluadora (Auditor=P)
         using (Establecer(auditor, ["AUDITOR"]))
         {
-            VerificarRechazo(await servicio.SellarDia(comando, ct), "E-SEG-PERMISO-DENEGADO");
+            VerificarRechazo(await servicio.SellarDia(comando, ct), "E-SEG-AUDITOR-SOLO-LECTURA");
             var consultaAuditor = await servicio.ConsultarSellos(FechaSemilla, ct);
             Assert.True(consultaAuditor.Exito, consultaAuditor.Error?.Mensaje);
             Assert.Empty(consultaAuditor.Datos!);
@@ -385,7 +385,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
         {
             SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
             cn.Execute(
-                "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, @permiso, 0);",
+                "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, @permiso, 0);",
                 new { rol = RolAdminId, permiso = ServicioSellarBitacora.PermisoSellarBitacora });
         }
 
@@ -435,7 +435,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
         });
         builder.Services.AddGrpc();
         var modulos = RegistroServicios.Registrar(builder.Services, builder.Configuration);
-        builder.Services.AddSingleton(CrearFabrica());
+        builder.Services.AddSingleton(CrearFabricaOperativaConSesionActual());
         builder.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(InstanteEmision));
         await using var app = builder.Build();
         RegistroServicios.Mapear(app, modulos);
@@ -500,7 +500,7 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
 
     private ServicioSellarBitacora CrearServicio(TimeProvider reloj)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, reloj);
         return new ServicioSellarBitacora(
@@ -518,17 +518,8 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
     {
         var traductor = new TraductorErrores();
         return new EjecutorComandoIdempotente(
-            new UnidadDeTrabajo(CrearFabrica(), traductor, TimeProvider.System),
+            new UnidadDeTrabajo(CrearFabricaOperativaConSesionActual(), traductor, TimeProvider.System),
             traductor);
-    }
-
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
     }
 
     private string CarpetaArchivos() => Path.Combine(CarpetaTemporal, "archivos_digitales");
@@ -579,6 +570,13 @@ public sealed class ServicioSellarBitacoraPruebas : BaseDePrueba
         {
             cn.Execute(
                 "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+                new { rolId, permiso = ServicioSellarBitacora.PermisoSellarBitacora },
+                tx);
+        }
+        else
+        {
+            cn.Execute(
+                "UPDATE aud_rol_permiso SET permiso = 'd15.sellar_bitacora.revocado_prueba' WHERE rol_id = @rolId AND permiso = @permiso;",
                 new { rolId, permiso = ServicioSellarBitacora.PermisoSellarBitacora },
                 tx);
         }

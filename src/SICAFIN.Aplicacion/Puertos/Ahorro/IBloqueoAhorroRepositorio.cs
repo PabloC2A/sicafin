@@ -73,7 +73,7 @@ public interface IBloqueoAhorroRepositorio
 
     /// <summary>
     /// Persiste la liberación del bloqueo judicial/UAFE, el movimiento de débito por traslado en
-    /// <c>aho_movimiento_ahorro</c>, el saldo por componente en <c>aho_saldo_componente</c> y la
+    /// <c>aho_movimiento_ahorro</c>, el saldo por componente en <c>aho_cuenta_ahorro</c> y la
     /// actualización de <c>aho_cuenta_ahorro</c> en la misma transacción.
     /// </summary>
     Task RegistrarTrasladoFondos(

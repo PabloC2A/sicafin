@@ -2,16 +2,19 @@
 using Microsoft.Extensions.Options;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.ControlAcceso;
+using SICAFIN.Aplicacion.GestionDocumental;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.CajaOperativa;
 using SICAFIN.Aplicacion.Puertos.Catalogos;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
+using SICAFIN.Aplicacion.Puertos.GestionDocumental;
 using SICAFIN.Aplicacion.Puertos.Regulacion;
 using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaOperativa;
 using SICAFIN.Infraestructura.Datos.Repositorios.Catalogos;
 using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
+using SICAFIN.Infraestructura.Datos.Repositorios.GestionDocumental;
 using SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
 using SICAFIN.Infraestructura.Datos.Repositorios.Socios;
 using SICAFIN.Infraestructura.Datos.Seguridad;
@@ -42,6 +45,18 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
         servicios.AddScoped<ISuplenciaRolRepositorio, SuplenciaRolRepositorio>();
         servicios.AddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
         servicios.AddScoped<IInstitucionRepositorio, InstitucionRepositorio>();
+        servicios.AddScoped<ICapacidadInstitucionalRepositorio, CapacidadInstitucionalRepositorio>();
+        servicios.AddScoped<EvaluadorCapacidadInstitucional>();
+        servicios.AddScoped<ServicioConfigurarCapacidadesInstitucionales>();
+        servicios.AddScoped<IReferenciaAutorizacionRepositorio, ReferenciaAutorizacionRepositorio>();
+        servicios.AddScoped<IEventoOperacionRepositorio, EventoOperacionRepositorio>();
+        servicios.AddScoped<ServicioAutorizacionesExternas>();
+        servicios.AddScoped<ServicioHistorialAuditoria>();
+        servicios.AddScoped<IParametroInstitucionalRepositorio, ParametroInstitucionalRepositorio>();
+        servicios.AddScoped<IPoliticaInstitucionalRepositorio, PoliticaInstitucionalRepositorio>();
+        servicios.AddScoped<IDocumentoFinancieroRepositorio, DocumentoFinancieroRepositorio>();
+        servicios.AddScoped<ServicioParametrosInstitucionales>();
+        servicios.AddScoped<ServicioPoliticasYDocumentosFinancieros>();
         servicios.AddScoped<IOficinaRepositorio, OficinaRepositorio>();
         servicios.AddScoped<IVinculoComunRepositorio, VinculoComunRepositorio>();
         servicios.AddScoped<IEnteReguladorRepositorio, EnteReguladorRepositorio>();
@@ -68,8 +83,10 @@ public sealed class ModuloSeguridadYAdministracion : IModuloServicio
             sp.GetRequiredService<IDerivadorClaves>(),
             sp.GetRequiredService<ISesion>(),
             sp.GetRequiredService<TimeProvider>(),
-            sp.GetRequiredService<IOptions<OpcionesSeguridad>>().Value.MaxIntentosFallidos));
+            sp.GetRequiredService<IOptions<OpcionesSeguridad>>().Value.MaxIntentosFallidos,
+            sp.GetRequiredService<ICapacidadInstitucionalRepositorio>()));
         servicios.AddScoped<ServicioAdministrarUsuariosYRoles>();
+        servicios.AddScoped<ServicioAprovisionarAdministradorInicial>();
         servicios.AddScoped<ServicioDesbloquearODarDeBajaAUnUsuario>();
         servicios.AddScoped<ServicioConfigurarInstitucionYOficinas>();
         servicios.AddScoped<ServicioMantenerCatalogosExternos>();

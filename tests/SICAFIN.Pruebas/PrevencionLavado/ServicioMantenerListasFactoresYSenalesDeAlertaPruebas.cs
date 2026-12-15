@@ -335,7 +335,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
 
     [Theory]
     [InlineData(true, false)]
-    [InlineData(false, true)]
+    [InlineData(false, false)]
     [Trait("Criterio", "SCRUM-89/CA-1")]
     public async Task Mantener_SinElRolOSinElPermiso_Rechaza(bool rolOficial, bool concederPermiso)
     {
@@ -349,7 +349,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
         foreach (var tipo in new[] { "LISTA", "FACTOR", "SENAL" })
         {
             var comando = Comando(ElementoValido(tipo));
-            ExigirError("E-SEG-PERMISO", await servicio.Mantener(comando, ct));
+            ExigirError("E-SEG-PERMISO-DENEGADO", await servicio.Mantener(comando, ct));
             Assert.Equal(0L, ContarComandos(conexion, comando.ComandoId));
         }
 
@@ -374,7 +374,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
         using var configuracion = new ConfigurationManager();
         var modulos = RegistroServicios.Registrar(servicios, configuracion);
         Assert.Contains(modulos, modulo => modulo is ModuloPrevencionDeLavado);
-        servicios.AddSingleton(CrearFabrica());
+        servicios.AddSingleton(CrearFabricaOperativaConSesionActual());
         await using var proveedor = servicios.BuildServiceProvider();
         await using var alcance = proveedor.CreateAsyncScope();
         var grpc = new PrevencionDeLavadoGrpc(
@@ -486,15 +486,6 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
         Assert.Equal("Funcional", error.Descriptor.FindFieldByName("tipo").Accessor.GetValue(error).ToString());
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     [Fact]
     [Trait("Criterio", "SCRUM-89/CA-2")]
     public async Task Mantener_ReintentoDeQuienNoTienePermiso_RechazaSinRevelarElResultado()
@@ -512,8 +503,8 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
 
         using var contexto = EstablecerSesion(cajero);
 
-        ExigirError("E-SEG-PERMISO", await servicio.Mantener(comando, ct));
-        ExigirError("E-SEG-PERMISO", await servicio.Mantener(comando with { Elemento = ElementoValido("FACTOR") }, ct));
+        ExigirError("E-SEG-PERMISO-DENEGADO", await servicio.Mantener(comando, ct));
+        ExigirError("E-SEG-PERMISO-DENEGADO", await servicio.Mantener(comando with { Elemento = ElementoValido("FACTOR") }, ct));
     }
 
     [Fact]
@@ -534,7 +525,7 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
     private ServicioMantenerListasFactoresYSenalesDeAlerta CrearServicio()
     {
         var traductor = new TraductorErrores();
-        var unidadDeTrabajo = new UnidadDeTrabajo(CrearFabrica(), traductor, TimeProvider.System);
+        var unidadDeTrabajo = new UnidadDeTrabajo(CrearFabricaOperativaConSesionActual(), traductor, TimeProvider.System);
 
         return new ServicioMantenerListasFactoresYSenalesDeAlerta(
             new EjecutorComandoIdempotente(unidadDeTrabajo, traductor),
@@ -587,6 +578,16 @@ public sealed class ServicioMantenerListasFactoresYSenalesDeAlertaPruebas : Base
         {
             conexion.Execute(
                 "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+                new
+                {
+                    rolId = rolId.ToString("D"),
+                    permiso = ServicioMantenerListasFactoresYSenalesDeAlerta.PermisoMantener,
+                });
+        }
+        else
+        {
+            conexion.Execute(
+                "UPDATE aud_rol_permiso SET permiso = 'd9.mantener_pla.revocado_prueba' WHERE rol_id = @rolId AND permiso = @permiso;",
                 new
                 {
                     rolId = rolId.ToString("D"),

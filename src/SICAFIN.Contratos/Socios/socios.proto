@@ -302,12 +302,30 @@ message AdmitirSocioRespuesta {
 }
 
 // Solicitud para abrir una cuenta de ahorro a la vista para un socio activo.
+message ListarOfertasAhorroSolicitud {}
+
+message OfertaAhorroDatos {
+  string producto_id = 1;
+  string version_producto_id = 2;
+  string codigo = 3;
+  string nombre = 4;
+  int64 saldo_minimo_centavos = 5;
+  bool retirable = 6;
+}
+
+message ListarOfertasAhorroRespuesta {
+  repeated OfertaAhorroDatos ofertas = 1;
+  sicafin.comun.v1.Error error = 2;
+}
+
 message AbrirCuentaDeAhorroSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string socio_id = 2;
   optional int64 deposito_inicial_centavos = 3;
   string turno_id = 4;
   string documento_soporte = 5;
+  string producto_id = 6;
+  string version_esperada_id = 7;
 }
 
 // Resumen de la cuenta de ahorro abierta o existente del socio (aho_cuenta_ahorro).
@@ -457,6 +475,9 @@ message LiquidarHaberesSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
   string socio_id = 2;
   optional int32 plazo_dias_estatuto = 3;
+  // Solo los clientes que admiten una respuesta pendiente pueden iniciar una firma.
+  bool admite_firma_compensacion = 4;
+  string solicitud_compensacion_id = 5;
 }
 
 // Resumen persistido de la liquidación de haberes calculada (per_liquidacion_haberes).
@@ -479,6 +500,8 @@ message LiquidacionHaberesResumen {
   string estado = 16;
   string transaccion_capitalizacion_id = 17;
   string asiento_capitalizacion_id = 18;
+  // Si hay solicitud pendiente, liquidacion_id está vacío y todavía no hay asientos.
+  string solicitud_compensacion_pendiente_id = 19;
 }
 
 // Respuesta de cálculo y registro de liquidación de haberes.
@@ -666,6 +689,7 @@ service ServicioSocios {
   rpc RegistrarPersona (RegistrarPersonaSolicitud) returns (RegistrarPersonaRespuesta);
   rpc ActualizarContactosPersona (ActualizarContactosPersonaSolicitud) returns (ActualizarContactosPersonaRespuesta);
   rpc AdmitirSocio (AdmitirSocioSolicitud) returns (AdmitirSocioRespuesta);
+  rpc ListarOfertasAhorro (ListarOfertasAhorroSolicitud) returns (ListarOfertasAhorroRespuesta);
   rpc AbrirCuentaDeAhorro (AbrirCuentaDeAhorroSolicitud) returns (AbrirCuentaDeAhorroRespuesta);
   rpc DarDeBajaSocio (DarDeBajaSocioSolicitud) returns (DarDeBajaSocioRespuesta);
   rpc LiquidarHaberes (LiquidarHaberesSolicitud) returns (LiquidarHaberesRespuesta);

@@ -289,7 +289,7 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
         var consultaTask = ConsultarCanalesCommand.CanExecute(null) ? ConsultarCanalesCommand.ExecuteAsync(null) : Task.CompletedTask;
         await Task.WhenAll(productosTask, organosTask, consultaTask);
 
-        var (productos, avisoProductos) = productosTask.Result;
+        var (productos, avisoProductos) = await productosTask.ConfigureAwait(false);
         ProductosDisponibles.Clear();
         foreach (var producto in productos)
         {
@@ -300,7 +300,7 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
             ? ProductosDisponibles.FirstOrDefault(x => string.Equals(x.ProductoId, ProductoId, StringComparison.OrdinalIgnoreCase))
             : ProductosDisponibles.FirstOrDefault();
 
-        var (_, resoluciones, avisoOrganos) = organosTask.Result;
+        var (_, resoluciones, avisoOrganos) = await organosTask.ConfigureAwait(false);
         ResolucionesDisponibles.Clear();
         foreach (var resolucion in resoluciones)
         {

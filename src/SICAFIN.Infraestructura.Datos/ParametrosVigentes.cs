@@ -25,17 +25,33 @@ public sealed class ParametrosVigentes : IParametrosVigentes
     private const string UnidadSocios = "SOCIOS";
 
     private const string SqlVigente = """
-        SELECT parametro_id AS ParametroId,
-               codigo AS Codigo,
-               valor AS Valor,
-               unidad AS Unidad,
-               vigente_desde AS VigenteDesde,
-               vigente_hasta AS VigenteHasta
-        FROM reg_parametro_normativo
-        WHERE codigo = @codigo
-          AND vigente_desde <= @fecha
-          AND (vigente_hasta IS NULL OR vigente_hasta >= @fecha)
-        ORDER BY vigente_desde DESC
+        SELECT ParametroId, Codigo, Valor, Unidad, VigenteDesde, VigenteHasta
+        FROM (
+            SELECT 1 AS Prioridad,
+                   parametro_institucional_id AS ParametroId,
+                   codigo AS Codigo,
+                   valor AS Valor,
+                   unidad AS Unidad,
+                   vigente_desde AS VigenteDesde,
+                   vigente_hasta AS VigenteHasta
+            FROM cfg_parametro_institucional
+            WHERE codigo = @codigo
+              AND vigente_desde <= @fecha
+              AND (vigente_hasta IS NULL OR vigente_hasta >= @fecha)
+            UNION ALL
+            SELECT 2 AS Prioridad,
+                   parametro_id AS ParametroId,
+                   codigo AS Codigo,
+                   valor AS Valor,
+                   unidad AS Unidad,
+                   vigente_desde AS VigenteDesde,
+                   vigente_hasta AS VigenteHasta
+            FROM reg_parametro_normativo
+            WHERE codigo = @codigo
+              AND vigente_desde <= @fecha
+              AND (vigente_hasta IS NULL OR vigente_hasta >= @fecha)
+        )
+        ORDER BY Prioridad ASC, VigenteDesde DESC
         LIMIT 1;
         """;
 

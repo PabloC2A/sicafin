@@ -2,6 +2,7 @@
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Reportes;
 
 
 namespace SICAFIN.Aplicacion.Comun;
@@ -66,7 +67,7 @@ public sealed class PresentarReporte
     }
 
     /// <summary>Consulta y proyecta el reporte contable solicitado en formato tabular para vista previa.</summary>
-    public Task<Resultado<TablaReporte>> ConsultarReporteContable(
+    public async Task<Resultado<TablaReporte>> ConsultarReporteContable(
         SolicitudReporteContable solicitud,
         CancellationToken ct = default)
     {
@@ -75,37 +76,226 @@ public sealed class PresentarReporte
         var hoy = RelojNegocio.FechaActual(_reloj);
         if (solicitud.FechaCorte > hoy)
         {
-            return Task.FromResult(Resultado<TablaReporte>.Fallo(
-                Error.Funcional("E-REP-FECHA-FUTURA", "La fecha de corte no puede ser posterior a la fecha actual.")));
+            return Error.Funcional("E-REP-FECHA-FUTURA", "La fecha de corte no puede ser posterior a la fecha actual.");
         }
 
         var fechaDesdePorDefecto = new DateOnly(solicitud.FechaCorte.Year, solicitud.FechaCorte.Month, 1);
 
-        return solicitud.Tipo switch
+        var consulta = solicitud.Tipo switch
         {
             TipoReporteContable.BalanceGeneral =>
-                _consultas.BalanceGeneral(solicitud.FechaCorte, solicitud.Nivel, ct),
+                await _consultas.BalanceGeneral(solicitud.FechaCorte, solicitud.Nivel, ct).ConfigureAwait(false),
             TipoReporteContable.EstadoResultados =>
-                _consultas.EstadoResultados(solicitud.FechaCorte, solicitud.Nivel, ct),
+                await _consultas.EstadoResultados(solicitud.FechaCorte, solicitud.Nivel, ct).ConfigureAwait(false),
             TipoReporteContable.BalanceComprobacion =>
-                _consultas.BalanceComprobacion(solicitud.FechaCorte, solicitud.Nivel, ct),
+                await _consultas.BalanceComprobacion(solicitud.FechaCorte, solicitud.Nivel, ct).ConfigureAwait(false),
             TipoReporteContable.MayorGeneral =>
-                _consultas.MayorGeneral(
+                await _consultas.MayorGeneral(
                     solicitud.CuentaContableId,
                     solicitud.FechaDesde ?? fechaDesdePorDefecto,
                     solicitud.FechaCorte,
-                    ct),
+                    ct).ConfigureAwait(false),
             TipoReporteContable.DiarioGeneral =>
-                _consultas.DiarioGeneral(
+                await _consultas.DiarioGeneral(
                     solicitud.FechaDesde ?? fechaDesdePorDefecto,
                     solicitud.FechaCorte,
-                    ct),
+                    ct).ConfigureAwait(false),
             TipoReporteContable.FlujoEfectivo =>
-                _consultas.FlujoEfectivo(solicitud.FechaCorte, ct),
+                await _consultas.FlujoEfectivo(solicitud.FechaCorte, ct).ConfigureAwait(false),
             TipoReporteContable.PlanDeCuentas =>
-                _consultas.PlanDeCuentas(ct),
-            _ => Task.FromResult(Resultado<TablaReporte>.Fallo(
-                Error.Funcional("E-REP-TIPO", "El tipo de reporte contable solicitado no es válido."))),
+                await _consultas.PlanDeCuentas(ct).ConfigureAwait(false),
+            _ => ResultTipoInvalido(),
+        };
+
+        if (consulta.EsFallo)
+        {
+            return consulta.Error;
+        }
+
+        var cuadre = ValidarTotalesDeControl(solicitud.Tipo, consulta.Valor);
+        return cuadre.EsFallo ? cuadre.Error : consulta;
+
+        static Resultado<TablaReporte> ResultTipoInvalido() =>
+            Error.Funcional("E-REP-TIPO", "El tipo de reporte contable solicitado no es válido.");
+    }
+
+    internal static Resultado ValidarTotalesDeControl(TipoReporteContable tipo, TablaReporte tabla) =>
+        tipo switch
+        {
+            TipoReporteContable.BalanceGeneral => ValidarBalanceGeneral(tabla),
+            TipoReporteContable.BalanceComprobacion => ValidarBalanceComprobacion(tabla),
+            TipoReporteContable.MayorGeneral => ValidarMayorGeneralTabla(tabla),
+            TipoReporteContable.EstadoResultados
+                or TipoReporteContable.DiarioGeneral
+                or TipoReporteContable.FlujoEfectivo
+                or TipoReporteContable.PlanDeCuentas => Resultado.Exito(),
+            _ => Error.Funcional("E-REP-TIPO", "El tipo de reporte contable solicitado no es válido."),
+        };
+
+    private static Resultado ValidarBalanceGeneral(TablaReporte tabla)
+    {
+        long activo = 0L;
+        long pasivo = 0L;
+        long patrimonio = 0L;
+        long resultado = 0L;
+
+        foreach (var fila in tabla.Filas)
+        {
+            var codigo = fila.TryGetValue("codigo", out var c) ? c?.ToString()?.Trim() ?? string.Empty : string.Empty;
+            var nivel = fila.TryGetValue("nivel", out var n) && n is int ni ? ni : 0;
+            var centavos = ExtraerCentavos(fila, "saldo");
+
+            if (string.Equals(codigo, "RESULTADO", StringComparison.OrdinalIgnoreCase))
+            {
+                resultado = checked(resultado + centavos);
+                continue;
+            }
+
+            if (nivel != 1)
+            {
+                continue;
+            }
+
+            if (codigo.StartsWith('1'))
+            {
+                activo = checked(activo + centavos);
+            }
+            else if (codigo.StartsWith('2'))
+            {
+                pasivo = checked(pasivo + centavos);
+            }
+            else if (codigo.StartsWith('3'))
+            {
+                patrimonio = checked(patrimonio + centavos);
+            }
+        }
+
+        return ValidadorCuadreContable.ValidarEcuacionBalance(activo, pasivo, patrimonio, resultado);
+    }
+
+    private static Resultado ValidarBalanceComprobacion(TablaReporte tabla)
+    {
+        long sumaDebe = 0L;
+        long sumaHaber = 0L;
+        long saldoDeudor = 0L;
+        long saldoAcreedor = 0L;
+
+        foreach (var fila in tabla.Filas)
+        {
+            sumaDebe = checked(sumaDebe + ExtraerCentavos(fila, "suma_debe"));
+            sumaHaber = checked(sumaHaber + ExtraerCentavos(fila, "suma_haber"));
+            saldoDeudor = checked(saldoDeudor + ExtraerCentavos(fila, "saldo_deudor"));
+            saldoAcreedor = checked(saldoAcreedor + ExtraerCentavos(fila, "saldo_acreedor"));
+        }
+
+        return ValidadorCuadreContable.ValidarBalanceComprobacion(sumaDebe, sumaHaber, saldoDeudor, saldoAcreedor);
+    }
+
+    private static Resultado ValidarMayorGeneralTabla(TablaReporte tabla)
+    {
+        if (tabla.Filas.Count == 0)
+        {
+            return ValidadorCuadreContable.ValidarMayorGeneral(0L, 0L, 0L);
+        }
+
+        var porCuenta = new Dictionary<string, List<IReadOnlyDictionary<string, object?>>>(StringComparer.Ordinal);
+        foreach (var fila in tabla.Filas)
+        {
+            var codigo = fila.TryGetValue("codigo", out var c) ? c?.ToString()?.Trim() ?? string.Empty : string.Empty;
+            if (!porCuenta.TryGetValue(codigo, out var grupo))
+            {
+                grupo = [];
+                porCuenta[codigo] = grupo;
+            }
+
+            grupo.Add(fila);
+        }
+
+        foreach (var (codigo, grupo) in porCuenta)
+        {
+            var indiceMovimiento = 0;
+            var saldoInicial = 0L;
+            var primera = grupo[0];
+            var numPrimera = primera.TryGetValue("numero", out var numVal) ? numVal?.ToString()?.Trim() : null;
+            if (string.Equals(numPrimera, "SALDO_INICIAL", StringComparison.OrdinalIgnoreCase))
+            {
+                saldoInicial = ExtraerCentavos(primera, "saldo");
+                indiceMovimiento = 1;
+            }
+
+            if (indiceMovimiento >= grupo.Count)
+            {
+                var soloInicial = ValidadorCuadreContable.ValidarMayorGeneral(saldoInicial, 0L, saldoInicial);
+                if (soloInicial.EsFallo)
+                {
+                    return soloInicial.Error;
+                }
+
+                continue;
+            }
+
+            var saldoCorridoD = saldoInicial;
+            var saldoCorridoA = saldoInicial;
+            var consistenteD = true;
+            var consistenteA = true;
+            var deltaDebeMenosHaber = 0L;
+            var saldoFinal = 0L;
+
+            for (var i = indiceMovimiento; i < grupo.Count; i++)
+            {
+                var mov = grupo[i];
+                var debe = ExtraerCentavos(mov, "debe");
+                var haber = ExtraerCentavos(mov, "haber");
+                var saldo = ExtraerCentavos(mov, "saldo");
+                var efectoD = checked(debe - haber);
+
+                deltaDebeMenosHaber = checked(deltaDebeMenosHaber + efectoD);
+                saldoCorridoD = checked(saldoCorridoD + efectoD);
+                saldoCorridoA = checked(saldoCorridoA - efectoD);
+                if (saldo != saldoCorridoD)
+                {
+                    consistenteD = false;
+                }
+
+                if (saldo != saldoCorridoA)
+                {
+                    consistenteA = false;
+                }
+
+                saldoFinal = saldo;
+            }
+
+            var variacion = consistenteA && !consistenteD ? -deltaDebeMenosHaber : deltaDebeMenosHaber;
+            var validacion = ValidadorCuadreContable.ValidarMayorGeneral(saldoInicial, variacion, saldoFinal);
+            if (validacion.EsFallo)
+            {
+                return validacion.Error;
+            }
+
+            if (!consistenteD && !consistenteA)
+            {
+                return Error.Funcional(
+                    "E-REP-NO-CUADRA",
+                    $"El saldo corrido del mayor general presenta inconsistencia en la cuenta '{codigo}'.");
+            }
+        }
+
+        return Resultado.Exito();
+    }
+
+    private static long ExtraerCentavos(IReadOnlyDictionary<string, object?> fila, string clave)
+    {
+        if (!fila.TryGetValue(clave, out var valor) || valor is null)
+        {
+            return 0L;
+        }
+
+        return valor switch
+        {
+            Dinero dinero => dinero.Centavos,
+            long enteroLargo => enteroLargo,
+            int entero => entero,
+            _ => 0L,
         };
     }
 

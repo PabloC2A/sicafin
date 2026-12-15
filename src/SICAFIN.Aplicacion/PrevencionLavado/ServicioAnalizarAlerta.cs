@@ -70,7 +70,8 @@ public sealed class ServicioAnalizarAlerta(
     IParametrosVigentes parametrosVigentes,
     ISesionUsuarioRepositorio sesiones,
     ISesion sesion,
-    ITraductorErrores traductorErrores)
+    ITraductorErrores traductorErrores,
+    ControlAcceso.EvaluadorCapacidadInstitucional? evaluadorCapacidades = null)
 {
     public const string RolOficialCumplimiento = "OFICIAL_CUMPLIMIENTO";
     public const string RolAuditor = "AUDITOR";
@@ -80,7 +81,7 @@ public sealed class ServicioAnalizarAlerta(
     public const string OperacionCerrar = "D11.CerrarAlerta";
 
     public const string CodigoErrorAuditorSoloLectura = "E-SEG-AUDITOR-SOLO-LECTURA";
-    public const string CodigoErrorPermiso = "E-SEG-PERMISO";
+    public const string CodigoErrorPermiso = "E-SEG-PERMISO-DENEGADO";
     public const string CodigoErrorSesion = "E-SEG-SESION";
     public const string CodigoErrorComandoId = "E-COM-COMANDO-ID";
     public const string CodigoErrorIdempotenciaConflicto = "E-COM-IDEMPOTENCIA-CONFLICTO";
@@ -293,20 +294,23 @@ public sealed class ServicioAnalizarAlerta(
         Guid actorId,
         CancellationToken ct)
     {
-        var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (actor.Roles.Contains(RolAuditor, StringComparer.Ordinal))
+        if (evaluadorCapacidades is not null)
         {
-            return Error.Funcional(
-                CodigoErrorAuditorSoloLectura,
-                "El rol Auditor tiene acceso exclusivo de solo lectura evaluadora y no puede revisar ni cerrar alertas de lavado.");
+            var capacidad = await evaluadorCapacidades
+                .ExigirOperacionPermitida(Dominio.Institucion.CodigosCapacidad.PrevencionLavado, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
         }
 
-        return actor.Roles.Contains(RolOficialCumplimiento, StringComparer.Ordinal)
-            && actor.Permisos.Contains(PermisoAnalizarAlerta, StringComparer.Ordinal)
-                ? Resultado.Exito()
-                : Error.Funcional(
-                    CodigoErrorPermiso,
-                    "Se requieren el rol Oficial de cumplimiento (o suplencia temporal vigente) y el permiso d11.analizar_alerta.");
+        var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoAnalizarAlerta,
+                "Se requiere el permiso efectivo d11.analizar_alerta para revisar o cerrar alertas de lavado.")
+            .Evaluar(actor);
     }
 
     private async Task<Resultado> AutorizarLectura(
@@ -314,15 +318,24 @@ public sealed class ServicioAnalizarAlerta(
         Guid actorId,
         CancellationToken ct)
     {
-        var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        var rolHabilitado = actor.Roles.Contains(RolOficialCumplimiento, StringComparer.Ordinal)
-            || actor.Roles.Contains(RolAuditor, StringComparer.Ordinal);
+        if (evaluadorCapacidades is not null)
+        {
+            var capacidad = await evaluadorCapacidades
+                .ExigirConsultaPermitida(Dominio.Institucion.CodigosCapacidad.PrevencionLavado, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
+        }
 
-        return rolHabilitado && actor.Permisos.Contains(PermisoAnalizarAlerta, StringComparer.Ordinal)
-            ? Resultado.Exito()
-            : Error.Funcional(
-                CodigoErrorPermiso,
-                "Se requiere el rol Oficial de cumplimiento o Auditor con permiso d11.analizar_alerta bajo reserva legal.");
+        var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoAnalizarAlerta,
+                "Se requiere el permiso efectivo d11.analizar_alerta bajo reserva legal.",
+                excluirAuditor: false)
+            .Evaluar(actor);
     }
 
     private async Task<Resultado<SalidaComando<AlertaAnalizadaDto>>> EjecutarRevisar(

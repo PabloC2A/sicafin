@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Text.Json;
 using Dapper;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Supervision;
@@ -257,16 +258,16 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
                              AND b.estado = 'VIGENTE'
                        ), 0)
                    ) AS SaldoBloqueadoCuentaCentavos,
-                   m.componente_id AS ComponenteId,
+                   m.version_producto_id AS VersionProductoId,
                    m.naturaleza AS Naturaleza,
                    m.valor AS ValorCentavos,
                    m.saldo_resultante AS SaldoResultanteOriginalCentavos,
                    m.fecha_valor AS FechaValor,
                    m.secuencia_movimiento AS SecuenciaMovimiento,
-                   comp.saldo_minimo AS SaldoMinimoComponenteCentavos
+                   comp.saldo_minimo AS SaldoMinimoContratoCentavos
             FROM aho_movimiento_ahorro m
             JOIN aho_cuenta_ahorro c ON c.cuenta_ahorro_id = m.cuenta_ahorro_id
-            JOIN aho_componente_ahorro comp ON comp.componente_id = m.componente_id
+            JOIN aho_version_producto comp ON comp.version_producto_id = m.version_producto_id
             WHERE m.transaccion_id = @transaccionOriginalId
             ORDER BY m.secuencia_movimiento ASC, m.movimiento_id ASC;
             """;
@@ -283,21 +284,21 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
                 f.EstadoCuenta,
                 f.SaldoContableCuentaCentavos,
                 f.SaldoBloqueadoCuentaCentavos,
-                f.ComponenteId,
+                f.VersionProductoId,
                 f.Naturaleza,
                 f.ValorCentavos,
                 f.SaldoResultanteOriginalCentavos,
                 f.FechaValor,
                 f.SecuenciaMovimiento,
-                f.SaldoMinimoComponenteCentavos)),
+                f.SaldoMinimoContratoCentavos)),
         ];
     }
 
     /// <inheritdoc />
-    public async Task<long> ObtenerSaldoActualComponente(
+    public async Task<long> ObtenerSaldoActualCuenta(
         ITransaccionUnidadDeTrabajo tx,
         Guid cuentaAhorroId,
-        Guid componenteId,
+        Guid versionProductoId,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(tx);
@@ -306,13 +307,13 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
             SELECT saldo_resultante
             FROM aho_movimiento_ahorro
             WHERE cuenta_ahorro_id = @cuentaAhorroId
-              AND componente_id = @componenteId
+              AND version_producto_id = @versionProductoId
             ORDER BY secuencia_movimiento DESC
             LIMIT 1;
             """;
 
         var saldo = await tx.Conexion.QuerySingleOrDefaultAsync<long?>(
-            new CommandDefinition(sql, new { cuentaAhorroId, componenteId }, tx.Transaccion, cancellationToken: ct))
+            new CommandDefinition(sql, new { cuentaAhorroId, versionProductoId }, tx.Transaccion, cancellationToken: ct))
             .ConfigureAwait(false);
         return saldo ?? 0L;
     }
@@ -342,10 +343,10 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
         Guid movimientoId,
         Guid transaccionId,
         Guid cuentaAhorroId,
-        Guid componenteId,
+        Guid versionProductoId,
         string naturaleza,
         long valorCentavos,
-        long saldoResultanteComponenteCentavos,
+        long saldoResultanteCentavos,
         long deltaSaldoContableCentavos,
         DateOnly fechaValor,
         long secuenciaMovimiento,
@@ -356,12 +357,12 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
 
         const string sqlInsertarMov = """
             INSERT INTO aho_movimiento_ahorro (
-                movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+                movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id,
                 naturaleza, valor, saldo_resultante, fecha_valor,
                 secuencia_movimiento, revierte_movimiento_id
             ) VALUES (
-                @movimientoId, @transaccionId, @cuentaAhorroId, @componenteId,
-                @naturaleza, @valorCentavos, @saldoResultanteComponenteCentavos, @fechaValor,
+                @movimientoId, @transaccionId, @cuentaAhorroId, @versionProductoId,
+                @naturaleza, @valorCentavos, @saldoResultanteCentavos, @fechaValor,
                 @secuenciaMovimiento, @revierteMovimientoId
             );
             """;
@@ -374,45 +375,16 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
                     movimientoId,
                     transaccionId,
                     cuentaAhorroId,
-                    componenteId,
+                    versionProductoId,
                     naturaleza,
                     valorCentavos,
-                    saldoResultanteComponenteCentavos,
+                    saldoResultanteCentavos,
                     fechaValor,
                     secuenciaMovimiento,
                     revierteMovimientoId,
                 },
                 tx.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
-
-        const string sqlActualizarComponente = """
-            UPDATE aho_saldo_componente
-            SET saldo = @saldoResultanteComponenteCentavos
-            WHERE cuenta_ahorro_id = @cuentaAhorroId
-              AND componente_id = @componenteId;
-            """;
-
-        var filasComp = await tx.Conexion.ExecuteAsync(
-            new CommandDefinition(
-                sqlActualizarComponente,
-                new { cuentaAhorroId, componenteId, saldoResultanteComponenteCentavos },
-                tx.Transaccion,
-                cancellationToken: ct)).ConfigureAwait(false);
-
-        if (filasComp == 0)
-        {
-            const string sqlInsertarComponente = """
-                INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo)
-                VALUES (@cuentaAhorroId, @componenteId, @saldoResultanteComponenteCentavos);
-                """;
-
-            await tx.Conexion.ExecuteAsync(
-                new CommandDefinition(
-                    sqlInsertarComponente,
-                    new { cuentaAhorroId, componenteId, saldoResultanteComponenteCentavos },
-                    tx.Transaccion,
-                    cancellationToken: ct)).ConfigureAwait(false);
-        }
 
         const string sqlActualizarCuenta = """
             UPDATE aho_cuenta_ahorro
@@ -462,6 +434,31 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
                 fila.EstadoCredito,
                 fila.SaldoCapitalCreditoCentavos,
                 fila.ValorPagoCentavos);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<FuentePagoCreditoDatos>> ListarFuentesPagoCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid pagoId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT pago_fuente_id AS PagoFuenteId,
+                   tipo_fuente AS TipoFuente,
+                   cuenta_ahorro_id AS CuentaAhorroId,
+                   cuenta_inst_id AS CuentaInstitucionalId,
+                   valor AS ValorCentavos
+            FROM cre_pago_fuente
+            WHERE pago_id = @pagoId
+            ORDER BY pago_fuente_id ASC;
+            """;
+
+        var filas = await tx.Conexion.QueryAsync<FuentePagoCreditoDatos>(
+            new CommandDefinition(sql, new { pagoId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return filas.AsList();
     }
 
     /// <inheritdoc />
@@ -724,19 +721,61 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
     {
         ArgumentNullException.ThrowIfNull(tx);
 
+        Guid transaccionOriginalId = Guid.Empty;
+        Guid? turnoIdPayload = null;
+        using (var doc = JsonDocument.Parse(cargaJson))
+        {
+            if (doc.RootElement.TryGetProperty("TransaccionOriginalId", out var propTx) && propTx.ValueKind == JsonValueKind.String &&
+                Guid.TryParse(propTx.GetString(), out var parsedTx))
+            {
+                transaccionOriginalId = parsedTx;
+            }
+
+            if (doc.RootElement.TryGetProperty("TurnoId", out var propTurno) && propTurno.ValueKind == JsonValueKind.String &&
+                Guid.TryParse(propTurno.GetString(), out var parsedTurno) && parsedTurno != Guid.Empty)
+            {
+                turnoIdPayload = parsedTurno;
+            }
+        }
+
+        var origDatos = transaccionOriginalId != Guid.Empty
+            ? await tx.Conexion.QuerySingleOrDefaultAsync<FilaIntencionTransaccion>(
+                new CommandDefinition(
+                    "SELECT valor AS ValorCentavos, turno_id AS TurnoId, fecha_contable AS FechaContable FROM tes_transaccion WHERE transaccion_id = @id LIMIT 1;",
+                    new { id = transaccionOriginalId },
+                    tx.Transaccion,
+                    cancellationToken: ct)).ConfigureAwait(false)
+            : null;
+
+        var fechaOperativaTexto = origDatos?.FechaContable
+            ?? await tx.Conexion.ExecuteScalarAsync<string?>(
+                new CommandDefinition(
+                    "SELECT fecha_negocio FROM reg_fecha_operativa WHERE estado = 'ABIERTA' ORDER BY fecha_negocio DESC LIMIT 1;",
+                    transaction: tx.Transaccion,
+                    cancellationToken: ct)).ConfigureAwait(false)
+            ?? solicitadoEnUtc.ToUniversalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        var montoCentavos = origDatos?.ValorCentavos > 0 ? origDatos.ValorCentavos : 1L;
+        var turnoEfectivoId = turnoIdPayload ?? origDatos?.TurnoId;
+        var registroId = transaccionOriginalId != Guid.Empty ? transaccionOriginalId.ToString("D", CultureInfo.InvariantCulture) : intencionId.ToString("D", CultureInfo.InvariantCulture);
+
         const string sql = """
             INSERT INTO aud_intencion_financiera (
-                intencion_id, comando_id, operacion, carga_json, huella, estado, creado_por, creado_en_utc
+                intencion_financiera_id, version, tipo_operacion, cuenta_id, version_producto_id,
+                monto_centavos, turno_id, fecha_operativa, solicitante_id,
+                payload_canonico_json, huella_intencion, creada_en
             ) VALUES (
-                @intencionId, @comandoId, @operacion, @cargaJson, @huella, 'PENDIENTE', @solicitadoPor, @solicitadoEnUtc
+                @intencionId, 1, @operacion, NULL, NULL,
+                @montoCentavos, @turnoEfectivoId, @fechaOperativaTexto, @solicitadoPor,
+                @cargaJson, @huellaNormalizada, @solicitadoEnUtc
             );
 
             INSERT INTO aud_solicitud_aprobacion (
-                solicitud_aprobacion_id, intencion_id, solicitado_por, aprobado_por, estado,
-                solicitado_en_utc, resuelto_en_utc, comentario
+                solicitud_aprobacion_id, operacion, tabla, registro_id, solicitante_id,
+                aprobador_id, estado, fecha_solicitud, fecha_resolucion, intencion_financiera_id
             ) VALUES (
-                @solicitudAprobacionId, @intencionId, @solicitadoPor, NULL, 'PENDIENTE',
-                @solicitadoEnUtc, NULL, NULL
+                @solicitudAprobacionId, @operacion, 'tes_transaccion', @registroId, @solicitadoPor,
+                NULL, 'PENDIENTE', @solicitadoEnUtc, NULL, @intencionId
             );
             """;
 
@@ -746,17 +785,22 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
                 new
                 {
                     intencionId,
-                    comandoId,
                     operacion,
-                    cargaJson,
-                    huella,
-                    solicitudAprobacionId,
+                    montoCentavos,
+                    turnoEfectivoId = turnoEfectivoId?.ToString("D", CultureInfo.InvariantCulture),
+                    fechaOperativaTexto,
                     solicitadoPor,
+                    cargaJson,
+                    huellaNormalizada = huella.Trim().ToLowerInvariant(),
                     solicitadoEnUtc = solicitadoEnUtc.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture),
+                    solicitudAprobacionId,
+                    registroId,
                 },
                 tx.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
     }
+
+    private sealed record FilaIntencionTransaccion(long ValorCentavos, Guid? TurnoId, string FechaContable);
 
     /// <inheritdoc />
     public async Task<CargoSocioEstadoDatos?> ResolverCargoSocioParaReverso(
@@ -972,7 +1016,42 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
     }
 
     /// <inheritdoc />
-    public async Task<Guid?> ResolverComponenteParaDebitoAnulacion(
+    public async Task<(Guid VersionProductoId, long MontoAcreditadoCentavos)?> ResolverMovimientoDesembolso(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionDesembolsoId,
+        Guid cuentaAhorroId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT version_producto_id AS VersionProductoId,
+                   valor AS MontoAcreditadoCentavos
+            FROM aho_movimiento_ahorro
+            WHERE transaccion_id = @transaccionDesembolsoId
+              AND cuenta_ahorro_id = @cuentaAhorroId
+              AND naturaleza = 'C'
+            ORDER BY secuencia_movimiento DESC
+            LIMIT 1;
+            """;
+
+        var fila = await tx.Conexion.QuerySingleOrDefaultAsync<FilaMovimientoDesembolso>(
+            new CommandDefinition(
+                sql,
+                new { transaccionDesembolsoId, cuentaAhorroId },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+        return fila is null ? null : (fila.VersionProductoId, fila.MontoAcreditadoCentavos);
+    }
+
+    private sealed class FilaMovimientoDesembolso
+    {
+        public Guid VersionProductoId { get; init; }
+        public long MontoAcreditadoCentavos { get; init; }
+    }
+
+    /// <inheritdoc />
+    public async Task<Guid?> ResolverVersionDeDesembolso(
         ITransaccionUnidadDeTrabajo tx,
         Guid transaccionDesembolsoId,
         Guid cuentaAhorroId,
@@ -982,7 +1061,7 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
         ArgumentNullException.ThrowIfNull(tx);
 
         const string sqlMovimientoDesembolso = """
-            SELECT componente_id
+            SELECT version_producto_id
             FROM aho_movimiento_ahorro
             WHERE transaccion_id = @transaccionDesembolsoId
               AND cuenta_ahorro_id = @cuentaAhorroId
@@ -991,37 +1070,23 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
             LIMIT 1;
             """;
 
-        var componenteOriginal = await tx.Conexion.QuerySingleOrDefaultAsync<Guid?>(
+        var versionOriginal = await tx.Conexion.QuerySingleOrDefaultAsync<Guid?>(
             new CommandDefinition(
                 sqlMovimientoDesembolso,
                 new { transaccionDesembolsoId, cuentaAhorroId },
                 tx.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
 
-        if (componenteOriginal is { } compOrig)
+        if (versionOriginal is { } compOrig)
         {
-            var saldoOrig = await ObtenerSaldoActualComponente(tx, cuentaAhorroId, compOrig, ct).ConfigureAwait(false);
+            var saldoOrig = await ObtenerSaldoActualCuenta(tx, cuentaAhorroId, compOrig, ct).ConfigureAwait(false);
             if (saldoOrig >= valorNetoCentavos)
             {
                 return compOrig;
             }
         }
 
-        const string sqlComponenteConSaldo = """
-            SELECT componente_id
-            FROM aho_saldo_componente
-            WHERE cuenta_ahorro_id = @cuentaAhorroId
-              AND saldo >= @valorNetoCentavos
-            ORDER BY saldo DESC, componente_id ASC
-            LIMIT 1;
-            """;
-
-        return await tx.Conexion.QuerySingleOrDefaultAsync<Guid?>(
-            new CommandDefinition(
-                sqlComponenteConSaldo,
-                new { cuentaAhorroId, valorNetoCentavos },
-                tx.Transaccion,
-                cancellationToken: ct)).ConfigureAwait(false);
+        return null;
     }
 
     /// <inheritdoc />
@@ -1208,13 +1273,13 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
         public string EstadoCuenta { get; init; } = string.Empty;
         public long SaldoContableCuentaCentavos { get; init; }
         public long SaldoBloqueadoCuentaCentavos { get; init; }
-        public Guid ComponenteId { get; init; }
+        public Guid VersionProductoId { get; init; }
         public string Naturaleza { get; init; } = string.Empty;
         public long ValorCentavos { get; init; }
         public long SaldoResultanteOriginalCentavos { get; init; }
         public DateOnly FechaValor { get; init; }
         public long SecuenciaMovimiento { get; init; }
-        public long SaldoMinimoComponenteCentavos { get; init; }
+        public long SaldoMinimoContratoCentavos { get; init; }
     }
 
     private sealed class FilaPagoCredito
@@ -1277,6 +1342,227 @@ public sealed class ReversoOperacionRepositorio : IReversoOperacionRepositorio
         public long ValorBrutoCentavos { get; init; }
         public long ValorNetoCentavos { get; init; }
         public DateOnly FechaDesembolso { get; init; }
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<MovimientoAportacionOriginalDatos>> ListarMovimientosAportacionDeTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT m.movimiento_id AS MovimientoId,
+                   m.transaccion_id AS TransaccionId,
+                   m.cuenta_aportacion_id AS CuentaAportacionId,
+                   m.version_producto_id AS VersionProductoId,
+                   v.valor_nominal AS ValorNominalCentavos,
+                   c.estado AS EstadoCuenta,
+                   c.capital_aportado AS CapitalAportadoActualCentavos,
+                   m.naturaleza AS Naturaleza,
+                   m.valor AS ValorCentavos,
+                   m.fecha_valor AS FechaValor
+            FROM apo_movimiento_aportacion m
+            JOIN apo_cuenta_aportacion c ON c.cuenta_aportacion_id = m.cuenta_aportacion_id
+            JOIN apo_version_producto v ON v.version_producto_id = m.version_producto_id
+            WHERE m.transaccion_id = @transaccionOriginalId
+            ORDER BY m.secuencia_movimiento ASC;
+            """;
+
+        var filas = await tx.Conexion.QueryAsync<MovimientoAportacionOriginalDatos>(
+            new CommandDefinition(sql, new { transaccionOriginalId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return filas.AsList();
+    }
+
+    /// <inheritdoc />
+    public async Task RegistrarCompensacionAportacion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid movimientoCompensacionId,
+        Guid transaccionReversoId,
+        Guid movimientoOriginalId,
+        Guid cuentaAportacionId,
+        Guid versionProductoId,
+        string naturalezaContraria,
+        long valorCentavos,
+        long nuevoCapitalCentavos,
+        int nuevosCertificados,
+        long nuevoRemanenteCentavos,
+        DateOnly fechaValor,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sqlSeq = """
+            SELECT COALESCE(MAX(secuencia_movimiento), 0) + 1
+            FROM apo_movimiento_aportacion
+            WHERE cuenta_aportacion_id = @cuentaAportacionId;
+            """;
+        var secuencia = await tx.Conexion.ExecuteScalarAsync<long>(
+            new CommandDefinition(sqlSeq, new { cuentaAportacionId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+
+        const string sqlInsert = """
+            INSERT INTO apo_movimiento_aportacion (
+                movimiento_id, transaccion_id, cuenta_aportacion_id, version_producto_id,
+                naturaleza, valor, saldo_resultante, certificados_emitidos,
+                fecha_valor, secuencia_movimiento, revierte_movimiento_id
+            ) VALUES (
+                @movimientoId, @transaccionId, @cuentaAportacionId, @versionProductoId,
+                @naturaleza, @valor, @saldoResultante, 0,
+                @fechaValor, @secuencia, @revierteId
+            );
+            """;
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sqlInsert,
+                new
+                {
+                    movimientoId = movimientoCompensacionId,
+                    transaccionId = transaccionReversoId,
+                    cuentaAportacionId,
+                    versionProductoId,
+                    naturaleza = naturalezaContraria,
+                    valor = valorCentavos,
+                    saldoResultante = nuevoCapitalCentavos,
+                    fechaValor,
+                    secuencia,
+                    revierteId = movimientoOriginalId,
+                },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+
+        const string sqlUpdate = """
+            UPDATE apo_cuenta_aportacion
+            SET capital_aportado = @nuevoCapitalCentavos,
+                certificados_emitidos = @nuevosCertificados,
+                remanente_pendiente = @nuevoRemanenteCentavos
+            WHERE cuenta_aportacion_id = @cuentaAportacionId;
+            """;
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sqlUpdate,
+                new
+                {
+                    cuentaAportacionId,
+                    nuevoCapitalCentavos,
+                    nuevosCertificados,
+                    nuevoRemanenteCentavos,
+                },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<MovimientoFondoOriginalDatos>> ListarMovimientosFondoDeTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT m.movimiento_fondo_id AS MovimientoFondoId,
+                   m.fondo_id AS FondoId,
+                   m.transaccion_id AS TransaccionId,
+                   m.socio_id AS SocioId,
+                   m.tipo_movimiento AS TipoMovimiento,
+                   m.naturaleza AS Naturaleza,
+                   m.valor AS ValorCentavos,
+                   f.saldo_disponible AS SaldoDisponibleFondoCentavos,
+                   m.fecha_valor AS FechaValor
+            FROM fon_movimiento_fondo m
+            JOIN fon_fondo_institucional f ON f.fondo_id = m.fondo_id
+            WHERE m.transaccion_id = @transaccionOriginalId
+            ORDER BY m.rowid ASC;
+            """;
+
+        var filas = await tx.Conexion.QueryAsync<MovimientoFondoOriginalDatos>(
+            new CommandDefinition(sql, new { transaccionOriginalId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return filas.AsList();
+    }
+
+    /// <inheritdoc />
+    public async Task RegistrarCompensacionFondo(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid movimientoCompensacionId,
+        Guid transaccionReversoId,
+        Guid fondoId,
+        Guid? socioId,
+        string naturalezaContraria,
+        long valorCentavos,
+        long nuevoSaldoDisponibleCentavos,
+        DateOnly fechaValor,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sqlInsert = """
+            INSERT INTO fon_movimiento_fondo (
+                movimiento_fondo_id, fondo_id, transaccion_id, socio_id,
+                tipo_movimiento, naturaleza, valor, saldo_resultante, evento_clave, fecha_valor
+            ) VALUES (
+                @movimientoCompensacionId, @fondoId, @transaccionReversoId, @socioId,
+                'AJUSTE', @naturalezaContraria, @valorCentavos, @nuevoSaldoDisponibleCentavos, NULL, @fechaValor
+            );
+            """;
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sqlInsert,
+                new
+                {
+                    movimientoCompensacionId,
+                    fondoId,
+                    transaccionReversoId,
+                    socioId,
+                    naturalezaContraria,
+                    valorCentavos,
+                    nuevoSaldoDisponibleCentavos,
+                    fechaValor,
+                },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+
+        const string sqlUpdate = """
+            UPDATE fon_fondo_institucional
+            SET saldo_disponible = @nuevoSaldoDisponibleCentavos
+            WHERE fondo_id = @fondoId;
+            """;
+        await tx.Conexion.ExecuteAsync(
+            new CommandDefinition(
+                sqlUpdate,
+                new { fondoId, nuevoSaldoDisponibleCentavos },
+                tx.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<AplicacionRecaudacionOriginalDatos>> ListarAplicacionesRecaudacionDeTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(tx);
+
+        const string sql = """
+            SELECT aplicacion_id AS AplicacionId,
+                   transaccion_id AS TransaccionId,
+                   politica_cuota_id AS PoliticaCuotaId,
+                   socio_id AS SocioId,
+                   tipo_destino AS TipoDestino,
+                   destino_id AS DestinoId,
+                   valor AS ValorCentavos
+            FROM rec_recaudacion_aplicacion
+            WHERE transaccion_id = @transaccionOriginalId
+            ORDER BY rowid ASC;
+            """;
+
+        var filas = await tx.Conexion.QueryAsync<AplicacionRecaudacionOriginalDatos>(
+            new CommandDefinition(sql, new { transaccionOriginalId }, tx.Transaccion, cancellationToken: ct))
+            .ConfigureAwait(false);
+        return filas.AsList();
     }
 
     private sealed class FilaBloqueoGarantia

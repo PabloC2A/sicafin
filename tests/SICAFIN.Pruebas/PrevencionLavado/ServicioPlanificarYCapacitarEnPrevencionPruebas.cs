@@ -255,7 +255,7 @@ public sealed class ServicioPlanificarYCapacitarEnPrevencionPruebas : BaseDePrue
         servicios.AddSingleton<IHostEnvironment>(new EntornoPrueba());
         servicios.AddSingleton<ISesion, SesionActual>();
         servicios.AddSingleton(TimeProvider.System);
-        servicios.AddSingleton(_ => CrearFabrica());
+        servicios.AddSingleton(_ => CrearFabricaOperativaConSesionActual());
         servicios.AddSingleton<ITraductorErrores, TraductorErrores>();
         servicios.AddScoped<IUnidadDeTrabajo, UnidadDeTrabajo>();
         servicios.AddScoped<IParametrosVigentes, ParametrosVigentes>();
@@ -307,18 +307,9 @@ public sealed class ServicioPlanificarYCapacitarEnPrevencionPruebas : BaseDePrue
         }
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioPlanificarYCapacitarEnPrevencion CrearServicio()
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var sesion = new SesionActual();
         var traductor = new TraductorErrores();
         var unidad = new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System);

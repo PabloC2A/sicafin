@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Catalogos;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
@@ -317,7 +318,7 @@ public sealed class ServicioRegistrarPersona
         try
         {
             await using var tx = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
-            var permiso = await ValidarPermisoEnTransaccionAsync(tx, sesionActiva.Valor, ct).ConfigureAwait(false);
+            var permiso = await ValidarPermisoBusquedaEnTransaccionAsync(tx, sesionActiva.Valor, ct).ConfigureAwait(false);
             if (permiso.EsFallo)
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);
@@ -443,7 +444,7 @@ public sealed class ServicioRegistrarPersona
                 return detalle.Error;
             }
 
-            var fechaAlta = DateOnly.FromDateTime(ahoraUtc.UtcDateTime);
+            var fechaAlta = FechaInstitucional.DesdeUtc(ahoraUtc);
             if (!persona.Direcciones.Any(d => d.EstaVigenteEn(fechaAlta)))
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);
@@ -846,12 +847,44 @@ public sealed class ServicioRegistrarPersona
         CancellationToken ct)
     {
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        return rolesYPermisos.Roles.Contains(RolSecretario, StringComparer.Ordinal)
-            && rolesYPermisos.Permisos.Contains(PermisoRegistrarPersona, StringComparer.Ordinal)
-            ? Resultado.Exito()
-            : Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un secretario autorizado con el permiso d3.registrar_persona puede buscar o registrar personas.");
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRegistrarPersona,
+                "Se requiere el permiso vigente para buscar o registrar personas.")
+            .Evaluar(rolesYPermisos);
+    }
+
+    private async Task<Resultado> ValidarPermisoBusquedaEnTransaccionAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid actorId,
+        CancellationToken ct)
+    {
+        var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        if (rolesYPermisos.Roles.Contains("AUDITOR", StringComparer.Ordinal)
+            || rolesYPermisos.Roles.Contains("ADMINISTRADOR_SISTEMA", StringComparer.Ordinal)
+            || rolesYPermisos.Permisos.Any(static p =>
+                p == PermisoRegistrarPersona
+                || p.StartsWith("d3.", StringComparison.Ordinal)
+                || p.StartsWith("d5.", StringComparison.Ordinal)
+                || p.StartsWith("d8.", StringComparison.Ordinal)
+                || p.StartsWith("d9.", StringComparison.Ordinal)
+                || p.StartsWith("d10.", StringComparison.Ordinal)
+                || p.StartsWith("d11.", StringComparison.Ordinal)
+                || p.StartsWith("d13.", StringComparison.Ordinal)
+                || p.StartsWith("d14.", StringComparison.Ordinal)
+                || p.StartsWith("socios.", StringComparison.Ordinal)
+                || p.StartsWith("credito.", StringComparison.Ordinal)
+                || p.StartsWith("contabilidad.", StringComparison.Ordinal)
+                || p.StartsWith("reportes.", StringComparison.Ordinal)
+                || p.StartsWith("seguridad.", StringComparison.Ordinal)
+                || p.StartsWith("auditoria.", StringComparison.Ordinal)))
+        {
+            return Resultado.Exito();
+        }
+
+        return Error.Funcional(
+            "E-SEG-PERMISO-DENEGADO",
+            "Se requiere permiso vigente para consultar personas registradas.");
     }
 
     private static Resultado ValidarColeccionesEntrada(RegistrarPersonaComando comando)

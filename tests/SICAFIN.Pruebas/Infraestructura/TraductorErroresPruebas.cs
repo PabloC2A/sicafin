@@ -32,8 +32,7 @@ public sealed partial class TraductorErroresPruebas : BaseDePrueba
     [Trait("Criterio", "SCRUM-81/CA-3")]
     public void CatalogoEmbebido_CubreRechazosDelEsquemaYCoincideConLasConstantes()
     {
-        var ruta = RutasRepositorio.Ruta("database", "sqlite", "03_disparadores.sql");
-        var rechazos = RechazoSql().Matches(File.ReadAllText(ruta));
+        var rechazos = RechazoSql().Matches(FabricaConexiones.LeerEsquemaCanonico());
         Assert.NotEmpty(rechazos);
 
         using var flujo = typeof(FabricaConexiones).Assembly.GetManifestResourceStream("catalogo_errores.json");

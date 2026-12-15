@@ -49,7 +49,7 @@ public sealed class TurnosCajaPresentacionPruebas
 
                 AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(
                     vista,
-                    "Testigo del arqueo (si existe diferencia)",
+                    "Testigo del arqueo * (según configuración institucional)",
                     "Política de retención del acta",
                     "Clasificación del acta",
                     "Justificación");

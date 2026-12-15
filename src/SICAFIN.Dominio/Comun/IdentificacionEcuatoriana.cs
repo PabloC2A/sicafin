@@ -1,9 +1,6 @@
 ﻿namespace SICAFIN.Dominio.Comun;
 
-/// <summary>
-/// Validaciones de identificación ecuatoriana (RUC SRI de 13 dígitos) y formato de correo
-/// electrónico compartidas en el núcleo del dominio sin acoplar identidad con institución.
-/// </summary>
+/// <summary>Verifica los dígitos de control de cédulas y RUC ecuatorianos.</summary>
 public static class IdentificacionEcuatoriana
 {
     private static readonly int[] CoeficientesNatural = [2, 1, 2, 1, 2, 1, 2, 1, 2];
@@ -24,8 +21,7 @@ public static class IdentificacionEcuatoriana
             return false;
         }
 
-        var provincia = (texto[0] - '0') * 10 + (texto[1] - '0');
-        if ((provincia < 1 || provincia > 24) && provincia != 30)
+        if (!ProvinciaValida(texto))
         {
             return false;
         }
@@ -40,24 +36,21 @@ public static class IdentificacionEcuatoriana
         };
     }
 
-    /// <summary>Valida la sintaxis básica de un correo electrónico institucional o personal.</summary>
-    public static bool EsCorreoValido(string? correo)
+    public static bool EsCedulaValida(string? cedula)
     {
-        if (string.IsNullOrEmpty(correo) || correo.Length > 254 || correo.Any(char.IsWhiteSpace))
-        {
-            return false;
-        }
-
-        var arroba = correo.IndexOf('@');
-        if (arroba <= 0 || arroba != correo.LastIndexOf('@') || arroba >= correo.Length - 1)
-        {
-            return false;
-        }
-
-        var dominio = correo[(arroba + 1)..];
-        var punto = dominio.IndexOf('.');
-        return punto > 0 && punto < dominio.Length - 1;
+        var texto = cedula?.Trim();
+        return texto is { Length: 10 } && texto.All(char.IsAsciiDigit)
+            && ProvinciaValida(texto) && texto[2] <= '5' && ValidarModulo10(texto);
     }
+
+    private static bool ProvinciaValida(string texto)
+    {
+        var provincia = (texto[0] - '0') * 10 + (texto[1] - '0');
+        return provincia is >= 1 and <= 24 or 30;
+    }
+
+    /// <summary>Conserva el contrato de validación para los consumidores existentes.</summary>
+    public static bool EsCorreoValido(string? correo) => CorreoElectronico.EsValido(correo);
 
     private static bool EstablecimientoValido(string ruc, int inicio)
     {

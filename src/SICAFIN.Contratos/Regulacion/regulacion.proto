@@ -27,15 +27,15 @@ message EvaluacionRiesgoProductoResumen {
 
 message TasaAhorroDatos {
   string tasa_id = 1;
-  string componente_id = 2;
+  string version_producto_id = 2;
   int64 tasa_nominal_anual_millonesimas = 3;
   string vigente_desde = 4;
   string vigente_hasta = 5;
   string resolucion_id = 6;
 }
 
-message ComponenteAhorroDatos {
-  string componente_id = 1;
+message CondicionesAhorroDatos {
+  string version_producto_id = 1;
   string producto_id = 2;
   string codigo = 3;
   bool activo = 4;
@@ -59,7 +59,7 @@ message ProductoAhorroDatos {
   string vigente_desde = 9;
   string vigente_hasta = 10;
   EvaluacionRiesgoProductoResumen evaluacion_riesgo = 11;
-  ComponenteAhorroDatos componente = 12;
+  CondicionesAhorroDatos condiciones = 12;
 }
 
 message DefinirProductoAhorroSolicitud {
@@ -69,7 +69,7 @@ message DefinirProductoAhorroSolicitud {
   int64 monto_minimo_apertura_centavos = 4;
   int64 saldo_minimo_centavos = 5;
   bool retirable = 6;
-  string codigo_componente = 7;
+  string codigo_modalidad = 7;
   optional int64 aporte_periodico_centavos = 8;
   string periodicidad = 9;
   int64 tasa_nominal_anual_millonesimas = 10;
@@ -97,6 +97,18 @@ message RetirarProductoAhorroSolicitud {
   string producto_id = 2;
   string resolucion_id = 3;
   string vigente_hasta = 4; // Opcional AAAA-MM-DD; por defecto el mayor entre la fecha operativa abierta y vigente_desde
+}
+
+message PublicarCondicionesAhorroSolicitud {
+  sicafin.comun.v1.ComandoId comando_id = 1;
+  string producto_id = 2;
+  string version_esperada_id = 3;
+  string resolucion_id = 4;
+  int64 saldo_minimo_centavos = 5;
+  bool retirable = 6;
+  optional int64 aporte_periodico_centavos = 7;
+  string periodicidad = 8;
+  int64 tasa_nominal_anual_millonesimas = 9;
 }
 
 message FijarTasaAhorroSolicitud {
@@ -845,6 +857,7 @@ service ServicioNormasYParametros {
   rpc ActivarProductoAhorro (ActivarProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc SuspenderProductoAhorro (SuspenderProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc RetirarProductoAhorro (RetirarProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
+  rpc PublicarCondicionesAhorro (PublicarCondicionesAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc FijarTasaAhorro (FijarTasaAhorroSolicitud) returns (TasaAhorroRespuesta);
   rpc ConsultarProductosAhorro (ConsultarProductosAhorroSolicitud) returns (ListadoProductosAhorroRespuesta);
   rpc DefinirProductoCredito (DefinirProductoCreditoSolicitud) returns (ProductoCreditoRespuesta);

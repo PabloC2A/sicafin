@@ -3,24 +3,14 @@
 # Las rutas de gobierno, agentes y CI admiten revisión cruzada @PabloC2A <-> @RDenis19
 # para evitar bypass de administrador cuando cualquiera de los dos es el autor del PR.
 
-# Base de datos: modelo físico SQLite y base entregada (exclusivo @PabloC2A)
+# Base de datos: esquema único SQLite (exclusivo @PabloC2A)
 /database/**                         @PabloC2A
-/tools/generador-esquema/**          @PabloC2A
 
 # Inventario oficial de licencias de terceros DEC-88 (exclusivo @PabloC2A)
 /docs/LICENCIAS_TERCEROS.md          @PabloC2A
 
-# Reglas, guías y configuración de agentes (fuente única en .agents/ y docs/agentes/)
-/AGENTS.md                           @PabloC2A @RDenis19
-/CLAUDE.md                           @PabloC2A @RDenis19
-/.claude/**                          @PabloC2A @RDenis19
+# Reglas, guías y configuración de agentes (fuente única en .agents/)
 /.agents/**                          @PabloC2A @RDenis19
-/docs/agentes/**                     @PabloC2A @RDenis19
-/.github/copilot-instructions.md     @PabloC2A @RDenis19
-/.github/instructions/**             @PabloC2A @RDenis19
-/.github/agents/**                   @PabloC2A @RDenis19
-/.github/prompts/**                  @PabloC2A @RDenis19
-/.github/skills/**                   @PabloC2A @RDenis19
 
 # Integración continua, dependencias, solución y estilo (revisión cruzada)
 /.github/CODEOWNERS                  @PabloC2A @RDenis19

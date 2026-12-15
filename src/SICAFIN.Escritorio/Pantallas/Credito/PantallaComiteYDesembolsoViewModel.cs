@@ -3,6 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Contratos.Credito;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
@@ -99,6 +100,9 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
     public ObservableCollection<OpcionUsuarioCatalogo> SupervisoresDisponibles { get; } =
         [new OpcionUsuarioCatalogo(string.Empty, "Sin selección")];
 
+    public ObservableCollection<OpcionAutorizacionExterna> AutorizacionesExternasDisponibles { get; } =
+        [new OpcionAutorizacionExterna(string.Empty, "Seleccione una autorización externa")];
+
     public ObservableCollection<FilaVotoComiteEntrada> VotosComite { get; } = [];
     public ObservableCollection<FilaGarantePropuesto> GarantesPropuestos { get; } = [];
     public PaginadorLista<FilaCuotaAmortizacionTabla> PaginadorTablaAmortizacion { get; } = new(10);
@@ -129,6 +133,10 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
     [ObservableProperty] public partial bool ConflictoInteresVoto { get; set; }
     [ObservableProperty] public partial FilaVotoComiteEntrada? VotoSeleccionado { get; set; }
     [ObservableProperty] public partial string ResumenResolucionComite { get; private set; } = string.Empty;
+    [ObservableProperty] public partial OpcionAutorizacionExterna? AutorizacionExternaSeleccionada { get; set; }
+    [ObservableProperty] public partial string AutorizacionExternaId { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool AprobadaAutorizacionExterna { get; set; } = true;
+    [ObservableProperty] public partial string ObservacionesAutorizacionExterna { get; set; } = string.Empty;
 
     // --- Tab 1: Concesión ---
     [ObservableProperty]
@@ -270,6 +278,14 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
     partial void OnSupervisorDesembolsoSeleccionadoChanged(OpcionUsuarioCatalogo? value) =>
         AprobadoPorDesembolso = value?.UsuarioId ?? string.Empty;
 
+    partial void OnAutorizacionExternaSeleccionadaChanged(OpcionAutorizacionExterna? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.AutorizacionId) || string.IsNullOrWhiteSpace(AutorizacionExternaId)))
+        {
+            AutorizacionExternaId = value.AutorizacionId;
+        }
+    }
+
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
         var (sesiones, _, _) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
@@ -314,6 +330,45 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
         if (string.IsNullOrWhiteSpace(AprobadoPorDesembolso))
         {
             SupervisorDesembolsoSeleccionado = SupervisoresDisponibles[0];
+        }
+
+        await CargarAutorizacionesExternasAsync(ct).ConfigureAwait(false);
+    }
+
+    [RelayCommand]
+    private async Task CargarAutorizacionesExternasAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var llamada = Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
+                .ListarAutorizacionesExternasAsync(
+                    new ListarAutorizacionesExternasSolicitud { Limite = 100 },
+                    deadline: Plazo(),
+                    cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
+            if (!respuesta.Exito)
+            {
+                return;
+            }
+
+            AutorizacionesExternasDisponibles.Clear();
+            AutorizacionesExternasDisponibles.Add(new OpcionAutorizacionExterna(string.Empty, "Seleccione una autorización externa"));
+            foreach (var aut in respuesta.Autorizaciones)
+            {
+                var etiqueta = string.IsNullOrWhiteSpace(aut.FechaAutorizacion)
+                    ? aut.Referencia
+                    : $"{aut.Referencia} ({aut.FechaAutorizacion})";
+                AutorizacionesExternasDisponibles.Add(new OpcionAutorizacionExterna(aut.AutorizacionId, etiqueta));
+            }
+
+            if (string.IsNullOrWhiteSpace(AutorizacionExternaId))
+            {
+                AutorizacionExternaSeleccionada = AutorizacionesExternasDisponibles[0];
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Catálogo auxiliar: no bloquea la apertura de la pantalla si el perfil no tiene acceso o el canal no está listo.
         }
     }
 
@@ -528,6 +583,53 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
             },
             ct);
     }
+
+    [RelayCommand]
+    private Task ResolverConAutorizacionExternaAsync(CancellationToken ct)
+    {
+        if (!PuedeEditar || !PuedeComite)
+        {
+            return Task.CompletedTask;
+        }
+
+        var solTexto = string.IsNullOrWhiteSpace(SolicitudComiteId) ? Canal.Operativo.UltimaSolicitudCreditoId : SolicitudComiteId;
+        if (!FormatosOperativos.TryParseUuid(solTexto, out var solicitudId)
+            || !FormatosOperativos.TryParseUuid(AutorizacionExternaId, out var autorizacionId))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Ingrese una solicitud de crédito y seleccione una autorización externa válida.");
+            return Task.CompletedTask;
+        }
+
+        var solicitud = new ResolverSolicitudAutorizacionExternaSolicitud
+        {
+            SolicitudId = solicitudId.ToString("D"),
+            AutorizacionExternaId = autorizacionId.ToString("D"),
+            Aprobada = AprobadaAutorizacionExterna,
+            Observaciones = ObservacionesAutorizacionExterna.Trim(),
+        };
+
+        return EjecutarEscrituraAsync(
+            "D5.ResolverSolicitudConAutorizacionExterna",
+            async (id, token) =>
+            {
+                solicitud.ComandoId = new ComandoId { Valor = id.ToString("D") };
+                using var llamada = Canal.Cliente<ServicioCredito.ServicioCreditoClient>()
+                    .ResolverSolicitudConAutorizacionExternaAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito ? null : r.Error ?? new Error { Mensaje = "No se pudo resolver la solicitud mediante autorización externa." },
+            r =>
+            {
+                Canal.Operativo.UltimaSolicitudCreditoId = r.SolicitudId;
+                SolicitudConcesionId = r.SolicitudId;
+                ResumenResolucionComite = $"Resolución por autorización externa ({r.EstadoSolicitud}) · Autorización {r.AutorizacionExternaId}"
+                    + (string.IsNullOrWhiteSpace(r.Observacion) ? "." : $" · {r.Observacion}.");
+                PublicarAviso(TipoNotificacion.Exito, $"Resolución por autorización externa registrada: {r.EstadoSolicitud}.");
+            },
+            ct);
+    }
+
+    public sealed record OpcionAutorizacionExterna(string AutorizacionId, string Etiqueta);
 
     protected override void AlCambiarUsuario() => base.AlCambiarUsuario();
 

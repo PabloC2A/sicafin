@@ -734,7 +734,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
         var consultaTask = ConsultarNormasCommand.CanExecute(null) ? ConsultarNormasCommand.ExecuteAsync(null) : Task.CompletedTask;
         await Task.WhenAll(normasTask, usuariosTask, consultaTask);
 
-        var (normas, avisoNormas) = normasTask.Result;
+        var (normas, avisoNormas) = await normasTask.ConfigureAwait(false);
         NormasDisponibles.Clear();
         NormasDisponibles.Add(new OpcionNormaCatalogo(string.Empty, "Sin norma seleccionada"));
         foreach (var norma in normas)
@@ -746,7 +746,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
         DerogarNormaSeleccionada = SeleccionarNorma(DerogarNormaId);
         NormaSuperiorSeleccionada = SeleccionarNorma(NormaSuperiorId);
 
-        var (usuarios, avisoUsuarios) = usuariosTask.Result;
+        var (usuarios, avisoUsuarios) = await usuariosTask.ConfigureAwait(false);
         UsuariosDisponibles.Clear();
         UsuariosDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin responsable asignado"));
         foreach (var usuario in usuarios)

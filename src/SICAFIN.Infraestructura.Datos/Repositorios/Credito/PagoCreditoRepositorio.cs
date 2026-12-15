@@ -128,6 +128,14 @@ public sealed class PagoCreditoRepositorio : IPagoCreditoRepositorio
         );
         """;
 
+    private const string SqlInsertarPagoFuente = """
+        INSERT INTO cre_pago_fuente (
+            pago_fuente_id, pago_id, tipo_fuente, cuenta_ahorro_id, cuenta_inst_id, referencia, valor
+        ) VALUES (
+            @pagoFuenteId, @pagoId, @tipoFuente, @cuentaAhorroId, @cuentaInstId, @referencia, @valor
+        );
+        """;
+
     private const string SqlInsertarPagoDetalle = """
         INSERT INTO cre_pago_detalle (
             pago_detalle_id, pago_id, cuota_id, cargo_id, componente, valor
@@ -138,7 +146,7 @@ public sealed class PagoCreditoRepositorio : IPagoCreditoRepositorio
 
     private const string SqlInsertarIntencionFinanciera = """
         INSERT INTO aud_intencion_financiera (
-            intencion_financiera_id, version, tipo_operacion, cuenta_id, componente_id,
+            intencion_financiera_id, version, tipo_operacion, cuenta_id, version_producto_id,
             monto_centavos, turno_id, fecha_operativa, solicitante_id,
             payload_canonico_json, huella_intencion, creada_en
         ) VALUES (
@@ -169,7 +177,7 @@ public sealed class PagoCreditoRepositorio : IPagoCreditoRepositorio
                sa.intencion_financiera_id AS IntencionFinancieraId,
                inf.tipo_operacion AS TipoOperacionIntencion,
                inf.cuenta_id AS CreditoIdIntencion,
-               inf.componente_id AS CanalIdIntencion,
+               inf.version_producto_id AS CanalIdIntencion,
                inf.monto_centavos AS MontoCentavosIntencion,
                inf.turno_id AS TurnoIdIntencion,
                inf.fecha_operativa AS FechaOperativaIntencionTexto,
@@ -491,6 +499,24 @@ public sealed class PagoCreditoRepositorio : IPagoCreditoRepositorio
                 transaccion.Transaccion,
                 cancellationToken: ct)).ConfigureAwait(false);
         }
+
+        foreach (var fuente in pago.Fuentes)
+        {
+            await transaccion.Conexion.ExecuteAsync(new CommandDefinition(
+                SqlInsertarPagoFuente,
+                new
+                {
+                    pagoFuenteId = fuente.PagoFuenteId,
+                    pagoId = fuente.PagoId,
+                    tipoFuente = fuente.TipoComoTexto(),
+                    cuentaAhorroId = fuente.CuentaAhorroId,
+                    cuentaInstId = fuente.CuentaInstitucionalId,
+                    referencia = fuente.Referencia,
+                    valor = fuente.Valor.Centavos,
+                },
+                transaccion.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+        }
     }
 
     /// <inheritdoc />
@@ -595,6 +621,81 @@ public sealed class PagoCreditoRepositorio : IPagoCreditoRepositorio
             new { turnoId, monto = monto.Centavos },
             transaccion.Transaccion,
             cancellationToken: ct));
+    }
+
+    /// <inheritdoc />
+    public async Task LiberarGarantiasYBloqueosPorCancelacion(
+        ITransaccionUnidadDeTrabajo transaccion,
+        Guid creditoId,
+        DateOnly fechaOperativa,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(transaccion);
+
+        var fechaTexto = fechaOperativa.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        const string sqlCuentasAfectadas = """
+            SELECT DISTINCT cuenta_ahorro_id
+            FROM aho_bloqueo_ahorro
+            WHERE credito_id = @creditoId
+              AND estado = 'VIGENTE'
+              AND tipo IN ('ENCAJE_CREDITO', 'GARANTE')
+              AND cuenta_ahorro_id IS NOT NULL;
+            """;
+
+        var cuentasAfectadas = (await transaccion.Conexion.QueryAsync<Guid>(new CommandDefinition(
+            sqlCuentasAfectadas,
+            new { creditoId },
+            transaccion.Transaccion,
+            cancellationToken: ct)).ConfigureAwait(false)).ToArray();
+
+        const string sqlLiberarBloqueos = """
+            UPDATE aho_bloqueo_ahorro
+            SET estado = 'LIBERADO',
+                hasta = CASE WHEN @fechaTexto >= desde THEN @fechaTexto ELSE desde END
+            WHERE credito_id = @creditoId
+              AND estado = 'VIGENTE'
+              AND tipo IN ('ENCAJE_CREDITO', 'GARANTE');
+            """;
+
+        await transaccion.Conexion.ExecuteAsync(new CommandDefinition(
+            sqlLiberarBloqueos,
+            new { creditoId, fechaTexto },
+            transaccion.Transaccion,
+            cancellationToken: ct)).ConfigureAwait(false);
+
+        const string sqlRecalcularBloqueado = """
+            UPDATE aho_cuenta_ahorro
+            SET saldo_bloqueado = COALESCE((
+                SELECT SUM(b.valor)
+                FROM aho_bloqueo_ahorro b
+                WHERE b.cuenta_ahorro_id = @cuentaAhorroId
+                  AND b.estado = 'VIGENTE'
+            ), 0)
+            WHERE cuenta_ahorro_id = @cuentaAhorroId;
+            """;
+
+        foreach (var cuentaAhorroId in cuentasAfectadas)
+        {
+            await transaccion.Conexion.ExecuteAsync(new CommandDefinition(
+                sqlRecalcularBloqueado,
+                new { cuentaAhorroId },
+                transaccion.Transaccion,
+                cancellationToken: ct)).ConfigureAwait(false);
+        }
+
+        const string sqlCerrarGarantiasReales = """
+            UPDATE cre_credito_garantia
+            SET hasta = CASE WHEN @fechaTexto >= desde THEN @fechaTexto ELSE desde END
+            WHERE credito_id = @creditoId
+              AND hasta IS NULL;
+            """;
+
+        await transaccion.Conexion.ExecuteAsync(new CommandDefinition(
+            sqlCerrarGarantiasReales,
+            new { creditoId, fechaTexto },
+            transaccion.Transaccion,
+            cancellationToken: ct)).ConfigureAwait(false);
     }
 
     private sealed class FilaTitular

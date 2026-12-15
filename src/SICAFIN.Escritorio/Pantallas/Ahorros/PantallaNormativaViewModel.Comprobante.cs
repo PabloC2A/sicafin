@@ -41,7 +41,7 @@ public sealed partial class PantallaNormativaViewModel
             var respuesta = await llamada.ResponseAsync.ConfigureAwait(false);
             var tasa = respuesta.Tasa;
             return LeerRespuesta(captura, respuesta.Error, tasa is null ? null : new ComprobanteTasa(
-                Uuid(tasa.TasaId), Uuid(tasa.ComponenteId), tasa.TasaNominalAnualMillonesimas,
+                Uuid(tasa.TasaId), Uuid(tasa.VersionProductoId), tasa.TasaNominalAnualMillonesimas,
                 tasa.VigenteDesde, Uuid(tasa.ResolucionId)));
         }
 
@@ -106,7 +106,7 @@ public sealed partial class PantallaNormativaViewModel
     private static RespuestaCambio? Validar(CapturaCambio captura, ComprobanteCambio? comprobante) => comprobante switch
     {
         ComprobanteTasa tasa when captura.Accion == AccionProductoAhorro.FijarTasa && tasa.TasaId != Guid.Empty &&
-            tasa.ComponenteId == captura.Componente && tasa.ResolucionId == captura.Resolucion &&
+            tasa.VersionProductoId == captura.Condiciones && tasa.ResolucionId == captura.Resolucion &&
             tasa.TasaNominalAnualMillonesimas == captura.Tasa && tasa.VigenteDesde == captura.Fecha =>
                 new RespuestaCambio(tasa.TasaId, null),
         ComprobanteProducto producto when captura.Accion != AccionProductoAhorro.FijarTasa &&
@@ -148,7 +148,7 @@ public sealed partial class PantallaNormativaViewModel
 
     private static Guid Uuid(string valor) => Guid.TryParseExact(valor, "D", out var id) ? id : Guid.Empty;
 
-    private sealed record CapturaCambio(AccionProductoAhorro Accion, Guid Producto, Guid Componente, Guid Resolucion,
+    private sealed record CapturaCambio(AccionProductoAhorro Accion, Guid Producto, Guid Condiciones, Guid Resolucion,
         long Tasa, string Fecha)
     {
         public string Operacion => Accion switch
@@ -177,7 +177,7 @@ public sealed partial class PantallaNormativaViewModel
         public override Guid Registro => ProductoId;
     }
 
-    private sealed record ComprobanteTasa(Guid TasaId, Guid ComponenteId, long? TasaNominalAnualMillonesimas,
+    private sealed record ComprobanteTasa(Guid TasaId, Guid VersionProductoId, long? TasaNominalAnualMillonesimas,
         string? VigenteDesde, Guid ResolucionId) : ComprobanteCambio
     {
         public override Guid Registro => TasaId;

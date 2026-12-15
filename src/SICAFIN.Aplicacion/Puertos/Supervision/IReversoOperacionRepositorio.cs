@@ -35,13 +35,48 @@ public sealed record MovimientoAhorroOriginalDatos(
     string EstadoCuenta,
     long SaldoContableCuentaCentavos,
     long SaldoBloqueadoCuentaCentavos,
-    Guid ComponenteId,
+    Guid VersionProductoId,
     string Naturaleza,
     long ValorCentavos,
     long SaldoResultanteOriginalCentavos,
     DateOnly FechaValor,
     long SecuenciaMovimiento,
-    long SaldoMinimoComponenteCentavos = 0L);
+    long SaldoMinimoContratoCentavos = 0L);
+
+/// <summary>Datos de un movimiento de aportación patrimonial original sujeto a compensación por reverso.</summary>
+public sealed record MovimientoAportacionOriginalDatos(
+    Guid MovimientoId,
+    Guid TransaccionId,
+    Guid CuentaAportacionId,
+    Guid VersionProductoId,
+    long ValorNominalCentavos,
+    string EstadoCuenta,
+    long CapitalAportadoActualCentavos,
+    string Naturaleza,
+    long ValorCentavos,
+    DateOnly FechaValor);
+
+/// <summary>Datos de un movimiento de fondo institucional original sujeto a compensación por reverso.</summary>
+public sealed record MovimientoFondoOriginalDatos(
+    Guid MovimientoFondoId,
+    Guid FondoId,
+    Guid TransaccionId,
+    Guid? SocioId,
+    string TipoMovimiento,
+    string Naturaleza,
+    long ValorCentavos,
+    long SaldoDisponibleFondoCentavos,
+    DateOnly FechaValor);
+
+/// <summary>Detalle de aplicación de una recaudación compuesta vinculada a una transacción.</summary>
+public sealed record AplicacionRecaudacionOriginalDatos(
+    Guid AplicacionId,
+    Guid TransaccionId,
+    Guid PoliticaCuotaId,
+    Guid SocioId,
+    string TipoDestino,
+    Guid? DestinoId,
+    long ValorCentavos);
 
 /// <summary>Datos de un pago de crédito original y su estado actual.</summary>
 public sealed record PagoCreditoOriginalDatos(
@@ -58,6 +93,14 @@ public sealed record DetallePagoCreditoDatos(
     Guid CuotaId,
     Guid? CargoId,
     string Componente,
+    long ValorCentavos);
+
+/// <summary>Fuente de fondeo registrada para un pago de crédito (<c>cre_pago_fuente</c>).</summary>
+public sealed record FuentePagoCreditoDatos(
+    Guid PagoFuenteId,
+    string TipoFuente,
+    Guid? CuentaAhorroId,
+    Guid? CuentaInstitucionalId,
     long ValorCentavos);
 
 /// <summary>Estado actual de una cuota de crédito para restaurarla tras revertir un pago (<c>cre_cuota_credito</c>).</summary>
@@ -167,11 +210,58 @@ public interface IReversoOperacionRepositorio
         Guid transaccionOriginalId,
         CancellationToken ct = default);
 
-    /// <summary>Obtiene el saldo vigente del último movimiento de un componente de ahorro.</summary>
-    Task<long> ObtenerSaldoActualComponente(
+    /// <summary>Lista los movimientos de aportación patrimonial registrados por la transacción original.</summary>
+    Task<IReadOnlyList<MovimientoAportacionOriginalDatos>> ListarMovimientosAportacionDeTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default);
+
+    /// <summary>Inserta el movimiento compensatorio en <c>apo_movimiento_aportacion</c> y actualiza <c>apo_cuenta_aportacion</c>.</summary>
+    Task RegistrarCompensacionAportacion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid movimientoCompensacionId,
+        Guid transaccionReversoId,
+        Guid movimientoOriginalId,
+        Guid cuentaAportacionId,
+        Guid versionProductoId,
+        string naturalezaContraria,
+        long valorCentavos,
+        long nuevoCapitalCentavos,
+        int nuevosCertificados,
+        long nuevoRemanenteCentavos,
+        DateOnly fechaValor,
+        CancellationToken ct = default);
+
+    /// <summary>Lista los movimientos de fondos institucionales registrados por la transacción original.</summary>
+    Task<IReadOnlyList<MovimientoFondoOriginalDatos>> ListarMovimientosFondoDeTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default);
+
+    /// <summary>Inserta el ajuste compensatorio en <c>fon_movimiento_fondo</c> y actualiza <c>fon_fondo_institucional.saldo_disponible</c>.</summary>
+    Task RegistrarCompensacionFondo(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid movimientoCompensacionId,
+        Guid transaccionReversoId,
+        Guid fondoId,
+        Guid? socioId,
+        string naturalezaContraria,
+        long valorCentavos,
+        long nuevoSaldoDisponibleCentavos,
+        DateOnly fechaValor,
+        CancellationToken ct = default);
+
+    /// <summary>Lista las aplicaciones de recaudación compuesta registradas para la transacción original.</summary>
+    Task<IReadOnlyList<AplicacionRecaudacionOriginalDatos>> ListarAplicacionesRecaudacionDeTransaccion(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionOriginalId,
+        CancellationToken ct = default);
+
+    /// <summary>Obtiene el saldo vigente del último movimiento del contrato de ahorro.</summary>
+    Task<long> ObtenerSaldoActualCuenta(
         ITransaccionUnidadDeTrabajo tx,
         Guid cuentaAhorroId,
-        Guid componenteId,
+        Guid versionProductoId,
         CancellationToken ct = default);
 
     /// <summary>Obtiene la siguiente secuencia de movimiento para una cuenta de ahorro.</summary>
@@ -186,10 +276,10 @@ public interface IReversoOperacionRepositorio
         Guid movimientoId,
         Guid transaccionId,
         Guid cuentaAhorroId,
-        Guid componenteId,
+        Guid versionProductoId,
         string naturaleza,
         long valorCentavos,
-        long saldoResultanteComponenteCentavos,
+        long saldoResultanteCentavos,
         long deltaSaldoContableCentavos,
         DateOnly fechaValor,
         long secuenciaMovimiento,
@@ -204,6 +294,12 @@ public interface IReversoOperacionRepositorio
 
     /// <summary>Lista las imputaciones por cuota de un pago de crédito.</summary>
     Task<IReadOnlyList<DetallePagoCreditoDatos>> ListarDetallesPagoCredito(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid pagoId,
+        CancellationToken ct = default);
+
+    /// <summary>Lista las fuentes de fondeo registradas para un pago de crédito.</summary>
+    Task<IReadOnlyList<FuentePagoCreditoDatos>> ListarFuentesPagoCredito(
         ITransaccionUnidadDeTrabajo tx,
         Guid pagoId,
         CancellationToken ct = default);
@@ -296,8 +392,15 @@ public interface IReversoOperacionRepositorio
         Guid cuentaAhorroId,
         CancellationToken ct = default);
 
-    /// <summary>Resuelve el componente de ahorro donde se acreditó el desembolso o el primero con saldo suficiente.</summary>
-    Task<Guid?> ResolverComponenteParaDebitoAnulacion(
+    /// <summary>Resuelve el contrato y el monto originalmente acreditado en el desembolso.</summary>
+    Task<(Guid VersionProductoId, long MontoAcreditadoCentavos)?> ResolverMovimientoDesembolso(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid transaccionDesembolsoId,
+        Guid cuentaAhorroId,
+        CancellationToken ct = default);
+
+    /// <summary>Resuelve el contrato en el que se acreditó el desembolso.</summary>
+    Task<Guid?> ResolverVersionDeDesembolso(
         ITransaccionUnidadDeTrabajo tx,
         Guid transaccionDesembolsoId,
         Guid cuentaAhorroId,

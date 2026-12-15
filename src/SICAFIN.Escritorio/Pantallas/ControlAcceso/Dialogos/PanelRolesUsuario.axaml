@@ -10,7 +10,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PanelRolesUsuario"
              x:DataType="pan:PantallaUsuariosViewModel">
   <dialogos:DialogoFormulario Titulo="Asignar o retirar un rol"
-                              Subtitulo="Seleccione una cuenta o ingrese el identificador de usuario y el del rol."
+                              Subtitulo="Seleccione el rol del catálogo y su vigencia para la cuenta elegida."
                               MostrarBotonAceptar="False"
                               ComandoCancelar="{Binding CerrarPanelRolesCommand}"
                               MensajeError="{Binding MensajeErrorActual}"
@@ -26,17 +26,22 @@
                                          ColumnSpacing="16"
                                          RowSpacing="12">
             <StackPanel Spacing="4">
-              <TextBlock Text="Identificador de usuario" Classes="etiqueta-campo" />
-              <TextBox x:Name="CampoUsuarioId"
-                       Text="{Binding UsuarioId, Mode=TwoWay}"
-                       AutomationProperties.Name="Identificador de usuario" />
+              <TextBlock Text="Cuenta de usuario" Classes="etiqueta-campo" />
+              <Border Classes="resumen-operacion">
+                <TextBlock x:Name="ResumenUsuarioRolesTexto"
+                           Text="{Binding ResumenUsuarioRoles}"
+                           TextWrapping="Wrap" />
+              </Border>
             </StackPanel>
 
             <StackPanel Spacing="4">
-              <TextBlock Text="Identificador de rol" Classes="etiqueta-campo" />
-              <TextBox x:Name="CampoRolId"
-                       Text="{Binding RolId, Mode=TwoWay}"
-                       AutomationProperties.Name="Identificador de rol" />
+              <TextBlock Text="Rol *" Classes="etiqueta-campo" />
+              <ComboBox x:Name="SelectorRolUsuario"
+                        ItemsSource="{Binding RolesDisponibles}"
+                        SelectedItem="{Binding RolSeleccionado, Mode=TwoWay}"
+                        HorizontalAlignment="Stretch"
+                        PlaceholderText="Seleccione un rol..."
+                        AutomationProperties.Name="Rol" />
             </StackPanel>
 
             <StackPanel Spacing="4">

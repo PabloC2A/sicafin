@@ -51,6 +51,8 @@ public sealed class ModuloContabilidadYCierre : IModuloServicio
         servicios.TryAddScoped<IParametrosVigentes, ParametrosVigentes>();
         servicios.TryAddScoped<ILimitesNormativosRepositorio, LimitesNormativosRepositorio>();
         servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
+        servicios.TryAddScoped<ICapacidadInstitucionalRepositorio, CapacidadInstitucionalRepositorio>();
+        servicios.TryAddScoped<EvaluadorCapacidadInstitucional>();
         servicios.TryAddScoped<UsuarioRepositorio>();
         servicios.TryAddScoped<IUsuarioAccesoRepositorio>(sp => sp.GetRequiredService<UsuarioRepositorio>());
         servicios.TryAddScoped<Contabilizar>();

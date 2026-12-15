@@ -114,6 +114,11 @@ public sealed class ConsentimientoDatos
                 "El identificador de la persona es obligatorio.");
         }
 
+        if (fechaUtc == default)
+        {
+            return Error.Funcional("E-PER-FECHA-CONSENTIMIENTO", "La fecha de consentimiento es obligatoria.");
+        }
+
         var finalidadLimpia = finalidad?.Trim() ?? string.Empty;
         if (string.IsNullOrEmpty(finalidadLimpia) || finalidadLimpia.Length > LongitudMaximaFinalidad)
         {

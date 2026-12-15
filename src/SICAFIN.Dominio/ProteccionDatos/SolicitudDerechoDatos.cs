@@ -110,6 +110,10 @@ public sealed class SolicitudDerechoDatos
     public ResultadoSolicitudDerecho? Resultado { get; private set; }
 
     /// <summary>Indica si la solicitud ya recibió respuesta definitiva.</summary>
+    public string? Motivo { get; private set; }
+
+    public string? SustentoConservacion { get; private set; }
+
     public bool EstaRespondida => RespondidaUtc.HasValue;
 
     /// <summary>Indica el código del parámetro normativo aplicable según el derecho solicitado.</summary>
@@ -213,23 +217,7 @@ public sealed class SolicitudDerechoDatos
             return Error.Funcional("E-AUD-FECHA-RECEPCION", "La fecha de recepción de la solicitud es obligatoria.");
         }
 
-        if (valorPlazo <= 0 || valorPlazo > 3650)
-        {
-            return Error.Funcional(
-                "E-REG-PARAMETRO-PLAZO",
-                "El valor del parámetro normativo de plazo debe ser positivo y encontrarse dentro de rango.");
-        }
-
-        var dias = (int)valorPlazo;
-        var unidad = unidadPlazo?.Trim().ToUpperInvariant() ?? string.Empty;
-        return unidad switch
-        {
-            "DIAS" => fechaRecepcion.AddDays(dias),
-            "DIAS_TERMINO" => SumarDiasTermino(fechaRecepcion, dias, feriadosVigentes),
-            _ => Error.Tecnico(
-                "E-REG-UNIDAD-PARAMETRO",
-                $"La unidad normativa '{unidadPlazo}' no es compatible con el cálculo de plazos de derechos LOPDP (DIAS o DIAS_TERMINO)."),
-        };
+        return PlazoNormativo.Calcular(fechaRecepcion, valorPlazo, unidadPlazo, feriadosVigentes);
     }
 
     /// <summary>Registra una nueva solicitud de derecho del titular con la fecha límite calculada.</summary>
@@ -250,13 +238,18 @@ public sealed class SolicitudDerechoDatos
             return Error.Funcional("E-PER-SOCIO-ID", "El identificador del socio titular es obligatorio.");
         }
 
+        if (!Enum.IsDefined(derecho))
+        {
+            return Error.Funcional("E-AUD-DERECHO-INVALIDO", "El derecho solicitado no es válido.");
+        }
+
         if (recibidaUtc == default)
         {
             return Error.Funcional("E-AUD-FECHA-RECEPCION", "La fecha y hora UTC de recepción es obligatoria.");
         }
 
         var utc = recibidaUtc.ToUniversalTime();
-        var fechaRecepcion = DateOnly.FromDateTime(utc.UtcDateTime);
+        var fechaRecepcion = FechaInstitucional.DesdeUtc(utc);
         if (fechaLimite == default || fechaLimite < fechaRecepcion)
         {
             return Error.Funcional(
@@ -293,6 +286,11 @@ public sealed class SolicitudDerechoDatos
                 "La solicitud de derechos del titular ya cuenta con una respuesta registrada.");
         }
 
+        if (!Enum.IsDefined(resultado))
+        {
+            return Error.Funcional("E-AUD-RESULTADO-INVALIDO", "El resultado de atención no es válido.");
+        }
+
         if (respondidaUtc == default)
         {
             return Error.Funcional("E-AUD-FECHA-RESPUESTA", "La fecha UTC de respuesta es obligatoria.");
@@ -314,13 +312,18 @@ public sealed class SolicitudDerechoDatos
                 "Debe registrar el motivo de la respuesta dentro del límite de 2000 caracteres.");
         }
 
+        var sustentoLimpio = sustentoConservacion?.Trim();
+        if (sustentoLimpio is { Length: > LongitudMaximaMotivo })
+        {
+            return Error.Funcional("E-AUD-SUSTENTO-CONSERVACION-REQUERIDO", "El sustento de conservación supera el límite permitido.");
+        }
+
         var esDerechoAfectadoPorConservacion = Derecho is DerechoTitular.Eliminacion
             or DerechoTitular.Oposicion
             or DerechoTitular.Suspension;
 
         if (esDerechoAfectadoPorConservacion && subsisteConservacionLegal)
         {
-            var sustentoLimpio = sustentoConservacion?.Trim() ?? string.Empty;
             if (string.IsNullOrEmpty(sustentoLimpio))
             {
                 return Error.Funcional(
@@ -338,6 +341,8 @@ public sealed class SolicitudDerechoDatos
 
         RespondidaUtc = respuestaUtc;
         Resultado = resultado;
+        Motivo = motivoLimpio;
+        SustentoConservacion = sustentoLimpio;
         return Comun.Resultado.Exito();
     }
 
@@ -356,6 +361,13 @@ public sealed class SolicitudDerechoDatos
             return Error.Funcional(
                 "E-AUD-NO-ES-PORTABILIDAD",
                 "La exportación estructurada de datos solo puede ejecutarse sobre una solicitud de derecho de PORTABILIDAD.");
+        }
+
+        if (Resultado != ResultadoSolicitudDerecho.Atendida)
+        {
+            return Error.Funcional(
+                "E-AUD-PORTABILIDAD-NO-ATENDIDA",
+                "La exportación de portabilidad requiere que la solicitud haya sido resuelta en estado ATENDIDA.");
         }
 
         if (!titularAcreditado)
@@ -384,7 +396,8 @@ public sealed class SolicitudDerechoDatos
     }
 
     /// <summary>Indica si la respuesta se registra dentro de la fecha límite legal.</summary>
-    public bool EstaDentroDePlazo(DateOnly fechaEvaluacion) => fechaEvaluacion <= FechaLimite;
+    public bool EstaDentroDePlazo(DateOnly fechaEvaluacion) =>
+        fechaEvaluacion >= FechaInstitucional.DesdeUtc(RecibidaUtc) && fechaEvaluacion <= FechaLimite;
 
     /// <summary>Reconstruye una solicitud persistida desde almacenamiento SQLite.</summary>
     public static SolicitudDerechoDatos Reconstruir(
@@ -394,7 +407,9 @@ public sealed class SolicitudDerechoDatos
         DateTimeOffset recibidaUtc,
         DateOnly fechaLimite,
         DateTimeOffset? respondidaUtc,
-        ResultadoSolicitudDerecho? resultado) =>
+        ResultadoSolicitudDerecho? resultado,
+        string? motivo = null,
+        string? sustentoConservacion = null) =>
         new(
             solicitudDerechoId,
             socioId,
@@ -402,11 +417,9 @@ public sealed class SolicitudDerechoDatos
             recibidaUtc.ToUniversalTime(),
             fechaLimite,
             respondidaUtc?.ToUniversalTime(),
-            respondidaUtc.HasValue ? resultado : null);
-
-    private static DateOnly SumarDiasTermino(
-        DateOnly fechaInicio,
-        int diasTermino,
-        IReadOnlyCollection<DateOnly>? feriadosVigentes) =>
-        CalendarioHabil.SumarDiasTermino(fechaInicio, diasTermino, feriadosVigentes).Valor;
+            respondidaUtc.HasValue ? resultado : null)
+        {
+            Motivo = respondidaUtc.HasValue ? motivo : null,
+            SustentoConservacion = respondidaUtc.HasValue ? sustentoConservacion : null,
+        };
 }

@@ -2,11 +2,12 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
-using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -21,6 +22,18 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             if (fila.Id is { Length: > 0 } id)
             {
                 FeriadoAnteriorId = BajaFeriadoId = id;
+            }
+        };
+
+        TablaParametrosInstitucionales.FilaSeleccionada += fila =>
+        {
+            if (!string.IsNullOrWhiteSpace(fila.C1))
+            {
+                InstCodigoParametro = fila.C1;
+                InstValorParametroTexto = fila.C2;
+                InstUnidadParametro = fila.C3;
+                InstVigenteDesde = fila.C4;
+                InstVigenteHasta = fila.C5;
             }
         };
     }
@@ -38,11 +51,103 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
         Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();
 
+    private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient ClienteSeguridad =>
+        Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
+
     public IReadOnlyList<string> SentidosValidacion { get; } = [string.Empty, "MAXIMO", "MINIMO"];
     public IReadOnlyList<string> AmbitosFeriado { get; } = ["NACIONAL", "LOCAL"];
 
+    public TablaTextoViewModel TablaParametrosInstitucionales { get; } = new("CÓDIGO", "VALOR", "UNIDAD", "DESDE", "HASTA");
     public TablaTextoViewModel TablaParametros { get; } = new("CÓDIGO", "VALOR", "UNIDAD", "DESDE", "HASTA");
     public TablaTextoViewModel TablaFeriados { get; } = new("FECHA", "NOMBRE", "ÁMBITO", "DESDE", "HASTA");
+
+    // Parámetros institucionales versionados (v14 — sin biblioteca jurídica)
+    [ObservableProperty] public partial string InstFiltroCodigo { get; set; } = string.Empty;
+    [ObservableProperty] public partial string InstCodigoParametro { get; set; } = string.Empty;
+    [ObservableProperty] public partial string InstValorParametroTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string InstUnidadParametro { get; set; } = string.Empty;
+    [ObservableProperty] public partial string InstVigenteDesde { get; set; } = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    [ObservableProperty] public partial string InstVigenteHasta { get; set; } = string.Empty;
+    [ObservableProperty] public partial string InstReferenciaOrigen { get; set; } = string.Empty;
+
+    [RelayCommand]
+    private Task ConsultarParametrosInstitucionalesAsync(CancellationToken ct) =>
+        LeerAsync(
+            token => ClienteSeguridad.ListarParametrosInstitucionalesAsync(
+                new ListarParametrosInstitucionalesSolicitud
+                {
+                    Codigo = InstFiltroCodigo.Trim(),
+                    Limite = 200,
+                },
+                deadline: Plazo(15),
+                cancellationToken: token),
+            static r => r.Exito,
+            static r => r.Error,
+            r =>
+            {
+                TablaParametrosInstitucionales.Cargar(r.Parametros.Select(p => new FilaTexto(
+                    p.Codigo,
+                    p.Valor.ToString(CultureInfo.InvariantCulture),
+                    p.Unidad,
+                    p.VigenteDesde,
+                    p.VigenteHasta,
+                    p.ParametroInstitucionalId)));
+                AvisarExito($"Se consultaron {r.Parametros.Count} parámetros institucionales versionados.");
+            },
+            "No se pudieron consultar los parámetros institucionales.",
+            ct);
+
+    [RelayCommand]
+    private Task RegistrarParametroInstitucionalAsync(CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(InstCodigoParametro) || string.IsNullOrWhiteSpace(InstUnidadParametro))
+        {
+            AvisarError("El código y la unidad del parámetro institucional son obligatorios.");
+            return Task.CompletedTask;
+        }
+
+        if (!long.TryParse(InstValorParametroTexto.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var valor) || valor < 0)
+        {
+            AvisarError("El valor del parámetro institucional debe ser un entero mayor o igual a cero.");
+            return Task.CompletedTask;
+        }
+
+        if (!DateOnly.TryParseExact(InstVigenteDesde.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+        {
+            AvisarError("La fecha de inicio de vigencia debe tener formato yyyy-MM-dd.");
+            return Task.CompletedTask;
+        }
+
+        if (!string.IsNullOrWhiteSpace(InstVigenteHasta)
+            && !DateOnly.TryParseExact(InstVigenteHasta.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+        {
+            AvisarError("La fecha de fin de vigencia debe tener formato yyyy-MM-dd.");
+            return Task.CompletedTask;
+        }
+
+        return EscribirAsync(
+            "institucion.registrar_parametro",
+            (cmdId, token) => ClienteSeguridad.RegistrarParametroInstitucionalAsync(
+                new RegistrarParametroInstitucionalSolicitud
+                {
+                    ComandoId = cmdId,
+                    Codigo = InstCodigoParametro.Trim(),
+                    Valor = valor,
+                    Unidad = InstUnidadParametro.Trim(),
+                    VigenteDesde = InstVigenteDesde.Trim(),
+                    VigenteHasta = InstVigenteHasta.Trim(),
+                    ReferenciaOrigen = InstReferenciaOrigen.Trim(),
+                },
+                deadline: Plazo(15),
+                cancellationToken: token),
+            static r => r.Exito ? null : r.Error,
+            r =>
+            {
+                AvisarExito($"Parámetro institucional {r.Parametro?.Codigo ?? InstCodigoParametro} registrado con vigencia {InstVigenteDesde}.");
+                _ = ConsultarParametrosInstitucionalesAsync(CancellationToken.None);
+            },
+            ct);
+    }
     public ObservableCollection<OpcionNormaCatalogo> NormasDisponibles { get; } = [];
     public ObservableCollection<OpcionNormaCatalogo> NormasOpcionalesDisponibles { get; } = [];
 
@@ -633,7 +738,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
         var consultaTask = ConsultarParametrosCommand.CanExecute(null) ? ConsultarParametrosCommand.ExecuteAsync(null) : Task.CompletedTask;
         await Task.WhenAll(normasTask, consultaTask);
 
-        var (normas, aviso) = normasTask.Result;
+        var (normas, aviso) = await normasTask.ConfigureAwait(false);
         NormasDisponibles.Clear();
         NormasOpcionalesDisponibles.Clear();
         NormasOpcionalesDisponibles.Add(new OpcionNormaCatalogo(string.Empty, "Sin norma vinculada"));

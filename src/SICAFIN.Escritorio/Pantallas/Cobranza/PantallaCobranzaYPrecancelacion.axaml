@@ -37,7 +37,7 @@
       </Border>
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Mora y cobranza" IsVisible="{Binding PuedeVerCobranza}">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
             <diseno:BarraFiltros TextoBusqueda="{Binding FiltroCreditoMoraId, Mode=TwoWay}"
                                  MarcadorBusqueda="Código del crédito (vacío para toda la cartera en mora)"
                                  ComandoBuscar="{Binding ConsultarMoraCommand}"
@@ -149,7 +149,7 @@
         </TabItem>
 
         <TabItem Header="Precancelación" IsVisible="{Binding PuedeVerPrecancelacion}">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Simular precancelación (sin penalidad)" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -183,7 +183,7 @@
               </StackPanel>
             </Border>
 
-            <Border Classes="tarjeta" IsVisible="{Binding PuedePrecancelar}">
+            <Border Classes="tarjeta" IsVisible="{Binding PuedePrecancelar}" IsEnabled="{Binding PuedeEditar}">
               <StackPanel Spacing="12">
                 <TextBlock Text="Ejecutar precancelación en ventanilla" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">

@@ -20,14 +20,57 @@ public sealed class ActualizadorBase : IActualizadorBase
     /// <summary>Crea el actualizador sin scripts externos adicionales.</summary>
     /// <param name="fabrica">Fábrica de conexiones con soporte de administración técnica.</param>
     public ActualizadorBase(FabricaConexiones fabrica)
-        : this(fabrica, new Dictionary<int, string>(), null)
+        : this(fabrica, MigracionesIncluidas(), null)
     {
     }
 
     /// <summary>Crea el actualizador con comprobación de respaldo vigente.</summary>
     public ActualizadorBase(FabricaConexiones fabrica, IRespaldoBase respaldo)
-        : this(fabrica, new Dictionary<int, string>(), respaldo ?? throw new ArgumentNullException(nameof(respaldo)))
+        : this(fabrica, MigracionesIncluidas(), respaldo ?? throw new ArgumentNullException(nameof(respaldo)))
     {
+    }
+
+    private static Dictionary<int, string> MigracionesIncluidas()
+    {
+        return new Dictionary<int, string>
+        {
+            [5] = LeerRecurso("SICAFIN.Migraciones.ContratosAhorro.sql"),
+            [6] = LeerRecurso("SICAFIN.Migraciones.PagosMultifuente.sql"),
+            [7] = LeerRecurso("SICAFIN.Migraciones.AportacionesPatrimoniales.sql"),
+            [8] = LeerRecurso("SICAFIN.Migraciones.FondosYRecaudacion.sql"),
+            [9] = LeerRecurso("SICAFIN.Migraciones.MedidaAlivioTerritorioAmbito.sql"),
+            [10] = LeerRecurso("SICAFIN.Migraciones.MatrizContableComponentesRecaudacion.sql"),
+            [11] = LeerRecurso("SICAFIN.Migraciones.TriggersAuditoriaAportacionesFondosRecaudacion.sql"),
+            [12] = LeerRecurso("SICAFIN.Migraciones.CapacidadesInstitucionales.sql"),
+            [13] = LeerRecurso("SICAFIN.Migraciones.AutorizacionesExternasYHistorialAuditoria.sql"),
+            [14] = LeerRecurso("SICAFIN.Migraciones.ParametrosPoliticasYDocumentos.sql"),
+            [15] = LeerRecurso("SICAFIN.Migraciones.DesacopleCreditoPoliticaYAuditoria.sql"),
+            [16] = LeerRecurso("SICAFIN.Migraciones.ConsolidarXorYAuditoriaSolicitudCredito.sql"),
+            [17] = LeerRecurso("SICAFIN.Migraciones.RemediacionOla1IntegridadYSemilla.sql"),
+        };
+    }
+
+    private static string LeerRecurso(string nombre)
+    {
+        using var recurso = typeof(ActualizadorBase).Assembly.GetManifestResourceStream(nombre)
+            ?? throw new InvalidOperationException($"Falta la migración embebida {nombre}.");
+        using var lector = new StreamReader(recurso);
+        return lector.ReadToEnd();
+    }
+
+    public static ActualizadorBase ConMigracionesIncluidas(FabricaConexiones fabrica,
+        IReadOnlyDictionary<int, string> adicionales, IRespaldoBase respaldo)
+    {
+        var scripts = MigracionesIncluidas();
+        foreach (var (version, sql) in adicionales)
+        {
+            if (!scripts.TryAdd(version, sql))
+            {
+                throw new InvalidOperationException($"La migración {version} ya forma parte de la aplicación.");
+            }
+        }
+
+        return new ActualizadorBase(fabrica, scripts, respaldo);
     }
 
     private ActualizadorBase(FabricaConexiones fabrica, IReadOnlyDictionary<int, string> scriptsPorVersion, IRespaldoBase? respaldo)
@@ -59,6 +102,54 @@ public sealed class ActualizadorBase : IActualizadorBase
         using var conexion = _fabrica.AbrirAdministracionTecnica();
         var version = VerificacionArranque.ObtenerVersionEsquema(conexion);
         return Task.FromResult(version);
+    }
+
+    /// <summary>Resultado desacoplado de migración para la capa de servicio/CLI.</summary>
+    public sealed record ResultadoMigracionBase(
+        bool Exito,
+        bool AplicoCambios,
+        string? RutaRespaldoPrevio = null,
+        string? CodigoError = null,
+        string? MensajeError = null);
+
+    /// <summary>
+    /// Genera automáticamente un respaldo cifrado verificado previo y ejecuta <see cref="AplicarMigraciones"/>
+    /// sin exponer tipos de dominio a la capa Servicio.
+    /// </summary>
+    public static async Task<ResultadoMigracionBase> MigrarConRespaldoPrevioParaServicio(
+        FabricaConexiones fabrica,
+        int versionObjetivo,
+        string carpetaRespaldos,
+        TimeProvider reloj,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(fabrica);
+        ArgumentException.ThrowIfNullOrWhiteSpace(carpetaRespaldos);
+        ArgumentNullException.ThrowIfNull(reloj);
+
+        var respaldo = new RespaldoBase(fabrica, reloj);
+        var actualizador = new ActualizadorBase(fabrica, respaldo);
+        var versionActual = await actualizador.ObtenerVersionActual(ct).ConfigureAwait(false);
+        if (versionActual >= versionObjetivo)
+        {
+            return new ResultadoMigracionBase(true, false);
+        }
+
+        var sello = reloj.GetUtcNow().ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+        var rutaRespaldo = Path.Combine(
+            Path.GetFullPath(carpetaRespaldos),
+            $"pre-migracion-v{versionActual}-a-v{versionObjetivo}-{sello}.db");
+
+        var copia = await respaldo.GenerarCopia(rutaRespaldo, ct).ConfigureAwait(false);
+        if (copia.EsFallo)
+        {
+            return new ResultadoMigracionBase(false, false, null, copia.Error.Codigo, copia.Error.Mensaje);
+        }
+
+        var r = await actualizador.AplicarMigraciones(versionObjetivo, ct).ConfigureAwait(false);
+        return r.EsExito
+            ? new ResultadoMigracionBase(true, r.Valor, copia.Valor.Ruta)
+            : new ResultadoMigracionBase(false, false, copia.Valor.Ruta, r.Error.Codigo, r.Error.Mensaje);
     }
 
     /// <inheritdoc />
@@ -217,10 +308,22 @@ public sealed class ActualizadorBase : IActualizadorBase
             }
 
             var arranque = _fabrica.VerificarArranque();
-            if (arranque.Estado != EstadoArranque.Operativo)
+            if (arranque.Estado == EstadoArranque.Fallido)
             {
-                return
-                    Error.Tecnico("E-OPE-MIGRACION-VALIDACION", string.Join(" ", arranque.Fallas));
+                var detalle = string.Join(" ", arranque.Fallas);
+                return Error.Tecnico(
+                    "E-OPE-MIGRACION-VALIDACION",
+                    string.IsNullOrWhiteSpace(detalle)
+                        ? "La verificación posterior a la migración falló."
+                        : detalle);
+            }
+
+            if (arranque.Estado == EstadoArranque.Restringido
+                && versionObjetivo >= _fabrica.Opciones.VersionEsquemaEsperada)
+            {
+                return Error.Tecnico(
+                    "E-OPE-MIGRACION-VALIDACION",
+                    "La base permaneció en estado restringido tras migrar a la versión esperada.");
             }
 
             return Resultado<bool>.Exito(true);
@@ -228,6 +331,12 @@ public sealed class ActualizadorBase : IActualizadorBase
         catch (ErrorConexion error)
         {
             return Error.Tecnico("E-OPE-MIGRACION-CONEXION", error.Message);
+        }
+        catch (SqliteException error) when (error.SqliteErrorCode == 19 &&
+            error.Message.Contains("contrato_unico_y_conciliado", StringComparison.Ordinal))
+        {
+            return Error.Funcional("E-OPE-MIGRACION-CONTRATO",
+                "Hay cuentas sin una asociación única o con saldos sin conciliar. Revise el diario antes de migrar.");
         }
         catch (SqliteException error)
         {

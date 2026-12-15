@@ -55,8 +55,8 @@ public sealed partial class PantallaContabilidadViewModel
         new("", "Todos los módulos"),
         new("AHO", "Ahorro"),
         new("CRE", "Crédito"),
-        new("CAJ", "Caja"),
-        new("NOM", "Nómina"),
+        new("TES", "Tesorería"),
+        new("PER", "Socios y personal"),
         new("CON", "Contabilidad"),
     ];
 

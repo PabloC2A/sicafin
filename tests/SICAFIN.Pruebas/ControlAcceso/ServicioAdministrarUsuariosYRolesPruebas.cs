@@ -195,9 +195,10 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
                 return SeguridadAsync("CrearRol", solicitud);
             }
 
-            // The seeded role has no permissions and cannot be redefined through CrearRol.
-            Assert.Equal(0L, await cn.ExecuteScalarAsync<long>(
-                "SELECT count(*) FROM aud_rol_permiso WHERE permiso = @permiso;", new { permiso }));
+            // The seeded role Oficial de Cumplimiento includes the permission and cannot be redefined through CrearRol.
+            Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
+                "SELECT count(*) FROM aud_rol_permiso WHERE permiso = @permiso AND rol_id = @rolOficialId;",
+                new { permiso, rolOficialId }));
             ExigirRechazo(await CrearRolConPermisoAsync(Rol.NombreOficialCumplimiento), "E-AUD-019");
 
             var complementoId = LeerCampo<string>(
@@ -238,8 +239,12 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
             var oficialId = await CrearUsuarioAsync("oficial.cumplimiento", "1701000089", rolOficialId);
             await CrearUsuarioAsync("solo.complemento", "1710034065", complementoId);
 
-            // Role without the permission: denied.
-            ExigirRechazo(await MantenerComoAsync("oficial.cumplimiento"), "E-SEG-PERMISO");
+            // Seeded Oficial de Cumplimiento already includes the permission and can maintain lists directly.
+            var autorizado = ExigirExito(await MantenerComoAsync("oficial.cumplimiento"));
+            var elementoId = LeerCampo<string>(autorizado, "elemento_id");
+            Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
+                "SELECT count(*) FROM pla_lista_control WHERE lista_id = @id;",
+                new { id = elementoId }));
 
             canal.EstablecerSesion(admin.TokenSesion);
             ExigirExito(await SeguridadAsync("AsignarRol", Solicitud(
@@ -248,18 +253,15 @@ public sealed class ServicioAdministrarUsuariosYRolesPruebas : BaseDePrueba
                 ("rol_id", complementoId),
                 ("desde", desde))));
 
-            var autorizado = ExigirExito(await MantenerComoAsync("oficial.cumplimiento"));
-            var elementoId = LeerCampo<string>(autorizado, "elemento_id");
+            // Effective permission granted via custom/complementary role authorizes execution (Ola 2 RBAC).
+            ExigirExito(await MantenerComoAsync("solo.complemento"));
+
+            Assert.Equal(6L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM pla_lista_control;"));
             Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
-                "SELECT count(*) FROM pla_lista_control WHERE lista_id = @id;",
-                new { id = elementoId }));
-
-            // Permission without the officer role: denied.
-            ExigirRechazo(await MantenerComoAsync("solo.complemento"), "E-SEG-PERMISO");
-
-            Assert.Equal(5L, await cn.ExecuteScalarAsync<long>("SELECT count(*) FROM pla_lista_control;"));
-            Assert.Equal(complementoId, await cn.ExecuteScalarAsync<string>(
-                "SELECT rol_id FROM aud_rol_permiso WHERE permiso = @permiso;", new { permiso }));
+                "SELECT count(*) FROM aud_rol_permiso WHERE rol_id = @rol AND permiso = @permiso;",
+                new { rol = complementoId, permiso }));
+            Assert.True(await cn.ExecuteScalarAsync<long>(
+                "SELECT count(*) FROM aud_rol_permiso WHERE permiso = @permiso;", new { permiso }) >= 2L);
             Assert.Equal(1L, await cn.ExecuteScalarAsync<long>(
                 """
                 SELECT count(*) FROM aud_bitacora_auditoria

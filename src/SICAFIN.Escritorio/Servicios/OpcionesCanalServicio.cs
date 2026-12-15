@@ -36,8 +36,11 @@ internal enum EstadoConexionServidor
 /// <summary>Configuración del canal gRPC sobre TLS del escritorio.</summary>
 public sealed class OpcionesCanalServicio
 {
-    /// <summary>Nombre del archivo JSON de configuración ubicado junto al ejecutable del escritorio.</summary>
+    /// <summary>Nombre del archivo JSON de configuración del canal del escritorio.</summary>
     public const string ArchivoConfiguracionPredeterminado = "escritorio.json";
+
+    /// <summary>Variable de entorno opcional para señalar explícitamente el archivo <c>escritorio.json</c> (por ejemplo en desarrollo local).</summary>
+    public const string VariableEntornoConfiguracion = "SICAFIN_ESCRITORIO_CONFIG";
 
     /// <summary>Dirección HTTPS del servicio en la red local (puerto 5443 por defecto).</summary>
     public string DireccionServidor { get; init; } = "https://localhost:5443";
@@ -61,21 +64,69 @@ public sealed class OpcionesCanalServicio
     public TimeSpan RetrasoBaseReintento { get; init; } = TimeSpan.FromMilliseconds(200);
 
     /// <summary>
-    /// Carga y valida la configuración del canal gRPC desde <c>escritorio.json</c> junto al
-    /// ejecutable (o desde <paramref name="rutaArchivo"/>) exigiendo URL HTTPS, certificado de
-    /// autoridad certificadora existente y huella SPKI SHA-256 de 64 caracteres hexadecimales.
-    ///</summary>
+    /// Resuelve la ruta del archivo <c>escritorio.json</c> separando binarios inmutables de configuración de máquina:
+    /// 1) <paramref name="rutaArchivo"/> explícita;
+    /// 2) variable de entorno <see cref="VariableEntornoConfiguracion"/> (Fail Fast si apunta a un archivo inexistente);
+    /// 3) ruta de máquina <c>%ProgramData%\SICAFIN\configuracion\escritorio\escritorio.json</c>;
+    /// 4) ruta portátil junto al ejecutable (<c>AppContext.BaseDirectory\escritorio.json</c>).
+    /// Nunca busca en <c>%LOCALAPPDATA%</c> por defecto para impedir secuestro de confianza TLS por usuarios sin privilegios.
+    /// </summary>
+    internal static string ResolverRutaConfiguracion(
+        string? rutaArchivo = null,
+        Func<string, string?>? leerVariableEntorno = null,
+        string? rutaProgramData = null,
+        string? rutaBaseEjecutable = null)
+    {
+        if (!string.IsNullOrWhiteSpace(rutaArchivo))
+        {
+            return Path.GetFullPath(rutaArchivo.Trim());
+        }
+
+        var lectorEntorno = leerVariableEntorno ?? Environment.GetEnvironmentVariable;
+        var desdeEntorno = lectorEntorno(VariableEntornoConfiguracion);
+        if (!string.IsNullOrWhiteSpace(desdeEntorno))
+        {
+            return Path.GetFullPath(Environment.ExpandEnvironmentVariables(desdeEntorno.Trim()));
+        }
+
+        var baseProgramData = rutaProgramData ?? Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+        var rutaMaquina = string.IsNullOrWhiteSpace(baseProgramData)
+            ? null
+            : Path.Combine(baseProgramData, "SICAFIN", "configuracion", "escritorio", ArchivoConfiguracionPredeterminado);
+
+        if (rutaMaquina is not null && File.Exists(rutaMaquina))
+        {
+            return rutaMaquina;
+        }
+
+        var baseEjecutable = string.IsNullOrWhiteSpace(rutaBaseEjecutable)
+            ? AppContext.BaseDirectory
+            : rutaBaseEjecutable;
+        var rutaPortatil = Path.Combine(baseEjecutable, ArchivoConfiguracionPredeterminado);
+        if (File.Exists(rutaPortatil))
+        {
+            return rutaPortatil;
+        }
+
+        return rutaMaquina ?? rutaPortatil;
+    }
+
+    /// <summary>
+    /// Carga y valida la configuración del canal gRPC desde <paramref name="rutaArchivo"/>,
+    /// <see cref="VariableEntornoConfiguracion"/>, <c>%ProgramData%\SICAFIN\configuracion\escritorio\escritorio.json</c>
+    /// o junto al ejecutable, exigiendo URL HTTPS, certificado CA existente y huella SPKI SHA-256 de 64 hexadecimales.
+    /// </summary>
     public static OpcionesCanalServicio CargarDesdeArchivo(string? rutaArchivo = null)
     {
-        var ruta = string.IsNullOrWhiteSpace(rutaArchivo)
-            ? Path.Combine(AppContext.BaseDirectory, ArchivoConfiguracionPredeterminado)
-            : Path.GetFullPath(rutaArchivo);
+        var ruta = ResolverRutaConfiguracion(rutaArchivo);
 
         if (!File.Exists(ruta))
         {
             throw new InvalidOperationException(
                 $"No se encontró el archivo de configuración del escritorio '{ruta}'. " +
-                "Cree 'escritorio.json' junto al ejecutable con DireccionServidor (https://...), RutaCertificadoCaInterna y HuellaSpkiCaSha256.");
+                "Configure 'escritorio.json' en '%ProgramData%\\SICAFIN\\configuracion\\escritorio\\escritorio.json' " +
+                $"(o señale su ruta con {VariableEntornoConfiguracion} en desarrollo local) con DireccionServidor (https://...), " +
+                "RutaCertificadoCaInterna y HuellaSpkiCaSha256.");
         }
 
         ConfiguracionEscritorioDto? dto;

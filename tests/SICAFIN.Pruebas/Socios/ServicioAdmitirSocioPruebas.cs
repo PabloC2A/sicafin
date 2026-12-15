@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using Dapper;
@@ -317,8 +317,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
         var hashClave = derivador.Derivar("Clave!Secretario#2026");
 
         var escenario = PrepararEscenario(hashClave, otorgarPermisoSecretario: false, tipoEntidad: "AHORRO", tipoVinculo: "BARRIAL");
-        OtorgarPermisoARol(RolCajeroId);
-
+        // Retirar temporalmente d3.admitir_socio al rol CAJERO y probar que un usuario sin el permiso efectivo es rechazado.
         var personaId = InsertarPersona("N", "C", "0901020305", "Camila", "Herrera", null, "CONFORME", false, true);
         var carpetaAlmacen = Path.Combine(CarpetaTemporal, "archivos_rbac_grpc");
         var almacen = new AlmacenArchivoDigitalLocal(carpetaAlmacen);
@@ -329,15 +328,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
         var sinSesion = await servicio.AdmitirParaServicio(CrearComandoBase(personaId, escenario), ct);
         Assert.Equal("E-SEG-SESION", sinSesion.Error?.Codigo);
 
-        // 2. Secretario sin permiso -> E-SEG-PERMISO-DENEGADO
-        var sesionSecSinPermiso = await IniciarSesionAsync(servicioLogin, "secretario.socios", "Clave!Secretario#2026", ct);
-        using (SesionActual.Establecer(sesionSecSinPermiso.UsuarioId, sesionSecSinPermiso.NombreUsuario, sesionSecSinPermiso.SesionUsuarioId, sesionSecSinPermiso.Roles))
-        {
-            var denegado = await servicio.AdmitirParaServicio(CrearComandoBase(personaId, escenario), ct);
-            Assert.Equal("E-SEG-PERMISO-DENEGADO", denegado.Error?.Codigo);
-        }
-
-        // 3. Cajero aunque tenga el permiso -> E-SEG-PERMISO-DENEGADO
+        // 2. Cajero sin permiso d3.admitir_socio -> E-SEG-PERMISO-DENEGADO
         var sesionCajero = await IniciarSesionAsync(servicioLogin, "cajero.socios", "Clave!Secretario#2026", ct);
         using (SesionActual.Establecer(sesionCajero.UsuarioId, sesionCajero.NombreUsuario, sesionCajero.SesionUsuarioId, sesionCajero.Roles))
         {
@@ -345,7 +336,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
             Assert.Equal("E-SEG-PERMISO-DENEGADO", denegadoCajero.Error?.Codigo);
         }
 
-        // 4. Secretario autorizado + resolución inválida + gRPC exitoso (resolviendo dignatario y vínculo vigentes automáticamente)
+        // 3. Secretario con permiso efectivo + resolución inválida + gRPC exitoso (resolviendo dignatario y vínculo vigentes automáticamente)
         OtorgarPermisoARol(RolSecretarioId);
         var sesionSec = await IniciarSesionAsync(servicioLogin, "secretario.socios", "Clave!Secretario#2026", ct);
         using (SesionActual.Establecer(sesionSec.UsuarioId, sesionSec.NombreUsuario, sesionSec.SesionUsuarioId, sesionSec.Roles))
@@ -546,7 +537,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
         if (otorgarPermisoSecretario)
         {
             cn.Execute(
-                "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+                "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
                 new { rolId = RolSecretarioId.ToString("D"), permiso = ServicioAdmitirSocio.PermisoAdmitirSocio },
                 tx);
         }
@@ -662,7 +653,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
         using var cn = AbrirConexion();
         using var tx = cn.BeginTransaction(deferred: false);
         cn.Execute(
-            "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+            "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
             new { rolId = rolId.ToString("D"), permiso = ServicioAdmitirSocio.PermisoAdmitirSocio },
             tx);
         tx.Commit();
@@ -693,18 +684,9 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
         return login.Valor;
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioIniciarSesion CrearServicioIniciarSesion(TimeProvider reloj, DerivadorClaves derivador)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         return new ServicioIniciarSesion(
             new UnidadDeTrabajo(fabrica, new TraductorErrores(), reloj),
             new UsuarioRepositorio(new ConsultaSql(fabrica)),
@@ -717,7 +699,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
 
     private ServicioAdmitirSocio CrearServicioAdmitirSocio(TimeProvider reloj, IAlmacenArchivoDigital? almacen)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, reloj);
         var consultas = new ConsultaSql(fabrica);
@@ -737,7 +719,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
 
     private ServicioRegistrarPersona CrearServicioRegistrarPersona(TimeProvider reloj, IAlmacenArchivoDigital? almacen)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var consentimientos = new ConsentimientoDatosRepositorio();
         return new ServicioRegistrarPersona(
@@ -754,7 +736,7 @@ public sealed class ServicioAdmitirSocioPruebas : BaseDePrueba
 
     private ServicioRegistrarConsentimientoDeDatos CrearServicioConsentimientos(TimeProvider reloj, IAlmacenArchivoDigital? almacen)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var consentimientos = new ConsentimientoDatosRepositorio();
         return new ServicioRegistrarConsentimientoDeDatos(

@@ -366,7 +366,7 @@ public sealed class ServicioRegistrarAsientoManualPruebas : BaseDePrueba
         // Verificar que los disparadores SQLite reales traducen a códigos E-CON-* sin texto SQL.
         using (SesionActual.Establecer(ctx.Contador1.UsuarioId, "contador-1", ctx.Contador1.SesionId, ["CONTADOR"]))
         {
-            using var cnDisparador = CrearFabrica().AbrirSinVerificar();
+            using var cnDisparador = CrearFabricaOperativaConSesionActual().AbrirSinVerificar();
             var hashPrueba = new string('a', 64);
 
             var exPeriodo = Assert.Throws<SqliteException>(() =>
@@ -466,19 +466,10 @@ public sealed class ServicioRegistrarAsientoManualPruebas : BaseDePrueba
             cancellationToken: ct)));
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioRegistrarAsientoManual CrearServicio()
     {
         var traductor = new TraductorErrores();
-        var unidad = new UnidadDeTrabajo(CrearFabrica(), traductor, TimeProvider.System);
+        var unidad = new UnidadDeTrabajo(CrearFabricaOperativaConSesionActual(), traductor, TimeProvider.System);
         var ejecutor = new EjecutorComandoIdempotente(unidad, traductor);
         return new ServicioRegistrarAsientoManual(
             ejecutor,
@@ -716,7 +707,7 @@ public sealed class ServicioRegistrarAsientoManualPruebas : BaseDePrueba
         var arqueoId = Guid.CreateVersion7();
         using (SesionActual.Establecer(realizador.UsuarioId, "contador-1", realizador.SesionId, ["CONTADOR"]))
         {
-            using var cnArqueo = CrearFabrica().AbrirSinVerificar();
+            using var cnArqueo = CrearFabricaOperativaConSesionActual().AbrirSinVerificar();
             await cnArqueo.ExecuteAsync(new CommandDefinition(
                 """
                 INSERT INTO tes_arqueo_caja (

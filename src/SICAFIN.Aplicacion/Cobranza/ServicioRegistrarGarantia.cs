@@ -118,7 +118,8 @@ public sealed class ServicioRegistrarGarantia(
     IBloqueoAhorroRepositorio bloqueos,
     IUsuarioAccesoRepositorio usuarios,
     ISesionUsuarioRepositorio sesionesUsuario,
-    ISesion sesion)
+    ISesion sesion,
+    ControlAcceso.EvaluadorCapacidadInstitucional? evaluadorCapacidades = null)
 {
     /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoRegistrarGarantia = "d6.registrar_garantia";
@@ -285,6 +286,17 @@ public sealed class ServicioRegistrarGarantia(
         Guid actorId,
         CancellationToken ct)
     {
+        if (evaluadorCapacidades is not null)
+        {
+            var capacidad = await evaluadorCapacidades
+                .ExigirOperacionPermitida(Dominio.Institucion.CodigosCapacidad.Garantias, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
+        }
+
         var usuario = await _usuarios.ObtenerPorId(tx, actorId, ct).ConfigureAwait(false);
         if (usuario is null || usuario.Estado != EstadoUsuario.Activo)
         {
@@ -294,23 +306,18 @@ public sealed class ServicioRegistrarGarantia(
         }
 
         var rolesYPermisos = await _sesionesUsuario.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal)
-            && !rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal))
+        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal))
         {
             return Error.Funcional(
                 "E-SEG-AUDITOR-SOLO-LECTURA",
                 "El rol Auditor tiene acceso de solo lectura y no puede registrar garantías.");
         }
 
-        if (!rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoRegistrarGarantia, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Oficial de crédito vigente con el permiso d6.registrar_garantia puede ejecutar esta acción.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRegistrarGarantia,
+                "Se requiere el permiso vigente d6.registrar_garantia para ejecutar esta acción.")
+            .Evaluar(rolesYPermisos);
     }
 
     private static string CalcularHuella<T>(T carga)

@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -281,7 +281,7 @@ public sealed class ServicioPrecancelarCredito
                     "No existe una fecha operativa abierta para simular la precancelación.");
             }
 
-            var credito = await ResolverCreditoAsync(tx, consulta.CreditoId, consulta.NumeroOperacion, ct).ConfigureAwait(false);
+            var credito = await _creditos.ObtenerPorIdONumero(tx, consulta.CreditoId, consulta.NumeroOperacion, ct).ConfigureAwait(false);
             if (credito is null)
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);
@@ -293,7 +293,7 @@ public sealed class ServicioPrecancelarCredito
             var cargosExistentes = await _pagos.ListarCargosPorCredito(tx, credito.CreditoId, ct).ConfigureAwait(false);
             await tx.Deshacer(ct).ConfigureAwait(false);
 
-            var parametrosMoraRes = await LeerParametrosMoraAsync(fecha, ct).ConfigureAwait(false);
+            var parametrosMoraRes = await _parametrosVigentes.ObtenerParametrosMora(fecha, ct).ConfigureAwait(false);
             if (parametrosMoraRes.EsFallo)
             {
                 return RespuestaAplicacion.Desde<SimulacionPrecancelacionDto>(parametrosMoraRes.Error);
@@ -478,26 +478,18 @@ public sealed class ServicioPrecancelarCredito
             return Resultado.Exito();
         }
 
-        var tieneRolOperativo = rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal)
-            || rolesYPermisos.Roles.Contains(RolCajero, StringComparer.Ordinal);
-
-        if (!permitirAuditor
-            && rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal)
-            && !tieneRolOperativo)
+        if (!permitirAuditor && rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal))
         {
             return Error.Funcional(
                 "E-SEG-AUDITOR-SOLO-LECTURA",
                 "El rol Auditor tiene acceso de solo lectura y no puede ejecutar precancelaciones.");
         }
 
-        if (!tieneRolOperativo || !rolesYPermisos.Permisos.Contains(PermisoPrecancelarCredito, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un usuario autorizado con el permiso d6.precancelar_credito puede precancelar créditos.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoPrecancelarCredito,
+                "Solo un usuario autorizado con el permiso d6.precancelar_credito puede precancelar créditos.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<PrecancelacionCreditoDto>>> EjecutarPrecancelacionEnTransaccionAsync(
@@ -517,7 +509,7 @@ public sealed class ServicioPrecancelarCredito
                 "No existe una fecha operativa abierta para precancelar el crédito.");
         }
 
-        var credito = await ResolverCreditoAsync(tx, comando.CreditoId, comando.NumeroOperacion, ct).ConfigureAwait(false);
+        var credito = await _creditos.ObtenerPorIdONumero(tx, comando.CreditoId, comando.NumeroOperacion, ct).ConfigureAwait(false);
         if (credito is null)
         {
             return Error.Funcional("E-CRE-NO-ENCONTRADO", "El crédito indicado no existe.");
@@ -590,7 +582,7 @@ public sealed class ServicioPrecancelarCredito
         }
 
         var cargosExistentes = await _pagos.ListarCargosPorCredito(tx, credito.CreditoId, ct).ConfigureAwait(false);
-        var parametrosMoraRes = await LeerParametrosMoraAsync(fecha, ct).ConfigureAwait(false);
+        var parametrosMoraRes = await _parametrosVigentes.ObtenerParametrosMora(fecha, ct).ConfigureAwait(false);
         if (parametrosMoraRes.EsFallo)
         {
             return parametrosMoraRes.Error;
@@ -1088,82 +1080,6 @@ public sealed class ServicioPrecancelarCredito
             dto);
     }
 
-    private Task<Dominio.Credito.Credito?> ResolverCreditoAsync(
-        ITransaccionUnidadDeTrabajo tx,
-        Guid? creditoId,
-        string? numeroOperacion,
-        CancellationToken ct) =>
-        creditoId is { } id && id != Guid.Empty
-            ? _creditos.ObtenerPorId(tx, id, ct)
-            : _creditos.ObtenerPorNumeroOperacion(tx, numeroOperacion!.Trim(), ct);
-
-    private async Task<Resultado<(TramosRecargoMora Tramos, int BaseDiasAnio)>> LeerParametrosMoraAsync(
-        DateOnly fecha,
-        CancellationToken ct)
-    {
-        var baseDiasRes = await _parametrosVigentes.BaseDiasAnio(fecha, ct).ConfigureAwait(false);
-        if (baseDiasRes.EsFallo)
-        {
-            return baseDiasRes.Error;
-        }
-
-        if (baseDiasRes.Valor is not { } baseDias || baseDias <= 0)
-        {
-            return Error.Tecnico(
-                "E-REG-PARAMETRO-BASE-DIAS",
-                "No existe el parámetro vigente BASE_DIAS_ANIO para liquidar mora.");
-        }
-
-        var t1Res = await LeerTasaParametroAsync("RECARGO_MORA_1_15", fecha, ct).ConfigureAwait(false);
-        if (t1Res.EsFallo)
-        {
-            return t1Res.Error;
-        }
-
-        var t2Res = await LeerTasaParametroAsync("RECARGO_MORA_16_30", fecha, ct).ConfigureAwait(false);
-        if (t2Res.EsFallo)
-        {
-            return t2Res.Error;
-        }
-
-        var t3Res = await LeerTasaParametroAsync("RECARGO_MORA_31_60", fecha, ct).ConfigureAwait(false);
-        if (t3Res.EsFallo)
-        {
-            return t3Res.Error;
-        }
-
-        var t4Res = await LeerTasaParametroAsync("RECARGO_MORA_MAS_60", fecha, ct).ConfigureAwait(false);
-        if (t4Res.EsFallo)
-        {
-            return t4Res.Error;
-        }
-
-        return (new TramosRecargoMora(t1Res.Valor, t2Res.Valor, t3Res.Valor, t4Res.Valor), baseDias);
-    }
-
-    private async Task<Resultado<Tasa>> LeerTasaParametroAsync(
-        string codigo,
-        DateOnly fecha,
-        CancellationToken ct)
-    {
-        var parametro = await _parametrosVigentes.ObtenerVigente(codigo, fecha, ct).ConfigureAwait(false);
-        if (parametro is null)
-        {
-            return Error.Tecnico(
-                "E-REG-PARAMETRO-MORA",
-                $"No existe el parámetro normativo vigente «{codigo}» para liquidar interés de mora.");
-        }
-
-        return parametro.Unidad switch
-        {
-            "PORCENTAJE_CENTESIMAS" => Tasa.DeCentesimasDePorcentaje(parametro.Valor),
-            "MILLONESIMAS" => Tasa.DeMillonesimas(parametro.Valor),
-            _ => Error.Tecnico(
-                "E-REG-UNIDAD-PARAMETRO",
-                $"El parámetro normativo «{codigo}» tiene unidad «{parametro.Unidad}» incompatible."),
-        };
-    }
-
     private async Task<Resultado<EvaluacionControlEfectivoEnTransaccion>> EvaluarControlEfectivoAsync(
         ITransaccionUnidadDeTrabajo tx,
         PrecancelarCreditoComando comando,
@@ -1357,23 +1273,17 @@ public sealed class ServicioPrecancelarCredito
         return turno;
     }
 
-    private async Task RegistrarAlertaSecuencialTrasRechazoAsync(RechazoPlaPendiente rechazo, CancellationToken ct)
-    {
-        var txSecuencial = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
-        await _controlLavado
-            .RegistrarAlertaRechazoEnSecuencial(
-                txSecuencial,
-                new RegistrarAlertaRechazoEfectivoComando(
-                    rechazo.PersonaId,
-                    rechazo.SocioId,
-                    rechazo.FechaOperativa,
-                    rechazo.Monto.Centavos,
-                    rechazo.CodigoSenalPla,
-                    rechazo.Motivo,
-                    ComandoId: null),
-                ct)
-            .ConfigureAwait(false);
-    }
+    private Task<Resultado<Guid>> RegistrarAlertaSecuencialTrasRechazoAsync(RechazoPlaPendiente rechazo, CancellationToken ct) =>
+        _controlLavado.RegistrarAlertaTrasRechazo(
+            new RegistrarAlertaRechazoEfectivoComando(
+                rechazo.PersonaId,
+                rechazo.SocioId,
+                rechazo.FechaOperativa,
+                rechazo.Monto.Centavos,
+                rechazo.CodigoSenalPla,
+                rechazo.Motivo,
+                ComandoId: null),
+            ct);
 
     private async Task<ComprobantePrecancelacionDto?> EmitirComprobantePostCommitAsync(
         PrecancelacionCreditoDto datos,
@@ -1446,28 +1356,8 @@ public sealed class ServicioPrecancelarCredito
         return (json, hash);
     }
 
-    private static string CalcularHuellaSolicitud(PrecancelarCreditoComando comando)
-    {
-        var payload = new
-        {
-            comando.CreditoId,
-            NumeroOperacion = string.IsNullOrWhiteSpace(comando.NumeroOperacion) ? null : comando.NumeroOperacion.Trim(),
-            comando.Total,
-            comando.MontoAbonoCapitalCentavos,
-            Recalculo = string.IsNullOrWhiteSpace(comando.Recalculo) ? "REDUCE_PLAZO" : comando.Recalculo.Trim().ToUpperInvariant(),
-            comando.TurnoId,
-            CanalCodigo = string.IsNullOrWhiteSpace(comando.CanalCodigo) ? CodigoCanalPorDefecto : comando.CanalCodigo.Trim().ToUpperInvariant(),
-            DocumentoSoporte = string.IsNullOrWhiteSpace(comando.DocumentoSoporte) ? null : comando.DocumentoSoporte.Trim(),
-            comando.SolicitudAprobacionId,
-            comando.AprobadoPor,
-            CodigoTipoTransaccion = string.IsNullOrWhiteSpace(comando.CodigoTipoTransaccion)
-                ? CodigoTipoTransaccionPorDefecto
-                : comando.CodigoTipoTransaccion.Trim().ToUpperInvariant(),
-            TieneFormularioLicitud = comando.FormularioLicitud is not null,
-        };
-
-        return Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(payload, OpcionesJsonCanonico))).ToLowerInvariant();
-    }
+    private static string CalcularHuellaSolicitud(PrecancelarCreditoComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
     private sealed record RechazoPlaPendiente(
         Guid SocioId,

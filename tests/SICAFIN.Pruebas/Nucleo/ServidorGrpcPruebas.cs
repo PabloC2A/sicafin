@@ -1402,33 +1402,7 @@ public sealed class ServidorGrpcPruebas : BaseDePrueba
         out Guid sesionBIdSalida)
     {
         var destino = Path.Combine(CarpetaTemporal, nombre);
-        var cadena = new SqliteConnectionStringBuilder(FabricaConexiones.CadenaConexion(destino, clave))
-        {
-            Mode = SqliteOpenMode.ReadWriteCreate,
-        }.ToString();
-
-        using (var conexionCreacion = new SqliteConnection(cadena))
-        {
-            conexionCreacion.Open();
-            FuncionesSql.Registrar(conexionCreacion, () => SesionActual.SesionTecnicaSistemaId);
-            Ejecutar(conexionCreacion, "PRAGMA application_id = 1129463873; PRAGMA foreign_keys = ON;");
-            Ejecutar(conexionCreacion, $"PRAGMA user_version = {FabricaConexiones.VersionEsquemaActual.ToString(CultureInfo.InvariantCulture)};");
-
-            using (var txSchema = conexionCreacion.BeginTransaction(deferred: false))
-            using (var cmdSchema = conexionCreacion.CreateCommand())
-            {
-                cmdSchema.Transaction = txSchema;
-                cmdSchema.CommandText = File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "schema_completo.sql"));
-                cmdSchema.ExecuteNonQuery();
-                txSchema.Commit();
-            }
-
-            Ejecutar(conexionCreacion, File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "05_semilla.sql")));
-
-            Ejecutar(conexionCreacion, "PRAGMA auto_vacuum = INCREMENTAL;");
-            Ejecutar(conexionCreacion, "VACUUM;");
-            Ejecutar(conexionCreacion, "PRAGMA journal_mode = WAL;");
-        }
+        FabricaConexiones.CrearBaseCifradaParaPruebas(destino, clave);
 
         var personaId = Guid.CreateVersion7();
         var personaBId = Guid.CreateVersion7();

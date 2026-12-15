@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -116,7 +116,8 @@ public sealed class ServicioDesembolsarCredito(
     IUsuarioAccesoRepositorio usuarios,
     ISesionUsuarioRepositorio sesionesUsuario,
     ISesion sesion,
-    TimeProvider reloj)
+    TimeProvider reloj,
+    IParametrosVigentes? parametrosVigentes = null)
 {
     /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoDesembolsarCredito = "d5.desembolsar_credito";
@@ -127,6 +128,8 @@ public sealed class ServicioDesembolsarCredito(
     private const string CodigoTipoDesembolso = "DESEMB";
     private const string CodigoTipoRetiroEfectivo = "RET_AHO";
     private const string ComponenteContableCapital = "CAPITAL";
+    private const string ComponenteContableFondeoEfectivo = "FONDEO_EFECTIVO";
+    private const string ComponenteContableFondeoBanco = "FONDEO_BANCO";
     private const string RolOficialCredito = "OFICIAL_CREDITO";
     private const string RolAuditor = "AUDITOR";
 
@@ -166,6 +169,7 @@ public sealed class ServicioDesembolsarCredito(
         sesion ?? throw new ArgumentNullException(nameof(sesion));
     private readonly TimeProvider _reloj =
         reloj ?? throw new ArgumentNullException(nameof(reloj));
+    private readonly IParametrosVigentes? _parametrosVigentes = parametrosVigentes;
 
     /// <summary>Desembolsa un crédito concedido devolviendo <see cref="RespuestaAplicacion{T}"/> para gRPC.</summary>
     public async Task<RespuestaAplicacion<DesembolsoCreditoDto>> DesembolsarParaServicio(
@@ -223,7 +227,7 @@ public sealed class ServicioDesembolsarCredito(
             }
             else if (estrategia.RechazoPlaPendiente is { } pla)
             {
-                var txSec = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+                await using var txSec = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
                 await _controlLavado.RegistrarAlertaRechazoEnSecuencial(
                     txSec,
                     new RegistrarAlertaRechazoEfectivoComando(
@@ -307,23 +311,11 @@ public sealed class ServicioDesembolsarCredito(
         }
 
         var rolesYPermisos = await _sesionesUsuario.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal)
-            && !rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-AUDITOR-SOLO-LECTURA",
-                "El rol Auditor tiene acceso de solo lectura y no puede desembolsar ni anular créditos.");
-        }
-
-        if (!rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoDesembolsarCredito, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Oficial de crédito vigente con el permiso d5.desembolsar_credito puede ejecutar esta acción.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoDesembolsarCredito,
+                "Se requiere el permiso vigente para desembolsar o anular créditos.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<DesembolsoCreditoDto>>> PersistirDesembolsoAsync(
@@ -702,9 +694,17 @@ public sealed class ServicioDesembolsarCredito(
             documentoSoporte = documentoSoporte[..200];
         }
 
+        var montoAcreditarAhorro = Dinero.DeCentavos(checked(neto.Centavos + encaje.Centavos));
         var montoContable = canalEfectivo == CanalDesembolsoCredito.CuentaAhorro
-            ? credito.Monto
+            ? montoAcreditarAhorro
             : neto;
+        var componenteContable = canalEfectivo switch
+        {
+            CanalDesembolsoCredito.CuentaAhorro => ComponenteContableCapital,
+            CanalDesembolsoCredito.Efectivo => ComponenteContableFondeoEfectivo,
+            CanalDesembolsoCredito.OrdenPagoNoEfectivo => ComponenteContableFondeoBanco,
+            _ => ComponenteContableCapital,
+        };
 
         var solicitudContab = new SolicitudContabilizacion(
             tipoDesembolsoId.Value,
@@ -720,13 +720,32 @@ public sealed class ServicioDesembolsarCredito(
             [
                 new PartidaAContabilizar(
                     montoContable,
-                    Componente: ComponenteContableCapital,
+                    Componente: componenteContable,
                     ProductoId: credito.ProductoId,
                     SegmentoId: segmento.SegmentoId,
                     EstadoCartera: credito.EstadoCarteraComoTexto(),
                     SocioId: credito.SocioId,
                     Referencia: documentoSoporte),
             ]);
+
+        var baseDiasAnio = AnalisisCredito.BaseDiasAnioDefecto;
+        if (_parametrosVigentes is not null)
+        {
+            var baseDiasRes = await _parametrosVigentes.BaseDiasAnio(fecha, ct).ConfigureAwait(false);
+            if (baseDiasRes.EsFallo)
+            {
+                return baseDiasRes.Error;
+            }
+
+            if (baseDiasRes.Valor is not { } baseDiasVigente || baseDiasVigente <= 0)
+            {
+                return Error.Funcional(
+                    "E-REG-PARAMETRO-NO-VIGENTE",
+                    "No existe un parámetro BASE_DIAS_ANIO vigente y positivo para calcular la tasa efectiva del desembolso.");
+            }
+
+            baseDiasAnio = baseDiasVigente;
+        }
 
         var contabRes = await _contabilizar.EjecutarEnTransaccion(tx, solicitudContab, ct).ConfigureAwait(false);
         if (contabRes.EsFallo)
@@ -744,7 +763,8 @@ public sealed class ServicioDesembolsarCredito(
             segmento,
             producto.PctEncaje,
             otrosDescuentos,
-            adicionalNovacion);
+            adicionalNovacion,
+            baseDiasAnio);
         if (desembolsoRes.EsFallo)
         {
             return desembolsoRes.Error;
@@ -820,23 +840,21 @@ public sealed class ServicioDesembolsarCredito(
         DateOnly fecha,
         CancellationToken ct)
     {
-        var productoAhorro = await _cuentas.ObtenerProductoAhorroVigente(tx, fecha, ct).ConfigureAwait(false);
-        var componenteAhorroId = cuentaAhorro.SaldosComponentes.Count > 0
-            ? cuentaAhorro.SaldosComponentes[0].ComponenteId
-            : productoAhorro?.Componente.ComponenteId ?? Guid.Empty;
+        var versionProductoId = cuentaAhorro.Contrato?.VersionProductoId ?? Guid.Empty;
 
-        if (componenteAhorroId == Guid.Empty)
+        if (versionProductoId == Guid.Empty)
         {
             return Error.Funcional(
-                "E-AHO-COMPONENTE-NO-VIGENTE",
-                "La cuenta de ahorro del socio no tiene un componente disponible configurado para acreditar el desembolso.");
+                "E-AHO-CONDICIONES-NO-VIGENTE",
+                "La cuenta de ahorro del socio no tiene un contrato de ahorro válido para acreditar el desembolso.");
         }
 
+        var montoAcreditar = Dinero.DeCentavos(checked(desembolso.ValorNeto.Centavos + desembolso.ValorRetenidoReserva.Centavos));
         var movRes = cuentaAhorro.Depositar(
             Guid.CreateVersion7(),
             transaccionId,
-            componenteAhorroId,
-            credito.Monto,
+            versionProductoId,
+            montoAcreditar,
             fecha);
         if (movRes.EsFallo)
         {
@@ -1247,36 +1265,11 @@ public sealed class ServicioDesembolsarCredito(
         return (json, huella);
     }
 
-    private static string CalcularHuellaSolicitudDesembolso(DesembolsarCreditoComando comando)
-    {
-        var canonico = new
-        {
-            CreditoId = comando.CreditoId.ToString("D", CultureInfo.InvariantCulture),
-            Canal = (comando.CanalDesembolso ?? "CUENTA_AHORRO").Trim().ToUpperInvariant(),
-            CuentaAhorroId = comando.CuentaAhorroId?.ToString("D", CultureInfo.InvariantCulture),
-            TurnoId = comando.TurnoId?.ToString("D", CultureInfo.InvariantCulture),
-            CuentaInstitucionalId = comando.CuentaInstitucionalId?.ToString("D", CultureInfo.InvariantCulture),
-            EvidenciaOrdenPago = comando.EvidenciaOrdenPago?.Trim(),
-            comando.OtrosDescuentosCentavos,
-            comando.MontoAdicionalNovacionCentavos,
-            SolicitudAprobacionId = comando.SolicitudAprobacionId?.ToString("D", CultureInfo.InvariantCulture),
-        };
+    private static string CalcularHuellaSolicitudDesembolso(DesembolsarCreditoComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
-        return Convert.ToHexStringLower(
-            SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(canonico, OpcionesJsonCanonico))));
-    }
-
-    private static string CalcularHuellaSolicitudAnulacion(AnularCreditoConcedidoComando comando)
-    {
-        var canonico = new
-        {
-            CreditoId = comando.CreditoId.ToString("D", CultureInfo.InvariantCulture),
-            Motivo = (comando.Motivo ?? string.Empty).Trim(),
-        };
-
-        return Convert.ToHexStringLower(
-            SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(canonico, OpcionesJsonCanonico))));
-    }
+    private static string CalcularHuellaSolicitudAnulacion(AnularCreditoConcedidoComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
     private static Resultado<T> ConvertirAResultado<T>(RespuestaAplicacion<T> respuesta) =>
         respuesta.Exito

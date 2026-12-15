@@ -393,7 +393,7 @@ public sealed class ServicioAplicarDebidaDiligenciaPruebas : BaseDePrueba
 
         using (EstablecerSesion(cajero))
         {
-            Assert.Equal("E-SEG-PERMISO", (await servicio.IniciarDiligencia(comandoSinSesion, ct)).Error.Codigo);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", (await servicio.IniciarDiligencia(comandoSinSesion, ct)).Error.Codigo);
         }
 
         using var contextoOficial = EstablecerSesion(oficial);
@@ -448,7 +448,7 @@ public sealed class ServicioAplicarDebidaDiligenciaPruebas : BaseDePrueba
         Assert.True(conozca.EsExito);
 
         var traductor = new TraductorErrores();
-        using var cnActiva = CrearFabrica().Abrir();
+        using var cnActiva = CrearFabricaOperativaConSesionActual().Abrir();
 
         var exInmutable = Assert.Throws<SqliteException>(() => cnActiva.Execute(
             "UPDATE pla_formulario_conozca SET version_formato = 'ALTERADA' WHERE formulario_id = @id;",
@@ -503,7 +503,7 @@ public sealed class ServicioAplicarDebidaDiligenciaPruebas : BaseDePrueba
         using var configuracion = new ConfigurationManager();
         var modulos = RegistroServicios.Registrar(servicios, configuracion);
         Assert.Contains(modulos, static m => m is ModuloPrevencionDeLavado);
-        servicios.AddSingleton(CrearFabrica());
+        servicios.AddSingleton(CrearFabricaOperativaConSesionActual());
         await using var proveedor = servicios.BuildServiceProvider();
         await using var alcance = proveedor.CreateAsyncScope();
         var grpc = ActivatorUtilities.CreateInstance<PrevencionDeLavadoGrpc>(alcance.ServiceProvider);
@@ -563,18 +563,9 @@ public sealed class ServicioAplicarDebidaDiligenciaPruebas : BaseDePrueba
         AssertCadenaIntegra(conexion);
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioAplicarDebidaDiligencia CrearServicio()
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System);
         return new ServicioAplicarDebidaDiligencia(
@@ -588,7 +579,7 @@ public sealed class ServicioAplicarDebidaDiligenciaPruebas : BaseDePrueba
 
     private ServicioAplicarDebidaDiligencia CrearServicioConSesion(ISesion sesion)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, TimeProvider.System);
         return new ServicioAplicarDebidaDiligencia(

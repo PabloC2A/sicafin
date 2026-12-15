@@ -554,18 +554,9 @@ public sealed class ConsentimientoDatosAutorizacionPruebas : BaseDePrueba
         return login.Valor;
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioIniciarSesion CrearServicioIniciarSesion(TimeProvider reloj, DerivadorClaves derivador)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         return new ServicioIniciarSesion(
             new UnidadDeTrabajo(fabrica, new TraductorErroresRespaldo(), reloj),
             new UsuarioRepositorio(new ConsultaSql(fabrica)),
@@ -578,7 +569,7 @@ public sealed class ConsentimientoDatosAutorizacionPruebas : BaseDePrueba
 
     private ServicioRegistrarConsentimientoDeDatos CrearServicioConsentimientos(TimeProvider reloj)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErroresRespaldo();
         var consentimientos = new ConsentimientoDatosRepositorio();
         return new ServicioRegistrarConsentimientoDeDatos(
@@ -595,7 +586,7 @@ public sealed class ConsentimientoDatosAutorizacionPruebas : BaseDePrueba
 
     private ServicioAdministrarUsuariosYRoles CrearServicioAdministracion(TimeProvider reloj, DerivadorClaves derivador)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErroresRespaldo();
         var consultas = new ConsultaSql(fabrica);
         return new ServicioAdministrarUsuariosYRoles(

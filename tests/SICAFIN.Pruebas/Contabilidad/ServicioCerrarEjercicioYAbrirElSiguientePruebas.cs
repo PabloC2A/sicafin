@@ -333,15 +333,6 @@ public sealed class ServicioCerrarEjercicioYAbrirElSiguientePruebas : BaseDePrue
         Assert.Equal(TipoError.Funcional, errInmutable.Tipo);
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioCerrarEjercicioYAbrirElSiguiente CrearServicio(
         TimeProvider reloj,
         IRespaldoBase respaldoBase,
@@ -349,7 +340,7 @@ public sealed class ServicioCerrarEjercicioYAbrirElSiguientePruebas : BaseDePrue
         string? directorioRespaldos = null)
     {
         var traductor = new TraductorErrores();
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var uow = new UnidadDeTrabajo(fabrica, traductor, reloj);
         var ejecutor = new EjecutorComandoIdempotente(uow, traductor);
         var consultas = new ConsultaSql(fabrica);

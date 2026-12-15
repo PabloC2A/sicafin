@@ -27,7 +27,7 @@
       </Border>
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Catálogo de estructuras" IsVisible="{Binding PuedeListar}">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
             <diseno:BarraFiltros TextoBusqueda="{Binding FiltroCodigo, Mode=TwoWay}"
                                  MarcadorBusqueda="Código de estructura (vacío para todas)"
                                  ComandoBuscar="{Binding ListarEstructurasCommand}"
@@ -149,22 +149,55 @@
                   <Button Classes="boton-secundario" Content="Agregar campo" Command="{Binding AgregarCampoEstructuraCommand}" />
                   <Button Classes="boton-secundario" Content="Quitar campo" Command="{Binding QuitarCampoEstructuraCommand}" />
                 </StackPanel>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding CamposEntrada}"
+                         SelectedItem="{Binding CampoSeleccionado, Mode=TwoWay}"
+                         IsVisible="{Binding CamposEntrada.Count}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaCampoEstructuraEntrada">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="60,*,120,80,140" ColumnSpacing="8">
+                          <TextBlock Grid.Column="0" Text="{Binding Orden}" />
+                          <TextBlock Grid.Column="1" Text="{Binding Nombre}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="2" Text="{Binding Dominio}" />
+                          <TextBlock Grid.Column="3" Text="{Binding Longitud}" />
+                          <TextBlock Grid.Column="4" Text="{Binding Origen}" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
 
                 <TextBlock Text="Reglas de cuadre" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="4" ColumnSpacing="10" RowSpacing="8">
-                  <TextBox Text="{Binding DescripcionRegla}" PlaceholderText="Descripción de regla"  AutomationProperties.Name="Descripción de regla"/>
+                  <TextBox Text="{Binding DescripcionRegla}" PlaceholderText="Descripción de regla *"  AutomationProperties.Name="Descripción de regla *"/>
                   <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}"
                             SelectedItem="{Binding CuentaReglaSeleccionada}"
                             HorizontalAlignment="Stretch"
                             DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
-                            AutomationProperties.Name="Cuenta contable de la regla (opcional)" />
-                  <TextBox Text="{Binding FiltroRegla}" PlaceholderText="Filtro (opcional)"  AutomationProperties.Name="Filtro (opcional)"/>
+                            AutomationProperties.Name="Cuenta contable de la regla *" />
+                  <TextBox Text="{Binding FiltroRegla}" PlaceholderText="Filtro de la regla *"  AutomationProperties.Name="Filtro de la regla *"/>
                   <TextBox Text="{Binding ToleranciaReglaTexto}" PlaceholderText="Tolerancia (USD)"  AutomationProperties.Name="Tolerancia (USD)"/>
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Button Classes="boton-secundario" Content="Agregar regla" Command="{Binding AgregarReglaCuadreCommand}" />
                   <Button Classes="boton-secundario" Content="Quitar regla" Command="{Binding QuitarReglaCuadreCommand}" />
                 </StackPanel>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding ReglasEntrada}"
+                         SelectedItem="{Binding ReglaSeleccionada, Mode=TwoWay}"
+                         IsVisible="{Binding ReglasEntrada.Count}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaReglaCuadreEntrada">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="*,140,140,100" ColumnSpacing="8">
+                          <TextBlock Grid.Column="0" Text="{Binding Descripcion}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding CuentaContableId}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="2" Text="{Binding Filtro}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="3" Text="{Binding ToleranciaTexto}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
                 <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Guardar estructura"
                         Command="{Binding ConfigurarEstructuraCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenConfiguracion}" TextWrapping="Wrap"
@@ -206,6 +239,20 @@
                   <Button Grid.Column="2" Classes="boton-secundario" Content="Agregar valor" Command="{Binding AgregarValorReglaCommand}" />
                   <Button Grid.Column="3" Classes="boton-secundario" Content="Quitar" Command="{Binding QuitarValorReglaCommand}" />
                 </Grid>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding ValoresReglaEntrada}"
+                         SelectedItem="{Binding ValorReglaSeleccionado, Mode=TwoWay}"
+                         IsVisible="{Binding ValoresReglaEntrada.Count}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaValorReglaEntrada">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="*,140" ColumnSpacing="8">
+                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding ReglaCuadreId}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="1" Text="{Binding ValorTexto}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <Button Classes="boton-primario" Content="Preparar estructura" Command="{Binding PrepararEstructuraCommand}" />
                   <Button Classes="boton-secundario" Content="Guardar archivo generado"

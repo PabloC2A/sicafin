@@ -1,12 +1,14 @@
 ﻿using System.Data.Common;
 using System.Globalization;
 using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Contabilidad;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Dominio.Comun;
-
 using SICAFIN.Dominio.Contabilidad;
+using SICAFIN.Dominio.ControlAcceso;
+using SICAFIN.Dominio.Institucion;
 
 
 namespace SICAFIN.Aplicacion.Contabilidad;
@@ -93,46 +95,58 @@ public sealed class ServicioElaborarPresupuestoYSeguirEjecucion(
     IEjercicioRepositorio ejercicios,
     IPresupuestoRepositorio presupuestos,
     ISesionUsuarioRepositorio sesiones,
-    ISesion sesion)
+    ISesion sesion,
+    EvaluadorCapacidadInstitucional evaluadorCapacidades)
 {
     /// <summary>Permiso requerido para elaborar, reformar y consultar la ejecución del presupuesto.</summary>
-    public const string PermisoElaborarPresupuesto = "d8.elaborar_presupuesto_y_seguir_su_ejecucion";
+    public const string PermisoElaborarPresupuesto = PermisosSistema.ContabilidadPresupuesto;
 
-    private const string RolContador = "CONTADOR";
     private const string TablaPresupuesto = "con_presupuesto";
 
     /// <summary>Paso 1-2 del flujo: registra las partidas mensuales aprobadas para el ejercicio abierto.</summary>
-    public Task<RespuestaAplicacion<PresupuestoRegistradoDto>> RegistrarPresupuesto(
+    public async Task<RespuestaAplicacion<PresupuestoRegistradoDto>> RegistrarPresupuesto(
         RegistrarPresupuestoComando comando,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(comando);
 
-        if (!TryObtenerActorAutenticado(out var actorId))
+        var capacidad = await evaluadorCapacidades.ExigirOperacionPermitida(CodigosCapacidad.Presupuesto, ct).ConfigureAwait(false);
+        if (capacidad.EsFallo)
         {
-            return Task.FromResult(RespuestaAplicacion.Fallo<PresupuestoRegistradoDto>(
-                "E-SEG-SESION",
-                "Debe iniciar sesión para registrar el presupuesto."));
+            return RespuestaAplicacion.Desde(Resultado<PresupuestoRegistradoDto>.Fallo(capacidad.Error));
         }
 
-        return ejecutor.EjecutarParaServicio(new EstrategiaRegistrarPresupuesto(this, comando, actorId), ct);
+        if (!TryObtenerActorAutenticado(out var actorId))
+        {
+            return RespuestaAplicacion.Fallo<PresupuestoRegistradoDto>(
+                "E-SEG-SESION",
+                "Debe iniciar sesión para registrar el presupuesto.");
+        }
+
+        return await ejecutor.EjecutarParaServicio(new EstrategiaRegistrarPresupuesto(this, comando, actorId), ct).ConfigureAwait(false);
     }
 
     /// <summary>Aplica una reforma aprobada sobre una partida presupuestaria existente.</summary>
-    public Task<RespuestaAplicacion<PresupuestoRegistradoDto>> ReformarPresupuesto(
+    public async Task<RespuestaAplicacion<PresupuestoRegistradoDto>> ReformarPresupuesto(
         ReformarPresupuestoComando comando,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(comando);
 
-        if (!TryObtenerActorAutenticado(out var actorId))
+        var capacidad = await evaluadorCapacidades.ExigirOperacionPermitida(CodigosCapacidad.Presupuesto, ct).ConfigureAwait(false);
+        if (capacidad.EsFallo)
         {
-            return Task.FromResult(RespuestaAplicacion.Fallo<PresupuestoRegistradoDto>(
-                "E-SEG-SESION",
-                "Debe iniciar sesión para reformar el presupuesto."));
+            return RespuestaAplicacion.Desde(Resultado<PresupuestoRegistradoDto>.Fallo(capacidad.Error));
         }
 
-        return ejecutor.EjecutarParaServicio(new EstrategiaReformarPresupuesto(this, comando, actorId), ct);
+        if (!TryObtenerActorAutenticado(out var actorId))
+        {
+            return RespuestaAplicacion.Fallo<PresupuestoRegistradoDto>(
+                "E-SEG-SESION",
+                "Debe iniciar sesión para reformar el presupuesto.");
+        }
+
+        return await ejecutor.EjecutarParaServicio(new EstrategiaReformarPresupuesto(this, comando, actorId), ct).ConfigureAwait(false);
     }
 
     /// <summary>Paso 3-5 del flujo: consulta la ejecución presupuestaria comparada con la contabilidad real.</summary>
@@ -141,6 +155,12 @@ public sealed class ServicioElaborarPresupuestoYSeguirEjecucion(
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(consulta);
+
+        var capacidad = await evaluadorCapacidades.ExigirConsultaPermitida(CodigosCapacidad.Presupuesto, ct).ConfigureAwait(false);
+        if (capacidad.EsFallo)
+        {
+            return RespuestaAplicacion.Desde(Resultado<EjecucionPresupuestoDto>.Fallo(capacidad.Error));
+        }
 
         if (!TryObtenerActorAutenticado(out var actorId))
         {
@@ -247,15 +267,11 @@ public sealed class ServicioElaborarPresupuestoYSeguirEjecucion(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolContador, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoElaborarPresupuesto, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO",
-                "Se requieren el rol Contador y el permiso para elaborar y seguir el presupuesto.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoElaborarPresupuesto,
+                "Se requiere el permiso vigente para elaborar y seguir el presupuesto.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<PresupuestoRegistradoDto>>> EjecutarRegistroAsync(

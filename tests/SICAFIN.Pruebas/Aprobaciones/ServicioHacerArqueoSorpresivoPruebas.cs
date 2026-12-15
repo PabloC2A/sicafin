@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text;
 using Dapper;
 using Microsoft.Data.Sqlite;
@@ -267,8 +267,8 @@ public sealed class ServicioHacerArqueoSorpresivoPruebas : BaseDePrueba
             """
             INSERT OR IGNORE INTO aud_rol_permiso(rol_id,permiso,monto_limite)
             VALUES(@rol,@permiso,999999999999999);
-            INSERT INTO reg_provincia(provincia_id,nombre) VALUES('PRV-D23','Pichincha');
-            INSERT INTO reg_canton(canton_id,provincia_id,nombre) VALUES('CAN-D23','PRV-D23','Quito');
+            INSERT OR IGNORE INTO reg_provincia(provincia_id,nombre) VALUES('PRV-D23','Pichincha');
+            INSERT OR IGNORE INTO reg_canton(canton_id,provincia_id,nombre) VALUES('CAN-D23','PRV-D23','Quito');
             INSERT INTO reg_parroquia(parroquia_id,canton_id,nombre,tipo) VALUES('PAR-D23','CAN-D23','Centro','URBANA');
             INSERT INTO reg_institucion(
                 institucion_id,ruc,denominacion,tipo_entidad,resolucion_seps,fecha_resolucion,

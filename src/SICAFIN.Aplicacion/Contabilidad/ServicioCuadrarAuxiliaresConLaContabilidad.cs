@@ -28,7 +28,7 @@ public sealed record TransaccionSinAsientoDto(
 /// <summary>Proyección libre de dominio de una discrepancia interna en <c>v_aho_conciliacion_saldos</c>.</summary>
 public sealed record DiscrepanciaSaldoAhorroDto(
     Guid CuentaAhorroId,
-    Guid ComponenteId,
+    Guid VersionProductoId,
     long SaldoGuardadoCentavos,
     long SaldoMovimientosCentavos,
     long DiferenciaCentavos);
@@ -198,15 +198,11 @@ public sealed class ServicioCuadrarAuxiliaresConLaContabilidad(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolContador, StringComparer.Ordinal) ||
-            !rolesYPermisos.Permisos.Contains(PermisoCuadrarAuxiliares, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO",
-                "Se requieren el rol Contador y el permiso para cuadrar los auxiliares con la contabilidad.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoCuadrarAuxiliares,
+                "Se requiere el permiso vigente para cuadrar los auxiliares con la contabilidad.")
+            .Evaluar(rolesYPermisos);
     }
 
     private static CuadreAuxiliaresDto Proyectar(ResultadoCuadreAuxiliares resultado) =>
@@ -228,7 +224,7 @@ public sealed class ServicioCuadrarAuxiliaresConLaContabilidad(
             resultado.DiscrepanciasAhorro
                 .Select(static d => new DiscrepanciaSaldoAhorroDto(
                     d.CuentaAhorroId,
-                    d.ComponenteId,
+                    d.VersionProductoId,
                     d.SaldoGuardado.Centavos,
                     d.SaldoMovimientos.Centavos,
                     d.Diferencia.Centavos))

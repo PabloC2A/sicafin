@@ -1,5 +1,4 @@
-﻿using System.Globalization;
-using SICAFIN.Dominio.Comun;
+﻿using SICAFIN.Dominio.Comun;
 
 
 
@@ -63,14 +62,14 @@ public static class MotorPla
         ArgumentNullException.ThrowIfNull(contexto);
         ArgumentNullException.ThrowIfNull(parametros);
 
-        if (parametros.EfectivoMaximo.Centavos <= 0)
+        if (parametros.EfectivoMaximo.Centavos is <= 0 or > Dinero.MaximoCentavos)
         {
             return Error.Funcional(
                 CodigoErrorParametroInvalido,
                 "El parámetro EFECTIVO_MAXIMO vigente debe ser mayor que cero.");
         }
 
-        if (parametros.UmbralLicitud.Centavos <= 0)
+        if (parametros.UmbralLicitud.Centavos is <= 0 or > Dinero.MaximoCentavos)
         {
             return Error.Funcional(
                 CodigoErrorParametroInvalido,
@@ -84,14 +83,15 @@ public static class MotorPla
                 "El parámetro DIAS_ACUMULADO_UMBRAL vigente debe ser mayor que cero.");
         }
 
-        if (contexto.MontoOperacion.Centavos <= 0)
+        if (contexto.MontoOperacion.Centavos is <= 0 or > Dinero.MaximoCentavos)
         {
             return Error.Funcional(
                 CodigoErrorContextoInvalido,
                 "El monto de la operación a evaluar debe ser mayor que cero.");
         }
 
-        if (contexto.AcumuladoVentanaEfectivo.Centavos < 0 || contexto.AcumuladoMesEfectivo.Centavos < 0)
+        if (contexto.AcumuladoVentanaEfectivo.Centavos is < 0 or > Dinero.MaximoCentavos
+            || contexto.AcumuladoMesEfectivo.Centavos is < 0 or > Dinero.MaximoCentavos)
         {
             return Error.Funcional(
                 CodigoErrorContextoInvalido,
@@ -119,6 +119,11 @@ public static class MotorPla
 
         var proyectadoVentana = (Int128)contexto.AcumuladoVentanaEfectivo.Centavos + contexto.MontoOperacion.Centavos;
         var proyectadoMes = (Int128)contexto.AcumuladoMesEfectivo.Centavos + contexto.MontoOperacion.Centavos;
+        if (proyectadoVentana > Dinero.MaximoCentavos || proyectadoMes > Dinero.MaximoCentavos)
+        {
+            return Error.Funcional(CodigoErrorContextoInvalido, "El efectivo proyectado excede el rango monetario permitido.");
+        }
+
         var efectivoMaximoCentavos = (Int128)parametros.EfectivoMaximo.Centavos;
 
         if (contexto.MontoOperacion.Centavos >= efectivoMaximoCentavos)
@@ -129,7 +134,7 @@ public static class MotorPla
                 CodigoError: CodigoErrorEfectivoMaximo,
                 CodigoSenalPla: CodigoSenalRechazoEfectivoMaximo,
                 EfectivoAcumuladoMesProyectado: contexto.AcumuladoMesEfectivo,
-                EfectivoAcumuladoVentanaProyectado: Dinero.DeCentavos(SaturarALong(proyectadoVentana)),
+                EfectivoAcumuladoVentanaProyectado: Dinero.DeCentavos(checked((long)proyectadoVentana)),
                 Mensaje: FormattableString.Invariant(
                     $"La operación en efectivo de USD {contexto.MontoOperacion} alcanza el efectivo máximo vigente de USD {parametros.EfectivoMaximo} y se rechaza."));
         }
@@ -142,15 +147,15 @@ public static class MotorPla
                 CodigoError: CodigoErrorFraccionamiento,
                 CodigoSenalPla: CodigoSenalFraccionamiento,
                 EfectivoAcumuladoMesProyectado: contexto.AcumuladoMesEfectivo,
-                EfectivoAcumuladoVentanaProyectado: Dinero.DeCentavos(SaturarALong(proyectadoVentana)),
+                EfectivoAcumuladoVentanaProyectado: Dinero.DeCentavos(checked((long)proyectadoVentana)),
                 Mensaje: FormattableString.Invariant(
-                    $"Las operaciones en efectivo acumuladas en {parametros.DiasAcumuladoUmbral} días alcanzan USD {FormatearCentavos(proyectadoVentana)}, igual o superior al efectivo máximo vigente de USD {parametros.EfectivoMaximo}, por posible fraccionamiento."));
+                    $"Las operaciones en efectivo acumuladas en {parametros.DiasAcumuladoUmbral} días alcanzan USD {Dinero.FormatearCentavos(proyectadoVentana)}, igual o superior al efectivo máximo vigente de USD {parametros.EfectivoMaximo}, por posible fraccionamiento."));
         }
 
         var requiereLicitud = proyectadoMes >= parametros.UmbralLicitud.Centavos;
         var mensaje = requiereLicitud
             ? FormattableString.Invariant(
-                $"El efectivo acumulado del mes alcanza USD {FormatearCentavos(proyectadoMes)} frente al umbral de licitud vigente de USD {parametros.UmbralLicitud}; se exige formulario de licitud de fondos.")
+                $"El efectivo acumulado del mes alcanza USD {Dinero.FormatearCentavos(proyectadoMes)} frente al umbral de licitud vigente de USD {parametros.UmbralLicitud}; se exige formulario de licitud de fondos.")
             : "La operación cumple los límites vigentes de efectivo máximo y umbral de licitud.";
 
         return new EvaluacionControlEfectivo(
@@ -158,8 +163,8 @@ public static class MotorPla
             RequiereFormularioLicitud: requiereLicitud,
             CodigoError: null,
             CodigoSenalPla: null,
-            EfectivoAcumuladoMesProyectado: Dinero.DeCentavos(SaturarALong(proyectadoMes)),
-            EfectivoAcumuladoVentanaProyectado: Dinero.DeCentavos(SaturarALong(proyectadoVentana)),
+            EfectivoAcumuladoMesProyectado: Dinero.DeCentavos(checked((long)proyectadoMes)),
+            EfectivoAcumuladoVentanaProyectado: Dinero.DeCentavos(checked((long)proyectadoVentana)),
             Mensaje: mensaje);
     }
 
@@ -175,20 +180,27 @@ public static class MotorPla
     {
         ArgumentNullException.ThrowIfNull(operaciones);
 
-        if (umbralResu.Centavos <= 0)
+        if (umbralResu.Centavos is <= 0 or > Dinero.MaximoCentavos)
         {
             return Error.Funcional(
                 CodigoErrorParametroInvalido,
                 "El parámetro UMBRAL_RESU vigente debe ser mayor que cero.");
         }
 
+        var transacciones = new HashSet<Guid>();
         foreach (var op in operaciones)
         {
-            if (op.TransaccionId == Guid.Empty || op.SocioId == Guid.Empty || op.Valor.Centavos <= 0)
+            if (op is null || op.TransaccionId == Guid.Empty || op.SocioId == Guid.Empty
+                || op.FechaContable == default || op.Valor.Centavos is <= 0 or > Dinero.MaximoCentavos)
             {
                 return Error.Funcional(
                     CodigoErrorContextoInvalido,
-                    "Cada operación candidata a RESU debe tener transacción, socio y monto positivo.");
+                    "Cada operación candidata a RESU debe tener transacción, socio, fecha y monto positivo en rango.");
+            }
+
+            if (!transacciones.Add(op.TransaccionId))
+            {
+                return Error.Funcional(CodigoErrorContextoInvalido, "No se puede incluir dos veces una transacción en RESU.");
             }
         }
 
@@ -213,9 +225,14 @@ public static class MotorPla
                 continue;
             }
 
+            if (acumulado > Dinero.MaximoCentavos)
+            {
+                return Error.Funcional(CodigoErrorContextoInvalido, "El acumulado del socio supera el rango monetario permitido.");
+            }
+
             sociosReportables.Add(new ResumenSocioResu(
                 grupo.Key,
-                Dinero.DeCentavos(SaturarALong(acumulado)),
+                Dinero.DeCentavos(checked((long)acumulado)),
                 cantidad));
             operacionesReportables.AddRange(grupo);
         }
@@ -237,22 +254,15 @@ public static class MotorPla
             totalReportado += linea.Valor.Centavos;
         }
 
+        if (totalReportado > Dinero.MaximoCentavos)
+        {
+            return Error.Funcional(CodigoErrorContextoInvalido, "El total RESU supera el rango monetario permitido.");
+        }
+
         return new ResultadoAcumulacionResu(
             lineas,
             sociosReportables,
-            Dinero.DeCentavos(SaturarALong(totalReportado)),
+            Dinero.DeCentavos(checked((long)totalReportado)),
             EsNoResu: lineas.Length == 0);
-    }
-
-    private static long SaturarALong(Int128 valor) =>
-        valor >= long.MaxValue ? long.MaxValue : (long)valor;
-
-    private static string FormatearCentavos(Int128 centavos)
-    {
-        var signo = centavos < 0 ? "-" : string.Empty;
-        var absoluto = Int128.Abs(centavos);
-        var entero = absoluto / 100;
-        var fraccion = absoluto % 100;
-        return string.Create(CultureInfo.InvariantCulture, $"{signo}{entero:N0}.{fraccion:00}");
     }
 }

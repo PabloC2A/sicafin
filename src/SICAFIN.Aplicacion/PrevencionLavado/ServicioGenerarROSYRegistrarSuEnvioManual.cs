@@ -92,7 +92,8 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManual(
     IParametrosVigentes parametrosVigentes,
     ISesionUsuarioRepositorio sesiones,
     ISesion sesion,
-    ITraductorErrores traductorErrores)
+    ITraductorErrores traductorErrores,
+    ControlAcceso.EvaluadorCapacidadInstitucional? evaluadorCapacidades = null)
 {
     public const string RolOficialCumplimiento = "OFICIAL_CUMPLIMIENTO";
     public const string RolAuditor = "AUDITOR";
@@ -308,20 +309,23 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManual(
         Guid actorId,
         CancellationToken ct)
     {
-        var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (actor.Roles.Contains(RolAuditor, StringComparer.Ordinal))
+        if (evaluadorCapacidades is not null)
         {
-            return Error.Funcional(
-                CodigoErrorAuditorSoloLectura,
-                "El rol Auditor tiene acceso exclusivo de solo lectura evaluadora bajo reserva legal y no puede generar ni registrar el envío de un ROS.");
+            var capacidad = await evaluadorCapacidades
+                .ExigirOperacionPermitida(Dominio.Institucion.CodigosCapacidad.PrevencionLavado, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
         }
 
-        return actor.Roles.Contains(RolOficialCumplimiento, StringComparer.Ordinal)
-            && actor.Permisos.Contains(PermisoGenerarRos, StringComparer.Ordinal)
-                ? Resultado.Exito()
-                : Error.Funcional(
-                    CodigoErrorPermiso,
-                    "Se requieren el rol Oficial de cumplimiento y el permiso d11.generar_ros_y_registrar_su_envio_manual.");
+        var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoGenerarRos,
+                "Se requiere el permiso efectivo d11.generar_ros_y_registrar_su_envio_manual.")
+            .Evaluar(actor);
     }
 
     private async Task<Resultado> AutorizarLectura(
@@ -329,15 +333,24 @@ public sealed class ServicioGenerarROSYRegistrarSuEnvioManual(
         Guid actorId,
         CancellationToken ct)
     {
-        var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        var rolHabilitado = actor.Roles.Contains(RolOficialCumplimiento, StringComparer.Ordinal)
-            || actor.Roles.Contains(RolAuditor, StringComparer.Ordinal);
+        if (evaluadorCapacidades is not null)
+        {
+            var capacidad = await evaluadorCapacidades
+                .ExigirConsultaPermitida(Dominio.Institucion.CodigosCapacidad.PrevencionLavado, ct)
+                .ConfigureAwait(false);
+            if (capacidad.EsFallo)
+            {
+                return capacidad.Error;
+            }
+        }
 
-        return rolHabilitado && actor.Permisos.Contains(PermisoGenerarRos, StringComparer.Ordinal)
-            ? Resultado.Exito()
-            : Error.Funcional(
-                CodigoErrorPermiso,
-                "Se requiere el rol Oficial de cumplimiento o Auditor con permiso d11.generar_ros_y_registrar_su_envio_manual bajo reserva legal.");
+        var actor = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoGenerarRos,
+                "Se requiere el permiso efectivo d11.generar_ros_y_registrar_su_envio_manual bajo reserva legal.",
+                excluirAuditor: false)
+            .Evaluar(actor);
     }
 
     private async Task<Resultado<SalidaComando<ReporteRosDto>>> EjecutarReportarRos(

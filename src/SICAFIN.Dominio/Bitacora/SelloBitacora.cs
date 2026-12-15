@@ -77,7 +77,7 @@ public sealed class SelloBitacora
         }
 
         var huellaLimpia = hashRaiz?.Trim() ?? string.Empty;
-        if (!EsHuellaSha256Valida(huellaLimpia))
+        if (!HuellaSha256.EsMinuscula(huellaLimpia))
         {
             return Error.Funcional(
                 "E-AUD-SELLO-HASH",
@@ -180,6 +180,11 @@ public sealed class SelloBitacora
             return false;
         }
 
+        return CoincideCon(eventos, CalcularHashRaiz(Fecha, eventos));
+    }
+
+    internal bool CoincideCon(IReadOnlyList<EventoBitacora> eventos, string hashCalculado)
+    {
         var hastaEsperado = EventoHasta ?? EventoDesde;
         if (eventos[0].EventoId != EventoDesde || eventos[^1].EventoId != hastaEsperado)
         {
@@ -189,7 +194,7 @@ public sealed class SelloBitacora
         for (var i = 0; i < eventos.Count; i++)
         {
             var actual = eventos[i];
-            if (actual.EventoId <= 0 || !EsHuellaSha256Valida(actual.HashActual))
+            if (actual is null || actual.EventoId <= 0 || !HuellaSha256.EsMinuscula(actual.HashActual))
             {
                 return false;
             }
@@ -199,7 +204,7 @@ public sealed class SelloBitacora
                 return false;
             }
 
-            if (actual.EventoId == 1 && actual.HashAnterior is not null)
+            if (!EsEnlaceValido(actual))
             {
                 return false;
             }
@@ -215,7 +220,6 @@ public sealed class SelloBitacora
             }
         }
 
-        var hashCalculado = CalcularHashRaiz(Fecha, eventos);
         return string.Equals(hashCalculado, HashRaiz, StringComparison.Ordinal);
     }
 
@@ -250,14 +254,14 @@ public sealed class SelloBitacora
         for (var i = 0; i < eventos.Count; i++)
         {
             var actual = eventos[i];
-            if (actual.EventoId <= 0 || !EsHuellaSha256Valida(actual.HashActual))
+            if (actual is null || actual.EventoId <= 0 || !HuellaSha256.EsMinuscula(actual.HashActual))
             {
                 return Error.Funcional(
                     CodigosError.Aud008,
                     "La verificación de la bitácora encontró una inconsistencia. Informe al administrador.");
             }
 
-            if (actual.EventoId == 1 && actual.HashAnterior is not null)
+            if (!EsEnlaceValido(actual))
             {
                 return Error.Funcional(
                     CodigosError.Aud008,
@@ -285,22 +289,6 @@ public sealed class SelloBitacora
         return Resultado.Exito();
     }
 
-    private static bool EsHuellaSha256Valida(string? huella)
-    {
-        if (string.IsNullOrEmpty(huella) || huella.Length != LongitudHuellaSha256)
-        {
-            return false;
-        }
-
-        foreach (var c in huella)
-        {
-            var esHexMinuscula = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
-            if (!esHexMinuscula)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    private static bool EsEnlaceValido(EventoBitacora evento) =>
+        evento.EventoId == 1 ? evento.HashAnterior is null : HuellaSha256.EsMinuscula(evento.HashAnterior);
 }

@@ -106,10 +106,8 @@ public sealed class ServicioCompletarExpedienteDeCredito(
     /// <summary>Permiso RBAC requerido en <c>aud_rol_permiso</c> para ejecutar.</summary>
     public const string PermisoCompletarExpedienteDeCredito = "d5.completar_expediente_de_credito";
 
-    private const string OperacionAdjuntarDocumento = "D5.AdjuntarDocumentoExpediente";
+    private const string OperacionAdjuntarDocumento = "credito.expediente.adjuntar_documento";
     private const string TablaDocumentoCredito = "cre_documento_credito";
-    private const string RolOficialCredito = "OFICIAL_CREDITO";
-    private const string RolAuditor = "AUDITOR";
 
     private readonly EjecutorComandoIdempotente _ejecutor =
         ejecutor ?? throw new ArgumentNullException(nameof(ejecutor));
@@ -325,23 +323,11 @@ public sealed class ServicioCompletarExpedienteDeCredito(
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal)
-            && !rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-AUDITOR-SOLO-LECTURA",
-                "El rol Auditor tiene acceso de solo lectura y no puede adjuntar documentos al expediente.");
-        }
-
-        if (!rolesYPermisos.Roles.Contains(RolOficialCredito, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoCompletarExpedienteDeCredito, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un Oficial de crédito vigente con el permiso d5.completar_expediente_de_credito puede ejecutar esta acción.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoCompletarExpedienteDeCredito,
+                "Se requiere el permiso vigente para completar expedientes de crédito.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<DocumentoAdjuntadoDto>>> PersistirDocumentoAsync(

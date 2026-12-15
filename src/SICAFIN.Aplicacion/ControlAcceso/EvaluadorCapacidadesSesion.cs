@@ -1,5 +1,7 @@
 ﻿using System.Collections.Frozen;
 
+using SICAFIN.Dominio.ControlAcceso;
+
 namespace SICAFIN.Aplicacion.ControlAcceso;
 
 /// <summary>
@@ -106,6 +108,9 @@ public static class EvaluadorCapacidadesSesion
                     "d6.precancelar_credito",
                     "d9.registrar_orden_de_pago",
                     "d9.registrar_orden_de_ingreso",
+                    "d15.gestionar_aportaciones",
+                    "d15.gestionar_fondos",
+                    "d15.gestionar_recaudacion_compuesta",
                 ],
                 StringComparer.Ordinal),
             [RolSupervisor] = FrozenSet.ToFrozenSet(
@@ -172,6 +177,9 @@ public static class EvaluadorCapacidadesSesion
                     "d8.registrar_nota_de_debito_o_de_credito",
                     "d9.conciliar_cuenta_bancaria",
                     "d9.registrar_inversion",
+                    "d15.gestionar_aportaciones",
+                    "d15.gestionar_fondos",
+                    "d15.gestionar_recaudacion_compuesta",
                 ],
                 StringComparer.Ordinal),
             [RolOficialCumplimiento] = FrozenSet.ToFrozenSet(
@@ -189,9 +197,15 @@ public static class EvaluadorCapacidadesSesion
                     "d13.atender_derechos_del_titular",
                     "d13.gestionar_incidente_de_seguridad",
                     "d13.administrar_usuarios_y_roles",
+                    "d13.desbloquear_o_dar_de_baja_a_un_usuario",
                     "d13.configurar_cajas_y_tipos_de_transaccion",
                     "d13.mantener_division_territorial_y_tipos_de_relacion",
                     "d13.mantener_catalogos_externos",
+                    "institucion.configurar_capacidades",
+                    "auditoria.consultar",
+                    "auditoria.ver_detalle",
+                    "auditoria.exportar",
+                    "auditoria.verificar_integridad",
                     "d15.sellar_bitacora",
                     "d15.marcar_cuentas_inactivas",
                     "d15.reclasificar_grupo_de_la_caja",
@@ -252,7 +266,12 @@ public static class EvaluadorCapacidadesSesion
 
         foreach (var permiso in permisos)
         {
-            if (permiso is "d10.consultar_reportes_contables_basicos" or "d10.consultar_otros_reportes_contables")
+            if (permiso is "d10.consultar_reportes_contables_basicos"
+                or "d10.consultar_otros_reportes_contables"
+                or PermisosSistema.AuditoriaConsultar
+                or PermisosSistema.AuditoriaVerDetalle
+                or PermisosSistema.AuditoriaExportar
+                or PermisosSistema.AuditoriaVerificarIntegridad)
             {
                 capacidades.Add(permiso);
             }

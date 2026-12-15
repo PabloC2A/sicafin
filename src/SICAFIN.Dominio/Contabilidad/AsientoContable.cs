@@ -1,5 +1,4 @@
-﻿using System.Globalization;
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 using SICAFIN.Dominio.Comun;
 
@@ -54,8 +53,9 @@ public sealed class AsientoContable
     public const int LongitudMaximaTexto = 2000;
 
     /// <summary>Identificador fijo del usuario técnico interno <c>sistema</c>.</summary>
-    public static readonly Guid UsuarioSistemaId = Guid.Parse("4d6b86d3-7e0b-59ce-9ce1-618fb72a49b1");
+    public static readonly Guid UsuarioSistemaId = ControlAcceso.Usuario.UsuarioSistemaId;
 
+    private string? _hashRegistro;
     private readonly List<LineaAsiento> _lineas = [];
 
     private AsientoContable(
@@ -83,7 +83,6 @@ public sealed class AsientoContable
         MotivoReverso = motivoReverso;
         TotalDebe = Dinero.Cero;
         TotalHaber = Dinero.Cero;
-        HashRegistro = CalcularHash();
     }
 
     private AsientoContable(
@@ -118,7 +117,7 @@ public sealed class AsientoContable
         MotivoReverso = motivoReverso;
         TotalDebe = totalDebe;
         TotalHaber = totalHaber;
-        HashRegistro = hashRegistro;
+        _hashRegistro = hashRegistro;
         _lineas.AddRange(lineas);
     }
 
@@ -167,8 +166,8 @@ public sealed class AsientoContable
     /// <summary>Partidas de débito y crédito registradas en el asiento.</summary>
     public IReadOnlyList<LineaAsiento> Lineas => _lineas.AsReadOnly();
 
-    /// <summary>Huella SHA-256 hex minúscula calculada sobre la cabecera inmutable del asiento.</summary>
-    public string HashRegistro { get; private set; }
+    /// <summary>Huella SHA-256 hex minúscula del asiento y sus partidas. Se conserva la huella histórica al reconstruir.</summary>
+    public string HashRegistro => _hashRegistro ??= CalcularHuellaV2();
 
     /// <summary>Indica si la aprobación se registró bajo excepción <c>R-05</c> sin segunda persona.</summary>
     public bool ExcepcionSinSegundaPersona { get; private set; }
@@ -691,26 +690,44 @@ public sealed class AsientoContable
         _lineas.Add(new LineaAsiento(Guid.CreateVersion7(), cuentaContableId, socioId, debe, haber, referenciaLimpia));
         TotalDebe = Dinero.DeCentavos(nuevoDebe);
         TotalHaber = Dinero.DeCentavos(nuevoHaber);
-        HashRegistro = CalcularHash();
+        _hashRegistro = null;
         return Resultado.Exito();
     }
 
-    private string CalcularHash()
+    /// <summary>
+    /// Calcula la huella de los datos actuales en formato v2 sin sustituir la huella original.
+    /// Una huella histórica de otro formato requiere su verificador de origen.
+    /// </summary>
+    public string CalcularHuellaV2()
     {
-        var texto = string.Join(
-            '|',
-            AsientoId.ToString("D", CultureInfo.InvariantCulture),
-            Numero,
-            PeriodoContableId.ToString("D", CultureInfo.InvariantCulture),
-            Fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            TipoCodigo,
-            OrigenCodigo,
-            Glosa,
-            TotalDebe.Centavos.ToString(CultureInfo.InvariantCulture),
-            TotalHaber.Centavos.ToString(CultureInfo.InvariantCulture),
-            ElaboradoPor.ToString("D", CultureInfo.InvariantCulture),
-            RevierteAsientoId?.ToString("D", CultureInfo.InvariantCulture) ?? string.Empty);
+        // El prefijo de longitud de cada cadena evita ambigüedades incluso si la glosa contiene separadores.
+        using var datos = new MemoryStream();
+        using var escritor = new BinaryWriter(datos, Encoding.UTF8, leaveOpen: true);
+        escritor.Write("SICAFIN.Asiento.v2");
+        escritor.Write(AsientoId.ToByteArray());
+        escritor.Write(Numero);
+        escritor.Write(PeriodoContableId.ToByteArray());
+        escritor.Write(Fecha.DayNumber);
+        escritor.Write(TipoCodigo);
+        escritor.Write(OrigenCodigo);
+        escritor.Write(Glosa);
+        escritor.Write(TotalDebe.Centavos);
+        escritor.Write(TotalHaber.Centavos);
+        escritor.Write(ElaboradoPor.ToByteArray());
+        escritor.Write(RevierteAsientoId?.ToString("D") ?? string.Empty);
+        escritor.Write(MotivoReverso ?? string.Empty);
+        escritor.Write(_lineas.Count);
+        foreach (var linea in _lineas.OrderBy(static l => l.DetalleId))
+        {
+            escritor.Write(linea.DetalleId.ToByteArray());
+            escritor.Write(linea.CuentaContableId.ToByteArray());
+            escritor.Write(linea.SocioId?.ToString("D") ?? string.Empty);
+            escritor.Write(linea.Debe.Centavos);
+            escritor.Write(linea.Haber.Centavos);
+            escritor.Write(linea.Referencia ?? string.Empty);
+        }
 
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(texto)));
+        escritor.Flush();
+        return Convert.ToHexStringLower(SHA256.HashData(datos.GetBuffer().AsSpan(0, (int)datos.Length)));
     }
 }

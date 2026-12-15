@@ -255,7 +255,7 @@ public sealed class ServicioElaborarPresupuestoYSeguirEjecucionPruebas : BaseDeP
 
         servicios.AddLogging();
         new ModuloComun().RegistrarServicios(servicios, config);
-        servicios.AddSingleton(_ => CrearFabrica());
+        servicios.AddSingleton(_ => CrearFabricaOperativaConSesionActual());
         new ModuloSeguridadYAdministracion().RegistrarServicios(servicios, config);
         new ModuloContabilidadYCierre().RegistrarServicios(servicios, config);
         servicios.AddScoped<ContabilidadYCierreGrpc>();
@@ -268,18 +268,9 @@ public sealed class ServicioElaborarPresupuestoYSeguirEjecucionPruebas : BaseDeP
         Assert.NotNull(alcance.ServiceProvider.GetRequiredService<ContabilidadYCierreGrpc>());
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioElaborarPresupuestoYSeguirEjecucion CrearServicio()
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
 
         var traductor = new TraductorErrores();
         var reloj = new RelojFijo(InstantePrueba);
@@ -292,11 +283,22 @@ public sealed class ServicioElaborarPresupuestoYSeguirEjecucionPruebas : BaseDeP
             new EjercicioRepositorio(),
             new PresupuestoRepositorio(),
             new SesionUsuarioRepositorio(),
-            new SesionActual());
+            new SesionActual(),
+            new SICAFIN.Aplicacion.ControlAcceso.EvaluadorCapacidadInstitucional(
+                new SICAFIN.Infraestructura.Datos.Repositorios.Regulacion.CapacidadInstitucionalRepositorio(
+                    new ConsultaSql(fabrica))));
     }
 
     private static async Task<EscenarioPrueba> PrepararEscenarioAsync(SqliteConnection conexion, CancellationToken ct)
     {
+        await conexion.ExecuteAsync(new CommandDefinition(
+            """
+            UPDATE cfg_capacidad_institucion
+            SET estado = 'ACTIVA', modalidad = 'INTERNA'
+            WHERE capacidad_id = (SELECT capacidad_id FROM cfg_capacidad WHERE codigo = 'PRESUPUESTO');
+            """,
+            cancellationToken: ct));
+
         var rolContadorId = await conexion.QuerySingleAsync<string>(new CommandDefinition(
             "SELECT rol_id FROM aud_rol WHERE nombre = 'CONTADOR' LIMIT 1;",
             cancellationToken: ct));

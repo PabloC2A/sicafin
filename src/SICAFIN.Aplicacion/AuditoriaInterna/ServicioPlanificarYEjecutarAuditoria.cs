@@ -514,11 +514,15 @@ public sealed class ServicioPlanificarYEjecutarAuditoria(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal))
+        var autorizado = PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoPlanificarYEjecutarAuditoria,
+                "Se requiere el permiso efectivo d14.planificar_y_ejecutar_auditoria para planificar y ejecutar auditorías.",
+                excluirAuditor: false)
+            .Evaluar(rolesYPermisos);
+        if (autorizado.EsFallo)
         {
-            return Error.Funcional(
-                CodigoErrorPermiso,
-                "Se requiere el rol Auditor para planificar y ejecutar auditorías.");
+            return Error.Funcional(CodigoErrorPermiso, autorizado.Error.Mensaje);
         }
 
         return Auditor.ValidarIndependencia(rolesYPermisos.Roles);
@@ -668,7 +672,7 @@ public sealed class ServicioPlanificarYEjecutarAuditoria(
                     "La persona del auditor posee un rol operativo incompatible con la función de auditoría.");
             }
 
-            Auditor? existente = null;
+            Auditor? existente;
             if (comando.AuditorId.HasValue)
             {
                 existente = await servicio._repositorio.ObtenerAuditorPorId(tx, comando.AuditorId.Value, ct)

@@ -197,15 +197,11 @@ public sealed class ServicioConfigurarCanalesDePago(
         CancellationToken ct)
     {
         var permisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!permisos.Roles.Contains(RolPermitido, StringComparer.Ordinal) ||
-            !permisos.Permisos.Contains(PermisoConfigurarCanales, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Se requieren el rol Representante Legal y el permiso para configurar canales de pago.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoConfigurarCanales,
+                "Se requiere el permiso efectivo para configurar canales de pago.")
+            .Evaluar(permisos);
     }
 
     private async Task<Resultado<SalidaComando<CanalPagoDto>>> PersistirConfiguracionAsync(

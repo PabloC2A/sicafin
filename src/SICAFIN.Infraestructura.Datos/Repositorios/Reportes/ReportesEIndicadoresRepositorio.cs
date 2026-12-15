@@ -274,13 +274,24 @@ public sealed class ReportesEIndicadoresRepositorio : IReportesEIndicadoresRepos
         const string sql = """
             SELECT COALESCE(SUM(
               CASE
-                WHEN v.saldo <> 0 THEN v.saldo
-                ELSE COALESCE(sc.saldo_final, 0)
+                WHEN pc.naturaleza = pca.naturaleza THEN (
+                  CASE
+                    WHEN COALESCE(v.saldo, 0) <> 0 THEN v.saldo
+                    ELSE COALESCE(sc.saldo_final, 0)
+                  END
+                )
+                ELSE -(
+                  CASE
+                    WHEN COALESCE(v.saldo, 0) <> 0 THEN v.saldo
+                    ELSE COALESCE(sc.saldo_final, 0)
+                  END
+                )
               END
             ), 0)
             FROM v_con_cuenta_ancestro h
+            JOIN con_plan_cuenta pca ON pca.cuenta_contable_id = h.ancestro_id
             JOIN con_plan_cuenta pc ON pc.cuenta_contable_id = h.cuenta_contable_id
-            JOIN v_con_saldo_cuenta_corte v
+            LEFT JOIN v_con_saldo_cuenta_corte v
               ON v.cuenta_contable_id = h.cuenta_contable_id
              AND v.periodo_contable_id = @periodoContableId
             LEFT JOIN con_saldo_contable sc
@@ -355,7 +366,9 @@ public sealed class ReportesEIndicadoresRepositorio : IReportesEIndicadoresRepos
             SELECT s.persona_id
             FROM gob_dignatario d
             JOIN per_socio s ON s.socio_id = d.socio_id
-            WHERE d.dignatario_id = @dignatarioId;
+            WHERE d.dignatario_id = @dignatarioId
+              AND d.cargo = 'REPRESENTANTE_LEGAL'
+              AND d.cese IS NULL;
             """;
 
         var valor = await tx.Conexion.ExecuteScalarAsync<string?>(new CommandDefinition(

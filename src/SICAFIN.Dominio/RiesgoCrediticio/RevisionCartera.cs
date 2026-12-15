@@ -181,7 +181,7 @@ public sealed class RevisionCartera
     public const string ResultadoConforme = "CONFORME";
     public const string ResultadoObservado = "OBSERVADO";
 
-    public const long MaximoPorcentajeMorosidad = 100_000_000L;
+    public const long MaximoPorcentajeMorosidad = PorcentajeProvision.CienPorCiento;
     public const long MaximoPorcentajePermitido = 999_999_999L;
 
     public const string CodigoErrorDatos = "E-AUD-DATOS-REVISION-CARTERA";
@@ -191,7 +191,7 @@ public sealed class RevisionCartera
     public const string CodigoErrorIndependencia = Auditor.CodigoErrorIndependencia;
 
     private const int LongitudMaximaConclusiones = 2000;
-    private const decimal MillonesimasPorCienPorCiento = 100_000_000m;
+    private const long MillonesimasPorCienPorCiento = PorcentajeProvision.CienPorCiento;
 
     private static readonly HashSet<string> PeriodicidadesPermitidas = new(StringComparer.Ordinal)
     {
@@ -396,56 +396,39 @@ public sealed class RevisionCartera
             return new IndicadoresRevisionCartera(0L, 0L);
         }
 
-        long saldoTotal = 0;
-        long carteraImproductiva = 0;
-        long provisionRequerida = 0;
-        long provisionConstituida = 0;
+        Int128 saldoTotal = 0;
+        Int128 carteraImproductiva = 0;
+        Int128 provisionRequerida = 0;
+        Int128 provisionConstituida = 0;
 
         foreach (var corte in cortes)
         {
-            saldoTotal = checked(saldoTotal + Math.Max(0L, corte.SaldoTotal));
-            carteraImproductiva = checked(carteraImproductiva + Math.Max(0L, corte.CarteraImproductiva));
-            provisionRequerida = checked(provisionRequerida + Math.Max(0L, corte.ProvisionRequerida));
-            provisionConstituida = checked(provisionConstituida + Math.Max(0L, corte.ProvisionConstituida));
+            if (corte.SaldoTotal < 0 || corte.CarteraImproductiva < 0 ||
+                corte.ProvisionRequerida < 0 || corte.ProvisionConstituida < 0)
+            {
+                throw new ArgumentException("Los saldos y provisiones deben ser no negativos.", nameof(cortes));
+            }
+
+            saldoTotal += corte.SaldoTotal;
+            carteraImproductiva += corte.CarteraImproductiva;
+            provisionRequerida += corte.ProvisionRequerida;
+            provisionConstituida += corte.ProvisionConstituida;
         }
 
-        var morosidad = saldoTotal <= 0
-            ? 0L
-            : Math.Clamp(
-                (long)Math.Round(
-                    carteraImproductiva * MillonesimasPorCienPorCiento / saldoTotal,
-                    0,
-                    MidpointRounding.AwayFromZero),
-                0L,
-                MaximoPorcentajeMorosidad);
-
-        long cobertura;
-        if (provisionRequerida > 0)
-        {
-            cobertura = Math.Clamp(
-                (long)Math.Round(
-                    provisionConstituida * MillonesimasPorCienPorCiento / provisionRequerida,
-                    0,
-                    MidpointRounding.AwayFromZero),
-                0L,
-                MaximoPorcentajePermitido);
-        }
-        else if (carteraImproductiva > 0)
-        {
-            cobertura = Math.Clamp(
-                (long)Math.Round(
-                    provisionConstituida * MillonesimasPorCienPorCiento / carteraImproductiva,
-                    0,
-                    MidpointRounding.AwayFromZero),
-                0L,
-                MaximoPorcentajePermitido);
-        }
-        else
-        {
-            cobertura = provisionConstituida > 0 ? MaximoPorcentajeMorosidad : 0L;
-        }
+        var baseCobertura = provisionRequerida > 0 ? provisionRequerida : carteraImproductiva;
+        var morosidad = saldoTotal == 0 ? 0L : Porcentaje(carteraImproductiva, saldoTotal, MaximoPorcentajeMorosidad);
+        var cobertura = baseCobertura > 0
+            ? Porcentaje(provisionConstituida, baseCobertura, MaximoPorcentajePermitido)
+            : provisionConstituida > 0 ? MaximoPorcentajeMorosidad : 0L;
 
         return new IndicadoresRevisionCartera(morosidad, cobertura);
+    }
+
+    private static long Porcentaje(Int128 importe, Int128 total, long limite)
+    {
+        // Con importes no negativos, sumar medio divisor redondea los empates hacia arriba.
+        var redondeado = ((importe * MillonesimasPorCienPorCiento) + (total / 2)) / total;
+        return (long)Int128.Min(redondeado, limite);
     }
 
     /// <summary>

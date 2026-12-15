@@ -134,17 +134,17 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
             _ => producto.Estado,
         };
 
-        var componente = producto.Componente;
-        var tasas = componente is { Tasas.Count: > 0 }
-            ? string.Join(Environment.NewLine, componente.Tasas
+        var condiciones = producto.Condiciones;
+        var tasas = condiciones is { Tasas.Count: > 0 }
+            ? string.Join(Environment.NewLine, condiciones.Tasas
                 .OrderByDescending(tasa => tasa.VigenteDesde, StringComparer.Ordinal).Select(FormatearTasa))
             : "Sin tasas registradas";
 
         return new FilaProductoAhorro(
             producto.Codigo, producto.Nombre, estado, FormatearUsd(producto.MontoMinimoAperturaCentavos),
-            componente is null ? "No informado" : FormatearUsd(componente.SaldoMinimoCentavos), tasas,
+            condiciones is null ? "No informado" : FormatearUsd(condiciones.SaldoMinimoCentavos), tasas,
             Guid.TryParseExact(producto.ProductoId, "D", out var productoId) ? productoId : Guid.Empty, producto.Estado,
-            Guid.TryParseExact(componente?.ComponenteId, "D", out var componenteId) ? componenteId : Guid.Empty,
+            Guid.TryParseExact(condiciones?.VersionProductoId, "D", out var versionProductoId) ? versionProductoId : Guid.Empty,
             Guid.TryParseExact(producto.EvaluacionRiesgoId, "D", out var evaluacionId) && evaluacionId != Guid.Empty);
     }
 
@@ -163,12 +163,12 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
 /// <summary>Datos de consulta formateados para la presentación en escritorio.</summary>
 public sealed record FilaProductoAhorro(
     string Codigo, string Nombre, string Estado, string MinimoApertura, string SaldoMinimo, string Tasas,
-    Guid ProductoId, string EstadoCodigo, Guid ComponenteId, bool TieneEvaluacion)
+    Guid ProductoId, string EstadoCodigo, Guid VersionProductoId, bool TieneEvaluacion)
 {
     public bool PuedeActivar => ProductoId != Guid.Empty && EstadoCodigo is "EN_EVALUACION" or "SUSPENDIDO";
     public bool PuedeSuspender => ProductoId != Guid.Empty && EstadoCodigo == "ACTIVO";
     public bool PuedeRetirar => ProductoId != Guid.Empty && EstadoCodigo is "ACTIVO" or "SUSPENDIDO";
-    public bool PuedeFijarTasa => ProductoId != Guid.Empty && ComponenteId != Guid.Empty
+    public bool PuedeFijarTasa => ProductoId != Guid.Empty && VersionProductoId != Guid.Empty
         && EstadoCodigo is "ACTIVO" or "SUSPENDIDO" or "EN_EVALUACION";
     public bool SinAcciones => !(PuedeActivar || PuedeSuspender || PuedeRetirar || PuedeFijarTasa);
 }

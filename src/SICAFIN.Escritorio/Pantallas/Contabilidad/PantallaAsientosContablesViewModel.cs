@@ -53,7 +53,7 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
     ];
 
 
-    public IReadOnlyList<string> TiposAsiento { get; } = ["DIARIO", "AJUSTE", "CIERRE", "APERTURA"];
+    public IReadOnlyList<string> TiposAsiento { get; } = ["DIARIO", "AJUSTE", "PROVISION", "DEPRECIACION", "CIERRE"];
 
     public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } =
         [new OpcionCuentaContableCatalogo(string.Empty, "Seleccione una cuenta contable")];
@@ -307,6 +307,12 @@ public sealed partial class PantallaAsientosContablesViewModel(CanalServicio can
         if (LineasEntrada.Count < 2)
         {
             PublicarAviso(TipoNotificacion.Error, "Agregue al menos dos líneas para registrar un asiento cuadrado.");
+            return;
+        }
+
+        if (!LineasEntrada.Any(static l => !string.IsNullOrWhiteSpace(l.Referencia)))
+        {
+            PublicarAviso(TipoNotificacion.Error, "El asiento manual requiere un documento soporte o referencia en al menos una partida.");
             return;
         }
 

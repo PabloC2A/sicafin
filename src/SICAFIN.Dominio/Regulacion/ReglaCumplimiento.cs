@@ -1,6 +1,4 @@
-﻿using SICAFIN.Dominio.CajaOperativa;
-
-using SICAFIN.Dominio.Comun;
+﻿using SICAFIN.Dominio.Comun;
 
 
 namespace SICAFIN.Dominio.Regulacion;
@@ -258,12 +256,12 @@ public sealed class ReglaCumplimiento
 
         var cumple = operador switch
         {
-            "<=" => valorMedido <= valorLimite,
-            ">=" => valorMedido >= valorLimite,
-            "!=" => valorMedido != valorLimite,
-            "<" => valorMedido < valorLimite,
-            ">" => valorMedido > valorLimite,
-            "=" => valorMedido == valorLimite,
+            OperadorRelacional.MenorOIgual => valorMedido <= valorLimite,
+            OperadorRelacional.MayorOIgual => valorMedido >= valorLimite,
+            OperadorRelacional.Distinto => valorMedido != valorLimite,
+            OperadorRelacional.Menor => valorMedido < valorLimite,
+            OperadorRelacional.Mayor => valorMedido > valorLimite,
+            OperadorRelacional.Igual => valorMedido == valorLimite,
             _ => throw new InvalidOperationException($"Operador no soportado: {operador}."),
         };
 
@@ -274,45 +272,47 @@ public sealed class ReglaCumplimiento
             valorLimite);
     }
 
-    private static string? ResolverOperador(string? expresion)
+    private enum OperadorRelacional
     {
-        var expr = expresion?.Trim();
-        if (string.IsNullOrEmpty(expr))
+        MenorOIgual,
+        MayorOIgual,
+        Distinto,
+        Menor,
+        Mayor,
+        Igual,
+    }
+
+    private static OperadorRelacional? ResolverOperador(string? expresion)
+    {
+        const string simbolos = "<>=!";
+        var texto = expresion.AsSpan().Trim();
+        var inicio = texto.IndexOfAny(simbolos);
+        if (inicio < 0)
         {
             return null;
         }
 
-        if (expr.Contains("<=", StringComparison.Ordinal))
+        var fin = inicio + 1;
+        while (fin < texto.Length && simbolos.Contains(texto[fin], StringComparison.Ordinal))
         {
-            return "<=";
+            fin++;
         }
 
-        if (expr.Contains(">=", StringComparison.Ordinal))
+        if (texto[fin..].IndexOfAny(simbolos) >= 0)
         {
-            return ">=";
+            return null;
         }
 
-        if (expr.Contains("!=", StringComparison.Ordinal) || expr.Contains("<>", StringComparison.Ordinal))
+        return texto[inicio..fin] switch
         {
-            return "!=";
-        }
-
-        if (expr.Contains('<', StringComparison.Ordinal))
-        {
-            return "<";
-        }
-
-        if (expr.Contains('>', StringComparison.Ordinal))
-        {
-            return ">";
-        }
-
-        if (expr.Contains('=', StringComparison.Ordinal))
-        {
-            return "=";
-        }
-
-        return null;
+            "<=" => OperadorRelacional.MenorOIgual,
+            ">=" => OperadorRelacional.MayorOIgual,
+            "!=" or "<>" => OperadorRelacional.Distinto,
+            "<" => OperadorRelacional.Menor,
+            ">" => OperadorRelacional.Mayor,
+            "=" or "==" => OperadorRelacional.Igual,
+            _ => null,
+        };
     }
 }
 

@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using Dapper;
@@ -423,10 +423,21 @@ public sealed class ServicioDarDeBajaSocioPruebas : BaseDePrueba
             },
             tx);
 
+        var rolAsignadoId = otorgarPermisoSecretario
+            ? RolSecretarioId.ToString("D")
+            : cn.QuerySingle<string>("SELECT rol_id FROM aud_rol WHERE nombre = 'CAJERO';", transaction: tx);
+
+        cn.Execute(
+            """
+            UPDATE aud_usuario_rol SET rol_id = @rolAsignadoId WHERE usuario_id = @usuarioId;
+            """,
+            new { rolAsignadoId, usuarioId = usuarioId.ToString("D") },
+            tx);
+
         if (otorgarPermisoSecretario)
         {
             cn.Execute(
-                "INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
+                "INSERT OR IGNORE INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rolId, @permiso, 0);",
                 new { rolId = RolSecretarioId.ToString("D"), permiso = ServicioDarDeBajaSocio.PermisoDarDeBajaSocio },
                 tx);
         }
@@ -610,18 +621,9 @@ public sealed class ServicioDarDeBajaSocioPruebas : BaseDePrueba
         return login.Valor;
     }
 
-    private FabricaConexiones CrearFabrica()
-    {
-        var fabrica = new FabricaConexiones(
-            new OpcionesConexion { RutaBase = RutaBase, SinCifradoParaPruebas = true },
-            SesionActual.ObtenerSesionSql);
-        Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
-        return fabrica;
-    }
-
     private ServicioIniciarSesion CrearServicioIniciarSesion(TimeProvider reloj, DerivadorClaves derivador)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         return new ServicioIniciarSesion(
             new UnidadDeTrabajo(fabrica, new TraductorErrores(), reloj),
             new UsuarioRepositorio(new ConsultaSql(fabrica)),
@@ -634,7 +636,7 @@ public sealed class ServicioDarDeBajaSocioPruebas : BaseDePrueba
 
     private ServicioDarDeBajaSocio CrearServicioDarDeBajaSocio(TimeProvider reloj, IAlmacenArchivoDigital? almacen)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var uow = new UnidadDeTrabajo(fabrica, traductor, reloj);
         var consultas = new ConsultaSql(fabrica);
@@ -652,7 +654,7 @@ public sealed class ServicioDarDeBajaSocioPruebas : BaseDePrueba
 
     private ServicioRegistrarPersona CrearServicioRegistrarPersona(TimeProvider reloj, IAlmacenArchivoDigital? almacen)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var consentimientos = new ConsentimientoDatosRepositorio();
         return new ServicioRegistrarPersona(
@@ -669,7 +671,7 @@ public sealed class ServicioDarDeBajaSocioPruebas : BaseDePrueba
 
     private ServicioRegistrarConsentimientoDeDatos CrearServicioConsentimientos(TimeProvider reloj, IAlmacenArchivoDigital? almacen)
     {
-        var fabrica = CrearFabrica();
+        var fabrica = CrearFabricaOperativaConSesionActual();
         var traductor = new TraductorErrores();
         var consentimientos = new ConsentimientoDatosRepositorio();
         return new ServicioRegistrarConsentimientoDeDatos(

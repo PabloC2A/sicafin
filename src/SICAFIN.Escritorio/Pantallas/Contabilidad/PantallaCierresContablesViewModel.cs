@@ -37,7 +37,7 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
     ];
 
 
-    public IReadOnlyList<string> BasesReparto { get; } = ["OPERACIONES", "APORTACIONES", "SALDO_AHORRO"];
+    public IReadOnlyList<string> BasesReparto { get; } = ["AHORRO_PROMEDIO", "INTERESES_PAGADOS"];
 
     public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } =
         [new OpcionResolucionOrganoCatalogo(string.Empty, "Sin resolución vinculada")];
@@ -59,7 +59,7 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenEjercicioCierre))]
     public partial string EjercicioId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string BaseReparto { get; set; } = "OPERACIONES";
+    [ObservableProperty] public partial string BaseReparto { get; set; } = "AHORRO_PROMEDIO";
     [ObservableProperty] public partial string PctReservaTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionAsambleaSeleccionada { get; set; }
     [ObservableProperty] public partial string ResolucionAsambleaId { get; set; } = string.Empty;
@@ -163,13 +163,13 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
         var solicitud = new CerrarPeriodoContableSolicitud
         {
             PeriodoContableId = periodoId.ToString("D"),
-            DirectorioRespaldo = DirectorioRespaldoPeriodo.Trim(),
+            DirectorioRespaldo = string.Empty,
         };
 
         PrepararConfirmacion(
             "Confirmar cierre de período contable",
             "Esta acción congela saldos del período, genera respaldo cifrado y abre el período siguiente.",
-            $"Período ID: {solicitud.PeriodoContableId}\nDirectorio respaldo: {(solicitud.DirectorioRespaldo.Length == 0 ? "(predeterminado)" : solicitud.DirectorioRespaldo)}",
+            $"Período ID: {solicitud.PeriodoContableId}\nDirectorio respaldo: (configurado en servidor)",
             "Cerrar período",
             token => EnviarCierrePeriodoAsync(solicitud, token),
             () => PuedeCerrarPeriodo);
@@ -291,7 +291,7 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
             ResolucionAsambleaId = resolucionId,
             AuditoriaControlId = auditoriaId,
             BaseReparto = baseReparto,
-            DirectorioRespaldo = DirectorioRespaldoEjercicio.Trim(),
+            DirectorioRespaldo = string.Empty,
         };
         if (pctReserva is { } pct)
         {
@@ -393,7 +393,7 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
         PeriodoCierreId = DirectorioRespaldoPeriodo = ResumenCierrePeriodo =
             EjercicioId = PctReservaTexto = ResolucionAsambleaId = AuditoriaControlId =
             DirectorioRespaldoEjercicio = ResumenAprobacionEjercicio = string.Empty;
-        BaseReparto = "OPERACIONES";
+        BaseReparto = "AHORRO_PROMEDIO";
         ResolucionAsambleaSeleccionada = ResolucionesDisponibles.FirstOrDefault();
         InvalidarPropuesta();
     }

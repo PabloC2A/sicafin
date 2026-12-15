@@ -55,7 +55,8 @@ public sealed class BloqueoAhorro
         string? ordenAutoridad,
         DateTimeOffset? ordenRecibidaEnUtc,
         string? ratificacionNumero,
-        string? levantamientoNumero)
+        string? levantamientoNumero,
+        Guid? archivoId = null)
     {
         BloqueoId = bloqueoId;
         CuentaAhorroId = cuentaAhorroId;
@@ -70,6 +71,7 @@ public sealed class BloqueoAhorro
         OrdenRecibidaEnUtc = ordenRecibidaEnUtc;
         RatificacionNumero = ratificacionNumero;
         LevantamientoNumero = levantamientoNumero;
+        ArchivoId = archivoId;
     }
 
     /// <summary>Identificador único del bloqueo (<c>aho_bloqueo_ahorro.bloqueo_id</c>).</summary>
@@ -99,6 +101,9 @@ public sealed class BloqueoAhorro
     /// <summary>Número oficial de la orden emitida por juez o UAFE.</summary>
     public string? OrdenNumero { get; }
 
+    /// <summary>Archivo digital del oficio o respaldo de bloqueo (<c>cmp_archivo_digital.archivo_id</c>).</summary>
+    public Guid? ArchivoId { get; }
+
     /// <summary>Autoridad emisora de la orden (<c>UAFE</c> o autoridad judicial).</summary>
     public string? OrdenAutoridad { get; }
 
@@ -121,7 +126,8 @@ public sealed class BloqueoAhorro
         DateOnly desde,
         string ordenNumero,
         string ordenAutoridad,
-        DateTimeOffset ordenRecibidaEnUtc)
+        DateTimeOffset ordenRecibidaEnUtc,
+        Guid? archivoId = null)
     {
         var validacionComun = ValidarCamposOrden(
             bloqueoId,
@@ -134,6 +140,11 @@ public sealed class BloqueoAhorro
         if (validacionComun.EsFallo)
         {
             return validacionComun.Error;
+        }
+
+        if (archivoId == Guid.Empty)
+        {
+            return Error.Funcional("E-CMP-ARCHIVO-ID", "El identificador del archivo digital de respaldo no puede ser vacío.");
         }
 
         return new BloqueoAhorro(
@@ -149,7 +160,8 @@ public sealed class BloqueoAhorro
             ordenAutoridad.Trim(),
             ordenRecibidaEnUtc.ToUniversalTime(),
             ratificacionNumero: null,
-            levantamientoNumero: null);
+            levantamientoNumero: null,
+            archivoId);
     }
 
     /// <summary>
@@ -163,7 +175,8 @@ public sealed class BloqueoAhorro
         DateOnly desde,
         string ordenNumero,
         string ordenAutoridad,
-        DateTimeOffset ordenRecibidaEnUtc)
+        DateTimeOffset ordenRecibidaEnUtc,
+        Guid? archivoId = null)
     {
         var validacionComun = ValidarCamposOrden(
             bloqueoId,
@@ -176,6 +189,11 @@ public sealed class BloqueoAhorro
         if (validacionComun.EsFallo)
         {
             return validacionComun.Error;
+        }
+
+        if (archivoId == Guid.Empty)
+        {
+            return Error.Funcional("E-CMP-ARCHIVO-ID", "El identificador del archivo digital de respaldo no puede ser vacío.");
         }
 
         var autoridadLimpia = ordenAutoridad.Trim();
@@ -199,7 +217,8 @@ public sealed class BloqueoAhorro
             AutoridadUafe,
             ordenRecibidaEnUtc.ToUniversalTime(),
             ratificacionNumero: null,
-            levantamientoNumero: null);
+            levantamientoNumero: null,
+            archivoId);
     }
 
     /// <summary>
@@ -229,9 +248,14 @@ public sealed class BloqueoAhorro
             return Error.Funcional("E-AHO-TIPO-BLOQUEO", "El tipo indicado no corresponde a un bloqueo crediticio.");
         }
 
-        if (valor.Centavos < 0 || valor.Centavos > CuentaAhorro.MontoMaximoCentavos)
+        if (creditoId == Guid.Empty)
         {
-            return Error.Funcional("E-AHO-MONTO-INVALIDO", "El monto del bloqueo no puede ser negativo ni superar el máximo permitido.");
+            return Error.Funcional("E-AHO-BLOQUEO-CREDITO", "El identificador del crédito asociado al bloqueo no puede ser vacío.");
+        }
+
+        if (valor.Centavos <= 0 || valor.Centavos > CuentaAhorro.MontoMaximoCentavos)
+        {
+            return Error.Funcional("E-AHO-MONTO-INVALIDO", "El monto del bloqueo crediticio debe ser mayor que cero y no superar el máximo permitido.");
         }
 
         if (desde == default)
@@ -285,13 +309,14 @@ public sealed class BloqueoAhorro
                 "No se puede ratificar una medida de retención que ya fue liberada.");
         }
 
-        var numeroLimpio = ratificacionNumero?.Trim() ?? string.Empty;
-        if (string.IsNullOrEmpty(numeroLimpio) || numeroLimpio.Length > LongitudMaximaTextoOrden)
+        if (string.IsNullOrWhiteSpace(ratificacionNumero) || ratificacionNumero.Trim().Length > LongitudMaximaTextoOrden)
         {
             return Error.Funcional(
                 "E-AHO-RATIFICACION-REQUERIDA",
                 "El número de la orden judicial de ratificación es obligatorio y no debe superar 200 caracteres.");
         }
+
+        var numeroLimpio = ratificacionNumero.Trim();
 
         if (nuevoMonto is { } monto)
         {
@@ -361,11 +386,12 @@ public sealed class BloqueoAhorro
     /// </summary>
     public DateTimeOffset? CalcularVencimientoEjecucionUafe(int plazoHoras)
     {
-        if (Tipo != TipoBloqueoAhorro.RetencionPla || OrdenRecibidaEnUtc is not { } recibida || plazoHoras <= 0)
+        if (Tipo != TipoBloqueoAhorro.RetencionPla || OrdenRecibidaEnUtc is not { } recibida)
         {
             return null;
         }
 
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(plazoHoras);
         return recibida.ToUniversalTime().AddHours(plazoHoras);
     }
 
@@ -375,11 +401,12 @@ public sealed class BloqueoAhorro
     /// </summary>
     public DateTimeOffset? CalcularVencimientoVigenciaUafe(int plazoDias)
     {
-        if (Tipo != TipoBloqueoAhorro.RetencionPla || OrdenRecibidaEnUtc is not { } recibida || plazoDias <= 0)
+        if (Tipo != TipoBloqueoAhorro.RetencionPla || OrdenRecibidaEnUtc is not { } recibida)
         {
             return null;
         }
 
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(plazoDias);
         return recibida.ToUniversalTime().AddDays(plazoDias);
     }
 
@@ -436,7 +463,8 @@ public sealed class BloqueoAhorro
         string? ordenAutoridad,
         DateTimeOffset? ordenRecibidaEnUtc,
         string? ratificacionNumero,
-        string? levantamientoNumero) =>
+        string? levantamientoNumero,
+        Guid? archivoId = null) =>
         new(
             bloqueoId,
             cuentaAhorroId,
@@ -450,7 +478,8 @@ public sealed class BloqueoAhorro
             ordenAutoridad,
             ordenRecibidaEnUtc?.ToUniversalTime(),
             ratificacionNumero,
-            levantamientoNumero);
+            levantamientoNumero,
+            archivoId);
 
     /// <summary>Convierte texto canónico de <c>aho_bloqueo_ahorro.tipo</c> hacia <see cref="TipoBloqueoAhorro"/>.</summary>
     public static Resultado<TipoBloqueoAhorro> ParsearTipo(string? valor) =>
@@ -520,16 +549,14 @@ public sealed class BloqueoAhorro
             return Error.Funcional("E-AHO-FECHA-INVALIDA", "La fecha operativa de registro de la medida es obligatoria.");
         }
 
-        var numeroLimpio = ordenNumero?.Trim() ?? string.Empty;
-        if (string.IsNullOrEmpty(numeroLimpio) || numeroLimpio.Length > LongitudMaximaTextoOrden)
+        if (string.IsNullOrWhiteSpace(ordenNumero) || ordenNumero.Trim().Length > LongitudMaximaTextoOrden)
         {
             return Error.Funcional(
                 "E-AHO-ORDEN-NUMERO-REQUERIDO",
                 "El número de la orden escrita es obligatorio y no debe superar 200 caracteres.");
         }
 
-        var autoridadLimpia = ordenAutoridad?.Trim() ?? string.Empty;
-        if (string.IsNullOrEmpty(autoridadLimpia) || autoridadLimpia.Length > LongitudMaximaTextoOrden)
+        if (string.IsNullOrWhiteSpace(ordenAutoridad) || ordenAutoridad.Trim().Length > LongitudMaximaTextoOrden)
         {
             return Error.Funcional(
                 "E-AHO-ORDEN-AUTORIDAD-REQUERIDA",

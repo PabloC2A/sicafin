@@ -61,6 +61,7 @@ public sealed class ServicioMarcarCuentasInactivasPruebas : BaseDePrueba
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
 
         // Dominio: primer movimiento reactiva la cuenta inactiva
+        var version = Guid.CreateVersion7();
         var cuentaReconstruida = CuentaAhorro.Reconstruir(
             esc.CuentaInactivaId,
             esc.SocioInactivoId,
@@ -76,13 +77,13 @@ public sealed class ServicioMarcarCuentasInactivasPruebas : BaseDePrueba
             EstadoCuentaAhorro.Inactiva,
             null,
             null,
-            null,
-            saldosComponentes: [],
+            productoId: Guid.CreateVersion7(),
+            versionProductoId: version,
             ultimaSecuenciaMovimiento: 0);
         var reactivada = cuentaReconstruida.Depositar(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
+            version,
             Dinero.DeCentavos(5_000),
             new DateOnly(2026, 12, 1));
         Assert.True(reactivada.EsExito);

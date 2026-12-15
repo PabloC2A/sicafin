@@ -19,11 +19,6 @@ public static class CuentaContable
             return Error.Funcional("E-CON-CODIGO", "Ingrese un código contable válido.");
         }
 
-        if (!movimiento)
-        {
-            return Resultado.Exito();
-        }
-
         var codigoCanonico = codigo.Replace(".", string.Empty, StringComparison.Ordinal);
         if (codigoCanonico.StartsWith("2302", StringComparison.Ordinal) ||
             codigoCanonico.StartsWith("2303", StringComparison.Ordinal) ||
@@ -39,9 +34,27 @@ public static class CuentaContable
             return Error.Funcional("E-CON-010", "La caja no habilita cuentas de fondos de terceros o en administración.");
         }
 
-        if (codigoCanonico[0] == '6' && codigoCanonico != "6404")
+        if (codigoCanonico.StartsWith("1401", StringComparison.Ordinal) ||
+            codigoCanonico.StartsWith("1403", StringComparison.Ordinal) ||
+            codigoCanonico.StartsWith("210110", StringComparison.Ordinal) ||
+            codigoCanonico.StartsWith("2102", StringComparison.Ordinal) ||
+            codigoCanonico.StartsWith("2103", StringComparison.Ordinal) ||
+            codigoCanonico.StartsWith("3101", StringComparison.Ordinal) ||
+            codigoCanonico.StartsWith("3103", StringComparison.Ordinal))
+        {
+            return Error.Funcional(
+                "E-CON-010",
+                "Cuenta prohibida para cajas comunales y de ahorro por disposición regulatoria (JPRF-F-2025-0154 Art. 316).");
+        }
+
+        if (codigoCanonico[0] == '6' && !codigoCanonico.StartsWith("6404", StringComparison.Ordinal))
         {
             return Error.Funcional("E-CON-010", "La caja solo puede activar la cuenta de control 6404 del grupo 6.");
+        }
+
+        if (!movimiento)
+        {
+            return Resultado.Exito();
         }
 
         return tieneSubcuentas

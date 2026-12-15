@@ -159,87 +159,12 @@ public sealed class ServicioConsultarReportesContablesBasicos(
     internal static Resultado ValidarTotalesDeControl(TipoReporteContableBasico tipo, TablaReporte tabla) =>
         tipo switch
         {
-            TipoReporteContableBasico.BalanceGeneral => ValidarBalanceGeneral(tabla),
-            TipoReporteContableBasico.BalanceComprobacion => ValidarBalanceComprobacion(tabla),
-            TipoReporteContableBasico.EstadoResultados => Resultado.Exito(),
-            TipoReporteContableBasico.MayorGeneral => Resultado.Exito(),
+            TipoReporteContableBasico.BalanceGeneral => Comun.PresentarReporte.ValidarTotalesDeControl(TipoReporteContable.BalanceGeneral, tabla),
+            TipoReporteContableBasico.BalanceComprobacion => Comun.PresentarReporte.ValidarTotalesDeControl(TipoReporteContable.BalanceComprobacion, tabla),
+            TipoReporteContableBasico.EstadoResultados => Comun.PresentarReporte.ValidarTotalesDeControl(TipoReporteContable.EstadoResultados, tabla),
+            TipoReporteContableBasico.MayorGeneral => Comun.PresentarReporte.ValidarTotalesDeControl(TipoReporteContable.MayorGeneral, tabla),
             _ => Error.Funcional("E-REP-TIPO", "Tipo de reporte contable básico no reconocido."),
         };
-
-    private static Resultado ValidarBalanceGeneral(TablaReporte tabla)
-    {
-        long activo = 0L;
-        long pasivo = 0L;
-        long patrimonio = 0L;
-        long resultado = 0L;
-
-        foreach (var fila in tabla.Filas)
-        {
-            var codigo = fila.TryGetValue("codigo", out var c) ? c?.ToString()?.Trim() ?? string.Empty : string.Empty;
-            var nivel = fila.TryGetValue("nivel", out var n) && n is int ni ? ni : 0;
-            var centavos = ExtraerCentavos(fila, "saldo");
-
-            if (string.Equals(codigo, "RESULTADO", StringComparison.OrdinalIgnoreCase))
-            {
-                resultado = checked(resultado + centavos);
-                continue;
-            }
-
-            if (nivel != 1)
-            {
-                continue;
-            }
-
-            if (codigo.StartsWith('1'))
-            {
-                activo = checked(activo + centavos);
-            }
-            else if (codigo.StartsWith('2'))
-            {
-                pasivo = checked(pasivo + centavos);
-            }
-            else if (codigo.StartsWith('3'))
-            {
-                patrimonio = checked(patrimonio + centavos);
-            }
-        }
-
-        return ValidadorCuadreContable.ValidarEcuacionBalance(activo, pasivo, patrimonio, resultado);
-    }
-
-    private static Resultado ValidarBalanceComprobacion(TablaReporte tabla)
-    {
-        long sumaDebe = 0L;
-        long sumaHaber = 0L;
-        long saldoDeudor = 0L;
-        long saldoAcreedor = 0L;
-
-        foreach (var fila in tabla.Filas)
-        {
-            sumaDebe = checked(sumaDebe + ExtraerCentavos(fila, "suma_debe"));
-            sumaHaber = checked(sumaHaber + ExtraerCentavos(fila, "suma_haber"));
-            saldoDeudor = checked(saldoDeudor + ExtraerCentavos(fila, "saldo_deudor"));
-            saldoAcreedor = checked(saldoAcreedor + ExtraerCentavos(fila, "saldo_acreedor"));
-        }
-
-        return ValidadorCuadreContable.ValidarBalanceComprobacion(sumaDebe, sumaHaber, saldoDeudor, saldoAcreedor);
-    }
-
-    private static long ExtraerCentavos(IReadOnlyDictionary<string, object?> fila, string clave)
-    {
-        if (!fila.TryGetValue(clave, out var valor) || valor is null)
-        {
-            return 0L;
-        }
-
-        return valor switch
-        {
-            Dinero dinero => dinero.Centavos,
-            long enteroLargo => enteroLargo,
-            int entero => entero,
-            _ => 0L,
-        };
-    }
 
     private async Task<Resultado> AutorizarAsync(CancellationToken ct)
     {

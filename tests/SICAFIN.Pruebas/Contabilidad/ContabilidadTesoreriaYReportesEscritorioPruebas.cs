@@ -231,6 +231,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             asientosVm.CuentaLineaId = transporte.CuentaContableId;
             asientosVm.DebeLineaTexto = "100.00";
             asientosVm.HaberLineaTexto = "0.00";
+            asientosVm.ReferenciaLinea = "DOC-SOP-01";
             asientosVm.AgregarLineaAsientoCommand.Execute(null);
 
             asientosVm.CuentaLineaId = transporte.CuentaContable2Id;
@@ -334,6 +335,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             notasVm.NumeroCuenta = "AHO-0001";
             notasVm.TipoNota = "CREDITO";
             notasVm.MontoTexto = "120.00";
+            notasVm.DocumentoSoporte = "DOC-NOTA-01";
             notasVm.Motivo = "Reajuste de comisión";
             notasVm.RegistrarNotaCommand.Execute(null);
             Assert.True(notasVm.MostrarConfirmacion);
@@ -391,7 +393,9 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             using var ordenesVm = new PantallaOrdenesTesoreriaViewModel(canal);
             ordenesVm.CambiarUsuario(actorId);
             ordenesVm.PrecargarDesdeSesionCommand.Execute(null);
+            ordenesVm.PersonaBeneficiarioId = Guid.CreateVersion7().ToString("D");
             ordenesVm.BeneficiarioNombre = "Proveedor Técnico";
+            ordenesVm.DocumentoSoportePago = "FAC-001-0099";
             ordenesVm.ConceptoPago = "Servicio de mantenimiento";
             ordenesVm.MontoPagoTexto = "80.00";
             ordenesVm.RegistrarOrdenPagoCommand.Execute(null);
@@ -403,6 +407,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             await ordenesVm.ConfirmarOperacionCommand.ExecuteAsync(null);
             Assert.Contains("COMP-OP-01", ordenesVm.ResumenOrdenPago);
 
+            ordenesVm.PersonaEntregaId = Guid.CreateVersion7().ToString("D");
             ordenesVm.QuienEntregaNombre = "Socio Aportante";
             ordenesVm.ConceptoIngreso = "Reposición caja";
             ordenesVm.MontoIngresoTexto = "150.00";
@@ -515,6 +520,8 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 estVm.OrigenCampo = "ENTIDAD";
                 estVm.AgregarCampoEstructuraCommand.Execute(null);
                 estVm.DescripcionRegla = "Total activos";
+                estVm.CuentaReglaId = transporte.CuentaContableId;
+                estVm.FiltroRegla = "1.*";
                 estVm.AgregarReglaCuadreCommand.Execute(null);
                 await estVm.ConfigurarEstructuraCommand.ExecuteAsync(null);
 

@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using System.Globalization;
 using System.Security.Cryptography;
 using Dapper;
@@ -78,7 +78,7 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
         var oficialId = Guid.CreateVersion7();
         var oficialSeparadoId = Guid.CreateVersion7();
         var productoAhorroId = Guid.CreateVersion7();
-        var componenteAhorroId = Guid.CreateVersion7();
+        var versionProductoId = Guid.CreateVersion7();
         var cuentaAhorroId = Guid.CreateVersion7();
         var institucionId = Guid.CreateVersion7();
         var oficinaId = Guid.CreateVersion7();
@@ -136,11 +136,14 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
                 ) VALUES (
                     @productoAhorroId, 'AHORRO', @codigoProducto, 'Ahorro a la vista', 'EN_EVALUACION', 0, '2026-01-01'
                 );
+                INSERT INTO pla_evaluacion_riesgo_producto(evaluacion_riesgo_id,producto_id,riesgos_identificados,nivel_riesgo,controles,fecha)
+                VALUES(@productoAhorroId,@productoAhorroId,'Riesgo','BAJO','Control','2025-01-01');
+                UPDATE cmp_producto_financiero SET estado='ACTIVO', evaluacion_riesgo_id=@productoAhorroId WHERE producto_id=@productoAhorroId;
 
-                INSERT INTO aho_componente_ahorro (
-                    componente_id, producto_id, codigo, activo, retirable, saldo_minimo
+                INSERT INTO aho_version_producto (
+                    version_producto_id, producto_id, codigo, activo, retirable, saldo_minimo
                 ) VALUES (
-                    @componenteAhorroId, @productoAhorroId, 'LIBRE', 1, 1, 0
+                    @versionProductoId, @productoAhorroId, 'LIBRE', 1, 1, 0
                 );
 
                 INSERT INTO aho_cuenta_ahorro (
@@ -151,8 +154,7 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
                     0, 0, 0, 0, 'ACTIVA'
                 );
 
-                INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo)
-                VALUES (@cuentaAhorroId, @componenteAhorroId, 0);
+                INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) VALUES (@cuentaAhorroId, @versionProductoId);
                 """,
                 new
                 {
@@ -169,7 +171,7 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
                     contraparteSocioId = contraparteSocioId.ToString("D"),
                     productoAhorroId = productoAhorroId.ToString("D"),
                     codigoProducto = "AHO-" + productoAhorroId.ToString("N")[^12..],
-                    componenteAhorroId = componenteAhorroId.ToString("D"),
+                    versionProductoId = versionProductoId.ToString("D"),
                     cuentaAhorroId = cuentaAhorroId.ToString("D"),
                     numeroCuenta = "CTA-" + cuentaAhorroId.ToString("N")[^12..],
                     ahoraUtc,
@@ -281,8 +283,8 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
             {
                 cn.Execute(
                     """
-                    INSERT INTO reg_provincia (provincia_id, nombre) VALUES ('17', 'Pichincha');
-                    INSERT INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1701', '17', 'Quito');
+                    INSERT OR IGNORE INTO reg_provincia (provincia_id, nombre) VALUES ('17', 'Pichincha');
+                    INSERT OR IGNORE INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1701', '17', 'Quito');
                     INSERT INTO reg_parroquia (parroquia_id, canton_id, nombre, tipo) VALUES ('170101', '1701', 'Centro', 'URBANA');
 
                     INSERT INTO reg_institucion (
@@ -337,16 +339,16 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
             incluirOficialVigente ? oficialId : null,
             incluirOficialSeparado ? oficialSeparadoId : null,
             cuentaAhorroId,
-            componenteAhorroId,
+            versionProductoId,
             incluirContabilidad ? periodoId : null);
     }
 
-    private (Guid SocioId, Guid CuentaAhorroId, Guid ComponenteId) SembrarCuentaAdicional()
+    private (Guid SocioId, Guid CuentaAhorroId, Guid VersionProductoId) SembrarCuentaAdicional()
     {
         var personaSocioId = Guid.CreateVersion7();
         var socioId = Guid.CreateVersion7();
         var productoAhorroId = Guid.CreateVersion7();
-        var componenteId = Guid.CreateVersion7();
+        var versionProductoId = Guid.CreateVersion7();
         var cuentaAhorroId = Guid.CreateVersion7();
 
         var previa = SesionDePrueba;
@@ -375,11 +377,14 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
                 ) VALUES (
                     @productoAhorroId, 'AHORRO', @codigoProducto, 'Ahorro adicional', 'EN_EVALUACION', 0, '2026-01-01'
                 );
+                INSERT INTO pla_evaluacion_riesgo_producto(evaluacion_riesgo_id,producto_id,riesgos_identificados,nivel_riesgo,controles,fecha)
+                VALUES(@productoAhorroId,@productoAhorroId,'Riesgo','BAJO','Control','2025-01-01');
+                UPDATE cmp_producto_financiero SET estado='ACTIVO', evaluacion_riesgo_id=@productoAhorroId WHERE producto_id=@productoAhorroId;
 
-                INSERT INTO aho_componente_ahorro (
-                    componente_id, producto_id, codigo, activo, retirable, saldo_minimo
+                INSERT INTO aho_version_producto (
+                    version_producto_id, producto_id, codigo, activo, retirable, saldo_minimo
                 ) VALUES (
-                    @componenteId, @productoAhorroId, 'LIBRE', 1, 1, 0
+                    @versionProductoId, @productoAhorroId, 'LIBRE', 1, 1, 0
                 );
 
                 INSERT INTO aho_cuenta_ahorro (
@@ -390,8 +395,7 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
                     0, 0, 0, 0, 'ACTIVA'
                 );
 
-                INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo)
-                VALUES (@cuentaAhorroId, @componenteId, 0);
+                INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) VALUES (@cuentaAhorroId, @versionProductoId);
                 """,
                 new
                 {
@@ -401,7 +405,7 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
                     numeroSocio = "SOC-" + socioId.ToString("N")[^12..],
                     productoAhorroId = productoAhorroId.ToString("D"),
                     codigoProducto = "AHO-" + productoAhorroId.ToString("N")[^12..],
-                    componenteId = componenteId.ToString("D"),
+                    versionProductoId = versionProductoId.ToString("D"),
                     cuentaAhorroId = cuentaAhorroId.ToString("D"),
                     numeroCuenta = "CTA-" + cuentaAhorroId.ToString("N")[^12..],
                 },
@@ -413,14 +417,14 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
             SesionDePrueba = previa;
         }
 
-        return (socioId, cuentaAhorroId, componenteId);
+        return (socioId, cuentaAhorroId, versionProductoId);
     }
 
     private void SembrarMovimientoAhorro(
         Guid periodoId,
         Guid socioId,
         Guid cuentaAhorroId,
-        Guid componenteId,
+        Guid versionProductoId,
         string naturaleza,
         long valorCentavos,
         DateOnly fechaValor)
@@ -450,12 +454,12 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
                 SELECT COALESCE(
                     (SELECT saldo_resultante
                      FROM aho_movimiento_ahorro
-                     WHERE cuenta_ahorro_id = @cuentaId AND componente_id = @componenteId
+                     WHERE cuenta_ahorro_id = @cuentaId AND version_producto_id = @versionProductoId
                      ORDER BY secuencia_movimiento DESC
                      LIMIT 1),
                     0);
                 """,
-                new { cuentaId = cuentaAhorroId.ToString("D"), componenteId = componenteId.ToString("D") },
+                new { cuentaId = cuentaAhorroId.ToString("D"), versionProductoId = versionProductoId.ToString("D") },
                 tx);
 
             var nuevoSaldo = naturaleza == "C"
@@ -494,16 +498,13 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
                 );
 
                 INSERT INTO aho_movimiento_ahorro (
-                    movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+                    movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id,
                     naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
                 ) VALUES (
-                    @movimientoId, @transaccionId, @cuentaId, @componenteId,
+                    @movimientoId, @transaccionId, @cuentaId, @versionProductoId,
                     @naturaleza, @valor, @saldoResultante, @fechaValor, @secuencia
                 );
 
-                UPDATE aho_saldo_componente
-                SET saldo = @saldoResultante
-                WHERE cuenta_ahorro_id = @cuentaId AND componente_id = @componenteId;
 
                 UPDATE aho_cuenta_ahorro
                 SET saldo_contable = @saldoResultante,
@@ -529,7 +530,7 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
                     hashTx,
                     movimientoId = movimientoId.ToString("D"),
                     cuentaId = cuentaAhorroId.ToString("D"),
-                    componenteId = componenteId.ToString("D"),
+                    versionProductoId = versionProductoId.ToString("D"),
                     naturaleza,
                     saldoResultante = nuevoSaldo,
                     fechaValor = fechaValorTexto,
@@ -1138,8 +1139,8 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
         var periodoId = escenario.PeriodoId!.Value;
 
         // 1) Depósito USD 6.000 + retiro USD 5.000 dentro de ventana -> saldo USD 1.000, créditos ventana USD 6.000.
-        SembrarMovimientoAhorro(periodoId, escenario.SocioId, escenario.CuentaAhorroId, escenario.ComponenteAhorroId, "C", 600_000L, new DateOnly(2026, 11, 10));
-        SembrarMovimientoAhorro(periodoId, escenario.SocioId, escenario.CuentaAhorroId, escenario.ComponenteAhorroId, "D", 500_000L, new DateOnly(2026, 11, 15));
+        SembrarMovimientoAhorro(periodoId, escenario.SocioId, escenario.CuentaAhorroId, escenario.VersionProductoId, "C", 600_000L, new DateOnly(2026, 11, 10));
+        SembrarMovimientoAhorro(periodoId, escenario.SocioId, escenario.CuentaAhorroId, escenario.VersionProductoId, "D", 500_000L, new DateOnly(2026, 11, 15));
 
         // Segundo depósito USD 3.000: créditos acumulados USD 9.000 -> permitido (alerta 90 % sin bloquear ni crear alerta PLA).
         var segundoDeposito = await servicio.VerificarTopeResu(
@@ -1150,7 +1151,7 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
         Assert.Equal(NivelEvaluacionLimite.AlertaNoventaPorCiento, segundoDeposito.Valor.Evaluacion.Nivel);
         Assert.Null(segundoDeposito.Valor.AlertaLavadoId);
 
-        SembrarMovimientoAhorro(periodoId, escenario.SocioId, escenario.CuentaAhorroId, escenario.ComponenteAhorroId, "C", 300_000L, new DateOnly(2026, 11, 20));
+        SembrarMovimientoAhorro(periodoId, escenario.SocioId, escenario.CuentaAhorroId, escenario.VersionProductoId, "C", 300_000L, new DateOnly(2026, 11, 20));
 
         using (var cnVista = AbrirConexion())
         {
@@ -1492,7 +1493,7 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
         Guid? OficialVigenteId,
         Guid? OficialSeparadoId,
         Guid CuentaAhorroId,
-        Guid ComponenteAhorroId,
+        Guid VersionProductoId,
         Guid? PeriodoId);
 
     private sealed class FilaAlertaLavado

@@ -27,6 +27,8 @@ public enum NaturalezaTransaccion
 /// </summary>
 public sealed class TipoTransaccion
 {
+    public const string CompensacionCargos = "COMPENSACION_CARGOS";
+
     /// <summary>Código de error de una categoría ausente o no permitida en el catálogo normativo.</summary>
     public const string CodigoNoPermitido = "E-TES-TIPO-NO-PERMITIDO";
 
@@ -125,6 +127,11 @@ public sealed class TipoTransaccion
             return Error.Funcional(
                 "E-TES-TIPO-CODIGO-INMUTABLE",
                 "El código identifica la categoría del catálogo y no puede cambiarse.");
+        }
+
+        if (Codigo == CompensacionCargos && (modulo != ModuloTransaccion.Aho || naturaleza != NaturalezaTransaccion.Egreso || afectaEfectivo))
+        {
+            return Error.Funcional("E-TES-COMPENSACION", "La compensación de cargos es un débito de ahorro sin efectivo.");
         }
 
         var validacion = ValidarConfiguracion(modulo, naturaleza, requiereDobleFirma, montoDobleFirma);

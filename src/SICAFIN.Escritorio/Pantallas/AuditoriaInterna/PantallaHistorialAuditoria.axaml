@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaHistorialAuditoria"
+             x:DataType="pan:PantallaHistorialAuditoriaViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina
+                               Titulo="Historial de auditoría"
+                               RutaNavegacion="Inicio › Institución › Historial de auditoría"
+                               Subtitulo="Consulte quién hizo qué, cuándo y con qué resultado; verifique la cadena criptográfica o exporte en CSV." />
+      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <Border Classes="resumen-operacion"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Filtros del historial" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="4" ColumnSpacing="16" RowSpacing="12">
+            <form:CampoTexto Etiqueta="Módulo (opcional)" Texto="{Binding ModuloFiltro}" />
+            <form:CampoTexto Etiqueta="Operación (opcional)" Texto="{Binding OperacionFiltro}" />
+            <form:CampoTexto Etiqueta="Entidad (opcional)" Texto="{Binding EntidadFiltro}" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Resultado" />
+              <ComboBox ItemsSource="{Binding ResultadosFiltro}" SelectedItem="{Binding ResultadoFiltro}" HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="Filtrar por resultado de operación" />
+            </StackPanel>
+          </diseno:GrillaCamposAdaptativa>
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Button Classes="boton-primario" Content="Consultar historial" Command="{Binding ConsultarHistorialCommand}" />
+            <Button Content="Verificar integridad de cadena" Command="{Binding VerificarIntegridadCommand}" />
+            <Button Content="Exportar CSV" Command="{Binding ExportarCsvCommand}" />
+          </StackPanel>
+          <SelectableTextBlock Text="{Binding EstadoIntegridadTexto}" TextWrapping="Wrap"
+                               IsVisible="{Binding EstadoIntegridadTexto, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+      </Border>
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Eventos registrados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <tablas:TablaTexto DataContext="{Binding TablaEventos}" />
+        </StackPanel>
+      </Border>
+      <Border Classes="tarjeta"
+              IsVisible="{Binding DetalleSeleccionado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Detalle del evento seleccionado" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <SelectableTextBlock Text="{Binding DetalleSeleccionado}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -156,7 +156,7 @@ public sealed class ServicioConciliarCuentaBancaria(
     public const string OperacionConciliar = "D9.ConciliarCuentaBancaria";
 
     public const string CodigoErrorSesion = "E-SEG-SESION";
-    public const string CodigoErrorPermiso = "E-SEG-PERMISO";
+    public const string CodigoErrorPermiso = "E-SEG-PERMISO-DENEGADO";
     public const string CodigoErrorComandoId = "E-COM-COMANDO-ID";
     public const string CodigoErrorIdempotenciaConflicto = "E-COM-IDEMPOTENCIA-CONFLICTO";
     public const string CodigoErrorPersonaNoEncontrada = "E-TES-PERSONA-NO-ENCONTRADA";
@@ -365,7 +365,12 @@ public sealed class ServicioConciliarCuentaBancaria(
                 .ListarMovimientosContablesPeriodo(tx, cuenta.CuentaContableId, periodoRes.Valor.Desde, periodoRes.Valor.Hasta, ct)
                 .ConfigureAwait(false);
 
-            var partidas = CuentaInstitucional.CalcularPartidasConciliatorias(movimientosBanco, movimientosLibros);
+            var partidas = cuenta.DeterminarPartidas(conciliacion.Periodo, movimientosBanco, movimientosLibros);
+            if (partidas.EsFallo)
+            {
+                return RespuestaAplicacion.Desde<ConciliacionBancariaDto>(partidas.Error);
+            }
+
             var reconstruida = ConciliacionBancaria.Reconstruir(
                 conciliacion.ConciliacionId,
                 conciliacion.CuentaInstId,
@@ -375,7 +380,7 @@ public sealed class ServicioConciliarCuentaBancaria(
                 conciliacion.Diferencia,
                 conciliacion.ElaboradoPor,
                 conciliacion.RevisadoPor,
-                partidas);
+                partidas.Valor);
 
             return RespuestaAplicacion.Exito(ProyectarConciliacion(reconstruida, string.Empty));
         }
@@ -421,15 +426,11 @@ public sealed class ServicioConciliarCuentaBancaria(
         CancellationToken ct)
     {
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolContador, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoConciliarCuentaBancaria, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                CodigoErrorPermiso,
-                "Se requieren el rol Contador y el permiso d9.conciliar_cuenta_bancaria para operar tesorería institucional.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoConciliarCuentaBancaria,
+                "Se requiere el permiso efectivo d9.conciliar_cuenta_bancaria para operar tesorería institucional.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<(EntidadSfn Entidad, bool RegistradaEnOperacion)>> ResolverORegistrarEntidadAsync(
@@ -629,7 +630,7 @@ public sealed class ServicioConciliarCuentaBancaria(
                 return Error.Funcional(CodigoErrorPersonaNoEncontrada, "La persona jurídica de la entidad financiera no existe.");
             }
 
-            EntidadSfn? existente = null;
+            EntidadSfn? existente;
             if (comando.EntidadSfnId.HasValue)
             {
                 existente = await servicio._entidadesSfn.ObtenerPorId(tx, comando.EntidadSfnId.Value, ct).ConfigureAwait(false);

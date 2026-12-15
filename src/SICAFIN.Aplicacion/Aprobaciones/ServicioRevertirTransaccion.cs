@@ -9,7 +9,6 @@ using SICAFIN.Aplicacion.Puertos.CajaOperativa;
 using SICAFIN.Aplicacion.Puertos.Contabilidad;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Supervision;
-using SICAFIN.Dominio.AuditoriaInterna;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Contabilidad;
@@ -178,21 +177,11 @@ public sealed class ServicioRevertirTransaccion
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (rolesYPermisos.Roles.Contains(RolAuditor, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "El rol Auditor es de solo lectura y no puede revertir transacciones.");
-        }
-
-        if (!rolesYPermisos.Permisos.Contains(PermisoRevertirTransaccion, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "No cuenta con el permiso d2.revertir_transaccion para revertir transacciones.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRevertirTransaccion,
+                "No cuenta con el permiso d2.revertir_transaccion para revertir transacciones.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<TransaccionRevertidaDto>>> EjecutarEnTransaccionAsync(
@@ -271,10 +260,31 @@ public sealed class ServicioRevertirTransaccion
                 "El periodo contable de la fecha operativa no está abierto.");
         }
 
-        Guid? turnoEfectivoId = null;
+        long montoEfectivoARevertir = 0;
         if (original.AfectaEfectivo)
         {
-            TurnoCaja? turno = null;
+            montoEfectivoARevertir = original.ValorCentavos;
+            var pagoCred = await _repositorio
+                .ObtenerPagoCreditoPorTransaccion(tx, original.TransaccionId, ct)
+                .ConfigureAwait(false);
+            if (pagoCred is not null)
+            {
+                var fuentes = await _repositorio
+                    .ListarFuentesPagoCredito(tx, pagoCred.PagoId, ct)
+                    .ConfigureAwait(false);
+                if (fuentes.Count > 0)
+                {
+                    montoEfectivoARevertir = fuentes
+                        .Where(static f => string.Equals(f.TipoFuente, "EFECTIVO", StringComparison.OrdinalIgnoreCase))
+                        .Sum(static f => f.ValorCentavos);
+                }
+            }
+        }
+
+        Guid? turnoEfectivoId = null;
+        if (montoEfectivoARevertir > 0)
+        {
+            TurnoCaja? turno;
             if (comando.TurnoId is { } tid && tid != Guid.Empty)
             {
                 turno = await _turnos.ObtenerPorId(tx, tid, ct).ConfigureAwait(false);
@@ -292,6 +302,33 @@ public sealed class ServicioRevertirTransaccion
             }
 
             turnoEfectivoId = turno.TurnoId;
+        }
+        else if (original.AfectaEfectivo)
+        {
+            if (comando.TurnoId is { } tidSolicitado && tidSolicitado != Guid.Empty)
+            {
+                var turnoSolicitado = await _turnos.ObtenerPorId(tx, tidSolicitado, ct).ConfigureAwait(false);
+                if (turnoSolicitado is null)
+                {
+                    return Error.Funcional(
+                        CodigosError.Tes001,
+                        "El turno de referencia indicado para registrar el reverso no existe.");
+                }
+
+                turnoEfectivoId = turnoSolicitado.TurnoId;
+            }
+            else
+            {
+                var turnoAbierto = await _turnos.ObtenerTurnoAbiertoPorCajero(tx, actorId, ct).ConfigureAwait(false);
+                turnoEfectivoId = turnoAbierto?.TurnoId ?? original.TurnoId;
+            }
+
+            if (turnoEfectivoId is null || turnoEfectivoId == Guid.Empty)
+            {
+                return Error.Funcional(
+                    CodigosError.Tes001,
+                    "Las operaciones asociadas a un tipo con efectivo requieren turno de referencia (E-TES-012).");
+            }
         }
 
         var requiereDobleFirma = original.RequiereDobleFirma &&
@@ -360,6 +397,41 @@ public sealed class ServicioRevertirTransaccion
                 return Error.Funcional(
                     CodigosError.Tes013,
                     "Indique una solicitud de aprobación válida para la doble firma.");
+            }
+
+            var datosSolicitud = await _transacciones
+                .ObtenerSolicitudParaEjecucion(tx, solicitudAprobacionId, ct)
+                .ConfigureAwait(false);
+            if (datosSolicitud is not null)
+            {
+                var solicitudDominio = new SolicitudAprobacion(
+                    datosSolicitud.SolicitudId,
+                    datosSolicitud.SolicitanteId,
+                    datosSolicitud.AprobadorId,
+                    datosSolicitud.Estado,
+                    datosSolicitud.FechaSolicitud,
+                    datosSolicitud.FechaResolucion,
+                    datosSolicitud.IntencionFinancieraId,
+                    datosSolicitud.MotivoRechazo);
+                var validacionEjecucion = solicitudDominio.ValidarParaEjecucion(
+                    _reloj.GetUtcNow(),
+                    vigenciaMaxima: TimeSpan.FromHours(24),
+                    yaConsumida: datosSolicitud.YaConsumida);
+                if (validacionEjecucion.EsFallo
+                    && string.Equals(validacionEjecucion.Error.Codigo, "E-AUD-EXPIRADA", StringComparison.Ordinal))
+                {
+                    return validacionEjecucion.Error;
+                }
+
+                if (string.Equals(datosSolicitud.Estado, "APROBADA", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(datosSolicitud.OperacionIntencion, OperacionRevertirTransaccion, StringComparison.Ordinal)
+                    && !string.IsNullOrWhiteSpace(datosSolicitud.HashIntencion)
+                    && !string.Equals(datosSolicitud.HashIntencion, huella, StringComparison.Ordinal))
+                {
+                    return Error.Funcional(
+                        "E-AUD-INTENCION-ALTERADA",
+                        "Los parámetros del reverso no coinciden con la intención financiera aprobada en doble firma.");
+                }
             }
 
             var aprobadorSolicitud = await _transacciones
@@ -470,11 +542,11 @@ public sealed class ServicioRevertirTransaccion
                 ct)
             .ConfigureAwait(false);
 
-        if (turnoEfectivoId is { } turnoIdAjuste)
+        if (turnoEfectivoId is { } turnoIdAjuste && montoEfectivoARevertir > 0)
         {
             var deltaTurno = string.Equals(original.NaturalezaTipo, "I", StringComparison.Ordinal)
-                ? -original.ValorCentavos
-                : original.ValorCentavos;
+                ? -montoEfectivoARevertir
+                : montoEfectivoARevertir;
             var ajustado = await _repositorio
                 .AjustarSaldoSistemaTurno(tx, turnoIdAjuste, deltaTurno, ct)
                 .ConfigureAwait(false);

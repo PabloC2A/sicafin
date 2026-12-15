@@ -404,9 +404,10 @@ public sealed class ServicioDesbloquearODarDeBajaAUnUsuario(
 
     private static bool EsAdministradorAutorizado(AutorizacionActorAcceso autorizacion) =>
         autorizacion.UsuarioActivo
-        && autorizacion.Roles.Contains(Rol.NombreAdministradorSistema)
         && !autorizacion.Roles.Contains(Rol.NombreAuditor)
-        && autorizacion.Permisos.Contains(Usuario.PermisoDesbloquearODarDeBaja);
+        && PermisosSistema
+            .ExpandirEquivalentes(Usuario.PermisoDesbloquearODarDeBaja)
+            .Any(permiso => autorizacion.Permisos.Contains(permiso));
 
     private static string CalcularHuellaComando(GestionarAccesoUsuarioComando comando)
     {

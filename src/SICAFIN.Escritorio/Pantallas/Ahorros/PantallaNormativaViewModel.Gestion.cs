@@ -141,7 +141,7 @@ public sealed partial class PantallaNormativaViewModel
         }
 
         var fecha = MostrarFechaCambio ? FechaIso(FechaCambio) : string.Empty;
-        return (new CapturaCambio(accion, fila.ProductoId, fila.ComponenteId, resolucion, tasa, fecha), evaluacion);
+        return (new CapturaCambio(accion, fila.ProductoId, fila.VersionProductoId, resolucion, tasa, fecha), evaluacion);
     }
 
     private static bool Admite(FilaProductoAhorro fila, AccionProductoAhorro accion) => accion switch

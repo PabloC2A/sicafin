@@ -933,6 +933,43 @@ public sealed class VentanillaGrpc(
                 archivoId);
         }
 
+        List<FuentePagoEntrada>? fuentes = null;
+        if (request.Fuentes.Count > 0)
+        {
+            fuentes = new List<FuentePagoEntrada>(request.Fuentes.Count);
+            foreach (var f in request.Fuentes)
+            {
+                Guid? cuentaAhorroId = null;
+                if (!string.IsNullOrWhiteSpace(f.CuentaAhorroId))
+                {
+                    if (!Guid.TryParse(f.CuentaAhorroId, out var parsedAho) || parsedAho == Guid.Empty)
+                    {
+                        return RechazarCobroCuota("E-CRE-FUENTE-AHORRO", "Identificador de cuenta de ahorro inválido.");
+                    }
+
+                    cuentaAhorroId = parsedAho;
+                }
+
+                Guid? cuentaInstId = null;
+                if (!string.IsNullOrWhiteSpace(f.CuentaInstitucionalId))
+                {
+                    if (!Guid.TryParse(f.CuentaInstitucionalId, out var parsedInst) || parsedInst == Guid.Empty)
+                    {
+                        return RechazarCobroCuota("E-CRE-FUENTE-BANCO", "Identificador de cuenta institucional inválido.");
+                    }
+
+                    cuentaInstId = parsedInst;
+                }
+
+                fuentes.Add(new FuentePagoEntrada(
+                    f.TipoFuente,
+                    f.Monto?.Centavos ?? 0L,
+                    cuentaAhorroId,
+                    cuentaInstId,
+                    string.IsNullOrWhiteSpace(f.Referencia) ? null : f.Referencia.Trim()));
+            }
+        }
+
         var resultado = await cobrarCuota.CobrarCuota(
             new CobrarCuotaDeCreditoComando(
                 comandoId,
@@ -945,7 +982,8 @@ public sealed class VentanillaGrpc(
                 solicitudAprobacionId,
                 aprobadoPor,
                 formularioLicitud,
-                string.IsNullOrWhiteSpace(request.CodigoTipoTransaccion) ? null : request.CodigoTipoTransaccion.Trim()),
+                string.IsNullOrWhiteSpace(request.CodigoTipoTransaccion) ? null : request.CodigoTipoTransaccion.Trim(),
+                fuentes),
             context.CancellationToken).ConfigureAwait(false);
 
         if (resultado.EsFallo)
@@ -1002,6 +1040,22 @@ public sealed class VentanillaGrpc(
                 Componente = d.Componente,
                 Valor = new Dinero { Centavos = d.ValorCentavos },
             });
+        }
+
+        if (datos.FuentesAplicadas is { Count: > 0 })
+        {
+            foreach (var f in datos.FuentesAplicadas)
+            {
+                respuesta.FuentesAplicadas.Add(new FuentePagoCuotaContrato
+                {
+                    PagoFuenteId = f.PagoFuenteId.ToString("D"),
+                    TipoFuente = f.TipoFuente,
+                    Monto = new Dinero { Centavos = f.MontoCentavos },
+                    CuentaAhorroId = f.CuentaAhorroId?.ToString("D") ?? string.Empty,
+                    CuentaInstitucionalId = f.CuentaInstitucionalId?.ToString("D") ?? string.Empty,
+                    Referencia = f.Referencia ?? string.Empty,
+                });
+            }
         }
 
         return respuesta;

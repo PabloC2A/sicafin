@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net;
 using System.Net.Security;
 using System.Security.Cryptography;
@@ -58,11 +58,10 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
         Assert.Equal(EstadoArranque.Operativo, fabrica.VerificarArranque().Estado);
         using (var cn = fabrica.Abrir())
         {
-            SembrarUsuarioEnConexion(cn, "cajero.institucion", hash, "0102030912", "N", "ACTIVO", RolCajeroId,
-                [ServicioConfigurarInstitucionYOficinas.PermisoConfigurarInstitucion]);
+            SembrarUsuarioEnConexion(cn, "cajero.institucion", hash, "0102030912", "N", "ACTIVO", RolCajeroId, null);
             cn.Execute("""
-                INSERT INTO reg_provincia (provincia_id, nombre) VALUES ('11', 'Loja');
-                INSERT INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1101', '11', 'Loja');
+                INSERT OR IGNORE INTO reg_provincia (provincia_id, nombre) VALUES ('11', 'Loja');
+                INSERT OR IGNORE INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1101', '11', 'Loja');
                 INSERT INTO reg_parroquia (parroquia_id, canton_id, nombre, tipo) VALUES
                     ('110150', '1101', 'El Sagrario', 'URBANA'),
                     ('110151', '1101', 'San Sebastián', 'URBANA');
@@ -143,7 +142,7 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
             Assert.NotNull(sesion);
             Assert.Contains("CAJERO", sesion.Roles);
             Assert.DoesNotContain("ADMINISTRADOR_SISTEMA", sesion.Roles);
-            Assert.Contains(ServicioConfigurarInstitucionYOficinas.PermisoConfigurarInstitucion, sesion.Permisos);
+            Assert.DoesNotContain(ServicioConfigurarInstitucionYOficinas.PermisoConfigurarInstitucion, sesion.Permisos);
             Assert.True(principal.EstaAutenticado);
             Assert.DoesNotContain(principal.Pantallas, pantalla => pantalla is PantallaInstitucionViewModel);
 
@@ -390,30 +389,7 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
         IReadOnlyList<string>? permisosRol = null)
     {
         var destino = Path.Combine(CarpetaTemporal, nombreArchivo);
-        var cadenaDestino = new SqliteConnectionStringBuilder(FabricaConexiones.CadenaConexion(destino, claveCifrado))
-        {
-            Mode = SqliteOpenMode.ReadWriteCreate,
-        }.ToString();
-
-        using (var destinoCn = new SqliteConnection(cadenaDestino))
-        {
-            destinoCn.Open();
-            FuncionesSql.Registrar(destinoCn, () => SesionActual.SesionTecnicaSistemaId);
-            EjecutarSqlDirecto(destinoCn, "PRAGMA application_id = 1129463873; PRAGMA foreign_keys = ON;");
-            EjecutarSqlDirecto(destinoCn, $"PRAGMA user_version = {FabricaConexiones.VersionEsquemaActual.ToString(CultureInfo.InvariantCulture)};");
-
-            using (var txSchema = destinoCn.BeginTransaction(deferred: false))
-            using (var cmdSchema = destinoCn.CreateCommand())
-            {
-                cmdSchema.Transaction = txSchema;
-                cmdSchema.CommandText = File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "schema_completo.sql"));
-                cmdSchema.ExecuteNonQuery();
-                txSchema.Commit();
-            }
-
-            EjecutarSqlDirecto(destinoCn, File.ReadAllText(RutasRepositorio.Ruta("database", "sqlite", "05_semilla.sql")));
-            EjecutarSqlDirecto(destinoCn, "PRAGMA auto_vacuum = INCREMENTAL; VACUUM; PRAGMA journal_mode = WAL;");
-        }
+        FabricaConexiones.CrearBaseCifradaParaPruebas(destino, claveCifrado);
 
         var fabrica = new FabricaConexiones(
             new OpcionesConexion { RutaBase = destino, ClaveBase = claveCifrado, Proteccion = ProteccionClave.Ninguna },

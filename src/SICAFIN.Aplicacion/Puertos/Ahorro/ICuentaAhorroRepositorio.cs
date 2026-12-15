@@ -8,12 +8,12 @@ using SICAFIN.Dominio.Socios;
 namespace SICAFIN.Aplicacion.Puertos.Ahorro;
 
 /// <summary>
-/// Contexto del producto de ahorro a la vista activo y su componente operativo vigente
-/// (<c>cmp_producto_financiero</c>, <c>aho_componente_ahorro</c>).
+/// Contexto del producto de ahorro a la vista activo y sus condiciones vigentes
+/// (<c>cmp_producto_financiero</c>, <c>aho_version_producto</c>).
 /// </summary>
 public sealed record ProductoAhorroVigenteContexto(
     ProductoFinanciero Producto,
-    ComponenteAhorro Componente);
+    CondicionesAhorro Condiciones);
 
 /// <summary>
 /// Contexto de un turno de caja en estado <c>ABIERTO</c> para registrar el depósito inicial
@@ -66,7 +66,7 @@ public sealed record CuentaRetiroResumen(
     Dinero SaldoContable,
     Dinero SaldoBloqueadoVigente,
     Dinero SaldoDisponibleVista,
-    Dinero SaldoMinimoComponente,
+    Dinero SaldoMinimoContrato,
     Dinero MontoMaximoRetirable);
 
 /// <summary>Datos inmutables de la intención financiera de un retiro con doble firma (<c>aud_intencion_financiera</c>).</summary>
@@ -75,7 +75,7 @@ public sealed record IntencionFinancieraRetiroEntrada(
     int Version,
     string TipoOperacion,
     Guid? CuentaId,
-    Guid? ComponenteId,
+    Guid? VersionProductoId,
     long MontoCentavos,
     Guid? TurnoId,
     DateOnly FechaOperativa,
@@ -108,7 +108,7 @@ public sealed record SolicitudAprobacionRetiroContexto(
     Guid? IntencionFinancieraId,
     string? TipoOperacionIntencion,
     Guid? CuentaIdIntencion,
-    Guid? ComponenteIdIntencion,
+    Guid? VersionProductoIdIntencion,
     long? MontoCentavosIntencion,
     Guid? TurnoIdIntencion,
     DateOnly? FechaOperativaIntencion,
@@ -119,11 +119,11 @@ public sealed record SolicitudAprobacionRetiroContexto(
 /// <summary>
 /// Puerto de persistencia transaccional del agregado <see cref="CuentaAhorro"/> y consultas
 /// operativas asociadas para Abrir cuenta de ahorro (<c>aho_cuenta_ahorro</c>,
-/// <c>aho_saldo_componente</c>, <c>aho_movimiento_ahorro</c>).
+/// <c>aho_cuenta_ahorro</c>, <c>aho_movimiento_ahorro</c>).
 /// </summary>
 public interface ICuentaAhorroRepositorio
 {
-    /// <summary>Obtiene una cuenta de ahorro por su identificador junto con sus saldos por componente.</summary>
+    /// <summary>Obtiene una cuenta de ahorro por su identificador junto con sus saldos por condiciones.</summary>
     Task<CuentaAhorro?> ObtenerPorId(
         ITransaccionUnidadDeTrabajo transaccion,
         Guid cuentaAhorroId,
@@ -135,14 +135,16 @@ public interface ICuentaAhorroRepositorio
         Guid socioId,
         CancellationToken ct = default);
 
-    /// <summary>
-    /// Obtiene el producto de ahorro a la vista <c>ACTIVO</c> y vigente en <paramref name="fechaOperativa"/>
-    /// junto con su componente operativo activo, o <c>null</c> si no hay ninguno configurado.
-    /// </summary>
-    Task<ProductoAhorroVigenteContexto?> ObtenerProductoAhorroVigente(
-        ITransaccionUnidadDeTrabajo transaccion,
-        DateOnly fechaOperativa,
-        CancellationToken ct = default);
+    Task<IReadOnlyList<OfertaAhorro>> ListarOfertas(
+        ITransaccionUnidadDeTrabajo transaccion, DateOnly fechaOperativa, CancellationToken ct);
+
+    /// <summary>Resuelve la oferta indicada o la única elegible en la fecha de apertura.</summary>
+    Task<ProductoAhorroVigenteContexto?> ObtenerOfertaAhorro(
+        ITransaccionUnidadDeTrabajo transaccion, Guid? productoId, DateOnly fechaOperativa, CancellationToken ct);
+
+    /// <summary>Las condiciones de una cuenta existente se obtienen de su contrato de apertura.</summary>
+    Task<ProductoAhorroVigenteContexto?> ObtenerProductoContratado(
+        ITransaccionUnidadDeTrabajo transaccion, Guid cuentaAhorroId, DateOnly fechaOperativa, CancellationToken ct);
 
     /// <summary>
     /// Calcula el siguiente correlativo libre dentro de <c>BEGIN IMMEDIATE</c> a partir de
@@ -178,14 +180,14 @@ public interface ICuentaAhorroRepositorio
 
     /// <summary>
     /// Persiste la nueva cuenta de ahorro, sus movimientos iniciales (si existen) antes del saldo por
-    /// componente para satisfacer <c>trg_aho_saldo_componente__protegido_ins</c> y sus saldos por componente.
+    /// condiciones para satisfacer <c>trg_aho_contrato_ahorro__protegido_ins</c> y sus saldos por condiciones.
     /// </summary>
     Task Insertar(
         ITransaccionUnidadDeTrabajo transaccion,
         CuentaAhorro cuenta,
         CancellationToken ct = default);
 
-    /// <summary>Obtiene una cuenta de ahorro por su número correlativo único junto con sus saldos por componente.</summary>
+    /// <summary>Obtiene una cuenta de ahorro por su número correlativo único junto con sus saldos por condiciones.</summary>
     Task<CuentaAhorro?> ObtenerPorNumeroCuenta(
         ITransaccionUnidadDeTrabajo transaccion,
         string numeroCuenta,
@@ -200,7 +202,7 @@ public interface ICuentaAhorroRepositorio
 
     /// <summary>
     /// Registra un movimiento de depósito en <c>aho_movimiento_ahorro</c>, actualiza o crea
-    /// <c>aho_saldo_componente</c> respaldado por el movimiento y actualiza <c>aho_cuenta_ahorro</c>
+    /// <c>aho_cuenta_ahorro</c> respaldado por el movimiento y actualiza <c>aho_cuenta_ahorro</c>
     /// (incluyendo reactivación de cuenta <c>INACTIVA</c>) en la misma transacción.
     /// </summary>
     Task RegistrarDeposito(
@@ -261,7 +263,7 @@ public interface ICuentaAhorroRepositorio
         CancellationToken ct = default);
 
     /// <summary>
-    /// Registra un movimiento de retiro en <c>aho_movimiento_ahorro</c>, actualiza <c>aho_saldo_componente</c>
+    /// Registra un movimiento de retiro en <c>aho_movimiento_ahorro</c>, actualiza <c>aho_cuenta_ahorro</c>
     /// y actualiza <c>aho_cuenta_ahorro</c> (incluyendo reactivación de cuenta <c>INACTIVA</c>) en la misma transacción.
     /// </summary>
     Task RegistrarRetiro(
@@ -277,3 +279,6 @@ public interface ICuentaAhorroRepositorio
         Dinero monto,
         CancellationToken ct = default);
 }
+
+public sealed record OfertaAhorro(Guid ProductoId, Guid VersionProductoId, string Codigo, string Nombre,
+    long SaldoMinimoCentavos, bool Retirable);

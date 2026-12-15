@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using Dapper;
 using Microsoft.Extensions.Configuration;
@@ -80,7 +80,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         var matrizCapId = Guid.CreateVersion7();
         var matrizOrdenIngresoId = Guid.CreateVersion7();
         var productoAhorroId = Guid.CreateVersion7();
-        var componenteAhorroId = Guid.CreateVersion7();
+        var versionProductoId = Guid.CreateVersion7();
         var cuentaAhorroId = Guid.CreateVersion7();
 
         var previa = SesionDePrueba;
@@ -94,8 +94,8 @@ public sealed class ContabilizarPruebas : BaseDePrueba
             var hCajero = Convert.ToHexStringLower(SHA256.HashData(sesionCajeroId.ToByteArray()));
             cn.Execute(
                 """
-                INSERT INTO reg_provincia (provincia_id, nombre) VALUES ('17', 'Pichincha');
-                INSERT INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1701', '17', 'Quito');
+                INSERT OR IGNORE INTO reg_provincia (provincia_id, nombre) VALUES ('17', 'Pichincha');
+                INSERT OR IGNORE INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1701', '17', 'Quito');
                 INSERT INTO reg_parroquia (parroquia_id, canton_id, nombre, tipo) VALUES ('170101', '1701', 'Centro', 'URBANA');
 
                 INSERT INTO reg_institucion (
@@ -187,11 +187,14 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                 ) VALUES (
                     @productoAhorroId, 'AHORRO', 'AHO-VISTA', 'Ahorro a la vista', 'EN_EVALUACION', 0, '2026-01-01'
                 );
+                INSERT INTO pla_evaluacion_riesgo_producto(evaluacion_riesgo_id,producto_id,riesgos_identificados,nivel_riesgo,controles,fecha)
+                VALUES(@productoAhorroId,@productoAhorroId,'Riesgo','BAJO','Control','2025-01-01');
+                UPDATE cmp_producto_financiero SET estado='ACTIVO', evaluacion_riesgo_id=@productoAhorroId WHERE producto_id=@productoAhorroId;
 
-                INSERT INTO aho_componente_ahorro (
-                    componente_id, producto_id, codigo, activo, retirable, saldo_minimo
+                INSERT INTO aho_version_producto (
+                    version_producto_id, producto_id, codigo, activo, retirable, saldo_minimo
                 ) VALUES (
-                    @componenteAhorroId, @productoAhorroId, 'LIBRE', 1, 1, 0
+                    @versionProductoId, @productoAhorroId, 'LIBRE', 1, 1, 0
                 );
 
                 INSERT INTO aho_cuenta_ahorro (
@@ -202,8 +205,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                     0, 0, 0, 0, 'ACTIVA'
                 );
 
-                INSERT INTO aho_saldo_componente (cuenta_ahorro_id, componente_id, saldo)
-                VALUES (@cuentaAhorroId, @componenteAhorroId, 0);
+                INSERT INTO aho_contrato_ahorro (cuenta_ahorro_id, version_producto_id) VALUES (@cuentaAhorroId, @versionProductoId);
                 """,
                 new
                 {
@@ -228,7 +230,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                     tipoCap = TipoCapitalizacion.ToString("D"),
                     tipoOrdenIngreso = TipoOrdenIngreso.ToString("D"),
                     productoAhorroId = productoAhorroId.ToString("D"),
-                    componenteAhorroId = componenteAhorroId.ToString("D"),
+                    versionProductoId = versionProductoId.ToString("D"),
                     cuentaAhorroId = cuentaAhorroId.ToString("D"),
                     cuentaDebe = (cuentaDebeMatriz ?? CuentaEfectivo).ToString("D"),
                     cuentaEfectivo = CuentaEfectivo.ToString("D"),
@@ -245,7 +247,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
             SesionDePrueba = previa;
         }
 
-        return new EscenarioBase(cajeroId, sesionCajeroId, turnoId, socioId, periodoId, cuentaAhorroId, componenteAhorroId);
+        return new EscenarioBase(cajeroId, sesionCajeroId, turnoId, socioId, periodoId, cuentaAhorroId, versionProductoId);
     }
 
     private static async Task<Guid> InsertarMovimientoYActualizarCuentaAhorro(
@@ -256,7 +258,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
     {
         var movimientoId = Guid.CreateVersion7();
         var cuentaId = efecto.CuentaAhorroId.ToString("D");
-        var componenteId = efecto.ComponenteId.ToString("D");
+        var versionProductoId = efecto.VersionProductoId.ToString("D");
         var fechaValor = resultado.FechaContable.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         var ultimaSecuencia = await tx.Conexion.ExecuteScalarAsync<long>(
@@ -272,12 +274,12 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                 SELECT COALESCE(
                     (SELECT saldo_resultante
                      FROM aho_movimiento_ahorro
-                     WHERE cuenta_ahorro_id = @cuentaId AND componente_id = @componenteId
+                     WHERE cuenta_ahorro_id = @cuentaId AND version_producto_id = @versionProductoId
                      ORDER BY secuencia_movimiento DESC
                      LIMIT 1),
                     0);
                 """,
-                new { cuentaId, componenteId },
+                new { cuentaId, versionProductoId },
                 tx.Transaccion,
                 cancellationToken: token));
 
@@ -287,16 +289,13 @@ public sealed class ContabilizarPruebas : BaseDePrueba
             new CommandDefinition(
                 """
                 INSERT INTO aho_movimiento_ahorro (
-                    movimiento_id, transaccion_id, cuenta_ahorro_id, componente_id,
+                    movimiento_id, transaccion_id, cuenta_ahorro_id, version_producto_id,
                     naturaleza, valor, saldo_resultante, fecha_valor, secuencia_movimiento
                 ) VALUES (
-                    @movimientoId, @transaccionId, @cuentaId, @componenteId,
+                    @movimientoId, @transaccionId, @cuentaId, @versionProductoId,
                     'C', @valor, @saldoResultante, @fechaValor, @secuencia
                 );
 
-                UPDATE aho_saldo_componente
-                SET saldo = @saldoResultante
-                WHERE cuenta_ahorro_id = @cuentaId AND componente_id = @componenteId;
 
                 UPDATE aho_cuenta_ahorro
                 SET saldo_contable = saldo_contable + @valor,
@@ -308,7 +307,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                     movimientoId = movimientoId.ToString("D"),
                     transaccionId = resultado.TransaccionId.ToString("D"),
                     cuentaId,
-                    componenteId,
+                    versionProductoId,
                     valor = efecto.Monto.Centavos,
                     saldoResultante = nuevoSaldo,
                     fechaValor,
@@ -352,7 +351,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                 DocumentoSoporte: "PAP-001"));
         var datosEfecto = new EfectoDepositoAhorroPrueba(
             escenario.CuentaAhorroId,
-            escenario.ComponenteAhorroId,
+            escenario.VersionProductoId,
             escenario.TurnoId,
             Dinero.DeDolares(125.50m));
 
@@ -434,8 +433,8 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                 "SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;",
                 new { id = escenario.CuentaAhorroId.ToString("D") }));
             Assert.Equal(12_550L, await cnDep.ExecuteScalarAsync<long>(
-                "SELECT saldo FROM aho_saldo_componente WHERE cuenta_ahorro_id = @cuentaId AND componente_id = @compId;",
-                new { cuentaId = escenario.CuentaAhorroId.ToString("D"), compId = escenario.ComponenteAhorroId.ToString("D") }));
+                "SELECT saldo_resultante FROM aho_movimiento_ahorro WHERE cuenta_ahorro_id = @cuentaId AND version_producto_id = @compId ORDER BY secuencia_movimiento DESC LIMIT 1;",
+                new { cuentaId = escenario.CuentaAhorroId.ToString("D"), compId = escenario.VersionProductoId.ToString("D") }));
             Assert.Equal(1L, await cnDep.ExecuteScalarAsync<long>(
                 "SELECT count(*) FROM aud_comando_procesado WHERE comando_id = @comandoId;",
                 new { comandoId = comandoId.ToString("D") }));
@@ -491,7 +490,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                 SocioId: escenario.SocioId));
         var efectoCapitalizacion = new EfectoDepositoAhorroPrueba(
             escenario.CuentaAhorroId,
-            escenario.ComponenteAhorroId,
+            escenario.VersionProductoId,
             TurnoId: null,
             Dinero.DeDolares(15m));
         var capitalizacion = await servicio.Ejecutar(comandoCapitalizacion, efectoCapitalizacion, RegistrarEfectoDeposito, ct);
@@ -581,8 +580,8 @@ public sealed class ContabilizarPruebas : BaseDePrueba
             "SELECT saldo_contable FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;",
             new { id = escenario.CuentaAhorroId.ToString("D") }));
         Assert.Equal(0L, await cn.ExecuteScalarAsync<long>(
-            "SELECT saldo FROM aho_saldo_componente WHERE cuenta_ahorro_id = @cuentaId AND componente_id = @compId;",
-            new { cuentaId = escenario.CuentaAhorroId.ToString("D"), compId = escenario.ComponenteAhorroId.ToString("D") }));
+            "SELECT saldo_resultante FROM aho_movimiento_ahorro WHERE cuenta_ahorro_id = @cuentaId AND version_producto_id = @compId ORDER BY secuencia_movimiento DESC LIMIT 1;",
+            new { cuentaId = escenario.CuentaAhorroId.ToString("D"), compId = escenario.VersionProductoId.ToString("D") }));
         Assert.Equal(10_000L, await cn.ExecuteScalarAsync<long>(
             "SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @turnoId;",
             new { turnoId = escenario.TurnoId.ToString("D") }));
@@ -678,7 +677,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         // Con datos válidos usando el mismo ComandoId se confirma una sola vez y un reintento válido recupera el mismo comprobante.
         var efectoValido = new EfectoDepositoAhorroPrueba(
             escenario.CuentaAhorroId,
-            escenario.ComponenteAhorroId,
+            escenario.VersionProductoId,
             escenario.TurnoId,
             Dinero.DeDolares(50m));
         var ejecucionesValidas = 0;
@@ -736,7 +735,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         {
             var efectoCerrado = new EfectoDepositoAhorroPrueba(
                 escenarioCerrado.CuentaAhorroId,
-                escenarioCerrado.ComponenteAhorroId,
+                escenarioCerrado.VersionProductoId,
                 escenarioCerrado.TurnoId,
                 Dinero.DeDolares(10m));
             var invocoEfectosCerrado = false;
@@ -792,7 +791,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                         "Fallo posterior",
                         TurnoId: esc.TurnoId,
                         SocioId: esc.SocioId)),
-                new EfectoDepositoAhorroPrueba(esc.CuentaAhorroId, esc.ComponenteAhorroId, esc.TurnoId, Dinero.DeDolares(25m)),
+                new EfectoDepositoAhorroPrueba(esc.CuentaAhorroId, esc.VersionProductoId, esc.TurnoId, Dinero.DeDolares(25m)),
                 async (tx, res, efecto, token) =>
                 {
                     await InsertarMovimientoYActualizarCuentaAhorro(tx, res, efecto, token);
@@ -820,8 +819,8 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                 "SELECT fecha_ultimo_movimiento FROM aho_cuenta_ahorro WHERE cuenta_ahorro_id = @id;",
                 new { id = esc.CuentaAhorroId.ToString("D") }));
             Assert.Equal(0L, await cn2.ExecuteScalarAsync<long>(
-                "SELECT saldo FROM aho_saldo_componente WHERE cuenta_ahorro_id = @cuentaId AND componente_id = @compId;",
-                new { cuentaId = esc.CuentaAhorroId.ToString("D"), compId = esc.ComponenteAhorroId.ToString("D") }));
+                "SELECT saldo_resultante FROM aho_movimiento_ahorro WHERE cuenta_ahorro_id = @cuentaId AND version_producto_id = @compId ORDER BY secuencia_movimiento DESC LIMIT 1;",
+                new { cuentaId = esc.CuentaAhorroId.ToString("D"), compId = esc.VersionProductoId.ToString("D") }));
             Assert.Equal(0L, await cn2.ExecuteScalarAsync<long>("SELECT count(*) FROM aud_comando_procesado;"));
             Assert.Equal(0L, await cn2.ExecuteScalarAsync<long>("SELECT count(*) FROM v_aud_cadena_rota;"));
         }
@@ -844,7 +843,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                     "Cuenta sin movimiento",
                     TurnoId: escTrig.TurnoId,
                     SocioId: escTrig.SocioId)),
-            new EfectoDepositoAhorroPrueba(escTrig.CuentaAhorroId, escTrig.ComponenteAhorroId, escTrig.TurnoId, Dinero.DeDolares(30m)),
+            new EfectoDepositoAhorroPrueba(escTrig.CuentaAhorroId, escTrig.VersionProductoId, escTrig.TurnoId, Dinero.DeDolares(30m)),
             async (tx, res, efecto, token) =>
             {
                 invocoEfectosTrigger = true;
@@ -956,7 +955,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
                 DocumentoSoporte: "BOL-2026-0001"));
         var efectoDeposito = new EfectoDepositoAhorroPrueba(
             escenario.CuentaAhorroId,
-            escenario.ComponenteAhorroId,
+            escenario.VersionProductoId,
             escenario.TurnoId,
             Dinero.DeDolares(75m));
 
@@ -1006,9 +1005,9 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         Assert.Equal(7_500L, txFila.Valor);
 
         // 3) Verificar movimiento de ahorro real y saldo actualizado de la cuenta de ahorro en la misma tx.
-        var movFila = await cn.QuerySingleAsync<(string TransaccionId, string CuentaId, string ComponenteId, string Naturaleza, long Valor, long SaldoResultante)>(
+        var movFila = await cn.QuerySingleAsync<(string TransaccionId, string CuentaId, string VersionProductoId, string Naturaleza, long Valor, long SaldoResultante)>(
             """
-            SELECT transaccion_id AS TransaccionId, cuenta_ahorro_id AS CuentaId, componente_id AS ComponenteId,
+            SELECT transaccion_id AS TransaccionId, cuenta_ahorro_id AS CuentaId, version_producto_id AS VersionProductoId,
                    naturaleza AS Naturaleza, valor AS Valor, saldo_resultante AS SaldoResultante
             FROM aho_movimiento_ahorro
             WHERE movimiento_id = @id;
@@ -1016,7 +1015,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
             new { id = movimientoId.Value.ToString("D") });
         Assert.Equal(r.TransaccionId.ToString("D"), movFila.TransaccionId);
         Assert.Equal(escenario.CuentaAhorroId.ToString("D"), movFila.CuentaId);
-        Assert.Equal(escenario.ComponenteAhorroId.ToString("D"), movFila.ComponenteId);
+        Assert.Equal(escenario.VersionProductoId.ToString("D"), movFila.VersionProductoId);
         Assert.Equal("C", movFila.Naturaleza);
         Assert.Equal(7_500L, movFila.Valor);
         Assert.Equal(7_500L, movFila.SaldoResultante);
@@ -1031,8 +1030,8 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         Assert.Equal(7_500L, cuentaFila.SaldoContable);
         Assert.Equal("2026-11-26", cuentaFila.FechaUltimoMovimiento);
         Assert.Equal(7_500L, await cn.ExecuteScalarAsync<long>(
-            "SELECT saldo FROM aho_saldo_componente WHERE cuenta_ahorro_id = @cuentaId AND componente_id = @compId;",
-            new { cuentaId = escenario.CuentaAhorroId.ToString("D"), compId = escenario.ComponenteAhorroId.ToString("D") }));
+            "SELECT saldo_resultante FROM aho_movimiento_ahorro WHERE cuenta_ahorro_id = @cuentaId AND version_producto_id = @compId ORDER BY secuencia_movimiento DESC LIMIT 1;",
+            new { cuentaId = escenario.CuentaAhorroId.ToString("D"), compId = escenario.VersionProductoId.ToString("D") }));
         Assert.Equal(17_500L, await cn.ExecuteScalarAsync<long>(
             "SELECT saldo_sistema FROM tes_turno_caja WHERE turno_id = @turnoId;",
             new { turnoId = escenario.TurnoId.ToString("D") }));
@@ -1111,7 +1110,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         {
             var efectoBase = new EfectoDepositoAhorroPrueba(
                 escenario.CuentaAhorroId,
-                escenario.ComponenteAhorroId,
+                escenario.VersionProductoId,
                 escenario.TurnoId,
                 Dinero.DeDolares(20m));
             var invocoEfectosRechazo = 0;
@@ -1258,7 +1257,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
 
             var efectoRetiro = new EfectoDepositoAhorroPrueba(
                 escenario.CuentaAhorroId,
-                escenario.ComponenteAhorroId,
+                escenario.VersionProductoId,
                 escenario.TurnoId,
                 Dinero.DeDolares(15m));
 
@@ -1448,7 +1447,7 @@ public sealed class ContabilizarPruebas : BaseDePrueba
 
     private sealed record EfectoDepositoAhorroPrueba(
         Guid CuentaAhorroId,
-        Guid ComponenteId,
+        Guid VersionProductoId,
         Guid? TurnoId,
         Dinero Monto);
 
@@ -1467,5 +1466,5 @@ public sealed class ContabilizarPruebas : BaseDePrueba
         Guid SocioId,
         Guid PeriodoId,
         Guid CuentaAhorroId,
-        Guid ComponenteAhorroId);
+        Guid VersionProductoId);
 }

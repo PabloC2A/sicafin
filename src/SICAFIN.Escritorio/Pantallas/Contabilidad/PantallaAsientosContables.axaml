@@ -80,8 +80,8 @@
                     <TextBlock Text="{Binding ResumenSocioLinea}" Classes="texto-secundario" TextWrapping="Wrap" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Referencia (opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ReferenciaLinea}" PlaceholderText="Referencia (opcional)"  AutomationProperties.Name="Referencia (opcional)"/>
+                    <TextBlock Text="Documento soporte / referencia *" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding ReferenciaLinea}" PlaceholderText="Documento soporte o referencia de partida *"  AutomationProperties.Name="Documento soporte o referencia *"/>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Orientation="Horizontal" Spacing="10">

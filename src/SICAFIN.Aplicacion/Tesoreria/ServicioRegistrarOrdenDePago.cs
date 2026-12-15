@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -11,6 +11,7 @@ using SICAFIN.Aplicacion.Puertos.CajaOperativa;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.Contabilidad;
 using SICAFIN.Dominio.ControlAcceso;
 using SICAFIN.Dominio.PrevencionLavado;
 
@@ -178,7 +179,7 @@ public sealed class ServicioRegistrarOrdenDePago
         var respuesta = await _ejecutor.EjecutarParaServicio(estrategia, ct).ConfigureAwait(false);
         if (respuesta.EsFallo && estrategia.RechazoPlaPendiente is { } rechazo)
         {
-            var txSecuencial = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            await using var txSecuencial = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
             await _controlLavado.RegistrarAlertaRechazoEnSecuencial(
                 txSecuencial,
                 new RegistrarAlertaRechazoEfectivoComando(
@@ -209,13 +210,11 @@ public sealed class ServicioRegistrarOrdenDePago
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolCajero, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoRegistrarOrdenDePago, StringComparer.Ordinal))
-        {
-            return Error.Funcional("E-SEG-PERMISO-DENEGADO", "Solo un cajero activo con el permiso d9.registrar_orden_de_pago puede registrar órdenes de pago.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRegistrarOrdenDePago,
+                "Se requiere el permiso efectivo d9.registrar_orden_de_pago para registrar órdenes de pago.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<OrdenDePagoDto>>> EjecutarEnTransaccionAsync(
@@ -291,6 +290,20 @@ public sealed class ServicioRegistrarOrdenDePago
         }
 
         var docSoporte = comando.DocumentoSoporte.Trim();
+        Guid? cuentaDebeExplicitaId = null;
+        if (!string.IsNullOrWhiteSpace(comando.CodigoCuentaContable))
+        {
+            var ctaRes = await _contabilizar
+                .ResolverCuentaContableParaOrdenAsync(tx, comando.CodigoCuentaContable, fecha, ct)
+                .ConfigureAwait(false);
+            if (ctaRes.EsFallo)
+            {
+                return ctaRes.Error;
+            }
+
+            cuentaDebeExplicitaId = ctaRes.Valor;
+        }
+
         var reglaDf = await _cuentas.ObtenerReglaDobleFirmaTipoTransaccion(tx, tipoId.Value, ct).ConfigureAwait(false);
         var requiereDf = reglaDf is { RequiereDobleFirma: true } regla
             && (regla.MontoDobleFirma.Centavos == 0 || monto.Centavos >= regla.MontoDobleFirma.Centavos);
@@ -319,7 +332,7 @@ public sealed class ServicioRegistrarOrdenDePago
                     Version: 1,
                     OperacionRegistrarOrdenDePago,
                     CuentaId: null,
-                    ComponenteId: null,
+                    VersionProductoId: null,
                     monto.Centavos,
                     turno.TurnoId,
                     fecha,
@@ -382,7 +395,10 @@ public sealed class ServicioRegistrarOrdenDePago
                 DocumentoSoporte: docSoporte,
                 FechaContable: fecha,
                 AprobadoPor: aprobadorEfectivo,
-                SolicitudAprobacionId: comando.SolicitudAprobacionId),
+                SolicitudAprobacionId: comando.SolicitudAprobacionId,
+                Partidas: cuentaDebeExplicitaId is { } cuentaDebeId
+                    ? [new PartidaAContabilizar(monto, Referencia: docSoporte, CuentaDebeId: cuentaDebeId)]
+                    : null),
             ct).ConfigureAwait(false);
         if (contabRes.EsFallo)
         {
@@ -423,6 +439,9 @@ public sealed class ServicioRegistrarOrdenDePago
         public string Operacion => OperacionRegistrarOrdenDePago;
         public string EntidadTabla => TablaTransaccion;
         public RechazoPlaPendiente? RechazoPlaPendiente { get; private set; }
+
+        public Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado>> Autorizar =>
+            (tx, ct) => servicio.AutorizarCajeroAsync(tx, cajeroId, ct);
 
         public Task<Resultado<SalidaComando<OrdenDePagoDto>>> Ejecutar(
             ITransaccionUnidadDeTrabajo transaccion,

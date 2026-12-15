@@ -40,7 +40,7 @@ public sealed class NormasYParametrosGrpc(
                 request.MontoMinimoAperturaCentavos,
                 request.SaldoMinimoCentavos,
                 request.Retirable,
-                request.CodigoComponente,
+                request.CodigoModalidad,
                 request.HasAportePeriodicoCentavos ? request.AportePeriodicoCentavos : null,
                 string.IsNullOrWhiteSpace(request.Periodicidad) ? null : request.Periodicidad,
                 request.TasaNominalAnualMillonesimas,
@@ -107,6 +107,26 @@ public sealed class NormasYParametrosGrpc(
             context.CancellationToken).ConfigureAwait(false);
 
         return ConvertirProducto(respuesta);
+    }
+
+    public override async Task<ProductoAhorroRespuesta> PublicarCondicionesAhorro(
+        PublicarCondicionesAhorroSolicitud request, ServerCallContext context)
+    {
+        if (!Identificador(request.ComandoId?.Valor, out var comandoId) ||
+            !Identificador(request.ProductoId, out var productoId) ||
+            !Identificador(request.VersionEsperadaId, out var versionId) ||
+            !Identificador(request.ResolucionId, out var resolucionId))
+        {
+            return RespuestaInvalidaProducto();
+        }
+
+        var comando = new PublicarCondicionesAhorroComando(comandoId, productoId, versionId, resolucionId,
+            request.SaldoMinimoCentavos, request.Retirable,
+            request.HasAportePeriodicoCentavos ? request.AportePeriodicoCentavos : null,
+            string.IsNullOrWhiteSpace(request.Periodicidad) ? null : request.Periodicidad,
+            request.TasaNominalAnualMillonesimas);
+        return ConvertirProducto(await servicio.PublicarCondicionesParaServicio(comando, context.CancellationToken)
+            .ConfigureAwait(false));
     }
 
     public override async Task<TasaAhorroRespuesta> FijarTasaAhorro(
@@ -1468,11 +1488,11 @@ public sealed class NormasYParametrosGrpc(
             };
         }
 
-        if (dto.Componente is { } comp)
+        if (dto.Condiciones is { } comp)
         {
-            var compProto = new ComponenteAhorroDatos
+            var compProto = new CondicionesAhorroDatos
             {
-                ComponenteId = FormatearGuid(comp.ComponenteId),
+                VersionProductoId = FormatearGuid(comp.VersionProductoId),
                 ProductoId = FormatearGuid(comp.ProductoId),
                 Codigo = comp.Codigo,
                 Activo = comp.Activo,
@@ -1492,7 +1512,7 @@ public sealed class NormasYParametrosGrpc(
                 compProto.Tasas.Add(MapearTasa(tasa));
             }
 
-            mensaje.Componente = compProto;
+            mensaje.Condiciones = compProto;
         }
 
         return mensaje;
@@ -1501,7 +1521,7 @@ public sealed class NormasYParametrosGrpc(
     private static TasaAhorroDatos MapearTasa(TasaAhorroDto tasa) => new()
     {
         TasaId = FormatearGuid(tasa.TasaId),
-        ComponenteId = FormatearGuid(tasa.ComponenteId),
+        VersionProductoId = FormatearGuid(tasa.VersionProductoId),
         TasaNominalAnualMillonesimas = tasa.TasaNominalAnualMillonesimas,
         VigenteDesde = FormatearFecha(tasa.VigenteDesde),
         VigenteHasta = tasa.VigenteHasta is { } hasta ? FormatearFecha(hasta) : string.Empty,

@@ -182,7 +182,6 @@ public sealed partial class FabricaConexiones
             Path.GetDirectoryName(rutaConfig)!,
             $".{Path.GetFileName(rutaConfig)}.{Guid.CreateVersion7():N}.tmp");
         var rutaBak = rutaConfig + ".bak";
-        var rutaIntencion = RutaIntencionRotacion(_opciones.RutaBase);
         var reemplazoEjecutado = false;
         var baseRekeyeada = false;
 

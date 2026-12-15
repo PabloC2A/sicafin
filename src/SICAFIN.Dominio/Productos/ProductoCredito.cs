@@ -133,13 +133,12 @@ public sealed record PerfilSujetoCredito
         }
 
         if (string.IsNullOrWhiteSpace(Genero) ||
-            string.Equals(Genero, "TODOS", StringComparison.OrdinalIgnoreCase) ||
-            string.IsNullOrWhiteSpace(generoPersona))
+            string.Equals(Genero, "TODOS", StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
 
-        return string.Equals(Genero, generoPersona.Trim(), StringComparison.OrdinalIgnoreCase);
+        return string.Equals(Genero, generoPersona?.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 }
 

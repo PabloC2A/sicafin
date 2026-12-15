@@ -11,6 +11,7 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.Catalogos;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Regulacion;
 using SICAFIN.Contratos.Comun;
@@ -19,6 +20,7 @@ using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Infraestructura.Datos.Errores;
 using SICAFIN.Infraestructura.Datos.Persistencia;
 using SICAFIN.Infraestructura.Datos.Repositorios.CajaOperativa;
+using SICAFIN.Infraestructura.Datos.Repositorios.Catalogos;
 using SICAFIN.Infraestructura.Datos.Repositorios.Contabilidad;
 using SICAFIN.Infraestructura.Datos.Repositorios.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Repositorios.Regulacion;
@@ -103,6 +105,25 @@ public sealed partial class ModuloComun : IModuloServicio
             return fabrica;
         });
 
+        servicios.TryAddSingleton<IAlmacenArchivoDigital>(sp =>
+        {
+            var directorioConfigurado = configuracion["AlmacenArchivos:Directorio"];
+            if (!string.IsNullOrWhiteSpace(directorioConfigurado))
+            {
+                return new AlmacenArchivoDigitalLocal(directorioConfigurado);
+            }
+
+            var rutaBase = configuracion["Datos:RutaBase"]
+                ?? Environment.GetEnvironmentVariable("SICAFIN_RUTA_BD")
+                ?? sp.GetService<FabricaConexiones>()?.Opciones.RutaBase;
+
+            var carpetaBase = string.IsNullOrWhiteSpace(rutaBase)
+                ? AppContext.BaseDirectory
+                : Path.GetDirectoryName(Path.GetFullPath(rutaBase)) ?? AppContext.BaseDirectory;
+
+            return new AlmacenArchivoDigitalLocal(Path.Combine(carpetaBase, "archivos_digitales"));
+        });
+
         servicios.AddScoped<ConsultaSql>();
         servicios.AddScoped<IUnidadDeTrabajo>(sp =>
         {
@@ -125,7 +146,7 @@ public sealed partial class ModuloComun : IModuloServicio
             var fabrica = sp.GetRequiredService<FabricaConexiones>();
             var respaldo = sp.GetRequiredService<IRespaldoBase>();
             var scripts = CargarScriptsMigracion(configuracion["Datos:DirectorioMigraciones"]);
-            return ActualizadorBase.ConMigraciones(fabrica, scripts, respaldo);
+            return ActualizadorBase.ConMigracionesIncluidas(fabrica, scripts, respaldo);
         });
         servicios.TryAddScoped<ISesionUsuarioRepositorio, SesionUsuarioRepositorio>();
         servicios.TryAddScoped<IContextoActor, ContextoActor>();

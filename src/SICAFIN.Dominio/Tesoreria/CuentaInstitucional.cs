@@ -137,18 +137,60 @@ public sealed class CuentaInstitucional
         IReadOnlyList<MovimientoContableCuenta> movimientosLibros,
         Guid? revisadoPor = null)
     {
-        ArgumentNullException.ThrowIfNull(movimientosBanco);
-        ArgumentNullException.ThrowIfNull(movimientosLibros);
+        var partidas = DeterminarPartidas(periodo, movimientosBanco, movimientosLibros);
+        if (partidas.EsFallo)
+        {
+            return partidas.Error;
+        }
 
-        var partidas = CalcularPartidasConciliatorias(movimientosBanco, movimientosLibros);
         return ConciliacionBancaria.Crear(
             CuentaInstId,
             periodo,
             saldoEstadoCuenta,
             saldoLibros,
             elaboradoPor,
-            partidas,
+            partidas.Valor,
             revisadoPor);
+    }
+
+    /// <summary>Valida el extracto y el mayor antes de conciliar o consultar la cuenta.</summary>
+    public Resultado<IReadOnlyList<PartidaConciliatoria>> DeterminarPartidas(
+        string periodo,
+        IReadOnlyList<MovimientoBancario> movimientosBanco,
+        IReadOnlyList<MovimientoContableCuenta> movimientosLibros)
+    {
+        ArgumentNullException.ThrowIfNull(movimientosBanco);
+        ArgumentNullException.ThrowIfNull(movimientosLibros);
+
+        var rango = ConciliacionBancaria.ValidarPeriodo(periodo);
+        if (rango.EsFallo)
+        {
+            return rango.Error;
+        }
+
+        var (_, desde, hasta) = rango.Valor;
+        var movimientos = new HashSet<Guid>();
+        foreach (var banco in movimientosBanco)
+        {
+            if (banco is null || banco.CuentaInstId != CuentaInstId || !movimientos.Add(banco.MovBancoId)
+                || banco.Fecha < desde || banco.Fecha > hasta)
+            {
+                return Error.Funcional("E-TES-CONCILIACION-BANCO", "Verifique la cuenta, el período y la unicidad del movimiento bancario.");
+            }
+        }
+
+        foreach (var linea in movimientosLibros)
+        {
+            if (linea is null || linea.FechaContable < desde || linea.FechaContable > hasta
+                || linea.NaturalezaCuenta is not ("D" or "A")
+                || linea.Debe.Centavos is < 0 or > Dinero.MaximoCentavos
+                || linea.Haber.Centavos is < 0 or > Dinero.MaximoCentavos)
+            {
+                return Error.Funcional("E-TES-CONCILIACION-LIBROS", "Verifique el período, la naturaleza y los importes del libro mayor.");
+            }
+        }
+
+        return CruzarMovimientos(movimientosBanco, movimientosLibros);
     }
 
     /// <summary>Determina las partidas conciliatorias entre movimientos bancarios y movimientos contables.</summary>
@@ -159,13 +201,26 @@ public sealed class CuentaInstitucional
         ArgumentNullException.ThrowIfNull(movimientosBanco);
         ArgumentNullException.ThrowIfNull(movimientosLibros);
 
+        var resultado = CruzarMovimientos(movimientosBanco, movimientosLibros);
+        return resultado.EsExito ? resultado.Valor : throw new OverflowException(resultado.Error.Mensaje);
+    }
+
+    private static Resultado<IReadOnlyList<PartidaConciliatoria>> CruzarMovimientos(
+        IReadOnlyList<MovimientoBancario> movimientosBanco,
+        IReadOnlyList<MovimientoContableCuenta> movimientosLibros)
+    {
         var partidas = new List<PartidaConciliatoria>();
         var librosPorTransaccion = movimientosLibros
             .Where(static l => l.TransaccionId.HasValue)
             .GroupBy(static l => l.TransaccionId!.Value)
             .ToDictionary(static g => g.Key, static g => g.ToArray());
 
-        var transaccionesEnBanco = new HashSet<Guid>();
+        var bancoPorTransaccion = movimientosBanco
+            .Where(static m => m.TransaccionId.HasValue)
+            .GroupBy(static m => m.TransaccionId!.Value)
+            .ToDictionary(static g => g.Key, static g => g.Aggregate(
+                (Int128)0, static (total, m) => total + m.ValorConSigno.Centavos));
+        var conciliadas = new HashSet<Guid>();
 
         foreach (var mov in movimientosBanco)
         {
@@ -184,8 +239,6 @@ public sealed class CuentaInstitucional
                 continue;
             }
 
-            transaccionesEnBanco.Add(mov.TransaccionId.Value);
-
             if (!librosPorTransaccion.TryGetValue(mov.TransaccionId.Value, out var asientos) || asientos.Length == 0)
             {
                 partidas.Add(new PartidaConciliatoria(
@@ -201,13 +254,21 @@ public sealed class CuentaInstitucional
                 continue;
             }
 
-            var totalLibros = Dinero.Cero;
-            foreach (var linea in asientos)
+            var id = mov.TransaccionId.Value;
+            if (!conciliadas.Add(id))
             {
-                totalLibros += linea.MontoConSigno;
+                continue;
             }
 
-            if (totalLibros != mov.ValorConSigno)
+            var totalLibros = asientos.Aggregate((Int128)0, static (total, l) => total + l.MontoConSigno.Centavos);
+            var diferencia = Int128.Abs(bancoPorTransaccion[id] - totalLibros);
+            if (diferencia > Dinero.MaximoCentavos)
+            {
+                return Error.Funcional(ConciliacionBancaria.CodigoErrorDatos,
+                    "La diferencia acumulada de una transacción excede el límite monetario permitido.");
+            }
+
+            if (diferencia != 0)
             {
                 partidas.Add(new PartidaConciliatoria(
                     mov.MovBancoId,
@@ -215,7 +276,7 @@ public sealed class CuentaInstitucional
                     asientos[0].AsientoId,
                     mov.Tipo,
                     mov.Fecha,
-                    (mov.ValorConSigno - totalLibros).Abs(),
+                    Dinero.DeCentavos(checked((long)diferencia)),
                     mov.Referencia,
                     PartidaConciliatoria.CategoriaDiferenciaValor,
                     "Diferencia entre el valor del extracto bancario y el asiento contable aprobado."));
@@ -224,7 +285,7 @@ public sealed class CuentaInstitucional
 
         foreach (var linea in movimientosLibros)
         {
-            if (linea.TransaccionId.HasValue && transaccionesEnBanco.Contains(linea.TransaccionId.Value))
+            if (linea.TransaccionId.HasValue && conciliadas.Contains(linea.TransaccionId.Value))
             {
                 continue;
             }
@@ -241,6 +302,6 @@ public sealed class CuentaInstitucional
                 "Movimiento contable aprobado pendiente de reflejo en el estado de cuenta bancario."));
         }
 
-        return partidas;
+        return Resultado<IReadOnlyList<PartidaConciliatoria>>.Exito(partidas.AsReadOnly());
     }
 }

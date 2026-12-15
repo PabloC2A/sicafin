@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -55,7 +55,7 @@ public sealed record RetirarAhorroComando(
     Guid? AprobadoPor = null,
     DatosFormularioLicitudEntrada? FormularioLicitud = null);
 
-/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> mediante.</summary>
+/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c>.</summary>
 public sealed record ComprobanteRetiroDto(
     string NombreArchivo,
     string TipoContenido,
@@ -89,12 +89,12 @@ public sealed record RetiroAhorroDto(
 
 /// <summary>
 /// Caso de uso Retirar ahorro:
-/// consulta titular y monto máximo retirable (<c>v_aho_saldo_disponible − aho_componente_ahorro.saldo_minimo</c>),
+/// consulta titular y monto máximo retirable (<c>v_aho_saldo_disponible − aho_version_producto.saldo_minimo</c>),
 /// exige turno <c>ABIERTO</c> del cajero (<c>R-01</c>), valida bloqueos vigentes (<c>R-02</c>),
 /// ejecuta control PLA en egresos de efectivo (sin sumar al tope RESU),
 /// gestiona doble firma con intención inmutable (<c>R-03</c>, <c>aud_intencion_financiera</c> + <c>aud_solicitud_aprobacion</c>),
 /// contabiliza atómicamente con <c>Contabilizar</c> (<c>Componente = "CAPITAL"</c>),
-/// debita <c>aho_movimiento_ahorro</c> (<c>'D'</c>), <c>aho_saldo_componente</c> y <c>aho_cuenta_ahorro</c>,
+/// debita <c>aho_movimiento_ahorro</c> (<c>'D'</c>), <c>aho_cuenta_ahorro</c> y <c>aho_cuenta_ahorro</c>,
 /// actualiza <c>tes_turno_caja</c> y emite el comprobante PDF tras el <c>COMMIT</c>.
 /// </summary>
 public sealed class ServicioRetirarAhorro
@@ -231,7 +231,7 @@ public sealed class ServicioRetirarAhorro
                 resumen.SaldoContable.Centavos,
                 resumen.SaldoBloqueadoVigente.Centavos,
                 resumen.SaldoDisponibleVista.Centavos,
-                resumen.SaldoMinimoComponente.Centavos,
+                resumen.SaldoMinimoContrato.Centavos,
                 resumen.MontoMaximoRetirable.Centavos));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -370,15 +370,11 @@ public sealed class ServicioRetirarAhorro
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolCajero, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoRetirarAhorro, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un cajero activo con el permiso d1.retirar_ahorro puede registrar retiros de ahorro.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoRetirarAhorro,
+                "Se requiere el permiso vigente para registrar retiros de ahorro.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<RetiroAhorroDto>>> EjecutarRetiroEnTransaccionAsync(
@@ -440,7 +436,7 @@ public sealed class ServicioRetirarAhorro
                 "Solo un socio en estado ACTIVO puede registrar retiros en su cuenta de ahorro.");
         }
 
-        var productoCtx = await _cuentas.ObtenerProductoAhorroVigente(tx, fecha, ct).ConfigureAwait(false);
+        var productoCtx = await _cuentas.ObtenerProductoContratado(tx, cuenta.CuentaAhorroId, fecha, ct).ConfigureAwait(false);
         if (productoCtx is null)
         {
             return Error.Funcional(
@@ -448,11 +444,11 @@ public sealed class ServicioRetirarAhorro
                 "No existe un producto de ahorro a la vista activo vigente para registrar el retiro.");
         }
 
-        if (!productoCtx.Componente.Retirable)
+        if (!productoCtx.Condiciones.Retirable)
         {
             return Error.Funcional(
-                "E-AHO-COMPONENTE-NO-RETIRABLE",
-                "El componente de ahorro configurado no admite retiros a la vista.");
+                "E-AHO-CONDICIONES-NO-RETIRABLE",
+                "El contrato de ahorro no admite retiros a la vista.");
         }
 
         var tipoRetiroId = await _cuentas.ObtenerTipoTransaccionRetiroAhorroId(tx, ct).ConfigureAwait(false);
@@ -468,8 +464,8 @@ public sealed class ServicioRetirarAhorro
             .ObtenerDisponibilidadRetiro(tx, cuenta.CuentaAhorroId, ct)
             .ConfigureAwait(false);
 
-        var saldoMinimoComponente = productoCtx.Componente.SaldoMinimo;
-        var montoMaximoRetirable = CuentaAhorro.CalcularMontoMaximoRetirable(saldoDisponibleVista, saldoMinimoComponente);
+        var saldoMinimoContrato = productoCtx.Condiciones.SaldoMinimo;
+        var montoMaximoRetirable = CuentaAhorro.CalcularMontoMaximoRetirable(saldoDisponibleVista, saldoMinimoContrato);
         if (monto.Centavos > montoMaximoRetirable.Centavos)
         {
             return Error.Funcional(
@@ -534,15 +530,11 @@ public sealed class ServicioRetirarAhorro
             }
         }
 
-        var componenteId = cuenta.SaldosComponentes.Any(s => s.ComponenteId == productoCtx.Componente.ComponenteId)
-            ? productoCtx.Componente.ComponenteId
-            : cuenta.SaldosComponentes.Count > 0
-                ? cuenta.SaldosComponentes[0].ComponenteId
-                : productoCtx.Componente.ComponenteId;
+        var versionProductoId = productoCtx.Condiciones.VersionProductoId;
 
         var (payloadIntencionJson, huellaIntencion) = ConstruirIntencionFinancieraCanon(
             cuenta.CuentaAhorroId,
-            componenteId,
+            versionProductoId,
             monto.Centavos,
             turno.TurnoId,
             fecha,
@@ -569,7 +561,7 @@ public sealed class ServicioRetirarAhorro
                         Version: 1,
                         OperacionRetirarAhorro,
                         cuenta.CuentaAhorroId,
-                        componenteId,
+                        versionProductoId,
                         monto.Centavos,
                         turno.TurnoId,
                         fecha,
@@ -625,7 +617,7 @@ public sealed class ServicioRetirarAhorro
                 cajeroId,
                 comando.AprobadoPor,
                 cuenta.CuentaAhorroId,
-                componenteId,
+                versionProductoId,
                 monto.Centavos,
                 turno.TurnoId,
                 fecha,
@@ -697,12 +689,12 @@ public sealed class ServicioRetirarAhorro
         var movimientoRes = cuenta.Retirar(
             Guid.CreateVersion7(),
             contab.TransaccionId,
-            componenteId,
+            versionProductoId,
             monto,
             fecha,
             saldoDisponibleVista,
-            saldoMinimoComponente,
-            productoCtx.Componente.Retirable);
+            saldoMinimoContrato,
+            productoCtx.Condiciones.Retirable);
         if (movimientoRes.EsFallo)
         {
             return movimientoRes.Error;
@@ -718,7 +710,7 @@ public sealed class ServicioRetirarAhorro
         await _cuentas.DecrementarSaldoSistemaTurno(tx, turno.TurnoId, monto, ct).ConfigureAwait(false);
 
         var saldoDisponibleResultante = Dinero.DeCentavos(saldoDisponibleVista.Centavos - monto.Centavos);
-        var montoMaximoResultante = CuentaAhorro.CalcularMontoMaximoRetirable(saldoDisponibleResultante, saldoMinimoComponente);
+        var montoMaximoResultante = CuentaAhorro.CalcularMontoMaximoRetirable(saldoDisponibleResultante, saldoMinimoContrato);
 
         var dto = new RetiroAhorroDto(
             PendienteDobleFirma: false,
@@ -755,7 +747,7 @@ public sealed class ServicioRetirarAhorro
         Guid cajeroId,
         Guid? aprobadoPorExplicito,
         Guid cuentaAhorroId,
-        Guid componenteId,
+        Guid versionProductoId,
         long montoCentavos,
         Guid turnoId,
         DateOnly fechaOperativa,
@@ -824,7 +816,7 @@ public sealed class ServicioRetirarAhorro
         if (solicitud.IntencionFinancieraId is null
             || !string.Equals(solicitud.TipoOperacionIntencion, OperacionRetirarAhorro, StringComparison.Ordinal)
             || solicitud.CuentaIdIntencion != cuentaAhorroId
-            || solicitud.ComponenteIdIntencion != componenteId
+            || solicitud.VersionProductoIdIntencion != versionProductoId
             || solicitud.MontoCentavosIntencion != montoCentavos
             || solicitud.TurnoIdIntencion != turnoId
             || solicitud.FechaOperativaIntencion != fechaOperativa
@@ -874,23 +866,17 @@ public sealed class ServicioRetirarAhorro
         return turno;
     }
 
-    private async Task RegistrarAlertaSecuencialTrasRechazoAsync(RechazoPlaPendiente rechazo, CancellationToken ct)
-    {
-        var txSecuencial = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
-        await _controlLavado
-            .RegistrarAlertaRechazoEnSecuencial(
-                txSecuencial,
-                new RegistrarAlertaRechazoEfectivoComando(
-                    rechazo.PersonaId,
-                    rechazo.SocioId,
-                    rechazo.FechaOperativa,
-                    rechazo.Monto.Centavos,
-                    rechazo.CodigoSenalPla,
-                    rechazo.Motivo,
-                    ComandoId: null),
-                ct)
-            .ConfigureAwait(false);
-    }
+    private Task<Resultado<Guid>> RegistrarAlertaSecuencialTrasRechazoAsync(RechazoPlaPendiente rechazo, CancellationToken ct) =>
+        _controlLavado.RegistrarAlertaTrasRechazo(
+            new RegistrarAlertaRechazoEfectivoComando(
+                rechazo.PersonaId,
+                rechazo.SocioId,
+                rechazo.FechaOperativa,
+                rechazo.Monto.Centavos,
+                rechazo.CodigoSenalPla,
+                rechazo.Motivo,
+                ComandoId: null),
+            ct);
 
     private async Task<ComprobanteRetiroDto?> EmitirComprobantePostCommitAsync(
         RetiroAhorroDto datos,
@@ -937,7 +923,7 @@ public sealed class ServicioRetirarAhorro
 
     private static (string PayloadJson, string HuellaSha256) ConstruirIntencionFinancieraCanon(
         Guid cuentaId,
-        Guid componenteId,
+        Guid versionProductoId,
         long montoCentavos,
         Guid turnoId,
         DateOnly fechaOperativa,
@@ -948,7 +934,8 @@ public sealed class ServicioRetirarAhorro
             version = 1,
             tipoOperacion = OperacionRetirarAhorro,
             cuentaId = cuentaId.ToString("D"),
-            componenteId = componenteId.ToString("D"),
+            // Preserve the signed JSON field of version 1, including outstanding approvals.
+            componenteId = versionProductoId.ToString("D"),
             montoCentavos,
             turnoId = turnoId.ToString("D"),
             fechaOperativa = fechaOperativa.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
@@ -960,33 +947,8 @@ public sealed class ServicioRetirarAhorro
         return (json, huella);
     }
 
-    private static string CalcularHuellaSolicitud(RetirarAhorroComando comando)
-    {
-        var carga = new
-        {
-            comando.CuentaAhorroId,
-            NumeroCuenta = string.IsNullOrWhiteSpace(comando.NumeroCuenta) ? null : comando.NumeroCuenta.Trim(),
-            comando.MontoCentavos,
-            comando.TurnoId,
-            Naturaleza = comando.Naturaleza?.Trim().ToUpperInvariant(),
-            DocumentoSoporte = string.IsNullOrWhiteSpace(comando.DocumentoSoporte) ? null : comando.DocumentoSoporte.Trim(),
-            comando.SolicitudAprobacionId,
-            comando.AprobadoPor,
-            FormularioLicitud = comando.FormularioLicitud is null
-                ? null
-                : new
-                {
-                    BeneficiarioFinal = comando.FormularioLicitud.BeneficiarioFinal?.Trim(),
-                    OrigenFondos = comando.FormularioLicitud.OrigenFondos?.Trim(),
-                    DestinoFondos = comando.FormularioLicitud.DestinoFondos?.Trim(),
-                    Forma = comando.FormularioLicitud.Forma?.Trim().ToUpperInvariant(),
-                    comando.FormularioLicitud.ArchivoId,
-                },
-        };
-
-        var json = JsonSerializer.Serialize(carga, OpcionesJsonCanonico);
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
-    }
+    private static string CalcularHuellaSolicitud(RetirarAhorroComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
     private sealed record RechazoPlaPendiente(
         Guid SocioId,

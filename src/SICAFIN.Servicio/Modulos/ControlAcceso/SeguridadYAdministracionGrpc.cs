@@ -4,6 +4,7 @@ using Grpc.Core;
 using Microsoft.AspNetCore.RateLimiting;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.ControlAcceso;
+using SICAFIN.Aplicacion.GestionDocumental;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Infraestructura.Datos.Persistencia;
@@ -30,7 +31,12 @@ public sealed partial class SeguridadYAdministracionGrpc(
     ConsultaSql? consultas = null,
     ServicioMantenerDivisionTerritorialYTiposDeRelacion? servicioDivisionTerritorialYTipos = null,
     ServicioAtenderDerechosDelTitular? servicioDerechosTitular = null,
-    ServicioGestionarIncidenteDeSeguridad? servicioIncidenteSeguridad = null)
+    ServicioGestionarIncidenteDeSeguridad? servicioIncidenteSeguridad = null,
+    ServicioConfigurarCapacidadesInstitucionales? servicioCapacidades = null,
+    ServicioAutorizacionesExternas? servicioAutorizacionesExternas = null,
+    ServicioHistorialAuditoria? servicioHistorialAuditoria = null,
+    ServicioParametrosInstitucionales? servicioParametrosInstitucionales = null,
+    ServicioPoliticasYDocumentosFinancieros? servicioPoliticasYDocumentos = null)
     : ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionBase
 {
     private const string CodigoErrorPorDefecto = "E-DAT-000";

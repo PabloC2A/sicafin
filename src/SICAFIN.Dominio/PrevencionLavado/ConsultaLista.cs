@@ -52,7 +52,7 @@ public sealed class ConsultaLista
         Guid responsableId,
         Guid? archivoId)
     {
-        if (consultaListaId == Guid.Empty || personaId == Guid.Empty || listaId == Guid.Empty ||
+        if (fechaConsultaUtc == default || consultaListaId == Guid.Empty || personaId == Guid.Empty || listaId == Guid.Empty ||
             responsableId == Guid.Empty || archivoId == Guid.Empty)
         {
             return Error.Funcional(

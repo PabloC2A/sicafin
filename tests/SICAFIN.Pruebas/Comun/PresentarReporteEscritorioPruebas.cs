@@ -80,9 +80,9 @@ public sealed partial class PresentarReportePruebas
         }
 
         using var rsaCa = RSA.Create(2048);
-        using var certCa = CrearCaHost(rsaCa);
+        using var certCa = CertificadosHostPrueba.CrearAutoridad(rsaCa);
         using var rsaSrv = RSA.Create(2048);
-        using var certSrv = CrearCertificadoHost("CN=localhost", rsaSrv, certCa);
+        using var certSrv = CertificadosHostPrueba.CrearServidorLocal(rsaSrv, certCa);
         var rutaPfx = Path.Combine(CarpetaTemporal, "reportes-host.pfx");
         const string clavePfx = "pfx-reportes-host";
         await File.WriteAllBytesAsync(rutaPfx, certSrv.Export(X509ContentType.Pfx, clavePfx), ct);
@@ -298,27 +298,6 @@ public sealed partial class PresentarReportePruebas
                 rolId = rolId.ToString("D"),
                 sistema = SesionActual.UsuarioSistemaId.ToString("D"),
             });
-    }
-
-    private static X509Certificate2 CrearCaHost(RSA rsaCa)
-    {
-        var req = new CertificateRequest("CN=SICAFIN CA Reportes Test", rsaCa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-        req.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
-        req.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
-        return req.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
-    }
-
-    private static X509Certificate2 CrearCertificadoHost(string sujeto, RSA rsaSrv, X509Certificate2 certCa)
-    {
-        var req = new CertificateRequest(sujeto, rsaSrv, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-        var san = new SubjectAlternativeNameBuilder();
-        san.AddDnsName("localhost");
-        san.AddIpAddress(System.Net.IPAddress.Loopback);
-        req.CertificateExtensions.Add(san.Build());
-        req.CertificateExtensions.Add(new X509BasicConstraintsExtension(false, false, 0, false));
-        req.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
-        using var emitido = req.Create(certCa, DateTimeOffset.UtcNow.AddMinutes(-5), new DateTimeOffset(certCa.NotAfter.ToUniversalTime()).AddMinutes(-1), Guid.NewGuid().ToByteArray());
-        return emitido.CopyWithPrivateKey(rsaSrv);
     }
 }
 

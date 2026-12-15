@@ -452,7 +452,7 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
         var consultaTask = ConsultarPoliticasCommand.CanExecute(null) ? ConsultarPoliticasCommand.ExecuteAsync(null) : Task.CompletedTask;
         await Task.WhenAll(organosTask, consultaTask);
 
-        var (_, resoluciones, aviso) = organosTask.Result;
+        var (_, resoluciones, aviso) = await organosTask.ConfigureAwait(false);
         ResolucionesDisponibles.Clear();
         foreach (var resolucion in resoluciones)
         {

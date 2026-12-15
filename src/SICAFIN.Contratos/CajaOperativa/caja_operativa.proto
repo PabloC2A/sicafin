@@ -442,6 +442,16 @@ message ConsultarCreditoCobroRespuesta {
   sicafin.comun.v1.Error error = 23;
 }
 
+// Fuente de fondeo declarada o confirmada para un cobro de cuota de crédito.
+message FuentePagoCuotaContrato {
+  string pago_fuente_id = 1;
+  string tipo_fuente = 2;
+  sicafin.comun.v1.Dinero monto = 3;
+  string cuenta_ahorro_id = 4;
+  string cuenta_institucional_id = 5;
+  string referencia = 6;
+}
+
 // Comando idempotente para cobrar total o parcialmente cuotas de crédito.
 message CobrarCuotaCreditoSolicitud {
   sicafin.comun.v1.ComandoId comando_id = 1;
@@ -455,6 +465,7 @@ message CobrarCuotaCreditoSolicitud {
   string aprobado_por = 9;
   FormularioLicitudDepositoContrato formulario_licitud = 10;
   string codigo_tipo_transaccion = 11;
+  repeated FuentePagoCuotaContrato fuentes = 12;
 }
 
 // Renglón imputado en cre_pago_detalle.
@@ -499,6 +510,7 @@ message CobrarCuotaCreditoRespuesta {
   bytes comprobante_pdf = 28;
   string comprobante_huella_sha256 = 29;
   sicafin.comun.v1.Error error = 30;
+  repeated FuentePagoCuotaContrato fuentes_aplicadas = 31;
 }
 
 // Consulta previa para transferencia entre cuentas.

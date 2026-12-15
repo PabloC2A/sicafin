@@ -519,6 +519,32 @@ public sealed class SociosGrpc(
         };
     }
 
+    public override async Task<ListarOfertasAhorroRespuesta> ListarOfertasAhorro(
+        ListarOfertasAhorroSolicitud request, ServerCallContext context)
+    {
+        var respuesta = await ResolverServicioAbrirCuentaDeAhorro(context)
+            .ListarOfertasParaServicio(context.CancellationToken).ConfigureAwait(false);
+        if (respuesta.EsFallo)
+        {
+            return new ListarOfertasAhorroRespuesta
+            {
+                Error = CrearError(respuesta.Error.Codigo, respuesta.Error.Mensaje, respuesta.Error.EsTecnico),
+            };
+        }
+
+        var resultado = new ListarOfertasAhorroRespuesta();
+        resultado.Ofertas.AddRange(respuesta.Datos!.Select(o => new OfertaAhorroDatos
+        {
+            ProductoId = o.ProductoId.ToString("D"),
+            VersionProductoId = o.VersionProductoId.ToString("D"),
+            Codigo = o.Codigo,
+            Nombre = o.Nombre,
+            SaldoMinimoCentavos = o.SaldoMinimoCentavos,
+            Retirable = o.Retirable,
+        }));
+        return resultado;
+    }
+
     /// <summary>Abre una cuenta de ahorro a la vista para un socio activo.</summary>
     public override async Task<AbrirCuentaDeAhorroRespuesta> AbrirCuentaDeAhorro(
         AbrirCuentaDeAhorroSolicitud request,
@@ -544,12 +570,19 @@ public sealed class SociosGrpc(
             return RespuestaAbrirCuentaError("E-TES-TURNO-REQUERIDO", "El identificador del turno de caja no tiene el formato UUID requerido.", esTecnico: false);
         }
 
+        if (!TryParsearGuidOpcional(request.ProductoId, out var productoId) ||
+            !TryParsearGuidOpcional(request.VersionEsperadaId, out var versionEsperadaId))
+        {
+            return RespuestaAbrirCuentaError("E-AHO-PRODUCTO", "Seleccione un producto de ahorro válido.", esTecnico: false);
+        }
+
         var comando = new AbrirCuentaDeAhorroComando(
             comandoId,
             socioId,
             request.HasDepositoInicialCentavos ? request.DepositoInicialCentavos : null,
             turnoId,
-            string.IsNullOrWhiteSpace(request.DocumentoSoporte) ? null : request.DocumentoSoporte);
+            string.IsNullOrWhiteSpace(request.DocumentoSoporte) ? null : request.DocumentoSoporte,
+            productoId, versionEsperadaId);
 
         var respuesta = await servicio
             .AbrirCuentaParaServicio(comando, context.CancellationToken)
@@ -807,10 +840,19 @@ public sealed class SociosGrpc(
             return RespuestaLiquidarError("E-PER-SOCIO-REQUERIDO", "El identificador del socio no tiene el formato UUID requerido.", esTecnico: false);
         }
 
+        if (!TryParsearGuidOpcional(request.SolicitudCompensacionId, out var firmaId))
+        {
+            return RespuestaLiquidarError("E-TES-013", "El identificador de la firma de compensación no es válido.", esTecnico: false);
+        }
+
         var comando = new LiquidarHaberesComando(
             comandoId,
             socioId,
-            request.HasPlazoDiasEstatuto ? request.PlazoDiasEstatuto : null);
+            request.HasPlazoDiasEstatuto ? request.PlazoDiasEstatuto : null)
+        {
+            AdmiteFirmaCompensacion = request.AdmiteFirmaCompensacion,
+            SolicitudCompensacionId = firmaId,
+        };
 
         var respuesta = await servicio
             .LiquidarParaServicio(comando, context.CancellationToken)
@@ -830,7 +872,8 @@ public sealed class SociosGrpc(
             Exito = true,
             Liquidacion = new LiquidacionHaberesResumen
             {
-                LiquidacionId = l.LiquidacionId.ToString("D"),
+                SolicitudCompensacionPendienteId = l.SolicitudCompensacionPendienteId?.ToString("D") ?? string.Empty,
+                LiquidacionId = l.SolicitudCompensacionPendienteId.HasValue ? string.Empty : l.LiquidacionId.ToString("D"),
                 SocioId = l.SocioId.ToString("D"),
                 CuentaAhorroId = l.CuentaAhorroId.ToString("D"),
                 NumeroCuenta = l.NumeroCuenta,

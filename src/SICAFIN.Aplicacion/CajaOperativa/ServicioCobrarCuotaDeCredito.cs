@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -6,10 +6,14 @@ using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Aplicacion.PrevencionLavado;
 using SICAFIN.Aplicacion.Puertos;
+using SICAFIN.Aplicacion.Puertos.Ahorro;
+using SICAFIN.Aplicacion.Puertos.Aportaciones;
 using SICAFIN.Aplicacion.Puertos.CajaOperativa;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Credito;
 using SICAFIN.Aplicacion.Puertos.Socios;
+using SICAFIN.Dominio.Ahorro;
+using SICAFIN.Dominio.Aportaciones;
 using SICAFIN.Dominio.CajaOperativa;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.Contabilidad;
@@ -67,6 +71,23 @@ public sealed record CreditoParaCobroConsultaDto(
     IReadOnlyList<string> OrdenImputacion,
     IReadOnlyList<CuotaPendienteCobroDto> Cuotas);
 
+/// <summary>Fuente de fondeo declarada en un cobro de cuota de crédito (efectivo, ahorro, transferencia o aportación).</summary>
+public sealed record FuentePagoEntrada(
+    string TipoFuente,
+    long MontoCentavos,
+    Guid? CuentaAhorroId = null,
+    Guid? CuentaInstitucionalId = null,
+    string? Referencia = null);
+
+/// <summary>Fuente de fondeo confirmada y persistida en <c>cre_pago_fuente</c>.</summary>
+public sealed record FuentePagoAplicadaDto(
+    Guid PagoFuenteId,
+    string TipoFuente,
+    long MontoCentavos,
+    Guid? CuentaAhorroId,
+    Guid? CuentaInstitucionalId,
+    string? Referencia);
+
 /// <summary>Comando idempotente para cobrar total o parcialmente cuotas de crédito.</summary>
 public sealed record CobrarCuotaDeCreditoComando(
     Guid ComandoId,
@@ -79,7 +100,8 @@ public sealed record CobrarCuotaDeCreditoComando(
     Guid? SolicitudAprobacionId = null,
     Guid? AprobadoPor = null,
     DatosFormularioLicitudEntrada? FormularioLicitud = null,
-    string? CodigoTipoTransaccion = null);
+    string? CodigoTipoTransaccion = null,
+    IReadOnlyList<FuentePagoEntrada>? Fuentes = null);
 
 /// <summary>Renglón imputado en <c>cre_pago_detalle</c> expuesto sin tipos de dominio.</summary>
 public sealed record DetallePagoCuotaDto(
@@ -90,7 +112,7 @@ public sealed record DetallePagoCuotaDto(
     string Componente,
     long ValorCentavos);
 
-/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> mediante.</summary>
+/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c>.</summary>
 public sealed record ComprobanteCobroCuotaDto(
     string NombreArchivo,
     string TipoContenido,
@@ -124,7 +146,8 @@ public sealed record CobroCuotaCreditoDto(
     Guid? FormularioLicitudId,
     IReadOnlyList<DetallePagoCuotaDto> Detalles,
     ComprobanteCobroCuotaDto? ComprobantePdf,
-    string HuellaSolicitud);
+    string HuellaSolicitud,
+    IReadOnlyList<FuentePagoAplicadaDto>? FuentesAplicadas = null);
 
 /// <summary>
 /// Caso de uso Cobrar cuota de crédito:
@@ -176,6 +199,8 @@ public sealed class ServicioCobrarCuotaDeCredito
     private readonly ITraductorErrores _traductorErrores;
     private readonly TimeProvider _reloj;
     private readonly IExportadorReporte? _exportadorReporte;
+    private readonly ICuentaAhorroRepositorio? _cuentasAhorro;
+    private readonly ICuentaAportacionRepositorio? _cuentasAportacion;
 
     /// <summary>Inicializa el servicio transaccional de cobro de cuotas de crédito.</summary>
     public ServicioCobrarCuotaDeCredito(
@@ -193,7 +218,9 @@ public sealed class ServicioCobrarCuotaDeCredito
         ServicioControlLavadoEnEfectivo controlLavado,
         ITraductorErrores traductorErrores,
         TimeProvider? reloj = null,
-        IExportadorReporte? exportadorReporte = null)
+        IExportadorReporte? exportadorReporte = null,
+        ICuentaAhorroRepositorio? cuentasAhorro = null,
+        ICuentaAportacionRepositorio? cuentasAportacion = null)
     {
         ArgumentNullException.ThrowIfNull(ejecutor);
         ArgumentNullException.ThrowIfNull(unidadDeTrabajo);
@@ -224,6 +251,8 @@ public sealed class ServicioCobrarCuotaDeCredito
         _traductorErrores = traductorErrores;
         _reloj = reloj ?? TimeProvider.System;
         _exportadorReporte = exportadorReporte;
+        _cuentasAhorro = cuentasAhorro;
+        _cuentasAportacion = cuentasAportacion;
     }
 
     /// <summary>Consulta el crédito vigente y liquida el interés de mora proyectado a la fecha operativa (pasos 1-2).</summary>
@@ -266,7 +295,7 @@ public sealed class ServicioCobrarCuotaDeCredito
                     "No existe una fecha operativa abierta para consultar el crédito.");
             }
 
-            var credito = await ResolverCreditoAsync(tx, consulta.CreditoId, consulta.NumeroOperacion, ct).ConfigureAwait(false);
+            var credito = await _creditos.ObtenerPorIdONumero(tx, consulta.CreditoId, consulta.NumeroOperacion, ct).ConfigureAwait(false);
             if (credito is null)
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);
@@ -299,7 +328,7 @@ public sealed class ServicioCobrarCuotaDeCredito
             var cargosExistentes = await _pagos.ListarCargosPorCredito(tx, credito.CreditoId, ct).ConfigureAwait(false);
             await tx.Deshacer(ct).ConfigureAwait(false);
 
-            var parametrosMoraRes = await LeerParametrosMoraAsync(fecha, ct).ConfigureAwait(false);
+            var parametrosMoraRes = await _parametrosVigentes.ObtenerParametrosMora(fecha, ct).ConfigureAwait(false);
             if (parametrosMoraRes.EsFallo)
             {
                 return RespuestaAplicacion.Fallo<CreditoParaCobroConsultaDto>(
@@ -505,7 +534,8 @@ public sealed class ServicioCobrarCuotaDeCredito
     private async Task<Resultado> AutorizarCajeroAsync(
         ITransaccionUnidadDeTrabajo tx,
         Guid actorId,
-        CancellationToken ct)
+        CancellationToken ct,
+        long? montoOperacionCentavos = null)
     {
         var usuario = await _usuarios.ObtenerPorId(tx, actorId, ct).ConfigureAwait(false);
         if (usuario is null || usuario.Estado != EstadoUsuario.Activo)
@@ -516,15 +546,12 @@ public sealed class ServicioCobrarCuotaDeCredito
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolCajero, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoCobrarCuota, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un cajero activo con el permiso d1.cobrar_cuota_de_credito puede cobrar cuotas de crédito.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoCobrarCuota,
+                "Se requiere el permiso vigente para cobrar cuotas de crédito.",
+                montoCentavos: montoOperacionCentavos)
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<CobroCuotaCreditoDto>>> EjecutarCobroEnTransaccionAsync(
@@ -543,7 +570,7 @@ public sealed class ServicioCobrarCuotaDeCredito
                 "No existe una fecha operativa abierta para registrar el cobro de cuota.");
         }
 
-        var credito = await ResolverCreditoAsync(tx, comando.CreditoId, comando.NumeroOperacion, ct).ConfigureAwait(false);
+        var credito = await _creditos.ObtenerPorIdONumero(tx, comando.CreditoId, comando.NumeroOperacion, ct).ConfigureAwait(false);
         if (credito is null)
         {
             return Error.Funcional("E-CRE-NO-ENCONTRADO", "El crédito indicado no existe.");
@@ -605,11 +632,118 @@ public sealed class ServicioCobrarCuotaDeCredito
                 "Este tipo de operación no está permitido por la normativa vigente (JPRF Art. 316).");
         }
 
-        var requiereEfectivo = tipo.AfectaEfectivo
-            || string.Equals(canal.Codigo, CodigoCanalPorDefecto, StringComparison.OrdinalIgnoreCase);
+        var pagoId = Guid.CreateVersion7();
+        var tieneFuentesExplicitas = comando.Fuentes is { Count: > 0 };
+        var fuentesValidadas = new List<FuentePagoCredito>();
+        var cuentasAhorroPreparadas = new List<(FuentePagoCredito Fuente, CuentaAhorro Cuenta, ProductoAhorroVigenteContexto Contrato, Dinero SaldoDisponibleVista)>();
+        var cuentasAportacionPreparadas = new List<(FuentePagoCredito Fuente, CuentaAportaciones Cuenta, CondicionesAportacion Condiciones)>();
+        long montoEfectivoCentavos;
+
+        if (tieneFuentesExplicitas)
+        {
+            var conciliacionEntrada = ConciliacionCobro.Validar(
+                comando.MontoCentavos,
+                comando.Fuentes!.Select(static f => f.MontoCentavos));
+            if (conciliacionEntrada.EsFallo)
+            {
+                return conciliacionEntrada.Error;
+            }
+
+            long efectivoAcumulado = 0;
+            foreach (var entrada in comando.Fuentes!)
+            {
+                var tipoFuenteRes = FuentePagoCredito.ParsearTipo(entrada.TipoFuente);
+                if (tipoFuenteRes.EsFallo)
+                {
+                    return tipoFuenteRes.Error;
+                }
+
+                var fuenteRes = FuentePagoCredito.Crear(
+                    Guid.CreateVersion7(),
+                    pagoId,
+                    tipoFuenteRes.Valor,
+                    Dinero.DeCentavos(entrada.MontoCentavos),
+                    entrada.CuentaAhorroId,
+                    entrada.CuentaInstitucionalId,
+                    entrada.Referencia);
+                if (fuenteRes.EsFallo)
+                {
+                    return fuenteRes.Error;
+                }
+
+                var fuente = fuenteRes.Valor;
+                fuentesValidadas.Add(fuente);
+                if (fuente.Tipo == TipoFuentePagoCredito.Efectivo)
+                {
+                    efectivoAcumulado = checked(efectivoAcumulado + fuente.Valor.Centavos);
+                }
+                else if (fuente.Tipo == TipoFuentePagoCredito.CuentaAhorro)
+                {
+                    if (_cuentasAhorro is null)
+                    {
+                        return Error.Tecnico(
+                            "E-AHO-REPOSITORIO-NO-DISPONIBLE",
+                            "El servicio de cobro no dispone del repositorio de cuentas de ahorro para debitar esta fuente.");
+                    }
+
+                    var cuenta = await _cuentasAhorro.ObtenerPorId(tx, fuente.CuentaAhorroId!.Value, ct).ConfigureAwait(false);
+                    if (cuenta is null)
+                    {
+                        return Error.Funcional("E-AHO-CUENTA-NO-EXISTE", "La cuenta de ahorro indicada para fondear el pago no existe.");
+                    }
+
+                    if (cuenta.SocioId != socio.SocioId)
+                    {
+                        return Error.Funcional("E-AHO-TITULAR-DISTINTO", "La cuenta de ahorro de fondeo debe pertenecer al socio titular del crédito.");
+                    }
+
+                    var contrato = await _cuentasAhorro.ObtenerProductoContratado(tx, cuenta.CuentaAhorroId, fecha, ct).ConfigureAwait(false);
+                    if (contrato is null)
+                    {
+                        return Error.Funcional("E-AHO-SIN-CONTRATO", "La cuenta de ahorro no tiene condiciones contractuales vigentes.");
+                    }
+
+                    var (_, saldoDispVista) = await _cuentasAhorro.ObtenerDisponibilidadRetiro(tx, cuenta.CuentaAhorroId, ct).ConfigureAwait(false);
+                    cuentasAhorroPreparadas.Add((fuente, cuenta, contrato, saldoDispVista));
+                }
+                else if (fuente.Tipo == TipoFuentePagoCredito.CertificadoAportacion)
+                {
+                    if (_cuentasAportacion is null)
+                    {
+                        return Error.Tecnico(
+                            "E-APO-REPOSITORIO-NO-DISPONIBLE",
+                            "El servicio de cobro no dispone del repositorio de aportaciones para aplicar certificados.");
+                    }
+
+                    var cuentaApo = await _cuentasAportacion.ObtenerPorSocioId(tx, socio.SocioId, ct).ConfigureAwait(false);
+                    if (cuentaApo is null)
+                    {
+                        return Error.Funcional("E-APO-CUENTA-NO-EXISTE", "El socio no tiene una cuenta de aportaciones patrimoniales registrada.");
+                    }
+
+                    var condicionesApo = await _cuentasAportacion.ObtenerCondicionesPorVersion(tx, cuentaApo.VersionProductoId, ct).ConfigureAwait(false);
+                    if (condicionesApo is null)
+                    {
+                        return Error.Funcional("E-APO-SIN-CONDICIONES", "No existen condiciones vigentes para la cuenta de aportaciones.");
+                    }
+
+                    cuentasAportacionPreparadas.Add((fuente, cuentaApo, condicionesApo));
+                }
+            }
+
+            montoEfectivoCentavos = efectivoAcumulado;
+        }
+        else
+        {
+            montoEfectivoCentavos = tipo.AfectaEfectivo ? comando.MontoCentavos : 0L;
+        }
+
+        var requiereEfectivo = tieneFuentesExplicitas
+            ? montoEfectivoCentavos > 0
+            : tipo.AfectaEfectivo || string.Equals(canal.Codigo, CodigoCanalPorDefecto, StringComparison.OrdinalIgnoreCase);
 
         TurnoCaja? turno = null;
-        if (requiereEfectivo)
+        if (requiereEfectivo || tipo.AfectaEfectivo)
         {
             var turnoRes = await ResolverTurnoAbiertoCajeroAsync(tx, comando.TurnoId, cajeroId, fecha, ct).ConfigureAwait(false);
             if (turnoRes.EsFallo)
@@ -624,7 +758,7 @@ public sealed class ServicioCobrarCuotaDeCredito
         var ordenImputacion = canal.Imputar(credito.ProductoId, ordenConfig);
         var cargosExistentes = await _pagos.ListarCargosPorCredito(tx, credito.CreditoId, ct).ConfigureAwait(false);
 
-        var parametrosMoraRes = await LeerParametrosMoraAsync(fecha, ct).ConfigureAwait(false);
+        var parametrosMoraRes = await _parametrosVigentes.ObtenerParametrosMora(fecha, ct).ConfigureAwait(false);
         if (parametrosMoraRes.EsFallo)
         {
             return parametrosMoraRes.Error;
@@ -650,7 +784,7 @@ public sealed class ServicioCobrarCuotaDeCredito
         var previs = previsRes.Valor;
 
         EvaluacionControlEfectivoEnTransaccion? evalPla = null;
-        if (tipo.AfectaEfectivo)
+        if (montoEfectivoCentavos > 0)
         {
             var controlEfectivoRes = await EvaluarControlEfectivoAsync(
                 tx,
@@ -658,7 +792,7 @@ public sealed class ServicioCobrarCuotaDeCredito
                 socio,
                 tipo.TipoId,
                 credito.NumeroOperacion,
-                monto,
+                Dinero.DeCentavos(montoEfectivoCentavos),
                 fecha,
                 registrarRechazoPla,
                 ct).ConfigureAwait(false);
@@ -824,6 +958,21 @@ public sealed class ServicioCobrarCuotaDeCredito
                 Referencia: documentoSoporteLimpio));
         }
 
+        IReadOnlyList<PartidaAContabilizar>? partidasDebe = null;
+        if (tieneFuentesExplicitas)
+        {
+            partidasDebe = fuentesValidadas
+                .Select(f => new PartidaAContabilizar(
+                    f.Valor,
+                    Componente: f.ComponenteContable(),
+                    ProductoId: credito.ProductoId,
+                    SegmentoId: segId,
+                    EstadoCartera: estadoCarteraTexto,
+                    SocioId: socio.SocioId,
+                    Referencia: f.Referencia ?? documentoSoporteLimpio))
+                .ToArray();
+        }
+
         var solicitudContab = new SolicitudContabilizacion(
             tipo.TipoId,
             monto,
@@ -834,7 +983,8 @@ public sealed class ServicioCobrarCuotaDeCredito
             FechaContable: fecha,
             AprobadoPor: aprobadorEfectivo,
             SolicitudAprobacionId: comando.SolicitudAprobacionId,
-            Partidas: partidas);
+            Partidas: partidas,
+            PartidasDebe: partidasDebe);
 
         var contabRes = await _contabilizar.EjecutarEnTransaccion(tx, solicitudContab, ct).ConfigureAwait(false);
         if (contabRes.EsFallo)
@@ -866,7 +1016,6 @@ public sealed class ServicioCobrarCuotaDeCredito
             formularioLicitudId = licitudRes.Valor.LicitudId;
         }
 
-        var pagoId = Guid.CreateVersion7();
         var aplicacionRes = credito.AplicarPago(
             pagoId,
             contab.TransaccionId,
@@ -881,10 +1030,58 @@ public sealed class ServicioCobrarCuotaDeCredito
         }
 
         var resultadoPago = aplicacionRes.Valor;
-
-        if (turno is not null && tipo.AfectaEfectivo)
+        var pagoPersistir = resultadoPago.Pago;
+        if (tieneFuentesExplicitas)
         {
-            var turnoRegistroRes = turno.Registrar(monto, esIngreso: true);
+            var conFuentesRes = pagoPersistir.ConFuentes(fuentesValidadas);
+            if (conFuentesRes.EsFallo)
+            {
+                return conFuentesRes.Error;
+            }
+
+            pagoPersistir = conFuentesRes.Valor;
+        }
+
+        var movimientosAhorroADebitar = new List<(CuentaAhorro Cuenta, MovimientoAhorro Movimiento)>(cuentasAhorroPreparadas.Count);
+        foreach (var (fuente, cuenta, contrato, saldoDispVista) in cuentasAhorroPreparadas)
+        {
+            var retiroRes = cuenta.Retirar(
+                Guid.CreateVersion7(),
+                contab.TransaccionId,
+                contrato.Condiciones.VersionProductoId,
+                fuente.Valor,
+                fecha,
+                saldoDispVista,
+                contrato.Condiciones.SaldoMinimo,
+                contrato.Condiciones.Retirable);
+            if (retiroRes.EsFallo)
+            {
+                return retiroRes.Error;
+            }
+
+            movimientosAhorroADebitar.Add((cuenta, retiroRes.Valor));
+        }
+
+        var movimientosAportacionADebitar = new List<(CuentaAportaciones Cuenta, MovimientoAportacion Movimiento)>(cuentasAportacionPreparadas.Count);
+        foreach (var (fuente, cuentaApo, condicionesApo) in cuentasAportacionPreparadas)
+        {
+            var aplicacionApo = cuentaApo.AplicarACredito(
+                Guid.CreateVersion7(),
+                contab.TransaccionId,
+                condicionesApo,
+                fuente.Valor,
+                fecha);
+            if (aplicacionApo.EsFallo)
+            {
+                return aplicacionApo.Error;
+            }
+
+            movimientosAportacionADebitar.Add((cuentaApo, aplicacionApo.Valor));
+        }
+
+        if (turno is not null && montoEfectivoCentavos > 0)
+        {
+            var turnoRegistroRes = turno.Registrar(Dinero.DeCentavos(montoEfectivoCentavos), esIngreso: true);
             if (turnoRegistroRes.EsFallo)
             {
                 return turnoRegistroRes.Error;
@@ -907,14 +1104,28 @@ public sealed class ServicioCobrarCuotaDeCredito
 
         await _pagos.ActualizarCuotasPagadas(tx, resultadoPago.CuotasModificadas, ct).ConfigureAwait(false);
         await _pagos.ActualizarCreditoTrasPago(tx, credito, ct).ConfigureAwait(false);
-        await _pagos.InsertarPagoYDetalles(tx, resultadoPago.Pago, ct).ConfigureAwait(false);
-
-        if (turno is not null && tipo.AfectaEfectivo)
+        if (credito.Estado == EstadoCredito.Cancelado)
         {
-            await _pagos.IncrementarSaldoSistemaTurno(tx, turno.TurnoId, monto, ct).ConfigureAwait(false);
+            await _pagos.LiberarGarantiasYBloqueosPorCancelacion(tx, credito.CreditoId, fecha, ct).ConfigureAwait(false);
+        }
+        await _pagos.InsertarPagoYDetalles(tx, pagoPersistir, ct).ConfigureAwait(false);
+
+        foreach (var (cuenta, mov) in movimientosAhorroADebitar)
+        {
+            await _cuentasAhorro!.RegistrarRetiro(tx, cuenta, mov, ct).ConfigureAwait(false);
         }
 
-        var detallesDto = resultadoPago.Pago.Detalles
+        foreach (var (cuentaApo, movApo) in movimientosAportacionADebitar)
+        {
+            await _cuentasAportacion!.RegistrarMovimientoYCertificados(tx, cuentaApo, movApo, [], ct).ConfigureAwait(false);
+        }
+
+        if (turno is not null && montoEfectivoCentavos > 0)
+        {
+            await _pagos.IncrementarSaldoSistemaTurno(tx, turno.TurnoId, Dinero.DeCentavos(montoEfectivoCentavos), ct).ConfigureAwait(false);
+        }
+
+        var detallesDto = pagoPersistir.Detalles
             .Select(static d => new DetallePagoCuotaDto(
                 d.PagoDetalleId,
                 d.CuotaId,
@@ -924,11 +1135,23 @@ public sealed class ServicioCobrarCuotaDeCredito
                 d.Valor.Centavos))
             .ToArray();
 
+        var fuentesDto = pagoPersistir.Fuentes.Count > 0
+            ? pagoPersistir.Fuentes
+                .Select(static f => new FuentePagoAplicadaDto(
+                    f.PagoFuenteId,
+                    f.TipoComoTexto(),
+                    f.Valor.Centavos,
+                    f.CuentaAhorroId,
+                    f.CuentaInstitucionalId,
+                    f.Referencia))
+                .ToArray()
+            : null;
+
         var dto = new CobroCuotaCreditoDto(
             PendienteDobleFirma: false,
             SolicitudAprobacionId: comando.SolicitudAprobacionId,
             IntencionFinancieraId: null,
-            PagoId: resultadoPago.Pago.PagoId,
+            PagoId: pagoPersistir.PagoId,
             TransaccionId: contab.TransaccionId,
             Comprobante: contab.Comprobante,
             AsientoId: contab.AsientoId,
@@ -941,96 +1164,21 @@ public sealed class ServicioCobrarCuotaDeCredito
             TurnoId: turno?.TurnoId,
             FechaContable: contab.FechaContable,
             MontoPagadoCentavos: monto.Centavos,
-            MoraImputadaCentavos: resultadoPago.Pago.TotalMora.Centavos,
-            InteresImputadoCentavos: resultadoPago.Pago.TotalInteres.Centavos,
-            CapitalImputadoCentavos: resultadoPago.Pago.TotalCapital.Centavos,
+            MoraImputadaCentavos: pagoPersistir.TotalMora.Centavos,
+            InteresImputadoCentavos: pagoPersistir.TotalInteres.Centavos,
+            CapitalImputadoCentavos: pagoPersistir.TotalCapital.Centavos,
             SaldoCapitalAnteriorCentavos: resultadoPago.SaldoCapitalAnterior.Centavos,
             SaldoCapitalResultanteCentavos: resultadoPago.SaldoCapitalResultante.Centavos,
             EstadoCreditoResultante: credito.EstadoComoTexto(),
             FormularioLicitudId: formularioLicitudId,
             Detalles: detallesDto,
             ComprobantePdf: null,
-            HuellaSolicitud: huellaSolicitud);
+            HuellaSolicitud: huellaSolicitud,
+            FuentesAplicadas: fuentesDto);
 
         return new SalidaComando<CobroCuotaCreditoDto>(
             contab.TransaccionId.ToString("D", CultureInfo.InvariantCulture),
             dto);
-    }
-
-    private Task<Dominio.Credito.Credito?> ResolverCreditoAsync(
-        ITransaccionUnidadDeTrabajo tx,
-        Guid? creditoId,
-        string? numeroOperacion,
-        CancellationToken ct) =>
-        creditoId is { } id && id != Guid.Empty
-            ? _creditos.ObtenerPorId(tx, id, ct)
-            : _creditos.ObtenerPorNumeroOperacion(tx, numeroOperacion!.Trim(), ct);
-
-    private async Task<Resultado<(TramosRecargoMora Tramos, int BaseDiasAnio)>> LeerParametrosMoraAsync(
-        DateOnly fecha,
-        CancellationToken ct)
-    {
-        var baseDiasRes = await _parametrosVigentes.BaseDiasAnio(fecha, ct).ConfigureAwait(false);
-        if (baseDiasRes.EsFallo)
-        {
-            return baseDiasRes.Error;
-        }
-
-        if (baseDiasRes.Valor is not { } baseDias || baseDias <= 0)
-        {
-            return Error.Tecnico(
-                "E-REG-PARAMETRO-BASE-DIAS",
-                "No existe el parámetro vigente BASE_DIAS_ANIO para liquidar mora.");
-        }
-
-        var t1Res = await LeerTasaParametroAsync("RECARGO_MORA_1_15", fecha, ct).ConfigureAwait(false);
-        if (t1Res.EsFallo)
-        {
-            return t1Res.Error;
-        }
-
-        var t2Res = await LeerTasaParametroAsync("RECARGO_MORA_16_30", fecha, ct).ConfigureAwait(false);
-        if (t2Res.EsFallo)
-        {
-            return t2Res.Error;
-        }
-
-        var t3Res = await LeerTasaParametroAsync("RECARGO_MORA_31_60", fecha, ct).ConfigureAwait(false);
-        if (t3Res.EsFallo)
-        {
-            return t3Res.Error;
-        }
-
-        var t4Res = await LeerTasaParametroAsync("RECARGO_MORA_MAS_60", fecha, ct).ConfigureAwait(false);
-        if (t4Res.EsFallo)
-        {
-            return t4Res.Error;
-        }
-
-        return (new TramosRecargoMora(t1Res.Valor, t2Res.Valor, t3Res.Valor, t4Res.Valor), baseDias);
-    }
-
-    private async Task<Resultado<Tasa>> LeerTasaParametroAsync(
-        string codigo,
-        DateOnly fecha,
-        CancellationToken ct)
-    {
-        var parametro = await _parametrosVigentes.ObtenerVigente(codigo, fecha, ct).ConfigureAwait(false);
-        if (parametro is null)
-        {
-            return Error.Tecnico(
-                "E-REG-PARAMETRO-MORA",
-                $"No existe el parámetro normativo vigente «{codigo}» para liquidar interés de mora.");
-        }
-
-        return parametro.Unidad switch
-        {
-            "PORCENTAJE_CENTESIMAS" => Tasa.DeCentesimasDePorcentaje(parametro.Valor),
-            "MILLONESIMAS" => Tasa.DeMillonesimas(parametro.Valor),
-            _ => Error.Tecnico(
-                "E-REG-UNIDAD-PARAMETRO",
-                $"El parámetro normativo «{codigo}» tiene unidad «{parametro.Unidad}» incompatible."),
-        };
     }
 
     private async Task<Resultado<EvaluacionControlEfectivoEnTransaccion>> EvaluarControlEfectivoAsync(
@@ -1241,23 +1389,17 @@ public sealed class ServicioCobrarCuotaDeCredito
         return turno;
     }
 
-    private async Task RegistrarAlertaSecuencialTrasRechazoAsync(RechazoPlaPendiente rechazo, CancellationToken ct)
-    {
-        var txSecuencial = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
-        await _controlLavado
-            .RegistrarAlertaRechazoEnSecuencial(
-                txSecuencial,
-                new RegistrarAlertaRechazoEfectivoComando(
-                    rechazo.PersonaId,
-                    rechazo.SocioId,
-                    rechazo.FechaOperativa,
-                    rechazo.Monto.Centavos,
-                    rechazo.CodigoSenalPla,
-                    rechazo.Motivo,
-                    ComandoId: null),
-                ct)
-            .ConfigureAwait(false);
-    }
+    private Task<Resultado<Guid>> RegistrarAlertaSecuencialTrasRechazoAsync(RechazoPlaPendiente rechazo, CancellationToken ct) =>
+        _controlLavado.RegistrarAlertaTrasRechazo(
+            new RegistrarAlertaRechazoEfectivoComando(
+                rechazo.PersonaId,
+                rechazo.SocioId,
+                rechazo.FechaOperativa,
+                rechazo.Monto.Centavos,
+                rechazo.CodigoSenalPla,
+                rechazo.Motivo,
+                ComandoId: null),
+            ct);
 
     private async Task<ComprobanteCobroCuotaDto?> EmitirComprobantePostCommitAsync(
         CobroCuotaCreditoDto datos,
@@ -1353,36 +1495,8 @@ public sealed class ServicioCobrarCuotaDeCredito
         return (json, huella);
     }
 
-    private static string CalcularHuellaSolicitud(CobrarCuotaDeCreditoComando comando)
-    {
-        var carga = new
-        {
-            comando.CreditoId,
-            NumeroOperacion = string.IsNullOrWhiteSpace(comando.NumeroOperacion) ? null : comando.NumeroOperacion.Trim(),
-            comando.MontoCentavos,
-            comando.TurnoId,
-            CanalCodigo = NormalizarCodigoCanal(comando.CanalCodigo),
-            DocumentoSoporte = string.IsNullOrWhiteSpace(comando.DocumentoSoporte) ? null : comando.DocumentoSoporte.Trim(),
-            comando.SolicitudAprobacionId,
-            comando.AprobadoPor,
-            CodigoTipoTransaccion = string.IsNullOrWhiteSpace(comando.CodigoTipoTransaccion)
-                ? CodigoTipoTransaccionPorDefecto
-                : comando.CodigoTipoTransaccion.Trim().ToUpperInvariant(),
-            FormularioLicitud = comando.FormularioLicitud is null
-                ? null
-                : new
-                {
-                    BeneficiarioFinal = comando.FormularioLicitud.BeneficiarioFinal?.Trim(),
-                    OrigenFondos = comando.FormularioLicitud.OrigenFondos?.Trim(),
-                    DestinoFondos = comando.FormularioLicitud.DestinoFondos?.Trim(),
-                    Forma = comando.FormularioLicitud.Forma?.Trim().ToUpperInvariant(),
-                    comando.FormularioLicitud.ArchivoId,
-                },
-        };
-
-        var json = JsonSerializer.Serialize(carga, OpcionesJsonCanonico);
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
-    }
+    private static string CalcularHuellaSolicitud(CobrarCuotaDeCreditoComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
     private sealed record RechazoPlaPendiente(
         Guid SocioId,
@@ -1407,7 +1521,7 @@ public sealed class ServicioCobrarCuotaDeCredito
         public string EntidadTabla => TablaTransaccion;
 
         public Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado>> Autorizar =>
-            (tx, ct) => propietario.AutorizarCajeroAsync(tx, cajeroId, ct);
+            (tx, ct) => propietario.AutorizarCajeroAsync(tx, cajeroId, ct, comando.MontoCentavos);
 
         public Task<Resultado<SalidaComando<CobroCuotaCreditoDto>>> Ejecutar(
             ITransaccionUnidadDeTrabajo transaccion,

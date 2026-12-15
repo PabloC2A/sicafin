@@ -132,11 +132,11 @@ public sealed class PersonaPruebas
 
         var rucInvalido = Persona.ValidarIdentificacion("R", "0102030418000");
         Assert.True(rucInvalido.EsFallo);
-        Assert.Equal("Cédula inválida — verifique el número", rucInvalido.Error.Mensaje);
+        Assert.Equal("RUC inválido — verifique el número", rucInvalido.Error.Mensaje);
 
         var rucDigitoInvalido = Persona.ValidarIdentificacion("R", "0102030412001");
         Assert.True(rucDigitoInvalido.EsFallo);
-        Assert.Equal("Cédula inválida — verifique el número", rucDigitoInvalido.Error.Mensaje);
+        Assert.Equal("RUC inválido — verifique el número", rucDigitoInvalido.Error.Mensaje);
 
         var rucValido = Persona.ValidarIdentificacion("R", "0102030418001");
         Assert.True(rucValido.EsExito);

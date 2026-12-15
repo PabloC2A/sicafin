@@ -152,21 +152,34 @@ public sealed class ServicioConfigurarEstructurasDeReporte(
         }
     }
 
+    private async Task<Resultado> AutorizarEscrituraAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid actorId,
+        CancellationToken ct)
+    {
+        if (sesion.EsSistema)
+        {
+            return Resultado.Exito();
+        }
+
+        var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        return rolesYPermisos.Permisos.Contains(PermisoConfigurarEstructuras, StringComparer.Ordinal)
+            ? Resultado.Exito()
+            : Error.Funcional(
+                "E-SEG-PERMISO-DENEGADO",
+                $"El usuario no cuenta con el permiso {PermisoConfigurarEstructuras}.");
+    }
+
     private async Task<Resultado<SalidaComando<EstructuraReporteConfiguradaDto>>> EjecutarEnTransaccionAsync(
         ITransaccionUnidadDeTrabajo tx,
         ConfigurarEstructuraReporteComando comando,
         Guid actorId,
         CancellationToken ct)
     {
-        if (!sesion.EsSistema)
+        var autorizacion = await AutorizarEscrituraAsync(tx, actorId, ct).ConfigureAwait(false);
+        if (autorizacion.EsFallo)
         {
-            var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-            if (!rolesYPermisos.Permisos.Contains(PermisoConfigurarEstructuras, StringComparer.Ordinal))
-            {
-                return Error.Funcional(
-                    "E-SEG-PERMISO-DENEGADO",
-                    $"El usuario no cuenta con el permiso {PermisoConfigurarEstructuras}.");
-            }
+            return autorizacion.Error;
         }
 
         var formatoRes = EstructuraReporte.ParsearFormato(comando.Formato);
@@ -278,6 +291,9 @@ public sealed class ServicioConfigurarEstructurasDeReporte(
         public Guid ComandoId => comando.ComandoId;
         public string Operacion => OperacionConfigurar;
         public string EntidadTabla => TablaEstructura;
+
+        public Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<Resultado>> Autorizar =>
+            (tx, ct) => servicio.AutorizarEscrituraAsync(tx, actorId, ct);
 
         public Task<Resultado<SalidaComando<EstructuraReporteConfiguradaDto>>> Ejecutar(
             ITransaccionUnidadDeTrabajo tx,

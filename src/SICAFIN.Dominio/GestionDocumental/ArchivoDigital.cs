@@ -141,7 +141,7 @@ public sealed class ArchivoDigital
         }
 
         var nombreLimpio = nombre?.Trim() ?? string.Empty;
-        if (string.IsNullOrEmpty(nombreLimpio) || nombreLimpio.Length > LongitudMaximaNombre)
+        if (string.IsNullOrEmpty(nombreLimpio) || nombreLimpio.Length > LongitudMaximaNombre || ContieneCaracteresDeRutaInseguros(nombreLimpio))
         {
             return Error.Funcional(
                 "E-CMP-NOMBRE-ARCHIVO",
@@ -149,11 +149,21 @@ public sealed class ArchivoDigital
         }
 
         var huellaLimpia = huella?.Trim() ?? string.Empty;
-        if (!EsHuellaSha256Valida(huellaLimpia))
+        if (!HuellaSha256.EsMinuscula(huellaLimpia))
         {
             return Error.Funcional(
                 "E-CMP-HUELLA-INVALIDA",
                 "La huella del archivo debe tener exactamente 64 caracteres hexadecimales minúsculos (SHA-256).");
+        }
+
+        if (!Enum.IsDefined(tipoDocumental) || !Enum.IsDefined(clasificacion) || registradoEnUtc == default)
+        {
+            return Error.Funcional("E-CMP-ARCHIVO-DATOS", "Revise el tipo documental, la clasificación y la fecha de registro.");
+        }
+
+        if (tamanoBytes > TamanoMaximoActaBytes)
+        {
+            return Error.Funcional("E-CMP-TAMANO-EXCEDIDO", "El respaldo digital excede el límite de 20 MiB.");
         }
 
         if (tamanoBytes < 0)
@@ -214,22 +224,6 @@ public sealed class ArchivoDigital
                 "El respaldo digital firmado debe incluir el contenido del archivo.");
         }
 
-        var huellaServidor = Convert.ToHexStringLower(SHA256.HashData(contenido));
-        if (!string.IsNullOrWhiteSpace(huellaInformada)
-            && !string.Equals(huellaInformada.Trim(), huellaServidor, StringComparison.OrdinalIgnoreCase))
-        {
-            return Error.Funcional(
-                "E-CMP-HUELLA-INCONSISTENTE",
-                "La huella SHA-256 informada no coincide con el contenido del respaldo digital.");
-        }
-
-        if (tamanoInformado > 0 && tamanoInformado != contenido.Length)
-        {
-            return Error.Funcional(
-                "E-CMP-TAMANO-INCONSISTENTE",
-                "El tamaño informado no coincide con los bytes del respaldo digital.");
-        }
-
         var tipo = ParsearTipoDocumental(tipoDocumentalTexto);
         if (tipo.EsFallo)
         {
@@ -242,17 +236,10 @@ public sealed class ArchivoDigital
             return clasificacion.Error;
         }
 
-        return Crear(
-            archivoId,
-            nombre,
-            tipo.Valor,
-            clasificacion.Valor,
-            huellaServidor,
-            contenido.Length,
-            registradoEnUtc,
-            registradoPor,
-            politicaRetencionId,
-            conservarHasta);
+        return RegistrarDocumentoConContenido(
+            archivoId, nombre, tipo.Valor, clasificacion.Valor, contenido,
+            registradoEnUtc, registradoPor, politicaRetencionId, conservarHasta,
+            huellaInformada, tamanoInformado == 0 ? null : tamanoInformado, "respaldo digital");
     }
 
     /// <summary>
@@ -402,7 +389,7 @@ public sealed class ArchivoDigital
         if (!string.IsNullOrWhiteSpace(huellaEsperada))
         {
             var huellaNormalizada = huellaEsperada.Trim().ToLowerInvariant();
-            if (!EsHuellaSha256Valida(huellaNormalizada)
+            if (!HuellaSha256.EsMinuscula(huellaNormalizada)
                 || !CryptographicOperations.FixedTimeEquals(
                     Encoding.ASCII.GetBytes(huellaNormalizada),
                     Encoding.ASCII.GetBytes(huellaServidor)))
@@ -430,6 +417,7 @@ public sealed class ArchivoDigital
         nombre.Contains('/', StringComparison.Ordinal)
         || nombre.Contains('\\', StringComparison.Ordinal)
         || nombre.Contains("..", StringComparison.Ordinal)
+        || nombre.Contains(':', StringComparison.Ordinal)
         || nombre.Any(char.IsControl);
 
     /// <summary>Reconstruye una instancia desde almacenamiento confiable.</summary>
@@ -460,15 +448,13 @@ public sealed class ArchivoDigital
     /// Recalcula la huella SHA-256 del contenido binario y la compara en tiempo constante contra
     /// la huella registrada.
     /// </summary>
-    public bool VerificarIntegridad(ReadOnlySpan<byte> contenido)
-    {
-        if (contenido.Length != TamanoBytes)
-        {
-            return false;
-        }
+    public bool VerificarIntegridad(ReadOnlySpan<byte> contenido) =>
+        contenido.Length == TamanoBytes && VerificarIntegridad(contenido, out _);
 
-        var huellaCalculada = Convert.ToHexStringLower(SHA256.HashData(contenido));
-        return CryptographicOperations.FixedTimeEquals(
+    internal bool VerificarIntegridad(ReadOnlySpan<byte> contenido, out string huellaCalculada)
+    {
+        huellaCalculada = Convert.ToHexStringLower(SHA256.HashData(contenido));
+        return contenido.Length == TamanoBytes && CryptographicOperations.FixedTimeEquals(
             Encoding.ASCII.GetBytes(huellaCalculada),
             Encoding.ASCII.GetBytes(Huella));
     }
@@ -524,23 +510,4 @@ public sealed class ArchivoDigital
         ClasificacionArchivo.ReservadaPla => "RESERVADA_PLA",
         _ => throw new InvalidOperationException("Clasificación de archivo no soportada."),
     };
-
-    private static bool EsHuellaSha256Valida(string huella)
-    {
-        if (huella.Length != LongitudHuellaSha256)
-        {
-            return false;
-        }
-
-        foreach (var c in huella)
-        {
-            var esHexMinuscula = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
-            if (!esHexMinuscula)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
 }

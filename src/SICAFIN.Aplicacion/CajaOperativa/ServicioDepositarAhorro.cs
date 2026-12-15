@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -60,7 +60,7 @@ public sealed record AlertaDepositoDto(
     string Codigo,
     string Mensaje);
 
-/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c> mediante.</summary>
+/// <summary>Comprobante PDF emitido tras el <c>COMMIT</c>.</summary>
 public sealed record ComprobanteDepositoDto(
     string NombreArchivo,
     string TipoContenido,
@@ -96,7 +96,7 @@ public sealed record DepositoAhorroDto(
 /// controla <c>PCT_AHO_SOCIO</c> con régimen de arranque <c>LIM5_*</c>,
 /// tope <c>UMBRAL_RESU</c>, <c>EFECTIVO_MAXIMO</c> y <c>UMBRAL_LICITUD</c>,
 /// contabiliza atómicamente con <c>Contabilizar</c> (<c>Componente = "CAPITAL"</c> y <c>ProductoId</c>),
-/// acredita <c>aho_movimiento_ahorro</c>, <c>aho_saldo_componente</c> y <c>aho_cuenta_ahorro</c> (reactivando cuentas
+/// acredita <c>aho_movimiento_ahorro</c>, <c>aho_cuenta_ahorro</c> y <c>aho_cuenta_ahorro</c> (reactivando cuentas
 /// <c>INACTIVA</c>), actualiza el turno y emite el comprobante mediante tras el <c>COMMIT</c>.
 /// </summary>
 public sealed class ServicioDepositarAhorro
@@ -341,15 +341,11 @@ public sealed class ServicioDepositarAhorro
         }
 
         var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Roles.Contains(RolCajero, StringComparer.Ordinal)
-            || !rolesYPermisos.Permisos.Contains(PermisoDepositarAhorro, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                "Solo un cajero activo con el permiso d1.depositar_ahorro puede registrar depósitos de ahorro.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoDepositarAhorro,
+                "Se requiere el permiso vigente para registrar depósitos de ahorro.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<DepositoAhorroDto>>> EjecutarDepositoEnTransaccionAsync(
@@ -404,7 +400,7 @@ public sealed class ServicioDepositarAhorro
                 "Solo un socio en estado ACTIVO puede registrar depósitos en su cuenta de ahorro.");
         }
 
-        var productoCtx = await _cuentas.ObtenerProductoAhorroVigente(tx, fecha, ct).ConfigureAwait(false);
+        var productoCtx = await _cuentas.ObtenerProductoContratado(tx, cuenta.CuentaAhorroId, fecha, ct).ConfigureAwait(false);
         if (productoCtx is null)
         {
             return Error.Funcional(
@@ -558,16 +554,12 @@ public sealed class ServicioDepositarAhorro
         }
 
         var saldoAnterior = cuenta.SaldoContable;
-        var componenteId = cuenta.SaldosComponentes.Any(s => s.ComponenteId == productoCtx.Componente.ComponenteId)
-            ? productoCtx.Componente.ComponenteId
-            : cuenta.SaldosComponentes.Count > 0
-                ? cuenta.SaldosComponentes[0].ComponenteId
-                : productoCtx.Componente.ComponenteId;
+        var versionProductoId = productoCtx.Condiciones.VersionProductoId;
 
         var movimientoRes = cuenta.Depositar(
             Guid.CreateVersion7(),
             contab.TransaccionId,
-            componenteId,
+            versionProductoId,
             monto,
             fecha);
         if (movimientoRes.EsFallo)
@@ -691,10 +683,8 @@ public sealed class ServicioDepositarAhorro
             return;
         }
 
-        var txSecuencial = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
         await _controlLavado
-            .RegistrarAlertaRechazoEnSecuencial(
-                txSecuencial,
+            .RegistrarAlertaTrasRechazo(
                 new RegistrarAlertaRechazoEfectivoComando(
                     rechazo.PersonaId,
                     rechazo.SocioId,
@@ -750,33 +740,8 @@ public sealed class ServicioDepositarAhorro
             archivo.HuellaSha256);
     }
 
-    private static string CalcularHuellaSolicitud(DepositarAhorroComando comando)
-    {
-        var carga = new
-        {
-            comando.CuentaAhorroId,
-            NumeroCuenta = string.IsNullOrWhiteSpace(comando.NumeroCuenta) ? null : comando.NumeroCuenta.Trim(),
-            comando.MontoCentavos,
-            comando.TurnoId,
-            Naturaleza = comando.Naturaleza?.Trim().ToUpperInvariant(),
-            DocumentoSoporte = string.IsNullOrWhiteSpace(comando.DocumentoSoporte) ? null : comando.DocumentoSoporte.Trim(),
-            comando.SolicitudAprobacionId,
-            comando.AprobadoPor,
-            FormularioLicitud = comando.FormularioLicitud is null
-                ? null
-                : new
-                {
-                    BeneficiarioFinal = comando.FormularioLicitud.BeneficiarioFinal?.Trim(),
-                    OrigenFondos = comando.FormularioLicitud.OrigenFondos?.Trim(),
-                    DestinoFondos = comando.FormularioLicitud.DestinoFondos?.Trim(),
-                    Forma = comando.FormularioLicitud.Forma?.Trim().ToUpperInvariant(),
-                    comando.FormularioLicitud.ArchivoId,
-                },
-        };
-
-        var json = JsonSerializer.Serialize(carga);
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
-    }
+    private static string CalcularHuellaSolicitud(DepositarAhorroComando comando) =>
+        HuellaCanonicaComando.Calcular(comando);
 
     private sealed record RechazoPlaPendiente(
         bool EsTopeResu,
