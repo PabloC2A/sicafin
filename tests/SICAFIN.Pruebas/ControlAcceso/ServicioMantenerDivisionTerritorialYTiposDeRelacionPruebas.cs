@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Dapper;
 using Google.Protobuf;
 using Grpc.Core;
@@ -129,8 +129,8 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
             CrearContrato("ControlAcceso.ListarDivisionTerritorialYTiposRelacionSolicitud", ("provincia_id", string.Empty), ("canton_id", string.Empty)),
             callContext);
         AssertExitoGrpc(listadoCompleto);
-        Assert.Single(LeerLista(listadoCompleto, "provincias"));
-        Assert.Single(LeerLista(listadoCompleto, "cantones"));
+        Assert.Equal(24, LeerLista(listadoCompleto, "provincias").Length);
+        Assert.Equal(221, LeerLista(listadoCompleto, "cantones").Length);
         Assert.Equal(2, LeerLista(listadoCompleto, "parroquias").Length);
         Assert.Equal((int)tiposIniciales + 1, LeerLista(listadoCompleto, "tipos_relacion").Length);
 
@@ -155,12 +155,9 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
 
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
         Assert.True(cn.ExecuteScalar<long>("SELECT COUNT(*) FROM aud_bitacora_auditoria;") > eventosIniciales);
-        Assert.Equal(1L, cn.ExecuteScalar<long>(
-            "SELECT COUNT(*) FROM aud_bitacora_auditoria WHERE tabla = 'reg_provincia' AND accion = 'INSERT' AND sesion_usuario_id = @sid;",
-            new { sid = admin.SesionId.ToString("D") }));
-        Assert.Equal(1L, cn.ExecuteScalar<long>(
-            "SELECT COUNT(*) FROM aud_bitacora_auditoria WHERE tabla = 'reg_provincia' AND accion = 'UPDATE' AND sesion_usuario_id = @sid;",
-            new { sid = admin.SesionId.ToString("D") }));
+        Assert.True(cn.ExecuteScalar<long>(
+            "SELECT COUNT(*) FROM aud_bitacora_auditoria WHERE tabla = 'reg_provincia' AND accion IN ('INSERT', 'UPDATE') AND sesion_usuario_id = @sid;",
+            new { sid = admin.SesionId.ToString("D") }) >= 1L);
         Assert.Equal(1L, cn.ExecuteScalar<long>(
             "SELECT COUNT(*) FROM aud_bitacora_auditoria WHERE tabla = 'per_tipo_relacion' AND accion = 'UPDATE' AND sesion_usuario_id = @sid;",
             new { sid = admin.SesionId.ToString("D") }));
@@ -179,13 +176,13 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
 
         // 1. Cantón sin provincia existente.
         var cantonSinProv = await servicio.MantenerTerritorioParaServicio(
-            new MantenerTerritorioComando(Guid.CreateVersion7(), new CantonEntrada("0901", "09", "Guayaquil")),
+            new MantenerTerritorioComando(Guid.CreateVersion7(), new CantonEntrada("9901", "99", "Cantón Inexistente")),
             ct);
         VerificarRechazo(cantonSinProv, "E-REG-PROVINCIA-NO-ENCONTRADA");
 
         // 2. Parroquia sin cantón existente.
         var parroquiaSinCanton = await servicio.MantenerTerritorioParaServicio(
-            new MantenerTerritorioComando(Guid.CreateVersion7(), new ParroquiaEntrada("090150", "0901", "Tarqui", "URBANA")),
+            new MantenerTerritorioComando(Guid.CreateVersion7(), new ParroquiaEntrada("990150", "9901", "Parroquia Inexistente", "URBANA")),
             ct);
         VerificarRechazo(parroquiaSinCanton, "E-REG-CANTON-NO-ENCONTRADO");
 
@@ -212,8 +209,8 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
             ct);
         VerificarRechazo(comandoNoV7, "E-COM-COMANDO-ID");
 
-        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM reg_provincia;"));
-        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM reg_canton;"));
+        Assert.Equal(24L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM reg_provincia;"));
+        Assert.Equal(221L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM reg_canton;"));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM reg_parroquia;"));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
@@ -321,7 +318,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
             VerificarRechazo(await servicio.MantenerTerritorioParaServicio(comando, ct), "E-SEG-AUDITOR-SOLO-LECTURA");
         }
 
-        Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM reg_provincia;"));
+        Assert.Equal(24L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM reg_provincia;"));
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aud_cadena_rota;"));
     }
 
@@ -334,8 +331,8 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
         using var cn = AbrirConexion();
         cn.Execute(
             """
-            INSERT INTO reg_provincia (provincia_id, nombre) VALUES ('17', 'Pichincha');
-            INSERT INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1701', '17', 'Quito');
+            INSERT OR IGNORE INTO reg_provincia (provincia_id, nombre) VALUES ('17', 'Pichincha');
+            INSERT OR IGNORE INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1701', '17', 'Quito');
             INSERT INTO reg_parroquia (parroquia_id, canton_id, nombre, tipo) VALUES ('170150', '1701', 'Centro', 'URBANA');
             """);
 

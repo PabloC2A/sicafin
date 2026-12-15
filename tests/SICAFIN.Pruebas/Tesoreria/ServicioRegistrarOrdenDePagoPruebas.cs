@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using Dapper;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Aprobaciones;
@@ -341,8 +341,8 @@ public sealed class ServicioRegistrarOrdenDePagoPruebas : BaseDePrueba
             SET requiere_doble_firma = @reqDf, monto_doble_firma = 0
             WHERE tipo_id = @tipoOp;
 
-            INSERT INTO reg_provincia(provincia_id,nombre) VALUES('PRV-D95','Pichincha');
-            INSERT INTO reg_canton(canton_id,provincia_id,nombre) VALUES('CAN-D95','PRV-D95','Quito');
+            INSERT OR IGNORE INTO reg_provincia(provincia_id,nombre) VALUES('PRV-D95','Pichincha');
+            INSERT OR IGNORE INTO reg_canton(canton_id,provincia_id,nombre) VALUES('CAN-D95','PRV-D95','Quito');
             INSERT INTO reg_parroquia(parroquia_id,canton_id,nombre,tipo) VALUES('PAR-D95','CAN-D95','Centro','URBANA');
             INSERT INTO reg_institucion(institucion_id,ruc,denominacion,tipo_entidad,resolucion_seps,fecha_resolucion,
                 estado_juridico,estado_regularizacion,fecha_limite_regularizacion,seguro_depositos,telefono,correo_electronico,exige_testigo_arqueo)

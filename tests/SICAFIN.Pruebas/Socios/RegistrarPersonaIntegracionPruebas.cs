@@ -743,8 +743,8 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
 
         cn.Execute(
             """
-            INSERT INTO reg_provincia (provincia_id, nombre) VALUES ('01', 'Azuay');
-            INSERT INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('0101', '01', 'Cuenca');
+            INSERT OR IGNORE INTO reg_provincia (provincia_id, nombre) VALUES ('01', 'Azuay');
+            INSERT OR IGNORE INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('0101', '01', 'Cuenca');
             INSERT INTO reg_parroquia (parroquia_id, canton_id, nombre, tipo) VALUES (@parroquiaId, '0101', 'Bellavista', 'URBANA');
             """,
             new { parroquiaId = ParroquiaPruebaId },

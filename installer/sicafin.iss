@@ -1,4 +1,4 @@
-; ============================================================================
+﻿; ============================================================================
 ; SICAFIN · Instalador Oficial Windows x64 (Inno Setup 6.4+)
 ; Principios: Separation of Application and Data, Least Privilege,
 ; Upgrade-Safe Design, Clean Install / Clean Uninstall, Reversible Changes,

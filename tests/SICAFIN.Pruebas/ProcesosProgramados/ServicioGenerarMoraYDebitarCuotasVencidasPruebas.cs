@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.ProcesosProgramados;
@@ -239,8 +239,8 @@ public sealed class ServicioGenerarMoraYDebitarCuotasVencidasPruebas : BaseDePru
 
         cn.Execute(
             """
-            INSERT INTO reg_provincia(provincia_id,nombre) VALUES('PRV-75','Pichincha');
-            INSERT INTO reg_canton(canton_id,provincia_id,nombre) VALUES('CAN-75','PRV-75','Quito');
+            INSERT OR IGNORE INTO reg_provincia(provincia_id,nombre) VALUES('PRV-75','Pichincha');
+            INSERT OR IGNORE INTO reg_canton(canton_id,provincia_id,nombre) VALUES('CAN-75','PRV-75','Quito');
             INSERT INTO reg_parroquia(parroquia_id,canton_id,nombre,tipo) VALUES('PAR-75','CAN-75','Centro','URBANA');
 
             INSERT INTO gob_organo(organo_id,tipo,es_unipersonal,modalidad_asamblea) VALUES(@org,'DIRECTIVO',0,'SOCIOS');

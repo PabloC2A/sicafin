@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using System.Globalization;
 using System.Security.Cryptography;
 using Dapper;
@@ -283,8 +283,8 @@ public sealed class VerificarLimitesPruebas : BaseDePrueba
             {
                 cn.Execute(
                     """
-                    INSERT INTO reg_provincia (provincia_id, nombre) VALUES ('17', 'Pichincha');
-                    INSERT INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1701', '17', 'Quito');
+                    INSERT OR IGNORE INTO reg_provincia (provincia_id, nombre) VALUES ('17', 'Pichincha');
+                    INSERT OR IGNORE INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1701', '17', 'Quito');
                     INSERT INTO reg_parroquia (parroquia_id, canton_id, nombre, tipo) VALUES ('170101', '1701', 'Centro', 'URBANA');
 
                     INSERT INTO reg_institucion (

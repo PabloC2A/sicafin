@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
@@ -317,8 +317,8 @@ public sealed class ServicioRevertirTransaccionPruebas : BaseDePrueba
 
         cn.Execute(
             """
-            INSERT INTO reg_provincia(provincia_id,nombre) VALUES('PRV-D22','Pichincha');
-            INSERT INTO reg_canton(canton_id,provincia_id,nombre) VALUES('CAN-D22','PRV-D22','Quito');
+            INSERT OR IGNORE INTO reg_provincia(provincia_id,nombre) VALUES('PRV-D22','Pichincha');
+            INSERT OR IGNORE INTO reg_canton(canton_id,provincia_id,nombre) VALUES('CAN-D22','PRV-D22','Quito');
             INSERT INTO reg_parroquia(parroquia_id,canton_id,nombre,tipo) VALUES('PAR-D22','CAN-D22','Centro','URBANA');
             INSERT INTO reg_institucion(institucion_id,ruc,denominacion,tipo_entidad,resolucion_seps,fecha_resolucion,
                 estado_juridico,estado_regularizacion,fecha_limite_regularizacion,seguro_depositos,telefono,correo_electronico)

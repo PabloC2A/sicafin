@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Security.Cryptography;
 using Dapper;
 using Microsoft.Data.Sqlite;
@@ -414,8 +414,8 @@ public sealed class ServicioRegistrarGarantiaPruebas : BaseDePrueba
 
         cn.Execute(
             """
-            INSERT INTO reg_provincia (provincia_id, nombre) VALUES (@provinciaId, 'Pichincha');
-            INSERT INTO reg_canton (canton_id, provincia_id, nombre) VALUES (@cantonId, @provinciaId, 'Quito');
+            INSERT OR IGNORE INTO reg_provincia (provincia_id, nombre) VALUES (@provinciaId, 'Pichincha');
+            INSERT OR IGNORE INTO reg_canton (canton_id, provincia_id, nombre) VALUES (@cantonId, @provinciaId, 'Quito');
             INSERT INTO reg_parroquia (parroquia_id, canton_id, nombre, tipo) VALUES (@parroquiaId, @cantonId, 'Centro', 'URBANA');
 
             INSERT INTO gob_organo (organo_id, tipo, es_unipersonal, modalidad_asamblea)

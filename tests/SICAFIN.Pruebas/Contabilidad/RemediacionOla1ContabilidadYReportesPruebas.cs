@@ -316,8 +316,8 @@ public sealed class RemediacionOla1ContabilidadYReportesPruebas : BaseDePrueba
             SELECT @per,(SELECT ejercicio_id FROM con_ejercicio WHERE anio = 2026 LIMIT 1),11,'ABIERTO'
             WHERE NOT EXISTS (SELECT 1 FROM con_periodo_contable p JOIN con_ejercicio e ON e.ejercicio_id = p.ejercicio_id WHERE e.anio = 2026 AND p.mes = 11);
 
-            INSERT INTO reg_provincia(provincia_id,nombre) VALUES(@prv,'Pichincha');
-            INSERT INTO reg_canton(canton_id,provincia_id,nombre) VALUES(@can,@prv,'Quito');
+            INSERT OR IGNORE INTO reg_provincia(provincia_id,nombre) VALUES(@prv,'Pichincha');
+            INSERT OR IGNORE INTO reg_canton(canton_id,provincia_id,nombre) VALUES(@can,@prv,'Quito');
             INSERT INTO reg_parroquia(parroquia_id,canton_id,nombre,tipo) VALUES(@par,@can,'Centro','URBANA');
             INSERT INTO reg_institucion(institucion_id,ruc,denominacion,tipo_entidad,resolucion_seps,fecha_resolucion,
                 estado_juridico,estado_regularizacion,fecha_limite_regularizacion,seguro_depositos,telefono,correo_electronico)

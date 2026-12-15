@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.ControlAcceso;
@@ -339,8 +339,8 @@ public sealed class ConfigurarInstitucionIntegracionPruebas : BaseDePrueba
         using var tx = cn.BeginTransaction(deferred: false);
         cn.Execute(
             """
-            INSERT INTO reg_provincia (provincia_id, nombre) VALUES ('11', 'Loja');
-            INSERT INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1101', '11', 'Loja');
+            INSERT OR IGNORE INTO reg_provincia (provincia_id, nombre) VALUES ('11', 'Loja');
+            INSERT OR IGNORE INTO reg_canton (canton_id, provincia_id, nombre) VALUES ('1101', '11', 'Loja');
             INSERT INTO reg_parroquia (parroquia_id, canton_id, nombre, tipo) VALUES
                 ('110150', '1101', 'El Sagrario', 'URBANA'),
                 ('110151', '1101', 'San Sebastián', 'URBANA');

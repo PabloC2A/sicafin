@@ -394,8 +394,8 @@ public sealed class RemediacionOla1RecaudacionYReversosPruebas : BaseDePrueba
 
         cn.Execute(
             """
-            INSERT INTO reg_provincia(provincia_id,nombre) VALUES(@prv,'Pichincha');
-            INSERT INTO reg_canton(canton_id,provincia_id,nombre) VALUES(@can,@prv,'Quito');
+            INSERT OR IGNORE INTO reg_provincia(provincia_id,nombre) VALUES(@prv,'Pichincha');
+            INSERT OR IGNORE INTO reg_canton(canton_id,provincia_id,nombre) VALUES(@can,@prv,'Quito');
             INSERT INTO reg_parroquia(parroquia_id,canton_id,nombre,tipo) VALUES(@par,@can,'Centro','URBANA');
             INSERT INTO reg_institucion(institucion_id,ruc,denominacion,tipo_entidad,resolucion_seps,fecha_resolucion,
                 estado_juridico,estado_regularizacion,fecha_limite_regularizacion,seguro_depositos,telefono,correo_electronico)
