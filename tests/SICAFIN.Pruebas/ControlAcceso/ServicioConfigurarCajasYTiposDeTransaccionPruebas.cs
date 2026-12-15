@@ -653,15 +653,15 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccionPruebas : BaseDePr
                 AssertErrorFuncional(respCajeroConfig, "E-SEG-PERMISO-DENEGADO");
 
                 var respCajeroListar = await ListarCajasAsync(invocador, consultaValida, tokenCajero, ct);
-                AssertErrorFuncional(respCajeroListar, "E-SEG-PERMISO-DENEGADO");
+                Assert.True((bool)respCajeroListar.Descriptor.FindFieldByName("exito").Accessor.GetValue(respCajeroListar)!);
 
-                // 4. Usuario AUDITOR sin permiso -> E-SEG-PERMISO-DENEGADO.
+                // 4. Usuario AUDITOR sin permiso de escritura -> configuración rechazada, lectura de catálogo permitida.
                 var (tokenAuditor, _) = await IniciarSesionAsync(invocador, "auditor.cajas", ContraseniaPrueba, ct);
                 var respAuditorConfig = await ConfigurarCajasAsync(invocador, solicitudValida, tokenAuditor, ct);
                 AssertErrorFuncional(respAuditorConfig, "E-SEG-PERMISO-DENEGADO");
 
                 var respAuditorListar = await ListarCajasAsync(invocador, consultaValida, tokenAuditor, ct);
-                AssertErrorFuncional(respAuditorListar, "E-SEG-PERMISO-DENEGADO");
+                Assert.True((bool)respAuditorListar.Descriptor.FindFieldByName("exito").Accessor.GetValue(respAuditorListar)!);
 
                 using var cn = fabrica.Abrir();
                 Assert.Equal(0L, await cn.ExecuteScalarAsync<long>("SELECT COUNT(*) FROM tes_caja;"));

@@ -1,0 +1,256 @@
+using System.Security.Cryptography;
+using Dapper;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+using SICAFIN.Aplicacion.ControlAcceso;
+using SICAFIN.Aplicacion.Recaudacion;
+using SICAFIN.Aplicacion.Regulacion;
+using SICAFIN.Aplicacion.Reportes;
+using SICAFIN.Aplicacion.Socios;
+using SICAFIN.Dominio.ControlAcceso;
+using SICAFIN.Pruebas.Comun;
+using SICAFIN.Servicio.Host;
+using SICAFIN.Servicio.Sesion;
+
+namespace SICAFIN.Pruebas.ControlAcceso;
+
+[Trait("Categoria", "Integracion")]
+[Trait("Historia", "OLA2-T1")]
+public sealed class RemediacionOla2RbacYCatalogosPruebas : BaseDePrueba
+{
+    private const string RolCajeroId = "3a261ac5-b646-55ae-b064-d7fed20997c5";
+    private const string RolContadorId = "8478405f-5c9c-57f9-a00f-b3926dd687fd";
+    private const string RolAuditorId = "52eb93ee-18da-5c06-bc11-6359f09e6550";
+    private const string HashClave = "$argon2id$v=19$m=65536,t=3,p=4$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+    private static readonly DateTimeOffset Instante = new(2026, 12, 14, 15, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void EvaluadorCapacidadesSesion_AuditorConPermisosAuditoria_ExponePermisosHistorialAuditoria()
+    {
+        var capacidades = EvaluadorCapacidadesSesion.Calcular(
+            ["AUDITOR"],
+            [
+                PermisosSistema.AuditoriaConsultar,
+                PermisosSistema.AuditoriaVerDetalle,
+                PermisosSistema.AuditoriaExportar,
+                PermisosSistema.AuditoriaVerificarIntegridad,
+            ]);
+
+        Assert.Contains(PermisosSistema.AuditoriaConsultar, capacidades);
+        Assert.Contains(PermisosSistema.AuditoriaVerDetalle, capacidades);
+        Assert.Contains(PermisosSistema.AuditoriaExportar, capacidades);
+        Assert.Contains(PermisosSistema.AuditoriaVerificarIntegridad, capacidades);
+    }
+
+    [Fact]
+    public async Task ConsultasCatalogo_DesacopladasDeAdminYSecretario_PermitenPerfilesOperativosYRechazanSinPermiso()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var sp = CrearProveedorServicios();
+        using var scope = sp.CreateScope();
+
+        var (cajeroId, cajeroSes) = SembrarUsuario("0901020305", "cajero.ola2", RolCajeroId);
+        var (contadorId, contadorSes) = SembrarUsuario("1710020102", "contador.ola2", RolContadorId);
+        var (auditorId, auditorSes) = SembrarUsuario("1710020103", "auditor.ola2", RolAuditorId);
+        var (sinRolId, sinRolSes) = SembrarUsuario("1710020104", "sinrol.ola2", rolId: null);
+
+        var svcCajas = scope.ServiceProvider.GetRequiredService<ServicioConfigurarCajasYTiposDeTransaccion>();
+        var svcUsuarios = scope.ServiceProvider.GetRequiredService<ServicioAdministrarUsuariosYRoles>();
+        var svcPersonas = scope.ServiceProvider.GetRequiredService<ServicioRegistrarPersona>();
+        var svcNormas = scope.ServiceProvider.GetRequiredService<ServicioRegistrarNormaYObligaciones>();
+
+        // 1. Cajas y tipos: CAJERO y AUDITOR pueden consultar; usuario sin permisos es rechazado.
+        using (SesionActual.Establecer(cajeroId, "cajero.ola2", cajeroSes, ["CAJERO"]))
+        {
+            Assert.True((await svcCajas.ListarCajasYTipos(ct: ct)).EsExito);
+        }
+        using (SesionActual.Establecer(auditorId, "auditor.ola2", auditorSes, ["AUDITOR"]))
+        {
+            Assert.True((await svcCajas.ListarCajasYTipos(ct: ct)).EsExito);
+        }
+        using (SesionActual.Establecer(sinRolId, "sinrol.ola2", sinRolSes, []))
+        {
+            var rechazo = await svcCajas.ListarCajasYTipos(ct: ct);
+            Assert.True(rechazo.EsFallo);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", rechazo.Error.Codigo);
+        }
+
+        // 2. Directorio de usuarios/roles: CAJERO y CONTADOR pueden consultar; sin permisos rechazado.
+        using (SesionActual.Establecer(cajeroId, "cajero.ola2", cajeroSes, ["CAJERO"]))
+        {
+            Assert.True((await svcUsuarios.AutorizarConsultaUsuariosYRoles(ct)).Exito);
+        }
+        using (SesionActual.Establecer(contadorId, "contador.ola2", contadorSes, ["CONTADOR"]))
+        {
+            Assert.True((await svcUsuarios.AutorizarConsultaUsuariosYRoles(ct)).Exito);
+        }
+        using (SesionActual.Establecer(sinRolId, "sinrol.ola2", sinRolSes, []))
+        {
+            var rechazo = await svcUsuarios.AutorizarConsultaUsuariosYRoles(ct);
+            Assert.False(rechazo.Exito);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", rechazo.Error?.Codigo);
+        }
+
+        // 3. Búsqueda de personas: CONTADOR y AUDITOR pueden buscar; sin permisos rechazado.
+        using (SesionActual.Establecer(contadorId, "contador.ola2", contadorSes, ["CONTADOR"]))
+        {
+            Assert.True((await svcPersonas.BuscarPersona("0901020305", "C", ct)).EsExito);
+        }
+        using (SesionActual.Establecer(auditorId, "auditor.ola2", auditorSes, ["AUDITOR"]))
+        {
+            Assert.True((await svcPersonas.BuscarPersona("0901020305", "C", ct)).EsExito);
+        }
+        using (SesionActual.Establecer(sinRolId, "sinrol.ola2", sinRolSes, []))
+        {
+            var rechazo = await svcPersonas.BuscarPersona("0901020305", "C", ct);
+            Assert.True(rechazo.EsFallo);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", rechazo.Error.Codigo);
+        }
+
+        // 4. Normas y obligaciones: CONTADOR y AUDITOR pueden consultar; sin permisos rechazado.
+        using (SesionActual.Establecer(contadorId, "contador.ola2", contadorSes, ["CONTADOR"]))
+        {
+            Assert.True((await svcNormas.ConsultarNormas(ct: ct)).Exito);
+        }
+        using (SesionActual.Establecer(auditorId, "auditor.ola2", auditorSes, ["AUDITOR"]))
+        {
+            Assert.True((await svcNormas.ConsultarNormas(ct: ct)).Exito);
+        }
+        using (SesionActual.Establecer(sinRolId, "sinrol.ola2", sinRolSes, []))
+        {
+            var rechazo = await svcNormas.ConsultarNormas(ct: ct);
+            Assert.False(rechazo.Exito);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", rechazo.Error?.Codigo);
+        }
+    }
+
+    [Fact]
+    public async Task AutorizacionesExternasYRecaudacionListar_ExigenSesionYPermisosYBloqueanAuditorEnEscritura()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        using var sp = CrearProveedorServicios();
+        using var scope = sp.CreateScope();
+
+        var (cajeroId, cajeroSes) = SembrarUsuario("1710020201", "cajero.aut", RolCajeroId);
+        var (auditorId, auditorSes) = SembrarUsuario("1710020202", "auditor.aut", RolAuditorId);
+        var (sinRolId, sinRolSes) = SembrarUsuario("1710020203", "sinrol.aut", rolId: null);
+
+        var svcAut = scope.ServiceProvider.GetRequiredService<ServicioAutorizacionesExternas>();
+        var svcRec = scope.ServiceProvider.GetRequiredService<ServicioRecaudacionCompuesta>();
+
+        var cmdAut = new RegistrarAutorizacionExternaComando(Guid.CreateVersion7(), "ACTA-EXT-2026-01");
+        using (SesionActual.Establecer(auditorId, "auditor.aut", auditorSes, ["AUDITOR"]))
+        {
+            var rechazoAud = await svcAut.Registrar(cmdAut, ct);
+            Assert.True(rechazoAud.EsFallo);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", rechazoAud.Error.Codigo);
+            Assert.True((await svcAut.Listar(ct: ct)).EsExito);
+        }
+        using (SesionActual.Establecer(sinRolId, "sinrol.aut", sinRolSes, []))
+        {
+            var rechazoSin = await svcAut.Registrar(cmdAut, ct);
+            Assert.True(rechazoSin.EsFallo);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", rechazoSin.Error.Codigo);
+            var rechazoLista = await svcAut.Listar(ct: ct);
+            Assert.True(rechazoLista.EsFallo);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", rechazoLista.Error.Codigo);
+        }
+        using (SesionActual.Establecer(cajeroId, "cajero.aut", cajeroSes, ["CAJERO"]))
+        {
+            Assert.True((await svcAut.Registrar(cmdAut, ct)).EsExito);
+        }
+
+        // Sin sesión -> E-SEG-SESION
+        var sinSesion = await svcRec.ListarPoliticasActivas(ct);
+        Assert.True(sinSesion.EsFallo);
+        Assert.Equal("E-SEG-SESION", sinSesion.Error.Codigo);
+
+        // Sin permisos -> E-SEG-PERMISO-DENEGADO
+        using (SesionActual.Establecer(sinRolId, "sinrol.aut", sinRolSes, []))
+        {
+            var sinPerm = await svcRec.ListarPoliticasActivas(ct);
+            Assert.True(sinPerm.EsFallo);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", sinPerm.Error.Codigo);
+        }
+
+        // CAJERO y AUDITOR -> éxito
+        using (SesionActual.Establecer(cajeroId, "cajero.aut", cajeroSes, ["CAJERO"]))
+        {
+            Assert.True((await svcRec.ListarPoliticasActivas(ct)).EsExito);
+        }
+        using (SesionActual.Establecer(auditorId, "auditor.aut", auditorSes, ["AUDITOR"]))
+        {
+            Assert.True((await svcRec.ListarPoliticasActivas(ct)).EsExito);
+        }
+    }
+
+    private ServiceProvider CrearProveedorServicios()
+    {
+        var servicios = new ServiceCollection();
+        servicios.AddLogging();
+        using var config = new ConfigurationManager();
+        config["Datos:DirectorioArchivos"] = Path.Combine(CarpetaTemporal, "archivos");
+        _ = RegistroServicios.Registrar(servicios, config);
+        servicios.AddSingleton(CrearFabricaOperativaConSesionActual());
+        servicios.AddSingleton<TimeProvider>(new FakeTimeProvider(Instante));
+        return servicios.BuildServiceProvider();
+    }
+
+    private (Guid UsuarioId, Guid SesionId) SembrarUsuario(string cedula, string login, string? rolId)
+    {
+        SesionDePrueba = SesionActual.SesionTecnicaSistemaId;
+        var personaId = Guid.CreateVersion7();
+        var usuarioId = Guid.CreateVersion7();
+        var sesionId = Guid.CreateVersion7();
+
+        using var cn = AbrirConexion();
+        using var tx = cn.BeginTransaction(deferred: false);
+        cn.Execute(
+            """
+            INSERT INTO per_persona (
+                persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos, razon_social,
+                fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
+                actividad_sujeto, actividad_economica, ingreso_mensual, en_registro_emprendimiento, registrado_en
+            ) VALUES (
+                @personaId, 'N', 'C', @cedula, 'Prueba', 'OlaDos', NULL,
+                '1990-01-01', 'M', 'SOLTERO', 'ECU', 'ECU', 'SUPERIOR',
+                'EMPLEADO', 'SERVICIOS', 100000, 0, '2026-12-14T08:00:00.000Z'
+            );
+            INSERT INTO aud_usuario (
+                usuario_id, persona_id, nombre_usuario, hash_clave, estado, segundo_factor_activo, fecha_alta
+            ) VALUES (
+                @usuarioId, @personaId, @login, @hash, 'ACTIVO', 0, '2026-12-14'
+            );
+            INSERT INTO aud_sesion_usuario (sesion_usuario_id, usuario_id, inicio, ip, dispositivo, resultado, huella_token)
+            VALUES (@sesionId, @usuarioId, '2026-12-14T14:55:00.000Z', '127.0.0.1', 'Caja-Ola2', 'EXITO', @huella);
+            """,
+            new
+            {
+                personaId = personaId.ToString("D"),
+                cedula,
+                usuarioId = usuarioId.ToString("D"),
+                login,
+                hash = HashClave,
+                sesionId = sesionId.ToString("D"),
+                huella = Convert.ToHexStringLower(SHA256.HashData(sesionId.ToByteArray())),
+            },
+            tx);
+
+        if (!string.IsNullOrWhiteSpace(rolId))
+        {
+            cn.Execute(
+                "INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, asignado_por) VALUES (@usuarioId, @rolId, '2026-01-01', @sistema);",
+                new
+                {
+                    usuarioId = usuarioId.ToString("D"),
+                    rolId,
+                    sistema = SesionActual.UsuarioSistemaId.ToString("D"),
+                },
+                tx);
+        }
+
+        tx.Commit();
+        return (usuarioId, sesionId);
+    }
+}

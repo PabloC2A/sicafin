@@ -231,7 +231,7 @@ public sealed class ServicioRegistrarNormaYObligaciones(
             await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
             try
             {
-                var autorizado = await AutorizarActorAsync(tx, usuarioId, ct).ConfigureAwait(false);
+                var autorizado = await AutorizarLecturaNormasAsync(tx, usuarioId, ct).ConfigureAwait(false);
                 if (autorizado.EsFallo)
                 {
                     await tx.Deshacer(ct).ConfigureAwait(false);
@@ -324,6 +324,34 @@ public sealed class ServicioRegistrarNormaYObligaciones(
         }
 
         return Resultado.Exito();
+    }
+
+    private async Task<Resultado> AutorizarLecturaNormasAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid actorId,
+        CancellationToken ct)
+    {
+        var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        var autorizado = rolesYPermisos.Roles.Contains("AUDITOR", StringComparer.Ordinal)
+            || rolesYPermisos.Roles.Contains("ADMINISTRADOR_SISTEMA", StringComparer.Ordinal)
+            || rolesYPermisos.Permisos.Any(static p =>
+                p == PermisoRegistrarNorma
+                || p.StartsWith("d8.", StringComparison.Ordinal)
+                || p.StartsWith("d10.", StringComparison.Ordinal)
+                || p.StartsWith("d11.", StringComparison.Ordinal)
+                || p.StartsWith("d12.", StringComparison.Ordinal)
+                || p.StartsWith("d13.", StringComparison.Ordinal)
+                || p.StartsWith("d14.", StringComparison.Ordinal)
+                || p.StartsWith("contabilidad.", StringComparison.Ordinal)
+                || p.StartsWith("reportes.", StringComparison.Ordinal)
+                || p.StartsWith("auditoria.", StringComparison.Ordinal)
+                || p.StartsWith("seguridad.", StringComparison.Ordinal));
+
+        return autorizado
+            ? Resultado.Exito()
+            : Error.Funcional(
+                "E-SEG-PERMISO-DENEGADO",
+                "No cuenta con permiso vigente para consultar normas y obligaciones de reporte.");
     }
 
     private async Task<Resultado<SalidaComando<RegistroNormaDto>>> EjecutarRegistrarNormaAsync(

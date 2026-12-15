@@ -201,14 +201,11 @@ public sealed class ServicioEmitirEstadosFinancieros(
         }
 
         var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
-        if (!rolesYPermisos.Permisos.Contains(PermisoEmitirEstadosFinancieros, StringComparer.Ordinal))
-        {
-            return Error.Funcional(
-                "E-SEG-PERMISO-DENEGADO",
-                $"El usuario no cuenta con el permiso {PermisoEmitirEstadosFinancieros}.");
-        }
-
-        return Resultado.Exito();
+        return PoliticaAutorizacion
+            .PermisoEfectivo(
+                PermisoEmitirEstadosFinancieros,
+                $"El usuario no cuenta con el permiso {PermisoEmitirEstadosFinancieros}.")
+            .Evaluar(rolesYPermisos);
     }
 
     private async Task<Resultado<SalidaComando<EstadoFinancieroEmitidoDto>>> EmitirEstadoEnTxAsync(
@@ -337,7 +334,7 @@ public sealed class ServicioEmitirEstadosFinancieros(
         var personaRepresentante = await repositorio.ObtenerPersonaIdDeDignatario(tx, comando.RepresentanteDignatarioId, ct).ConfigureAwait(false);
         if (personaRepresentante is not { } personaRepresentanteId)
         {
-            return Error.Funcional("E-REP-FIRMANTES", "El representante legal firmante indicado no existe en el registro de dignatarios.");
+            return Error.Funcional("E-REP-FIRMANTES", "El representante legal firmante indicado no existe o no mantiene el cargo vigente de Representante Legal.");
         }
 
         var firmaRes = reporte.Firmar(
@@ -348,6 +345,19 @@ public sealed class ServicioEmitirEstadosFinancieros(
         if (firmaRes.EsFallo)
         {
             return firmaRes.Error;
+        }
+
+        if (!(sesion.EsSistema && comando.ContadorUsuarioId is null))
+        {
+            var rolesContador = await sesiones.ObtenerRolesYPermisos(tx, contadorUsuarioId, ct).ConfigureAwait(false);
+            var contadorHabilitado = !rolesContador.Roles.Contains("AUDITOR", StringComparer.Ordinal)
+                && (rolesContador.Roles.Contains("CONTADOR", StringComparer.Ordinal)
+                    || rolesContador.Roles.Contains(SICAFIN.Dominio.ControlAcceso.PermisosSistema.RolOperadorIntegral, StringComparer.Ordinal)
+                    || PoliticaAutorizacion.PermisoEfectivo(PermisoEmitirEstadosFinancieros, "Firmante contable").Evaluar(rolesContador).EsExito);
+            if (!contadorHabilitado)
+            {
+                return Error.Funcional("E-REP-FIRMANTES", "El contador firmante indicado no posee rol ni permiso contable vigente.");
+            }
         }
 
         await repositorio.ActualizarFirmaReporteEmitido(

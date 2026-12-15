@@ -543,9 +543,35 @@ public sealed class ServicioRecaudacionCompuesta(
     public async Task<Resultado<IReadOnlyList<PoliticaCuotaResumen>>> ListarPoliticasActivas(
         CancellationToken ct = default)
     {
+        if (!sesion.Autenticada || sesion.EsSistema
+            || sesion.UsuarioId is not { } actorId || actorId == Guid.Empty)
+        {
+            return Error.Funcional(
+                "E-SEG-SESION",
+                "Debe iniciar sesión para consultar las políticas activas de recaudación compuesta.");
+        }
+
         try
         {
             await using var tx = await unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
+            var rolesYPermisos = await sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+            var autorizado = rolesYPermisos.Roles.Contains("AUDITOR", StringComparer.Ordinal)
+                || rolesYPermisos.Permisos.Any(static p =>
+                    p.StartsWith("recaudacion.", StringComparison.Ordinal)
+                    || p.StartsWith("d1.", StringComparison.Ordinal)
+                    || p.StartsWith("d5.", StringComparison.Ordinal)
+                    || p.StartsWith("d12.", StringComparison.Ordinal)
+                    || p.StartsWith("d14.", StringComparison.Ordinal)
+                    || p.StartsWith("caja.", StringComparison.Ordinal)
+                    || p.StartsWith("auditoria.", StringComparison.Ordinal));
+            if (!autorizado)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return Error.Funcional(
+                    "E-SEG-PERMISO-DENEGADO",
+                    "No cuenta con permiso vigente para consultar las políticas activas de recaudación compuesta.");
+            }
+
             var lista = await repositorioRecaudacion.ListarPoliticasActivas(tx, ct).ConfigureAwait(false);
             await tx.Deshacer(ct).ConfigureAwait(false);
             return Resultado<IReadOnlyList<PoliticaCuotaResumen>>.Exito(lista);

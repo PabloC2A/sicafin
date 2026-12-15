@@ -41,6 +41,7 @@ public sealed class ServicioAutorizacionesExternas
     private readonly IEventoOperacionRepositorio _historial;
     private readonly ISesion _sesion;
     private readonly TimeProvider _reloj;
+    private readonly ISesionUsuarioRepositorio? _sesiones;
 
     /// <summary>Crea el servicio.</summary>
     public ServicioAutorizacionesExternas(
@@ -48,7 +49,8 @@ public sealed class ServicioAutorizacionesExternas
         IReferenciaAutorizacionRepositorio autorizaciones,
         IEventoOperacionRepositorio historial,
         ISesion sesion,
-        TimeProvider reloj)
+        TimeProvider reloj,
+        ISesionUsuarioRepositorio? sesiones = null)
     {
         ArgumentNullException.ThrowIfNull(ejecutor);
         ArgumentNullException.ThrowIfNull(autorizaciones);
@@ -60,6 +62,7 @@ public sealed class ServicioAutorizacionesExternas
         _historial = historial;
         _sesion = sesion;
         _reloj = reloj;
+        _sesiones = sesiones;
     }
 
     /// <summary>Registra una referencia de autorización externa de manera idempotente y trazable.</summary>
@@ -91,9 +94,21 @@ public sealed class ServicioAutorizacionesExternas
         int limite = 100,
         CancellationToken ct = default)
     {
-        if (!_sesion.Autenticada || _sesion.EsSistema)
+        if (!_sesion.Autenticada || _sesion.EsSistema
+            || _sesion.UsuarioId is not { } actorId || actorId == Guid.Empty)
         {
             return Error.Funcional("E-SEG-SESION", "Debe iniciar sesión para consultar referencias de autorización.");
+        }
+
+        if (_sesiones is not null)
+        {
+            var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(actorId, ct).ConfigureAwait(false);
+            if (rolesYPermisos.Permisos.Count == 0 && rolesYPermisos.Roles.Count == 0)
+            {
+                return Error.Funcional(
+                    "E-SEG-PERMISO-DENEGADO",
+                    "No cuenta con permiso vigente para consultar referencias de autorización.");
+            }
         }
 
         var items = await _autorizaciones.Listar(filtroReferencia, limite, ct).ConfigureAwait(false);
@@ -128,6 +143,11 @@ public sealed class ServicioAutorizacionesExternas
             ITransaccionUnidadDeTrabajo transaccion,
             CancellationToken ct = default)
         {
+            var auth = await servicio.VerificarAutorizacionEscrituraAsync(transaccion, actorId, ct).ConfigureAwait(false);
+            if (auth.EsFallo)
+            {
+                return auth.Error;
+            }
             var ahora = servicio._reloj.GetUtcNow();
             var id = Guid.CreateVersion7();
             var creacion = ReferenciaAutorizacion.Crear(
@@ -167,6 +187,36 @@ public sealed class ServicioAutorizacionesExternas
             var dto = Mapear(creacion.Valor);
             return new SalidaComando<AutorizacionExternaDto>(id.ToString("D"), dto);
         }
+    }
+
+    private async Task<Resultado> VerificarAutorizacionEscrituraAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid actorId,
+        CancellationToken ct)
+    {
+        if (_sesiones is null)
+        {
+            return _sesion.Roles.Contains("AUDITOR", StringComparer.Ordinal)
+                ? Error.Funcional("E-SEG-PERMISO-DENEGADO", "El rol Auditor es de solo lectura y no puede registrar autorizaciones externas.")
+                : Resultado.Exito();
+        }
+
+        var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        if (rolesYPermisos.Roles.Contains("AUDITOR", StringComparer.Ordinal))
+        {
+            return Error.Funcional(
+                "E-SEG-PERMISO-DENEGADO",
+                "El rol Auditor es de solo lectura y no puede registrar autorizaciones externas.");
+        }
+
+        if (rolesYPermisos.Permisos.Count == 0)
+        {
+            return Error.Funcional(
+                "E-SEG-PERMISO-DENEGADO",
+                "No cuenta con permiso vigente para registrar referencias de autorización externa.");
+        }
+
+        return Resultado.Exito();
     }
 
     private static AutorizacionExternaDto Mapear(ReferenciaAutorizacion a) => new(

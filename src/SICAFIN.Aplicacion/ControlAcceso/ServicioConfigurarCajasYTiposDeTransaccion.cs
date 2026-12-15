@@ -194,7 +194,7 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccion
         try
         {
             await using var tx = await _unidadDeTrabajo.Iniciar(ct).ConfigureAwait(false);
-            var autorizado = await VerificarAutorizacionAsync(tx, sesionActiva.Valor, ct).ConfigureAwait(false);
+            var autorizado = await VerificarAutorizacionLecturaCatalogoAsync(tx, sesionActiva.Valor, ct).ConfigureAwait(false);
             if (autorizado.EsFallo)
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);
@@ -568,6 +568,33 @@ public sealed class ServicioConfigurarCajasYTiposDeTransaccion
         }
 
         return Resultado.Exito();
+    }
+
+    private async Task<Resultado> VerificarAutorizacionLecturaCatalogoAsync(
+        ITransaccionUnidadDeTrabajo tx,
+        Guid actorId,
+        CancellationToken ct)
+    {
+        var rolesYPermisos = await _sesiones.ObtenerRolesYPermisos(tx, actorId, ct).ConfigureAwait(false);
+        var autorizado = rolesYPermisos.Roles.Contains(Rol.NombreAdministradorSistema, StringComparer.Ordinal)
+            || rolesYPermisos.Roles.Contains(Rol.NombreAuditor, StringComparer.Ordinal)
+            || rolesYPermisos.Permisos.Any(static p =>
+                p.StartsWith("d1.", StringComparison.Ordinal)
+                || p.StartsWith("d2.", StringComparison.Ordinal)
+                || p.StartsWith("d9.", StringComparison.Ordinal)
+                || p.StartsWith("d13.", StringComparison.Ordinal)
+                || p.StartsWith("d14.", StringComparison.Ordinal)
+                || p.StartsWith("caja.", StringComparison.Ordinal)
+                || p.StartsWith("tesoreria.", StringComparison.Ordinal)
+                || p.StartsWith("recaudacion.", StringComparison.Ordinal)
+                || p.StartsWith("auditoria.", StringComparison.Ordinal)
+                || p.StartsWith("seguridad.", StringComparison.Ordinal));
+
+        return autorizado
+            ? Resultado.Exito()
+            : Error.Funcional(
+                "E-SEG-PERMISO-DENEGADO",
+                "No cuenta con permiso vigente para consultar el catálogo de cajas y tipos de transacción.");
     }
 
     private static Resultado<ConfiguracionCajasYTiposDto> ResolverIdempotencia(

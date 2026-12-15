@@ -467,8 +467,7 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
             var reqBuscarCajero = CrearMensajeContrato("SICAFIN.Contratos.Socios.BuscarPersonaSolicitud");
             FijarPropiedad(reqBuscarCajero, "Identificacion", CedulaExistente);
             var buscarCajero = await InvocarGrpcAsync(grpc, nameof(SociosGrpc.BuscarPersona), reqBuscarCajero, contexto);
-            Assert.False((bool)ObtenerPropiedad(buscarCajero, "Exito")!);
-            Assert.Equal("E-SEG-PERMISO-DENEGADO", ObtenerCodigoErrorContrato(buscarCajero));
+            Assert.True((bool)ObtenerPropiedad(buscarCajero, "Exito")!);
 
             var contactosCajero = await InvocarGrpcAsync(
                 grpc,

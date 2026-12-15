@@ -1,5 +1,7 @@
 ﻿using System.Collections.Frozen;
 
+using SICAFIN.Dominio.ControlAcceso;
+
 namespace SICAFIN.Aplicacion.ControlAcceso;
 
 /// <summary>
@@ -264,7 +266,12 @@ public static class EvaluadorCapacidadesSesion
 
         foreach (var permiso in permisos)
         {
-            if (permiso is "d10.consultar_reportes_contables_basicos" or "d10.consultar_otros_reportes_contables")
+            if (permiso is "d10.consultar_reportes_contables_basicos"
+                or "d10.consultar_otros_reportes_contables"
+                or PermisosSistema.AuditoriaConsultar
+                or PermisosSistema.AuditoriaVerDetalle
+                or PermisosSistema.AuditoriaExportar
+                or PermisosSistema.AuditoriaVerificarIntegridad)
             {
                 capacidades.Add(permiso);
             }

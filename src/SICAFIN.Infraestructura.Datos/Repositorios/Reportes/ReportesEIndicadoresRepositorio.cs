@@ -366,7 +366,9 @@ public sealed class ReportesEIndicadoresRepositorio : IReportesEIndicadoresRepos
             SELECT s.persona_id
             FROM gob_dignatario d
             JOIN per_socio s ON s.socio_id = d.socio_id
-            WHERE d.dignatario_id = @dignatarioId;
+            WHERE d.dignatario_id = @dignatarioId
+              AND d.cargo = 'REPRESENTANTE_LEGAL'
+              AND d.cese IS NULL;
             """;
 
         var valor = await tx.Conexion.ExecuteScalarAsync<string?>(new CommandDefinition(

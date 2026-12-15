@@ -1082,14 +1082,14 @@ public sealed class ServicioAdministrarUsuariosYRoles
         }
     }
 
-    /// <summary>Comprueba que la sesión puede consultar usuarios y roles con la política de administración de usuarios y roles.</summary>
+    /// <summary>Comprueba que la sesión puede consultar el directorio de usuarios y roles (administración o perfiles operativos que requieren selección de testigos/firmantes).</summary>
     public Task<RespuestaAplicacion<bool>> AutorizarConsultaUsuariosYRoles(CancellationToken ct) =>
         AutorizarConsultaAsync(
-            rolesYPermisos => TieneAutorizacionAdministrativa(rolesYPermisos)
+            rolesYPermisos => TieneAutorizacionConsultaDirectorioUsuarios(rolesYPermisos)
                 ? Resultado.Exito()
                 : Error.Funcional(
                     "E-SEG-PERMISO-DENEGADO",
-                    "No cuenta con autorización vigente para administrar usuarios o roles."),
+                    "No cuenta con autorización vigente para consultar el directorio de usuarios o roles."),
             ct);
 
     /// <summary>Comprueba que la sesión puede consultar suplencias (administración o representante legal, excluyendo auditoría).</summary>
@@ -1174,6 +1174,22 @@ public sealed class ServicioAdministrarUsuariosYRoles
             && rolesYPermisos.Roles.Contains(Rol.NombreAuditor, StringComparer.Ordinal);
         return esAdministrador || (tienePermiso && !esSoloAuditor);
     }
+
+    private static bool TieneAutorizacionConsultaDirectorioUsuarios(RolesYPermisosUsuario rolesYPermisos) =>
+        TieneAutorizacionAdministrativa(rolesYPermisos)
+        || rolesYPermisos.Roles.Contains(Rol.NombreAuditor, StringComparer.Ordinal)
+        || rolesYPermisos.Permisos.Any(static p =>
+            p.StartsWith("d1.", StringComparison.Ordinal)
+            || p.StartsWith("d2.", StringComparison.Ordinal)
+            || p.StartsWith("d8.", StringComparison.Ordinal)
+            || p.StartsWith("d10.", StringComparison.Ordinal)
+            || p.StartsWith("d13.", StringComparison.Ordinal)
+            || p.StartsWith("d14.", StringComparison.Ordinal)
+            || p.StartsWith("caja.", StringComparison.Ordinal)
+            || p.StartsWith("contabilidad.", StringComparison.Ordinal)
+            || p.StartsWith("reportes.", StringComparison.Ordinal)
+            || p.StartsWith("auditoria.", StringComparison.Ordinal)
+            || p.StartsWith("seguridad.", StringComparison.Ordinal));
 
     private static Resultado<UsuarioCreadoDto> ResolverIdempotenciaCrearUsuario(
         ComandoProcesado existente,
