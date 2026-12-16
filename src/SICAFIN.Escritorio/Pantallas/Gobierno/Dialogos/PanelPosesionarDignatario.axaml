@@ -18,7 +18,7 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="14" IsEnabled="{Binding Pantalla.PuedeEditar}">
-        <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <ComboBox ItemsSource="{Binding Pantalla.OrganosDisponibles}" SelectedItem="{Binding Pantalla.OrganoSeleccionado, Mode=TwoWay}"
                     PlaceholderText="Órgano de posesión" AutomationProperties.Name="Órgano de posesión" HorizontalAlignment="Stretch">
             <ComboBox.ItemTemplate>
@@ -53,14 +53,14 @@
                       DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Calidad"/>
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Fecha de posesión (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaFechaPosesion" Text="Fecha de posesión (DD/MM/AAAA) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.FechaPosesion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                             AutomationProperties.Name="Fecha de posesión" />
+                             AutomationProperties.Name="Fecha de posesión" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaPosesion}" />
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Fecha de elección (DD/MM/AAAA)" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaFechaEleccion" Text="Fecha de elección (DD/MM/AAAA)" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.FechaEleccion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                             AutomationProperties.Name="Fecha de elección" />
+                             AutomationProperties.Name="Fecha de elección" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaEleccion}" />
           </StackPanel>
           <form:CampoTexto Etiqueta="Caución (USD, opcional)" Texto="{Binding Pantalla.CaucionTexto}" Marcador="0.00" />
           <ComboBox ItemsSource="{Binding Pantalla.ResolucionesEleccion}" SelectedItem="{Binding Pantalla.ResolucionEleccionSeleccionada, Mode=TwoWay}"
@@ -76,7 +76,7 @@
         <Border Classes="tarjeta" IsVisible="{Binding Pantalla.EsOficialCumplimiento}">
           <StackPanel Spacing="12">
             <TextBlock Text="Designación de oficial de cumplimiento" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+            <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Modalidad *" Classes="etiqueta-campo" />
                 <ComboBox ItemsSource="{Binding Pantalla.ModalidadesOficial}" SelectedItem="{Binding Pantalla.ModalidadOficial}" HorizontalAlignment="Stretch"
@@ -97,9 +97,9 @@
               </ComboBox>
               <form:CampoTexto Etiqueta="Número calificación SEPS" Texto="{Binding Pantalla.NumeroCalificacionSeps}" />
               <StackPanel Spacing="4">
-                <TextBlock Text="Fecha calificación SEPS (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaFechaCalificacion" Text="Fecha calificación SEPS (DD/MM/AAAA) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
                 <form:CampoFecha SelectedDate="{Binding Pantalla.FechaCalificacionSeps, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                                 AutomationProperties.Name="Fecha calificación SEPS" />
+                                 AutomationProperties.Name="Fecha calificación SEPS" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaCalificacion}" />
               </StackPanel>
               <form:CampoTexto Etiqueta="Código UAFE" Texto="{Binding Pantalla.CodigoUafe}" />
               <Border Classes="resumen-operacion">
@@ -127,26 +127,26 @@
               </StackPanel>
               <form:CampoTexto Etiqueta="Horas capacitación PLA *" Texto="{Binding Pantalla.HorasCapacitacionTexto}" Marcador="20" />
               <StackPanel Spacing="4">
-                <TextBlock Text="Verificación impedimentos (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaVerificacionImpedimentos" Text="Verificación impedimentos (DD/MM/AAAA)" Classes="etiqueta-campo" TextWrapping="Wrap" />
                 <form:CampoFecha SelectedDate="{Binding Pantalla.FechaVerificacionImpedimentos, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                                 AutomationProperties.Name="Verificación impedimentos" />
+                                 AutomationProperties.Name="Verificación impedimentos" AutomationProperties.LabeledBy="{Binding #EtiquetaVerificacionImpedimentos}" />
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Separación anterior (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaSeparacionAnterior" Text="Separación anterior (DD/MM/AAAA)" Classes="etiqueta-campo" TextWrapping="Wrap" />
                 <form:CampoFecha SelectedDate="{Binding Pantalla.FechaSeparacionAnterior, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                                 AutomationProperties.Name="Separación anterior" />
+                                 AutomationProperties.Name="Separación anterior" AutomationProperties.LabeledBy="{Binding #EtiquetaSeparacionAnterior}" />
               </StackPanel>
               <form:CampoTexto Etiqueta="Identificador archivo informe fin anterior" Texto="{Binding Pantalla.ArchivoInformeFinAnteriorId}" LongitudMaxima="36" />
               <StackPanel Spacing="4">
-                <TextBlock Text="Aviso salida SEPS anterior (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaAvisoSeps" Text="Aviso salida SEPS anterior (DD/MM/AAAA)" Classes="etiqueta-campo" TextWrapping="Wrap" />
                 <form:CampoFecha SelectedDate="{Binding Pantalla.FechaAvisoSalidaSepsAnterior, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                                 AutomationProperties.Name="Aviso salida SEPS anterior" />
+                                 AutomationProperties.Name="Aviso salida SEPS anterior" AutomationProperties.LabeledBy="{Binding #EtiquetaAvisoSeps}" />
               </StackPanel>
               <form:CampoTexto Etiqueta="Identificador aviso salida SEPS anterior" Texto="{Binding Pantalla.ArchivoAvisoSalidaSepsAnteriorId}" LongitudMaxima="36" />
               <StackPanel Spacing="4">
-                <TextBlock Text="Aviso salida UAFE anterior (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaAvisoUafe" Text="Aviso salida UAFE anterior (DD/MM/AAAA)" Classes="etiqueta-campo" TextWrapping="Wrap" />
                 <form:CampoFecha SelectedDate="{Binding Pantalla.FechaAvisoSalidaUafeAnterior, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                                 AutomationProperties.Name="Aviso salida UAFE anterior" />
+                                 AutomationProperties.Name="Aviso salida UAFE anterior" AutomationProperties.LabeledBy="{Binding #EtiquetaAvisoUafe}" />
               </StackPanel>
               <form:CampoTexto Etiqueta="Identificador aviso salida UAFE anterior" Texto="{Binding Pantalla.ArchivoAvisoSalidaUafeAnteriorId}" LongitudMaxima="36" />
             </diseno:GrillaCamposAdaptativa>

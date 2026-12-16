@@ -1,11 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaSuplencia"
              x:DataType="pan:PantallaSuplenciaViewModel">
   <Grid>
@@ -15,7 +17,10 @@
       <diseno:EncabezadoPagina x:Name="EncabezadoSuplencia"
                                Titulo="Suplencia de cumplimiento"
                                RutaNavegacion="Inicio › Administración › Usuarios › Suplencias"
-                               Subtitulo="Registro y cierre de suplencias entre representante legal y oficial de cumplimiento." />
+                               Subtitulo="Registro y cierre de suplencias entre representante legal y oficial de cumplimiento."
+                               TextoAccionPrimaria="Registrar suplencia"
+                               ComandoAccionPrimaria="{Binding AbrirModalRegistroCommand}"
+                               MostrarAccionPrimaria="{Binding PuedeRegistrar}" />
 
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
 
@@ -39,34 +44,24 @@
 
       <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
         <StackPanel Spacing="12">
-          <DockPanel LastChildFill="True">
-            <Button x:Name="BotonAbrirCierre"
-                    DockPanel.Dock="Right"
-                    Classes="boton-secundario"
-                    Command="{Binding AbrirCierreCommand}"
-                    IsVisible="{Binding PuedeCerrar}"
-                    AutomationProperties.Name="Cerrar suplencia">
-              <prim:EtiquetaIcono Icono="CalendarRemoveOutline" Texto="Cerrar suplencia" TamanoIcono="16" />
-            </Button>
-            <TextBlock Text="Suplencias registradas"
-                       Classes="encabezado-tarjeta"
-                       VerticalAlignment="Center"
-                       TextWrapping="Wrap"
-                       Margin="0,0,12,0"  AutomationProperties.HeadingLevel="2"/>
-          </DockPanel>
-          <TextBlock Text="Consulte hasta 500 registros en el servidor y seleccione una fila para cerrarla o revocarla."
+          <TextBlock Text="Suplencias registradas"
+                     Classes="encabezado-tarjeta"
+                     VerticalAlignment="Center"
+                     TextWrapping="Wrap"
+                     AutomationProperties.HeadingLevel="2" />
+          <TextBlock Text="Consulte hasta 500 registros en el servidor y cierre o revoque una suplencia desde su fila."
                      Classes="texto-secundario"
                      TextWrapping="Wrap" />
 
-          <tablas:TablaEstandar x:Name="TablaSuplencias" AnchoMinimoContenido="960"
+          <tablas:TablaEstandar x:Name="TablaSuplencias" AnchoMinimoContenido="820"
                                 IsVisible="{Binding !PaginadorSuplencias.Vacio}">
             <tablas:TablaEstandar.Encabezado>
-              <Grid ColumnDefinitions="260,210,*,180,130" ColumnSpacing="12">
-                <TextBlock Grid.Column="0" Text="IDENTIFICADOR" Classes="encabezado-lista-entidad" />
-                <TextBlock Grid.Column="1" Text="PERIODO" Classes="encabezado-lista-entidad" />
-                <TextBlock Grid.Column="2" Text="MOTIVO" Classes="encabezado-lista-entidad" />
-                <TextBlock Grid.Column="3" Text="RESOLUCIÓN" Classes="encabezado-lista-entidad" />
-                <TextBlock Grid.Column="4" Text="ESTADO" Classes="encabezado-lista-entidad" />
+              <Grid ColumnDefinitions="1.2*,1.8*,1.15*,96,76" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Text="PERÍODO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="MOTIVO" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="RESOLUCIÓN" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+                <TextBlock Grid.Column="4" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
               </Grid>
             </tablas:TablaEstandar.Encabezado>
             <tablas:TablaEstandar.Filas>
@@ -76,30 +71,38 @@
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="pan:FilaSuplenciaTabla">
                     <Border Classes="fila-datos">
-                      <Grid ColumnDefinitions="260,210,*,180,130" ColumnSpacing="12">
+                      <Grid ColumnDefinitions="1.2*,1.8*,1.15*,96,76" ColumnSpacing="12">
                         <TextBlock Grid.Column="0"
-                                   Classes="entidad-mono"
-                                   Text="{Binding SuplenciaId}"
-                                   TextTrimming="CharacterEllipsis"
-                                   VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1"
                                    Text="{Binding Periodo}"
                                    FontSize="{DynamicResource TamanoTextoDenso}"
+                                   FontWeight="SemiBold"
                                    VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2"
+                        <TextBlock Grid.Column="1"
                                    Text="{Binding Motivo}"
                                    FontSize="{DynamicResource TamanoTextoDenso}"
                                    TextTrimming="CharacterEllipsis"
                                    ToolTip.Tip="{Binding Motivo}"
                                    VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="3"
+                        <TextBlock Grid.Column="2"
                                    Classes="entidad-mono"
-                                   Text="{Binding Resolucion}"
+                                   Text="{Binding Resolucion}" ToolTip.Tip="{Binding Resolucion}"
                                    TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center" />
-                        <Border Grid.Column="4" Classes="insignia" VerticalAlignment="Center">
+                        <Border Grid.Column="3" Classes="insignia" HorizontalAlignment="Center" VerticalAlignment="Center">
                           <TextBlock Classes="insignia-texto" Text="{Binding Estado}" />
                         </Border>
+                        <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                          <Button x:Name="AccionCerrarSuplenciaFila" Classes="boton-accion-fila"
+                                  ToolTip.Tip="Cerrar suplencia"
+                                  AutomationProperties.Name="Cerrar suplencia"
+                                  Command="{Binding $parent[pan:PantallaSuplencia].((pan:PantallaSuplenciaViewModel)DataContext).AbrirCierreFilaCommand}"
+                                  CommandParameter="{Binding}"
+                                  IsVisible="{Binding $parent[pan:PantallaSuplencia].((pan:PantallaSuplenciaViewModel)DataContext).PuedeCerrar}"
+                                  IsEnabled="{Binding $parent[pan:PantallaSuplencia].((pan:PantallaSuplenciaViewModel)DataContext).PuedeEditar}">
+                            <material:MaterialIcon Kind="CalendarRemoveOutline" Width="18" Height="18"
+                                                   Foreground="{DynamicResource ColorTextoError}" />
+                          </Button>
+                        </StackPanel>
                       </Grid>
                     </Border>
                   </DataTemplate>
@@ -125,66 +128,6 @@
           </prim:EstadoVacio>
         </StackPanel>
       </Border>
-
-        <Border x:Name="TarjetaRegistrarSuplencia" Classes="tarjeta" IsVisible="{Binding PuedeRegistrar}" IsEnabled="{Binding PuedeEditar}">
-          <StackPanel Spacing="12">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-              <TextBlock Grid.Column="0"
-                         Text="Registrar suplencia propia"
-                         Classes="encabezado-tarjeta"
-                         VerticalAlignment="Center"  AutomationProperties.HeadingLevel="2"/>
-              <prim:InsigniaEstado Grid.Column="1" Texto="Registro propio" Tipo="activa" />
-            </Grid>
-
-            <diseno:GrillaCamposAdaptativa AnchoColapso="600"
-                                           ColumnasMaximas="2"
-                                           ColumnSpacing="16"
-                                           RowSpacing="12">
-              <StackPanel Spacing="4">
-                <TextBlock Text="Fecha de inicio" Classes="etiqueta-campo" />
-                <form:CampoFecha x:Name="SelectorDesde"
-                                    SelectedDate="{Binding Desde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                                    HorizontalAlignment="Stretch"
-                                    AutomationProperties.Name="Fecha de inicio" />
-              </StackPanel>
-
-              <StackPanel Spacing="4">
-                <TextBlock Text="Fecha de fin" Classes="etiqueta-campo" />
-                <form:CampoFecha x:Name="SelectorHasta"
-                                    SelectedDate="{Binding Hasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                                    HorizontalAlignment="Stretch"
-                                    AutomationProperties.Name="Fecha de fin" />
-              </StackPanel>
-            </diseno:GrillaCamposAdaptativa>
-
-            <StackPanel Spacing="4">
-              <TextBlock Text="Motivo de la suplencia" Classes="etiqueta-campo" />
-              <TextBox x:Name="CampoMotivo"
-                       Text="{Binding Motivo}"
-                       MaxLength="2000"
-                       AcceptsReturn="True"
-                       TextWrapping="Wrap"
-                       MinHeight="88"
-                       AutomationProperties.Name="Motivo de la suplencia" />
-            </StackPanel>
-
-            <StackPanel Spacing="4">
-              <TextBlock Text="Identificador de la resolución (opcional)" Classes="etiqueta-campo" />
-              <TextBox x:Name="CampoResolucion"
-                       Text="{Binding ResolucionId}"
-                       MaxLength="36"
-                       AutomationProperties.Name="Identificador de la resolución" />
-            </StackPanel>
-
-            <Button x:Name="BotonRegistrarSuplencia"
-                    Classes="boton-primario"
-                    Command="{Binding RegistrarCommand}"
-                    HorizontalAlignment="Left"
-                    AutomationProperties.Name="Registrar suplencia">
-              <prim:EtiquetaIcono Icono="CalendarCheckOutline" Texto="Registrar suplencia" TamanoIcono="16" />
-            </Button>
-          </StackPanel>
-        </Border>
       </StackPanel>
     </ScrollViewer>
 

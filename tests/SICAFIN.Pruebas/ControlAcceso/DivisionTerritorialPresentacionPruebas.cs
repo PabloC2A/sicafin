@@ -24,10 +24,13 @@ public sealed class DivisionTerritorialPresentacionPruebas
             panel =>
             {
                 var selectores = panel.GetVisualDescendants().OfType<ComboBox>().ToArray();
-                var tipo = Assert.Single(selectores, selector => Equals(selector.SelectedItem, "PARROQUIA"));
-                var parroquia = Assert.Single(selectores, selector => !ReferenceEquals(selector, tipo));
-                Assert.Equal("Tipo de registro *", Assert.IsType<TextBlock>(AutomationProperties.GetLabeledBy(tipo)).Text);
-                Assert.Equal("Tipo de parroquia *", Assert.IsType<TextBlock>(AutomationProperties.GetLabeledBy(parroquia)).Text);
+                var etiquetas = selectores
+                    .Select(selector => Assert.IsType<TextBlock>(AutomationProperties.GetLabeledBy(selector)).Text)
+                    .ToArray();
+                Assert.Contains("Tipo de registro *", etiquetas);
+                Assert.Contains("Provincia *", etiquetas);
+                Assert.Contains("Cantón *", etiquetas);
+                Assert.Contains("Tipo de parroquia *", etiquetas);
             },
             ancho: 850,
             alto: 640);

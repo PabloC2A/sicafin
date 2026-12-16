@@ -42,7 +42,7 @@
               </ComboBox>
               <form:CampoTexto Etiqueta="Identificador del concepto de cargo *" Texto="{Binding ConceptoId}" LongitudMaxima="36" />
               <StackPanel Spacing="4">
-                <TextBlock Text="Causal estatutaria *" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaCausalEstatutaria" Text="Causal estatutaria *" Classes="etiqueta-campo" />
                 <ComboBox ItemsSource="{Binding Causales}" SelectedItem="{Binding Causal}" HorizontalAlignment="Stretch"
                           DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Causal estatutaria"/>
               </StackPanel>
@@ -67,14 +67,14 @@
               </Expander>
             </StackPanel>
             <form:CampoTexto Etiqueta="Observación" Texto="{Binding Observacion}" Multilinea="True" LongitudMaxima="500" />
-            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Aplicar multas"
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Aplicar multas"
                     Command="{Binding SolicitarMultaCommand}" />
           </StackPanel>
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Cargos generados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <SelectableTextBlock Text="{Binding ResumenMulta}" TextWrapping="Wrap"
+            <SelectableTextBlock Text="{Binding ResumenMulta}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
                                  IsVisible="{Binding ResumenMulta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <tablas:TablaTexto DataContext="{Binding TablaCargos}" />
           </StackPanel>

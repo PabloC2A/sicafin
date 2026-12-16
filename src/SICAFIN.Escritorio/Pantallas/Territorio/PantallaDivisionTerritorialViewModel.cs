@@ -1,4 +1,5 @@
 ﻿using System.Collections.Frozen;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -12,16 +13,28 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario lateral para mantener la división territorial INEC o tipos de relación.</summary>
 public sealed record FormularioDivisionTerritorial(PantallaDivisionTerritorialViewModel Pantalla);
 
+/// <summary>Opción legible para selectores de provincia y cantón.</summary>
+public sealed record OpcionTerritorioCatalogo(string Id, string Etiqueta)
+{
+    public override string ToString() => Etiqueta;
+}
+
 /// <summary>Mantenimiento de división territorial INEC y tipos de relación entre personas.</summary>
 public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOperativaViewModel, IPantalla
 {
     public PantallaDivisionTerritorialViewModel(CanalServicio canal) : base(canal)
     {
+        ProvinciasFiltroDisponibles.Add(new OpcionTerritorioCatalogo(string.Empty, "Todas las provincias"));
+        CantonesFiltroDisponibles.Add(new OpcionTerritorioCatalogo(string.Empty, "Todos los cantones"));
+        ProvinciaFiltroSeleccionada = ProvinciasFiltroDisponibles[0];
+        CantonFiltroSeleccionado = CantonesFiltroDisponibles[0];
+
         TablaProvincias.FilaSeleccionada += fila =>
         {
             if (fila.Id is { Length: > 0 } id)
             {
                 FiltroProvinciaId = ProvinciaId = CantonProvinciaId = id;
+                SincronizarSelectoresTerritorio();
             }
         };
         TablaCantones.FilaSeleccionada += fila =>
@@ -29,6 +42,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
             if (fila.Id is { Length: > 0 } id)
             {
                 FiltroCantonId = CantonId = ParroquiaCantonId = id;
+                SincronizarSelectoresTerritorio();
             }
         };
         TablaTiposRelacion.FilaSeleccionada += fila =>
@@ -38,6 +52,75 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
                 TipoRelacionId = id;
             }
         };
+    }
+
+    public ObservableCollection<OpcionTerritorioCatalogo> ProvinciasFiltroDisponibles { get; } = [];
+    public ObservableCollection<OpcionTerritorioCatalogo> CantonesFiltroDisponibles { get; } = [];
+    public ObservableCollection<OpcionTerritorioCatalogo> ProvinciasDisponibles { get; } = [];
+    public ObservableCollection<OpcionTerritorioCatalogo> CantonesDisponibles { get; } = [];
+
+    [ObservableProperty] public partial OpcionTerritorioCatalogo? ProvinciaFiltroSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionTerritorioCatalogo? CantonFiltroSeleccionado { get; set; }
+    [ObservableProperty] public partial OpcionTerritorioCatalogo? ProvinciaPadreSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionTerritorioCatalogo? CantonPadreSeleccionado { get; set; }
+
+    partial void OnProvinciaFiltroSeleccionadaChanged(OpcionTerritorioCatalogo? value)
+    {
+        if (value is not null)
+        {
+            FiltroProvinciaId = value.Id;
+        }
+    }
+
+    partial void OnCantonFiltroSeleccionadoChanged(OpcionTerritorioCatalogo? value)
+    {
+        if (value is not null)
+        {
+            FiltroCantonId = value.Id;
+        }
+    }
+
+    partial void OnProvinciaPadreSeleccionadaChanged(OpcionTerritorioCatalogo? value)
+    {
+        if (value is { Id.Length: > 0 })
+        {
+            CantonProvinciaId = value.Id;
+        }
+    }
+
+    partial void OnCantonPadreSeleccionadoChanged(OpcionTerritorioCatalogo? value)
+    {
+        if (value is { Id.Length: > 0 })
+        {
+            ParroquiaCantonId = value.Id;
+        }
+    }
+
+    private void SincronizarSelectoresTerritorio()
+    {
+        if (ProvinciasFiltroDisponibles.Count > 0)
+        {
+            ProvinciaFiltroSeleccionada = ProvinciasFiltroDisponibles.FirstOrDefault(p => p.Id == FiltroProvinciaId)
+                ?? ProvinciasFiltroDisponibles[0];
+        }
+
+        if (CantonesFiltroDisponibles.Count > 0)
+        {
+            CantonFiltroSeleccionado = CantonesFiltroDisponibles.FirstOrDefault(c => c.Id == FiltroCantonId)
+                ?? CantonesFiltroDisponibles[0];
+        }
+
+        if (ProvinciasDisponibles.Count > 0)
+        {
+            ProvinciaPadreSeleccionada = ProvinciasDisponibles.FirstOrDefault(p => p.Id == CantonProvinciaId)
+                ?? ProvinciasDisponibles[0];
+        }
+
+        if (CantonesDisponibles.Count > 0)
+        {
+            CantonPadreSeleccionado = CantonesDisponibles.FirstOrDefault(c => c.Id == ParroquiaCantonId)
+                ?? CantonesDisponibles[0];
+        }
     }
 
     /// <inheritdoc />
@@ -138,6 +221,28 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
                     string.Empty,
                     string.Empty,
                     t.TipoRelacionId)));
+
+                ProvinciasFiltroDisponibles.Clear();
+                ProvinciasFiltroDisponibles.Add(new OpcionTerritorioCatalogo(string.Empty, "Todas las provincias"));
+                ProvinciasDisponibles.Clear();
+                foreach (var p in r.Provincias)
+                {
+                    var opcion = new OpcionTerritorioCatalogo(p.ProvinciaId, $"{p.ProvinciaId} — {p.Nombre}");
+                    ProvinciasFiltroDisponibles.Add(opcion);
+                    ProvinciasDisponibles.Add(opcion);
+                }
+
+                CantonesFiltroDisponibles.Clear();
+                CantonesFiltroDisponibles.Add(new OpcionTerritorioCatalogo(string.Empty, "Todos los cantones"));
+                CantonesDisponibles.Clear();
+                foreach (var c in r.Cantones)
+                {
+                    var opcion = new OpcionTerritorioCatalogo(c.CantonId, $"{c.CantonId} — {c.Nombre}");
+                    CantonesFiltroDisponibles.Add(opcion);
+                    CantonesDisponibles.Add(opcion);
+                }
+
+                SincronizarSelectoresTerritorio();
                 AvisarExito($"Provincias: {r.Provincias.Count} · Cantones: {r.Cantones.Count} · Parroquias: {r.Parroquias.Count} · Relaciones: {r.TiposRelacion.Count}.");
             },
             "No se pudo listar la división territorial y tipos de relación.",

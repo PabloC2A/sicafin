@@ -1,5 +1,6 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:vm="using:SICAFIN.Escritorio"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
@@ -187,6 +188,19 @@
 
       <!-- Derecha: menú de ayuda y distintivo del usuario -->
       <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Button x:Name="AbrirAsistenteGlobal" Classes="boton-accion-fila" Width="102" IsVisible="{Binding EstaAutenticado}"
+                AutomationProperties.Name="Asistente" ToolTip.Tip="Asistente de SICAFIN"
+                Command="{Binding AbrirAsistenteCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <material:MaterialIcon Kind="InformationOutline" Width="18" Height="18" Foreground="{DynamicResource ColorSobrePrimario}" />
+            <TextBlock Text="Asistente" VerticalAlignment="Center" Foreground="{DynamicResource ColorSobrePrimario}" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="AbrirBusquedaGlobal" Classes="boton-accion-fila" IsVisible="{Binding EstaAutenticado}"
+                AutomationProperties.Name="Búsqueda global" ToolTip.Tip="Buscar en SICAFIN (Ctrl+K)"
+                Command="{Binding AbrirBusquedaAyudaCommand}">
+          <material:MaterialIcon Kind="Magnify" Width="20" Height="20" Foreground="{DynamicResource ColorSobrePrimario}" />
+        </Button>
         <Menu Classes="menu-barra-superior" VerticalAlignment="Center">
           <MenuItem Header="_Ayuda" Classes="enlace-barra-superior">
             <MenuItem Header="_Acerca de SICAFIN" Click="AlSolicitarAcercaDe" />

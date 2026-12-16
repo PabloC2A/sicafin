@@ -15,8 +15,12 @@
                                RutaNavegacion="Inicio › Contabilidad › Registro y cierre › Notas de débito y crédito"
                                Subtitulo="Emite notas de débito o crédito contables sobre cuentas de ahorro con control de doble firma y alertas.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+          <WrapPanel ItemSpacing="10" LineSpacing="8">
+            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+            <Button Classes="boton-primario" Content="Registrar nota"
+                    Command="{Binding AbrirFormularioNotaCommand}" IsEnabled="{Binding PuedeEditar}" />
+          </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
@@ -27,55 +31,9 @@
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Registrar nota contable" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-              <StackPanel Spacing="4">
-                <TextBlock Text="Cuenta de ahorro vinculada" Classes="etiqueta-campo" />
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenCuentaAhorro}" TextWrapping="Wrap" />
-                </Border>
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Número de cuenta de ahorro" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding NumeroCuenta}"  AutomationProperties.Name="Número de cuenta de ahorro"/>
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Tipo de nota" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding TiposNota}" SelectedItem="{Binding TipoNota}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de nota"/>
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Monto (USD)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding MontoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto (USD)"/>
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Documento soporte *" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding DocumentoSoporte}"  AutomationProperties.Name="Documento soporte *"/>
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenAprobacionNota}" TextWrapping="Wrap" />
-                </Border>
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Supervisor aprobador (opcional)" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding SupervisoresDisponibles}" SelectedItem="{Binding SupervisorSeleccionado}"
-                          HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
-                          AutomationProperties.Name="Supervisor aprobador (opcional)" />
-              </StackPanel>
-            </diseno:GrillaCamposAdaptativa>
-            <TextBox Text="{Binding Motivo}" PlaceholderText="Motivo detallado de la nota contable"  AutomationProperties.Name="Registrar nota contable"/>
-            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar nota"
-                    Command="{Binding RegistrarNotaCommand}" />
+            <TextBlock Text="Notas registradas en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <SelectableTextBlock Text="{Binding ResumenNota}" TextWrapping="Wrap"
                                  IsVisible="{Binding ResumenNota, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          </StackPanel>
-        </Border>
-
-        <Border Classes="tarjeta">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Notas registradas en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaEstandar AnchoMinimoContenido="720" IsVisible="{Binding !PaginadorNotas.Vacio}">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="130,120,120,80,100,110,*" ColumnSpacing="8">

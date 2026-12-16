@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoNotaDebitoCredito"
+             x:DataType="pan:FormularioNotaDebitoCredito">
+  <dialogos:DialogoFormulario Titulo="Registrar nota contable"
+                              Subtitulo="Complete los datos de la nota antes de revisar y confirmar el registro."
+                              TextoAceptar="Registrar nota"
+                              ComandoAceptar="{Binding Pantalla.RegistrarNotaCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="510" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Cuenta de ahorro vinculada" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenCuentaAhorro}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Número de cuenta de ahorro" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding Pantalla.NumeroCuenta}"  AutomationProperties.Name="Número de cuenta de ahorro"/>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Tipo de nota" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.TiposNota}" SelectedItem="{Binding Pantalla.TipoNota}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de nota"/>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Monto (USD)" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding Pantalla.MontoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto (USD)"/>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Documento soporte *" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding Pantalla.DocumentoSoporte}"  AutomationProperties.Name="Documento soporte *"/>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenAprobacionNota}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.SupervisoresDisponibles}" SelectedItem="{Binding Pantalla.SupervisorSeleccionado}"
+                      HorizontalAlignment="Stretch"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
+                      AutomationProperties.Name="Supervisor aprobador (opcional)" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <TextBox Text="{Binding Pantalla.Motivo}" PlaceholderText="Motivo detallado de la nota contable"  AutomationProperties.Name="Registrar nota contable"/>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

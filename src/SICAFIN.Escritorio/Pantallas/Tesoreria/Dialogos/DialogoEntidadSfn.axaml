@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoEntidadSfn"
+             x:DataType="pan:FormularioEntidadSfn">
+  <dialogos:DialogoFormulario Titulo="Registrar o actualizar entidad del SFN"
+                              Subtitulo="Busque a la persona jurídica y complete los datos de la entidad."
+                              TextoAceptar="Guardar entidad SFN"
+                              ComandoAceptar="{Binding Pantalla.RegistrarOActualizarEntidadSfnCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="510" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Persona jurídica (RUC / cédula)" Classes="etiqueta-campo" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox Grid.Column="0" Text="{Binding Pantalla.IdentificacionPersonaEntidad}" PlaceholderText="RUC o cédula"
+                       AutomationProperties.Name="RUC o cédula de persona jurídica" />
+              <Button Grid.Column="1" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Buscar persona"
+                      Command="{Binding Pantalla.BuscarPersonaEntidadCommand}"
+                      AutomationProperties.Name="Buscar persona jurídica" />
+            </Grid>
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenPersonaEntidad}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Tipo de entidad" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.TiposEntidadSfn}" SelectedItem="{Binding Pantalla.TipoEntidad}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de entidad"/>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Código de entidad" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding Pantalla.CodigoEntidad}" AutomationProperties.Name="Código de entidad"/>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Entidad existente (para actualizar)" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenEntidadExistente}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

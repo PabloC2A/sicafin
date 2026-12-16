@@ -40,24 +40,24 @@
               <TextBlock Text="Crear nuevo rol" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
 
               <StackPanel Spacing="6">
-                <TextBlock Text="Nombre del rol *" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaNombreRol" Text="Nombre del rol *" Classes="etiqueta-campo" />
                 <TextBox x:Name="CampoNombreRol"
                          Text="{Binding Nombre, Mode=TwoWay}"
                          MaxLength="200"
                          PlaceholderText="Ej: Oficial de Crédito"
-                         AutomationProperties.Name="Nombre del rol" />
+                         AutomationProperties.LabeledBy="{Binding #EtiquetaNombreRol}" />
               </StackPanel>
 
               <StackPanel Spacing="6">
-                <TextBlock Text="Roles incompatibles (opcional)" Classes="etiqueta-campo" />
-                <TextBlock Text="Escriba el identificador identificador de cada rol incompatible, uno por línea."
-                           Classes="ayuda-campo" />
+                <TextBlock x:Name="EtiquetaIncompatibles" Text="Roles incompatibles (opcional)" Classes="etiqueta-campo" />
+                <TextBlock Text="Escriba el identificador de cada rol incompatible, uno por línea."
+                           Classes="ayuda-campo" TextWrapping="Wrap" />
                 <TextBox x:Name="CampoIncompatibles"
                          Text="{Binding IncompatiblesTexto, Mode=TwoWay}"
                          AcceptsReturn="True"
                          TextWrapping="Wrap"
                          MinHeight="110"
-                         AutomationProperties.Name="Identificadores de roles incompatibles" />
+                         AutomationProperties.LabeledBy="{Binding #EtiquetaIncompatibles}" />
               </StackPanel>
             </StackPanel>
           </Border>
@@ -96,7 +96,7 @@
                                    TextTrimming="CharacterEllipsis"
                                    ToolTip.Tip="{Binding Nombre}" />
                         <TextBlock Classes="texto-secundario" TextTrimming="CharacterEllipsis">
-                          <Run Text="{Binding CantidadPermisos}" FontWeight="SemiBold" /><Run Text=" permisos · " /><Run Text="{Binding RolId}" />
+                          <Run Text="{Binding CantidadPermisos}" FontWeight="SemiBold" /><Run Text=" permisos" />
                         </TextBlock>
                       </StackPanel>
                     </Grid>
@@ -133,7 +133,7 @@
               <TextBlock Text="{Binding RolSeleccionado.Nombre, TargetNullValue='Detalle del rol', FallbackValue='Detalle del rol'}"
                          Classes="encabezado-tarjeta"
                          IsVisible="{Binding !MostrarFormulario}"
-                         TextTrimming="CharacterEllipsis"
+                         TextWrapping="Wrap"
                          ToolTip.Tip="{Binding RolSeleccionado.Nombre}"  AutomationProperties.HeadingLevel="2"/>
 
               <StackPanel Spacing="4" IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -154,7 +154,7 @@
               </Border>
 
               <StackPanel Spacing="12" IsVisible="{Binding MostrarFormulario}">
-                <TextBlock Text="Permisos y topes en centavos *" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaPermisos" Text="Permisos y topes en centavos *" Classes="etiqueta-campo" />
                 <TextBlock Text="Escriba un permiso por línea: código del permiso, punto y coma y tope en centavos, sin decimales."
                            Classes="ayuda-campo" TextWrapping="Wrap" />
 
@@ -163,9 +163,9 @@
                          AcceptsReturn="True"
                          TextWrapping="Wrap"
                          MinHeight="180"
-                         AutomationProperties.Name="Permisos y topes en centavos" />
+                         AutomationProperties.LabeledBy="{Binding #EtiquetaPermisos}" />
 
-                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                <WrapPanel x:Name="AccionesNuevoRol" HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
                   <Button AutomationProperties.Name="Cancelar"
                           Classes="boton-secundario"
                           Content="Cancelar"
@@ -176,7 +176,7 @@
                           AutomationProperties.Name="Crear rol">
                     <prim:EtiquetaIcono Icono="ShieldCheckOutline" Texto="Crear rol" TamanoIcono="16" />
                   </Button>
-                </StackPanel>
+                </WrapPanel>
               </StackPanel>
 
               <StackPanel Spacing="8" IsVisible="{Binding !MostrarFormulario}">
@@ -202,7 +202,7 @@
                               CornerRadius="6"
                               Padding="10,6"
                               Margin="0,0,6,6">
-                        <TextBlock Text="{Binding}"
+                        <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding}"
                                    FontSize="{DynamicResource TamanoTextoDenso}"
                                    Foreground="{DynamicResource ColorTextoPrimario}" />
                       </Border>

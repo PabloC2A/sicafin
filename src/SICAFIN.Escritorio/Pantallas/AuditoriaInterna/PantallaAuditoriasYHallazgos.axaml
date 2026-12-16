@@ -35,10 +35,15 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar auditoría por identificador" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <form:CampoBusqueda TextoBusqueda="{Binding ConsultaAuditoriaId, Mode=TwoWay}" LongitudMaxima="36"
-                                    MarcadorPosicion="Código de auditoría"
+                                    MarcadorPosicion="Identificador de la auditoría"
                                     MostrarBotonLimpiar="False"
                                     ComandoBuscar="{Binding ConsultarAuditoriaCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenAuditoria}" TextWrapping="Wrap"
+              </StackPanel>
+            </Border>
+            <Border x:Name="TarjetaResultado" Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Hallazgos de la auditoría" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <SelectableTextBlock Text="{Binding ResumenAuditoria}" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"
                                      IsVisible="{Binding ResumenAuditoria, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaTexto DataContext="{Binding TablaHallazgos}" />
               </StackPanel>
@@ -77,7 +82,7 @@
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Calificación SEPS" Texto="{Binding RegistroCalificacionSeps}" />
                 </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Guardar auditor"
+                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Guardar auditor"
                         Command="{Binding RegistrarAuditorCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenAuditor}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenAuditor, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -116,7 +121,7 @@
                 <form:CampoTexto Etiqueta="Actividades del plan" Texto="{Binding PlanActividades}" Multilinea="True" />
                 <CheckBox Content="Incluye verificación independiente PLA" IsChecked="{Binding EsVerificacionPla}" />
                 <form:CampoTexto Etiqueta="Conclusión verificación PLA (si aplica)" Texto="{Binding VerificacionPlaConclusion}" Multilinea="True" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Abrir auditoría"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Abrir auditoría"
                         Command="{Binding AbrirAuditoriaCommand}" />
               </StackPanel>
             </Border>
@@ -146,7 +151,7 @@
                 <form:CampoTexto Etiqueta="Condición *" Texto="{Binding HallazgoCondicion}" Multilinea="True" />
                 <form:CampoTexto Etiqueta="Criterio normativo" Texto="{Binding HallazgoCriterio}" Multilinea="True" />
                 <form:CampoTexto Etiqueta="Recomendación" Texto="{Binding HallazgoRecomendacion}" Multilinea="True" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar hallazgo"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar hallazgo"
                         Command="{Binding RegistrarHallazgoCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenHallazgo}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenHallazgo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -167,7 +172,7 @@
                   <form:CampoTexto Etiqueta="Identificador archivo informe (opcional)" Texto="{Binding InformeArchivoId}" LongitudMaxima="36" />
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Opinión de auditoría *" Texto="{Binding InformeOpinion}" Multilinea="True" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Emitir informe final"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Emitir informe final"
                         Command="{Binding SolicitarInformeCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenInforme}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenInforme, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

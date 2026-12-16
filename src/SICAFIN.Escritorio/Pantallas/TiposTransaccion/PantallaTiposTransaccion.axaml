@@ -5,6 +5,7 @@
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaTiposTransaccion"
              x:DataType="pan:PantallaTiposTransaccionViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -18,10 +19,10 @@
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
-    <Border Classes="banner-informativo"
-            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-    </Border>
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
       <StackPanel Spacing="16">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
@@ -51,14 +52,14 @@
             <TextBlock Text="Tipos registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <tablas:TablaEstandar AnchoMinimoContenido="880">
               <tablas:TablaEstandar.Encabezado>
-                <Grid ColumnDefinitions="2*,85,110,100,130,165,115" ColumnSpacing="12">
+                <Grid ColumnDefinitions="2*,105,110,90,130,165,88" ColumnSpacing="12">
                   <TextBlock Text="CÓDIGO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="MÓDULO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="2" Text="NATURALEZA" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="3" Text="EFECTIVO" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="4" Text="NORMATIVA" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="5" Text="DOBLE FIRMA" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="6" Text="ACCIÓN" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="3" Text="EFECTIVO" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+                  <TextBlock Grid.Column="4" Text="NORMATIVA" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+                  <TextBlock Grid.Column="5" Text="DOBLE FIRMA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                  <TextBlock Grid.Column="6" Text="ACCIÓN" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
               <tablas:TablaEstandar.Filas>
@@ -66,17 +67,21 @@
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaTipoTransaccion">
                       <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="2*,85,110,100,130,165,115" ColumnSpacing="12">
+                        <Grid ColumnDefinitions="2*,105,110,90,130,165,88" ColumnSpacing="12">
                           <TextBlock Text="{Binding Codigo}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="1" Text="{Binding Modulo}" TextWrapping="Wrap" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="2" Text="{Binding Naturaleza}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="3" Text="{Binding AfectaEfectivo}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="3" Text="{Binding AfectaEfectivo}" TextAlignment="Center" VerticalAlignment="Center" />
                           <prim:InsigniaEstado Grid.Column="4" Texto="{Binding EstadoNormativo}" Tipo="{Binding TipoInsignia}"
-                                               HorizontalAlignment="Left" VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="5" Text="{Binding DobleFirma}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                          <Button Grid.Column="6" x:Name="ConfigurarTipoTransaccion" Classes="boton-secundario" Content="Configurar"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="5" Text="{Binding DobleFirma}" TextWrapping="Wrap" TextAlignment="Right" VerticalAlignment="Center" />
+                          <Button Grid.Column="6" x:Name="ConfigurarTipoTransaccion" Classes="boton-accion-fila"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  AutomationProperties.Name="Configurar tipo de transacción" ToolTip.Tip="Configurar tipo de transacción"
                                   IsVisible="{Binding PuedeConfigurar}" CommandParameter="{Binding}"
-                                  Command="{Binding $parent[pan:PantallaTiposTransaccion].((pan:PantallaTiposTransaccionViewModel)DataContext).EditarCommand}" />
+                                  Command="{Binding $parent[pan:PantallaTiposTransaccion].((pan:PantallaTiposTransaccionViewModel)DataContext).EditarCommand}">
+                            <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" Foreground="{DynamicResource ColorPrimario}" />
+                          </Button>
                         </Grid>
                       </Border>
                     </DataTemplate>

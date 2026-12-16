@@ -48,8 +48,8 @@
                     <Grid ColumnDefinitions="200,70,110,110,110,*" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="GARANTÍA ID" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="TIPO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="AVALÚO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="3" Text="COBERTURA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="AVALÚO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="3" Text="COBERTURA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                       <TextBlock Grid.Column="4" Text="FECHA" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="5" Text="PERITO" Classes="encabezado-lista-entidad" />
                     </Grid>
@@ -61,10 +61,10 @@
                         <DataTemplate x:DataType="pan:FilaGarantiaRegistradaTabla">
                           <Border Classes="fila-datos">
                             <Grid ColumnDefinitions="200,70,110,110,110,*" ColumnSpacing="8">
-                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding GarantiaId}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding GarantiaId}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding GarantiaId}" />
                               <TextBlock Grid.Column="1" Text="{Binding Tipo}" />
-                              <TextBlock Grid.Column="2" Text="{Binding ValorAvaluo}" />
-                              <TextBlock Grid.Column="3" Text="{Binding ValorCubierto}" />
+                              <TextBlock Grid.Column="2" Text="{Binding ValorAvaluo}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="3" Text="{Binding ValorCubierto}" TextAlignment="Right" />
                               <TextBlock Grid.Column="4" Text="{Binding FechaAvaluo, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
                               <TextBlock Grid.Column="5" Text="{Binding Perito}" TextTrimming="CharacterEllipsis" />
                             </Grid>
@@ -167,8 +167,8 @@
                     <Grid ColumnDefinitions="200,200,100,120,*" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="GARANTE ID" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="SOCIO GARANTE" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="BLOQUEO %" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="3" Text="MONTO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="BLOQUEO %" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="3" Text="MONTO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                       <TextBlock Grid.Column="4" Text="ESTADO" Classes="encabezado-lista-entidad" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
@@ -178,10 +178,10 @@
                         <DataTemplate x:DataType="pan:FilaGaranteRegistradoTabla">
                           <Border Classes="fila-datos">
                             <Grid ColumnDefinitions="200,200,100,120,*" ColumnSpacing="8">
-                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding GaranteId}" TextTrimming="CharacterEllipsis" />
-                              <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding SocioGaranteId}" TextTrimming="CharacterEllipsis" />
-                              <TextBlock Grid.Column="2" Text="{Binding PorcentajeBloqueo}" />
-                              <TextBlock Grid.Column="3" Text="{Binding MontoBloqueado}" />
+                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding GaranteId}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding GaranteId}" />
+                              <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding SocioGaranteId}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SocioGaranteId}" />
+                              <TextBlock Grid.Column="2" Text="{Binding PorcentajeBloqueo}" TextAlignment="Right" />
+                              <TextBlock Grid.Column="3" Text="{Binding MontoBloqueado}" TextAlignment="Right" />
                               <TextBlock Grid.Column="4" Text="{Binding EstadoBloqueo}" />
                             </Grid>
                           </Border>

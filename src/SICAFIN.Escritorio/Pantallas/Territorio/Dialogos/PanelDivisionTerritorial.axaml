@@ -22,20 +22,35 @@
                     HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding #EtiquetaTipoRegistro}" />
         </StackPanel>
 
-        <diseno:GrillaCamposAdaptativa IsVisible="{Binding Pantalla.EsProvincia}" AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+        <TextBlock Text="Datos del registro" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa IsVisible="{Binding Pantalla.EsProvincia}" AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <form:CampoTexto Etiqueta="Código INEC provincia *" Texto="{Binding Pantalla.ProvinciaId}" />
           <form:CampoTexto Etiqueta="Nombre de provincia *" Texto="{Binding Pantalla.ProvinciaNombre}" />
         </diseno:GrillaCamposAdaptativa>
 
-        <diseno:GrillaCamposAdaptativa IsVisible="{Binding Pantalla.EsCanton}" AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+        <diseno:GrillaCamposAdaptativa IsVisible="{Binding Pantalla.EsCanton}" AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <form:CampoTexto Etiqueta="Código INEC cantón *" Texto="{Binding Pantalla.CantonId}" />
-          <form:CampoTexto Etiqueta="Código INEC provincia *" Texto="{Binding Pantalla.CantonProvinciaId}" />
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaProvinciaCanton" Text="Provincia *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.ProvinciasDisponibles}"
+                      SelectedItem="{Binding Pantalla.ProvinciaPadreSeleccionada, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch"
+                      PlaceholderText="Seleccione una provincia..."
+                      AutomationProperties.LabeledBy="{Binding #EtiquetaProvinciaCanton}" />
+          </StackPanel>
           <form:CampoTexto Etiqueta="Nombre de cantón *" Texto="{Binding Pantalla.CantonNombre}" />
         </diseno:GrillaCamposAdaptativa>
 
-        <diseno:GrillaCamposAdaptativa IsVisible="{Binding Pantalla.EsParroquia}" AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+        <diseno:GrillaCamposAdaptativa IsVisible="{Binding Pantalla.EsParroquia}" AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <form:CampoTexto Etiqueta="Código INEC parroquia *" Texto="{Binding Pantalla.ParroquiaId}" />
-          <form:CampoTexto Etiqueta="Código INEC cantón *" Texto="{Binding Pantalla.ParroquiaCantonId}" />
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaCantonParroquia" Text="Cantón *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.CantonesDisponibles}"
+                      SelectedItem="{Binding Pantalla.CantonPadreSeleccionado, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch"
+                      PlaceholderText="Seleccione un cantón..."
+                      AutomationProperties.LabeledBy="{Binding #EtiquetaCantonParroquia}" />
+          </StackPanel>
           <form:CampoTexto Etiqueta="Nombre de parroquia *" Texto="{Binding Pantalla.ParroquiaNombre}" />
           <StackPanel Spacing="4">
             <TextBlock x:Name="EtiquetaTipoParroquia" Text="Tipo de parroquia *" Classes="etiqueta-campo" />
@@ -45,7 +60,7 @@
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
 
-        <diseno:GrillaCamposAdaptativa IsVisible="{Binding Pantalla.EsTipoRelacion}" AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+        <diseno:GrillaCamposAdaptativa IsVisible="{Binding Pantalla.EsTipoRelacion}" AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <Border Classes="resumen-operacion">
             <StackPanel Spacing="6">
               <TextBlock Text="{Binding Pantalla.ResumenTipoRelacion}" TextWrapping="Wrap" />

@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoSenalAlerta"
+             x:DataType="pan:FormularioSenalAlerta">
+  <dialogos:DialogoFormulario Titulo="Registrar señal de alerta"
+                              Subtitulo="Registrar una definición no genera alertas ni inicia una revisión de personas."
+                              MostrarBotonAceptar="False"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Código *" Classes="etiqueta-campo" />
+          <TextBox x:Name="CodigoSenal" Text="{Binding Pantalla.Codigo, Mode=TwoWay}" MaxLength="200"
+                   AutomationProperties.Name="Código de la señal" />
+        </StackPanel>
+        <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Descripción *" Classes="etiqueta-campo" />
+            <TextBox x:Name="DescripcionSenal" Text="{Binding Pantalla.Descripcion, Mode=TwoWay}" MaxLength="2000"
+                     TextWrapping="Wrap" AcceptsReturn="True" MinHeight="88" AutomationProperties.Name="Descripción de la señal" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Tipología *" Classes="etiqueta-campo" />
+            <TextBox x:Name="TipologiaSenal" Text="{Binding Pantalla.Tipologia, Mode=TwoWay}" MaxLength="2000"
+                     TextWrapping="Wrap" AcceptsReturn="True" MinHeight="88" AutomationProperties.Name="Tipología de la señal" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+
+    <dialogos:DialogoFormulario.AccionesAdicionales>
+      <Button x:Name="RegistrarSenal" Classes="boton-primario" Content="Registrar señal"
+              IsEnabled="{Binding Pantalla.PuedeEditar}" Command="{Binding Pantalla.RegistrarCommand}" />
+    </dialogos:DialogoFormulario.AccionesAdicionales>
+  </dialogos:DialogoFormulario>
+</UserControl>

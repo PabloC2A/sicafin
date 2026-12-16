@@ -27,7 +27,7 @@
             <tablas:TablaEstandar x:Name="TablaOrganos" AnchoMinimoContenido="820"
                                   IsVisible="{Binding !PaginadorOrganos.Vacio}">
               <tablas:TablaEstandar.Encabezado>
-                <Grid ColumnDefinitions="290,180,180,140" ColumnSpacing="12">
+                <Grid ColumnDefinitions="290,180,160,*" ColumnSpacing="12">
                   <TextBlock Grid.Column="0" Text="IDENTIFICADOR" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="TIPO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="2" Text="MODALIDAD" Classes="encabezado-lista-entidad" />
@@ -41,11 +41,11 @@
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaOrganoTabla">
                       <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="290,180,180,140" ColumnSpacing="12">
+                        <Grid ColumnDefinitions="290,180,160,*" ColumnSpacing="12">
                           <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding OrganoId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="{DynamicResource TamanoTextoDenso}" FontWeight="SemiBold" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="2" Text="{Binding Modalidad}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="3" Text="{Binding Integracion}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="3" Text="{Binding Integracion}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Integracion}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                         </Grid>
                       </Border>
                     </DataTemplate>

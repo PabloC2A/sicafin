@@ -51,6 +51,7 @@
     <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
     <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
     <Setter Property="Padding" Value="{DynamicResource RellenoControl}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 
   <Style Selector="ComboBox:pointerover /template/ Border#Background">
@@ -76,12 +77,15 @@
     <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
     <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
     <Setter Property="Padding" Value="0" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 
   <!-- Aísla el botón interno de FluentAvalonia para evitar doble relleno sobre DatePicker. -->
   <Style Selector="DatePicker /template/ Button#PART_FlyoutButton">
     <Setter Property="Padding" Value="0" />
-    <Setter Property="MinHeight" Value="38" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="MinWidth" Value="0" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Background" Value="Transparent" />
@@ -104,6 +108,7 @@
     <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
     <Setter Property="MinHeight" Value="{DynamicResource AltoMinimoControl}" />
     <Setter Property="Padding" Value="{DynamicResource RellenoControl}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
 
   <Style Selector="CalendarDatePicker Button#PART_Button,
@@ -111,6 +116,7 @@
     <Setter Property="Padding" Value="8,0" />
     <Setter Property="MinHeight" Value="0" />
     <Setter Property="MinWidth" Value="32" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Background" Value="Transparent" />
   </Style>

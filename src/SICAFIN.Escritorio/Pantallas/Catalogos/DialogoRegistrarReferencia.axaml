@@ -4,6 +4,7 @@
              xmlns:dia="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoRegistrarReferencia"
+             x:Name="FormularioReferencia"
              x:DataType="pan:PantallaCatalogosExternosViewModel">
   <dia:DialogoFormulario Titulo="Registrar tabla de referencia"
                          Subtitulo="Agregue un nivel de jerarquía normativa o una política de retención documental."
@@ -12,7 +13,7 @@
     <dia:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="14" IsEnabled="{Binding PuedeEditar}">
         <StackPanel Spacing="4">
-          <TextBlock Text="Tipo de tabla *" Classes="etiqueta-campo" />
+          <TextBlock x:Name="EtiquetaTipoReferencia" Text="Tipo de tabla *" Classes="etiqueta-campo" />
           <ComboBox x:Name="TipoReferencia" ItemsSource="{Binding TiposReferencia}"
                     SelectedItem="{Binding TipoReferencia, Mode=TwoWay}" HorizontalAlignment="Stretch"
                     AutomationProperties.Name="Tipo de tabla de referencia">
@@ -22,33 +23,33 @@
           </ComboBox>
         </StackPanel>
         <StackPanel Spacing="12" IsVisible="{Binding MostrarJerarquia}">
-          <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="180" ColumnSpacing="14" RowSpacing="10">
+          <diseno:GrillaCamposAdaptativa x:Name="CamposJerarquiaReferencia" ColumnasMaximas="2" AnchoColapso="420" ColumnSpacing="14" RowSpacing="10">
             <StackPanel Spacing="4">
-              <TextBlock Text="Nivel *" Classes="etiqueta-campo" />
+              <TextBlock x:Name="EtiquetaNivelReferencia" Text="Nivel *" Classes="etiqueta-campo" />
               <TextBox x:Name="NivelReferencia" MaxLength="10" Text="{Binding NivelReferencia, Mode=TwoWay}"
-                       AutomationProperties.Name="Nivel de jerarquía" />
+                       AutomationProperties.LabeledBy="{Binding #EtiquetaNivelReferencia}" />
             </StackPanel>
             <StackPanel Spacing="4">
-              <TextBlock Text="Nombre *" Classes="etiqueta-campo" />
+              <TextBlock x:Name="EtiquetaNombreReferencia" Text="Nombre *" Classes="etiqueta-campo" />
               <TextBox x:Name="NombreReferencia" MaxLength="200" Text="{Binding NombreReferencia, Mode=TwoWay}"
-                       AutomationProperties.Name="Nombre del nivel" />
+                       AutomationProperties.LabeledBy="{Binding #EtiquetaNombreReferencia}" />
             </StackPanel>
           </diseno:GrillaCamposAdaptativa>
           <StackPanel Spacing="4">
-            <TextBlock Text="Ejemplo *" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaEjemploReferencia" Text="Ejemplo *" Classes="etiqueta-campo" />
             <TextBox x:Name="EjemploReferencia" MaxLength="2000" Text="{Binding EjemploReferencia, Mode=TwoWay}"
-                     TextWrapping="Wrap" AcceptsReturn="True" MinHeight="68" AutomationProperties.Name="Ejemplo del nivel" />
+                     TextWrapping="Wrap" AcceptsReturn="True" MinHeight="68" AutomationProperties.LabeledBy="{Binding #EtiquetaEjemploReferencia}" />
           </StackPanel>
         </StackPanel>
         <StackPanel Spacing="12" IsVisible="{Binding MostrarPolitica}">
-          <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="180" ColumnSpacing="14" RowSpacing="10">
+          <diseno:GrillaCamposAdaptativa x:Name="CamposPoliticaReferencia" ColumnasMaximas="2" AnchoColapso="420" ColumnSpacing="14" RowSpacing="10">
             <StackPanel Spacing="4">
-              <TextBlock Text="Tipo de registro *" Classes="etiqueta-campo" />
+              <TextBlock x:Name="EtiquetaTipoRegistroReferencia" Text="Tipo de registro *" Classes="etiqueta-campo" />
               <TextBox x:Name="TipoRegistroReferencia" MaxLength="200" Text="{Binding TipoRegistroReferencia, Mode=TwoWay}"
-                       AutomationProperties.Name="Tipo de registro documental" />
+                       AutomationProperties.LabeledBy="{Binding #EtiquetaTipoRegistroReferencia}" />
             </StackPanel>
             <StackPanel Spacing="4">
-              <TextBlock Text="Soporte *" Classes="etiqueta-campo" />
+              <TextBlock x:Name="EtiquetaSoporteReferencia" Text="Soporte *" Classes="etiqueta-campo" />
               <ComboBox x:Name="SoporteReferencia" ItemsSource="{Binding SoportesReferencia}"
                         SelectedItem="{Binding SoporteReferencia, Mode=TwoWay}" HorizontalAlignment="Stretch"
                         AutomationProperties.Name="Soporte documental">
@@ -58,20 +59,20 @@
               </ComboBox>
             </StackPanel>
             <StackPanel Spacing="4">
-              <TextBlock Text="Evento de inicio *" Classes="etiqueta-campo" />
+              <TextBlock x:Name="EtiquetaEventoReferencia" Text="Evento de inicio *" Classes="etiqueta-campo" />
               <TextBox x:Name="EventoReferencia" MaxLength="200" Text="{Binding EventoReferencia, Mode=TwoWay}"
-                       AutomationProperties.Name="Evento de inicio de retención" />
+                       AutomationProperties.LabeledBy="{Binding #EtiquetaEventoReferencia}" />
             </StackPanel>
             <StackPanel Spacing="4">
-              <TextBlock Text="Plazo en años *" Classes="etiqueta-campo" />
+              <TextBlock x:Name="EtiquetaAniosReferencia" Text="Plazo en años *" Classes="etiqueta-campo" />
               <TextBox x:Name="AniosReferencia" MaxLength="10" Text="{Binding AniosReferencia, Mode=TwoWay}"
-                       AutomationProperties.Name="Plazo de retención en años" />
+                       AutomationProperties.LabeledBy="{Binding #EtiquetaAniosReferencia}" />
             </StackPanel>
           </diseno:GrillaCamposAdaptativa>
           <StackPanel Spacing="4">
-            <TextBlock Text="Identificador del artículo normativo *" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaArticuloReferencia" Text="Identificador del artículo normativo *" Classes="etiqueta-campo" />
             <TextBox x:Name="ArticuloReferencia" MaxLength="36" Text="{Binding ArticuloReferencia, Mode=TwoWay}"
-                     AutomationProperties.Name="Identificador del artículo normativo" />
+                     AutomationProperties.LabeledBy="{Binding #EtiquetaArticuloReferencia}" />
             <TextBlock Text="Ingrese el identificador de un artículo ya registrado. No se consulta un catálogo externo."
                        Classes="ayuda-campo" TextWrapping="Wrap" />
           </StackPanel>
@@ -79,8 +80,8 @@
       </StackPanel>
     </dia:DialogoFormulario.ContenidoFormulario>
     <dia:DialogoFormulario.AccionesAdicionales>
-      <WrapPanel>
-        <Button x:Name="VerificarReferencia" Classes="boton-secundario" Content="Verificar resultado" Margin="0,0,8,0"
+      <WrapPanel ItemSpacing="8" LineSpacing="8">
+        <Button x:Name="VerificarReferencia" Classes="boton-secundario" Content="Verificar resultado"
                 IsVisible="{Binding !CapturaHabilitada}" IsEnabled="{Binding !Ocupado}" Command="{Binding VerificarCommand}" />
         <Button x:Name="ConfirmarReferencia" Classes="boton-primario" Content="Registrar tabla"
                 IsEnabled="{Binding PuedeEditar}" Command="{Binding ConfirmarReferenciaCommand}" />

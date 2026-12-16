@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoEmitirEstadoFinanciero"
+             x:DataType="pan:FormularioEmitirEstadoFinanciero">
+  <dialogos:DialogoFormulario Titulo="Emitir estado financiero o juego completo"
+                              Subtitulo="Revise el período contable y seleccione el tipo de estado para la emisión individual."
+                              TextoAceptar="Emitir estado"
+                              ComandoAceptar="{Binding Pantalla.EmitirEstadoFinancieroCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="510" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Período contable" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenPeriodoEmision}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Tipo de estado financiero" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.TiposEstado}" SelectedItem="{Binding Pantalla.TipoEstado}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de estado financiero"/>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Archivo adjunto (opcional)" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenArchivoEmision}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+    <dialogos:DialogoFormulario.AccionesAdicionales>
+      <Button Classes="boton-secundario" Margin="0,0,12,0" Content="Emitir juego completo"
+              Command="{Binding Pantalla.EmitirJuegoEstadosCommand}" IsEnabled="{Binding Pantalla.PuedeEditar}" />
+    </dialogos:DialogoFormulario.AccionesAdicionales>
+  </dialogos:DialogoFormulario>
+</UserControl>

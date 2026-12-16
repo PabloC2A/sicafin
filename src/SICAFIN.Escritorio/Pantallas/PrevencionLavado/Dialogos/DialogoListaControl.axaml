@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoListaControl"
+             x:DataType="pan:FormularioListaControl">
+  <dialogos:DialogoFormulario Titulo="Registrar versión de lista de control"
+                              Subtitulo="Este registro no descarga el contenido de la lista ni ejecuta controles."
+                              MostrarBotonAceptar="False"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Fuente *" Classes="etiqueta-campo" />
+            <TextBox x:Name="FuenteLista" Text="{Binding Pantalla.Fuente, Mode=TwoWay}" MaxLength="200"
+                     AutomationProperties.Name="Fuente de la lista" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Fecha de versión *" Classes="etiqueta-campo" />
+            <form:CampoFecha x:Name="VersionLista" AutomationProperties.Name="Fecha de versión de la lista"
+                             SelectedDate="{Binding Pantalla.Version, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+
+    <dialogos:DialogoFormulario.AccionesAdicionales>
+      <Button x:Name="RegistrarLista" Classes="boton-primario" Content="Registrar versión"
+              IsEnabled="{Binding Pantalla.PuedeEditar}" Command="{Binding Pantalla.RegistrarCommand}" />
+    </dialogos:DialogoFormulario.AccionesAdicionales>
+  </dialogos:DialogoFormulario>
+</UserControl>

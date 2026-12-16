@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:dia="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -27,9 +28,14 @@
                      TextWrapping="Wrap" />
         </Border>
         <StackPanel Spacing="4">
-          <TextBlock Text="Identificador de la resolución aprobada *" Classes="etiqueta-campo" TextWrapping="Wrap" />
-          <TextBox x:Name="ResolucionAccionAhorro" Text="{Binding ResolucionCambio, Mode=TwoWay}" MaxLength="36"
-                   AutomationProperties.Name="Identificador de resolución aprobada" />
+          <TextBlock Text="Resolución aprobada *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+          <ComboBox x:Name="ResolucionAccionAhorro"
+                    ItemsSource="{Binding ResolucionesDisponibles}"
+                    SelectedItem="{Binding ResolucionCambioSeleccionada, Mode=TwoWay}"
+                    DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                    HorizontalAlignment="Stretch"
+                    PlaceholderText="Seleccione una resolución..."
+                    AutomationProperties.Name="Resolución aprobada" />
         </StackPanel>
         <StackPanel IsVisible="{Binding EsRetiro}" Spacing="4">
           <CheckBox x:Name="IndicarFechaRetiroAhorro" Content="Indicar fecha de fin de vigencia"
@@ -37,11 +43,12 @@
           <TextBlock Text="Si no indica una fecha, el servicio aplica la fecha de fin correspondiente."
                      Classes="ayuda-campo" TextWrapping="Wrap" />
         </StackPanel>
-        <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="185"
+        <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoColapso="400"
                                         ColumnSpacing="12" RowSpacing="10" IsVisible="{Binding MostrarFechaCambio}">
           <StackPanel Spacing="4">
-            <TextBlock Text="{Binding EtiquetaFechaCambio}" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaVigenciaCambio" Text="{Binding EtiquetaFechaCambio}" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha x:Name="FechaAccionAhorro" AutomationProperties.Name="{Binding EtiquetaFechaCambio}"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaVigenciaCambio}"
                              SelectedDate="{Binding FechaCambio, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" />
           </StackPanel>
           <StackPanel Spacing="4" IsVisible="{Binding MostrarTasaCambio}">
@@ -57,7 +64,7 @@
             <TextBox x:Name="RiesgosAhorro" Text="{Binding RiesgosEvaluacion, Mode=TwoWay}" AcceptsReturn="True"
                      MinHeight="68" TextWrapping="Wrap" AutomationProperties.Name="Riesgos identificados" />
           </StackPanel>
-          <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="185" ColumnSpacing="12" RowSpacing="10">
+          <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoColapso="400" ColumnSpacing="12" RowSpacing="10">
             <StackPanel Spacing="4">
               <TextBlock Text="Nivel de riesgo *" Classes="etiqueta-campo" />
               <ComboBox x:Name="NivelRiesgoAhorro" ItemsSource="{Binding NivelesEvaluacion}"
@@ -65,8 +72,9 @@
                         AutomationProperties.Name="Nivel de riesgo" />
             </StackPanel>
             <StackPanel Spacing="4">
-              <TextBlock Text="Fecha de evaluación *" Classes="etiqueta-campo" />
+              <TextBlock x:Name="EtiquetaEvaluacionAhorro" Text="Fecha de evaluación *" Classes="etiqueta-campo" />
               <form:CampoFecha x:Name="FechaEvaluacionAhorro" AutomationProperties.Name="Fecha de evaluación"
+                               AutomationProperties.LabeledBy="{Binding #EtiquetaEvaluacionAhorro}"
                                SelectedDate="{Binding FechaEvaluacion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" />
             </StackPanel>
           </diseno:GrillaCamposAdaptativa>
@@ -76,17 +84,21 @@
                      MinHeight="68" TextWrapping="Wrap" AutomationProperties.Name="Controles de riesgo" />
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Identificador de la resolución de evaluación (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
-            <TextBox Text="{Binding ResolucionEvaluacion, Mode=TwoWay}" MaxLength="36"
-                     AutomationProperties.Name="Identificador de la resolución de evaluación" />
-            <TextBlock Text="Si lo deja vacío, el servicio usa la resolución de activación." Classes="ayuda-campo" TextWrapping="Wrap" />
+            <TextBlock Text="Resolución de evaluación (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <ComboBox ItemsSource="{Binding ResolucionesEvaluacionDisponibles}"
+                      SelectedItem="{Binding ResolucionEvaluacionSeleccionada, Mode=TwoWay}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
+                      HorizontalAlignment="Stretch"
+                      PlaceholderText="Usar la misma resolución de activación"
+                      AutomationProperties.Name="Resolución de evaluación" />
+            <TextBlock Text="Si no elige otra resolución, el servicio usa la resolución de activación." Classes="ayuda-campo" TextWrapping="Wrap" />
           </StackPanel>
         </StackPanel>
       </StackPanel>
     </dia:DialogoFormulario.ContenidoFormulario>
     <dia:DialogoFormulario.AccionesAdicionales>
-      <WrapPanel>
-        <Button x:Name="VerificarAccionAhorro" Classes="boton-secundario" Content="Verificar resultado" Margin="0,0,8,0"
+      <WrapPanel ItemSpacing="8" LineSpacing="8">
+        <Button x:Name="VerificarAccionAhorro" Classes="boton-secundario" Content="Verificar resultado"
                 IsVisible="{Binding !CapturaHabilitada}" IsEnabled="{Binding !Ocupado}" Command="{Binding VerificarCommand}" />
         <Button x:Name="ConfirmarAccionAhorro" Content="{Binding TituloCambio}"
                 Classes.boton-primario="{Binding !EsRetiro}" Classes.boton-precaucion="{Binding EsRetiro}"

@@ -33,13 +33,13 @@
             <tablas:TablaEstandar x:Name="TablaSesiones" AnchoMinimoContenido="960"
                                   IsVisible="{Binding !PaginadorSesiones.Vacio}">
               <tablas:TablaEstandar.Encabezado>
-                <Grid ColumnDefinitions="230,140,120,110,180,100,110" ColumnSpacing="12">
+                <Grid ColumnDefinitions="230,*,105,105,150,92,75" ColumnSpacing="12">
                   <TextBlock Grid.Column="0" Text="IDENTIFICADOR" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="ÓRGANO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="2" Text="CLASE" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="3" Text="MODALIDAD" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="4" Text="INICIO" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="5" Text="ASISTENCIA" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="5" Text="ASISTENCIA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                   <TextBlock Grid.Column="6" Text="QUÓRUM" Classes="encabezado-lista-entidad" />
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
@@ -50,13 +50,13 @@
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaSesionTabla">
                       <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="230,140,120,110,180,100,110" ColumnSpacing="12">
+                        <Grid ColumnDefinitions="230,*,105,105,150,92,75" ColumnSpacing="12">
                           <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding SesionId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="1" Text="{Binding Organo}" FontSize="{DynamicResource TamanoTextoDenso}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding Organo}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Organo}" FontSize="{DynamicResource TamanoTextoDenso}" FontWeight="SemiBold" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="2" Text="{Binding Clase}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="3" Text="{Binding Modalidad}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="4" Classes="entidad-mono" Text="{Binding InicioUtc}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="5" Text="{Binding Asistencia}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="5" Text="{Binding Asistencia}" TextAlignment="Right" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="6" Text="{Binding Quorum}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                         </Grid>
                       </Border>

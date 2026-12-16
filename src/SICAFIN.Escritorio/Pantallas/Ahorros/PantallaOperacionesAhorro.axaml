@@ -28,6 +28,7 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="14">
                 <TextBlock Text="Depósito de ahorro en efectivo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock Text="Cuenta de ahorro" Classes="etiqueta-campo" />
                 <form:CampoBusqueda x:Name="BusquedaCuentaDeposito" TextoBusqueda="{Binding CuentaDeposito}"
                                     MarcadorPosicion="Número o código de cuenta"
                                     AutomationProperties.Name="Número de cuenta o identificador"
@@ -36,6 +37,11 @@
                         IsVisible="{Binding ResumenCuentaDeposito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                   <SelectableTextBlock Text="{Binding ResumenCuentaDeposito}" TextWrapping="Wrap" />
                 </Border>
+              </StackPanel>
+            </Border>
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="14">
+                <TextBlock Text="Datos del movimiento" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="6">
                     <TextBlock Text="Monto a depositar (USD)" Classes="etiqueta-campo" />
@@ -76,12 +82,12 @@
                 </Expander>
                 <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar depósito"
                         Command="{Binding DepositarCommand}" />
-                <Border Classes="resumen-operacion"
-                        IsVisible="{Binding ResumenResultadoDeposito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <SelectableTextBlock Text="{Binding ResumenResultadoDeposito}" TextWrapping="Wrap" />
-                </Border>
               </StackPanel>
             </Border>
+              <Border Classes="resumen-operacion"
+                      IsVisible="{Binding ResumenResultadoDeposito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <SelectableTextBlock Text="{Binding ResumenResultadoDeposito}" TextWrapping="Wrap" />
+              </Border>
           </StackPanel>
         </TabItem>
 
@@ -90,6 +96,7 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="14">
                 <TextBlock Text="Retiro de ahorro en efectivo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock Text="Cuenta de ahorro" Classes="etiqueta-campo" />
                 <form:CampoBusqueda x:Name="BusquedaCuentaRetiro" TextoBusqueda="{Binding CuentaRetiro}"
                                     MarcadorPosicion="Número o código de cuenta"
                                     AutomationProperties.Name="Número de cuenta o identificador"
@@ -98,6 +105,11 @@
                         IsVisible="{Binding ResumenCuentaRetiro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                   <SelectableTextBlock Text="{Binding ResumenCuentaRetiro}" TextWrapping="Wrap" />
                 </Border>
+              </StackPanel>
+            </Border>
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="14">
+                <TextBlock Text="Datos del movimiento" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="6">
                     <TextBlock Text="Monto a retirar (USD)" Classes="etiqueta-campo" />
@@ -151,12 +163,12 @@
                 </Expander>
                 <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar retiro"
                         Command="{Binding RetirarCommand}" />
-                <Border Classes="resumen-operacion"
-                        IsVisible="{Binding ResumenResultadoRetiro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <SelectableTextBlock Text="{Binding ResumenResultadoRetiro}" TextWrapping="Wrap" />
-                </Border>
               </StackPanel>
             </Border>
+              <Border Classes="resumen-operacion"
+                      IsVisible="{Binding ResumenResultadoRetiro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <SelectableTextBlock Text="{Binding ResumenResultadoRetiro}" TextWrapping="Wrap" />
+              </Border>
           </StackPanel>
         </TabItem>
 
@@ -165,22 +177,35 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="14">
                 <TextBlock Text="Transferencia entre cuentas de ahorro" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <form:CampoBusqueda x:Name="BusquedaCuentaOrigen" TextoBusqueda="{Binding CuentaOrigen}"
-                                    MarcadorPosicion="Cuenta origen (número o código)"
-                                    AutomationProperties.Name="Cuenta origen (número o identificador)"
-                                    ComandoBuscar="{Binding ConsultarOrigenTransferenciaCommand}" />
-                <Border Classes="resumen-operacion"
-                        IsVisible="{Binding ResumenCuentaOrigen, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <SelectableTextBlock Text="{Binding ResumenCuentaOrigen}" TextWrapping="Wrap" />
-                </Border>
-                <form:CampoBusqueda x:Name="BusquedaCuentaDestino" TextoBusqueda="{Binding CuentaDestino}"
-                                    MarcadorPosicion="Cuenta destino (número o código)"
-                                    AutomationProperties.Name="Cuenta destino (número o identificador)"
-                                    ComandoBuscar="{Binding ConsultarDestinoTransferenciaCommand}" />
-                <Border Classes="resumen-operacion"
-                        IsVisible="{Binding ResumenCuentaDestino, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <SelectableTextBlock Text="{Binding ResumenCuentaDestino}" TextWrapping="Wrap" />
-                </Border>
+                <diseno:GrillaCamposAdaptativa x:Name="CuentasTransferencia" AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="14">
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="Cuenta de origen" Classes="etiqueta-campo" />
+                    <form:CampoBusqueda x:Name="BusquedaCuentaOrigen" TextoBusqueda="{Binding CuentaOrigen}"
+                                        MarcadorPosicion="Cuenta origen (número o código)"
+                                        AutomationProperties.Name="Cuenta origen (número o identificador)"
+                                        ComandoBuscar="{Binding ConsultarOrigenTransferenciaCommand}" />
+                    <Border Classes="resumen-operacion"
+                            IsVisible="{Binding ResumenCuentaOrigen, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                      <SelectableTextBlock Text="{Binding ResumenCuentaOrigen}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="Cuenta de destino" Classes="etiqueta-campo" />
+                    <form:CampoBusqueda x:Name="BusquedaCuentaDestino" TextoBusqueda="{Binding CuentaDestino}"
+                                        MarcadorPosicion="Cuenta destino (número o código)"
+                                        AutomationProperties.Name="Cuenta destino (número o identificador)"
+                                        ComandoBuscar="{Binding ConsultarDestinoTransferenciaCommand}" />
+                    <Border Classes="resumen-operacion"
+                            IsVisible="{Binding ResumenCuentaDestino, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                      <SelectableTextBlock Text="{Binding ResumenCuentaDestino}" TextWrapping="Wrap" />
+                    </Border>
+                  </StackPanel>
+                </diseno:GrillaCamposAdaptativa>
+              </StackPanel>
+            </Border>
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="14">
+                <TextBlock Text="Datos del movimiento" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Monto a transferir (USD)" Classes="etiqueta-campo" />
@@ -210,12 +235,12 @@
                 </Expander>
                 <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Transferir entre cuentas"
                         Command="{Binding TransferirCommand}" />
-                <Border Classes="resumen-operacion"
-                        IsVisible="{Binding ResumenResultadoTransferencia, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <SelectableTextBlock Text="{Binding ResumenResultadoTransferencia}" TextWrapping="Wrap" />
-                </Border>
               </StackPanel>
             </Border>
+              <Border Classes="resumen-operacion"
+                      IsVisible="{Binding ResumenResultadoTransferencia, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <SelectableTextBlock Text="{Binding ResumenResultadoTransferencia}" TextWrapping="Wrap" />
+              </Border>
           </StackPanel>
         </TabItem>
       </TabControl>

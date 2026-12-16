@@ -168,6 +168,7 @@ public abstract partial class PantallaCatalogoPrevencionViewModel(CanalServicio 
         if (resultado.Valor?.Registro is { } lista)
         {
             LimpiarFormulario();
+            CerrarFormularioFlotanteAlExito();
             PublicarAviso(TipoNotificacion.Exito, MensajeConfirmado(lista));
         }
         else

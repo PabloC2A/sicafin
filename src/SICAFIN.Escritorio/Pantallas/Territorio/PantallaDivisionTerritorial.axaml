@@ -27,8 +27,20 @@
           <StackPanel Spacing="12">
             <TextBlock Text="Consultar división territorial" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-              <form:CampoTexto Etiqueta="Código provincia (opcional)" Texto="{Binding FiltroProvinciaId}" />
-              <form:CampoTexto Etiqueta="Código cantón (opcional)" Texto="{Binding FiltroCantonId}" />
+              <StackPanel Spacing="4">
+                <TextBlock Text="Provincia (opcional)" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding ProvinciasFiltroDisponibles}"
+                          SelectedItem="{Binding ProvinciaFiltroSeleccionada, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch"
+                          AutomationProperties.Name="Filtrar por provincia" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Cantón (opcional)" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding CantonesFiltroDisponibles}"
+                          SelectedItem="{Binding CantonFiltroSeleccionado, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch"
+                          AutomationProperties.Name="Filtrar por cantón" />
+              </StackPanel>
               <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Listar catálogos"
                       Command="{Binding ListarCatalogosCommand}" />
             </diseno:GrillaCamposAdaptativa>

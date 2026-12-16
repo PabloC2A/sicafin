@@ -1,11 +1,11 @@
 ﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
-using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -28,11 +28,14 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
         Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();
 
     public TablaTextoViewModel TablaCanales { get; } = new("CANAL", "CÓDIGO", "IMPUTACIÓN", string.Empty, string.Empty);
+    public ObservableCollection<OpcionFiltroProductoCanal> ProductosFiltroDisponibles { get; } =
+        [new OpcionFiltroProductoCanal(string.Empty, "Todos los productos")];
     public ObservableCollection<OpcionProductoCreditoCatalogo> ProductosDisponibles { get; } = [];
     public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } = [];
 
     // Consulta
     [ObservableProperty] public partial string FiltroProductoId { get; set; } = string.Empty;
+    [ObservableProperty] public partial OpcionFiltroProductoCanal? FiltroProductoSeleccionado { get; set; }
 
     // Configurar canal
     [ObservableProperty] public partial string CodigoCanal { get; set; } = string.Empty;
@@ -68,6 +71,14 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
     public string ResumenAutorizacionArchivo => string.IsNullOrWhiteSpace(AutorizacionArchivoId)
         ? "Sin archivo de autorización escrita vinculado."
         : $"Archivo de autorización vinculado ({AutorizacionArchivoId.Trim()}).";
+
+    partial void OnFiltroProductoSeleccionadoChanged(OpcionFiltroProductoCanal? value)
+    {
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.ProductoId) || string.IsNullOrWhiteSpace(FiltroProductoId)))
+        {
+            FiltroProductoId = value.ProductoId;
+        }
+    }
 
     partial void OnProductoSeleccionadoChanged(OpcionProductoCreditoCatalogo? value)
     {
@@ -272,6 +283,7 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
             SocioId = IdentificacionSocioBusqueda = NombreSocioEncontrado =
             AutorizacionArchivoId = RemuneracionTexto = DescuentoSolicitadoTexto = ResumenValidacionRol = string.Empty;
         OrdenImputacionTexto = "MORA, INTERES, CAPITAL";
+        FiltroProductoSeleccionado = ProductosFiltroDisponibles.FirstOrDefault();
         ProductoSeleccionado = null;
         ResolucionSeleccionada = null;
         TablaCanales.Limpiar();
@@ -284,17 +296,29 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
             return;
         }
 
+        var version = VersionSesion;
         var productosTask = ConsultasRapidasCanal.ListarProductosCreditoActivosAsync(Canal, Plazo(), ct);
         var organosTask = ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
         var consultaTask = ConsultarCanalesCommand.CanExecute(null) ? ConsultarCanalesCommand.ExecuteAsync(null) : Task.CompletedTask;
         await Task.WhenAll(productosTask, organosTask, consultaTask);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
 
         var (productos, avisoProductos) = await productosTask.ConfigureAwait(false);
         ProductosDisponibles.Clear();
+        ProductosFiltroDisponibles.Clear();
+        ProductosFiltroDisponibles.Add(new OpcionFiltroProductoCanal(string.Empty, "Todos los productos"));
         foreach (var producto in productos)
         {
             ProductosDisponibles.Add(producto);
+            ProductosFiltroDisponibles.Add(new OpcionFiltroProductoCanal(producto.ProductoId, producto.Etiqueta));
         }
+
+        FiltroProductoSeleccionado = string.IsNullOrWhiteSpace(FiltroProductoId)
+            ? ProductosFiltroDisponibles.FirstOrDefault()
+            : ProductosFiltroDisponibles.FirstOrDefault(x => string.Equals(x.ProductoId, FiltroProductoId, StringComparison.OrdinalIgnoreCase));
 
         ProductoSeleccionado = !string.IsNullOrWhiteSpace(ProductoId)
             ? ProductosDisponibles.FirstOrDefault(x => string.Equals(x.ProductoId, ProductoId, StringComparison.OrdinalIgnoreCase))
@@ -317,4 +341,6 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
             PublicarAviso(TipoNotificacion.Advertencia, aviso);
         }
     }
+
+    public sealed record OpcionFiltroProductoCanal(string ProductoId, string Etiqueta);
 }

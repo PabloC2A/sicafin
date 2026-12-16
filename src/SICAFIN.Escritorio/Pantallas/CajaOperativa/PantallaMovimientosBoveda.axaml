@@ -17,28 +17,28 @@
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-    <Border Classes="banner-informativo"
-            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-    </Border>
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
           <TextBlock Text="Seleccione la bóveda que desea usar o mantenga la opción predeterminada de la oficina."
                      TextWrapping="Wrap" />
         </Border>
-        <Border Classes="tarjeta">
+        <Border x:Name="TarjetaDatosBoveda" Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Datos del movimiento" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <TextBlock Text="1. Datos del movimiento" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
             <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
-                <TextBlock Text="Sentido del movimiento" Classes="etiqueta-campo" />
+                <TextBlock x:Name="EtiquetaSentido" Text="Sentido del movimiento" Classes="etiqueta-campo" />
                 <ComboBox ItemsSource="{Binding Sentidos}" SelectedItem="{Binding Sentido}"
                           HorizontalAlignment="Stretch"
                           DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaMovimientosBovedaViewModel+OpcionSentidoBoveda}"  AutomationProperties.Name="Sentido del movimiento"/>
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Monto en USD" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding MontoTexto}" PlaceholderText="0.00"  AutomationProperties.Name="Monto en USD"/>
+                <TextBlock x:Name="EtiquetaMonto" Text="Monto en USD" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding MontoTexto}" PlaceholderText="0.00" AutomationProperties.LabeledBy="{Binding #EtiquetaMonto}" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Turno operativo" Classes="etiqueta-campo" />
@@ -53,13 +53,20 @@
                           DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCajaCatalogo}"
                           AutomationProperties.Name="Bóveda de destino o origen" />
               </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+          </StackPanel>
+        </Border>
+        <Border x:Name="TarjetaRespaldoBoveda" Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="2. Respaldo y registro" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
-                <TextBlock Text="Código de tipo de transacción (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding CodigoTipoTransaccion}"  AutomationProperties.Name="Código de tipo de transacción (opcional)"/>
+                <TextBlock x:Name="EtiquetaTipo" Text="Código de tipo de transacción (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+                <TextBox Text="{Binding CodigoTipoTransaccion}" AutomationProperties.LabeledBy="{Binding #EtiquetaTipo}" />
               </StackPanel>
               <StackPanel Spacing="4">
-                <TextBlock Text="Documento soporte" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding DocumentoSoporte}"  AutomationProperties.Name="Documento soporte"/>
+                <TextBlock x:Name="EtiquetaSoporte" Text="Documento de soporte" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding DocumentoSoporte}" AutomationProperties.LabeledBy="{Binding #EtiquetaSoporte}" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
@@ -75,13 +82,14 @@
                           AutomationProperties.Name="Supervisor aprobador (opcional)" />
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
-            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar movimiento con bóveda"
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar movimiento con bóveda"
                     Command="{Binding RegistrarMovimientoCommand}" />
             <SelectableTextBlock Text="{Binding ResumenMovimiento}" TextWrapping="Wrap"
                                  IsVisible="{Binding ResumenMovimiento, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
         </Border>
       </StackPanel>
+
     </StackPanel>
   </ScrollViewer>
 </UserControl>

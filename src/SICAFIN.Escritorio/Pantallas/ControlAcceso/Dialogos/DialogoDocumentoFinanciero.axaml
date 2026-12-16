@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoDocumentoFinanciero"
+             x:DataType="pan:FormularioDocumentoFinanciero">
+  <dialogos:DialogoFormulario Titulo="Registrar documento financiero"
+                              Subtitulo="Archive un documento financiero versionado dentro del expediente seleccionado."
+                              TextoAceptar="Registrar documento financiero"
+                              ComandoAceptar="{Binding Pantalla.RegistrarDocumentoCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+          <form:CampoTexto Etiqueta="Código de archivo digital *" Texto="{Binding Pantalla.ArchivoIdRegistro}" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Categoría financiera *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.CategoriasFinancieras}" SelectedItem="{Binding Pantalla.CategoriaFinanciera}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Categoría financiera" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Origen" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.OrigenesDocumento}" SelectedItem="{Binding Pantalla.OrigenDocumento}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Origen documento" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Estado de ciclo" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.EstadosCicloDocumento}" SelectedItem="{Binding Pantalla.EstadoCicloDocumento}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Estado de ciclo" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Tipo de entidad" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.TiposEntidad}" SelectedItem="{Binding Pantalla.EntidadTipoRegistro}"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de entidad registro" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Código de entidad asociada *" Texto="{Binding Pantalla.EntidadIdRegistro}" />
+          <form:CampoTexto Etiqueta="Número de documento (opcional)" Texto="{Binding Pantalla.NumeroDocumento}" />
+          <form:CampoTexto Etiqueta="Versión de plantilla (opcional)" Texto="{Binding Pantalla.PlantillaVersion}" />
+        </diseno:GrillaCamposAdaptativa>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

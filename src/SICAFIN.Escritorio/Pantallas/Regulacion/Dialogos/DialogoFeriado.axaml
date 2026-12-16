@@ -1,0 +1,94 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoFeriado"
+             x:DataType="pan:FormularioFeriado">
+  <dialogos:DialogoFormulario Titulo="Gestionar feriado del calendario"
+                              Subtitulo="Registre un nuevo feriado, corrija el feriado seleccionado o programe su baja."
+                              MostrarBotonAceptar="False"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="16" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Registrar o corregir feriado" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
+          <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Fecha (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+              <form:CampoFecha SelectedDate="{Binding Pantalla.FeriadoFecha, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                               AutomationProperties.Name="Fecha" />
+            </StackPanel>
+            <form:CampoTexto Etiqueta="Nombre *" Texto="{Binding Pantalla.FeriadoNombre}" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Ámbito *" Classes="etiqueta-campo" />
+              <ComboBox ItemsSource="{Binding Pantalla.AmbitosFeriado}"
+                        SelectedItem="{Binding Pantalla.FeriadoAmbito}"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.Name="Ámbito" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+              <form:CampoFecha SelectedDate="{Binding Pantalla.FeriadoDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                               AutomationProperties.Name="Vigente desde" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Vigente hasta (DD/MM/AAAA)" Classes="etiqueta-campo" />
+              <form:CampoFecha SelectedDate="{Binding Pantalla.FeriadoHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                               AutomationProperties.Name="Vigente hasta" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Norma de respaldo (opcional)" Classes="etiqueta-campo" />
+              <ComboBox ItemsSource="{Binding Pantalla.NormasOpcionalesDisponibles}"
+                        SelectedItem="{Binding Pantalla.FeriadoNormaSeleccionada}"
+                        HorizontalAlignment="Stretch"
+                        DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionNormaCatalogo}"
+                        AutomationProperties.Name="Norma del feriado (opcional)" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Feriado anterior (solo corregir)" Classes="etiqueta-campo" />
+              <Border Classes="resumen-operacion">
+                <TextBlock Text="{Binding Pantalla.ResumenFeriadoAnterior}" TextWrapping="Wrap" />
+              </Border>
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Cierre anterior (solo corregir)" Classes="etiqueta-campo" />
+              <form:CampoFecha SelectedDate="{Binding Pantalla.FechaCierreAnterior, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                               AutomationProperties.Name="Fecha de cierre anterior" />
+            </StackPanel>
+          </diseno:GrillaCamposAdaptativa>
+          <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Corregir feriado" Command="{Binding Pantalla.CorregirFeriadoCommand}" />
+            <Button Classes="boton-primario" Content="Registrar feriado" Command="{Binding Pantalla.RegistrarFeriadoCommand}" />
+          </WrapPanel>
+        </StackPanel>
+
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Dar de baja feriado seleccionado" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Feriado a dar de baja" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding Pantalla.ResumenBajaFeriado}" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Vigente hasta baja (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                <form:CampoFecha SelectedDate="{Binding Pantalla.BajaFeriadoHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                                 AutomationProperties.Name="Vigente hasta baja" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <Button HorizontalAlignment="Right" Classes="boton-peligro" Content="Dar de baja feriado"
+                    Command="{Binding Pantalla.SolicitarBajaFeriadoCommand}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

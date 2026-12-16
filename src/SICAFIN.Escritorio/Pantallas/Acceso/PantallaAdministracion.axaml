@@ -257,7 +257,8 @@
                       Content="Iniciar sesión"
                       Command="{Binding IniciarSesionCommand}"
                       IsEnabled="{Binding !Ocupado}"
-                      IsDefault="True" />
+                      IsDefault="True"
+                      AutomationProperties.Name="Iniciar sesión" />
 
               <Border Background="{StaticResource SuperficieAvisoAcceso}"
                       BorderBrush="{StaticResource SuperficieAvisoAcceso}"
@@ -285,26 +286,65 @@
                 </Grid>
               </Border>
 
-              <Expander Header="Conexión al servidor" HorizontalAlignment="Stretch">
-                <Border DataContext="{Binding Conexion}" Margin="0,8,0,0">
-                  <StackPanel x:DataType="conexion:ConexionViewModel" Spacing="8">
+              <Border Classes="panel-conexion-acceso" DataContext="{Binding Conexion}">
+                <Expander Classes="conexion-acceso"
+                          x:DataType="conexion:ConexionViewModel"
+                          HorizontalAlignment="Stretch"
+                          AutomationProperties.Name="Conexión al servidor">
+                  <Expander.Resources>
+                    <HorizontalAlignment x:Key="ExpanderHeaderHorizontalContentAlignment">Stretch</HorizontalAlignment>
+                    <Thickness x:Key="ExpanderHeaderBorderThickness">0</Thickness>
+                  </Expander.Resources>
+                  <Expander.Header>
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <TextBlock Text="Conexión al servidor"
+                                 FontWeight="SemiBold"
+                                 TextWrapping="Wrap"
+                                 VerticalAlignment="Center" />
+                      <Border Grid.Column="1"
+                              Classes="insignia-conexion"
+                              Classes.comprobando="{Binding EsComprobando}"
+                              Classes.conectado="{Binding EsConectado}"
+                              Classes.sin-conexion="{Binding EsSinConexion}"
+                              VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <Ellipse x:Name="PuntoEstadoConexion"
+                                   Width="9" Height="9"
+                                   Fill="{Binding #TextoEstadoConexion.Foreground}"
+                                   VerticalAlignment="Center" />
+                          <TextBlock x:Name="TextoEstadoConexion"
+                                     Text="{Binding TextoBadgeEstado}"
+                                     FontSize="12"
+                                     FontWeight="SemiBold"
+                                     VerticalAlignment="Center" />
+                        </StackPanel>
+                      </Border>
+                    </Grid>
+                  </Expander.Header>
+                  <StackPanel Spacing="8" Margin="12,10,12,12">
                     <TextBlock Text="Servidor configurado" Classes="etiqueta-campo" />
-                    <SelectableTextBlock Text="{Binding DireccionServidor}"
-                                         FontFamily="{DynamicResource FuenteCodigo}"
-                                         FontSize="{DynamicResource TamanoTextoDenso}"
-                                         TextWrapping="Wrap"
-                                         AutomationProperties.Name="Dirección del servidor configurado" />
+                    <Border Classes="direccion-conexion">
+                      <SelectableTextBlock Text="{Binding DireccionServidor}"
+                                           Foreground="{DynamicResource ColorTextoPrimario}"
+                                           FontFamily="{DynamicResource FuenteCodigo}"
+                                           FontSize="{DynamicResource TamanoTextoDenso}"
+                                           TextWrapping="Wrap"
+                                           AutomationProperties.Name="Dirección del servidor configurado" />
+                    </Border>
                     <Button Classes="boton-secundario"
                             Content="Comprobar conexión"
                             Command="{Binding VerificarConexionCommand}"
-                            HorizontalAlignment="Left" />
-                    <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding VerificarConexionCommand.IsRunning}" />
-                    <TextBlock Text="{Binding Estado}"
+                            IsEnabled="{Binding !EsComprobando}"
+                            HorizontalAlignment="Left"
+                            AutomationProperties.Name="Comprobar conexión" />
+                    <TextBlock x:Name="DetalleConexion"
+                               Text="{Binding Estado}"
                                Classes="texto-secundario"
+                               TextWrapping="Wrap"
                                AutomationProperties.LiveSetting="Polite" />
                   </StackPanel>
-                </Border>
-              </Expander>
+                </Expander>
+              </Border>
 
               <Button x:Name="EnlaceAcercaDe"
                       Classes="enlace-acceso"

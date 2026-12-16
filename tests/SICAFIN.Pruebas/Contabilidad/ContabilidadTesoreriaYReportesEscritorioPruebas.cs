@@ -332,6 +332,11 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             // --- D8.6 Notas débito/crédito (1 RPC, doble firma) ---
             using var notasVm = new PantallaNotasDebitoCreditoViewModel(canal);
             notasVm.CambiarUsuario(actorId);
+            notasVm.AbrirFormularioNotaCommand.Execute(null);
+            Assert.IsType<FormularioNotaDebitoCredito>(notasVm.ModeloFormularioFlotante);
+            notasVm.RegistrarNotaCommand.Execute(null);
+            Assert.True(notasVm.MostrarFormularioFlotante);
+            Assert.False(notasVm.MostrarConfirmacion);
             notasVm.NumeroCuenta = "AHO-0001";
             notasVm.TipoNota = "CREDITO";
             notasVm.MontoTexto = "120.00";
@@ -339,6 +344,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             notasVm.Motivo = "Reajuste de comisión";
             notasVm.RegistrarNotaCommand.Execute(null);
             Assert.True(notasVm.MostrarConfirmacion);
+            Assert.False(notasVm.MostrarFormularioFlotante);
             await notasVm.ConfirmarOperacionCommand.ExecuteAsync(null);
             Assert.Contains("Pendiente de doble firma", notasVm.ResumenNota);
 
@@ -349,15 +355,21 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             // --- D9 Tesorería (9 RPCs) ---
             using var entidadesVm = new PantallaEntidadesYCuentasViewModel(canal);
             entidadesVm.CambiarUsuario(actorId);
+            entidadesVm.AbrirFormularioEntidadSfnCommand.Execute(null);
+            Assert.IsType<FormularioEntidadSfn>(entidadesVm.ModeloFormularioFlotante);
             entidadesVm.PersonaEntidadId = Guid.CreateVersion7().ToString("D");
             entidadesVm.CodigoEntidad = "BCO-01";
             await entidadesVm.RegistrarOActualizarEntidadSfnCommand.ExecuteAsync(null);
+            Assert.False(entidadesVm.MostrarFormularioFlotante);
             Assert.Equal(transporte.EntidadSfnId, canal.Operativo.UltimaEntidadSfnId);
 
+            entidadesVm.AbrirFormularioCuentaInstitucionalCommand.Execute(null);
+            Assert.IsType<FormularioCuentaInstitucional>(entidadesVm.ModeloFormularioFlotante);
             entidadesVm.CuentaContableId = transporte.CuentaContableId;
             entidadesVm.NumeroCuenta = "2100456789";
             entidadesVm.FirmasAutorizadas = "Gerencia y Contabilidad";
             await entidadesVm.RegistrarCuentaInstitucionalCommand.ExecuteAsync(null);
+            Assert.False(entidadesVm.MostrarFormularioFlotante);
             Assert.Equal(transporte.CuentaInstId, canal.Operativo.UltimaCuentaInstitucionalId);
 
             using var conciliacionVm = new PantallaConciliacionBancariaViewModel(canal);
@@ -489,8 +501,13 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 using var estadosVm = new PantallaEstadosFinancierosViewModel(canal);
                 estadosVm.CambiarUsuario(actorId);
                 estadosVm.PrecargarDesdeSesionCommand.Execute(null);
+                estadosVm.AbrirFormularioEmisionCommand.Execute(null);
+                Assert.IsType<FormularioEmitirEstadoFinanciero>(estadosVm.ModeloFormularioFlotante);
                 await estadosVm.EmitirEstadoFinancieroCommand.ExecuteAsync(null);
+                Assert.False(estadosVm.MostrarFormularioFlotante);
+                estadosVm.AbrirFormularioEmisionCommand.Execute(null);
                 await estadosVm.EmitirJuegoEstadosCommand.ExecuteAsync(null);
+                Assert.False(estadosVm.MostrarFormularioFlotante);
                 estadosVm.RepresentanteDignatarioId = Guid.CreateVersion7().ToString("D");
                 estadosVm.FirmarEstadoFinancieroCommand.Execute(null);
                 await estadosVm.ConfirmarOperacionCommand.ExecuteAsync(null);

@@ -35,6 +35,22 @@ public sealed class LocalizadorVistas : IDataTemplate
             [typeof(FormularioRegistrarGestionCobranza)] = static () => new PanelRegistrarGestionCobranza(),
             [typeof(FormularioAbrirCuentaAhorro)] = static () => new DialogoAbrirCuentaAhorro(),
             [typeof(FormularioAplicarBloqueoCuenta)] = static () => new PanelAplicarBloqueoCuenta(),
+            [typeof(FormularioRegistrarSuplencia)] = static () => new DialogoRegistrarSuplencia(),
+            [typeof(FormularioAutorizacionExterna)] = static () => new DialogoAutorizacionExterna(),
+            [typeof(FormularioCapacidadInstitucional)] = static () => new DialogoCapacidadInstitucional(),
+            [typeof(FormularioListaControl)] = static () => new DialogoListaControl(),
+            [typeof(FormularioFactorRiesgo)] = static () => new DialogoFactorRiesgo(),
+            [typeof(FormularioSenalAlerta)] = static () => new DialogoSenalAlerta(),
+            [typeof(FormularioDocumentoFinanciero)] = static () => new DialogoDocumentoFinanciero(),
+            [typeof(FormularioNotaDebitoCredito)] = static () => new DialogoNotaDebitoCredito(),
+            [typeof(FormularioEntidadSfn)] = static () => new DialogoEntidadSfn(),
+            [typeof(FormularioCuentaInstitucional)] = static () => new DialogoCuentaInstitucional(),
+            [typeof(FormularioEmitirEstadoFinanciero)] = static () => new DialogoEmitirEstadoFinanciero(),
+            [typeof(FormularioVersionFirmadaDocumento)] = static () => new DialogoVersionFirmadaDocumento(),
+            [typeof(FormularioParametroInstitucional)] = static () => new DialogoParametroInstitucional(),
+            [typeof(FormularioVersionarParametro)] = static () => new DialogoVersionarParametro(),
+            [typeof(FormularioFeriado)] = static () => new DialogoFeriado(),
+            [typeof(FormularioSelloBitacora)] = static () => new DialogoSelloBitacora(),
         }.ToFrozenDictionary();
 
     /// <inheritdoc />

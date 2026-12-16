@@ -3,8 +3,12 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.LogicalTree;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using SICAFIN.Escritorio.Controles.Diseno;
 using SICAFIN.Escritorio.Controles.Primitivos;
@@ -160,6 +164,137 @@ public sealed class AccesoInstitucionEscritorioPruebas
                 Assert.Equal(mensaje, aviso.Mensaje);
             }
         });
+
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Criterio", "SCRUM-31/CA-1")]
+    public Task PantallaAdministracion_DistingueLosEstadosDeConexionYPermiteReintentar(bool oscuro) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteDiagnostico();
+            using var canal = new CanalServicio(transporte);
+            var modelo = new PantallaAdministracionViewModel(canal);
+            var vista = new PantallaAdministracion { DataContext = modelo };
+            var ventana = new Window
+            {
+                Width = 1200,
+                Height = 760,
+                Content = vista,
+                RequestedThemeVariant = oscuro ? ThemeVariant.Dark : ThemeVariant.Light,
+            };
+
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var expansor = Assert.Single(vista.GetLogicalDescendants().OfType<Expander>());
+                Assert.Equal("Conexión al servidor", AutomationProperties.GetName(expansor));
+                Assert.False(expansor.IsExpanded);
+                var etiqueta = Assert.IsType<TextBlock>(vista.FindControl<TextBlock>("TextoEstadoConexion"));
+                var punto = Assert.IsType<Ellipse>(vista.FindControl<Ellipse>("PuntoEstadoConexion"));
+                Assert.Equal(9d, punto.Width);
+                Assert.Equal(9d, punto.Height);
+                AfirmarEstado("Sin comprobar", "#546A76");
+
+                expansor.IsExpanded = true;
+                Dispatcher.UIThread.RunJobs();
+                var detalle = Assert.IsType<TextBlock>(vista.FindControl<TextBlock>("DetalleConexion"));
+                var direccion = Assert.Single(expansor.GetLogicalDescendants().OfType<SelectableTextBlock>());
+                var boton = Assert.Single(expansor.GetLogicalDescendants().OfType<Button>());
+                Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(detalle));
+                Assert.Equal(modelo.Conexion.DireccionServidor, direccion.Text);
+                Assert.Equal("Comprobar conexión", AutomationProperties.GetName(boton));
+                Assert.Equal("Conexión sin comprobar.", detalle.Text);
+
+                var comando = modelo.Conexion.VerificarConexionCommand;
+                var fallo = comando.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(comando.IsRunning);
+                Assert.False(boton.IsEnabled);
+                Assert.Equal("Comprobando la conexión…", detalle.Text);
+                AfirmarEstado("Comprobando…", "#92400E");
+
+                transporte.Responder("14");
+                await fallo;
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(comando.IsRunning);
+                Assert.True(boton.IsEnabled);
+                AfirmarEstado("Sin conexión", "#C5221F");
+                Assert.Equal("No se pudo confirmar la conexión. Revise la red y que el servicio esté iniciado.", detalle.Text);
+
+                transporte.PrepararOtraRespuesta();
+                var reintento = comando.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(comando.IsRunning);
+                AfirmarEstado("Comprobando…", "#92400E");
+
+                transporte.Responder("16", "E-SEG-SESION");
+                await reintento;
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(boton.IsEnabled);
+                AfirmarEstado("Conectado", "#137333");
+                Assert.Equal("El servidor respondió mediante gRPC sobre TLS.", detalle.Text);
+
+                transporte.PrepararOtraRespuesta();
+                var cancelada = comando.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                AfirmarEstado("Comprobando…", "#92400E");
+                comando.Cancel();
+                await cancelada;
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(comando.IsRunning);
+                Assert.True(boton.IsEnabled);
+                AfirmarEstado("Conectado", "#137333");
+
+                void AfirmarEstado(string texto, string color)
+                {
+                    Assert.True(etiqueta.IsVisible);
+                    Assert.Equal(texto, etiqueta.Text);
+                    Assert.Equal(Color.Parse(color), Assert.IsAssignableFrom<ISolidColorBrush>(etiqueta.Foreground).Color);
+                    Assert.Equal(Color.Parse(color), Assert.IsAssignableFrom<ISolidColorBrush>(punto.Fill).Color);
+                }
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    private sealed class TransporteDiagnostico : HttpMessageHandler
+    {
+        private TaskCompletionSource<HttpResponseMessage> _respuesta = CrearRespuestaPendiente();
+
+        public void PrepararOtraRespuesta() => _respuesta = CrearRespuestaPendiente();
+
+        public void Responder(string codigoGrpc, string? codigoError = null)
+        {
+            var respuesta = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Version = HttpVersion.Version20,
+                Content = new ByteArrayContent([]),
+            };
+            respuesta.Content.Headers.ContentType = new MediaTypeHeaderValue("application/grpc");
+            respuesta.Headers.TryAddWithoutValidation("grpc-status", codigoGrpc);
+            if (codigoError is not null)
+            {
+                respuesta.Headers.TryAddWithoutValidation("codigo-error", codigoError);
+            }
+
+            _respuesta.SetResult(respuesta);
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Assert.EndsWith("/ConsultarEstadoComando", request.RequestUri!.AbsolutePath, StringComparison.Ordinal);
+            return _respuesta.Task.WaitAsync(cancellationToken);
+        }
+
+        private static TaskCompletionSource<HttpResponseMessage> CrearRespuestaPendiente() =>
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
 
     private sealed class TransporteConsultaInstitucion(bool configurada, bool institucion, bool oficina, bool vinculo) : HttpMessageHandler
     {

@@ -39,7 +39,7 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Última emisión RESU generada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <SelectableTextBlock Text="{Binding ResumenResu}" TextWrapping="Wrap" />
-                <Button HorizontalAlignment="Left" Classes="boton-secundario" Content="Guardar archivo local"
+                <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Guardar archivo local"
                         Command="{Binding GuardarArchivoResuCommand}"
                         IsVisible="{Binding TieneArchivoLocal}" />
                 <tablas:TablaTexto DataContext="{Binding TablaLineas}" />
@@ -47,7 +47,7 @@
             </Border>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Emisiones RESU registradas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock Text="Consultar emisiones RESU" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaEstadoEmisionResu" Text="Estado de la emisión" Classes="etiqueta-campo" />
@@ -57,6 +57,12 @@
                   <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar emisiones"
                           Command="{Binding ConsultarResuCommand}" />
                 </diseno:GrillaCamposAdaptativa>
+              </StackPanel>
+            </Border>
+
+            <Border x:Name="ResultadoConsulta" Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <TextBlock Text="Emisiones RESU registradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <tablas:TablaTexto DataContext="{Binding TablaResu}" />
               </StackPanel>
             </Border>
@@ -68,6 +74,7 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar constancia manual de envío RESU" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock Text="Registre la constancia después del envío externo. Esta acción no envía el reporte." TextWrapping="Wrap" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Emisión RESU *" Classes="etiqueta-campo" />
@@ -76,8 +83,8 @@
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha de envío (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaEnvio, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha de envío" />
+                    <TextBlock x:Name="EtiquetaFechaEnvio" Text="Fecha de envío (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaEnvio, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaEnvio}" />
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Acuse de recibo *" Texto="{Binding AcuseRecibo}" />
                   <StackPanel Spacing="4">
@@ -88,7 +95,7 @@
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Reportado como rechazado por el portal externo" IsChecked="{Binding Rechazado}" />
-                <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Registrar constancia de envío"
+                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar constancia de envío"
                         Command="{Binding SolicitarEnvioResuCommand}" />
               </StackPanel>
             </Border>

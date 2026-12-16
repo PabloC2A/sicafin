@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoFactorRiesgo"
+             x:DataType="pan:FormularioFactorRiesgo">
+  <dialogos:DialogoFormulario Titulo="Registrar factor de riesgo"
+                              Subtitulo="Defina la dimensión, peso en millonésimas, versión de metodología y descripción."
+                              MostrarBotonAceptar="False"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="180" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Dimensión *" Classes="etiqueta-campo" />
+            <ComboBox x:Name="DimensionFactor"
+                      ItemsSource="{Binding Pantalla.Dimensiones}"
+                      SelectedItem="{Binding Pantalla.Dimension, Mode=TwoWay}"
+                      AutomationProperties.Name="Dimensión del factor"
+                      HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="pan:OpcionDimensionRiesgo"><TextBlock Text="{Binding Etiqueta}" /></DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Peso en millonésimas *" Classes="etiqueta-campo" />
+            <TextBox x:Name="PesoFactor" Text="{Binding Pantalla.Peso, Mode=TwoWay}" MaxLength="20"
+                     AutomationProperties.Name="Peso del factor en millonésimas" />
+            <TextBlock Text="Entero de 1 a 999999999." Classes="ayuda-campo" TextWrapping="Wrap" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Versión de metodología *" Classes="etiqueta-campo" />
+            <TextBox x:Name="VersionMetodologia" Text="{Binding Pantalla.VersionMetodologia, Mode=TwoWay}" MaxLength="20"
+                     AutomationProperties.Name="Versión de la metodología" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+
+        <StackPanel Spacing="4">
+          <TextBlock Text="Descripción *" Classes="etiqueta-campo" />
+          <TextBox x:Name="DescripcionFactor" Text="{Binding Pantalla.Descripcion, Mode=TwoWay}" MaxLength="2000"
+                   AcceptsReturn="True" TextWrapping="Wrap" MinHeight="88"
+                   AutomationProperties.Name="Descripción del factor" />
+        </StackPanel>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+
+    <dialogos:DialogoFormulario.AccionesAdicionales>
+      <Button x:Name="RegistrarFactor" Classes="boton-primario" Content="Registrar factor"
+              IsEnabled="{Binding Pantalla.PuedeEditar}" Command="{Binding Pantalla.RegistrarCommand}" />
+    </dialogos:DialogoFormulario.AccionesAdicionales>
+  </dialogos:DialogoFormulario>
+</UserControl>

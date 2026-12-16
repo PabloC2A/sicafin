@@ -1,13 +1,14 @@
-﻿using System.Globalization;
+﻿using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
-using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -34,6 +35,43 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
 
     /// <summary>Paginación local de los productos consultados.</summary>
     public PaginadorLista<FilaProductoAhorro> PaginadorProductos { get; } = new();
+
+    /// <summary>Resoluciones institucionales disponibles para aprobar productos y cambios.</summary>
+    public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } = [];
+
+    /// <summary>Resoluciones disponibles para el campo opcional de evaluación de riesgos.</summary>
+    public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesEvaluacionDisponibles { get; } =
+    [
+        new(string.Empty, "Usar la misma resolución de activación"),
+    ];
+
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionProductoSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionCambioSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionEvaluacionSeleccionada { get; set; }
+
+    partial void OnResolucionProductoSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is { ResolucionId.Length: > 0 })
+        {
+            ResolucionProducto = value.ResolucionId;
+        }
+    }
+
+    partial void OnResolucionCambioSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is { ResolucionId.Length: > 0 })
+        {
+            ResolucionCambio = value.ResolucionId;
+        }
+    }
+
+    partial void OnResolucionEvaluacionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null)
+        {
+            ResolucionEvaluacion = value.ResolucionId;
+        }
+    }
 
     partial void OnProductosChanged(IReadOnlyList<FilaProductoAhorro> value) =>
         PaginadorProductos.RefrescarFuente(value);
@@ -97,8 +135,38 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
         SoloActivos = false;
     }
 
-    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
-        ConsultarCommand.CanExecute(null) ? ConsultarCommand.ExecuteAsync(null) : Task.CompletedTask;
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var consultaTask = ConsultarCommand.CanExecute(null) ? ConsultarCommand.ExecuteAsync(null) : Task.CompletedTask;
+        var resolucionesTask = ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(
+            Canal,
+            Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)),
+            ct);
+        await Task.WhenAll(consultaTask, resolucionesTask);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        var (_, resoluciones, _) = await resolucionesTask;
+        ResolucionesDisponibles.Clear();
+        ResolucionesEvaluacionDisponibles.Clear();
+        ResolucionesEvaluacionDisponibles.Add(new OpcionResolucionOrganoCatalogo(string.Empty, "Usar la misma resolución de activación"));
+        foreach (var r in resoluciones)
+        {
+            ResolucionesDisponibles.Add(r);
+            ResolucionesEvaluacionDisponibles.Add(r);
+        }
+
+        if (ResolucionesDisponibles.Count > 0)
+        {
+            ResolucionProductoSeleccionada ??= ResolucionesDisponibles[0];
+            ResolucionCambioSeleccionada ??= ResolucionesDisponibles[0];
+        }
+
+        ResolucionEvaluacionSeleccionada ??= ResolucionesEvaluacionDisponibles[0];
+    }
 
     protected override void AlLiberar() => CancelarOperaciones();
 

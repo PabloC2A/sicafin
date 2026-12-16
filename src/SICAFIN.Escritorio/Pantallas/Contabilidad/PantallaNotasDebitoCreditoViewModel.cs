@@ -9,6 +9,8 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+public sealed record FormularioNotaDebitoCredito(PantallaNotasDebitoCreditoViewModel Pantalla);
+
 /// <summary>Nota de débito o crédito contable registrada durante la sesión.</summary>
 public sealed record FilaNotaContableTabla(
     string Comprobante,
@@ -108,6 +110,15 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
     }
 
     [RelayCommand]
+    private void AbrirFormularioNota()
+    {
+        if (PuedeEditar && !Ocupado)
+        {
+            AbrirModalFlotante(new FormularioNotaDebitoCredito(this), 680);
+        }
+    }
+
+    [RelayCommand]
     private void RegistrarNota()
     {
         if (!PuedeEditar)
@@ -154,6 +165,7 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
             AprobadoPor = aprobadoPor,
         };
 
+        CerrarFormularioFlotanteAlExito();
         PrepararConfirmacion(
             $"Confirmar nota de {tipo.ToLowerInvariant()}",
             "Verifique cuenta, tipo de nota e importe antes de aplicar la afectación contable.",
@@ -176,6 +188,7 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
             static r => r.Exito ? null : r.Error ?? new Error { Mensaje = "No se pudo registrar la nota contable." },
             r =>
             {
+                CerrarFormularioFlotanteAlExito();
                 if (!string.IsNullOrWhiteSpace(r.CuentaAhorroId))
                 {
                     Canal.Operativo.UltimaCuentaAhorroId = r.CuentaAhorroId;

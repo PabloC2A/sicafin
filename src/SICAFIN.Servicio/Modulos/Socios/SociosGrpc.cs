@@ -1,6 +1,7 @@
 ﻿using System.Globalization;
 using Google.Protobuf;
 using Grpc.Core;
+using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Aplicacion.Socios;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Socios;
@@ -93,6 +94,53 @@ public sealed class SociosGrpc(
         foreach (var item in respuesta.Consentimientos)
         {
             salida.Consentimientos.Add(MapearConsentimientoResumen(item));
+        }
+
+        return salida;
+    }
+
+    /// <summary>Lista la proyección de solo lectura del padrón de socios.</summary>
+    public override async Task<ListarPadronSociosRespuesta> ListarPadronSocios(
+        ListarPadronSociosSolicitud request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        var resultado = await servicioPersonas.ListarPadronSociosParaServicioAsync(
+            new FiltroPadronSocios(request.Busqueda, request.Estado, request.Pagina, request.TamanoPagina),
+            context.CancellationToken).ConfigureAwait(false);
+        if (resultado.Pagina is not { } pagina)
+        {
+            return new ListarPadronSociosRespuesta
+            {
+                Error = CrearError(resultado.CodigoError ?? "E-PER-PADRON",
+                    resultado.MensajeError ?? "No se pudo consultar el padrón de socios.", resultado.EsErrorTecnico),
+            };
+        }
+
+        var salida = new ListarPadronSociosRespuesta
+        {
+            Exito = true,
+            TotalRegistros = pagina.Conteo.TotalRegistros,
+            TotalPadron = pagina.Conteo.TotalPadron,
+            TotalActivos = pagina.Conteo.TotalActivos,
+            TotalInactivosOBaja = pagina.Conteo.TotalInactivosOBaja,
+            TotalFallecidos = pagina.Conteo.TotalFallecidos,
+        };
+        foreach (var socio in pagina.Socios)
+        {
+            salida.Socios.Add(new PadronSocioResumen
+            {
+                SocioId = socio.SocioId,
+                PersonaId = socio.PersonaId,
+                NumeroSocio = socio.NumeroSocio,
+                TipoIdentificacion = socio.TipoIdentificacion,
+                Identificacion = socio.Identificacion,
+                NombreCompleto = socio.NombreCompleto,
+                Estado = socio.Estado,
+                FechaIngreso = socio.FechaIngreso,
+                CorreoPrincipal = socio.CorreoPrincipal,
+                TelefonoPrincipal = socio.TelefonoPrincipal,
+            });
         }
 
         return salida;

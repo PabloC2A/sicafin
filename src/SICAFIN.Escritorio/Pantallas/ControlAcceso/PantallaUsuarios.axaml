@@ -6,6 +6,7 @@
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaUsuarios"
              x:DataType="pan:PantallaUsuariosViewModel">
   <Grid>
@@ -36,24 +37,21 @@
 
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <DockPanel LastChildFill="True">
-              <Button DockPanel.Dock="Right" Classes="boton-secundario" Content="Gestionar roles"
-                      Command="{Binding AbrirPanelRolesCommand}" IsEnabled="{Binding PuedeEditar}" />
-              <TextBlock Text="Cuentas de usuario" Classes="encabezado-tarjeta"
-                         VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"  AutomationProperties.HeadingLevel="2"/>
-            </DockPanel>
-            <TextBlock Text="La consulta devuelve hasta 500 cuentas. Use un filtro para acotar la búsqueda y vuelva a consultar después de cambiar roles."
+            <TextBlock Text="Cuentas de usuario" Classes="encabezado-tarjeta"
+                       VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="2" />
+            <TextBlock Text="La consulta devuelve hasta 500 cuentas. Use un filtro para acotar la búsqueda y gestione roles o acceso desde cada fila."
                        Classes="texto-secundario"
                        TextWrapping="Wrap" />
 
-            <tablas:TablaEstandar x:Name="TablaUsuarios" AnchoMinimoContenido="1040"
+            <tablas:TablaEstandar x:Name="TablaUsuarios" AnchoMinimoContenido="820"
                                    IsVisible="{Binding !PaginadorUsuarios.Vacio}">
               <tablas:TablaEstandar.Encabezado>
-                <Grid ColumnDefinitions="160,*,240,140" ColumnSpacing="12">
+                <Grid ColumnDefinitions="140,1.25*,1.45*,96,104" ColumnSpacing="12">
                   <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="NOMBRES" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="2" Text="ROLES REGISTRADOS" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+                  <TextBlock Grid.Column="4" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
               <tablas:TablaEstandar.Filas>
@@ -63,7 +61,7 @@
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaUsuarioTabla">
                       <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="160,*,240,140" ColumnSpacing="12">
+                        <Grid ColumnDefinitions="140,1.25*,1.45*,96,104" ColumnSpacing="12">
                           <TextBlock Grid.Column="0"
                                      Classes="entidad-mono"
                                      Text="{Binding Codigo}"
@@ -81,10 +79,32 @@
                                      VerticalAlignment="Center"
                                      TextTrimming="CharacterEllipsis"
                                      ToolTip.Tip="{Binding Rol}" />
-                          <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                          <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Border Classes="insignia" Classes.insignia-activa="{Binding Activo}">
                               <TextBlock Classes="insignia-texto" Text="{Binding Estado}" />
                             </Border>
+                          </StackPanel>
+                          <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Button x:Name="AccionGestionarRolesFila" Classes="boton-accion-fila"
+                                    ToolTip.Tip="Gestionar roles"
+                                    AutomationProperties.Name="Gestionar roles"
+                                    Command="{Binding $parent[pan:PantallaUsuarios].((pan:PantallaUsuariosViewModel)DataContext).AbrirPanelRolesFilaCommand}"
+                                    CommandParameter="{Binding}"
+                                    IsEnabled="{Binding $parent[pan:PantallaUsuarios].((pan:PantallaUsuariosViewModel)DataContext).PuedeEditar}">
+                              <material:MaterialIcon Kind="ShieldAccountOutline" Width="18" Height="18"
+                                                     Foreground="{DynamicResource ColorPrimario}" />
+                            </Button>
+                            <Button x:Name="AccionAccesoUsuarioFila" Classes="boton-accion-fila"
+                                    ToolTip.Tip="Acceso de la cuenta"
+                                    AutomationProperties.Name="Acceso de la cuenta"
+                                    Command="{Binding $parent[pan:PantallaUsuarios].((pan:PantallaUsuariosViewModel)DataContext).AbrirModalAccesoFilaCommand}"
+                                    CommandParameter="{Binding}"
+                                    IsVisible="{Binding $parent[pan:PantallaUsuarios].((pan:PantallaUsuariosViewModel)DataContext).PuedeGestionarAcceso}"
+                                    IsEnabled="{Binding $parent[pan:PantallaUsuarios].((pan:PantallaUsuariosViewModel)DataContext).PuedeEditar}">
+                              <material:MaterialIcon Kind="AccountCogOutline" Width="18" Height="18"
+                                                     Foreground="{DynamicResource ColorTextoPrimario}" />
+                            </Button>
                           </StackPanel>
                         </Grid>
                       </Border>
@@ -96,12 +116,6 @@
                 <tablas:PaginacionControl DataContext="{Binding PaginadorUsuarios}" />
               </tablas:TablaEstandar.Pie>
             </tablas:TablaEstandar>
-
-            <StackPanel Spacing="4" IsVisible="{Binding UsuarioSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
-              <TextBlock Text="Identificador de la cuenta seleccionada" Classes="etiqueta-campo" />
-              <SelectableTextBlock x:Name="IdentificadorUsuarioSeleccionado" Text="{Binding UsuarioSeleccionado.UsuarioId}"
-                                   Classes="entidad-mono" TextWrapping="Wrap" />
-            </StackPanel>
 
             <prim:EstadoVacio x:Name="EstadoVacioUsuarios"
                               Icono="Personas"
@@ -116,47 +130,6 @@
               </prim:EstadoVacio.IsVisible>
             </prim:EstadoVacio>
 
-          </StackPanel>
-        </Border>
-
-        <Border Classes="tarjeta" IsVisible="{Binding PuedeGestionarAcceso}" IsEnabled="{Binding PuedeEditar}">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Acceso de la cuenta" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <TextBlock Text="Seleccione una cuenta de la tabla o ingrese su identificador. La fecha solo se usa para dar de baja."
-                       Classes="texto-secundario" TextWrapping="Wrap" />
-            <StackPanel Spacing="12" IsVisible="{Binding !HayConfirmacionAcceso}">
-              <diseno:GrillaCamposAdaptativa AnchoColapso="600" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                <StackPanel Spacing="4">
-                  <TextBlock Text="Usuario para gestión de acceso" Classes="etiqueta-campo" />
-                  <Border Classes="resumen-operacion">
-                    <TextBlock Text="{Binding ResumenUsuarioAcceso}" TextWrapping="Wrap" />
-                  </Border>
-                </StackPanel>
-                <StackPanel Spacing="4">
-                  <TextBlock Text="Fecha efectiva de baja" Classes="etiqueta-campo" />
-                  <form:CampoFecha SelectedDate="{Binding FechaBajaAcceso, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                                   AutomationProperties.Name="Fecha efectiva de baja" />
-                </StackPanel>
-              </diseno:GrillaCamposAdaptativa>
-              <WrapPanel Orientation="Horizontal">
-                <Button x:Name="BotonPrepararDesbloqueo" Classes="boton-secundario" Margin="0,0,12,4"
-                        Content="Desbloquear" Command="{Binding PrepararDesbloqueoCommand}" />
-                <Button x:Name="BotonPrepararBaja" Classes="boton-peligro" Margin="0,0,0,4"
-                        Content="Dar de baja" Command="{Binding PrepararBajaCommand}" />
-              </WrapPanel>
-            </StackPanel>
-            <Border Classes="banner-advertencia" IsVisible="{Binding HayConfirmacionAcceso}">
-              <StackPanel Spacing="12">
-                <TextBlock Text="{Binding ConfirmacionAcceso}" TextWrapping="Wrap"
-                           AutomationProperties.LiveSetting="Polite" />
-                <WrapPanel Orientation="Horizontal">
-                  <Button Classes="boton-secundario" Margin="0,0,12,4"
-                          Content="Cancelar" Command="{Binding CancelarGestionAccesoCommand}" />
-                  <Button Classes="boton-precaucion" Margin="0,0,0,4"
-                          Content="Confirmar acción" Command="{Binding ConfirmarGestionAccesoCommand}" />
-                </WrapPanel>
-              </StackPanel>
-            </Border>
           </StackPanel>
         </Border>
       </StackPanel>

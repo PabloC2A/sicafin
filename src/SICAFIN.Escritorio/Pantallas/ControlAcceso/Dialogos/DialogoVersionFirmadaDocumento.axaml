@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoVersionFirmadaDocumento"
+             x:DataType="pan:FormularioVersionFirmadaDocumento">
+  <dialogos:DialogoFormulario Titulo="Registrar versión firmada inmutable"
+                              Subtitulo="Asocie el archivo digital firmado de un documento existente en el expediente."
+                              TextoAceptar="Registrar versión firmada"
+                              ComandoAceptar="{Binding Pantalla.RegistrarVersionFirmadaCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="520" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Documento origen *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.DocumentosExpedienteDisponibles}"
+                      SelectedItem="{Binding Pantalla.DocumentoOrigenSeleccionado, Mode=TwoWay}"
+                      HorizontalAlignment="Stretch"
+                      PlaceholderText="Consulte un expediente para seleccionar..."
+                      AutomationProperties.Name="Documento origen" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Código del nuevo archivo firmado *" Texto="{Binding Pantalla.NuevoArchivoFirmadoId}" />
+        </diseno:GrillaCamposAdaptativa>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

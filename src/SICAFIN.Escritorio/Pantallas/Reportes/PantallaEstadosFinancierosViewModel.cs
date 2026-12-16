@@ -10,6 +10,8 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+public sealed record FormularioEmitirEstadoFinanciero(PantallaEstadosFinancierosViewModel Pantalla);
+
 /// <summary>Estado financiero emitido durante la sesión operativa.</summary>
 public sealed record FilaEstadoFinancieroTabla(
     string ReporteEmitidoId,
@@ -172,6 +174,15 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
     }
 
     [RelayCommand]
+    private void AbrirFormularioEmision()
+    {
+        if (PuedeEditar && !Ocupado)
+        {
+            AbrirModalFlotante(new FormularioEmitirEstadoFinanciero(this), 720);
+        }
+    }
+
+    [RelayCommand]
     private async Task EmitirEstadoFinancieroAsync(CancellationToken ct)
     {
         if (!PuedeEditar)
@@ -208,6 +219,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
             {
                 RegistrarEstadoEnSesion(r.EstadoFinanciero!);
                 ResumenEmision = $"Emitido {r.EstadoFinanciero!.TipoEstado} · ID {r.EstadoFinanciero.ReporteEmitidoId} · v{r.EstadoFinanciero.Version} ({r.EstadoFinanciero.Estado})";
+                CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, $"Estado financiero {r.EstadoFinanciero.TipoEstado} emitido.");
             },
             ct);
@@ -247,6 +259,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
                 }
 
                 ResumenEmision = $"Juego completo emitido al {FechaVisible.Formatear(r.FechaCorte)} · Estados: {r.Estados.Count}";
+                CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, $"Juego de {r.Estados.Count} estados financieros emitido.");
             },
             ct);

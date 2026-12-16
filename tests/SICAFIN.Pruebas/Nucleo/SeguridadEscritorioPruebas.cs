@@ -128,20 +128,27 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Equal("Usuarios del sistema", encabezadoUsuarios.Titulo);
                 Assert.Contains(vistaUsuarios.GetLogicalDescendants().OfType<TextBlock>(),
                     texto => texto.Text == "Cuentas de usuario");
-                Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>());
                 Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<BarraFiltros>());
                 var tablaUsuarios = Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<TablaEstandar>());
                 Assert.False(tablaUsuarios.IsVisible);
-                const string usuarioId = "9c87f77b-deed-55a2-ac01-f70f80e03581";
-                usuariosVm.UsuarioSeleccionado = new FilaUsuarioTabla(usuarioId, "cuenta.prueba", null, string.Empty, null, "Activo", true, false);
-                Dispatcher.UIThread.RunJobs();
-                var idUsuario = Assert.IsType<SelectableTextBlock>(vistaUsuarios.FindControl<SelectableTextBlock>("IdentificadorUsuarioSeleccionado"));
-                Assert.Equal(usuarioId, idUsuario.Text);
-                Assert.True(idUsuario.IsEffectivelyVisible);
                 Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<PaginacionControl>());
                 Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<EstadoVacio>());
-                Assert.IsType<Button>(vistaUsuarios.FindControl<Button>("BotonPrepararDesbloqueo"));
-                Assert.IsType<Button>(vistaUsuarios.FindControl<Button>("BotonPrepararBaja"));
+
+                const string usuarioId = "9c87f77b-deed-55a2-ac01-f70f80e03581";
+                var filaPrueba = new FilaUsuarioTabla(usuarioId, "cuenta.prueba", null, string.Empty, null, "Activo", true, false);
+                usuariosVm.EstablecerAutorizacionAcceso(true);
+                usuariosVm.AbrirModalAccesoFilaCommand.Execute(filaPrueba);
+                Assert.True(usuariosVm.MostrarModalAcceso);
+                Assert.Equal(usuarioId, usuariosVm.UsuarioAccesoId);
+
+                var dialogoAcceso = new DialogoAccesoUsuario { DataContext = usuariosVm };
+                ventana.Content = dialogoAcceso;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Single(dialogoAcceso.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>());
+                Assert.IsType<Button>(dialogoAcceso.FindControl<Button>("BotonPrepararDesbloqueo"));
+                Assert.IsType<Button>(dialogoAcceso.FindControl<Button>("BotonPrepararBaja"));
+                usuariosVm.CerrarModalAccesoCommand.Execute(null);
+                Assert.False(usuariosVm.MostrarModalAcceso);
 
                 ventana.Content = vistaCrearRol;
                 Dispatcher.UIThread.RunJobs();
@@ -174,9 +181,16 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<TablaEstandar>());
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<PaginacionControl>());
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<EstadoVacio>());
-                Assert.IsAssignableFrom<CalendarDatePicker>(vistaSuplencia.FindControl<Control>("SelectorDesde"));
-                Assert.IsAssignableFrom<CalendarDatePicker>(vistaSuplencia.FindControl<Control>("SelectorHasta"));
-                Assert.Same(suplenciaVm.RegistrarCommand, Assert.IsType<Button>(vistaSuplencia.FindControl<Button>("BotonRegistrarSuplencia")).Command);
+
+                suplenciaVm.EstablecerAutorizacion(puedeRegistrar: true, puedeCerrar: true);
+                suplenciaVm.AbrirModalRegistroCommand.Execute(null);
+                Assert.IsType<FormularioRegistrarSuplencia>(suplenciaVm.ModeloFormularioFlotante);
+                var dialogoSuplencia = new DialogoRegistrarSuplencia { DataContext = new FormularioRegistrarSuplencia(suplenciaVm) };
+                ventana.Content = dialogoSuplencia;
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsAssignableFrom<CalendarDatePicker>(dialogoSuplencia.FindControl<Control>("SelectorDesde"));
+                Assert.IsAssignableFrom<CalendarDatePicker>(dialogoSuplencia.FindControl<Control>("SelectorHasta"));
+                Assert.Same(suplenciaVm.RegistrarCommand, Assert.IsType<Button>(dialogoSuplencia.FindControl<Button>("BotonRegistrarSuplencia")).Command);
             }
             finally
             {
@@ -278,7 +292,9 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.False(superior.IsEffectivelyEnabled);
                 Assert.Equal(panel.Bounds.Width, superficie.Bounds.Right, precision: 1);
                 Assert.InRange(superficie.Bounds.Width, 1, 560);
-                Assert.Single(Assert.Single(roles.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>()).ColumnDefinitions);
+                var camposRoles = Assert.Single(roles.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>());
+                Assert.Equal(430, camposRoles.AnchoColapso);
+                Assert.Equal(2, camposRoles.ColumnDefinitions.Count);
                 ventana.Width = 1024;
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal(ventana.ClientSize, panel.Bounds.Size);

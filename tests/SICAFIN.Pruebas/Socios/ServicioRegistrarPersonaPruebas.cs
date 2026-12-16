@@ -205,7 +205,8 @@ public sealed class ServicioRegistrarPersonaPruebas
                 Texto("ActividadSujetoAlta", "EMPLEADO");
                 Texto("ActividadEconomicaAlta", "SERVICIOS");
                 Texto("IngresoAlta", "215,50");
-                Texto("ParroquiaAlta", "010101");
+                pantalla.ParroquiasDisponibles.Add(new SICAFIN.Escritorio.Servicios.OpcionParroquiaCatalogo("010101", "Azuay · Cuenca · Bellavista"));
+                Opcion("ParroquiaAlta", 0);
                 Opcion("TipoDireccionAlta", 0);
                 Texto("DireccionAlta", "Calle de prueba");
                 Fecha("VigenciaDireccionAlta", new DateTime(2026, 11, 25));

@@ -26,8 +26,12 @@ public sealed partial class PantallaSuplenciaViewModel
         return ConsultarSuplenciasAsync(string.Empty, soloVigentes: false, ct);
     }
 
-    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
-        BuscarSuplenciasCommand.CanExecute(null) ? BuscarSuplenciasCommand.ExecuteAsync(null) : Task.CompletedTask;
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var busqueda = BuscarSuplenciasCommand.CanExecute(null) ? BuscarSuplenciasCommand.ExecuteAsync(null) : Task.CompletedTask;
+        var resoluciones = CargarResolucionesInicialesAsync(ct);
+        return Task.WhenAll(busqueda, resoluciones);
+    }
 
     protected override void AlLiberar() => CancelarConsultaSuplencias();
 

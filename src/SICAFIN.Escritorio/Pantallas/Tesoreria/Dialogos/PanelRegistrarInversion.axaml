@@ -18,7 +18,7 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
-        <diseno:GrillaCamposAdaptativa AnchoColapso="480" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Entidad SFN *" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
@@ -38,24 +38,27 @@
                       AutomationProperties.Name="Cuenta contable" />
           </StackPanel>
           <form:CampoTexto Etiqueta="Monto (USD) *" Texto="{Binding Pantalla.MontoTexto}" Marcador="0.00" />
+        </diseno:GrillaCamposAdaptativa>
+        <TextBlock Text="Plazo y rendimiento" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <form:CampoTexto Etiqueta="Tasa anual (%) *" Texto="{Binding Pantalla.TasaTexto}" Marcador="6.50" />
           <StackPanel Spacing="4">
-            <TextBlock Text="Fecha de apertura (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaFechaApertura" Text="Fecha de apertura (DD/MM/AAAA) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.FechaApertura, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                             AutomationProperties.Name="Fecha de apertura" />
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaFechaApertura}" />
           </StackPanel>
           <form:CampoTexto Etiqueta="Plazo (días) *" Texto="{Binding Pantalla.PlazoDiasTexto}" Marcador="90" />
           <StackPanel Spacing="4">
-            <TextBlock Text="Vencimiento (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaFechaVencimiento" Text="Vencimiento (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:CampoFecha SelectedDate="{Binding Pantalla.FechaVencimiento, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                             AutomationProperties.Name="Fecha de vencimiento" />
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaFechaVencimiento}" />
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Base de días" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaBaseDias" Text="Base de días" Classes="etiqueta-campo" />
             <ComboBox ItemsSource="{Binding Pantalla.BasesDias}" SelectedItem="{Binding Pantalla.BaseDiasTexto}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Base de días"/>
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Periodicidad de interés" Classes="etiqueta-campo" />
+            <TextBlock x:Name="EtiquetaPeriodicidad" Text="Periodicidad de interés" Classes="etiqueta-campo" />
             <ComboBox ItemsSource="{Binding Pantalla.PeriodicidadesPago}" SelectedItem="{Binding Pantalla.PeriodicidadPago}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Periodicidad de interés"/>
           </StackPanel>
           <StackPanel Spacing="4">

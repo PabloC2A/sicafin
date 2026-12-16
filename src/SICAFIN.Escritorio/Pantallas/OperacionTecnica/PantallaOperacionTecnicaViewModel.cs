@@ -204,6 +204,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
             solicitud.EventoHasta = hasta;
         }
 
+        CerrarFormularioFlotanteAlExito();
         Confirmar(
             "Sellar bitácora criptográfica",
             $"Se emitirá un sello criptográfico sobre la bitácora{(string.IsNullOrEmpty(fecha) ? string.Empty : $" para la fecha {FechaVisible.Formatear(fecha)}")}.",
@@ -645,4 +646,16 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
     [ObservableProperty]
     public partial bool MostrarCapturaResponsable { get; private set; }
 
+    [RelayCommand]
+    private void AbrirModalSelloBitacora()
+    {
+        if (!PuedeEscribir || !PuedeSellarBitacora)
+        {
+            return;
+        }
+
+        AbrirModalFlotante(new FormularioSelloBitacora(this), 680);
+    }
 }
+
+public sealed record FormularioSelloBitacora(PantallaOperacionTecnicaViewModel Pantalla);

@@ -1,7 +1,7 @@
 ﻿using System.Collections.Frozen;
 using Material.Icons;
-using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Escritorio.Pantallas;
 
 namespace SICAFIN.Escritorio.Navegacion;
 
@@ -240,6 +240,8 @@ public static class RegistroDescriptoresPantallas
 
     /// <summary>Descriptores ordenados elegibles para los accesos frecuentes de la barra lateral.</summary>
     public static IReadOnlyList<DescriptorPantalla> AccesosRapidos => AccesosRapidosOrdenados;
+
+    internal static IEnumerable<Type> TiposRegistrados => PorTipo.Keys;
 
     /// <summary>Indica si el tipo de pantalla está catalogado en la navegación institucional.</summary>
     public static bool EstaRegistrada(Type tipoPantalla) => PorTipo.ContainsKey(tipoPantalla);

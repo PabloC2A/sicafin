@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text.Json;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -55,6 +56,11 @@ public sealed class NormativaEscritorioPruebas
                 Dispatcher.UIThread.RunJobs();
                 var panel = Assert.Single(ventana.GetVisualDescendants().OfType<CapaDialogo>(), c => c.Name == "PanelAltaAhorro");
                 Assert.True(panel.Lateral && panel.IsEffectivelyVisible);
+                var editor = Assert.Single(panel.GetVisualDescendants().OfType<EditorProductoAhorro>());
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(editor, "Vigente desde *");
+                var campos = Assert.IsType<SICAFIN.Escritorio.Controles.Diseno.GrillaCamposAdaptativa>(
+                    editor.FindControl<Control>("CamposCondicionesProducto"));
+                Assert.Equal(2, campos.ColumnDefinitions.Count);
 
                 void CambiarTexto(string nombre, string valor) =>
                     Assert.Single(ventana.GetVisualDescendants().OfType<TextBox>(), t => t.Name == nombre).Text = valor;
@@ -64,8 +70,10 @@ public sealed class NormativaEscritorioPruebas
                 CambiarTexto("MinimoAperturaAhorro", "15,00");
                 CambiarTexto("SaldoMinimoAhorro", "5.01");
                 CambiarTexto("TasaInicialAhorro", "4,01234");
-                var resolucion = Guid.CreateVersion7();
-                CambiarTexto("ResolucionProductoAhorro", resolucion.ToString("D"));
+                var resolucion = transporte.ResolucionCatalogoId;
+                var selectorResolucion = Assert.Single(ventana.GetVisualDescendants().OfType<ComboBox>(), c => c.Name == "ResolucionProductoAhorro");
+                Assert.NotEmpty(pantalla.ResolucionesDisponibles);
+                selectorResolucion.SelectedIndex = 0;
                 Assert.Single(ventana.GetVisualDescendants().OfType<CampoFecha>(), f => f.Name == "VigenciaProductoAhorro")
                     .SelectedDate = new DateTime(2026, 11, 28);
                 var guardar = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), b => b.Name == "GuardarProductoAhorro");
@@ -106,7 +114,7 @@ public sealed class NormativaEscritorioPruebas
                 Assert.Equal(501, Campo<long>(alta, "saldo_minimo_centavos"));
                 Assert.Equal(40_123, Campo<long>(alta, "tasa_nominal_anual_millonesimas"));
                 Assert.Equal("2026-11-28", Campo<string>(alta, "vigente_desde"));
-                Assert.Equal(resolucion.ToString("D"), Campo<string>(alta, "resolucion_id"));
+                Assert.Equal(resolucion, Campo<string>(alta, "resolucion_id"));
                 Assert.False(Campo<bool>(alta, "activar_al_definir"));
                 Assert.Equal(recuperar, alta.Descriptor.FindFieldByName("aporte_periodico_centavos").Accessor.HasValue(alta));
                 Assert.Equal(0, Campo<long>(alta, "aporte_periodico_centavos"));
@@ -194,20 +202,32 @@ public sealed class NormativaEscritorioPruebas
                     ventana.GetVisualDescendants().OfType<T>(), c => c.Name == nombre && c.IsEffectivelyVisible);
                 await Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("ConsultarAhorro").Command).ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
-                Visible<Button>(accion + "Ahorro").Command!.Execute(Visible<Button>(accion + "Ahorro").CommandParameter);
+                var botonAccion = Visible<Button>(accion + "Ahorro");
+                var etiquetaAccion = accion == "FijarTasa" ? "Fijar tasa" : accion;
+                Assert.Equal(etiquetaAccion, AutomationProperties.GetName(botonAccion));
+                Assert.Equal(etiquetaAccion, ToolTip.GetTip(botonAccion));
+                Assert.IsType<Material.Icons.Avalonia.MaterialIcon>(botonAccion.Content);
+                Assert.True(botonAccion.Focusable);
+                botonAccion.Command!.Execute(botonAccion.CommandParameter);
                 Dispatcher.UIThread.RunJobs();
                 var drawer = accion == "Activar" && !evaluacionExistente;
                 Assert.Equal(drawer, Visible<CapaDialogo>("SuperficieAccionAhorro").Lateral);
                 Assert.False(Visible<Button>("MenuAdministracion").IsEffectivelyEnabled);
-                var resolucion = Guid.CreateVersion7().ToString("D");
-                Visible<TextBox>("ResolucionAccionAhorro").Text = resolucion;
+                var resolucion = transporte.ResolucionCatalogoId;
+                Visible<ComboBox>("ResolucionAccionAhorro").SelectedIndex = 0;
                 var aceptar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("ConfirmarAccionAhorro").Command);
                 if (drawer)
                 {
                     Visible<TextBox>("RiesgosAhorro").Text = "Riesgo sintético";
                     Visible<ComboBox>("NivelRiesgoAhorro").SelectedIndex = 0;
                     Visible<TextBox>("ControlesAhorro").Text = "Control sintético";
-                    Visible<CampoFecha>("FechaEvaluacionAhorro").SelectedDate = new DateTime(2026, 11, 27);
+                    var fechaEvaluacion = Visible<CampoFecha>("FechaEvaluacionAhorro");
+                    var etiqueta = Assert.IsType<TextBlock>(Avalonia.Automation.AutomationProperties.GetLabeledBy(fechaEvaluacion));
+                    Assert.Equal("Fecha de evaluación *", etiqueta.Text);
+                    var campos = Assert.Single(fechaEvaluacion.GetVisualAncestors()
+                        .OfType<SICAFIN.Escritorio.Controles.Diseno.GrillaCamposAdaptativa>());
+                    Assert.Equal(2, campos.ColumnDefinitions.Count);
+                    fechaEvaluacion.SelectedDate = new DateTime(2026, 11, 27);
                 }
                 if (accion == "Retirar")
                 {
@@ -353,6 +373,7 @@ public sealed class NormativaEscritorioPruebas
         public string ProductoId { get; } = Guid.CreateVersion7().ToString("D");
         public string VersionProductoId { get; } = Guid.CreateVersion7().ToString("D");
         public string TasaId { get; } = Guid.CreateVersion7().ToString("D");
+        public string ResolucionCatalogoId { get; } = Guid.CreateVersion7().ToString("D");
         public string Estado { get; set; } = "ACTIVO";
         public bool EvaluacionExistente { get; init; }
         public bool PerderRespuestaCambio { get; init; }
@@ -444,6 +465,17 @@ public sealed class NormativaEscritorioPruebas
                 return Grpc(Mensaje("Regulacion.ProductoAhorroRespuesta", ("producto", Mensaje("Regulacion.ProductoAhorroDatos",
                     ("producto_id", ProductoId), ("estado", Estado), ("resolucion_id", Campo<string>(cambio, "resolucion_id")),
                     ("vigente_hasta", operacion == "RetirarProductoAhorro" ? Campo<string>(cambio, "vigente_hasta") : string.Empty)))));
+            }
+
+            if (request.RequestUri.AbsolutePath == "/sicafin.gobierno.v1.ServicioGobierno/ConsultarSesionesYResoluciones")
+            {
+                var govResp = Mensaje("Gobierno.ConsultarSesionesYResolucionesRespuesta", ("exito", true));
+                Repetido(govResp, "resoluciones").Add(Mensaje(
+                    "Gobierno.ResolucionConsultaResumen",
+                    ("resolucion_id", ResolucionCatalogoId),
+                    ("numero", "RES-001"),
+                    ("sesion_inicio_utc", "2026-11-01T00:00:00Z")));
+                return Grpc(govResp);
             }
 
             Assert.Equal("/sicafin.regulacion.v1.ServicioNormasYParametros/ConsultarProductosAhorro", request.RequestUri.AbsolutePath);

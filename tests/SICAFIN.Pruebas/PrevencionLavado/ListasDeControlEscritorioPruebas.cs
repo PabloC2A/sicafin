@@ -55,6 +55,8 @@ public sealed class ListasDeControlEscritorioPruebas
             {
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
+                Assert.IsType<PantallaListasControlViewModel>(pantalla).AbrirModalRegistroCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
                 var fuente = Assert.Single(ventana.GetVisualDescendants().OfType<TextBox>(), x => x.Name == "FuenteLista");
                 var fecha = Assert.Single(ventana.GetVisualDescendants().OfType<CampoFecha>(), x => x.Name == "VersionLista");
                 var guardar = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), x => x.Name == "RegistrarLista");
@@ -122,6 +124,8 @@ public sealed class ListasDeControlEscritorioPruebas
             try
             {
                 ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsType<PantallaFactoresRiesgoViewModel>(pantalla).AbrirModalRegistroCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
                 T Control<T>(string nombre) where T : Avalonia.Controls.Control =>
                     Assert.Single(ventana.GetVisualDescendants().OfType<T>(), x => x.Name == nombre);
@@ -198,6 +202,8 @@ public sealed class ListasDeControlEscritorioPruebas
             try
             {
                 ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsType<PantallaSenalesAlertaViewModel>(pantalla).AbrirModalRegistroCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
                 T Buscar<T>(string nombre) where T : Control =>
                     Assert.Single(ventana.GetVisualDescendants().OfType<T>(), x => x.Name == nombre);

@@ -21,7 +21,7 @@
           <SelectableTextBlock Text="{Binding MensajeInformativoActual}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         </Border>
         <StackPanel Spacing="12" IsEnabled="{Binding PuedeEditar}">
-          <diseno:GrillaCamposAdaptativa AnchoColapso="600"
+          <diseno:GrillaCamposAdaptativa AnchoColapso="430"
                                          ColumnasMaximas="2"
                                          ColumnSpacing="16"
                                          RowSpacing="12">
@@ -69,10 +69,9 @@
       </StackPanel>
     </dialogos:DialogoFormulario.ContenidoFormulario>
     <dialogos:DialogoFormulario.AccionesAdicionales>
-      <WrapPanel Orientation="Horizontal">
+      <WrapPanel ItemSpacing="12" LineSpacing="8">
         <Button x:Name="BotonAsignarRol"
                 Classes="boton-secundario"
-                Margin="0,0,12,8"
                 Command="{Binding AsignarRolCommand}"
                 AutomationProperties.Name="Asignar rol">
           <prim:EtiquetaIcono Icono="ShieldPlusOutline" Texto="Asignar rol" TamanoIcono="16" />
@@ -80,7 +79,6 @@
 
         <Button x:Name="BotonRetirarRol"
                 Classes="boton-peligro"
-                Margin="0,0,0,8"
                 Command="{Binding RetirarRolCommand}"
                 AutomationProperties.Name="Retirar rol">
           <prim:EtiquetaIcono Icono="ShieldRemoveOutline" Texto="Retirar rol" TamanoIcono="16" />

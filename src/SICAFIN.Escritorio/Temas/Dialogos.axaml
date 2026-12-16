@@ -1,4 +1,4 @@
-<Styles xmlns="https://github.com/avaloniaui"
+﻿<Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:material="using:Material.Icons.Avalonia">
   <!-- Estilos institucionales de diálogos, alertas y notificaciones. -->
@@ -13,6 +13,58 @@
     <Setter Property="FontSize" Value="{DynamicResource TamanoTextoCuerpo}" />
     <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
     <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <Style Selector="Border.ayuda-paso">
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorBorde}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadioGrande}" />
+    <Setter Property="Padding" Value="{DynamicResource RellenoTarjeta}" />
+  </Style>
+
+  <Style Selector="TextBlock.ayuda-progreso-etiqueta">
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoDenso}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoSecundario}" />
+  </Style>
+
+  <Style Selector="ProgressBar.ayuda-progreso">
+    <Setter Property="Height" Value="6" />
+    <Setter Property="Background" Value="{DynamicResource ColorBorde}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorBordeFoco}" />
+  </Style>
+
+  <Style Selector="TextBlock.ayuda-paso-titulo">
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTituloSeccion}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+  </Style>
+
+  <Style Selector="TextBlock.ayuda-paso-detalle">
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoCuerpo}" />
+    <Setter Property="Foreground" Value="{DynamicResource ColorTextoPrimario}" />
+  </Style>
+
+  <Style Selector="Border.ayuda-aviso">
+    <Setter Property="Padding" Value="{DynamicResource Espacio12}" />
+    <Setter Property="Background" Value="{DynamicResource ColorSuperficieAtenuada}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadioMediano}" />
+  </Style>
+
+  <Style Selector="Button.ayuda-paso-accion">
+    <Setter Property="MinWidth" Value="{DynamicResource AnchoMinimoAccion}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Button.ayuda-resultado">
+    <Setter Property="Margin" Value="0,0,0,8" />
+    <Setter Property="Padding" Value="{DynamicResource Espacio12}" />
+  </Style>
+
+  <Style Selector="TextBlock.ayuda-resultado-titulo">
+    <Setter Property="FontSize" Value="{DynamicResource TamanoTextoDestacado}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
 
   <Style Selector="Border.alerta-error-formulario">

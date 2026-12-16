@@ -10,7 +10,15 @@
     <StackPanel Margin="24,24,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Factores de riesgo"
                                RutaNavegacion="Inicio › Administración › Sistema › Factores de riesgo"
-                               Subtitulo="Consulte los factores vigentes o registre un nuevo factor de prevención." />
+                               Subtitulo="Consulte los factores vigentes o registre un nuevo factor de prevención."
+                               TextoAccionPrimaria="Registrar factor"
+                               ComandoAccionPrimaria="{Binding AbrirModalRegistroCommand}"
+                               MostrarAccionPrimaria="{Binding PuedeEditar}" />
+      <ProgressBar Height="3" IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+      <Border Classes="banner-informativo"
+              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+      </Border>
       <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                            TextoBusqueda="{Binding BusquedaElementos, Mode=TwoWay}"
                            MarcadorBusqueda="Buscar factores por descripción…"
@@ -22,11 +30,11 @@
           <tablas:TablaEstandar x:Name="TablaFactoresRiesgo" AnchoMinimoContenido="860"
                                 IsVisible="{Binding !PaginadorFactores.Vacio}">
             <tablas:TablaEstandar.Encabezado>
-              <Grid ColumnDefinitions="150,*,150,90" ColumnSpacing="12">
+              <Grid ColumnDefinitions="150,*,178,96" ColumnSpacing="12">
                 <TextBlock Grid.Column="0" Text="DIMENSIÓN" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="1" Text="DESCRIPCIÓN" Classes="encabezado-lista-entidad" />
-                <TextBlock Grid.Column="2" Text="PESO (MILLONÉSIMAS)" Classes="encabezado-lista-entidad" />
-                <TextBlock Grid.Column="3" Text="VERSIÓN" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="2" Text="PESO (MILLONÉSIMAS)" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                <TextBlock Grid.Column="3" Text="VERSIÓN" Classes="encabezado-lista-entidad" TextAlignment="Right" />
               </Grid>
             </tablas:TablaEstandar.Encabezado>
             <tablas:TablaEstandar.Filas>
@@ -34,11 +42,11 @@
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="pan:FilaFactorRiesgoTabla">
                     <Border Classes="fila-datos">
-                      <Grid ColumnDefinitions="150,*,150,90" ColumnSpacing="12">
+                      <Grid ColumnDefinitions="150,*,178,96" ColumnSpacing="12">
                         <TextBlock Grid.Column="0" Text="{Binding Dimension}" FontWeight="SemiBold" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding Descripcion}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Descripcion}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2" Classes="entidad-mono" Text="{Binding PesoMillonesimas}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="3" Classes="entidad-mono" Text="{Binding Version}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Classes="entidad-mono" Text="{Binding PesoMillonesimas}" VerticalAlignment="Center" TextAlignment="Right" />
+                        <TextBlock Grid.Column="3" Classes="entidad-mono" Text="{Binding Version}" VerticalAlignment="Center" TextAlignment="Right" />
                       </Grid>
                     </Border>
                   </DataTemplate>
@@ -60,46 +68,6 @@
               </MultiBinding>
             </prim:EstadoVacio.IsVisible>
           </prim:EstadoVacio>
-        </StackPanel>
-      </Border>
-      <Border Classes="tarjeta">
-        <StackPanel Spacing="16">
-          <TextBlock Text="Datos del factor" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-          <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="200" ColumnSpacing="16" RowSpacing="12"
-                                         IsEnabled="{Binding PuedeEditar}">
-            <StackPanel Spacing="4">
-              <TextBlock Text="Dimensión *" Classes="etiqueta-campo" />
-              <ComboBox x:Name="DimensionFactor" ItemsSource="{Binding Dimensiones}" SelectedItem="{Binding Dimension, Mode=TwoWay}"
-                        AutomationProperties.Name="Dimensión del factor" HorizontalAlignment="Stretch">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="pan:OpcionDimensionRiesgo"><TextBlock Text="{Binding Etiqueta}" /></DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-            </StackPanel>
-            <StackPanel Spacing="4">
-              <TextBlock Text="Peso en millonésimas *" Classes="etiqueta-campo" />
-              <TextBox x:Name="PesoFactor" Text="{Binding Peso, Mode=TwoWay}" MaxLength="20"
-                       AutomationProperties.Name="Peso del factor en millonésimas" />
-              <TextBlock Text="Ingrese un entero de 1 a 999999999." Classes="ayuda-campo" TextWrapping="Wrap" />
-            </StackPanel>
-            <StackPanel Spacing="4">
-              <TextBlock Text="Versión de metodología *" Classes="etiqueta-campo" />
-              <TextBox x:Name="VersionMetodologia" Text="{Binding VersionMetodologia, Mode=TwoWay}" MaxLength="20"
-                       AutomationProperties.Name="Versión de la metodología" />
-            </StackPanel>
-          </diseno:GrillaCamposAdaptativa>
-          <StackPanel Spacing="4" IsEnabled="{Binding PuedeEditar}">
-            <TextBlock Text="Descripción *" Classes="etiqueta-campo" />
-            <TextBox x:Name="DescripcionFactor" Text="{Binding Descripcion, Mode=TwoWay}" MaxLength="2000"
-                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="76" AutomationProperties.Name="Descripción del factor" />
-          </StackPanel>
-          <WrapPanel HorizontalAlignment="Right">
-            <Button x:Name="RegistrarFactor" Classes="boton-primario" Content="Registrar factor"
-                    IsEnabled="{Binding PuedeEditar}" Command="{Binding RegistrarCommand}" />
-          </WrapPanel>
-          <ProgressBar Height="3" IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
-          <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                               IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>
       </Border>
     </StackPanel>

@@ -44,7 +44,19 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
     public partial string Identificacion { get; set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HayPersona), nameof(NombrePersona))]
+    [NotifyPropertyChangedFor(nameof(HayPersona), nameof(NombrePersona), nameof(MostrarPadron), nameof(MostrarFichaSocio),
+        nameof(MostrarPanelTabs), nameof(MostrarVolverALista), nameof(MostrarBotonNuevaPersona), nameof(MostrarMenuOperacionesPadron))]
+    [NotifyPropertyChangedFor(nameof(TituloVistaSocios), nameof(RutaVistaSocios), nameof(SubtituloVistaSocios))]
+    [NotifyPropertyChangedFor(nameof(InicialesFicha), nameof(InicialAvatarFicha), nameof(EstadoFicha), nameof(TipoInsigniaFicha), nameof(NumeroFicha),
+        nameof(DocumentoFicha), nameof(CorreoFicha), nameof(CelularFicha),
+        nameof(DocumentoFichaVisible), nameof(CorreoFichaVisible), nameof(CelularFichaVisible),
+        nameof(TipoPersonaFicha), nameof(FechaNacimientoFicha), nameof(GeneroFicha), nameof(EstadoCivilFicha),
+        nameof(NacionalidadFicha), nameof(NivelInstruccionFicha), nameof(ActividadEconomicaFicha),
+        nameof(IngresoMensualFicha), nameof(CondicionPepFicha), nameof(EmprendimientoFicha),
+        nameof(TieneDireccionesFicha), nameof(SinDireccionesFicha), nameof(TieneContactosFicha), nameof(SinContactosFicha),
+        nameof(EsSocioActual), nameof(NoEsSocioActual),
+        nameof(MostrarAccionAdmitir), nameof(MostrarAccionBaja), nameof(MostrarAccionLiquidacion))]
+    [NotifyPropertyChangedFor(nameof(ResumenSocioBaja), nameof(ResumenSocioLiquidacion), nameof(ResumenLiquidacionAPagar))]
     public partial PersonaResumen? Persona { get; private set; }
 
     public bool HayPersona => Persona is not null;
@@ -64,6 +76,48 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
 
     [ObservableProperty]
     public partial bool Principal { get; set; }
+
+    [ObservableProperty]
+    public partial bool MostrarEditorContacto { get; private set; }
+
+    [RelayCommand]
+    private void AbrirNuevoContacto()
+    {
+        if (!PuedeEditar || !HayPersona || Ocupado)
+        {
+            return;
+        }
+
+        NuevoContacto();
+        Mensaje = null;
+        MostrarEditorContacto = true;
+    }
+
+    [RelayCommand]
+    private void AbrirEdicionContacto()
+    {
+        if (!PuedeEditar || !HayPersona || Ocupado || ContactoSeleccionado is null)
+        {
+            return;
+        }
+
+        OnContactoSeleccionadoChanged(ContactoSeleccionado);
+        Mensaje = null;
+        MostrarEditorContacto = true;
+    }
+
+    [RelayCommand]
+    private void CerrarEditorContacto()
+    {
+        if (Ocupado || GuardarContactoCommand.IsRunning)
+        {
+            return;
+        }
+
+        MostrarEditorContacto = false;
+        OnContactoSeleccionadoChanged(ContactoSeleccionado);
+        Mensaje = null;
+    }
 
     partial void OnTipoIdentificacionChanged(Opcion? value) => LimpiarResultado();
 
@@ -179,6 +233,7 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
     protected override void AlCambiarUsuario()
     {
         _generacion++;
+        _socioDeUltimaLiquidacion = null;
         if (Canal.ComandoPendienteId is null)
         {
             _busquedaPendiente = null;
@@ -197,22 +252,27 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
     protected override void LimpiarFormulario()
     {
         AltaPersona = null;
+        ParroquiaAltaSeleccionada = null;
         TipoIdentificacion = null;
         Identificacion = string.Empty;
         LimpiarResultado();
         LimpiarCicloSocio();
+        ReiniciarPadron();
     }
 
     private void LimpiarResultado()
     {
+        MostrarEditorContacto = false;
         NuevoContacto();
         Persona = null;
+        FilaFicha = null;
         _busquedaActual = null;
     }
 
     private async Task RecargarConfirmadaAsync(Busca busqueda, CancellationToken ct)
     {
         _busquedaPendiente = null;
+        var filaFicha = FilaFicha;
         LimpiarResultado();
         TipoIdentificacion = TiposIdentificacion.First(t => t.Codigo == busqueda.Tipo);
         Identificacion = busqueda.Numero;
@@ -221,6 +281,11 @@ public sealed partial class PantallaSociosViewModel(CanalServicio canal) : Panta
         await ConsultarAsync(busqueda, generacion, ct);
         if (generacion == _generacion)
         {
+            if (filaFicha is not null && Persona?.PersonaId == filaFicha.Socio.PersonaId)
+            {
+                FilaFicha = filaFicha;
+            }
+
             PublicarAviso(TipoMensaje == TipoNotificacion.Error ? TipoNotificacion.Advertencia : TipoNotificacion.Exito,
                 Mensaje is null ? "Contacto guardado." : $"Contacto guardado. {Mensaje}");
         }

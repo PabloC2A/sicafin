@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
@@ -8,6 +9,9 @@ using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
+
+/// <summary>Formulario modal para registrar una suplencia propia.</summary>
+public sealed record FormularioRegistrarSuplencia(PantallaSuplenciaViewModel Pantalla);
 
 /// <summary>Fila de suplencia mostrada en la tabla de control administrativo.</summary>
 /// <param name="SuplenciaId">Identificador UUID de la suplencia.</param>
@@ -84,6 +88,47 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
     [ObservableProperty]
     public partial string ResolucionId { get; set; } = string.Empty;
 
+    /// <summary>Resoluciones institucionales disponibles como respaldo opcional de la suplencia.</summary>
+    public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } =
+    [
+        new(string.Empty, "Sin resolución de respaldo"),
+    ];
+
+    /// <summary>Resolución seleccionada desde el catálogo.</summary>
+    [ObservableProperty]
+    public partial OpcionResolucionOrganoCatalogo? ResolucionSeleccionada { get; set; }
+
+    partial void OnResolucionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
+    {
+        if (value is not null)
+        {
+            ResolucionId = value.ResolucionId;
+        }
+    }
+
+    private async Task CargarResolucionesInicialesAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var (_, resoluciones, _) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(
+            Canal,
+            Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)),
+            ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        ResolucionesDisponibles.Clear();
+        ResolucionesDisponibles.Add(new OpcionResolucionOrganoCatalogo(string.Empty, "Sin resolución de respaldo"));
+        foreach (var r in resoluciones)
+        {
+            ResolucionesDisponibles.Add(r);
+        }
+
+        ResolucionSeleccionada = ResolucionesDisponibles.FirstOrDefault(x => x.ResolucionId == ResolucionId)
+            ?? ResolucionesDisponibles[0];
+    }
+
     /// <summary>Identificador de la suplencia por cerrar.</summary>
     [NotifyPropertyChangedFor(nameof(ResumenSuplencia))]
     [ObservableProperty]
@@ -137,6 +182,29 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
         _rolSuplidoId = null;
         _suplenciasSesion.Clear();
         PaginadorSuplencias.RefrescarFuente(_suplenciasSesion);
+    }
+
+    [RelayCommand]
+    private void AbrirModalRegistro()
+    {
+        if (!PuedeRegistrar || !PuedeEditar)
+        {
+            return;
+        }
+
+        Mensaje = string.Empty;
+        AbrirModalFlotante(new FormularioRegistrarSuplencia(this));
+    }
+
+    [RelayCommand]
+    private void AbrirCierreFila(FilaSuplenciaTabla? fila)
+    {
+        if (fila is not null)
+        {
+            SuplenciaSeleccionada = fila;
+        }
+
+        AbrirCierre();
     }
 
     [RelayCommand]
@@ -224,6 +292,7 @@ public sealed partial class PantallaSuplenciaViewModel(CanalServicio canal) : Pa
                     resolucion.Length > 0 ? resolucion : "—",
                     TextoEstado(respuesta.Estado));
                 LimpiarFormulario();
+                CerrarFormularioFlotanteAlExito();
                 SuplenciaId = respuesta.SuplenciaRolId;
                 PublicarAviso(TipoNotificacion.Exito, $"Suplencia registrada por {respuesta.DiasHabiles} días hábiles. Identificador: {respuesta.SuplenciaRolId}");
                 return respuesta.SuplenciaRolId;

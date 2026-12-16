@@ -283,12 +283,12 @@
                     <form:CampoFecha SelectedDate="{Binding ConservarHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Conservar hasta" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <StackPanel Orientation="Horizontal" Spacing="12">
+                <SelectableTextBlock Text="{Binding NombreArchivoAdjunto}" TextWrapping="Wrap" Classes="texto-secundario"
+                                     AutomationProperties.LiveSetting="Polite" />
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
                   <Button Classes="boton-secundario" Content="Elegir documento" Command="{Binding ElegirDocumentoExpedienteCommand}" />
-                  <TextBlock Text="{Binding NombreArchivoAdjunto}" VerticalAlignment="Center" Classes="texto-secundario" />
-                </StackPanel>
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Adjuntar al expediente"
-                        Command="{Binding AdjuntarDocumentoCommand}" />
+                  <Button Classes="boton-primario" Content="Adjuntar al expediente" Command="{Binding AdjuntarDocumentoCommand}" />
+                </WrapPanel>
               </StackPanel>
             </Border>
           </StackPanel>

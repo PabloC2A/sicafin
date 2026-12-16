@@ -28,7 +28,7 @@
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
               <form:CampoTexto Etiqueta="Evento desde (opcional)" Texto="{Binding EventoDesdeTexto}" />
               <form:CampoTexto Etiqueta="Evento hasta (opcional)" Texto="{Binding EventoHastaTexto}" />
-              <form:CampoTexto Etiqueta="Tamaño muestra documentos (opcional)" Texto="{Binding TamanoMuestraTexto}" />
+              <form:CampoTexto Etiqueta="Tamaño de la muestra de documentos (opcional)" Texto="{Binding TamanoMuestraTexto}" />
             </diseno:GrillaCamposAdaptativa>
             <Border Classes="resumen-operacion">
               <StackPanel Spacing="6">
@@ -42,10 +42,20 @@
               </StackPanel>
             </Border>
             <CheckBox Content="Verificar sellos criptográficos" IsChecked="{Binding VerificarSellos}" />
-            <Button HorizontalAlignment="Left" Classes="boton-primario" Content="Ejecutar verificación"
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Ejecutar verificación"
                     Command="{Binding VerificarIntegridadCommand}" />
-            <SelectableTextBlock Text="{Binding ResumenDictamen}" TextWrapping="Wrap"
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="TarjetaResultado" Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Resultado de la verificación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <SelectableTextBlock Text="{Binding ResumenDictamen}" TextWrapping="Wrap" FontWeight="SemiBold"
+                                 AutomationProperties.LiveSetting="Polite"
                                  IsVisible="{Binding ResumenDictamen, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Text="Ejecute la verificación para obtener el dictamen."
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding ResumenDictamen, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
           </StackPanel>
         </Border>
 

@@ -78,6 +78,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         PuedeGestionarAcceso = autorizada;
         if (!autorizada)
         {
+            MostrarModalAcceso = false;
             CancelarGestionAcceso();
         }
     }
@@ -109,6 +110,10 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
     /// <summary>Indica si está abierto el panel lateral de roles.</summary>
     [ObservableProperty]
     public partial bool MostrarPanelRoles { get; private set; }
+
+    /// <summary>Indica si está abierto el diálogo modal de acceso de la cuenta.</summary>
+    [ObservableProperty]
+    public partial bool MostrarModalAcceso { get; private set; }
 
     /// <summary>Identificador de la persona existente.</summary>
     [ObservableProperty]
@@ -203,7 +208,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
     [RelayCommand]
     private async Task AbrirFormularioNuevoUsuarioAsync(CancellationToken ct)
     {
-        if (!PuedeEditar || MostrarPanelRoles)
+        if (!PuedeEditar || MostrarPanelRoles || MostrarModalAcceso)
         {
             return;
         }
@@ -231,7 +236,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
     [RelayCommand]
     private async Task AbrirPanelRolesAsync(CancellationToken ct)
     {
-        if (!PuedeEditar || MostrarModalNuevoUsuario)
+        if (!PuedeEditar || MostrarModalNuevoUsuario || MostrarModalAcceso)
         {
             return;
         }
@@ -251,6 +256,46 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         OnPropertyChanged(nameof(ResumenUsuarioRoles));
         MostrarPanelRoles = true;
         await CargarRolesDisponiblesAsync(ct);
+    }
+
+    [RelayCommand]
+    private Task AbrirPanelRolesFilaAsync(FilaUsuarioTabla? fila, CancellationToken ct)
+    {
+        if (fila is not null)
+        {
+            UsuarioSeleccionado = fila;
+        }
+
+        return AbrirPanelRolesAsync(ct);
+    }
+
+    [RelayCommand]
+    private void AbrirModalAccesoFila(FilaUsuarioTabla? fila)
+    {
+        if (!PuedeEditar || !PuedeGestionarAcceso || MostrarModalNuevoUsuario || MostrarPanelRoles)
+        {
+            return;
+        }
+
+        if (fila is not null)
+        {
+            UsuarioSeleccionado = fila;
+        }
+
+        Mensaje = string.Empty;
+        CancelarGestionAcceso();
+        OnPropertyChanged(nameof(ResumenUsuarioAcceso));
+        MostrarModalAcceso = true;
+    }
+
+    [RelayCommand]
+    private void CerrarModalAcceso()
+    {
+        if (!Ocupado)
+        {
+            CancelarGestionAcceso();
+            MostrarModalAcceso = false;
+        }
     }
 
     [RelayCommand]
@@ -610,6 +655,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
                 }
 
                 FechaBajaAcceso = string.Empty;
+                MostrarModalAcceso = false;
                 PublicarAviso(TipoNotificacion.Exito, $"Acceso actualizado. Cuenta: {respuesta.NombreUsuario}. Estado: {estado}. Sesiones cerradas: {respuesta.SesionesCerradas}.");
             },
             ct);
@@ -623,6 +669,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         EstablecerAutorizacionAcceso(false);
         MostrarModalNuevoUsuario = false;
         MostrarPanelRoles = false;
+        MostrarModalAcceso = false;
         TextoBusqueda = string.Empty;
         _filtroUsuariosAplicado = string.Empty;
         LimpiarListadoConsultaUsuarios();
@@ -694,7 +741,7 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
     public string ResumenUsuarioAcceso => string.IsNullOrWhiteSpace(UsuarioAccesoId)
         ? "Seleccione un usuario en la tabla."
         : UsuarioSeleccionado is { } fila && fila.UsuarioId == UsuarioAccesoId
-            ? $"{fila.Codigo} · {fila.Nombres}"
+            ? string.IsNullOrWhiteSpace(fila.Nombres) ? fila.Codigo : $"{fila.Codigo} · {fila.Nombres}"
             : "Usuario seleccionado para gestión de acceso.";
 
 }

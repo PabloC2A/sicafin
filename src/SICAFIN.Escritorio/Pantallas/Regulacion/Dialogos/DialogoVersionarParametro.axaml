@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoVersionarParametro"
+             x:DataType="pan:FormularioVersionarParametro">
+  <dialogos:DialogoFormulario Titulo="Versionar parámetro normativo"
+                              Subtitulo="Registre una nueva vigencia para un parámetro normativo vinculado a un artículo."
+                              TextoAceptar="Versionar parámetro"
+                              ComandoAceptar="{Binding Pantalla.VersionarParametroCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+          <form:CampoTexto Etiqueta="Código *" Texto="{Binding Pantalla.CodigoParametro}" />
+          <form:CampoTexto Etiqueta="Valor entero *" Texto="{Binding Pantalla.ValorParametroTexto}" />
+          <form:CampoTexto Etiqueta="Unidad *" Texto="{Binding Pantalla.UnidadParametro}" />
+          <StackPanel Spacing="4">
+            <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.VigenteDesdeParametro, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Vigente desde" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Artículo normativo *" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenArticuloParametro}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Parámetro superior (opcional)" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenParametroSuperior}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Sentido de jerarquía" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.SentidosValidacion}"
+                      SelectedItem="{Binding Pantalla.SentidoValidacion}"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="Sentido de jerarquía" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

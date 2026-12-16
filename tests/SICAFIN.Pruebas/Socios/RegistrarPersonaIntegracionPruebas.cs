@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -41,6 +41,101 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
     private const string ParroquiaPruebaId = "010150";
     private const string CedulaExistente = "0102030418";
     private const string CedulaNueva = "0901020305";
+
+    [Fact]
+    public async Task ListarPadronSocios_FiltraPaginaYProtegeLosDatosComoBuscarPersona()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 29, 20, 45, 0, TimeSpan.Zero));
+        var derivador = new DerivadorClaves();
+        const string clave = "Clave!Secretario#2026";
+        var destino = PrepararEscenarioBase(derivador.Derivar(clave), otorgarPermisoSecretario: false);
+        using (var cn = AbrirConexion())
+        {
+            await cn.ExecuteAsync(new CommandDefinition(
+                """
+                INSERT INTO per_socio (socio_id, persona_id, numero_socio, fecha_ingreso, estado, es_fundador)
+                SELECT @activo, persona_id, '001-P', '2026-01-01', 'ACTIVO', 0 FROM per_persona WHERE identificacion = '0102030418'
+                UNION ALL
+                SELECT @retirado, persona_id, '002-P', '2026-01-02', 'RETIRADO', 0 FROM per_persona WHERE identificacion = '0102030429'
+                UNION ALL
+                SELECT @fallecido, persona_id, '003-P', '2026-01-03', 'FALLECIDO', 0 FROM per_persona WHERE identificacion = '0102030437';
+                INSERT INTO per_persona_contacto (contacto_id, persona_id, tipo, valor, principal)
+                VALUES (@correo, @persona, 'EMAIL', 'ana@ejemplo.ec', 1),
+                       (@celular, @persona, 'CELULAR', '0990000001', 1),
+                       (@secundario, @persona, 'CELULAR', '0990000002', 0);
+                """,
+                new
+                {
+                    activo = Guid.CreateVersion7().ToString("D"),
+                    retirado = Guid.CreateVersion7().ToString("D"),
+                    fallecido = Guid.CreateVersion7().ToString("D"),
+                    correo = Guid.CreateVersion7().ToString("D"),
+                    celular = Guid.CreateVersion7().ToString("D"),
+                    secundario = Guid.CreateVersion7().ToString("D"),
+                    persona = destino.ToString("D"),
+                },
+                cancellationToken: ct));
+        }
+
+        var login = CrearServicioIniciarSesion(reloj, derivador);
+        var grpc = new SociosGrpc(CrearServicioConsentimientos(reloj), CrearServicioRegistrarPersona(reloj));
+        var contexto = new ContextoLlamadaGrpcPrueba(ct);
+        var solicitud = new SICAFIN.Contratos.Socios.ListarPadronSociosSolicitud();
+        var sinPermiso = await IniciarSesionAsync(login, "secretario.personas", clave, ct);
+        using (SesionActual.Establecer(sinPermiso.UsuarioId, sinPermiso.NombreUsuario, sinPermiso.SesionUsuarioId, sinPermiso.Roles))
+        {
+            var denegada = await grpc.ListarPadronSocios(solicitud, contexto);
+            Assert.False(denegada.Exito);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", denegada.Error.Codigo);
+            Assert.Empty(denegada.Socios);
+            Assert.Equal(0, denegada.TotalPadron);
+        }
+
+        var autorizada = await IniciarSesionAsync(login, "cajero.personas", clave, ct);
+        using (SesionActual.Establecer(autorizada.UsuarioId, autorizada.NombreUsuario, autorizada.SesionUsuarioId, autorizada.Roles))
+        {
+            var todos = await grpc.ListarPadronSocios(solicitud, contexto);
+            Assert.True(todos.Exito);
+            Assert.Equal(3, todos.TotalRegistros);
+            Assert.Equal(3, todos.TotalPadron);
+            Assert.Equal(1, todos.TotalActivos);
+            Assert.Equal(0, todos.TotalEnProcesoOPendientes);
+            Assert.Equal(2, todos.TotalInactivosOBaja);
+            Assert.Equal(1, todos.TotalFallecidos);
+            var ana = Assert.Single(todos.Socios, s => s.NumeroSocio == "001-P");
+            Assert.Equal("Ana Salazar", ana.NombreCompleto);
+            Assert.Equal(CedulaExistente, ana.Identificacion);
+            Assert.Equal(destino.ToString("D"), ana.PersonaId);
+            Assert.Equal("2026-01-01", ana.FechaIngreso);
+            Assert.Equal("ana@ejemplo.ec", ana.CorreoPrincipal);
+            Assert.Equal("0990000001", ana.TelefonoPrincipal);
+
+            solicitud.TamanoPagina = 1;
+            var paginaUno = await grpc.ListarPadronSocios(solicitud, contexto);
+            solicitud.Pagina = 2;
+            var paginaDos = await grpc.ListarPadronSocios(solicitud, contexto);
+            Assert.NotEqual(Assert.Single(paginaUno.Socios).SocioId, Assert.Single(paginaDos.Socios).SocioId);
+            Assert.Equal(3, paginaDos.TotalRegistros);
+
+            solicitud.Pagina = 1;
+            foreach (var texto in new[] { "SALAZAR", CedulaExistente, "001-P" })
+            {
+                solicitud.Busqueda = texto;
+                solicitud.Estado = "activo";
+                var filtrada = await grpc.ListarPadronSocios(solicitud, contexto);
+                Assert.Equal(1, filtrada.TotalRegistros);
+                Assert.Equal(3, filtrada.TotalPadron);
+                Assert.Equal(ana.SocioId, Assert.Single(filtrada.Socios).SocioId);
+            }
+
+            solicitud.Busqueda = string.Empty;
+            solicitud.Estado = "RETIRADO";
+            Assert.Equal("002-P", Assert.Single((await grpc.ListarPadronSocios(solicitud, contexto)).Socios).NumeroSocio);
+            solicitud.Estado = "PENDIENTE";
+            Assert.False((await grpc.ListarPadronSocios(solicitud, contexto)).Exito);
+        }
+    }
 
     [Fact]
     [Trait("Criterio", "SCRUM-39/CA-1")]
@@ -931,7 +1026,8 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
             new SesionActual(),
             traductor,
             reloj,
-            almacen);
+            almacen,
+            padronSocios: new PadronSociosRepositorio());
     }
 
     private ServicioRegistrarConsentimientoDeDatos CrearServicioConsentimientos(TimeProvider reloj, IAlmacenArchivoDigital? almacen = null)

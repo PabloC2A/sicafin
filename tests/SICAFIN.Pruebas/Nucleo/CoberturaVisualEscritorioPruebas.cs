@@ -69,6 +69,12 @@ public sealed class CoberturaVisualEscritorioPruebas
                     ventana.UpdateLayout();
                     Dispatcher.UIThread.RunJobs();
 
+                    if (vista is PantallaSocios padron)
+                    {
+                        Assert.True(padron.FindControl<StackPanel>("VistaPadronSocios")!.IsVisible);
+                        Assert.False(padron.FindControl<Border>("IdentidadFichaSocio")!.IsVisible);
+                    }
+
                     Assert.True(vista.IsVisible, $"La vista de {pantalla.GetType().Name} no quedó visible.");
                     Assert.True(
                         vista.Bounds.Width > 0 && vista.Bounds.Height > 0,
@@ -123,6 +129,22 @@ public sealed class CoberturaVisualEscritorioPruebas
                 new FormularioRegistrarGestionCobranza((PantallaCobranzaYPrecancelacionViewModel)porTipo[typeof(PantallaCobranzaYPrecancelacionViewModel)]),
                 new FormularioAbrirCuentaAhorro((PantallaAperturaAhorroViewModel)porTipo[typeof(PantallaAperturaAhorroViewModel)]),
                 new FormularioAplicarBloqueoCuenta((PantallaBloqueosCuentaViewModel)porTipo[typeof(PantallaBloqueosCuentaViewModel)]),
+                new FormularioRegistrarSuplencia((PantallaSuplenciaViewModel)porTipo[typeof(PantallaSuplenciaViewModel)]),
+                new FormularioAutorizacionExterna((PantallaAutorizacionesExternasViewModel)porTipo[typeof(PantallaAutorizacionesExternasViewModel)]),
+                new FormularioCapacidadInstitucional((PantallaCapacidadesInstitucionalesViewModel)porTipo[typeof(PantallaCapacidadesInstitucionalesViewModel)]),
+                new FormularioListaControl((PantallaListasControlViewModel)porTipo[typeof(PantallaListasControlViewModel)]),
+                new FormularioFactorRiesgo((PantallaFactoresRiesgoViewModel)porTipo[typeof(PantallaFactoresRiesgoViewModel)]),
+                new FormularioSenalAlerta((PantallaSenalesAlertaViewModel)porTipo[typeof(PantallaSenalesAlertaViewModel)]),
+                new FormularioDocumentoFinanciero((PantallaGestionDocumentalViewModel)porTipo[typeof(PantallaGestionDocumentalViewModel)]),
+                new FormularioVersionFirmadaDocumento((PantallaGestionDocumentalViewModel)porTipo[typeof(PantallaGestionDocumentalViewModel)]),
+                new FormularioParametroInstitucional((PantallaParametrosYFeriadosViewModel)porTipo[typeof(PantallaParametrosYFeriadosViewModel)]),
+                new FormularioVersionarParametro((PantallaParametrosYFeriadosViewModel)porTipo[typeof(PantallaParametrosYFeriadosViewModel)]),
+                new FormularioFeriado((PantallaParametrosYFeriadosViewModel)porTipo[typeof(PantallaParametrosYFeriadosViewModel)]),
+                new FormularioSelloBitacora((PantallaOperacionTecnicaViewModel)porTipo[typeof(PantallaOperacionTecnicaViewModel)]),
+                new FormularioNotaDebitoCredito((PantallaNotasDebitoCreditoViewModel)porTipo[typeof(PantallaNotasDebitoCreditoViewModel)]),
+                new FormularioEntidadSfn((PantallaEntidadesYCuentasViewModel)porTipo[typeof(PantallaEntidadesYCuentasViewModel)]),
+                new FormularioCuentaInstitucional((PantallaEntidadesYCuentasViewModel)porTipo[typeof(PantallaEntidadesYCuentasViewModel)]),
+                new FormularioEmitirEstadoFinanciero((PantallaEstadosFinancierosViewModel)porTipo[typeof(PantallaEstadosFinancierosViewModel)]),
             };
 
             using var aparienciaStub = new AparienciaMemoriaStub();
@@ -134,6 +156,7 @@ public sealed class CoberturaVisualEscritorioPruebas
                 (new DialogoCierreSuplencia(), porTipo[typeof(PantallaSuplenciaViewModel)]),
                 (new DialogoNuevoUsuario(), porTipo[typeof(PantallaUsuariosViewModel)]),
                 (new PanelRolesUsuario(), porTipo[typeof(PantallaUsuariosViewModel)]),
+                (new DialogoAccesoUsuario(), porTipo[typeof(PantallaUsuariosViewModel)]),
                 (new DialogoConfigurarTipo(), porTipo[typeof(PantallaTiposTransaccionViewModel)]),
                 (new VistaPreviaReporte(), new VistaPreviaReporteViewModel(canal, new ConsultaReporteContableSolicitud(), static _ => Task.FromResult<string?>(null))),
             };

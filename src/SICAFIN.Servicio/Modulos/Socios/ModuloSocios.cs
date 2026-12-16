@@ -37,6 +37,7 @@ public sealed class ModuloSocios : IModuloServicio
         servicios.AddScoped<IConsentimientoDatosRepositorio, ConsentimientoDatosRepositorio>();
         servicios.AddScoped<IPersonaRepositorio, PersonaRepositorio>();
         servicios.AddScoped<ISocioRepositorio, SocioRepositorio>();
+        servicios.AddScoped<IPadronSociosRepositorio, PadronSociosRepositorio>();
         servicios.AddScoped<ILiquidacionHaberesRepositorio, LiquidacionHaberesRepositorio>();
         servicios.AddScoped<IEmpleadoRepositorio, EmpleadoRepositorio>();
         servicios.AddScoped<IProveedorRepositorio, ProveedorRepositorio>();
