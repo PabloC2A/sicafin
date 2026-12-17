@@ -19,7 +19,7 @@ namespace SICAFIN.Pruebas.CajaOperativa;
 public sealed class AhorrosAvaloniaUxPruebas
 {
     [Fact]
-    public Task PantallaAperturaAhorro_UsaProgresoKpiYInfoBarConSeveridad() =>
+    public Task PantallaAperturaAhorro_UsaProgresoKpiYNotificacionFlotanteConSeveridad() =>
         VerificarPantallaBaseAsync(
             canal => new PantallaAperturaAhorroViewModel(canal),
             () => new PantallaAperturaAhorro(),
@@ -28,7 +28,7 @@ public sealed class AhorrosAvaloniaUxPruebas
             esperaEstadoVacio: true);
 
     [Fact]
-    public Task PantallaBloqueosCuenta_UsaProgresoKpiYInfoBarConSeveridad() =>
+    public Task PantallaBloqueosCuenta_UsaProgresoKpiYNotificacionFlotanteConSeveridad() =>
         VerificarPantallaBaseAsync(
             canal => new PantallaBloqueosCuentaViewModel(canal),
             () => new PantallaBloqueosCuenta(),
@@ -37,7 +37,7 @@ public sealed class AhorrosAvaloniaUxPruebas
             esperaEstadoVacio: true);
 
     [Fact]
-    public Task PantallaNormativa_UsaProgresoKpiYInfoBarConSeveridad() =>
+    public Task PantallaNormativa_UsaProgresoKpiYNotificacionFlotanteConSeveridad() =>
         VerificarPantallaBaseAsync(
             canal => new PantallaNormativaViewModel(canal),
             () => new PantallaNormativa(),
@@ -61,6 +61,8 @@ public sealed class AhorrosAvaloniaUxPruebas
                 Assert.Empty(vista.GetLogicalDescendants().OfType<ProgressBar>());
                 var anillo = Assert.Single(vista.GetLogicalDescendants().OfType<FAProgressRing>());
                 Assert.False(anillo.IsActive);
+                Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(anillo)));
+                Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(anillo));
 
                 var aviso = Assert.Single(vista.GetLogicalDescendants().OfType<FAInfoBar>());
                 Assert.False(aviso.IsOpen);
@@ -103,7 +105,9 @@ public sealed class AhorrosAvaloniaUxPruebas
                 Dispatcher.UIThread.RunJobs();
 
                 Assert.Empty(vista.GetLogicalDescendants().OfType<ProgressBar>());
-                Assert.NotNull(vista.FindControl<FAProgressRing>("ProgresoOperacion"));
+                var anillo = Assert.IsType<FAProgressRing>(vista.FindControl<FAProgressRing>("ProgresoOperacion"));
+                Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(anillo)));
+                Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(anillo));
                 Assert.Empty(vista.GetLogicalDescendants().OfType<FAInfoBar>());
 
                 Assert.Same(modelo.ConsultarCuentaDepositoCommand,
@@ -152,6 +156,8 @@ public sealed class AhorrosAvaloniaUxPruebas
                 var anillo = Assert.Single(vista.GetLogicalDescendants().OfType<FAProgressRing>());
                 Assert.Equal("ProgresoOperacion", anillo.Name);
                 Assert.False(anillo.IsActive);
+                Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(anillo)));
+                Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(anillo));
 
                 Assert.Empty(vista.GetLogicalDescendants().OfType<FAInfoBar>());
                 var pantalla = Assert.IsAssignableFrom<SICAFIN.Escritorio.Navegacion.IPantalla>(modelo);

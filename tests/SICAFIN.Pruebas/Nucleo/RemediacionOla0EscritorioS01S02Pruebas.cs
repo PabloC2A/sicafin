@@ -89,6 +89,8 @@ public sealed class RemediacionOla0EscritorioS01S02Pruebas
         Assert.DoesNotContain("\"SOLICITUD_ADMISION\"", cicloSocio, StringComparison.Ordinal);
         Assert.DoesNotContain("\"EVIDENCIA_VINCULO\"", cicloSocio, StringComparison.Ordinal);
         Assert.DoesNotContain("\"RESPALDO_BAJA_SOCIO\"", cicloSocio, StringComparison.Ordinal);
+        var bajaSocio = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\Socios\PantallaBajaSocioViewModel.cs"));
+        Assert.DoesNotContain("\"RESPALDO_BAJA_SOCIO\"", bajaSocio, StringComparison.Ordinal);
 
         var bloqueos = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\Ahorros\PantallaBloqueosCuentaViewModel.cs"));
         Assert.DoesNotContain("\"OFICIO_JUDICIAL\"", bloqueos, StringComparison.Ordinal);

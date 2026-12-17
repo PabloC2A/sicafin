@@ -49,6 +49,14 @@ public sealed partial class BuscadorSocioPredictivoViewModel(
         {
             return [];
         }
+        catch (OperationCanceledException)
+        {
+            return [];
+        }
+        catch (ObjectDisposedException)
+        {
+            return [];
+        }
     }
 
     /// <summary>Abre la opción seleccionada.</summary>

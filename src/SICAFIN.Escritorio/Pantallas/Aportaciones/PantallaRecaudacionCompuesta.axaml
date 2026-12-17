@@ -1,7 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
-             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
@@ -17,6 +16,7 @@
                                RutaNavegacion="Inicio › Institución › Caja y ventanilla › Recaudación compuesta y fondos"
                                Subtitulo="Configure políticas de cuotas compuestas, distribuya recaudaciones multifuente y administre aportaciones patrimoniales y fondos institucionales." />
       <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"
+                         AutomationProperties.Name="Procesando recaudación" AutomationProperties.LiveSetting="Polite"
                          HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
 
       <Border Classes="tarjeta">

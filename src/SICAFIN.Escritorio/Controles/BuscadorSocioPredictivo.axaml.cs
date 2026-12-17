@@ -1,4 +1,5 @@
-﻿using Avalonia;
+﻿using System.Diagnostics;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Utils;
@@ -65,21 +66,37 @@ public sealed partial class BuscadorSocioPredictivo : UserControl
     {
         var revision = ++_revision;
         // Deje que AutoCompleteBox termine de cerrar la lista antes de cambiar de vista.
-        Dispatcher.UIThread.Post(async () =>
+        Dispatcher.UIThread.Post(() =>
         {
             if (revision == _revision && Modelo is { } modelo)
             {
-                await modelo.SeleccionarAsync(opcion);
+                _ = EjecutarConfirmacionAsync(() => modelo.SeleccionarAsync(opcion));
             }
         });
     }
 
-    private async void AlConfirmarTexto(string? texto)
+    private void AlConfirmarTexto(string? texto)
     {
         _revision++;
         if (Modelo is { } modelo)
         {
-            await modelo.BuscarTextoAsync(texto);
+            _ = EjecutarConfirmacionAsync(() => modelo.BuscarTextoAsync(texto));
+        }
+    }
+
+    private static async Task EjecutarConfirmacionAsync(Func<Task> confirmar)
+    {
+        try
+        {
+            await confirmar();
+        }
+        catch (Exception error) when (error is OperationCanceledException or ObjectDisposedException)
+        {
+            // La confirmación quedó obsoleta al cancelar o cerrar la sesión.
+        }
+        catch (Exception error)
+        {
+            Trace.TraceError("No se pudo confirmar la búsqueda de socios ({0}).", error.GetType().Name);
         }
     }
 }

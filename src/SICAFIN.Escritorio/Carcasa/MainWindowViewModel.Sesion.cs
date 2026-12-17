@@ -166,7 +166,7 @@ public sealed partial class MainWindowViewModel
             UsuarioAutenticado = contexto.NombreUsuario;
             MensajeEstado = _canal?.ObtenerEstadoActual().MensajeEstado;
             Pantallas = pantallasAutorizadas;
-            PantallaActiva = pantallasAutorizadas.FirstOrDefault();
+            PantallaActiva = pantallasAutorizadas.FirstOrDefault(p => p is not PantallaBajaSocioViewModel);
             if (pantallasAutorizadas.Length > 0)
             {
                 AbrirSeccion("Inicio");

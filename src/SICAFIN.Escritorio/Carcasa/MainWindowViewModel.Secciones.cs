@@ -191,11 +191,28 @@ public sealed partial class MainWindowViewModel
             if (socio is { Estado: "ACTIVO", SocioId.Length: > 0 } && baja.PuedeDarDeBajaSocio
                 && FormularioFlotanteActivo is not { MostrarFormularioFlotante: true })
             {
-                await baja.AbrirBajaContextualAsync(socio);
+                DesvincularBajaContextual();
                 _bajaContextual = baja;
-                baja.PropertyChanged += AlCambiarBajaContextual;
                 baja.AvisoEmitido += AlEmitirAvisoPantalla;
-                OnPropertyChanged(nameof(FormularioFlotanteActivo));
+                baja.PropertyChanged += AlCambiarBajaContextual;
+
+                var abierta = false;
+                try
+                {
+                    await baja.AbrirBajaContextualAsync(socio);
+                    abierta = ReferenceEquals(_bajaContextual, baja) && baja.MostrarFormularioFlotante;
+                    if (abierta)
+                    {
+                        OnPropertyChanged(nameof(FormularioFlotanteActivo));
+                    }
+                }
+                finally
+                {
+                    if (!abierta && ReferenceEquals(_bajaContextual, baja))
+                    {
+                        DesvincularBajaContextual();
+                    }
+                }
             }
 
             return;
@@ -214,12 +231,20 @@ public sealed partial class MainWindowViewModel
     private void AlCambiarBajaContextual(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(PantallaBajaSocioViewModel.MostrarFormularioFlotante)
-            && _bajaContextual is { MostrarFormularioFlotante: false } baja)
+            && _bajaContextual is { MostrarFormularioFlotante: false } baja && ReferenceEquals(sender, baja))
+        {
+            DesvincularBajaContextual();
+            OnPropertyChanged(nameof(FormularioFlotanteActivo));
+        }
+    }
+
+    private void DesvincularBajaContextual()
+    {
+        if (_bajaContextual is { } baja)
         {
             baja.PropertyChanged -= AlCambiarBajaContextual;
             baja.AvisoEmitido -= AlEmitirAvisoPantalla;
             _bajaContextual = null;
-            OnPropertyChanged(nameof(FormularioFlotanteActivo));
         }
     }
 }

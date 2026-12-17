@@ -6,7 +6,6 @@
              xmlns:dia="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
-             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.EditorProductoAhorro"
              x:DataType="pan:PantallaNormativaViewModel">
@@ -108,6 +107,7 @@
     </ScrollViewer>
     <WrapPanel Grid.Row="3" HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8">
       <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" Width="20" Height="20"
+                         AutomationProperties.Name="Procesando producto de ahorro" AutomationProperties.LiveSetting="Polite"
                          VerticalAlignment="Center" />
       <Button Classes="boton-secundario" Content="Cancelar" Command="{Binding CancelarAltaCommand}"
               IsEnabled="{Binding !Ocupado}" />

@@ -4,22 +4,17 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
-             xmlns:d3="using:SICAFIN.Contratos.Socios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
-             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
-             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
-             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
-             xmlns:ui="using:FluentAvalonia.UI.Controls"
-             xmlns:socios="using:SICAFIN.Escritorio.Controles"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaBajaSocio"
              x:DataType="pan:PantallaBajaSocioViewModel">
         <dialogos:DialogoFormulario Classes="formulario-lateral" Titulo="Registrar baja de socio"
                                     Subtitulo="Verifique el socio y complete los datos de salida."
                                     TextoAceptar="Registrar baja de socio" ComandoAceptar="{Binding DarDeBajaSocioCommand}"
                                     ComandoCancelar="{Binding CerrarFormularioFlotanteCommand}"
+                                    MensajeError="{Binding MensajeErrorActual}"
                                     Ocupado="{Binding Ocupado}">
           <dialogos:DialogoFormulario.ContenidoFormulario>
             <StackPanel Spacing="16">

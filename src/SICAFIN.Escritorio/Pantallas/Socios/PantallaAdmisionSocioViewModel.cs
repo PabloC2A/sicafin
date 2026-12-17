@@ -78,22 +78,41 @@ public sealed partial class PantallaAdmisionSocioViewModel(CanalServicio canal) 
             AdmisionPersonaId = opcion.PersonaId;
             PersonaAdmisionEncontrada = new SocioRapidoEncontrado(opcion.PersonaId, opcion.NombreCompleto,
                 opcion.Identificacion, string.Empty, opcion.SocioId, opcion.NumeroSocio, opcion.Estado);
-            Buscador.Texto = opcion.Identificacion;
+            MostrarDocumentoConfirmado(opcion.Identificacion);
         }
 
         return Task.CompletedTask;
     }
 
+    protected override void InvalidarSeleccionPorEdicion()
+    {
+        if (AdmisionPersonaId.Length != 0)
+        {
+            LimpiarFormulario(limpiarBusqueda: false);
+        }
+    }
+
     internal void ConectarSelectores(
-        Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> solicitud,
-        Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> evidencia)
+        Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task>? solicitud,
+        Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task>? evidencia)
     {
         _seleccionarSolicitudAdmision = solicitud;
         _seleccionarEvidenciaAdmision = evidencia;
     }
 
+    internal void DesconectarSelectores(
+        Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> solicitud)
+    {
+        if (ReferenceEquals(_seleccionarSolicitudAdmision, solicitud))
+        {
+            _seleccionarSolicitudAdmision = null;
+            _seleccionarEvidenciaAdmision = null;
+        }
+    }
+
     protected override void AlLiberar()
     {
+        base.AlLiberar();
         _seleccionarSolicitudAdmision = null;
         _seleccionarEvidenciaAdmision = null;
     }
@@ -307,9 +326,15 @@ public sealed partial class PantallaAdmisionSocioViewModel(CanalServicio canal) 
             ct);
     }
 
-    protected override void LimpiarFormulario()
+    protected override void LimpiarFormulario() => LimpiarFormulario(limpiarBusqueda: true);
+
+    private void LimpiarFormulario(bool limpiarBusqueda)
     {
-        Buscador.Texto = string.Empty;
+        if (limpiarBusqueda)
+        {
+            Buscador.Texto = string.Empty;
+        }
+
         _opcionAdmision = null;
         _archivoSolicitudAdmision = null;
         _archivoEvidenciaAdmision = null;
@@ -318,6 +343,7 @@ public sealed partial class PantallaAdmisionSocioViewModel(CanalServicio canal) 
             AdmisionDescripcionEvidencia = ResumenSocioAdmitido = string.Empty;
         PersonaAdmisionEncontrada = null;
         AdmisionVinculoSeleccionado = VinculosComunesDisponibles.FirstOrDefault(v => v.VinculoId.Length > 0) ?? VinculosComunesDisponibles.FirstOrDefault();
+        AdmisionVinculoId = AdmisionVinculoSeleccionado?.VinculoId ?? string.Empty;
         AdmisionResolucionSeleccionada = ResolucionesDisponibles.FirstOrDefault();
         AdmisionDignatarioSeleccionado = UsuariosDisponibles.FirstOrDefault();
         AdmisionPoliticaRetencionSeleccionada = CatalogoPoliticasRetencion.PorDefectoDigital;

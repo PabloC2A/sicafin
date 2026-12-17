@@ -25,10 +25,11 @@ public sealed partial class PantallaLiquidacionHaberesViewModel(CanalServicio ca
 
     public ObservableCollection<OpcionUsuarioCatalogo> UsuariosDisponibles { get; } =
         [new OpcionUsuarioCatalogo(string.Empty, "Sin selección")];
-    public bool PuedeLiquidarHaberes { get; private set; } = true;
-    public bool PuedePagarLiquidacion { get; private set; } = true;
+    [ObservableProperty] public partial bool PuedeLiquidarHaberes { get; private set; } = true;
+    [ObservableProperty] public partial bool PuedePagarLiquidacion { get; private set; } = true;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ResumenLiquidacionAPagar))]
     [NotifyPropertyChangedFor(nameof(ResumenSocioLiquidacion))]
     public partial string LiquidacionSocioId { get; set; } = string.Empty;
     [ObservableProperty] public partial string PlazoDiasEstatutoTexto { get; set; } = string.Empty;
@@ -100,8 +101,16 @@ public sealed partial class PantallaLiquidacionHaberesViewModel(CanalServicio ca
         LiquidacionSocioId = opcion.SocioId;
         OnPropertyChanged(nameof(ResumenSocioLiquidacion));
         OnPropertyChanged(nameof(ResumenLiquidacionAPagar));
-        Buscador.Texto = opcion.Identificacion;
+        MostrarDocumentoConfirmado(opcion.Identificacion);
         return Task.CompletedTask;
+    }
+
+    protected override void InvalidarSeleccionPorEdicion()
+    {
+        if (LiquidacionSocioId.Length != 0)
+        {
+            LimpiarFormulario(limpiarBusqueda: false);
+        }
     }
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
@@ -285,9 +294,15 @@ public sealed partial class PantallaLiquidacionHaberesViewModel(CanalServicio ca
             },
             ct);
     }
-    protected override void LimpiarFormulario()
+    protected override void LimpiarFormulario() => LimpiarFormulario(limpiarBusqueda: true);
+
+    private void LimpiarFormulario(bool limpiarBusqueda)
     {
-        Buscador.Texto = string.Empty;
+        if (limpiarBusqueda)
+        {
+            Buscador.Texto = string.Empty;
+        }
+
         _nombreSocio = null;
         LiquidacionSocioId = PlazoDiasEstatutoTexto = FirmaCompensacionId = ResumenLiquidacion = string.Empty;
         PagoLiquidacionId = PagoTurnoId = PagoDocumentoSoporte = PagoSolicitudAprobacionId = PagoAprobadoPor =

@@ -14,6 +14,46 @@ namespace SICAFIN.Pruebas.Socios;
 public sealed class PantallaLiquidacionHaberesEscritorioPruebas
 {
     [Fact]
+    public async Task EditarTextoDelBuscadorInvalidaLaSeleccionDeSocio()
+    {
+        using var transporte = new SociosEscritorioPruebas.TransporteSocios();
+        var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+            .ConCapacidades(CatalogoPermisos.LiquidarHaberesCalcular);
+        using var canal = sesion.ConstruirCanal();
+        using var modelo = sesion.PrepararPantalla(new PantallaLiquidacionHaberesViewModel(canal));
+        var opcion = new OpcionBusquedaSocio(Guid.CreateVersion7().ToString("D"), Guid.CreateVersion7().ToString("D"),
+            "S-001", "C", "0102030405", "Persona prueba", "ACTIVO");
+        modelo.Buscador.Texto = "Persona prueba";
+        await modelo.Buscador.SeleccionarAsync(opcion);
+        Assert.Equal(opcion.SocioId, modelo.LiquidacionSocioId);
+
+        modelo.Buscador.Texto = "0102030406";
+
+        Assert.Empty(modelo.LiquidacionSocioId);
+        Assert.Empty(modelo.ResumenSocioLiquidacion);
+    }
+
+    [Fact]
+    public void CambiarPermisosNotificaLaVisibilidadDeLasAcciones()
+    {
+        using var transporte = new SociosEscritorioPruebas.TransporteSocios();
+        using var canal = new ConstructorSesionEscritorio().ConServidor(transporte).ConstruirCanal();
+        using var modelo = new PantallaLiquidacionHaberesViewModel(canal);
+        modelo.AplicarSesion(new ConstructorSesionEscritorio().ConCapacidades(CatalogoPermisos.LiquidarHaberesCalcular)
+            .ConstruirContextoSesion());
+        var notificados = new HashSet<string?>();
+        modelo.PropertyChanged += (_, cambio) => notificados.Add(cambio.PropertyName);
+
+        modelo.AplicarSesion(new ConstructorSesionEscritorio().ConCapacidades(CatalogoPermisos.LiquidarHaberesPagar)
+            .ConstruirContextoSesion());
+
+        Assert.Contains(nameof(modelo.PuedeLiquidarHaberes), notificados);
+        Assert.Contains(nameof(modelo.PuedePagarLiquidacion), notificados);
+        Assert.False(modelo.PuedeLiquidarHaberes);
+        Assert.True(modelo.PuedePagarLiquidacion);
+    }
+
+    [Fact]
     public Task PresentaSuOperacionEnVistaDedicada() =>
         SesionAvalonia.EjecutarAsync(() =>
         {
@@ -127,8 +167,10 @@ public sealed class PantallaLiquidacionHaberesEscritorioPruebas
                 Assert.Same(baja, principal.FormularioFlotanteActivo);
                 Assert.True(baja.FormularioFlotanteEsLateral);
                 Assert.True(baja.MostrarFormularioFlotante);
+                principal.LimpiarNotificacion();
                 baja.PublicarAviso(TipoNotificacion.Error, "Compruebe la causa.");
-                Assert.Equal("Compruebe la causa.", principal.MensajeNotificacion);
+                Assert.Equal("Compruebe la causa.", baja.MensajeErrorActual);
+                Assert.Empty(principal.MensajeNotificacion);
                 baja.CerrarFormularioFlotanteCommand.Execute(null);
                 Assert.Same(padron, principal.FormularioFlotanteActivo);
             }

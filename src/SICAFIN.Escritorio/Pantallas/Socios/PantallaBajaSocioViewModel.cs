@@ -83,6 +83,12 @@ public sealed partial class PantallaBajaSocioViewModel(CanalServicio canal) : Pa
     internal async Task AbrirBajaContextualAsync(OpcionBusquedaSocio socio)
     {
         await SeleccionarSocioAsync(socio);
+        if (!PuedeEditar || !PuedeDarDeBajaSocio || SocioBajaEncontrado is null
+            || string.IsNullOrEmpty(BajaSocioId) || BajaSocioId != socio.SocioId)
+        {
+            return;
+        }
+
         AbrirDrawerFlotante(this);
         NotificarApertura();
     }
@@ -90,7 +96,19 @@ public sealed partial class PantallaBajaSocioViewModel(CanalServicio canal) : Pa
     internal void ConectarSelector(Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> respaldo) =>
         _seleccionarRespaldoBaja = respaldo;
 
-    protected override void AlLiberar() => _seleccionarRespaldoBaja = null;
+    internal void DesconectarSelector(Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> respaldo)
+    {
+        if (ReferenceEquals(_seleccionarRespaldoBaja, respaldo))
+        {
+            _seleccionarRespaldoBaja = null;
+        }
+    }
+
+    protected override void AlLiberar()
+    {
+        base.AlLiberar();
+        _seleccionarRespaldoBaja = null;
+    }
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {

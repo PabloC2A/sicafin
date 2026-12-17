@@ -12,6 +12,7 @@ using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Diseno;
 using SICAFIN.Escritorio.Controles.Navegacion;
 using SICAFIN.Escritorio.Controles.Primitivos;
+using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Presentacion.Convertidores;
 using SICAFIN.Escritorio.Servicios;
@@ -23,6 +24,36 @@ namespace SICAFIN.Pruebas.Nucleo;
 [Trait("Historia", "U-00")]
 public sealed class CarcasaPrincipalPruebas
 {
+    [Fact]
+    public Task Avisos_ConEditorDeAhorroAbierto_SoloOmiteErrorQueSeMuestraEnElEditor() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            using var canal = new CanalServicio(new SocketsHttpHandler());
+            using var normativa = new PantallaNormativaViewModel(canal);
+            normativa.CambiarUsuario(Guid.CreateVersion7());
+            using var principal = new MainWindowViewModel(new CatalogoPantallas([normativa]), canal);
+            principal.PantallaActiva = normativa;
+
+            normativa.PublicarAviso(TipoNotificacion.Error, "Falló la consulta.");
+            Assert.Equal("Falló la consulta.", principal.MensajeNotificacion);
+            principal.LimpiarNotificacion();
+
+            normativa.NuevoProductoCommand.Execute(null);
+            Assert.True(normativa.MostrarEditorProducto);
+            normativa.PublicarAviso(TipoNotificacion.Error, "El código es obligatorio.");
+            Assert.Equal("El código es obligatorio.", normativa.MensajeErrorActual);
+            Assert.Empty(principal.MensajeNotificacion);
+
+            foreach (var tipo in new[] { TipoNotificacion.Exito, TipoNotificacion.Advertencia, TipoNotificacion.Informacion })
+            {
+                normativa.PublicarAviso(tipo, "Resultado de la operación.");
+                Assert.Equal("Resultado de la operación.", principal.MensajeNotificacion);
+                Assert.Equal(tipo, principal.TipoNotificacionActual);
+            }
+
+            return true;
+        });
+
     [Fact]
     [Trait("Criterio", "U-00/CA-6")]
     public async Task MainWindow_RenderizaCarcasaInstitucionalYConservaInvariantesDeNavegacion()

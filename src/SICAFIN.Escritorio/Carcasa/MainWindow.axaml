@@ -323,7 +323,8 @@
                       IsOpen="{Binding MostrarBannerEstado}"
                       IsClosable="False"
                       AutomationProperties.LiveSetting="Polite">
-          <SelectableTextBlock Text="{Binding MensajeEstado}" TextWrapping="Wrap" />
+          <SelectableTextBlock Text="{Binding MensajeEstado}" TextWrapping="Wrap"
+                               IsVisible="{Binding MensajeEstado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           <ui:FAInfoBar.ActionButton>
             <WrapPanel ItemSpacing="8" LineSpacing="6">
               <Button Content="Verificar operación pendiente"

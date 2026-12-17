@@ -1,7 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
-             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
@@ -32,6 +31,7 @@
         </Button>
       </WrapPanel>
       <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"
+                         AutomationProperties.Name="Procesando normativa de ahorros" AutomationProperties.LiveSetting="Polite"
                          HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
       <diseno:GrillaCamposAdaptativa AnchoMinimoColumna="220" ColumnasMaximas="4" ColumnSpacing="12" RowSpacing="12">
         <tarjetas:TarjetaKpi Icono="Ahorros" Etiqueta="Productos consultados"

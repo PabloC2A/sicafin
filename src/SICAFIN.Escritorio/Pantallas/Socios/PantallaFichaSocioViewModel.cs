@@ -18,6 +18,7 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
     private Busca? _busquedaActual;
     private Busca? _busquedaPendiente;
     private int _generacion;
+    private CancellationTokenSource? _consultaFichaCts;
     public override string Titulo => "Ficha de socio";
     public override IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarPersona];
     internal override DestinoSocios Destino => DestinoSocios.Ficha;
@@ -57,7 +58,7 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
 
     public sealed record VinculoFicha(string Tipo, string Grado, string Porcentaje, string Desde, string Hasta);
 
-    private async Task CargarTiposRelacionAsync(PersonaResumen persona)
+    private async Task CargarTiposRelacionAsync(PersonaResumen persona, CancellationToken ct)
     {
         if (persona.Relaciones.Count == 0 || _tiposRelacion.Count > 0)
         {
@@ -68,9 +69,9 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
         try
         {
             using var llamada = Canal.ClienteConSesionFijada<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
-                .ListarDivisionTerritorialYTiposRelacionAsync(new ListarDivisionTerritorialYTiposRelacionSolicitud(), deadline: Plazo(5));
+                .ListarDivisionTerritorialYTiposRelacionAsync(new ListarDivisionTerritorialYTiposRelacionSolicitud(), deadline: Plazo(5), cancellationToken: ct);
             var respuesta = await llamada.ResponseAsync;
-            if (!EsSesionVigente(version) || !ReferenceEquals(Persona, persona))
+            if (ct.IsCancellationRequested || !EsSesionVigente(version) || !ReferenceEquals(Persona, persona))
             {
                 return;
             }
@@ -86,6 +87,12 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
             {
                 NotificarErrorSesion(respuesta.Error?.Codigo);
             }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (RpcException error) when (ct.IsCancellationRequested || error.StatusCode == StatusCode.Cancelled)
+        {
         }
         catch (RpcException error)
         {
@@ -215,9 +222,26 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
     }
 
 
+    protected override bool BusquedaPersonaEnCurso => base.BusquedaPersonaEnCurso || _consultaFichaCts is not null;
+
+    protected override void InvalidarSeleccionPorEdicion()
+    {
+        if (_consultaFichaCts is not null)
+        {
+            _generacion++;
+            CancelarConsultaFicha();
+        }
+    }
+
     protected override async Task SeleccionarSocioAsync(OpcionBusquedaSocio opcion)
     {
-        if (!_puedeGestionarPersona || !PuedeEditar || MostrarEditorContacto)
+        if (!_puedeGestionarPersona || MostrarEditorContacto)
+        {
+            return;
+        }
+
+        CancelarConsultaFicha();
+        if (!PuedeEditar)
         {
             return;
         }
@@ -227,10 +251,13 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
         Mensaje = null;
         Buscador.Texto = opcion.Identificacion;
         var generacion = ++_generacion;
+        using var consulta = new CancellationTokenSource();
+        _consultaFichaCts = consulta;
+        var ct = consulta.Token;
         Ocupado = true;
         try
         {
-            await ConsultarAsync(new Busca(opcion.TipoIdentificacion, opcion.Identificacion), generacion, CancellationToken.None);
+            await ConsultarAsync(new Busca(opcion.TipoIdentificacion, opcion.Identificacion), generacion, ct);
             if (generacion == _generacion && Persona is { } encontrada && opcion.PersonaId.Length > 0
                 && !string.Equals(encontrada.PersonaId, opcion.PersonaId, StringComparison.OrdinalIgnoreCase))
             {
@@ -241,17 +268,28 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
 
             if (generacion == _generacion && Persona is { } persona && persona.SocioId.Length > 0)
             {
-                FilaFicha = await ObtenerFilaFichaAsync(persona, CancellationToken.None);
+                var fila = await ObtenerFilaFichaAsync(persona, ct);
+                if (generacion == _generacion && !ct.IsCancellationRequested)
+                {
+                    FilaFicha = fila;
+                }
             }
 
             if (generacion == _generacion && Persona is { } ficha)
             {
-                await CargarTiposRelacionAsync(ficha);
+                await CargarTiposRelacionAsync(ficha, ct);
             }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
         }
         finally
         {
-            Ocupado = false;
+            if (ReferenceEquals(_consultaFichaCts, consulta))
+            {
+                _consultaFichaCts = null;
+                Ocupado = false;
+            }
         }
     }
 
@@ -323,6 +361,8 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
 
     protected override void AlCambiarUsuario()
     {
+        base.AlCambiarUsuario();
+        CancelarConsultaFicha();
         _generacion++;
         _tiposRelacion = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (Canal.ComandoPendienteId is null)
@@ -331,7 +371,23 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
         }
     }
 
-    protected override void AlLiberar() => _generacion++;
+    protected override void AlLiberar()
+    {
+        base.AlLiberar();
+        CancelarConsultaFicha();
+        _generacion++;
+    }
+
+    private void CancelarConsultaFicha()
+    {
+        var anterior = Interlocked.Exchange(ref _consultaFichaCts, null);
+        if (anterior is null)
+        {
+            return;
+        }
+        anterior.Cancel();
+        Ocupado = false;
+    }
 
     protected override void LimpiarFormulario()
     {
@@ -400,7 +456,7 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
         }
         catch (RpcException error)
         {
-            if (generacion == _generacion)
+            if (generacion == _generacion && !ct.IsCancellationRequested)
             {
                 PublicarAviso(TipoNotificacion.Error, "No se pudo consultar a la persona. Compruebe la conexión e intente nuevamente.");
                 NotificarErrorSesion(error.Trailers.GetValue("codigo-error"));
@@ -428,7 +484,7 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
     public string NacionalidadFicha => ValorVisible(Persona?.Nacionalidad);
     public string NivelInstruccionFicha => FormatearCatalogoTexto(Persona?.NivelInstruccion);
     public string ActividadEconomicaFicha => FormatearCatalogoTexto(Persona?.ActividadEconomica);
-    public string IngresoMensualFicha => Persona is { } p ? $"$ {p.IngresoMensualCentavos / 100m:N2}" : "—";
+    public string IngresoMensualFicha => Persona is { } p ? FormatosOperativos.FormatearDolares(p.IngresoMensualCentavos) : "—";
     public string CondicionPepFicha => Persona?.EsPep == true ? "Sí (PEP)" : Persona?.EsPep == false ? "No" : "No declarado";
     public string EmprendimientoFicha => Persona?.EnRegistroEmprendimiento == true ? "Sí" : Persona is not null ? "No" : "—";
     public bool TieneDireccionesFicha => Persona?.Direcciones.Count > 0;

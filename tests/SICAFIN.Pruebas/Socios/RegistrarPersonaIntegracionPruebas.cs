@@ -142,6 +142,13 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
             Assert.NotEqual(Assert.Single(paginaUno.Socios).SocioId, Assert.Single(paginaDos.Socios).SocioId);
             Assert.Equal(3, paginaDos.TotalRegistros);
 
+            solicitud.Pagina = 99;
+            var fueraDeRango = await grpc.ListarPadronSocios(solicitud, contexto);
+            Assert.True(fueraDeRango.Exito);
+            Assert.Equal(3, fueraDeRango.TotalRegistros);
+            Assert.Equal(3, fueraDeRango.TotalPadron);
+            Assert.Empty(fueraDeRango.Socios);
+
             solicitud.Pagina = 1;
             foreach (var texto in new[] { "SALAZAR", CedulaExistente, "001-P" })
             {

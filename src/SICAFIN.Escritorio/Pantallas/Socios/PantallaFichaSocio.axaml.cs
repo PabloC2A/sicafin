@@ -1,4 +1,5 @@
-﻿using Avalonia.Controls;
+﻿using System.Diagnostics;
+using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 
@@ -20,7 +21,12 @@ public sealed partial class PantallaFichaSocio : UserControl
         }
 
         // El menú debe cerrarse antes de que la capa del drawer recuerde el foco.
-        Dispatcher.UIThread.Post(async () =>
+        Dispatcher.UIThread.Post(() => _ = AbrirBajaAsync(ficha), DispatcherPriority.Background);
+    }
+
+    private async Task AbrirBajaAsync(PantallaFichaSocioViewModel ficha)
+    {
+        try
         {
             if (ReferenceEquals(DataContext, ficha) && IsEffectivelyVisible)
             {
@@ -30,6 +36,14 @@ public sealed partial class PantallaFichaSocio : UserControl
                     await ficha.AbrirOperacionCommand.ExecuteAsync("Baja");
                 }
             }
-        }, DispatcherPriority.Background);
+        }
+        catch (Exception error) when (error is OperationCanceledException or ObjectDisposedException)
+        {
+            // El usuario cambió de contexto o cerró la sesión.
+        }
+        catch (Exception error)
+        {
+            Trace.TraceError("No se pudo abrir la baja del socio desde la ficha ({0}).", error.GetType().Name);
+        }
     }
 }

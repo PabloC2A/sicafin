@@ -158,7 +158,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 confirmacion.CancelarConfirmacion();
             }
 
-            if (PantallaActiva is IPantallaConFormularioFlotante { MostrarFormularioFlotante: true } flotante
+            if (FormularioFlotanteActivo is { MostrarFormularioFlotante: true } flotante
                 && flotante.CerrarFormularioFlotanteCommand.CanExecute(null))
             {
                 flotante.CerrarFormularioFlotanteCommand.Execute(null);
@@ -193,12 +193,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         CancelarTemporizadorNotificacion();
-        if (_bajaContextual is { } baja)
-        {
-            baja.AvisoEmitido -= AlEmitirAvisoPantalla;
-            baja.PropertyChanged -= AlCambiarBajaContextual;
-            _bajaContextual = null;
-        }
+        DesvincularBajaContextual();
 
         if (_pantallaObservada is not null)
         {

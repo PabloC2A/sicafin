@@ -10,6 +10,7 @@ using Avalonia.VisualTree;
 using FluentAvalonia.UI.Controls;
 using Google.Protobuf;
 using SICAFIN.Contratos.Socios;
+using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Controles.Formularios;
@@ -26,6 +27,59 @@ namespace SICAFIN.Pruebas.Socios;
 [Trait("Categoria", "Escritorio")]
 public sealed class SociosEscritorioPruebas
 {
+    [Fact]
+    public Task BajaContextual_AlNavegarCierraDrawerYDejaDePropagarSusAvisos() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteSocios();
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+                .ConCapacidades(CatalogoPermisos.RegistrarPersona, CatalogoPermisos.DarDeBajaSocio);
+            using var canal = sesion.ConstruirCanal();
+            using var padron = sesion.PrepararPantalla(new PantallaSociosViewModel(canal));
+            using var baja = sesion.PrepararPantalla(new PantallaBajaSocioViewModel(canal));
+            using var ficha = sesion.PrepararPantalla(new PantallaFichaSocioViewModel(canal));
+            using var principal = new MainWindowViewModel(new CatalogoPantallas([padron, baja, ficha]), canal);
+            principal.PantallaActiva = padron;
+            await padron.ConsultarPadronCommand.ExecuteAsync(null);
+
+            var fila = Assert.Single(padron.FilasPadron);
+            await padron.AbrirBajaPadronCommand.ExecuteAsync(fila);
+            Assert.Same(padron, principal.PantallaActiva);
+            Assert.Same(baja, principal.FormularioFlotanteActivo);
+            Assert.True(baja.MostrarFormularioFlotante);
+
+            baja.PublicarAviso(TipoNotificacion.Error, "Debe indicar un motivo.");
+            Assert.Equal("Debe indicar un motivo.", baja.MensajeErrorActual);
+            Assert.Empty(principal.MensajeNotificacion);
+
+            principal.PantallaActiva = ficha;
+            Assert.False(baja.MostrarFormularioFlotante);
+            Assert.NotSame(baja, principal.FormularioFlotanteActivo);
+
+            baja.PublicarAviso(TipoNotificacion.Informacion, "Aviso de la pantalla anterior.");
+            Assert.Empty(principal.MensajeNotificacion);
+        });
+
+    [Fact]
+    public async Task BajaContextual_SeleccionNoValida_PublicaAdvertenciaSinAbrirDrawer()
+    {
+        using var transporte = new TransporteSocios();
+        var sesion = new ConstructorSesionEscritorio()
+            .ConServidor(transporte)
+            .ConCapacidades(CatalogoPermisos.RegistrarPersona, CatalogoPermisos.DarDeBajaSocio);
+        using var canal = sesion.ConstruirCanal();
+        using var baja = sesion.PrepararPantalla(new PantallaBajaSocioViewModel(canal));
+        AvisoPantalla? aviso = null;
+        baja.AvisoEmitido += (_, notificacion) => aviso = notificacion;
+
+        await baja.AbrirBajaContextualAsync(new OpcionBusquedaSocio(
+            "persona-1", string.Empty, string.Empty, "C", "123", "Socio inactivo", "INACTIVO"));
+
+        Assert.False(baja.MostrarFormularioFlotante);
+        Assert.Equal(TipoNotificacion.Advertencia, aviso?.Tipo);
+        Assert.Contains("socio activo", aviso?.Mensaje, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public Task EmpleadosYProveedoresComparteElBuscadorYCentraLaSeleccion() =>
         SesionAvalonia.EjecutarAsync(() =>

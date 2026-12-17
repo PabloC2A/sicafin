@@ -21,7 +21,7 @@ namespace SICAFIN.Pruebas.CajaOperativa;
 public sealed class AportacionesAvaloniaUxPruebas
 {
     [Fact]
-    public Task PantallaRecaudacionCompuesta_UsaProgresoKpisInfoBarYEstadosVacios() =>
+    public Task PantallaRecaudacionCompuesta_UsaProgresoKpisNotificacionFlotanteYEstadosVacios() =>
         SesionAvalonia.EjecutarAsync(() =>
         {
             using var canal = new CanalServicio(new HttpClientHandler());
@@ -37,6 +37,8 @@ public sealed class AportacionesAvaloniaUxPruebas
                 Assert.Empty(vista.GetLogicalDescendants().OfType<ProgressBar>());
                 var anillo = Assert.Single(vista.GetLogicalDescendants().OfType<FAProgressRing>());
                 Assert.Equal("ProgresoOperacion", anillo.Name);
+                Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(anillo)));
+                Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(anillo));
                 Assert.False(anillo.IsActive);
 
                 Assert.Empty(vista.GetLogicalDescendants().OfType<FAInfoBar>());

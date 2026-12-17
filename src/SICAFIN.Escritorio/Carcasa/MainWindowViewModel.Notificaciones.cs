@@ -105,10 +105,29 @@ public sealed partial class MainWindowViewModel
                 return;
             }
 
+            if (aviso.Tipo == TipoNotificacion.Error
+                && string.Equals(pantalla.MensajeErrorActual, aviso.Mensaje, StringComparison.Ordinal)
+                && PresentaErrorEnModal(pantalla))
+            {
+                return;
+            }
+
             var mensaje = string.IsNullOrWhiteSpace(aviso.Codigo) ? aviso.Mensaje : $"{aviso.Mensaje} ({aviso.Codigo})";
             MostrarNotificacion(aviso.Tipo, mensaje);
         });
     }
+
+    private bool PresentaErrorEnModal(PantallaEscrituraViewModel pantalla) =>
+        ReferenceEquals(FormularioFlotanteActivo, pantalla) && pantalla.MostrarFormularioFlotante
+        || pantalla is PantallaNormativaViewModel { MostrarEditorProducto: true }
+            or PantallaNormativaViewModel { MostrarFormularioCambio: true }
+            or PantallaFichaSocioViewModel { MostrarEditorContacto: true }
+            or PantallaUsuariosViewModel { MostrarModalNuevoUsuario: true }
+            or PantallaUsuariosViewModel { MostrarPanelRoles: true }
+            or PantallaUsuariosViewModel { MostrarModalAcceso: true }
+            or PantallaSuplenciaViewModel { MostrarCierre: true }
+            or PantallaCatalogosExternosViewModel { MostrarReferencia: true }
+            or PantallaTiposTransaccionViewModel { MostrarEdicion: true };
 
     private void IniciarCierreAutomaticoNotificacion()
     {
