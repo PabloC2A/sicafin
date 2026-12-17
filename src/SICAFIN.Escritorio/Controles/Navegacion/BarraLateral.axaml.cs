@@ -1,13 +1,12 @@
-﻿using System.Collections.Concurrent;
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
 using FluentAvalonia.UI.Controls;
-using Material.Icons;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Convertidores;
 
 namespace SICAFIN.Escritorio.Controles.Navegacion;
@@ -15,7 +14,6 @@ namespace SICAFIN.Escritorio.Controles.Navegacion;
 /// <summary>Panel lateral de navegación institucional con soporte expandido y compacto.</summary>
 public sealed partial class BarraLateral : UserControl
 {
-    private static readonly ConcurrentDictionary<MaterialIconKind, Geometry> GeometriasMaterial = new();
     private MainWindowViewModel? _modelo;
     private bool _adjunto;
     private bool _sincronizandoSeleccion;
@@ -25,7 +23,6 @@ public sealed partial class BarraLateral : UserControl
     public BarraLateral()
     {
         InitializeComponent();
-        NavegacionLateral.LayoutUpdated += AlActualizarLayoutNavegacion;
     }
 
     /// <inheritdoc />
@@ -33,13 +30,14 @@ public sealed partial class BarraLateral : UserControl
     {
         base.OnAttachedToVisualTree(e);
         _adjunto = true;
-        VincularModelo();
+        VincularModelo(diferirSeleccion: true);
     }
 
     /// <inheritdoc />
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         _adjunto = false;
+        CancelarSincronizacionDiferida();
         DesvincularModelo();
         base.OnDetachedFromVisualTree(e);
     }
@@ -54,7 +52,7 @@ public sealed partial class BarraLateral : UserControl
         }
     }
 
-    private void VincularModelo()
+    private void VincularModelo(bool diferirSeleccion = false)
     {
         DesvincularModelo();
 
@@ -64,7 +62,7 @@ public sealed partial class BarraLateral : UserControl
             _modelo.PropertyChanged += AlCambiarPropiedadModelo;
         }
 
-        ReconstruirMenu();
+        ReconstruirMenu(diferirSeleccion);
     }
 
     private void DesvincularModelo()
@@ -94,15 +92,32 @@ public sealed partial class BarraLateral : UserControl
         }
     }
 
-    private void ReconstruirMenu()
+    private void ReconstruirMenu(bool diferirSeleccion = false)
     {
+        var elementos = _modelo?.ElementosMenuLateral ?? [];
+        var pantallas = _modelo?.PantallasBarraLateral ?? [];
+        if (ReutilizarItems(elementos, pantallas))
+        {
+            if (diferirSeleccion && elementos.Count + pantallas.Count > 0)
+            {
+                DiferirSincronizacion();
+            }
+            else if (!_sincronizacionSeleccionPendiente)
+            {
+                SincronizarSeleccion();
+            }
+
+            return;
+        }
+
+        CancelarSincronizacionDiferida();
         var items = new List<object>();
         if (_modelo is not null)
         {
             if (_modelo.TieneElementosMenuLateral)
             {
                 items.Add(new FANavigationViewItemHeader { Content = "Menú principal" });
-                foreach (var elemento in _modelo.ElementosMenuLateral)
+                foreach (var elemento in elementos)
                 {
                     items.Add(CrearItemMenu(elemento));
                 }
@@ -111,7 +126,7 @@ public sealed partial class BarraLateral : UserControl
             if (_modelo.TienePantallasBarraLateral)
             {
                 items.Add(new FANavigationViewItemHeader { Content = "Módulos operativos" });
-                foreach (var pantalla in _modelo.PantallasBarraLateral)
+                foreach (var pantalla in pantallas)
                 {
                     items.Add(CrearItemPantalla(pantalla));
                 }
@@ -132,7 +147,62 @@ public sealed partial class BarraLateral : UserControl
         // FluentAvalonia anima la selección contra el indicador visual ya realizado; si se
         // asigna SelectedItem antes del layout, reintenta indefinidamente. Se difiere al
         // primer LayoutUpdated para que los contenedores existan.
-        _sincronizacionSeleccionPendiente = true;
+        if (_modelo is not null && items.Count > 0)
+        {
+            DiferirSincronizacion();
+        }
+    }
+
+    private bool ReutilizarItems(IReadOnlyList<ElementoMenuLateral> elementos, IReadOnlyList<IPantalla> pantallas)
+    {
+        var actuales = NavegacionLateral.MenuItems.OfType<FANavigationViewItem>().ToArray();
+        if (actuales.Length != elementos.Count + pantallas.Count)
+        {
+            return false;
+        }
+
+        for (var indice = 0; indice < elementos.Count; indice++)
+        {
+            if (actuales[indice].Tag is not ElementoMenuLateral anterior
+                || (anterior with { Seleccionado = elementos[indice].Seleccionado }) != elementos[indice]
+                || !ReferenceEquals(anterior.Pantalla, elementos[indice].Pantalla))
+            {
+                return false;
+            }
+        }
+
+        for (var indice = 0; indice < pantallas.Count; indice++)
+        {
+            if (!ReferenceEquals(actuales[elementos.Count + indice].Tag, pantallas[indice]))
+            {
+                return false;
+            }
+        }
+
+        for (var indice = 0; indice < elementos.Count; indice++)
+        {
+            actuales[indice].Tag = elementos[indice];
+        }
+
+        return true;
+    }
+
+    private void DiferirSincronizacion()
+    {
+        if (!_sincronizacionSeleccionPendiente)
+        {
+            _sincronizacionSeleccionPendiente = true;
+            NavegacionLateral.LayoutUpdated += AlActualizarLayoutNavegacion;
+        }
+    }
+
+    private void CancelarSincronizacionDiferida()
+    {
+        if (_sincronizacionSeleccionPendiente)
+        {
+            NavegacionLateral.LayoutUpdated -= AlActualizarLayoutNavegacion;
+            _sincronizacionSeleccionPendiente = false;
+        }
     }
 
     private void AlActualizarLayoutNavegacion(object? sender, EventArgs e)
@@ -142,7 +212,7 @@ public sealed partial class BarraLateral : UserControl
             return;
         }
 
-        _sincronizacionSeleccionPendiente = false;
+        CancelarSincronizacionDiferida();
         SincronizarSeleccion();
     }
 
@@ -151,7 +221,7 @@ public sealed partial class BarraLateral : UserControl
         var item = new FANavigationViewItem
         {
             Content = elemento.Titulo,
-            IconSource = CrearFuenteIcono(elemento.Icono),
+            IconSource = FuentesIconoMaterial.Crear(elemento.Icono),
             Tag = elemento,
         };
         AutomationProperties.SetName(item, elemento.Titulo);
@@ -201,7 +271,10 @@ public sealed partial class BarraLateral : UserControl
                 }
             }
 
-            NavegacionLateral.SelectedItem = seleccionado;
+            if (!ReferenceEquals(NavegacionLateral.SelectedItem, seleccionado))
+            {
+                NavegacionLateral.SelectedItem = seleccionado;
+            }
         }
         finally
         {
@@ -218,10 +291,10 @@ public sealed partial class BarraLateral : UserControl
 
         switch (contenedor.Tag)
         {
-            case ElementoMenuLateral elemento:
+            case ElementoMenuLateral elemento when _modelo.AbrirElementoLateralCommand.CanExecute(elemento):
                 _modelo.AbrirElementoLateralCommand.Execute(elemento);
                 break;
-            case IPantalla pantalla:
+            case IPantalla pantalla when _modelo.AbrirPantallaCommand.CanExecute(pantalla):
                 _modelo.AbrirPantallaCommand.Execute(pantalla);
                 break;
         }
@@ -231,11 +304,4 @@ public sealed partial class BarraLateral : UserControl
             SincronizarSeleccion();
         }
     }
-
-    private static FAPathIconSource CrearFuenteIcono(MaterialIconKind icono) =>
-        new() { Data = ObtenerGeometriaMaterial(icono) };
-
-    private static Geometry ObtenerGeometriaMaterial(MaterialIconKind icono) =>
-        GeometriasMaterial.GetOrAdd(icono, static kind =>
-            Geometry.Parse(MaterialIconDataProvider.GetData(kind)));
 }

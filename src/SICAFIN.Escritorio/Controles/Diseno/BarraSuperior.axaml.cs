@@ -1,16 +1,15 @@
-﻿using System.Collections.Concurrent;
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Media;
 using FluentAvalonia.UI.Controls;
 using Material.Icons;
 using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Escritorio.Presentacion;
 
 namespace SICAFIN.Escritorio.Controles.Diseno;
 
@@ -18,7 +17,6 @@ namespace SICAFIN.Escritorio.Controles.Diseno;
 public sealed partial class BarraSuperior : UserControl
 {
     private const string ClaseElementoMenu = "menu-modulo-item";
-    private static readonly ConcurrentDictionary<MaterialIconKind, Geometry> GeometriasMaterial = new();
     private MainWindowViewModel? _modelo;
     private bool _adjunto;
 
@@ -46,6 +44,7 @@ public sealed partial class BarraSuperior : UserControl
         }
 
         _modelo = null;
+        ActualizarMenus();
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -189,13 +188,12 @@ public sealed partial class BarraSuperior : UserControl
 
     private static FAMenuFlyoutItemBase CrearRama(AccesoSeccion acceso, MainWindowViewModel modelo)
     {
-        var icono = CrearFuenteIcono(acceso.Icono);
         var hijos = acceso.Pantalla is null ? modelo.ObtenerAccesosSeccion(acceso.Titulo) : [];
         if (hijos is [{ Pantalla: not null }] || hijos.Count == 0)
         {
             return CrearItem(
                 acceso.Titulo,
-                icono,
+                acceso.Icono,
                 acceso.Pantalla is null ? modelo.AbrirSeccionCommand : modelo.AbrirAccesoSeccionCommand,
                 acceso.Pantalla is null ? acceso.Titulo : acceso);
         }
@@ -203,11 +201,11 @@ public sealed partial class BarraSuperior : UserControl
         var submenu = new FAMenuFlyoutSubItem
         {
             Text = acceso.Titulo,
-            IconSource = icono,
+            IconSource = FuentesIconoMaterial.Crear(acceso.Icono),
         };
         submenu.Classes.Add(ClaseElementoMenu);
         AutomationProperties.SetName(submenu, acceso.Titulo);
-        submenu.Items.Add(CrearItem($"Ver {acceso.Titulo}", icono, modelo.AbrirSeccionCommand, acceso.Titulo));
+        submenu.Items.Add(CrearItem($"Ver {acceso.Titulo}", acceso.Icono, modelo.AbrirSeccionCommand, acceso.Titulo));
         submenu.Items.Add(new FAMenuFlyoutSeparator());
 
         var separadorSociosAgregado = false;
@@ -231,19 +229,12 @@ public sealed partial class BarraSuperior : UserControl
         string texto,
         MaterialIconKind icono,
         ICommand comando,
-        object? parametro = null) =>
-        CrearItem(texto, CrearFuenteIcono(icono), comando, parametro);
-
-    private static FAMenuFlyoutItem CrearItem(
-        string texto,
-        FAPathIconSource icono,
-        ICommand comando,
         object? parametro = null)
     {
         var item = new FAMenuFlyoutItem
         {
             Text = texto,
-            IconSource = icono,
+            IconSource = FuentesIconoMaterial.Crear(icono),
             Command = comando,
         };
         item.Classes.Add(ClaseElementoMenu);
@@ -255,11 +246,4 @@ public sealed partial class BarraSuperior : UserControl
 
         return item;
     }
-
-    private static FAPathIconSource CrearFuenteIcono(MaterialIconKind icono) =>
-        new() { Data = ObtenerGeometriaMaterial(icono) };
-
-    private static Geometry ObtenerGeometriaMaterial(MaterialIconKind icono) =>
-        GeometriasMaterial.GetOrAdd(icono, static kind =>
-            Geometry.Parse(MaterialIconDataProvider.GetData(kind)));
 }

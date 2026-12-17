@@ -18,6 +18,7 @@ using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Presentacion.Convertidores;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
+using static SICAFIN.Pruebas.Comun.MenuFluentPrueba;
 
 namespace SICAFIN.Pruebas.Contabilidad;
 
@@ -726,20 +727,11 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 var barraSuperior = Assert.Single(ventana.GetLogicalDescendants().OfType<BarraSuperior>());
                 var menuContable = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuContabilidad"));
                 var menuReportes = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuReportes"));
-                static string TextoMenu(FAMenuFlyoutItemBase item) => item switch
-                {
-                    FAMenuFlyoutItem menuItem => menuItem.Text,
-                    FAMenuFlyoutSubItem subItem => subItem.Text,
-                    _ => string.Empty,
-                };
-                static FAMenuFlyoutItemBase[] Elementos(FAMenuFlyout flyout) =>
-                    [.. flyout.Items.OfType<FAMenuFlyoutItemBase>().Where(item => item is not FAMenuFlyoutSeparator)];
-
-                var submenus = Elementos(Assert.IsType<FAMenuFlyout>(menuContable.Flyout));
+                var submenus = Elementos(Assert.IsType<FAMenuFlyout>(menuContable.Flyout).Items);
                 Assert.Equal(["Registro y cierre", "Tesorería", "Riesgo de cartera"],
                     submenus.Select(TextoMenu));
 
-                var opcionesReportes = Elementos(Assert.IsType<FAMenuFlyout>(menuReportes.Flyout));
+                var opcionesReportes = Elementos(Assert.IsType<FAMenuFlyout>(menuReportes.Flyout).Items);
                 Assert.Equal(["Ver Reportes", "Reportes contables y exportación", "Estados financieros y firmas", "Estructuras de reporte y envíos"],
                     opcionesReportes.Select(TextoMenu));
                 Assert.DoesNotContain(opcionesReportes, item => TextoMenu(item) == "Créditos atrasados");

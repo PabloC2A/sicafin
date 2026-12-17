@@ -1,5 +1,6 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:socios="using:SICAFIN.Escritorio.Controles"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -13,37 +14,16 @@
                                Titulo="Empleados y proveedores"
                                RutaNavegacion="Inicio › Institución › Socios › Empleados y proveedores"
                                Subtitulo="Asigna roles operativos de empleado o proveedor a personas registradas y gestiona su terminación." />
-      <ui:FAProgressRing IsActive="{Binding Ocupado}" Width="22" Height="22"
+      <ui:FAProgressRing AutomationProperties.Name="Procesando roles operativos" AutomationProperties.LiveSetting="Polite"
+                         IsActive="{Binding Ocupado}" Width="22" Height="22"
                          HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
-      <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
-                    IsClosable="False"
-                    AutomationProperties.LiveSetting="Polite">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" />
-      </ui:FAInfoBar>
+      <ui:FAInfoBar IsOpen="True" Severity="Informational" IsClosable="False"
+                    Message="Una persona debe estar registrada antes de asignarle un rol de empleado o proveedor." />
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
-        <Border Classes="banner-informativo">
-          <TextBlock Text="Busque a la persona por su documento de identificación y elija el rol operativo que desea asignar o actualizar."
-                     TextWrapping="Wrap" />
-        </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Buscar persona por identificación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <diseno:GrillaCamposAdaptativa AnchoColapso="620" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-              <StackPanel Spacing="4">
-                <TextBlock x:Name="EtiquetaTipoIdentificacion" Text="Tipo de identificación" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding TiposIdentificacion}" SelectedItem="{Binding TipoIdentificacionBusqueda}"
-                          HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaEmpleadosProveedoresViewModel+OpcionTexto}"  AutomationProperties.Name="Buscar persona por identificación"/>
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock x:Name="EtiquetaNumeroIdentificacion" Text="Número de identificación" Classes="etiqueta-campo" />
-                <form:CampoBusqueda Grid.Column="1" TextoBusqueda="{Binding IdentificacionBusqueda, Mode=TwoWay}"
-                                    LongitudMaxima="15" MarcadorPosicion="Número de identificación"
-                                    MostrarBotonLimpiar="False"
-                                    ComandoBuscar="{Binding BuscarPersonaCommand}" />
-              </StackPanel>
-            </diseno:GrillaCamposAdaptativa>
+            <TextBlock Text="Buscar persona" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <socios:BuscadorSocioPredictivo Modelo="{Binding Buscador}" />
             <Border Classes="resumen-operacion"
                     IsVisible="{Binding PersonaEncontradaResumen, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
               <SelectableTextBlock Text="{Binding PersonaEncontradaResumen}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
@@ -57,9 +37,8 @@
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Persona seleccionada" Classes="etiqueta-campo" />
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenPersonaSeleccionada}" TextWrapping="Wrap" />
-                </Border>
+                <TextBlock Text="{Binding ResumenPersonaSeleccionada}" TextWrapping="Wrap" Classes="texto-secundario"
+                           IsVisible="{Binding ResumenPersonaSeleccionada, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Tipo de rol" Classes="etiqueta-campo" />

@@ -100,8 +100,7 @@ public sealed partial class MainWindowViewModel
         EjecutarEnHiloUi(() =>
         {
             if (Volatile.Read(ref _liberado) != 0
-                || !ReferenceEquals(PantallaActiva, pantalla)
-                || ModalAbiertoEnCarcasa())
+                || (!ReferenceEquals(PantallaActiva, pantalla) && !ReferenceEquals(_bajaContextual, pantalla)))
             {
                 return;
             }
@@ -110,16 +109,6 @@ public sealed partial class MainWindowViewModel
             MostrarNotificacion(aviso.Tipo, mensaje);
         });
     }
-
-    private bool ModalAbiertoEnCarcasa() =>
-        UsuariosActiva is { MostrarModalNuevoUsuario: true } or { MostrarPanelRoles: true }
-        || ProductosAhorroActiva is { MostrarEditorProducto: true } or { MostrarFormularioCambio: true }
-        || TiposActiva is { MostrarEdicion: true }
-        || CatalogosActiva is { MostrarReferencia: true }
-        || SuplenciaActiva is { MostrarCierre: true }
-        || ConfirmacionCreditoActiva is { MostrarConfirmacion: true }
-        || FormularioFlotanteActivo is { MostrarFormularioFlotante: true }
-        || MostrarModalApariencia;
 
     private void IniciarCierreAutomaticoNotificacion()
     {

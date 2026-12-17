@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
 
@@ -150,60 +151,75 @@ public sealed partial class MainWindowViewModel
                 .Select(par => new AccesoSeccion(par.Key))];
     }
 
-    private static List<AccesoSeccion> ObtenerAccesosSocios(IReadOnlyList<IPantalla> hojas)
-    {
-        var resultado = new List<AccesoSeccion>();
-        foreach (var pantalla in hojas)
+    private static List<AccesoSeccion> ObtenerAccesosSocios(IReadOnlyList<IPantalla> hojas) =>
+    [
+        .. hojas.Select(pantalla => pantalla switch
         {
-            if (pantalla is not PantallaSociosViewModel socios)
-            {
-                resultado.Add(new AccesoSeccion(pantalla.Titulo, pantalla));
-                continue;
-            }
+            PantallaSociosViewModel => new AccesoSeccion("Lista de socios", pantalla, MaterialIconKind.AccountMultipleOutline),
+            PantallaFichaSocioViewModel => new AccesoSeccion("Ficha de socio", pantalla, MaterialIconKind.CardAccountDetailsOutline),
+            PantallaAdmisionSocioViewModel => new AccesoSeccion("Admisión de socio", pantalla, MaterialIconKind.AccountCheckOutline),
+            PantallaLiquidacionHaberesViewModel => new AccesoSeccion("Liquidación de haberes", pantalla, MaterialIconKind.CashMultiple),
+            _ => new AccesoSeccion(pantalla.Titulo, pantalla),
+        }),
+    ];
 
-            resultado.Add(new AccesoSeccion(
-                "Lista de socios",
-                socios,
-                MaterialIconKind.AccountMultipleOutline,
-                () => socios.NavegarVistaDirecta(null)));
-
-            if (socios.PuedeGestionarPersona)
-            {
-                resultado.Add(new AccesoSeccion(
-                    "Ficha de socio",
-                    socios,
-                    MaterialIconKind.CardAccountDetailsOutline,
-                    () => socios.NavegarVistaDirecta(0)));
-            }
-
-            if (socios.PuedeAdmitirSocio)
-            {
-                resultado.Add(new AccesoSeccion(
-                    "Admisión de socio",
-                    socios,
-                    MaterialIconKind.AccountCheckOutline,
-                    () => socios.NavegarVistaDirecta(1)));
-            }
-
-            if (socios.PuedeDarDeBajaSocio)
-            {
-                resultado.Add(new AccesoSeccion(
-                    "Baja de socio",
-                    socios,
-                    MaterialIconKind.AccountRemoveOutline,
-                    () => socios.NavegarVistaDirecta(2)));
-            }
-
-            if (socios.PuedeVerLiquidacion)
-            {
-                resultado.Add(new AccesoSeccion(
-                    "Liquidación de haberes",
-                    socios,
-                    MaterialIconKind.CashMultiple,
-                    () => socios.NavegarVistaDirecta(3)));
-            }
+    private async Task NavegarSocios(DestinoSocios destino, OpcionBusquedaSocio? socio)
+    {
+        if (_canal is null || _canal.ComandoPendienteId is not null)
+        {
+            return;
         }
 
-        return resultado;
+        var pantalla = destino == DestinoSocios.Padron
+            ? Pantallas.OfType<PantallaSociosViewModel>().FirstOrDefault()
+            : Pantallas.FirstOrDefault(p => p is IPantallaConIntencionSocios participante && participante.DestinoSocios == destino);
+        if (pantalla is null)
+        {
+            return;
+        }
+
+        if (socio is not null && pantalla is PantallaEscrituraViewModel { PuedeEditar: false }
+            or PantallaFichaSocioViewModel { MostrarEditorContacto: true })
+        {
+            MostrarNotificacion(TipoNotificacion.Advertencia,
+                "Termine la operación abierta en la pantalla de destino y vuelva a seleccionar al socio.");
+            return;
+        }
+
+        if (pantalla is PantallaBajaSocioViewModel baja)
+        {
+            if (socio is { Estado: "ACTIVO", SocioId.Length: > 0 } && baja.PuedeDarDeBajaSocio
+                && FormularioFlotanteActivo is not { MostrarFormularioFlotante: true })
+            {
+                await baja.AbrirBajaContextualAsync(socio);
+                _bajaContextual = baja;
+                baja.PropertyChanged += AlCambiarBajaContextual;
+                baja.AvisoEmitido += AlEmitirAvisoPantalla;
+                OnPropertyChanged(nameof(FormularioFlotanteActivo));
+            }
+
+            return;
+        }
+
+        _canal.Operativo.PrepararIntencionSocios(socio is null ? null : new IntencionSocios(destino, socio));
+        AbrirPantalla(pantalla);
+        if (_canal.Operativo.TomarIntencionSocios(destino) is { } intencion && pantalla is IPantallaConIntencionSocios receptor)
+        {
+            await receptor.AplicarIntencionSociosAsync(intencion);
+        }
+    }
+
+    private PantallaBajaSocioViewModel? _bajaContextual;
+
+    private void AlCambiarBajaContextual(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PantallaBajaSocioViewModel.MostrarFormularioFlotante)
+            && _bajaContextual is { MostrarFormularioFlotante: false } baja)
+        {
+            baja.PropertyChanged -= AlCambiarBajaContextual;
+            baja.AvisoEmitido -= AlEmitirAvisoPantalla;
+            _bajaContextual = null;
+            OnPropertyChanged(nameof(FormularioFlotanteActivo));
+        }
     }
 }

@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -28,10 +28,6 @@
       <Border Classes="banner-informativo">
         <TextBlock Text="El servidor consulta requisitos por identificador de dignatario; todavía no ofrece un listado general de dignatarios."
                    TextWrapping="Wrap" />
-      </Border>
-      <Border Classes="resumen-operacion"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
       <Border Classes="resumen-operacion"
               IsVisible="{Binding ResumenPosesion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">

@@ -35,7 +35,14 @@ public sealed record FilaUsuarioTabla(
     DateTimeOffset? UltimoAcceso,
     string Estado,
     bool Activo,
-    bool Bloqueado);
+    bool Bloqueado)
+{
+    /// <summary>Indica que la cuenta se muestra como activa, sin bloqueo.</summary>
+    public bool ActivoSinBloqueo => Activo && !Bloqueado;
+
+    /// <summary>Indica que la cuenta se muestra como inactiva, sin bloqueo.</summary>
+    public bool InactivoSinBloqueo => !Activo && !Bloqueado;
+}
 
 /// <summary>Captura y administración visual de usuarios y asignaciones de roles.</summary>
 public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla

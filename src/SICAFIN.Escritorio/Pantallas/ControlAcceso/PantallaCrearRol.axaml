@@ -32,13 +32,6 @@
                    VerticalAlignment="Center" />
       </StackPanel>
 
-      <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
-                    IsClosable="False"
-                    AutomationProperties.LiveSetting="Polite">
-        <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
-                             TextWrapping="Wrap" />
-      </ui:FAInfoBar>
 
       <diseno:GrillaCamposAdaptativa AnchoColapso="780"
                                      ColumnasMaximas="2"
@@ -203,7 +196,7 @@
                 <TextBlock Text="Sin permisos asignados."
                            Classes="texto-secundario"
                            TextWrapping="Wrap"
-                           IsVisible="{Binding RolSeleccionado.SinPermisos}" />
+                           IsVisible="{Binding RolSeleccionado.SinPermisos, FallbackValue=False}" />
                 <ItemsControl ItemsSource="{Binding RolSeleccionado.Permisos}"
                               IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
                   <ItemsControl.ItemsPanel>
@@ -233,7 +226,7 @@
                 <TextBlock Text="Sin roles incompatibles declarados."
                            Classes="texto-secundario"
                            TextWrapping="Wrap"
-                           IsVisible="{Binding RolSeleccionado.SinIncompatibilidades}" />
+                           IsVisible="{Binding RolSeleccionado.SinIncompatibilidades, FallbackValue=False}" />
               </StackPanel>
             </StackPanel>
           </Border>

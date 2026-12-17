@@ -22,9 +22,13 @@ public static class RegistroDescriptoresPantallas
             (s, p) => s.TieneAlgunaCapacidad(p.Permisos)
                 || s.TieneAlgunaCapacidad([CatalogoPermisos.LiquidarHaberesCalcular, CatalogoPermisos.LiquidarHaberesPagar]),
             OrdenAccesoRapido: 5, TituloAccesoRapido: "Personas y socios"),
-        new(typeof(PantallaConsentimientoViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 1, MaterialIconKind.ShieldCheckOutline,
+        new(typeof(PantallaFichaSocioViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 1, MaterialIconKind.CardAccountDetailsOutline, EvaluarDefecto),
+        new(typeof(PantallaAdmisionSocioViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 2, MaterialIconKind.AccountCheckOutline, EvaluarDefecto),
+        new(typeof(PantallaBajaSocioViewModel), ModuloMenuSuperior.Ninguno, GrupoAdministracion.Ninguno, string.Empty, 0, MaterialIconKind.AccountRemoveOutline, EvaluarDefecto),
+        new(typeof(PantallaLiquidacionHaberesViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 4, MaterialIconKind.CashMultiple, EvaluarDefecto),
+        new(typeof(PantallaConsentimientoViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 5, MaterialIconKind.ShieldCheckOutline,
             EvaluarDefecto),
-        new(typeof(PantallaEmpleadosProveedoresViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 4, MaterialIconKind.BadgeAccountOutline,
+        new(typeof(PantallaEmpleadosProveedoresViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Socios", 6, MaterialIconKind.BadgeAccountOutline,
             EvaluarDefecto),
 
         // ---------- Institución · Ahorros ----------

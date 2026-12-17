@@ -1,19 +1,20 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:sys="using:System"
              x:Class="SICAFIN.Escritorio.Controles.Diseno.EncabezadoPagina"
-             x:Name="Raiz">
+             x:Name="Raiz"
+             Classes.ruta-interactiva="{Binding #Raiz.ComandoRuta, Converter={x:Static ObjectConverters.IsNotNull}}">
   <UserControl.Styles>
-    <Style Selector="ui|FABreadcrumbBarItem:not(:lastItem)">
+    <Style Selector="UserControl.ruta-interactiva ui|FABreadcrumbBarItem:not(:lastItem)">
       <Setter Property="Cursor" Value="Hand" />
     </Style>
-    <Style Selector="ui|FABreadcrumbBarItem:not(:lastItem):pointerover TextBlock">
+    <Style Selector="UserControl.ruta-interactiva ui|FABreadcrumbBarItem:not(:lastItem):pointerover TextBlock">
       <Setter Property="TextDecorations" Value="Underline" />
     </Style>
-    <Style Selector="ui|FABreadcrumbBarItem:not(:lastItem):focus-visible TextBlock">
+    <Style Selector="UserControl.ruta-interactiva ui|FABreadcrumbBarItem:not(:lastItem):focus-visible TextBlock">
       <Setter Property="TextDecorations" Value="Underline" />
     </Style>
   </UserControl.Styles>

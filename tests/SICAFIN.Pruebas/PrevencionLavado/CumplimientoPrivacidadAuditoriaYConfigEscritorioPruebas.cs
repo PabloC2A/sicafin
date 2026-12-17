@@ -13,6 +13,7 @@ using SICAFIN.Escritorio.Controles.Diseno;
 using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Pruebas.Comun;
+using static SICAFIN.Pruebas.Comun.MenuFluentPrueba;
 
 namespace SICAFIN.Pruebas.PrevencionLavado;
 
@@ -595,16 +596,7 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 
                 var barraSuperior = Assert.Single(ventana.GetLogicalDescendants().OfType<BarraSuperior>());
                 var menuInstitucion = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuInstitucion"));
-                static string TextoMenu(FAMenuFlyoutItemBase item) => item switch
-                {
-                    FAMenuFlyoutItem menuItem => menuItem.Text,
-                    FAMenuFlyoutSubItem subItem => subItem.Text,
-                    _ => string.Empty,
-                };
-                static FAMenuFlyoutItemBase[] Elementos(FAMenuFlyout flyout) =>
-                    [.. flyout.Items.OfType<FAMenuFlyoutItemBase>().Where(item => item is not FAMenuFlyoutSeparator)];
-
-                var grupos = Elementos(Assert.IsType<FAMenuFlyout>(menuInstitucion.Flyout));
+                var grupos = Elementos(Assert.IsType<FAMenuFlyout>(menuInstitucion.Flyout).Items);
                 Assert.Equal(
                     ["Gobierno", "Cumplimiento", "Privacidad y seguridad"],
                     grupos.Select(TextoMenu));
@@ -624,7 +616,7 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                     t => t.IsEffectivelyVisible && t.Text is { } txt && txt.Contains("no transmite reportes a la UAFE", StringComparison.OrdinalIgnoreCase));
 
                 var menuAdmin = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuAdministracion"));
-                var gruposAdmin = Elementos(Assert.IsType<FAMenuFlyout>(menuAdmin.Flyout));
+                var gruposAdmin = Elementos(Assert.IsType<FAMenuFlyout>(menuAdmin.Flyout).Items);
                 Assert.Equal(["Usuarios", "Organización", "Sistema", "Productos"],
                     gruposAdmin.Select(TextoMenu));
 

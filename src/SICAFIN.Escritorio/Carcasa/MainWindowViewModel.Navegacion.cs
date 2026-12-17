@@ -304,7 +304,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void AbrirPantalla(IPantalla? pantalla)
     {
-        if (pantalla is not null && Pantallas.Contains(pantalla))
+        if (pantalla is not null and not PantallaBajaSocioViewModel && Pantallas.Contains(pantalla))
         {
             SeccionAbierta = null;
             PantallaActiva = pantalla;

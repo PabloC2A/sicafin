@@ -13,10 +13,6 @@
                                RutaNavegacion="Inicio › Institución › Historial de auditoría"
                                Subtitulo="Consulte quién hizo qué, cuándo y con qué resultado; verifique la cadena criptográfica o exporte en CSV." />
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="resumen-operacion"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
       <Border Classes="tarjeta">
         <StackPanel Spacing="12">
           <TextBlock Text="Filtros del historial" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />

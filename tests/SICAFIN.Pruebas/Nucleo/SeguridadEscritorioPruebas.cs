@@ -26,6 +26,7 @@ using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
+using static SICAFIN.Pruebas.Comun.MenuFluentPrueba;
 
 namespace SICAFIN.Pruebas.Nucleo;
 
@@ -33,6 +34,32 @@ namespace SICAFIN.Pruebas.Nucleo;
 [Trait("Historia", "U-00")]
 public sealed class SeguridadEscritorioPruebas
 {
+    [Fact]
+    public Task DialogoFormulario_AnimaMientrasEjecutaAceptarAunqueOcupadoSeaFalso() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            var liberar = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var aceptar = new CommunityToolkit.Mvvm.Input.AsyncRelayCommand(() => liberar.Task);
+            var dialogo = new DialogoFormulario { ComandoAceptar = aceptar };
+            var ventana = new Window { Content = dialogo, Width = 720, Height = 600 };
+            ventana.Show();
+            var ejecucion = aceptar.ExecuteAsync(null);
+            try
+            {
+                Dispatcher.UIThread.RunJobs();
+                var progreso = Assert.Single(dialogo.GetLogicalDescendants().OfType<FAProgressRing>());
+                Assert.False(dialogo.Ocupado);
+                Assert.True(progreso.IsVisible);
+                Assert.True(progreso.IsActive);
+            }
+            finally
+            {
+                liberar.TrySetResult();
+                await ejecucion;
+                ventana.Close();
+            }
+        });
+
     [Fact]
     [Trait("Criterio", "U-00/CA-6")]
     public async Task GrillaCamposAdaptativa_DistribuyeDosColumnasYColapsaBajoAnchoLimite()
@@ -135,11 +162,12 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.False(tablaUsuarios.IsVisible);
                 Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<PaginacionControl>());
                 Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<EstadoVacio>());
-                Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<FAInfoBar>());
+                Assert.Empty(vistaUsuarios.GetLogicalDescendants().OfType<FAInfoBar>());
                 Assert.Single(vistaUsuarios.GetLogicalDescendants().OfType<FAProgressRing>());
                 Assert.Empty(vistaUsuarios.GetLogicalDescendants().OfType<ProgressBar>());
-                Assert.Contains(vistaUsuarios.GetLogicalDescendants().OfType<TextBlock>(),
+                Assert.DoesNotContain(vistaUsuarios.GetLogicalDescendants().OfType<TextBlock>(),
                     texto => texto.Text == "ÚLTIMO ACCESO");
+                Assert.Equal(820, tablaUsuarios.AnchoMinimoContenido);
 
                 const string usuarioId = "9c87f77b-deed-55a2-ac01-f70f80e03581";
                 var filaPrueba = new FilaUsuarioTabla(usuarioId, "cuenta.prueba", null, string.Empty, null, "Activo", true, false);
@@ -169,24 +197,11 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<PaginacionControl>());
                 Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<EstadoVacio>());
                 var avisosRol = vistaCrearRol.GetLogicalDescendants().OfType<FAInfoBar>().ToArray();
-                Assert.Equal(2, avisosRol.Length);
+                Assert.Single(avisosRol);
                 Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<FAProgressRing>());
                 Assert.Empty(vistaCrearRol.GetLogicalDescendants().OfType<ProgressBar>());
                 Assert.DoesNotContain(avisosRol, aviso => aviso.IsOpen);
                 Assert.False(crearRolVm.MostrarFormulario);
-                crearRolVm.PublicarAviso(TipoNotificacion.Error, "Error de prueba");
-                Dispatcher.UIThread.RunJobs();
-                var avisoRol = Assert.Single(avisosRol, aviso => aviso.IsOpen);
-                Assert.Equal(FAInfoBarSeverity.Error, avisoRol.Severity);
-                crearRolVm.PublicarAviso(TipoNotificacion.Exito, "Rol creado");
-                Dispatcher.UIThread.RunJobs();
-                Assert.Equal(FAInfoBarSeverity.Success, avisoRol.Severity);
-                crearRolVm.PublicarAviso(TipoNotificacion.Advertencia, "Advertencia de prueba");
-                Dispatcher.UIThread.RunJobs();
-                Assert.Equal(FAInfoBarSeverity.Warning, avisoRol.Severity);
-                crearRolVm.Mensaje = null;
-                Dispatcher.UIThread.RunJobs();
-                Assert.DoesNotContain(avisosRol, aviso => aviso.IsOpen);
                 crearRolVm.AlternarFormularioCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(crearRolVm.MostrarFormulario);
@@ -207,7 +222,7 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<TablaEstandar>());
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<PaginacionControl>());
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<EstadoVacio>());
-                Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<FAInfoBar>());
+                Assert.Empty(vistaSuplencia.GetLogicalDescendants().OfType<FAInfoBar>());
                 Assert.Single(vistaSuplencia.GetLogicalDescendants().OfType<FAProgressRing>());
                 Assert.Empty(vistaSuplencia.GetLogicalDescendants().OfType<ProgressBar>());
 
@@ -228,7 +243,7 @@ public sealed class SeguridadEscritorioPruebas
                 ventana.Content = vistaGestion;
                 gestionVm.IndicePestana = 1;
                 Dispatcher.UIThread.RunJobs();
-                Assert.Single(vistaGestion.GetLogicalDescendants().OfType<FAInfoBar>());
+                Assert.Empty(vistaGestion.GetLogicalDescendants().OfType<FAInfoBar>());
                 Assert.Single(vistaGestion.GetLogicalDescendants().OfType<FAProgressRing>());
                 Assert.Empty(vistaGestion.GetLogicalDescendants().OfType<ProgressBar>());
                 Assert.Equal(2, vistaGestion.GetLogicalDescendants().OfType<CampoFecha>().Distinct().Count());
@@ -237,7 +252,7 @@ public sealed class SeguridadEscritorioPruebas
                 var vistaAutorizaciones = new PantallaAutorizacionesExternas { DataContext = autorizacionesVm };
                 ventana.Content = vistaAutorizaciones;
                 Dispatcher.UIThread.RunJobs();
-                Assert.Single(vistaAutorizaciones.GetLogicalDescendants().OfType<FAInfoBar>());
+                Assert.Empty(vistaAutorizaciones.GetLogicalDescendants().OfType<FAInfoBar>());
                 Assert.Single(vistaAutorizaciones.GetLogicalDescendants().OfType<FAProgressRing>());
                 Assert.Empty(vistaAutorizaciones.GetLogicalDescendants().OfType<ProgressBar>());
 
@@ -245,7 +260,7 @@ public sealed class SeguridadEscritorioPruebas
                 var vistaCapacidades = new PantallaCapacidadesInstitucionales { DataContext = capacidadesVm };
                 ventana.Content = vistaCapacidades;
                 Dispatcher.UIThread.RunJobs();
-                Assert.Single(vistaCapacidades.GetLogicalDescendants().OfType<FAInfoBar>());
+                Assert.Empty(vistaCapacidades.GetLogicalDescendants().OfType<FAInfoBar>());
                 Assert.Single(vistaCapacidades.GetLogicalDescendants().OfType<FAProgressRing>());
                 Assert.Empty(vistaCapacidades.GetLogicalDescendants().OfType<ProgressBar>());
 
@@ -466,15 +481,6 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.True(modelo.EsModuloAdministracion);
                 Assert.False(modelo.EsModuloInstitucion);
 
-                static string TextoMenu(FAMenuFlyoutItemBase item) => item switch
-                {
-                    FAMenuFlyoutItem menuItem => menuItem.Text,
-                    FAMenuFlyoutSubItem subItem => subItem.Text,
-                    _ => string.Empty,
-                };
-                static FAMenuFlyoutItemBase[] Elementos(System.Collections.IList items) =>
-                    [.. items.OfType<FAMenuFlyoutItemBase>().Where(item => item is not FAMenuFlyoutSeparator)];
-
                 var flyout = Assert.IsType<FAMenuFlyout>(menuAdmin.Flyout);
                 var accesos = Elementos(flyout.Items);
                 Assert.Equal(["Usuarios", "Organización", "Sistema", "Productos"],
@@ -554,21 +560,20 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Equal(["Turnos y arqueo", "Cobros de cuotas y cargos", "Movimientos con bóveda", "Supervisión de caja", "Recaudación compuesta y fondos"],
                     modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
                 var itemsSocios = Assert.IsType<FAMenuFlyoutSubItem>(gruposInstitucion[0]).Items.OfType<FAMenuFlyoutItem>().ToArray();
-                Assert.Contains(itemsSocios, item => item.Text == "Lista de socios");
-                Assert.Contains(itemsSocios, item => item.Text == "Ficha de socio");
+                Assert.Equal("Ver Socios", itemsSocios[0].Text);
+                Assert.Equal(["Lista de socios", "Ficha de socio", "Admisión de socio",
+                    "Liquidación de haberes", "Consentimiento de datos", "Empleados y proveedores"],
+                    itemsSocios.Skip(1).Select(item => item.Text));
                 AbrirMenu(itemsSocios.Single(item => item.Text == "Ficha de socio"));
-                var pantallaSocios = Assert.IsType<PantallaSociosViewModel>(modelo.PantallaActiva);
-                Assert.True(pantallaSocios.MostrarPanelTabs);
-                Assert.Equal(0, pantallaSocios.IndicePestana);
+                Assert.IsType<PantallaFichaSocioViewModel>(modelo.PantallaActiva);
                 AbrirMenu(itemsSocios.Single(item => item.Text == "Lista de socios"));
-                Assert.True(pantallaSocios.MostrarPadron);
+                Assert.True(Assert.IsType<PantallaSociosViewModel>(modelo.PantallaActiva).MostrarPadron);
                 AbrirPortada(gruposInstitucion[0], "Socios");
                 Assert.Equal(
                     [
                         "Lista de socios",
                         "Ficha de socio",
                         "Admisión de socio",
-                        "Baja de socio",
                         "Liquidación de haberes",
                         "Consentimiento de datos",
                         "Empleados y proveedores",
@@ -800,9 +805,8 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Equal(TipoNotificacion.Exito, modelo.TipoNotificacionActual);
                 Assert.Equal("Operación exitosa", modelo.TituloNotificacion);
                 var paginaRol = Assert.Single(ventana.GetVisualDescendants().OfType<PantallaCrearRol>());
-                var resultado = Assert.IsType<SelectableTextBlock>(paginaRol.FindControl<SelectableTextBlock>("ResultadoOperacion"));
-                Assert.Equal("Rol creado. Identificador: abc", resultado.Text);
-                Assert.True(resultado.IsEffectivelyVisible);
+                Assert.Null(paginaRol.FindControl<SelectableTextBlock>("ResultadoOperacion"));
+                Assert.Equal("Rol creado. Identificador: abc", modelo.MensajeNotificacion);
 
                 const string rolId = "8c87f77b-deed-55a2-ac01-f70f80e03581";
                 rolesVm.RolSeleccionado = new FilaRolTabla(rolId, "Rol de prueba", 0, []);
@@ -815,7 +819,7 @@ public sealed class SeguridadEscritorioPruebas
                 Dispatcher.UIThread.RunJobs();
                 Assert.False(modelo.HayNotificacionAbierta);
                 Assert.False(tarjeta.IsVisible);
-                Assert.True(resultado.IsEffectivelyVisible);
+                Assert.Null(paginaRol.FindControl<SelectableTextBlock>("ResultadoOperacion"));
 
                 rolesVm.PublicarAviso(TipoNotificacion.Error, "Ingrese un nombre de hasta 200 caracteres.");
                 Dispatcher.UIThread.RunJobs();

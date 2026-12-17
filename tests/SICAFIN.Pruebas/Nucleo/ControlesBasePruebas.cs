@@ -23,6 +23,36 @@ namespace SICAFIN.Pruebas.Nucleo;
 public sealed partial class ControlesBasePruebas
 {
     [Fact]
+    public Task EntradaDeUnaLinea_CentraElValorPrecargadoYRespetaMultilinea() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var entrada = new TextBox { Text = "Valor cargado", Height = 54 };
+            var multilinea = new TextBox { Text = "Primera línea", AcceptsReturn = true, Height = 74 };
+            var combo = new ComboBox { Height = 54, Items = { "Selección" } };
+            combo.SelectedIndex = 0;
+            var contenido = new StackPanel { Children = { entrada, combo, multilinea } };
+            var ventana = new Window { Content = contenido, Width = 420, Height = 230 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                ventana.UpdateLayout();
+                var presentador = Assert.Single(entrada.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.TextPresenter>());
+                Assert.Equal(Avalonia.Layout.VerticalAlignment.Center, presentador.VerticalAlignment);
+                var elegido = Assert.Single(combo.GetVisualDescendants().OfType<TextBlock>(), bloque => bloque.Text == "Selección");
+                var posicion = elegido.TranslatePoint(default, combo);
+                Assert.NotNull(posicion);
+                Assert.InRange(posicion.Value.Y + (elegido.Bounds.Height / 2), (combo.Bounds.Height / 2) - 4, (combo.Bounds.Height / 2) + 4);
+                Assert.Equal(Avalonia.Layout.VerticalAlignment.Top, multilinea.VerticalContentAlignment);
+                return true;
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    [Fact]
     [Trait("Criterio", "U-00/CA-6")]
     public Task IconosSicafin_ProveeGeometriaValidaParaCadaIconoRegistrado() =>
         SesionAvalonia.Ejecutar(() =>

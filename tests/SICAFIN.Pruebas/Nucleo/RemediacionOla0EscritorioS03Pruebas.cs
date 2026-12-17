@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http;
 using System.Text;
 using SICAFIN.Escritorio;
@@ -37,12 +37,8 @@ public sealed class RemediacionOla0EscritorioS03Pruebas
             consentimiento.TipoIdentificacionBusqueda = "Refugiado";
             Assert.Equal("F", ConsultasRapidasCanal.NormalizarCodigoTipoIdentificacion(consentimiento.TipoIdentificacionBusqueda));
 
-            using var socios = new PantallaSociosViewModel(canal);
-            Assert.Contains("Refugiado", socios.TiposIdentificacionBusqueda);
-            socios.TipoIdentificacionAdmisionBusqueda = "Refugiado";
-            socios.TipoIdentificacionBajaBusqueda = "Refugiado";
-            Assert.Equal("F", ConsultasRapidasCanal.NormalizarCodigoTipoIdentificacion(socios.TipoIdentificacionAdmisionBusqueda));
-            Assert.Equal("F", ConsultasRapidasCanal.NormalizarCodigoTipoIdentificacion(socios.TipoIdentificacionBajaBusqueda));
+            using var socios = new PantallaAdmisionSocioViewModel(canal);
+            Assert.NotNull(socios.Buscador);
 
             using var derechos = new PantallaDerechosTitularViewModel(canal);
             Assert.Contains("Refugiado", derechos.TiposIdentificacionBusqueda);
@@ -65,7 +61,7 @@ public sealed class RemediacionOla0EscritorioS03Pruebas
             var actorId = Guid.CreateVersion7();
 
             // 1. Socios: evidencia de admisión obligatoria
-            using var socios = new PantallaSociosViewModel(canal);
+            using var socios = new PantallaAdmisionSocioViewModel(canal);
             socios.CambiarUsuario(actorId);
             socios.AdmisionPersonaId = Guid.CreateVersion7().ToString("D");
             socios.AdmisionVinculoId = Guid.CreateVersion7().ToString("D");
@@ -79,7 +75,7 @@ public sealed class RemediacionOla0EscritorioS03Pruebas
             Assert.Equal(0, handler.Llamadas);
             Assert.Contains("evidencia", socios.Mensaje ?? string.Empty, StringComparison.OrdinalIgnoreCase);
 
-            var sociosAxaml = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\Socios\PantallaSocios.axaml"));
+            var sociosAxaml = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\Socios\PantallaAdmisionSocio.axaml"));
             Assert.Contains("Adjuntar evidencia *", sociosAxaml, StringComparison.Ordinal);
             Assert.DoesNotContain("Adjuntar evidencia (opcional)", sociosAxaml, StringComparison.Ordinal);
 

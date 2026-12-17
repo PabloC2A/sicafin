@@ -84,7 +84,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             var actorId = Guid.CreateVersion7();
 
             // 1. Secretario admite socio y abre cuenta de ahorro
-            using var socios = new PantallaSociosViewModel(canal);
+            using var socios = new PantallaAdmisionSocioViewModel(canal);
             socios.CambiarUsuario(actorId);
             socios.AdmisionPersonaId = Guid.CreateVersion7().ToString("D");
             socios.AdmisionVinculoId = Guid.CreateVersion7().ToString("D");

@@ -156,7 +156,7 @@ public sealed class ActasArqueoEscritorioPruebas
             Assert.True(oficioCancelado);
             Assert.Empty(bloqueos.NombreOficio);
 
-            using var socios = new PantallaSociosViewModel(canal);
+            using var socios = new PantallaAdmisionSocioViewModel(canal);
             socios.CambiarUsuario(Guid.CreateVersion7());
             await using var flujoSol = new FlujoRetenido();
             var cargaSol = socios.CargarSolicitudAdmisionAsync("solicitud-anterior.pdf", flujoSol, CancellationToken.None);

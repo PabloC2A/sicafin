@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
+             x:Class="SICAFIN.Escritorio.Controles.BuscadorSocioPredictivo"
+             x:DataType="controles:BuscadorSocioPredictivo">
+    <controles:EntradaPredictivaSocio x:Name="Entrada"
+                     AutomationProperties.Name="Buscar persona o socio"
+                     PlaceholderText="Nombre, apellido, documento o número de socio"
+                     MinimumPrefixLength="2"
+                     MinimumPopulateDelay="0:0:0.250"
+                     FilterMode="None"
+                     Text="{Binding $parent[controles:BuscadorSocioPredictivo].Modelo.Texto, Mode=TwoWay}"
+                     IsTextCompletionEnabled="False">
+        <controles:EntradaPredictivaSocio.ValueMemberBinding>
+            <Binding Path="Etiqueta" x:DataType="controles:OpcionBusquedaSocio" />
+        </controles:EntradaPredictivaSocio.ValueMemberBinding>
+        <controles:EntradaPredictivaSocio.ItemTemplate>
+            <DataTemplate x:DataType="controles:OpcionBusquedaSocio">
+                <StackPanel Margin="0,3">
+                    <TextBlock Text="{Binding NombreCompleto}" FontWeight="SemiBold" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding NumeroSocio}" />
+                        <TextBlock Text="{Binding Identificacion}" />
+                    </StackPanel>
+                </StackPanel>
+            </DataTemplate>
+        </controles:EntradaPredictivaSocio.ItemTemplate>
+    </controles:EntradaPredictivaSocio>
+</UserControl>

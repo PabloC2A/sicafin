@@ -29,10 +29,6 @@
         <TextBlock Text="El servidor consulta planes de acción por identificador; ingrese el identificador del hallazgo o del plan para operar."
                    TextWrapping="Wrap" />
       </Border>
-      <Border Classes="resumen-operacion"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">

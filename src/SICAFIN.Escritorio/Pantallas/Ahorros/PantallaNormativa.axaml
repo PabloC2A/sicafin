@@ -33,11 +33,6 @@
       </WrapPanel>
       <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"
                          HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
-      <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
-                    IsClosable="False" AutomationProperties.LiveSetting="Polite">
-        <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}" TextWrapping="Wrap" />
-      </ui:FAInfoBar>
       <diseno:GrillaCamposAdaptativa AnchoMinimoColumna="220" ColumnasMaximas="4" ColumnSpacing="12" RowSpacing="12">
         <tarjetas:TarjetaKpi Icono="Ahorros" Etiqueta="Productos consultados"
                              Valor="{Binding PaginadorProductos.TotalRegistros}" />

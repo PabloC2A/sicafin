@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -34,14 +34,6 @@
                      VerticalAlignment="Center" />
         </StackPanel>
 
-        <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                      Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
-                      IsClosable="False"
-                      AutomationProperties.LiveSetting="Polite">
-          <SelectableTextBlock x:Name="ResultadoOperacion"
-                               Text="{Binding Mensaje}"
-                               TextWrapping="Wrap" />
-        </ui:FAInfoBar>
 
         <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                              TextoBusqueda="{Binding TextoBusqueda, Mode=TwoWay}"
@@ -57,16 +49,15 @@
                        Classes="texto-secundario"
                        TextWrapping="Wrap" />
 
-            <tablas:TablaEstandar x:Name="TablaUsuarios" AnchoMinimoContenido="980"
+            <tablas:TablaEstandar x:Name="TablaUsuarios" AnchoMinimoContenido="820"
                                    IsVisible="{Binding !PaginadorUsuarios.Vacio}">
               <tablas:TablaEstandar.Encabezado>
-                <Grid ColumnDefinitions="140,1.15*,1.25*,150,96,104" ColumnSpacing="12">
+                <Grid ColumnDefinitions="140,1.15*,1.25*,96,104" ColumnSpacing="12">
                   <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="NOMBRES" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="2" Text="ROLES REGISTRADOS" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="3" Text="ÚLTIMO ACCESO" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="4" Text="ESTADO" Classes="encabezado-lista-entidad" TextAlignment="Center" />
-                  <TextBlock Grid.Column="5" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+                  <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+                  <TextBlock Grid.Column="4" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
               <tablas:TablaEstandar.Filas>
@@ -76,7 +67,7 @@
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaUsuarioTabla">
                       <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="140,1.15*,1.25*,150,96,104" ColumnSpacing="12">
+                        <Grid ColumnDefinitions="140,1.15*,1.25*,96,104" ColumnSpacing="12">
                           <TextBlock Grid.Column="0"
                                      Classes="entidad-mono"
                                      Text="{Binding Codigo}"
@@ -94,20 +85,15 @@
                                      VerticalAlignment="Center"
                                      TextTrimming="CharacterEllipsis"
                                      ToolTip.Tip="{Binding Rol}" />
-                          <TextBlock Grid.Column="3"
-                                     Classes="texto-secundario"
-                                     Text="{Binding UltimoAcceso, StringFormat={}{0:dd/MM/yyyy HH:mm}, TargetNullValue=—}"
-                                     VerticalAlignment="Center"
-                                     TextTrimming="CharacterEllipsis" />
-                          <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                          <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Border Classes="insignia"
-                                    Classes.insignia-activa="{Binding Activo}"
-                                    Classes.insignia-inactiva="{Binding !Activo}"
+                                    Classes.insignia-activa="{Binding ActivoSinBloqueo}"
+                                    Classes.insignia-inactiva="{Binding InactivoSinBloqueo}"
                                     Classes.insignia-rechazada="{Binding Bloqueado}">
                               <TextBlock Classes="insignia-texto" Text="{Binding Estado}" />
                             </Border>
                           </StackPanel>
-                          <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6"
+                          <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="6"
                                       HorizontalAlignment="Center" VerticalAlignment="Center">
                             <Button x:Name="AccionGestionarRolesFila" Classes="boton-accion-fila"
                                     ToolTip.Tip="Gestionar roles"

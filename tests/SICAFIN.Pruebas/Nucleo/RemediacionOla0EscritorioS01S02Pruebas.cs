@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Reflection;
@@ -19,7 +19,7 @@ public sealed class RemediacionOla0EscritorioS01S02Pruebas
         using var handler = new StubHttpHandler();
         using var canal = new CanalServicio(handler);
 
-        var socios = new PantallaSociosViewModel(canal);
+        using var socios = new PantallaBajaSocioViewModel(canal);
         Assert.Contains(socios.CausasBaja, static c => c.Codigo == "RETIRO");
         Assert.Contains(socios.CausasBaja, static c => c.Codigo == "PERDIDA_DE_VINCULO");
         Assert.DoesNotContain(socios.CausasBaja, static c => c.Codigo == "RETIRO_VOLUNTARIO");
@@ -70,7 +70,7 @@ public sealed class RemediacionOla0EscritorioS01S02Pruebas
     [Fact]
     public void BajaSociosAxaml_FijaMaxLength30YMarcaRespaldoObligatorio()
     {
-        var axaml = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\Socios\PantallaSocios.axaml"));
+        var axaml = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\Socios\PantallaBajaSocio.axaml"));
         Assert.Contains("BajaMotivoSalida}\" MaxLength=\"30\"", axaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Adjuntar respaldo (opcional)", axaml, StringComparison.Ordinal);
     }
@@ -85,7 +85,7 @@ public sealed class RemediacionOla0EscritorioS01S02Pruebas
     [Fact]
     public void TiposDocumentales_NoContienenValoresFueraDeEsquema()
     {
-        var cicloSocio = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\Socios\PantallaSociosViewModel.CicloSocio.cs"));
+        var cicloSocio = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\Socios\PantallaAdmisionSocioViewModel.cs"));
         Assert.DoesNotContain("\"SOLICITUD_ADMISION\"", cicloSocio, StringComparison.Ordinal);
         Assert.DoesNotContain("\"EVIDENCIA_VINCULO\"", cicloSocio, StringComparison.Ordinal);
         Assert.DoesNotContain("\"RESPALDO_BAJA_SOCIO\"", cicloSocio, StringComparison.Ordinal);

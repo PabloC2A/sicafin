@@ -62,6 +62,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         AparienciaModal = new DialogoAparienciaViewModel(_apariencia, CerrarApariencia);
 
         _todasLasPantallas = catalogo.Pantallas;
+        foreach (var pantalla in _todasLasPantallas.OfType<IPantallaConIntencionSocios>())
+        {
+            pantalla.SolicitarNavegacionSocios = NavegarSocios;
+        }
+
         _pantallasDeCaptura = _todasLasPantallas.OfType<PantallaEscrituraViewModel>().ToArray();
         _pantallaLogin = _todasLasPantallas.OfType<PantallaAdministracionViewModel>().FirstOrDefault();
         if (_pantallaLogin is not null)
@@ -119,7 +124,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public IConfirmacionOperacion? ConfirmacionCreditoActiva => PantallaActiva as IConfirmacionOperacion;
 
     /// <summary>Pantalla activa que expone un modal o panel lateral compartido sobre la carcasa.</summary>
-    public IPantallaConFormularioFlotante? FormularioFlotanteActivo => PantallaActiva as IPantallaConFormularioFlotante;
+    public IPantallaConFormularioFlotante? FormularioFlotanteActivo => _bajaContextual ?? PantallaActiva as IPantallaConFormularioFlotante;
 
     /// <summary>Estado operativo visible (por ejemplo «Verificación pendiente»).</summary>
     [ObservableProperty]
@@ -188,6 +193,13 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         CancelarTemporizadorNotificacion();
+        if (_bajaContextual is { } baja)
+        {
+            baja.AvisoEmitido -= AlEmitirAvisoPantalla;
+            baja.PropertyChanged -= AlCambiarBajaContextual;
+            _bajaContextual = null;
+        }
+
         if (_pantallaObservada is not null)
         {
             _pantallaObservada.AvisoEmitido -= AlEmitirAvisoPantalla;

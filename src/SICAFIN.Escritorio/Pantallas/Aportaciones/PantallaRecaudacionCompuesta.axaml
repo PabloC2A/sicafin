@@ -18,11 +18,6 @@
                                Subtitulo="Configure políticas de cuotas compuestas, distribuya recaudaciones multifuente y administre aportaciones patrimoniales y fondos institucionales." />
       <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"
                          HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
-      <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
-                    IsClosable="False" AutomationProperties.LiveSetting="Polite">
-        <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}" TextWrapping="Wrap" />
-      </ui:FAInfoBar>
 
       <Border Classes="tarjeta">
         <StackPanel Spacing="10">

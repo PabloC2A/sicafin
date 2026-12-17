@@ -50,7 +50,7 @@
             </Border>
             <TextBlock Text="{Binding Pantalla.AvisoBusquedaSocio}" Classes="texto-secundario" TextWrapping="Wrap"
                        IsVisible="{Binding Pantalla.AvisoBusquedaSocio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="4" IsVisible="{Binding Pantalla.ResumenSocioSeleccionado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
               <TextBlock Text="Socio titular seleccionado *" Classes="etiqueta-campo" />
               <Border Classes="resumen-operacion">
                 <TextBlock Text="{Binding Pantalla.ResumenSocioSeleccionado}" TextWrapping="Wrap" />

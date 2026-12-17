@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -24,10 +24,6 @@
       <Border Classes="banner-informativo">
         <TextBlock Text="Área técnica exclusiva para administración. Cada proceso modifica saldos, bitácora o esquema y solicita confirmación previa."
                    TextWrapping="Wrap" />
-      </Border>
-      <Border Classes="resumen-operacion"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
       </Border>
       <TabControl>
         <TabItem Header="Sellado de bitácora" IsEnabled="{Binding PuedeSellarBitacora}">

@@ -17,10 +17,6 @@
                                ComandoAccionPrimaria="{Binding AbrirModalRegistroCommand}"
                                MostrarAccionPrimaria="{Binding PuedeEditar}" />
       <ProgressBar Height="3" IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
       <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                            TextoBusqueda="{Binding BusquedaElementos, Mode=TwoWay}"
                            MarcadorBusqueda="Buscar listas por fuente…"

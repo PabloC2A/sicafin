@@ -1,5 +1,6 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:socios="using:SICAFIN.Escritorio.Controles"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
@@ -17,24 +18,16 @@
                                RutaNavegacion="Inicio › Institución › Socios › Consentimiento de datos"
                                Subtitulo="Consulte el historial o registre el consentimiento de una persona por finalidad." />
       <StackPanel Spacing="16" HorizontalAlignment="Stretch">
-        <ui:FAProgressRing IsActive="{Binding Ocupado}" Width="22" Height="22"
+        <ui:FAProgressRing AutomationProperties.Name="Procesando consentimiento" AutomationProperties.LiveSetting="Polite"
+                         IsActive="{Binding Ocupado}" Width="22" Height="22"
                            HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
 
-        <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                      Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
-                      IsClosable="False"
-                      AutomationProperties.LiveSetting="Polite">
-          <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}" TextWrapping="Wrap" />
-        </ui:FAInfoBar>
         <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
           <StackPanel Spacing="10">
             <TextBlock Text="Persona titular" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <Grid ColumnDefinitions="135,*,Auto" ColumnSpacing="10">
-              <ComboBox Grid.Column="0" ItemsSource="{Binding TiposIdentificacionBusqueda}" SelectedItem="{Binding TipoIdentificacionBusqueda}"
-                        HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de identificación" />
-              <TextBox Grid.Column="1" x:Name="IdentificadorPersona" Text="{Binding BusquedaPersona, Mode=TwoWay}" MaxLength="36"
-                       PlaceholderText="Cédula, RUC, pasaporte o refugiado" AutomationProperties.Name="Identificación de la persona registrada" />
-              <Button Grid.Column="2" Classes="boton-secundario" Content="Consultar historial" Command="{Binding ConsultarCommand}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+              <socios:BuscadorSocioPredictivo x:Name="BuscadorTitular" Modelo="{Binding Buscador}" />
+              <Button Grid.Column="1" Classes="boton-secundario" Content="Consultar historial" Command="{Binding ConsultarTitularCommand}" />
             </Grid>
             <Border Classes="resumen-operacion"
                     IsVisible="{Binding ResumenPersonaConsultada, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">

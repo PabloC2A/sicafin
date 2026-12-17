@@ -105,10 +105,12 @@ public sealed class CarcasaPrincipalPruebas
 
                 var navegacion = Assert.Single(ventana.GetLogicalDescendants().OfType<FANavigationView>());
                 var primerElemento = modelo.ElementosMenuLateral[0];
+                var contenedor = Assert.Single(navegacion.MenuItems.OfType<FANavigationViewItem>(),
+                    item => item.Tag is ElementoMenuLateral elemento && elemento.Clave == primerElemento.Clave);
                 modelo.AbrirElementoLateralCommand.Execute(primerElemento);
                 Dispatcher.UIThread.RunJobs();
 
-                Assert.NotNull(navegacion.SelectedItem);
+                Assert.Same(contenedor, navegacion.SelectedItem);
 
                 // Cambiar de sección/pantalla y reconstruir la lista lateral con un ítem seleccionado no debe lanzar NullReferenceException.
                 modelo.AbrirSeccionCommand.Execute("Socios");
@@ -139,29 +141,19 @@ public sealed class CarcasaPrincipalPruebas
             var vistaSocios = new PantallaSocios { DataContext = socios };
             ComprobarEstructura(vistaSocios, "Socios");
             Assert.True(vistaSocios.FindControl<StackPanel>("VistaPadronSocios")!.IsVisible);
-            Assert.False(vistaSocios.FindControl<Border>("IdentidadFichaSocio")!.IsVisible);
-            Assert.Collection(vistaSocios.GetLogicalDescendants().OfType<TabItem>(),
-                pestana => ComprobarPestana(pestana, "Ficha y contactos", 1),
-                pestana => ComprobarPestana(pestana, "Admisión de socio", 2),
-                pestana => ComprobarPestana(pestana, "Baja de socio", 2),
-                pestana => ComprobarPestana(pestana, "Liquidación y pago", 4));
+            Assert.Empty(vistaSocios.GetLogicalDescendants().OfType<TabItem>());
+            using var ficha = new PantallaFichaSocioViewModel(canal);
+            var vistaFicha = new PantallaFichaSocio { DataContext = ficha };
+            ComprobarEstructura(vistaFicha, "Ficha de socio");
+            Assert.False(vistaFicha.FindControl<Border>("IdentidadFichaSocio")!.IsEffectivelyVisible);
+            Assert.Equal(
+                ["Datos personales", "Direcciones", "Contactos", "Vínculos registrados"],
+                vistaFicha.GetLogicalDescendants().OfType<TabItem>().Select(p => Assert.IsType<EtiquetaIcono>(p.Header).Texto));
 
             var vistaConsentimiento = new PantallaConsentimiento { DataContext = consentimiento };
             ComprobarEstructura(vistaConsentimiento, "Consentimiento de datos");
             Assert.Equal(3, ContarTarjetas(vistaConsentimiento));
             return true;
-
-            static void ComprobarPestana(TabItem pestana, string titulo, int tarjetas)
-            {
-                var tituloVisible = pestana.Header switch
-                {
-                    string texto => texto,
-                    EtiquetaIcono etiqueta => etiqueta.Texto,
-                    _ => string.Empty,
-                };
-                Assert.Equal(titulo, tituloVisible);
-                Assert.Equal(tarjetas, ContarTarjetas(pestana));
-            }
 
             static int ContarTarjetas(Control vista) => vista.GetLogicalDescendants().OfType<Border>()
                 .Count(b => b.Classes.Contains("tarjeta") && !b.GetLogicalAncestors().OfType<EstadoVacio>().Any());

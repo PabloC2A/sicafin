@@ -12,6 +12,10 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Vista de inicio de sesión Seguridad y administración.</summary>
 public sealed partial class PantallaAdministracion : UserControl
 {
+    private const double UmbralCompacto = 900;
+    private const double UmbralPaddingReducido = 480;
+    private double _ultimoAncho = double.NaN;
+
     /// <summary>Inicializa los componentes visuales declarados en XAML.</summary>
     public PantallaAdministracion()
     {
@@ -24,51 +28,62 @@ public sealed partial class PantallaAdministracion : UserControl
     private void AlCargar(object? sender, RoutedEventArgs e)
     {
         AdaptarAncho();
-        if (Bounds.Width >= 900)
+        if (Bounds.Width >= UmbralCompacto)
         {
-            this.FindControl<TextBox>("UsuarioAcceso")?.Focus();
+            UsuarioAcceso.Focus();
         }
     }
 
     private void AdaptarAncho()
     {
-        if (this.FindControl<Grid>("DisposicionAcceso") is not { } disposicion
-            || this.FindControl<Viewbox>("PresentacionMarca") is not { } marca
-            || this.FindControl<ScrollViewer>("PanelFormulario") is not { } panelFormulario
-            || this.FindControl<ScrollViewer>("DesplazamientoAcceso") is not { } desplazamiento
-            || this.FindControl<Border>("FormularioAcceso") is not { } formulario)
+        var ancho = Bounds.Width;
+        var anterior = _ultimoAncho;
+        if (!double.IsFinite(ancho) || ancho <= 0 || ancho == anterior)
         {
             return;
         }
 
-        var compacto = Bounds.Width < 900;
-        disposicion.ColumnDefinitions = new ColumnDefinitions(compacto ? "*" : "1.15*,1*");
-        disposicion.RowDefinitions = new RowDefinitions(compacto ? "Auto,Auto" : "*");
-
-        Grid.SetColumn(panelFormulario, compacto ? 0 : 1);
-        Grid.SetRow(panelFormulario, compacto ? 1 : 0);
-        panelFormulario.Margin = new Thickness(0, 0, compacto ? 0 : 16, 0);
-        panelFormulario.VerticalScrollBarVisibility = compacto
-            ? ScrollBarVisibility.Disabled
-            : ScrollBarVisibility.Auto;
-        desplazamiento.VerticalScrollBarVisibility = compacto
-            ? ScrollBarVisibility.Auto
-            : ScrollBarVisibility.Disabled;
+        _ultimoAncho = ancho;
+        var compacto = ancho < UmbralCompacto;
+        if (double.IsNaN(anterior) || compacto != (anterior < UmbralCompacto))
+        {
+            AdaptarDistribucion(compacto);
+        }
 
         if (compacto)
         {
-            marca.Margin = default;
-            marca.Width = Math.Clamp(Bounds.Width - 48, 200, 440);
-            marca.Height = Math.Clamp(Bounds.Width * 0.76, 210, 380);
-        }
-        else
-        {
-            marca.Margin = new Thickness(0, 0, 40, 0);
-            marca.Width = double.NaN;
-            marca.Height = double.NaN;
+            PresentacionMarca.Width = Math.Clamp(ancho - 48, 200, 420);
+            PresentacionMarca.Height = Math.Clamp(ancho * 0.76, 210, 380);
         }
 
-        formulario.Padding = new Thickness(Bounds.Width < 480 ? 22 : 32);
+        var paddingReducido = ancho < UmbralPaddingReducido;
+        if (double.IsNaN(anterior) || paddingReducido != (anterior < UmbralPaddingReducido))
+        {
+            FormularioAcceso.Padding = new Thickness(paddingReducido ? 22 : 32);
+        }
+    }
+
+    private void AdaptarDistribucion(bool compacto)
+    {
+        DisposicionAcceso.ColumnDefinitions = new ColumnDefinitions(compacto ? "*" : "1.15*,1*");
+        DisposicionAcceso.RowDefinitions = new RowDefinitions(compacto ? "Auto,Auto" : "*");
+
+        Grid.SetColumn(PanelFormulario, compacto ? 0 : 1);
+        Grid.SetRow(PanelFormulario, compacto ? 1 : 0);
+        PanelFormulario.Margin = new Thickness(0, 0, compacto ? 0 : 16, 0);
+        PanelFormulario.VerticalScrollBarVisibility = compacto
+            ? ScrollBarVisibility.Disabled
+            : ScrollBarVisibility.Auto;
+        DesplazamientoAcceso.VerticalScrollBarVisibility = compacto
+            ? ScrollBarVisibility.Auto
+            : ScrollBarVisibility.Disabled;
+
+        PresentacionMarca.Margin = compacto ? default : new Thickness(0, 0, 40, 0);
+        if (!compacto)
+        {
+            PresentacionMarca.Width = double.NaN;
+            PresentacionMarca.Height = double.NaN;
+        }
     }
 
     private void AlPresionarTecla(object? sender, KeyEventArgs e)
@@ -79,10 +94,9 @@ public sealed partial class PantallaAdministracion : UserControl
         }
 
         var enfocado = TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
-        var usuario = this.FindControl<TextBox>("UsuarioAcceso");
-        if (ReferenceEquals(enfocado, usuario))
+        if (ReferenceEquals(enfocado, UsuarioAcceso))
         {
-            this.FindControl<CampoContrasenia>("CampoClaveAcceso")?.EnfocarEntrada();
+            CampoClaveAcceso.EnfocarEntrada();
             e.Handled = true;
             return;
         }

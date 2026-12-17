@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
@@ -26,11 +26,6 @@
       </diseno:EncabezadoPagina>
       <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"
                          HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
-      <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
-                    IsClosable="False" AutomationProperties.LiveSetting="Polite">
-        <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}" TextWrapping="Wrap" />
-      </ui:FAInfoBar>
       <diseno:GrillaCamposAdaptativa AnchoMinimoColumna="220" ColumnasMaximas="4" ColumnSpacing="12" RowSpacing="12">
         <tarjetas:TarjetaKpi Icono="Seguridad" Etiqueta="Bloqueos consultados"
                              Valor="{Binding PaginadorBloqueos.TotalRegistros}" />

@@ -72,7 +72,12 @@ public sealed class CoberturaVisualEscritorioPruebas
                     if (vista is PantallaSocios padron)
                     {
                         Assert.True(padron.FindControl<StackPanel>("VistaPadronSocios")!.IsVisible);
-                        Assert.False(padron.FindControl<Border>("IdentidadFichaSocio")!.IsVisible);
+                        Assert.Null(padron.FindControl<Border>("IdentidadFichaSocio"));
+                    }
+
+                    if (vista is PantallaFichaSocio ficha)
+                    {
+                        Assert.False(ficha.FindControl<Border>("IdentidadFichaSocio")!.IsEffectivelyVisible);
                     }
 
                     Assert.True(vista.IsVisible, $"La vista de {pantalla.GetType().Name} no quedó visible.");

@@ -28,13 +28,6 @@
                    Classes="texto-secundario"
                    VerticalAlignment="Center" />
       </StackPanel>
-      <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
-                    IsClosable="False"
-                    AutomationProperties.LiveSetting="Polite">
-        <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
-                             TextWrapping="Wrap" />
-      </ui:FAInfoBar>
       <Border Classes="tarjeta">
         <StackPanel Spacing="12">
           <DockPanel LastChildFill="True">

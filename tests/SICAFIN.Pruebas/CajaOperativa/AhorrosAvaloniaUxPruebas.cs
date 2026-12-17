@@ -104,8 +104,7 @@ public sealed class AhorrosAvaloniaUxPruebas
 
                 Assert.Empty(vista.GetLogicalDescendants().OfType<ProgressBar>());
                 Assert.NotNull(vista.FindControl<FAProgressRing>("ProgresoOperacion"));
-                var aviso = Assert.Single(vista.GetLogicalDescendants().OfType<FAInfoBar>());
-                Assert.False(aviso.IsOpen);
+                Assert.Empty(vista.GetLogicalDescendants().OfType<FAInfoBar>());
 
                 Assert.Same(modelo.ConsultarCuentaDepositoCommand,
                     vista.FindControl<CampoBusqueda>("BusquedaCuentaDeposito")!.ComandoBuscar);
@@ -154,10 +153,11 @@ public sealed class AhorrosAvaloniaUxPruebas
                 Assert.Equal("ProgresoOperacion", anillo.Name);
                 Assert.False(anillo.IsActive);
 
-                var aviso = Assert.Single(vista.GetLogicalDescendants().OfType<FAInfoBar>());
-                Assert.False(aviso.IsOpen);
-                var texto = Assert.Single(vista.GetLogicalDescendants().OfType<SelectableTextBlock>(),
-                    control => control.Name == "ResultadoOperacion");
+                Assert.Empty(vista.GetLogicalDescendants().OfType<FAInfoBar>());
+                var pantalla = Assert.IsAssignableFrom<SICAFIN.Escritorio.Navegacion.IPantalla>(modelo);
+                using var principal = new SICAFIN.Escritorio.MainWindowViewModel(
+                    new SICAFIN.Escritorio.Navegacion.CatalogoPantallas([pantalla]), canal);
+                principal.PantallaActiva = pantalla;
 
                 var tarjeta = Assert.Single(vista.GetLogicalDescendants().OfType<TarjetaKpi>());
                 Assert.Equal(etiquetaKpi, tarjeta.Etiqueta);
@@ -172,26 +172,25 @@ public sealed class AhorrosAvaloniaUxPruebas
 
                 modelo.PublicarAviso(TipoNotificacion.Error, "Error de prueba");
                 Dispatcher.UIThread.RunJobs();
-                Assert.True(aviso.IsOpen);
-                Assert.Equal(FAInfoBarSeverity.Error, aviso.Severity);
-                Assert.Equal("Error de prueba", texto.Text);
-                Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(aviso));
+                Assert.True(principal.HayNotificacionAbierta);
+                Assert.Equal(TipoNotificacion.Error, principal.TipoNotificacionActual);
+                Assert.Equal("Error de prueba", principal.MensajeNotificacion);
 
                 modelo.PublicarAviso(TipoNotificacion.Advertencia, "Advertencia de prueba");
                 Dispatcher.UIThread.RunJobs();
-                Assert.Equal(FAInfoBarSeverity.Warning, aviso.Severity);
+                Assert.Equal(TipoNotificacion.Advertencia, principal.TipoNotificacionActual);
 
                 modelo.PublicarAviso(TipoNotificacion.Exito, "Operación confirmada");
                 Dispatcher.UIThread.RunJobs();
-                Assert.Equal(FAInfoBarSeverity.Success, aviso.Severity);
+                Assert.Equal(TipoNotificacion.Exito, principal.TipoNotificacionActual);
 
                 modelo.PublicarAviso(TipoNotificacion.Informacion, "Aviso informativo");
                 Dispatcher.UIThread.RunJobs();
-                Assert.Equal(FAInfoBarSeverity.Informational, aviso.Severity);
+                Assert.Equal(TipoNotificacion.Informacion, principal.TipoNotificacionActual);
 
-                modelo.PublicarAviso(TipoNotificacion.Error, null);
+                principal.LimpiarNotificacion();
                 Dispatcher.UIThread.RunJobs();
-                Assert.False(aviso.IsOpen);
+                Assert.False(principal.HayNotificacionAbierta);
             }
             finally
             {

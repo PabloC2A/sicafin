@@ -103,8 +103,6 @@
       </StackPanel>
       <StackPanel Spacing="8">
         <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                             IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="8">
           <CheckBox x:Name="ConfirmarCarga" VerticalAlignment="Center" IsChecked="{Binding Confirmada, Mode=TwoWay}" IsEnabled="{Binding PuedeEditar}"
                     Content="Revisé los datos y confirmo la carga." />

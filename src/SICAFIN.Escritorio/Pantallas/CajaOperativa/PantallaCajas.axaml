@@ -25,10 +25,6 @@
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
       <StackPanel Spacing="16">
         <Border Classes="tarjeta" IsVisible="{Binding Oficina, Converter={x:Static ObjectConverters.IsNotNull}}">
           <StackPanel Spacing="12">

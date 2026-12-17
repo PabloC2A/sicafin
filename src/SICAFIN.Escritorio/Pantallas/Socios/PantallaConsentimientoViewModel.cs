@@ -6,6 +6,7 @@ using Google.Protobuf;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Socios;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
@@ -27,7 +28,7 @@ public sealed record FilaConsentimiento(
 internal sealed record ArchivoConsentimiento(string Nombre, byte[] Contenido, string Huella);
 
 /// <summary>Registro, consulta y respaldo del consentimiento de una persona por finalidad.</summary>
-public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraViewModel, IPantalla
+public sealed partial class PantallaConsentimientoViewModel : PantallaPersonaBaseViewModel
 {
     // ArchivoDigital limita los respaldos digitales a 20 MiB (OWASP ASVS V5).
     private const int MaximoArchivoBytes = 20 * 1024 * 1024;
@@ -37,10 +38,19 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     private ArchivosConsentimientoAvalonia? _archivos;
     private ArchivoRespaldoSolicitud? _archivo;
     private int _generacion;
+    private string? _documentoConfirmado;
 
     /// <summary>Inicializa el formulario con el canal autenticado del escritorio.</summary>
     public PantallaConsentimientoViewModel(CanalServicio canal) : base(canal)
     {
+        Buscador.PropertyChanged += (_, cambio) =>
+        {
+            if (cambio.PropertyName == nameof(Buscador.Texto)
+                && !string.Equals(Buscador.Texto, _documentoConfirmado, StringComparison.Ordinal))
+            {
+                PersonaId = ResumenPersonaConsultada = string.Empty;
+            }
+        };
         PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(Ocupado) or nameof(CapturaHabilitada))
@@ -51,13 +61,10 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     }
 
     /// <inheritdoc />
-    public string Titulo => "Consentimiento de datos";
+    public override string Titulo => "Consentimiento de datos";
 
     /// <inheritdoc />
-    public string Modulo => "Socios";
-
-    /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarConsentimientoDeDatos];
+    public override IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarConsentimientoDeDatos];
 
     public IReadOnlyList<OpcionPoliticaRetencion> PoliticasRetencion { get; } = CatalogoPoliticasRetencion.Predeterminadas;
 
@@ -130,6 +137,8 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
     /// <inheritdoc />
     protected override void LimpiarFormulario()
     {
+        _documentoConfirmado = null;
+        Buscador.Texto = string.Empty;
         TipoIdentificacionBusqueda = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
         BusquedaPersona = ResumenPersonaConsultada = PersonaId = Finalidad = string.Empty;
         PoliticaRetencionSeleccionada = CatalogoPoliticasRetencion.PorDefectoDigital;
@@ -294,6 +303,32 @@ public sealed partial class PantallaConsentimientoViewModel : PantallaEscrituraV
         }
 
         await EjecutarLecturaAsync((generacion, token) => ConsultarInternoAsync(persona, generacion, token), ct);
+    }
+
+    internal override DestinoSocios Destino => DestinoSocios.Consentimiento;
+
+    [RelayCommand]
+    private Task ConsultarTitularAsync() =>
+        !string.IsNullOrWhiteSpace(PersonaId) ? ConsultarCommand.ExecuteAsync(null) : Buscador.BuscarTextoAsync(Buscador.Texto);
+
+    protected override Task? ResolverBusquedaDirecta(string texto) => TryUuid(texto, out var persona)
+        ? SeleccionarSocioAsync(new OpcionBusquedaSocio(persona, string.Empty, string.Empty, string.Empty,
+            texto, "Persona titular", string.Empty))
+        : null;
+
+    protected override async Task SeleccionarSocioAsync(OpcionBusquedaSocio opcion)
+    {
+        if (!PuedeEditar || !TryUuid(opcion.PersonaId, out var persona))
+        {
+            return;
+        }
+
+        _documentoConfirmado = opcion.Identificacion;
+        Buscador.Texto = opcion.Identificacion;
+        BusquedaPersona = string.Empty;
+        PersonaId = persona;
+        ResumenPersonaConsultada = $"{opcion.NombreCompleto} · {opcion.Identificacion}";
+        await ConsultarCommand.ExecuteAsync(null);
     }
 
     private async Task ConsultarInternoAsync(string persona, int generacion, CancellationToken ct)

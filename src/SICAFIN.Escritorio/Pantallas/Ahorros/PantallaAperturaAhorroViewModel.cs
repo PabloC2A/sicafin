@@ -1,6 +1,6 @@
-﻿using Grpc.Core;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio.Navegacion;
@@ -79,7 +79,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
         ? $"{s.NombreCompleto} · ID {s.Identificacion}"
         : !string.IsNullOrWhiteSpace(SocioId)
             ? "Socio seleccionado desde la sesión."
-            : "Busque arriba al socio por identificación o presione Precargar.";
+            : string.Empty;
 
     /// <summary>Resumen legible del turno operativo para depósito inicial.</summary>
     public string ResumenTurnoApertura => !string.IsNullOrWhiteSpace(TurnoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.TurnoActivoId)

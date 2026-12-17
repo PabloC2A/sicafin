@@ -1,0 +1,144 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:d3="using:SICAFIN.Contratos.Socios"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:socios="using:SICAFIN.Escritorio.Controles"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaLiquidacionHaberes"
+             x:DataType="pan:PantallaLiquidacionHaberesViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Liquidación de haberes" RutaNavegacion="Institución › Socios › Liquidación de haberes"
+                                  Subtitulo="Calcule los haberes del socio y registre el pago cuando corresponda." />
+      <ui:FAProgressRing AutomationProperties.Name="Procesando liquidación de haberes" AutomationProperties.LiveSetting="Polite"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                           Width="28" Height="28" HorizontalAlignment="Left" />
+      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Socio dado de baja" Classes="etiqueta-campo" />
+            <socios:BuscadorSocioPredictivo Modelo="{Binding Buscador}" />
+            <TextBlock Text="{Binding ResumenSocioLiquidacion}" Classes="texto-secundario" TextWrapping="Wrap"
+                       IsVisible="{Binding ResumenSocioLiquidacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="tarjeta" IsVisible="{Binding PuedeLiquidarHaberes}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Calcular liquidación de haberes" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Plazo estatutario en días (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding PlazoDiasEstatutoTexto}"  AutomationProperties.Name="Plazo estatutario en días (opcional)"/>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Solicitud de firma de compensación (opcional)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding FirmaCompensacionId}" AutomationProperties.Name="Solicitud de firma de compensación"
+                         PlaceholderText="Deje vacío para iniciar una solicitud" />
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Calcular liquidación"
+                    Command="{Binding LiquidarHaberesCommand}" />
+          </StackPanel>
+        </Border>
+        <Border x:Name="ResultadoLiquidacion" Classes="tarjeta">
+          <Border.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="PuedeLiquidarHaberes" />
+              <Binding Path="ResumenLiquidacion" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+            </MultiBinding>
+          </Border.IsVisible>
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+              <material:MaterialIcon Grid.Column="0" Kind="CashMultiple" Width="20" Height="20"
+                                     Foreground="{DynamicResource ColorPrimario}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="Resultado del cálculo" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            </Grid>
+            <SelectableTextBlock Text="{Binding ResumenLiquidacion}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="tarjeta" IsVisible="{Binding PuedePagarLiquidacion}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Pagar liquidación de haberes" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Liquidación vinculada" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenLiquidacionAPagar}" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Medio de pago" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding MediosPagoLiquidacion}" SelectedItem="{Binding PagoMedio}"
+                          HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaPersonaBaseViewModel+Opcion}"  AutomationProperties.Name="Medio de pago"/>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Turno operativo (requerido en efectivo)" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenPagoTurno}" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Documento soporte / referencia" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding PagoDocumentoSoporte}"  AutomationProperties.Name="Documento soporte / referencia"/>
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <TextBlock Text="Autorización y licitud" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
+                <Border Classes="resumen-operacion">
+                  <TextBlock Text="{Binding ResumenPagoAprobacion}" TextWrapping="Wrap" />
+                </Border>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Supervisor aprobador (opcional)" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding UsuariosDisponibles}" SelectedItem="{Binding PagoAprobadoPorSeleccionado}"
+                          HorizontalAlignment="Stretch"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
+                          AutomationProperties.Name="Supervisor aprobador (opcional)" />
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Beneficiario final (licitud, si aplica)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding PagoBeneficiarioFinal}"  AutomationProperties.Name="Beneficiario final (licitud, si aplica)"/>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Origen de fondos (licitud, si aplica)" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding PagoOrigenFondos}"  AutomationProperties.Name="Origen de fondos (licitud, si aplica)"/>
+              </StackPanel>
+            </diseno:GrillaCamposAdaptativa>
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Pagar liquidación"
+                    Command="{Binding PagarLiquidacionCommand}" />
+          </StackPanel>
+        </Border>
+          <Border x:Name="ResultadoPagoLiquidacion" Classes="tarjeta">
+          <Border.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="PuedePagarLiquidacion" />
+              <Binding Path="ResumenPagoLiquidacion" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+            </MultiBinding>
+          </Border.IsVisible>
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+              <material:MaterialIcon Grid.Column="0" Kind="CheckCircleOutline" Width="20" Height="20"
+                                     Foreground="{DynamicResource ColorExito}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="Resultado del pago" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            </Grid>
+            <SelectableTextBlock Text="{Binding ResumenPagoLiquidacion}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

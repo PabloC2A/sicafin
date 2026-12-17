@@ -440,7 +440,7 @@ public sealed class AccesoInstitucionEscritorioPruebas
                 Assert.Equal(0, Grid.GetColumn(panelCompacto));
                 Assert.Equal(1, Grid.GetRow(panelCompacto));
                 Assert.Equal(default, marcaCompacta.Margin);
-                Assert.Equal(440d, marcaCompacta.Width);
+                Assert.Equal(420d, marcaCompacta.Width);
                 Assert.Equal(380d, marcaCompacta.Height);
                 Assert.Equal(ScrollBarVisibility.Auto, desplazamientoCompacto.VerticalScrollBarVisibility);
                 Assert.Equal(ScrollBarVisibility.Disabled, panelCompacto.VerticalScrollBarVisibility);

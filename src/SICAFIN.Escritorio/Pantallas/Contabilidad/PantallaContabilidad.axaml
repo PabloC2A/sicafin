@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
@@ -403,8 +403,6 @@
 
       <StackPanel Spacing="6">
         <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                             IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <SelectableTextBlock Text="{Binding EvidenciaAprobacion}" TextWrapping="Wrap"
                              IsVisible="{Binding EvidenciaAprobacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <Expander Header="Errores por fila" IsExpanded="True" IsVisible="{Binding TieneErrores}">
