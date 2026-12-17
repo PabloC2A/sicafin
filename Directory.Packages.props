@@ -1,5 +1,4 @@
 <Project>
-
   <!-- Versiones centralizadas (U-00 CA-4). Solo paquetes de la lista permitida de la
        especificación general §2 y de docs/LICENCIAS_TERCEROS.md. Toda unidad que
        agregue un paquete lo registra antes en ese inventario (DEC-88). -->
@@ -7,36 +6,31 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
-
   <ItemGroup Label="Contratos">
     <PackageVersion Include="Google.Protobuf" Version="3.36.2" />
     <PackageVersion Include="Grpc.Core.Api" Version="2.85.0" />
     <PackageVersion Include="Grpc.Tools" Version="2.85.0" />
   </ItemGroup>
-
   <ItemGroup Label="Datos (ADR-031, ADR-035)">
     <PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="10.0.15" />
-    <PackageVersion Include="SQLite3MC.PCLRaw.bundle" Version="2.7.1" />
+    <PackageVersion Include="SQLite3MC.PCLRaw.bundle" Version="2.8.0" />
     <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="Konscious.Security.Cryptography.Argon2" Version="1.3.1" />
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
     <!-- Fijación transitiva verificada (LICENCIAS_TERCEROS §1.1); sin PackageReference directo. -->
     <PackageVersion Include="SQLitePCLRaw.core" Version="3.0.5" />
   </ItemGroup>
-
   <ItemGroup Label="Reportes (ADR-033)">
     <PackageVersion Include="QuestPDF" Version="2026.9.2" />
     <PackageVersion Include="ClosedXML" Version="0.105.1" />
     <!-- Fijación transitiva verificada (LICENCIAS_TERCEROS §1.1); sin PackageReference directo. -->
     <PackageVersion Include="SixLabors.Fonts" Version="2.1.3" />
   </ItemGroup>
-
   <ItemGroup Label="Servicio">
     <PackageVersion Include="Grpc.AspNetCore" Version="2.85.0" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.15" />
     <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
   </ItemGroup>
-
   <ItemGroup Label="Escritorio (solo marco MIT gratuito)">
     <PackageVersion Include="Avalonia" Version="12.2.1" />
     <PackageVersion Include="Avalonia.Desktop" Version="12.2.1" />
@@ -47,7 +41,6 @@
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Grpc.Net.Client" Version="2.85.0" />
   </ItemGroup>
-
   <ItemGroup Label="Pruebas (no se distribuyen)">
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
@@ -58,5 +51,4 @@
     <!-- Pruebas de vistas sin pantalla (aprobado por el PO el 25/11/2026). -->
     <PackageVersion Include="Avalonia.Headless" Version="12.2.0" />
   </ItemGroup>
-
 </Project>
