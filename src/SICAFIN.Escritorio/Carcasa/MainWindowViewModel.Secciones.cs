@@ -2,14 +2,19 @@
 using CommunityToolkit.Mvvm.Input;
 using Material.Icons;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Pantallas;
 
 namespace SICAFIN.Escritorio;
 
 /// <summary>Acceso a una sección o a una pantalla autorizada.</summary>
-public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
+public sealed record AccesoSeccion(
+    string Titulo,
+    IPantalla? Pantalla = null,
+    MaterialIconKind? IconoExplicito = null,
+    Action? AccionAlAbrir = null)
 {
     /// <summary>Icono institucional compartido por las portadas y los menús.</summary>
-    public MaterialIconKind Icono => Titulo == "Créditos atrasados"
+    public MaterialIconKind Icono => IconoExplicito ?? (Titulo == "Créditos atrasados"
         ? MaterialIconKind.Finance
         : Pantalla is { } pantalla
             ? RegistroDescriptoresPantallas.ObtenerIcono(pantalla.GetType())
@@ -27,7 +32,7 @@ public sealed record AccesoSeccion(string Titulo, IPantalla? Pantalla = null)
                 "Usuarios" or "Socios" => MaterialIconKind.AccountGroupOutline,
                 "Productos" or "Ahorros" => MaterialIconKind.PiggyBankOutline,
                 _ => MaterialIconKind.CogOutline,
-            };
+            });
 }
 
 /// <summary>Portada de un nivel de navegación; no posee formularios de captura.</summary>
@@ -113,6 +118,7 @@ public sealed partial class MainWindowViewModel
         if (acceso.Pantalla is { } pantalla)
         {
             AbrirPantalla(pantalla);
+            acceso.AccionAlAbrir?.Invoke();
         }
         else
         {
@@ -123,6 +129,11 @@ public sealed partial class MainWindowViewModel
     internal IReadOnlyList<AccesoSeccion> ObtenerAccesosSeccion(string seccion)
     {
         var hojas = RegistroDescriptoresPantallas.FiltrarPorSeccion(Pantallas, seccion);
+        if (string.Equals(seccion, "Socios", StringComparison.Ordinal))
+        {
+            return ObtenerAccesosSocios(hojas);
+        }
+
         if (string.Equals(seccion, "Reportes", StringComparison.Ordinal))
         {
             var reportes = hojas.Select(p => new AccesoSeccion(p.Titulo, p)).ToList();
@@ -137,5 +148,62 @@ public sealed partial class MainWindowViewModel
         return [.. hojas.Select(p => new AccesoSeccion(p.Titulo, p)),
             .. PadresSeccion.Where(par => par.Value == seccion && ObtenerAccesosSeccion(par.Key).Count > 0)
                 .Select(par => new AccesoSeccion(par.Key))];
+    }
+
+    private static List<AccesoSeccion> ObtenerAccesosSocios(IReadOnlyList<IPantalla> hojas)
+    {
+        var resultado = new List<AccesoSeccion>();
+        foreach (var pantalla in hojas)
+        {
+            if (pantalla is not PantallaSociosViewModel socios)
+            {
+                resultado.Add(new AccesoSeccion(pantalla.Titulo, pantalla));
+                continue;
+            }
+
+            resultado.Add(new AccesoSeccion(
+                "Lista de socios",
+                socios,
+                MaterialIconKind.AccountMultipleOutline,
+                () => socios.NavegarVistaDirecta(null)));
+
+            if (socios.PuedeGestionarPersona)
+            {
+                resultado.Add(new AccesoSeccion(
+                    "Ficha de socio",
+                    socios,
+                    MaterialIconKind.CardAccountDetailsOutline,
+                    () => socios.NavegarVistaDirecta(0)));
+            }
+
+            if (socios.PuedeAdmitirSocio)
+            {
+                resultado.Add(new AccesoSeccion(
+                    "Admisión de socio",
+                    socios,
+                    MaterialIconKind.AccountCheckOutline,
+                    () => socios.NavegarVistaDirecta(1)));
+            }
+
+            if (socios.PuedeDarDeBajaSocio)
+            {
+                resultado.Add(new AccesoSeccion(
+                    "Baja de socio",
+                    socios,
+                    MaterialIconKind.AccountRemoveOutline,
+                    () => socios.NavegarVistaDirecta(2)));
+            }
+
+            if (socios.PuedeVerLiquidacion)
+            {
+                resultado.Add(new AccesoSeccion(
+                    "Liquidación de haberes",
+                    socios,
+                    MaterialIconKind.CashMultiple,
+                    () => socios.NavegarVistaDirecta(3)));
+            }
+        }
+
+        return resultado;
     }
 }

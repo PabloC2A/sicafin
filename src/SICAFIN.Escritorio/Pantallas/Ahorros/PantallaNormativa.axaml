@@ -1,10 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaNormativa"
              x:DataType="pan:PantallaNormativaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -23,12 +26,22 @@
       <WrapPanel IsEnabled="{Binding PuedeEditar}" Orientation="Horizontal">
         <CheckBox x:Name="SoloActivos" Content="Solo activos" Margin="0,0,16,0"
                   IsChecked="{Binding SoloActivos, Mode=TwoWay}" />
-        <Button x:Name="ConsultarAhorro" Content="Consultar productos" Command="{Binding ConsultarCommand}" />
+        <Button x:Name="ConsultarAhorro" Classes="boton-secundario" Command="{Binding ConsultarCommand}"
+                AutomationProperties.Name="Consultar productos">
+          <prim:EtiquetaIcono Icono="Refresh" Texto="Consultar productos" TamanoIcono="16" />
+        </Button>
       </WrapPanel>
-      <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
-      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap"
-                           IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                           AutomationProperties.LiveSetting="Polite" />
+      <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"
+                         HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
+      <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
+                    IsClosable="False" AutomationProperties.LiveSetting="Polite">
+        <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}" TextWrapping="Wrap" />
+      </ui:FAInfoBar>
+      <diseno:GrillaCamposAdaptativa AnchoMinimoColumna="220" ColumnasMaximas="4" ColumnSpacing="12" RowSpacing="12">
+        <tarjetas:TarjetaKpi Icono="Ahorros" Etiqueta="Productos consultados"
+                             Valor="{Binding PaginadorProductos.TotalRegistros}" />
+      </diseno:GrillaCamposAdaptativa>
       <tablas:TablaEstandar AnchoMinimoContenido="900"
                             IsVisible="{Binding PaginadorProductos.HayResultados}">
       <tablas:TablaEstandar.Encabezado>

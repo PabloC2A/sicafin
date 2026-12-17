@@ -5,6 +5,8 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaAperturaAhorro"
              x:DataType="pan:PantallaAperturaAhorroViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -15,18 +17,29 @@
                                Subtitulo="Abre cuentas de ahorro a la vista para socios activos y registra depósito inicial opcional.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <WrapPanel ItemSpacing="8" LineSpacing="6">
-            <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
-            <Button Classes="boton-primario" Content="Abrir cuenta de ahorro"
-                    Command="{Binding AbrirFormularioAperturaCommand}" IsEnabled="{Binding PuedeEditar}" />
+            <Button Classes="boton-secundario" Command="{Binding PrecargarDesdeSesionCommand}"
+                    IsEnabled="{Binding PuedeEditar}" AutomationProperties.Name="Precargar desde sesión">
+              <prim:EtiquetaIcono Icono="Refresh" Texto="Precargar desde sesión" TamanoIcono="16" />
+            </Button>
+            <Button Classes="boton-primario" Command="{Binding AbrirFormularioAperturaCommand}"
+                    IsEnabled="{Binding PuedeEditar}" AutomationProperties.Name="Abrir cuenta de ahorro">
+              <prim:EtiquetaIcono Icono="Plus" Texto="Abrir cuenta de ahorro" TamanoIcono="16"
+                                  PincelIcono="{DynamicResource ColorSobrePrimario}" />
+            </Button>
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
+      <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"
+                         HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
+      <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
+                    IsClosable="False" AutomationProperties.LiveSetting="Polite">
+        <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}" TextWrapping="Wrap" />
+      </ui:FAInfoBar>
+      <diseno:GrillaCamposAdaptativa AnchoMinimoColumna="220" ColumnasMaximas="4" ColumnSpacing="12" RowSpacing="12">
+        <tarjetas:TarjetaKpi Icono="Ahorros" Etiqueta="Cuentas abiertas en la sesión"
+                             Valor="{Binding PaginadorCuentas.TotalRegistros}" />
+      </diseno:GrillaCamposAdaptativa>
       <Border Classes="resumen-operacion"
               IsVisible="{Binding ResumenApertura, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding ResumenApertura}" TextWrapping="Wrap" />

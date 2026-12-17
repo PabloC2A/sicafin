@@ -188,6 +188,25 @@ public sealed partial class PantallaSociosViewModel : IPaginable
         }
     }
 
+    internal void NavegarVistaDirecta(int? indicePestana)
+    {
+        AltaPersona = null;
+        Mensaje = null;
+        if (indicePestana is null)
+        {
+            MostrarOperacionesCiclo = false;
+            Persona = null;
+            FilaFicha = null;
+            return;
+        }
+
+        if (indicePestana.Value is >= 0 and <= 3)
+        {
+            IndicePestana = indicePestana.Value;
+            MostrarOperacionesCiclo = true;
+        }
+    }
+
     [RelayCommand]
     private void AbrirOperacionCiclo(string? indiceTexto)
     {

@@ -90,6 +90,44 @@ public sealed class CarcasaPrincipalPruebas
 
     [Fact]
     [Trait("Criterio", "U-00/CA-6")]
+    public Task BarraLateral_ReconstruirMenuConSeleccionActiva_NoLanzaNullReference() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            using var composicion = new Composicion(new SocketsHttpHandler());
+            var modelo = composicion.ModeloPrincipal;
+            modelo.Pantallas = [.. composicion.Catalogo.Pantallas.Where(p => p is not PantallaAdministracionViewModel)];
+            modelo.EstaAutenticado = true;
+            var ventana = composicion.CrearVentanaPrincipal();
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var navegacion = Assert.Single(ventana.GetLogicalDescendants().OfType<FANavigationView>());
+                var primerElemento = modelo.ElementosMenuLateral[0];
+                modelo.AbrirElementoLateralCommand.Execute(primerElemento);
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.NotNull(navegacion.SelectedItem);
+
+                // Cambiar de sección/pantalla y reconstruir la lista lateral con un ítem seleccionado no debe lanzar NullReferenceException.
+                modelo.AbrirSeccionCommand.Execute("Socios");
+                Dispatcher.UIThread.RunJobs();
+                modelo.AbrirPantallaCommand.Execute(modelo.Pantallas[0]);
+                Dispatcher.UIThread.RunJobs();
+                modelo.AbrirSeccionCommand.Execute("Inicio");
+                Dispatcher.UIThread.RunJobs();
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
     public Task PantallasSocios_ReutilizanCabeceraYTarjetasInstitucionales() =>
         SesionAvalonia.Ejecutar(() =>
         {

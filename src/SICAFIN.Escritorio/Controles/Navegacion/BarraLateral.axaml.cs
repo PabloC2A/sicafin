@@ -80,11 +80,17 @@ public sealed partial class BarraLateral : UserControl
     private void AlCambiarPropiedadModelo(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(MainWindowViewModel.ElementosMenuLateral)
-            or nameof(MainWindowViewModel.PantallasBarraLateral)
-            or nameof(MainWindowViewModel.PantallaActiva)
-            or nameof(MainWindowViewModel.SeccionAbierta))
+            or nameof(MainWindowViewModel.PantallasBarraLateral))
         {
             ReconstruirMenu();
+            return;
+        }
+
+        if (e.PropertyName is nameof(MainWindowViewModel.PantallaActiva)
+            or nameof(MainWindowViewModel.SeccionAbierta)
+            && !_sincronizacionSeleccionPendiente)
+        {
+            SincronizarSeleccion();
         }
     }
 
@@ -115,6 +121,7 @@ public sealed partial class BarraLateral : UserControl
         _sincronizandoSeleccion = true;
         try
         {
+            NavegacionLateral.SelectedItem = null;
             NavegacionLateral.MenuItems = items;
         }
         finally
@@ -204,7 +211,7 @@ public sealed partial class BarraLateral : UserControl
 
     private void AlInvocarItem(object? sender, FANavigationViewItemInvokedEventArgs e)
     {
-        if (_modelo is null || e.InvokedItemContainer is not FANavigationViewItem contenedor)
+        if (_sincronizandoSeleccion || _modelo is null || e.InvokedItemContainer is not FANavigationViewItem contenedor)
         {
             return;
         }

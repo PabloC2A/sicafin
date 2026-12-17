@@ -238,9 +238,9 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
     private AportacionesYFondosServicio.AportacionesYFondosServicioClient Cliente =>
         Canal.Cliente<AportacionesYFondosServicio.AportacionesYFondosServicioClient>();
 
-    public TablaTextoViewModel TablaPoliticas { get; } = new("CÓDIGO", "VERSIÓN", "MONTO REF.", "PERIODICIDAD", "VIGENTE DESDE", "REGLAS");
-    public TablaTextoViewModel TablaProductosAportacion { get; } = new("CÓDIGO", "NOMBRE", "VALOR NOMINAL", "APORTE PER.", "PERIODICIDAD", "ESTADO");
-    public TablaTextoViewModel TablaFondos { get; } = new("CÓDIGO", "NOMBRE", "MODALIDAD", "SALDO DISP.", "CONTRIBUCIÓN", "DEVOLUTIVO");
+    public TablaTextoViewModel TablaPoliticas { get; } = new("CÓDIGO", "VERSIÓN", "MONTO REF.", "PERIODICIDAD", "VIGENTE DESDE / REGLAS");
+    public TablaTextoViewModel TablaProductosAportacion { get; } = new("CÓDIGO", "NOMBRE", "VALOR NOMINAL", "APORTE PER.", "PERIODICIDAD / ESTADO");
+    public TablaTextoViewModel TablaFondos { get; } = new("CÓDIGO", "NOMBRE", "MODALIDAD", "SALDO DISP.", "CONTRIBUCIÓN / DEVOLUTIVO");
     public ObservableCollection<FilaReglaCuotaEntrada> ReglasPolitica { get; } = [];
 
     [ObservableProperty] public partial int IndicePestana { get; set; }
@@ -336,8 +336,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                     $"v{p.NumeroVersion}",
                     FormatearDolares(p.MontoReferencialCentavos),
                     p.Periodicidad,
-                    p.VigenteDesde,
-                    p.CantidadReglas.ToString(CultureInfo.InvariantCulture))));
+                    $"{p.VigenteDesde} · {p.CantidadReglas.ToString(CultureInfo.InvariantCulture)} regla(s)")));
                 PoliticasDisponibles.Clear();
                 foreach (var p in r.Politicas)
                 {
@@ -460,8 +459,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                     p.Nombre,
                     FormatearDolares(p.ValorNominalCentavos),
                     FormatearDolares(p.AportePeriodicoCentavos),
-                    p.Periodicidad,
-                    p.Estado)));
+                    $"{p.Periodicidad} · {p.Estado}")));
                 ProductosAportacionDisponibles.Clear();
                 foreach (var p in r.Productos)
                 {
@@ -628,8 +626,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                     f.Nombre,
                     f.Modalidad,
                     FormatearDolares(f.SaldoDisponibleCentavos),
-                    FormatearDolares(f.ContribucionPeriodicaCentavos),
-                    f.Devolutivo ? "Sí" : "No")));
+                    $"{FormatearDolares(f.ContribucionPeriodicaCentavos)} · {(f.Devolutivo ? "Devolutivo" : "No devolutivo")}")));
                 FondosDisponibles.Clear();
                 foreach (var f in r.Fondos)
                 {

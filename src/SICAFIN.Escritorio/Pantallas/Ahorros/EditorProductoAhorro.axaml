@@ -6,16 +6,19 @@
              xmlns:dia="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.EditorProductoAhorro"
              x:DataType="pan:PantallaNormativaViewModel">
   <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12" Margin="20">
     <dia:EncabezadoDialogo Titulo="Nuevo producto de ahorro"
                             Subtitulo="Complete las condiciones y la tasa inicial."
                             ComandoCerrar="{Binding CancelarAltaCommand}" IsEnabled="{Binding !Ocupado}" />
-    <Border Grid.Row="1" Classes="alerta-error-formulario"
-            IsVisible="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-      <SelectableTextBlock Text="{Binding MensajeErrorActual}" Classes="alerta-error-formulario-texto" TextWrapping="Wrap" />
-    </Border>
+    <ui:FAInfoBar Grid.Row="1" Severity="Error" IsClosable="False"
+                  IsOpen="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                  AutomationProperties.LiveSetting="Polite">
+      <SelectableTextBlock x:Name="ErrorProductoAhorro" Text="{Binding MensajeErrorActual}" TextWrapping="Wrap" />
+    </ui:FAInfoBar>
     <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
       <StackPanel Margin="0,0,12,0" Spacing="16">
       <Border Classes="banner-informativo">
@@ -104,6 +107,8 @@
       </StackPanel>
     </ScrollViewer>
     <WrapPanel Grid.Row="3" HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8">
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" Width="20" Height="20"
+                         VerticalAlignment="Center" />
       <Button Classes="boton-secundario" Content="Cancelar" Command="{Binding CancelarAltaCommand}"
               IsEnabled="{Binding !Ocupado}" />
       <Button Classes="boton-secundario" Content="Verificar resultado" Command="{Binding VerificarCommand}"

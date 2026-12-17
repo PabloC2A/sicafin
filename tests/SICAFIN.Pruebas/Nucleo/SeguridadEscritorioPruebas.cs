@@ -553,13 +553,28 @@ public sealed class SeguridadEscritorioPruebas
                 AbrirPortada(gruposInstitucion[3], "Caja y ventanilla");
                 Assert.Equal(["Turnos y arqueo", "Cobros de cuotas y cargos", "Movimientos con bóveda", "Supervisión de caja", "Recaudación compuesta y fondos"],
                     modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
-                Assert.Contains(
-                    Assert.IsType<FAMenuFlyoutSubItem>(gruposInstitucion[0]).Items.OfType<FAMenuFlyoutItem>(),
-                    item => item.Text == "Personas y contactos");
+                var itemsSocios = Assert.IsType<FAMenuFlyoutSubItem>(gruposInstitucion[0]).Items.OfType<FAMenuFlyoutItem>().ToArray();
+                Assert.Contains(itemsSocios, item => item.Text == "Lista de socios");
+                Assert.Contains(itemsSocios, item => item.Text == "Ficha de socio");
+                AbrirMenu(itemsSocios.Single(item => item.Text == "Ficha de socio"));
+                var pantallaSocios = Assert.IsType<PantallaSociosViewModel>(modelo.PantallaActiva);
+                Assert.True(pantallaSocios.MostrarPanelTabs);
+                Assert.Equal(0, pantallaSocios.IndicePestana);
+                AbrirMenu(itemsSocios.Single(item => item.Text == "Lista de socios"));
+                Assert.True(pantallaSocios.MostrarPadron);
                 AbrirPortada(gruposInstitucion[0], "Socios");
-                Assert.Equal(["Personas y contactos", "Consentimiento de datos", "Empleados y proveedores"],
+                Assert.Equal(
+                    [
+                        "Lista de socios",
+                        "Ficha de socio",
+                        "Admisión de socio",
+                        "Baja de socio",
+                        "Liquidación de haberes",
+                        "Consentimiento de datos",
+                        "Empleados y proveedores",
+                    ],
                     modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
-                AbrirTarjeta("Personas y contactos");
+                AbrirTarjeta("Lista de socios");
                 Assert.IsType<PantallaSociosViewModel>(modelo.PantallaActiva);
                 Assert.True(modelo.EsModuloInstitucion);
 

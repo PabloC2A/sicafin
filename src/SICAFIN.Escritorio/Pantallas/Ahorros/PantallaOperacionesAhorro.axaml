@@ -2,8 +2,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaOperacionesAhorro"
              x:DataType="pan:PantallaOperacionesAhorroViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -13,15 +16,19 @@
                                RutaNavegacion="Inicio › Institución › Ahorros › Depósitos, retiros y transferencias"
                                Subtitulo="Consulta disponibilidad real de la cuenta y registra depósitos, retiros o transferencias con doble firma cuando aplique.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+          <Button Classes="boton-secundario" Command="{Binding PrecargarDesdeSesionCommand}"
+                  IsEnabled="{Binding PuedeEditar}" AutomationProperties.Name="Precargar desde sesión">
+            <prim:EtiquetaIcono Icono="Refresh" Texto="Precargar desde sesión" TamanoIcono="16" />
+          </Button>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
+      <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"
+                         HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
+      <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
+                    IsClosable="False" AutomationProperties.LiveSetting="Polite">
+        <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}" TextWrapping="Wrap" />
+      </ui:FAInfoBar>
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Depósito" IsVisible="{Binding PuedeDepositar}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">

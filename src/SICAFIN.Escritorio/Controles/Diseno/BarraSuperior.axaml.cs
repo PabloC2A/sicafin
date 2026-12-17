@@ -196,8 +196,8 @@ public sealed partial class BarraSuperior : UserControl
             return CrearItem(
                 acceso.Titulo,
                 icono,
-                acceso.Pantalla is null ? modelo.AbrirSeccionCommand : modelo.AbrirPantallaCommand,
-                acceso.Pantalla is null ? acceso.Titulo : acceso.Pantalla);
+                acceso.Pantalla is null ? modelo.AbrirSeccionCommand : modelo.AbrirAccesoSeccionCommand,
+                acceso.Pantalla is null ? acceso.Titulo : acceso);
         }
 
         var submenu = new FAMenuFlyoutSubItem
@@ -209,8 +209,18 @@ public sealed partial class BarraSuperior : UserControl
         AutomationProperties.SetName(submenu, acceso.Titulo);
         submenu.Items.Add(CrearItem($"Ver {acceso.Titulo}", icono, modelo.AbrirSeccionCommand, acceso.Titulo));
         submenu.Items.Add(new FAMenuFlyoutSeparator());
+
+        var separadorSociosAgregado = false;
         foreach (var hijo in hijos)
         {
+            if (string.Equals(acceso.Titulo, "Socios", StringComparison.Ordinal)
+                && !separadorSociosAgregado
+                && hijo.Pantalla is not PantallaSociosViewModel)
+            {
+                submenu.Items.Add(new FAMenuFlyoutSeparator());
+                separadorSociosAgregado = true;
+            }
+
             submenu.Items.Add(CrearRama(hijo, modelo));
         }
 

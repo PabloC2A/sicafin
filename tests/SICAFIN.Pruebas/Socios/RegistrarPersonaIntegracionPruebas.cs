@@ -43,6 +43,30 @@ public sealed class RegistrarPersonaIntegracionPruebas : BaseDePrueba
     private const string CedulaNueva = "0901020305";
 
     [Fact]
+    public async Task ListarPadronSocios_SinSociosRegistrados_RetornaPaginaVaciaSinErrorDeMaterializacion()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 11, 29, 20, 45, 0, TimeSpan.Zero));
+        var derivador = new DerivadorClaves();
+        const string clave = "Clave!Secretario#2026";
+        PrepararEscenarioBase(derivador.Derivar(clave), otorgarPermisoSecretario: false);
+
+        var login = CrearServicioIniciarSesion(reloj, derivador);
+        var grpc = new SociosGrpc(CrearServicioConsentimientos(reloj), CrearServicioRegistrarPersona(reloj));
+        var contexto = new ContextoLlamadaGrpcPrueba(ct);
+        var autorizada = await IniciarSesionAsync(login, "cajero.personas", clave, ct);
+
+        using (SesionActual.Establecer(autorizada.UsuarioId, autorizada.NombreUsuario, autorizada.SesionUsuarioId, autorizada.Roles))
+        {
+            var respuesta = await grpc.ListarPadronSocios(new SICAFIN.Contratos.Socios.ListarPadronSociosSolicitud(), contexto);
+            Assert.True(respuesta.Exito);
+            Assert.Equal(0, respuesta.TotalRegistros);
+            Assert.Equal(0, respuesta.TotalPadron);
+            Assert.Empty(respuesta.Socios);
+        }
+    }
+
+    [Fact]
     public async Task ListarPadronSocios_FiltraPaginaYProtegeLosDatosComoBuscarPersona()
     {
         var ct = TestContext.Current.CancellationToken;

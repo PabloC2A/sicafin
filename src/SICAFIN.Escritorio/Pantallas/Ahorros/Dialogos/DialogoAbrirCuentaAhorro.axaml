@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoAbrirCuentaAhorro"
@@ -29,8 +30,10 @@
                   <KeyBinding Gesture="Enter" Command="{Binding Pantalla.BuscarSocioCommand}" />
                 </TextBox.KeyBindings>
               </TextBox>
-              <Button Grid.Column="2" Classes="boton-secundario" Content="Buscar"
-                      Command="{Binding Pantalla.BuscarSocioCommand}" />
+              <Button Grid.Column="2" Classes="boton-secundario" Command="{Binding Pantalla.BuscarSocioCommand}"
+                      AutomationProperties.Name="Buscar">
+                <prim:EtiquetaIcono Icono="Magnify" Texto="Buscar" TamanoIcono="16" />
+              </Button>
             </Grid>
             <Border Classes="resumen-operacion"
                     IsVisible="{Binding Pantalla.SocioEncontrado, Converter={x:Static ObjectConverters.IsNotNull}}">

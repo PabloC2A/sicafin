@@ -1,10 +1,13 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaBloqueosCuenta"
              x:DataType="pan:PantallaBloqueosCuentaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -14,15 +17,24 @@
                                RutaNavegacion="Inicio › Institución › Ahorros › Bloqueos y medidas sobre cuentas"
                                Subtitulo="Consulta bloqueos judiciales o UAFE por cuenta y aplica, ratifica, levanta o traslada fondos al BCE.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-primario" Content="Aplicar orden"
-                  Command="{Binding AbrirAplicarOrdenCommand}" IsEnabled="{Binding PuedeEditar}" />
+          <Button Classes="boton-primario" Command="{Binding AbrirAplicarOrdenCommand}"
+                  IsEnabled="{Binding PuedeEditar}" AutomationProperties.Name="Aplicar orden">
+            <prim:EtiquetaIcono Icono="Plus" Texto="Aplicar orden" TamanoIcono="16"
+                                PincelIcono="{DynamicResource ColorSobrePrimario}" />
+          </Button>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
+      <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"
+                         HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
+      <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
+                    IsClosable="False" AutomationProperties.LiveSetting="Polite">
+        <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}" TextWrapping="Wrap" />
+      </ui:FAInfoBar>
+      <diseno:GrillaCamposAdaptativa AnchoMinimoColumna="220" ColumnasMaximas="4" ColumnSpacing="12" RowSpacing="12">
+        <tarjetas:TarjetaKpi Icono="Seguridad" Etiqueta="Bloqueos consultados"
+                             Valor="{Binding PaginadorBloqueos.TotalRegistros}" />
+      </diseno:GrillaCamposAdaptativa>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <diseno:BarraFiltros TextoBusqueda="{Binding BusquedaCuenta, Mode=TwoWay}"
                              MarcadorBusqueda="Número o código de cuenta de ahorro"
@@ -104,7 +116,10 @@
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <WrapPanel ItemSpacing="12" LineSpacing="8">
-              <Button Classes="boton-secundario" Content="Adjuntar oficio digital" Command="{Binding ElegirOficioCommand}" />
+              <Button Classes="boton-secundario" Command="{Binding ElegirOficioCommand}"
+                      AutomationProperties.Name="Adjuntar oficio digital">
+                <prim:EtiquetaIcono Icono="Paperclip" Texto="Adjuntar oficio digital" TamanoIcono="16" />
+              </Button>
               <TextBlock Text="{Binding NombreOficio}" VerticalAlignment="Center" Classes="texto-secundario" TextWrapping="Wrap" />
             </WrapPanel>
             <WrapPanel HorizontalAlignment="Right" Orientation="Horizontal" ItemSpacing="10" LineSpacing="10">
