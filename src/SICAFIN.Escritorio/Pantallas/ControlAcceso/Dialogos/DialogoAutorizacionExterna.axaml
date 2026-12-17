@@ -4,6 +4,7 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoAutorizacionExterna"
              x:DataType="pan:FormularioAutorizacionExterna">
   <dialogos:DialogoFormulario Titulo="Registrar autorización externa"
@@ -18,7 +19,11 @@
         <diseno:GrillaCamposAdaptativa AnchoColapso="520" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
           <form:CampoTexto Etiqueta="Referencia de autorización *" Texto="{Binding Pantalla.ReferenciaTexto}"
                            Ayuda="Ejemplo: Acta N.º 015-2026, punto 4" />
-          <form:CampoTexto Etiqueta="Fecha de autorización (yyyy-MM-dd)" Texto="{Binding Pantalla.FechaAutorizacionTexto}" />
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaFechaAutorizacion" Text="Fecha de autorización" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.FechaAutorizacionTexto, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaFechaAutorizacion}" />
+          </StackPanel>
           <form:CampoTexto Etiqueta="Emitida por (opcional)" Texto="{Binding Pantalla.EmitidaPorTexto}"
                            Ayuda="Ejemplo: Consejo de Administración" />
         </diseno:GrillaCamposAdaptativa>

@@ -82,6 +82,28 @@
           <SolidColorBrush x:Key="ColorHoverBarraLateral" Color="#E9EFF4" />
           <SolidColorBrush x:Key="ColorPresionadoBarraLateral" Color="#EAF5F4" />
 
+          <!-- Navegación FluentAvalonia alineada a la paleta lateral -->
+          <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#00000000" />
+          <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#00000000" />
+          <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#00000000" />
+          <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#00000000" />
+          <SolidColorBrush x:Key="NavigationViewItemSeparatorForeground" Color="#D7E1E8" />
+          <SolidColorBrush x:Key="NavigationViewItemHeaderForeground" Color="#546A76" />
+          <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#5DC1B9" />
+          <SolidColorBrush x:Key="NavigationViewItemBackground" Color="#00000000" />
+          <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#E9EFF4" />
+          <SolidColorBrush x:Key="NavigationViewItemBackgroundPressed" Color="#EAF5F4" />
+          <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#DDEDEB" />
+          <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="#DDEDEB" />
+          <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPressed" Color="#DDEDEB" />
+          <SolidColorBrush x:Key="NavigationViewItemForeground" Color="#123042" />
+          <SolidColorBrush x:Key="NavigationViewItemForegroundPointerOver" Color="#123042" />
+          <SolidColorBrush x:Key="NavigationViewItemForegroundPressed" Color="#123042" />
+          <SolidColorBrush x:Key="NavigationViewItemForegroundSelected" Color="#123042" />
+          <SolidColorBrush x:Key="NavigationViewItemForegroundSelectedPointerOver" Color="#123042" />
+          <SolidColorBrush x:Key="NavigationViewItemForegroundSelectedPressed" Color="#123042" />
+          <SolidColorBrush x:Key="NavigationViewItemForegroundDisabled" Color="#546A76" />
+
           <!-- Sombras de elevación y foco -->
           <BoxShadows x:Key="SombraTarjeta">0 8 32 0 #22000000</BoxShadows>
           <BoxShadows x:Key="SombraEncabezado">0 3 1 -2 #33000000, 0 2 2 0 #24000000, 0 1 5 0 #1F000000</BoxShadows>
@@ -100,6 +122,15 @@
           <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="#E9EFF4" />
           <SolidColorBrush x:Key="MenuFlyoutItemForegroundPointerOver" Color="#123042" />
           <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed" Color="#EAF5F4" />
+          <SolidColorBrush x:Key="MenuFlyoutItemForegroundPressed" Color="#123042" />
+          <SolidColorBrush x:Key="MenuFlyoutSubItemBackgroundPointerOver" Color="#E9EFF4" />
+          <SolidColorBrush x:Key="MenuFlyoutSubItemBackgroundPressed" Color="#EAF5F4" />
+          <SolidColorBrush x:Key="MenuFlyoutSubItemBackgroundSubMenuOpened" Color="#E9EFF4" />
+          <SolidColorBrush x:Key="MenuFlyoutSubItemForegroundPointerOver" Color="#123042" />
+          <SolidColorBrush x:Key="MenuFlyoutSubItemForegroundPressed" Color="#123042" />
+          <SolidColorBrush x:Key="MenuFlyoutSubItemForegroundSubMenuOpened" Color="#123042" />
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#788E99" />
 
           <SolidColorBrush x:Key="TextControlBackground" Color="#FBFDFE" />
           <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FBFDFE" />
@@ -236,6 +267,28 @@
           <SolidColorBrush x:Key="ColorHoverBarraLateral" Color="#203B4B" />
           <SolidColorBrush x:Key="ColorPresionadoBarraLateral" Color="#214A4B" />
 
+          <!-- Navegación FluentAvalonia alineada a la paleta lateral -->
+          <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="#00000000" />
+          <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="#00000000" />
+          <SolidColorBrush x:Key="NavigationViewContentBackground" Color="#00000000" />
+          <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="#00000000" />
+          <SolidColorBrush x:Key="NavigationViewItemSeparatorForeground" Color="#344B5C" />
+          <SolidColorBrush x:Key="NavigationViewItemHeaderForeground" Color="#A8BBC8" />
+          <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="#5DC1B9" />
+          <SolidColorBrush x:Key="NavigationViewItemBackground" Color="#00000000" />
+          <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#203B4B" />
+          <SolidColorBrush x:Key="NavigationViewItemBackgroundPressed" Color="#214A4B" />
+          <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#214A4B" />
+          <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="#214A4B" />
+          <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPressed" Color="#214A4B" />
+          <SolidColorBrush x:Key="NavigationViewItemForeground" Color="#E4EDF2" />
+          <SolidColorBrush x:Key="NavigationViewItemForegroundPointerOver" Color="#E4EDF2" />
+          <SolidColorBrush x:Key="NavigationViewItemForegroundPressed" Color="#E4EDF2" />
+          <SolidColorBrush x:Key="NavigationViewItemForegroundSelected" Color="#E4EDF2" />
+          <SolidColorBrush x:Key="NavigationViewItemForegroundSelectedPointerOver" Color="#E4EDF2" />
+          <SolidColorBrush x:Key="NavigationViewItemForegroundSelectedPressed" Color="#E4EDF2" />
+          <SolidColorBrush x:Key="NavigationViewItemForegroundDisabled" Color="#A8BBC8" />
+
           <!-- Sombras de elevación y foco -->
           <BoxShadows x:Key="SombraTarjeta">0 8 32 0 #44000000</BoxShadows>
           <BoxShadows x:Key="SombraEncabezado">0 3 1 -2 #44000000, 0 2 2 0 #33000000, 0 1 5 0 #29000000</BoxShadows>
@@ -263,6 +316,15 @@
           <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="#203B4B" />
           <SolidColorBrush x:Key="MenuFlyoutItemForegroundPointerOver" Color="#E4EDF2" />
           <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed" Color="#214A4B" />
+          <SolidColorBrush x:Key="MenuFlyoutItemForegroundPressed" Color="#E4EDF2" />
+          <SolidColorBrush x:Key="MenuFlyoutSubItemBackgroundPointerOver" Color="#203B4B" />
+          <SolidColorBrush x:Key="MenuFlyoutSubItemBackgroundPressed" Color="#214A4B" />
+          <SolidColorBrush x:Key="MenuFlyoutSubItemBackgroundSubMenuOpened" Color="#203B4B" />
+          <SolidColorBrush x:Key="MenuFlyoutSubItemForegroundPointerOver" Color="#E4EDF2" />
+          <SolidColorBrush x:Key="MenuFlyoutSubItemForegroundPressed" Color="#E4EDF2" />
+          <SolidColorBrush x:Key="MenuFlyoutSubItemForegroundSubMenuOpened" Color="#E4EDF2" />
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#162633" />
+          <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#627E92" />
 
           <SolidColorBrush x:Key="TextControlBackground" Color="#13232F" />
           <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#13232F" />

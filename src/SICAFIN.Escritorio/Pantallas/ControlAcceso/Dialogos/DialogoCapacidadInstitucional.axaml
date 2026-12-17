@@ -4,6 +4,7 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoCapacidadInstitucional"
              x:DataType="pan:FormularioCapacidadInstitucional">
   <dialogos:DialogoFormulario Titulo="Configurar capacidad institucional"
@@ -32,8 +33,16 @@
             <ComboBox ItemsSource="{Binding Pantalla.ModalidadesDisponibles}" SelectedItem="{Binding Pantalla.ModalidadSeleccionada}"
                       HorizontalAlignment="Stretch" AutomationProperties.Name="Modalidad de operación de la capacidad" />
           </StackPanel>
-          <form:CampoTexto Etiqueta="Vigente desde (yyyy-MM-dd)" Texto="{Binding Pantalla.VigenteDesdeTexto}" />
-          <form:CampoTexto Etiqueta="Vigente hasta (opcional)" Texto="{Binding Pantalla.VigenteHastaTexto}" />
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaVigenteDesdeCapacidad" Text="Vigente desde" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.VigenteDesdeTexto, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaVigenteDesdeCapacidad}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaVigenteHastaCapacidad" Text="Vigente hasta (opcional)" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.VigenteHastaTexto, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaVigenteHastaCapacidad}" />
+          </StackPanel>
         </diseno:GrillaCamposAdaptativa>
 
         <form:CampoTexto Etiqueta="Motivo del cambio (opcional)" Texto="{Binding Pantalla.MotivoCambioTexto}" Multilinea="True" />

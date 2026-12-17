@@ -4,6 +4,7 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaEmpleadosProveedores"
              x:DataType="pan:PantallaEmpleadosProveedoresViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -12,11 +13,14 @@
                                Titulo="Empleados y proveedores"
                                RutaNavegacion="Inicio › Institución › Socios › Empleados y proveedores"
                                Subtitulo="Asigna roles operativos de empleado o proveedor a personas registradas y gestiona su terminación." />
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-    <Border Classes="banner-informativo"
-            IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-      <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-    </Border>
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" Width="22" Height="22"
+                         HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
+      <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
+                    IsClosable="False"
+                    AutomationProperties.LiveSetting="Polite">
+        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" />
+      </ui:FAInfoBar>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
           <TextBlock Text="Busque a la persona por su documento de identificación y elija el rol operativo que desea asignar o actualizar."
@@ -40,8 +44,10 @@
                                     ComandoBuscar="{Binding BuscarPersonaCommand}" />
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
-            <SelectableTextBlock Text="{Binding PersonaEncontradaResumen}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                                 IsVisible="{Binding PersonaEncontradaResumen, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Border Classes="resumen-operacion"
+                    IsVisible="{Binding PersonaEncontradaResumen, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <SelectableTextBlock Text="{Binding PersonaEncontradaResumen}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            </Border>
           </StackPanel>
         </Border>
 
@@ -90,8 +96,10 @@
             </StackPanel>
 
             <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar rol" Command="{Binding RegistrarRolCommand}" />
-            <SelectableTextBlock Text="{Binding ResumenRolRegistrado}" TextWrapping="Wrap"
-                                 IsVisible="{Binding ResumenRolRegistrado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Border Classes="resumen-operacion"
+                    IsVisible="{Binding ResumenRolRegistrado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <SelectableTextBlock Text="{Binding ResumenRolRegistrado}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            </Border>
           </StackPanel>
         </Border>
 

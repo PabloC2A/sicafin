@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Controles.Dialogos.DialogoFormulario"
              x:Name="Raiz"
              MinWidth="0"
@@ -37,11 +38,11 @@
                 Orientation="Horizontal"
                 Spacing="12"
                 VerticalAlignment="Center">
-      <ProgressBar IsIndeterminate="True"
-                   Width="140"
-                   Height="6"
-                   Foreground="{DynamicResource ColorSecundario}"
-                   VerticalAlignment="Center" />
+      <ui:FAProgressRing IsActive="{Binding #Raiz.Ocupado}"
+                         IsIndeterminate="True"
+                         Width="18"
+                         Height="18"
+                         VerticalAlignment="Center" />
       <TextBlock Text="{Binding #Raiz.MensajeOcupado}"
                  FontSize="{DynamicResource TamanoTextoDenso}"
                  FontWeight="SemiBold"

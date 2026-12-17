@@ -1,10 +1,14 @@
 ﻿using System.Net.Http;
 using System.Text;
 using Avalonia.Controls;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FluentAvalonia.UI.Controls;
 using Google.Protobuf;
 using SICAFIN.Escritorio.Controles.Formularios;
+using SICAFIN.Escritorio.Controles.Primitivos;
+using SICAFIN.Escritorio.Controles.Tarjetas;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
@@ -320,6 +324,175 @@ public sealed class SociosEscritorioPruebas
             Assert.Equal(transporte.RolId, emp.RolIdTerminacion);
             await emp.TerminarRolCommand.ExecuteAsync(null);
             Assert.Contains("actualizado", emp.Mensaje);
+        });
+
+    [Fact]
+    public Task PantallaSocios_Padron_UsaControlesFluentYExponeKpis() =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var transporte = new TransporteSocios();
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+                .ConCapacidades(CatalogoPermisos.RegistrarPersona);
+            using var canal = sesion.ConstruirCanal();
+            using var modelo = sesion.PrepararPantalla(new PantallaSociosViewModel(canal));
+            var vista = new PantallaSocios { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1280, Height = 860 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.Empty(vista.GetLogicalDescendants().OfType<ProgressBar>());
+                Assert.NotNull(vista.FindControl<FAProgressRing>("ProgresoOperacion"));
+                Assert.NotNull(vista.FindControl<FAProgressRing>("ProgresoPadron"));
+                Assert.NotEmpty(vista.GetLogicalDescendants().OfType<FAInfoBar>());
+
+                var tarjetas = vista.GetLogicalDescendants().OfType<TarjetaKpi>().ToArray();
+                Assert.Equal(4, tarjetas.Length);
+                Assert.Contains(tarjetas, tarjeta => tarjeta.Etiqueta == "Total de socios"
+                                                     && tarjeta.Icono == IconoSicafin.Personas);
+                Assert.Contains(tarjetas, tarjeta => tarjeta.Etiqueta == "Activos"
+                                                     && tarjeta.Icono == IconoSicafin.Exito);
+                Assert.Contains(tarjetas, tarjeta => tarjeta.Etiqueta == "Retirados y excluidos");
+                Assert.Contains(tarjetas, tarjeta => tarjeta.Etiqueta == "Fallecidos");
+                Assert.All(tarjetas, tarjeta => Assert.False(string.IsNullOrEmpty(tarjeta.Valor)));
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
+        });
+
+    [Fact]
+    public Task PantallaSocios_ErrorPadron_SeMuestraComoFAInfoBarError() =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var transporte = new TransporteSocios();
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+                .ConCapacidades(CatalogoPermisos.RegistrarPersona);
+            using var canal = sesion.ConstruirCanal();
+            using var modelo = sesion.PrepararPantalla(new PantallaSociosViewModel(canal));
+            var vista = new PantallaSocios { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1280, Height = 860 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var propiedad = typeof(PantallaSociosViewModel).GetProperty(nameof(PantallaSociosViewModel.ErrorPadron))!;
+                propiedad.GetSetMethod(nonPublic: true)!.Invoke(modelo, ["No se pudo consultar el padrón."]);
+                Dispatcher.UIThread.RunJobs();
+
+                var aviso = Assert.Single(vista.GetLogicalDescendants().OfType<FAInfoBar>(),
+                    control => control.Severity == FAInfoBarSeverity.Error);
+                Assert.True(aviso.IsOpen);
+                Assert.Contains(vista.GetLogicalDescendants().OfType<Button>(),
+                    boton => Equals(boton.Content, "Reintentar") && ReferenceEquals(boton.Command, modelo.ConsultarPadronCommand));
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
+        });
+
+    [Fact]
+    public Task PantallaConsentimiento_UsaControlesFluentYExhibeInsignias() =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var transporte = new TransporteSocios();
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte);
+            using var canal = sesion.ConstruirCanal();
+            using var modelo = sesion.PrepararPantalla(new PantallaConsentimientoViewModel(canal));
+            var vista = new PantallaConsentimiento { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1200, Height = 800 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.Single(vista.GetLogicalDescendants().OfType<FAProgressRing>());
+                Assert.Empty(vista.GetLogicalDescendants().OfType<ProgressBar>());
+                Assert.Single(vista.GetLogicalDescendants().OfType<FAInfoBar>());
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
+        });
+
+    [Fact]
+    public void FilaConsentimiento_ExponeTipoSemanticoDeEstado()
+    {
+        Assert.Equal("aprobada", new FilaConsentimiento("id", "Finalidad", true, "2026-01-01", "a.pdf", true, true).TipoEstado);
+        Assert.Equal("inactiva", new FilaConsentimiento("id", "Finalidad", true, "2026-01-01", "a.pdf", true, false).TipoEstado);
+        Assert.Equal("rechazada", new FilaConsentimiento("id", "Finalidad", false, "2026-01-01", "a.pdf", false, false).TipoEstado);
+    }
+
+    [Fact]
+    public Task PantallaEmpleadosProveedores_UsaControlesFluentYConservaBuscador() =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var transporte = new TransporteSocios();
+            using var canal = new CanalServicio(transporte);
+            using var modelo = new PantallaEmpleadosProveedoresViewModel(canal);
+            var vista = new PantallaEmpleadosProveedores { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1200, Height = 760 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.Single(vista.GetVisualDescendants().OfType<CampoBusqueda>());
+                Assert.Single(vista.GetLogicalDescendants().OfType<FAProgressRing>());
+                Assert.Empty(vista.GetLogicalDescendants().OfType<ProgressBar>());
+                Assert.Single(vista.GetLogicalDescendants().OfType<FAInfoBar>());
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
+        });
+
+    [Fact]
+    public Task EditorPersona_UsaFAInfoBarInformativo() =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var transporte = new TransporteSocios();
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+                .ConCapacidades(CatalogoPermisos.RegistrarPersona);
+            using var canal = sesion.ConstruirCanal();
+            using var modelo = sesion.PrepararPantalla(new PantallaSociosViewModel(canal));
+            var vista = new PantallaSocios { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1100, Height = 860 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                modelo.NuevaPersonaCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+
+                var editor = Assert.Single(vista.GetVisualDescendants().OfType<UserControl>(),
+                    control => control.GetType().Name == "EditorPersona");
+                var aviso = Assert.Single(editor.GetLogicalDescendants().OfType<FAInfoBar>());
+                Assert.Equal(FAInfoBarSeverity.Informational, aviso.Severity);
+                Assert.True(aviso.IsOpen);
+                Assert.Contains("No la admite como socia", aviso.Message);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
         });
 
     private sealed class TransporteSocios : HttpMessageHandler

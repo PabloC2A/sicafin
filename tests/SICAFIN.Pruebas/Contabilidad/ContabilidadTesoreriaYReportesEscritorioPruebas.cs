@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FluentAvalonia.UI.Controls;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Dialogos;
@@ -725,22 +726,33 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 var barraSuperior = Assert.Single(ventana.GetLogicalDescendants().OfType<BarraSuperior>());
                 var menuContable = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuContabilidad"));
                 var menuReportes = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuReportes"));
-                var submenus = Assert.IsType<MenuFlyout>(menuContable.Flyout).Items.OfType<MenuItem>().ToArray();
-                Assert.Equal(["Registro y cierre", "Tesorería", "Riesgo de cartera"],
-                    submenus.Select(m => Assert.IsType<EtiquetaIcono>(m.Header).Texto));
+                static string TextoMenu(FAMenuFlyoutItemBase item) => item switch
+                {
+                    FAMenuFlyoutItem menuItem => menuItem.Text,
+                    FAMenuFlyoutSubItem subItem => subItem.Text,
+                    _ => string.Empty,
+                };
+                static FAMenuFlyoutItemBase[] Elementos(FAMenuFlyout flyout) =>
+                    [.. flyout.Items.OfType<FAMenuFlyoutItemBase>().Where(item => item is not FAMenuFlyoutSeparator)];
 
-                var opcionesReportes = Assert.IsType<MenuFlyout>(menuReportes.Flyout).Items.OfType<MenuItem>().ToArray();
+                var submenus = Elementos(Assert.IsType<FAMenuFlyout>(menuContable.Flyout));
+                Assert.Equal(["Registro y cierre", "Tesorería", "Riesgo de cartera"],
+                    submenus.Select(TextoMenu));
+
+                var opcionesReportes = Elementos(Assert.IsType<FAMenuFlyout>(menuReportes.Flyout));
                 Assert.Equal(["Ver Reportes", "Reportes contables y exportación", "Estados financieros y firmas", "Estructuras de reporte y envíos"],
-                    opcionesReportes.Select(m => Assert.IsType<EtiquetaIcono>(m.Header).Texto));
-                Assert.DoesNotContain(opcionesReportes, m => m.Header is EtiquetaIcono { Texto: "Créditos atrasados" });
-                opcionesReportes[0].Command!.Execute(opcionesReportes[0].CommandParameter);
+                    opcionesReportes.Select(TextoMenu));
+                Assert.DoesNotContain(opcionesReportes, item => TextoMenu(item) == "Créditos atrasados");
+                var verReportes = Assert.IsType<FAMenuFlyoutItem>(opcionesReportes[0]);
+                verReportes.Command!.Execute(verReportes.CommandParameter);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal("Inicio › Reportes", comp.ModeloPrincipal.SeccionAbierta?.Ruta);
                 Assert.True(comp.ModeloPrincipal.EsModuloReportes);
                 Assert.Contains("activo", menuReportes.Classes);
 
-                var verRiesgo = Assert.Single(submenus[2].Items.OfType<MenuItem>(),
-                    item => item.Header is EtiquetaIcono { Texto: "Ver Riesgo de cartera" });
+                var verRiesgo = Assert.Single(
+                    Assert.IsType<FAMenuFlyoutSubItem>(submenus[2]).Items.OfType<FAMenuFlyoutItem>(),
+                    item => item.Text == "Ver Riesgo de cartera");
                 verRiesgo.Command!.Execute(verRiesgo.CommandParameter);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal("Inicio › Contabilidad › Riesgo de cartera", comp.ModeloPrincipal.SeccionAbierta?.Ruta);
@@ -807,14 +819,25 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 Assert.Equal(["Contabilidad", "Reportes"],
                     modelo.SeccionAbierta!.Accesos.Select(a => a.Titulo));
 
+                var navegacion = Assert.Single(ventana.GetLogicalDescendants().OfType<FANavigationView>());
+                Assert.Contains(navegacion.MenuItems.OfType<FANavigationViewItemHeader>(),
+                    h => (string?)h.Content == "Menú principal");
+                var itemInicio = Assert.Single(navegacion.MenuItems.OfType<FANavigationViewItem>(),
+                    i => i.Tag is ElementoMenuLateral elemento && elemento.Titulo == "Inicio");
+                Assert.True(itemInicio.IsSelected);
+                Assert.Same(itemInicio, navegacion.SelectedItem);
+                Assert.Equal("Inicio", AutomationProperties.GetName(itemInicio));
+
                 modelo.AlternarBarraLateralCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(modelo.BarraLateralColapsada);
                 Assert.Equal(64, modelo.AnchoBarraLateral);
+                Assert.False(navegacion.IsPaneOpen);
+                Assert.True(btnInicio.IsEffectivelyVisible);
 
                 var barraSuperior = Assert.Single(ventana.GetLogicalDescendants().OfType<BarraSuperior>());
                 var menuMiCuenta = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuMiCuenta"));
-                var flyoutCuenta = Assert.IsType<MenuFlyout>(menuMiCuenta.Flyout);
+                var flyoutCuenta = Assert.IsType<FAMenuFlyout>(menuMiCuenta.Flyout);
                 Assert.Contains("menu-modulo", flyoutCuenta.FlyoutPresenterClasses);
 
                 var btnCerrarSesion = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(),

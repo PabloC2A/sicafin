@@ -11,6 +11,8 @@
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaSocios"
              x:DataType="pan:PantallaSociosViewModel">
   <Grid>
@@ -70,12 +72,14 @@
           </diseno:EncabezadoPagina.AccionesAdicionales>
         </diseno:EncabezadoPagina>
 
-        <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-        <Border Classes="banner-informativo"
-                  IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-          <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
-                                 TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-        </Border>
+        <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"
+                           HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
+        <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                      Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
+                      IsClosable="False"
+                      AutomationProperties.LiveSetting="Polite">
+          <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}" TextWrapping="Wrap" />
+        </ui:FAInfoBar>
         <ContentControl Content="{Binding ContenidoAltaPersona}" IsVisible="{Binding MostrarAltaPersona}"
                         IsEnabled="{Binding PuedeEditar}">
           <ContentControl.ContentTemplate>
@@ -88,38 +92,17 @@
           <StackPanel Spacing="6">
             <TextBlock Text="Resumen general del padrón" Classes="texto-secundario"
                        FontSize="{DynamicResource TamanoTextoDenso}" />
-            <Border Classes="superficie-tabla" Padding="8,10">
-              <UniformGrid Columns="4">
-                <Border Padding="16,6">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Total de socios" Classes="texto-secundario"
-                               FontSize="{DynamicResource TamanoTextoDenso}" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding TotalPadron}" FontSize="22" FontWeight="Bold" />
-                  </StackPanel>
-                </Border>
-                <Border Padding="16,6" BorderBrush="{DynamicResource ColorSeparadorBarraLateral}" BorderThickness="1,0,0,0">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Activos" Classes="texto-secundario"
-                               FontSize="{DynamicResource TamanoTextoDenso}" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding TotalPadronActivos}" FontSize="22" FontWeight="Bold" />
-                  </StackPanel>
-                </Border>
-                <Border Padding="16,6" BorderBrush="{DynamicResource ColorSeparadorBarraLateral}" BorderThickness="1,0,0,0">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Retirados y excluidos" Classes="texto-secundario"
-                               FontSize="{DynamicResource TamanoTextoDenso}" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding TotalPadronRetirosYExclusiones}" FontSize="22" FontWeight="Bold" />
-                  </StackPanel>
-                </Border>
-                <Border Padding="16,6" BorderBrush="{DynamicResource ColorSeparadorBarraLateral}" BorderThickness="1,0,0,0">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Fallecidos" Classes="texto-secundario"
-                               FontSize="{DynamicResource TamanoTextoDenso}" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding TotalPadronFallecidos}" FontSize="22" FontWeight="Bold" />
-                  </StackPanel>
-                </Border>
-              </UniformGrid>
-            </Border>
+            <diseno:GrillaCamposAdaptativa AnchoMinimoColumna="220" ColumnasMaximas="4"
+                                           ColumnSpacing="12" RowSpacing="12">
+              <tarjetas:TarjetaKpi Icono="Personas" Etiqueta="Total de socios"
+                                   Valor="{Binding TotalPadron}" />
+              <tarjetas:TarjetaKpi Icono="Exito" Etiqueta="Activos"
+                                   Valor="{Binding TotalPadronActivos}" />
+              <tarjetas:TarjetaKpi Icono="Advertencia" Etiqueta="Retirados y excluidos"
+                                   Valor="{Binding TotalPadronRetirosYExclusiones}" />
+              <tarjetas:TarjetaKpi Icono="Informacion" Etiqueta="Fallecidos"
+                                   Valor="{Binding TotalPadronFallecidos}" />
+            </diseno:GrillaCamposAdaptativa>
           </StackPanel>
 
           <Border Classes="superficie-tabla" Padding="16,12" IsEnabled="{Binding !CargandoPadron}">
@@ -150,23 +133,19 @@
             </StackPanel>
           </Border>
 
-          <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding CargandoPadron}" />
-          <Border Background="{DynamicResource ColorSuperficieAlertaError}"
-                  BorderBrush="{DynamicResource ColorBordeError}"
-                  BorderThickness="1"
-                  CornerRadius="10"
-                  Padding="14,10"
-                  IsVisible="{Binding ErrorPadron, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-              <material:MaterialIcon Grid.Column="0" Kind="AlertCircleOutline" Width="20" Height="20"
-                                     Foreground="{DynamicResource ColorTextoError}" VerticalAlignment="Center" />
-              <SelectableTextBlock Grid.Column="1" Text="{Binding ErrorPadron}" TextWrapping="Wrap"
-                                   Foreground="{DynamicResource ColorTextoError}" VerticalAlignment="Center"
-                                   AutomationProperties.LiveSetting="Polite" />
-              <Button Grid.Column="2" Classes="boton-secundario" Content="Reintentar"
+          <ui:FAProgressRing x:Name="ProgresoPadron" IsActive="{Binding CargandoPadron}" IsVisible="{Binding CargandoPadron}"
+                             Width="24" Height="24" HorizontalAlignment="Center" />
+          <ui:FAInfoBar IsOpen="{Binding ErrorPadron, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Severity="Error"
+                        IsClosable="False"
+                        AutomationProperties.LiveSetting="Polite">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <SelectableTextBlock Grid.Column="0" Text="{Binding ErrorPadron}" TextWrapping="Wrap"
+                                   VerticalAlignment="Center" />
+              <Button Grid.Column="1" Classes="boton-secundario" Content="Reintentar"
                       Command="{Binding ConsultarPadronCommand}" VerticalAlignment="Center" />
             </Grid>
-          </Border>
+          </ui:FAInfoBar>
 
           <TextBlock Classes="ayuda-campo"
                      IsVisible="{Binding PadronTieneResultados}"
@@ -430,7 +409,10 @@
             </Border>
 
             <TabControl Margin="16,12,16,20" SelectedIndex="{Binding IndicePestana}">
-              <TabItem Header="Ficha y contactos" IsVisible="{Binding PuedeGestionarPersona}">
+              <TabItem IsVisible="{Binding PuedeGestionarPersona}">
+                <TabItem.Header>
+                  <prim:EtiquetaIcono Icono="AccountOutline" Texto="Ficha y contactos" Separacion="8" TamanoIcono="16" />
+                </TabItem.Header>
             <StackPanel Margin="0,12,0,0" Spacing="16">
               <StackPanel Spacing="16">
                 <Border Classes="tarjeta" IsVisible="{Binding HayPersona}" IsEnabled="{Binding PuedeEditar}">
@@ -514,7 +496,11 @@
                     <Border BorderBrush="{DynamicResource ColorSeparadorBarraLateral}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
                       <StackPanel Spacing="10">
                         <TextBlock Text="Direcciones registradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
-                        <TextBlock Text="Sin direcciones registradas." Classes="texto-secundario" IsVisible="{Binding SinDireccionesFicha}" />
+                        <prim:EstadoVacio Icono="Informacion"
+                                          Titulo="Sin direcciones registradas"
+                                          Mensaje="Agregue una dirección para completar los datos de contacto."
+                                          MostrarAccion="False"
+                                          IsVisible="{Binding SinDireccionesFicha}" />
                         <ItemsControl ItemsSource="{Binding Persona.Direcciones}" IsVisible="{Binding TieneDireccionesFicha}">
                           <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -578,7 +564,11 @@
                             <material:MaterialIcon Kind="Plus" Width="18" Height="18" Foreground="{DynamicResource ColorPrimario}" />
                           </Button>
                         </Grid>
-                        <TextBlock Text="Sin contactos registrados." Classes="texto-secundario" IsVisible="{Binding SinContactosFicha}" />
+                        <prim:EstadoVacio Icono="Personas"
+                                          Titulo="Sin contactos registrados"
+                                          Mensaje="Agregue un contacto para poder comunicarse con la persona."
+                                          MostrarAccion="False"
+                                          IsVisible="{Binding SinContactosFicha}" />
                         <ItemsControl ItemsSource="{Binding Persona.Contactos}" IsVisible="{Binding TieneContactosFicha}">
                           <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -607,12 +597,13 @@
             </StackPanel>
           </TabItem>
 
-          <TabItem Header="Admisión de socio" IsVisible="{Binding PuedeAdmitirSocio}">
+          <TabItem IsVisible="{Binding PuedeAdmitirSocio}">
+            <TabItem.Header>
+              <prim:EtiquetaIcono Icono="AccountCheckOutline" Texto="Admisión de socio" Separacion="8" TamanoIcono="16" />
+            </TabItem.Header>
             <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-              <Border Classes="banner-informativo">
-                <TextBlock Text="Verifique que el documento y los datos de la persona correspondan a la admisión que va a registrar."
-                           TextWrapping="Wrap" />
-              </Border>
+              <ui:FAInfoBar Severity="Informational" IsOpen="True" IsClosable="False"
+                            Message="Verifique que el documento y los datos de la persona correspondan a la admisión que va a registrar." />
               <Border Classes="tarjeta">
                 <StackPanel Spacing="12">
                   <TextBlock Text="Registrar admisión de socio" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -707,19 +698,24 @@
               <Border x:Name="ResultadoAdmision" Classes="tarjeta"
                       IsVisible="{Binding ResumenSocioAdmitido, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                 <StackPanel Spacing="8">
-                  <TextBlock Text="Resultado de la admisión" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <material:MaterialIcon Grid.Column="0" Kind="CheckCircleOutline" Width="20" Height="20"
+                                           Foreground="{DynamicResource ColorExito}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="Resultado de la admisión" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                  </Grid>
                   <SelectableTextBlock Text="{Binding ResumenSocioAdmitido}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
               </Border>
             </StackPanel>
           </TabItem>
 
-          <TabItem Header="Baja de socio" IsVisible="{Binding PuedeDarDeBajaSocio}">
+          <TabItem IsVisible="{Binding PuedeDarDeBajaSocio}">
+            <TabItem.Header>
+              <prim:EtiquetaIcono Icono="AccountRemoveOutline" Texto="Baja de socio" Separacion="8" TamanoIcono="16" />
+            </TabItem.Header>
             <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-              <Border Classes="banner-informativo">
-                <TextBlock Text="Si el socio fue admitido en esta sesión, su identificador queda precargado automáticamente."
-                           TextWrapping="Wrap" />
-              </Border>
+              <ui:FAInfoBar Severity="Informational" IsOpen="True" IsClosable="False"
+                            Message="Si el socio fue admitido en esta sesión, su identificador queda precargado automáticamente." />
               <Border Classes="tarjeta">
                 <StackPanel Spacing="12">
                   <TextBlock Text="Registrar baja de socio" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -788,19 +784,24 @@
               <Border x:Name="ResultadoBaja" Classes="tarjeta"
                       IsVisible="{Binding ResumenBajaSocio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                 <StackPanel Spacing="8">
-                  <TextBlock Text="Resultado de la baja" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <material:MaterialIcon Grid.Column="0" Kind="CheckCircleOutline" Width="20" Height="20"
+                                           Foreground="{DynamicResource ColorExito}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="Resultado de la baja" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                  </Grid>
                   <SelectableTextBlock Text="{Binding ResumenBajaSocio}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
               </Border>
             </StackPanel>
           </TabItem>
 
-          <TabItem Header="Liquidación y pago" IsVisible="{Binding PuedeVerLiquidacion}">
+          <TabItem IsVisible="{Binding PuedeVerLiquidacion}">
+            <TabItem.Header>
+              <prim:EtiquetaIcono Icono="CashMultiple" Texto="Liquidación y pago" Separacion="8" TamanoIcono="16" />
+            </TabItem.Header>
             <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-              <Border Classes="banner-informativo">
-                <TextBlock Text="Calcule la liquidación del socio dado de baja; la referencia queda vinculada automáticamente para registrar el pago."
-                           TextWrapping="Wrap" />
-              </Border>
+              <ui:FAInfoBar Severity="Informational" IsOpen="True" IsClosable="False"
+                            Message="Calcule la liquidación del socio dado de baja; la referencia queda vinculada automáticamente para registrar el pago." />
               <Border Classes="tarjeta" IsVisible="{Binding PuedeLiquidarHaberes}">
                 <StackPanel Spacing="12">
                   <TextBlock Text="Calcular liquidación de haberes" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -833,7 +834,11 @@
                   </MultiBinding>
                 </Border.IsVisible>
                 <StackPanel Spacing="8">
-                  <TextBlock Text="Resultado del cálculo" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <material:MaterialIcon Grid.Column="0" Kind="CashMultiple" Width="20" Height="20"
+                                           Foreground="{DynamicResource ColorPrimario}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="Resultado del cálculo" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                  </Grid>
                   <SelectableTextBlock Text="{Binding ResumenLiquidacion}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
               </Border>
@@ -901,7 +906,11 @@
                   </MultiBinding>
                 </Border.IsVisible>
                 <StackPanel Spacing="8">
-                  <TextBlock Text="Resultado del pago" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <material:MaterialIcon Grid.Column="0" Kind="CheckCircleOutline" Width="20" Height="20"
+                                           Foreground="{DynamicResource ColorExito}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="Resultado del pago" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                  </Grid>
                   <SelectableTextBlock Text="{Binding ResumenPagoLiquidacion}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
               </Border>

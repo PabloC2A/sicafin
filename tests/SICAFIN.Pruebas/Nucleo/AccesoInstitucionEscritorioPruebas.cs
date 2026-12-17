@@ -5,12 +5,17 @@ using System.Net.Http.Headers;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using FluentAvalonia.UI.Controls;
 using SICAFIN.Escritorio.Controles.Diseno;
+using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
@@ -261,6 +266,192 @@ public sealed class AccesoInstitucionEscritorioPruebas
             {
                 ventana.Close();
             }
+        });
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-31/CA-1")]
+    public Task PantallaAdministracion_UsaCampoDeContraseniaConRevelacionYProteccion() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            using var manejador = new SocketsHttpHandler();
+            using var canal = new CanalServicio(manejador);
+            var modelo = new PantallaAdministracionViewModel(canal);
+            var vista = new PantallaAdministracion { DataContext = modelo };
+            var ventana = new Window { Width = 1200, Height = 760, Content = vista };
+
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var campo = Assert.Single(vista.GetLogicalDescendants().OfType<CampoContrasenia>());
+                var entrada = Assert.IsType<TextBox>(campo.FindControl<TextBox>("EntradaContrasenia"));
+                var revelar = Assert.IsType<Button>(campo.FindControl<Button>("BotonRevelar"));
+                Assert.Equal("Contraseña", entrada.PlaceholderText);
+                Assert.Equal("Contraseña", AutomationProperties.GetName(entrada));
+
+                modelo.Contrasenia = "secreta";
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal("secreta", entrada.Text);
+                Assert.Equal('\u2022', entrada.PasswordChar);
+                Assert.Equal("Mostrar contraseña", AutomationProperties.GetName(revelar));
+
+                campo.Revelada = true;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal('\0', entrada.PasswordChar);
+                Assert.Equal("Ocultar contraseña", AutomationProperties.GetName(revelar));
+
+                modelo.Contrasenia = string.Empty;
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(campo.Revelada);
+                Assert.Equal(string.Empty, entrada.Text);
+                Assert.Equal('\u2022', entrada.PasswordChar);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-31/CA-1")]
+    public Task PantallaAdministracion_MuestraProgresoYErrorConComponentesFluent() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            using var manejador = new SocketsHttpHandler();
+            using var canal = new CanalServicio(manejador);
+            var modelo = new PantallaAdministracionViewModel(canal);
+            var vista = new PantallaAdministracion { DataContext = modelo };
+            var ventana = new Window { Width = 1200, Height = 760, Content = vista };
+
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var anillo = Assert.Single(vista.GetLogicalDescendants().OfType<FAProgressRing>());
+                var aviso = Assert.Single(vista.GetLogicalDescendants().OfType<FAInfoBar>());
+                Assert.False(aviso.IsOpen);
+
+                modelo.Ocupado = true;
+                modelo.MensajeError = "No se pudo iniciar sesión.";
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.True(anillo.IsActive);
+                Assert.True(anillo.IsVisible);
+                var texto = Assert.Single(vista.GetLogicalDescendants().OfType<TextBlock>(),
+                    t => t.Text == "Comprobando acceso…");
+                Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(texto));
+                Assert.True(aviso.IsOpen);
+                Assert.Equal(FAInfoBarSeverity.Error, aviso.Severity);
+                Assert.Equal("No se pudo iniciar sesión.", aviso.Message);
+                Assert.Equal(AutomationLiveSetting.Assertive, AutomationProperties.GetLiveSetting(aviso));
+
+                modelo.MensajeError = null;
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(aviso.IsOpen);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-31/CA-1")]
+    public Task PantallaAdministracion_EnterAvanzaDelUsuarioALaClave() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            using var manejador = new SocketsHttpHandler();
+            using var canal = new CanalServicio(manejador);
+            var modelo = new PantallaAdministracionViewModel(canal);
+            var vista = new PantallaAdministracion { DataContext = modelo };
+            var ventana = new Window { Width = 1200, Height = 760, Content = vista };
+
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var usuario = Assert.IsType<TextBox>(vista.FindControl<TextBox>("UsuarioAcceso"));
+                var campo = Assert.IsType<CampoContrasenia>(vista.FindControl<CampoContrasenia>("CampoClaveAcceso"));
+                var clave = Assert.IsType<TextBox>(campo.FindControl<TextBox>("EntradaContrasenia"));
+                Assert.True(usuario.Focus());
+                Dispatcher.UIThread.RunJobs();
+
+                ventana.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+                ventana.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.Same(clave, TopLevel.GetTopLevel(vista)?.FocusManager?.GetFocusedElement());
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "SCRUM-31/CA-1")]
+    public Task PantallaAdministracion_AlternaDisposicionSegunAncho() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            using var manejador = new SocketsHttpHandler();
+            using var canal = new CanalServicio(manejador);
+            var modelo = new PantallaAdministracionViewModel(canal);
+            var vistaAncha = new PantallaAdministracion { DataContext = modelo };
+            var ventanaAncha = new Window { Width = 1200, Height = 760, Content = vistaAncha };
+            var vistaCompacta = new PantallaAdministracion { DataContext = modelo };
+            var ventanaCompacta = new Window { Width = 780, Height = 700, Content = vistaCompacta };
+
+            try
+            {
+                ventanaAncha.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var disposicion = Assert.IsType<Grid>(vistaAncha.FindControl<Grid>("DisposicionAcceso"));
+                var panel = Assert.IsType<ScrollViewer>(vistaAncha.FindControl<ScrollViewer>("PanelFormulario"));
+                var marca = Assert.IsType<Viewbox>(vistaAncha.FindControl<Viewbox>("PresentacionMarca"));
+                var desplazamiento = Assert.IsType<ScrollViewer>(vistaAncha.FindControl<ScrollViewer>("DesplazamientoAcceso"));
+                Assert.Equal(2, disposicion.ColumnDefinitions.Count);
+                Assert.Single(disposicion.RowDefinitions);
+                Assert.Equal(1, Grid.GetColumn(panel));
+                Assert.Equal(0, Grid.GetRow(panel));
+                Assert.Equal(new Thickness(0, 0, 40, 0), marca.Margin);
+                Assert.Equal(ScrollBarVisibility.Disabled, desplazamiento.VerticalScrollBarVisibility);
+                Assert.Equal(ScrollBarVisibility.Auto, panel.VerticalScrollBarVisibility);
+
+                ventanaAncha.Close();
+                ventanaCompacta.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var disposicionCompacta = Assert.IsType<Grid>(vistaCompacta.FindControl<Grid>("DisposicionAcceso"));
+                var panelCompacto = Assert.IsType<ScrollViewer>(vistaCompacta.FindControl<ScrollViewer>("PanelFormulario"));
+                var marcaCompacta = Assert.IsType<Viewbox>(vistaCompacta.FindControl<Viewbox>("PresentacionMarca"));
+                var desplazamientoCompacto = Assert.IsType<ScrollViewer>(vistaCompacta.FindControl<ScrollViewer>("DesplazamientoAcceso"));
+                Assert.Single(disposicionCompacta.ColumnDefinitions);
+                Assert.Equal(2, disposicionCompacta.RowDefinitions.Count);
+                Assert.Equal(0, Grid.GetColumn(panelCompacto));
+                Assert.Equal(1, Grid.GetRow(panelCompacto));
+                Assert.Equal(default, marcaCompacta.Margin);
+                Assert.Equal(440d, marcaCompacta.Width);
+                Assert.Equal(380d, marcaCompacta.Height);
+                Assert.Equal(ScrollBarVisibility.Auto, desplazamientoCompacto.VerticalScrollBarVisibility);
+                Assert.Equal(ScrollBarVisibility.Disabled, panelCompacto.VerticalScrollBarVisibility);
+            }
+            finally
+            {
+                ventanaAncha.Close();
+                ventanaCompacta.Close();
+            }
+
+            return true;
         });
 
     private sealed class TransporteDiagnostico : HttpMessageHandler

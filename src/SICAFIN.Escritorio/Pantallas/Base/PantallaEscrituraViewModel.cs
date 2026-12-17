@@ -69,12 +69,16 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
     /// <summary>Tipo de resultado seleccionado por la operación.</summary>
     protected TipoNotificacion TipoMensaje => _tipoMensaje;
 
+    /// <summary>Tipo del resultado vigente para clasificar avisos visibles.</summary>
+    public TipoNotificacion TipoMensajeActual => _tipoMensaje;
+
     internal event Action<PantallaEscrituraViewModel, AvisoPantalla>? AvisoEmitido;
 
     internal void PublicarAviso(TipoNotificacion tipo, string? mensaje, string? codigo = null)
     {
         _tipoMensaje = tipo;
         SetProperty(ref _mensaje, mensaje, nameof(Mensaje));
+        OnPropertyChanged(nameof(TipoMensajeActual));
         OnPropertyChanged(nameof(MensajeErrorActual));
         OnPropertyChanged(nameof(MensajeInformativoActual));
         if (!string.IsNullOrWhiteSpace(mensaje))

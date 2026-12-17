@@ -3,7 +3,9 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:conexion="using:SICAFIN.Escritorio.Conexion"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaAdministracion"
              x:DataType="pan:PantallaAdministracionViewModel">
   <UserControl.Styles>
@@ -12,7 +14,10 @@
 
   <ThemeVariantScope RequestedThemeVariant="Light">
     <Border Background="{DynamicResource FondoAcceso}">
-    <Grid ColumnDefinitions="1.15*,1*">
+    <ScrollViewer x:Name="DesplazamientoAcceso"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Disabled">
+    <Grid x:Name="DisposicionAcceso" ColumnDefinitions="1.15*,1*">
       <!-- Panel izquierdo institucional de inicio de sesión -->
       <Border x:Name="PanelMarca"
               Grid.Column="0"
@@ -209,7 +214,8 @@
                               VerticalAlignment="Center" />
                     <TextBlock Text="Usuario" Classes="etiqueta-acceso" VerticalAlignment="Center" />
                   </StackPanel>
-                  <TextBox Classes="campo-acceso"
+                  <TextBox x:Name="UsuarioAcceso"
+                           Classes="campo-acceso"
                            Text="{Binding NombreUsuario, Mode=TwoWay}"
                            PlaceholderText="Nombre de usuario"
                            AutomationProperties.Name="Nombre de usuario" />
@@ -224,34 +230,35 @@
                               VerticalAlignment="Center" />
                     <TextBlock Text="Contraseña" Classes="etiqueta-acceso" VerticalAlignment="Center" />
                   </StackPanel>
-                  <TextBox Classes="campo-acceso"
-                           Text="{Binding Contrasenia, Mode=TwoWay}"
-                           PasswordChar="•"
-                           PlaceholderText="Contraseña"
-                           AutomationProperties.Name="Contraseña" />
+                  <form:CampoContrasenia x:Name="CampoClaveAcceso"
+                                         Classes="campo-acceso"
+                                         Etiqueta="Contraseña"
+                                         MarcaDeAgua="Contraseña"
+                                         LongitudMaxima="128"
+                                         MinHeight="54"
+                                         Texto="{Binding Contrasenia, Mode=TwoWay}" />
                 </StackPanel>
               </StackPanel>
 
-              <Border Padding="12,10"
-                      CornerRadius="{DynamicResource RadioMediano}"
-                      Background="{DynamicResource ColorSuperficieError}"
-                      BorderBrush="{DynamicResource ColorBordeError}"
-                      BorderThickness="1"
-                      IsVisible="{Binding MensajeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                  <PathIcon Grid.Column="0"
-                            Data="{Binding Source={x:Static prim:IconoSicafin.Error}, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
-                            Width="18"
-                            Height="18"
-                            VerticalAlignment="Top"
-                            Foreground="{DynamicResource ColorTextoError}" />
-                  <TextBlock Grid.Column="1"
-                             Text="{Binding MensajeError}"
-                             Classes="error-formulario" />
-                </Grid>
-              </Border>
+              <ui:FAInfoBar Severity="Error"
+                            IsOpen="{Binding MensajeError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Message="{Binding MensajeError}"
+                            IsClosable="False"
+                            AutomationProperties.LiveSetting="Assertive" />
 
-              <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+              <StackPanel Orientation="Horizontal"
+                          Spacing="10"
+                          IsVisible="{Binding Ocupado}">
+                <ui:FAProgressRing IsActive="{Binding Ocupado}"
+                                  IsIndeterminate="True"
+                                  Width="18"
+                                  Height="18"
+                                  VerticalAlignment="Center" />
+                <TextBlock Text="Comprobando acceso…"
+                           Classes="texto-secundario"
+                           VerticalAlignment="Center"
+                           AutomationProperties.LiveSetting="Polite" />
+              </StackPanel>
 
               <Button Classes="accent enviar-acceso"
                       Content="Iniciar sesión"
@@ -356,6 +363,7 @@
         </Border>
       </ScrollViewer>
     </Grid>
+    </ScrollViewer>
     </Border>
   </ThemeVariantScope>
 </UserControl>

@@ -6,6 +6,8 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaConsentimiento"
              x:DataType="pan:PantallaConsentimientoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -15,13 +17,15 @@
                                RutaNavegacion="Inicio › Institución › Socios › Consentimiento de datos"
                                Subtitulo="Consulte el historial o registre el consentimiento de una persona por finalidad." />
       <StackPanel Spacing="16" HorizontalAlignment="Stretch">
-        <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+        <ui:FAProgressRing IsActive="{Binding Ocupado}" Width="22" Height="22"
+                           HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
 
-        <Border Classes="banner-informativo"
-                IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-          <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
-                               TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-        </Border>
+        <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                      Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
+                      IsClosable="False"
+                      AutomationProperties.LiveSetting="Polite">
+          <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}" TextWrapping="Wrap" />
+        </ui:FAInfoBar>
         <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
           <StackPanel Spacing="10">
             <TextBlock Text="Persona titular" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -86,11 +90,16 @@
                   <DataTemplate x:DataType="pan:FilaConsentimiento">
                     <StackPanel Spacing="4" Margin="0,4">
                       <TextBlock Text="{Binding Finalidad}" TextWrapping="Wrap" FontWeight="SemiBold" />
-                      <WrapPanel ItemSpacing="12" LineSpacing="4">
-                        <TextBlock Text="{Binding Estado}" />
-                        <TextBlock Text="{Binding FechaUtc, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" Classes="texto-secundario" />
+                      <WrapPanel ItemSpacing="10" LineSpacing="4">
+                        <prim:InsigniaEstado Texto="{Binding Estado}" Tipo="{Binding TipoEstado}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding FechaUtc, Converter={x:Static conv:FechaVisibleConverter.Instancia}}"
+                                   Classes="texto-secundario" VerticalAlignment="Center" />
                       </WrapPanel>
-                      <TextBlock Text="{Binding NombreArchivo}" IsVisible="{Binding TieneRespaldo}" TextWrapping="Wrap" />
+                      <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding TieneRespaldo}">
+                        <material:MaterialIcon Kind="Paperclip" Width="14" Height="14"
+                                               Foreground="{DynamicResource ColorTextoSecundario}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding NombreArchivo}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                      </StackPanel>
                     </StackPanel>
                   </DataTemplate>
                 </ListBox.ItemTemplate>

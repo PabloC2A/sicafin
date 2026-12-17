@@ -47,6 +47,13 @@ public sealed class ServicioRegistrarPersonaPruebas
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
                 Assert.Contains(ventana.GetVisualDescendants(), v => v.GetType().Name == "PantallaSocios");
+                var vista = Assert.Single(ventana.GetVisualDescendants().OfType<PantallaSocios>());
+                var socios = Assert.IsType<PantallaSociosViewModel>(vista.DataContext);
+                socios.TipoIdentificacion = socios.TiposIdentificacion.Single(t => t.Codigo == "C");
+                socios.Identificacion = "0901020305";
+                await socios.BuscarCommand.ExecuteAsync(null);
+                socios.AbrirNuevoContactoCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
                 var valor = Assert.Single(ventana.GetVisualDescendants().OfType<TextBox>(),
                     c => c.PlaceholderText == "Número o correo electrónico");
                 Assert.Equal(200, valor.MaxLength);

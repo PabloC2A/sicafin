@@ -7,6 +7,7 @@
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoNuevoUsuario"
              x:DataType="pan:PantallaUsuariosViewModel">
   <dialogos:DialogoFormulario Titulo="Registrar nuevo usuario"
@@ -18,10 +19,10 @@
                               Ocupado="{Binding Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
-        <Border Classes="banner-informativo">
-          <TextBlock Text="Busque la persona por cédula o pasaporte y seleccione los roles iniciales desde el catálogo."
-                     Classes="banner-informativo-texto" />
-        </Border>
+        <ui:FAInfoBar Severity="Informational"
+                      IsOpen="True"
+                      IsClosable="False"
+                      Message="Busque la persona por cédula o pasaporte y seleccione los roles iniciales desde el catálogo." />
 
         <StackPanel Spacing="6">
           <TextBlock Text="Persona (buscar por cédula o pasaporte) *" Classes="etiqueta-campo" />

@@ -9,6 +9,7 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
+using FluentAvalonia.UI.Controls;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Dialogos;
@@ -315,11 +316,10 @@ public sealed class NormativaEscritorioPruebas
             await ConVistaAsync(composicion, pantalla, async ventana =>
             {
                 var admin = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), b => b.Name == "MenuAdministracion");
-                var flyout = Assert.IsType<MenuFlyout>(admin.Flyout);
-                var grupo = Assert.Single(flyout.Items.OfType<MenuItem>(), item =>
-                    item.Header is SICAFIN.Escritorio.Controles.Primitivos.EtiquetaIcono { Texto: "Productos" });
-                Assert.Empty(grupo.Items);
+                var flyout = Assert.IsType<FAMenuFlyout>(admin.Flyout);
+                var grupo = Assert.Single(flyout.Items.OfType<FAMenuFlyoutItem>(), item => item.Text == "Productos");
                 Assert.Equal("Productos", grupo.CommandParameter);
+                Assert.DoesNotContain(flyout.Items.OfType<FAMenuFlyoutSubItem>(), item => item.Text == "Productos");
                 await pantalla.ConsultarCommand.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
                 var paginador = pantalla.PaginadorProductos;

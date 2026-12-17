@@ -4,6 +4,8 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:sys="using:System"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCrearRol"
              x:DataType="pan:PantallaCrearRolViewModel">
@@ -18,13 +20,25 @@
                                ComandoAccionPrimaria="{Binding AlternarFormularioCommand}"
                                MostrarAccionPrimaria="{Binding PuedeEditar}" />
 
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <StackPanel Orientation="Horizontal" Spacing="10"
+                  IsVisible="{Binding Ocupado}"
+                  AutomationProperties.LiveSetting="Polite">
+        <ui:FAProgressRing IsActive="{Binding Ocupado}"
+                           IsIndeterminate="True"
+                           Width="18" Height="18"
+                           VerticalAlignment="Center" />
+        <TextBlock Text="Cargando perfiles…"
+                   Classes="texto-secundario"
+                   VerticalAlignment="Center" />
+      </StackPanel>
 
-      <Border Classes="banner-informativo"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
+                    IsClosable="False"
+                    AutomationProperties.LiveSetting="Polite">
         <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
-                             TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
+                             TextWrapping="Wrap" />
+      </ui:FAInfoBar>
 
       <diseno:GrillaCamposAdaptativa AnchoColapso="780"
                                      ColumnasMaximas="2"
@@ -142,16 +156,11 @@
                                      Classes="entidad-mono" TextWrapping="Wrap" />
               </StackPanel>
 
-              <Border Classes="banner-advertencia" IsVisible="{Binding MostrarFormulario}">
-                <StackPanel Spacing="4">
-                  <TextBlock Text="Revise la segregación de funciones"
-                             FontWeight="SemiBold"
-                             Classes="banner-advertencia-texto" />
-                  <TextBlock Text="Cada rol debe declarar explícitamente sus permisos y los roles incompatibles exigidos por norma."
-                             Classes="banner-advertencia-texto"
-                             TextWrapping="Wrap" />
-                </StackPanel>
-              </Border>
+              <ui:FAInfoBar Severity="Warning"
+                            IsOpen="{Binding MostrarFormulario}"
+                            IsClosable="False"
+                            Title="Revise la segregación de funciones"
+                            Message="Cada rol debe declarar explícitamente sus permisos y los roles incompatibles exigidos por norma." />
 
               <StackPanel Spacing="12" IsVisible="{Binding MostrarFormulario}">
                 <TextBlock x:Name="EtiquetaPermisos" Text="Permisos y topes en centavos *" Classes="etiqueta-campo" />
@@ -187,6 +196,14 @@
                 <TextBlock Text="Accesos asignados · consulta"
                            Classes="leyenda-campo"
                            IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Classes="etiqueta-campo"
+                           IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
+                  <Run Text="{Binding RolSeleccionado.CantidadPermisos}" FontWeight="SemiBold" /><Run Text=" permisos asignados" />
+                </TextBlock>
+                <TextBlock Text="Sin permisos asignados."
+                           Classes="texto-secundario"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding RolSeleccionado.SinPermisos}" />
                 <ItemsControl ItemsSource="{Binding RolSeleccionado.Permisos}"
                               IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
                   <ItemsControl.ItemsPanel>
@@ -213,6 +230,10 @@
                   <TextBlock Text="Identificadores de roles incompatibles" Classes="leyenda-campo" />
                   <SelectableTextBlock Text="{Binding RolSeleccionado.Incompatibilidades}" TextWrapping="Wrap" Classes="entidad-mono" />
                 </StackPanel>
+                <TextBlock Text="Sin roles incompatibles declarados."
+                           Classes="texto-secundario"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding RolSeleccionado.SinIncompatibilidades}" />
               </StackPanel>
             </StackPanel>
           </Border>

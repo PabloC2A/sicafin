@@ -1,7 +1,12 @@
-﻿using System.ComponentModel;
+﻿using System.Collections.Concurrent;
+using System.ComponentModel;
+using System.Windows.Input;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Media;
+using FluentAvalonia.UI.Controls;
 using Material.Icons;
 using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Navegacion;
@@ -12,6 +17,8 @@ namespace SICAFIN.Escritorio.Controles.Diseno;
 /// <summary>Barra superior institucional de la ventana principal con accesos por módulo.</summary>
 public sealed partial class BarraSuperior : UserControl
 {
+    private const string ClaseElementoMenu = "menu-modulo-item";
+    private static readonly ConcurrentDictionary<MaterialIconKind, Geometry> GeometriasMaterial = new();
     private MainWindowViewModel? _modelo;
     private bool _adjunto;
 
@@ -87,6 +94,7 @@ public sealed partial class BarraSuperior : UserControl
             LimpiarMenu("MenuContabilidad");
             LimpiarMenu("MenuReportes");
             LimpiarMenu("MenuAdministracion");
+            LimpiarMenu("MenuMiCuenta");
             return;
         }
 
@@ -94,19 +102,17 @@ public sealed partial class BarraSuperior : UserControl
         PoblarMenuContabilidad(_modelo);
         PoblarMenuReportes(_modelo);
         PoblarMenuAdministracion(_modelo);
+        PoblarMenuCuenta(_modelo);
     }
 
-    private void LimpiarMenu(string nombreBoton)
-    {
-        if (this.FindControl<Button>(nombreBoton)?.Flyout is MenuFlyout flyout)
-        {
-            flyout.Items.Clear();
-        }
-    }
+    private FAMenuFlyout? ObtenerFlyout(string nombreBoton) =>
+        this.FindControl<Button>(nombreBoton)?.Flyout as FAMenuFlyout;
+
+    private void LimpiarMenu(string nombreBoton) => ObtenerFlyout(nombreBoton)?.Items.Clear();
 
     private void PoblarMenuInstitucion(MainWindowViewModel modelo)
     {
-        if (this.FindControl<Button>("MenuInstitucion")?.Flyout is not MenuFlyout flyout)
+        if (ObtenerFlyout("MenuInstitucion") is not { } flyout)
         {
             return;
         }
@@ -117,7 +123,7 @@ public sealed partial class BarraSuperior : UserControl
 
     private void PoblarMenuContabilidad(MainWindowViewModel modelo)
     {
-        if (this.FindControl<Button>("MenuContabilidad")?.Flyout is not MenuFlyout flyout)
+        if (ObtenerFlyout("MenuContabilidad") is not { } flyout)
         {
             return;
         }
@@ -128,7 +134,7 @@ public sealed partial class BarraSuperior : UserControl
 
     private void PoblarMenuReportes(MainWindowViewModel modelo)
     {
-        if (this.FindControl<Button>("MenuReportes")?.Flyout is not MenuFlyout flyout)
+        if (ObtenerFlyout("MenuReportes") is not { } flyout)
         {
             return;
         }
@@ -140,13 +146,9 @@ public sealed partial class BarraSuperior : UserControl
             return;
         }
 
-        flyout.Items.Add(new MenuItem
-        {
-            Header = EtiquetaMenu("Ver Reportes", MaterialIconKind.ViewDashboardOutline),
-            Command = modelo.AbrirSeccionCommand,
-            CommandParameter = "Reportes",
-        });
-        flyout.Items.Add(new Separator());
+        flyout.Items.Add(CrearItem("Ver Reportes", MaterialIconKind.ViewDashboardOutline,
+            modelo.AbrirSeccionCommand, "Reportes"));
+        flyout.Items.Add(new FAMenuFlyoutSeparator());
         foreach (var acceso in accesos)
         {
             flyout.Items.Add(CrearRama(acceso, modelo));
@@ -155,7 +157,7 @@ public sealed partial class BarraSuperior : UserControl
 
     private void PoblarMenuAdministracion(MainWindowViewModel modelo)
     {
-        if (this.FindControl<Button>("MenuAdministracion")?.Flyout is not MenuFlyout flyout)
+        if (ObtenerFlyout("MenuAdministracion") is not { } flyout)
         {
             return;
         }
@@ -164,7 +166,20 @@ public sealed partial class BarraSuperior : UserControl
         PoblarRamas(flyout, "Administración", modelo);
     }
 
-    private static void PoblarRamas(MenuFlyout flyout, string seccion, MainWindowViewModel modelo)
+    private void PoblarMenuCuenta(MainWindowViewModel modelo)
+    {
+        if (ObtenerFlyout("MenuMiCuenta") is not { } flyout)
+        {
+            return;
+        }
+
+        flyout.Items.Clear();
+        flyout.Items.Add(CrearItem("Apariencia", MaterialIconKind.PaletteOutline, modelo.AbrirAparienciaCommand));
+        flyout.Items.Add(new FAMenuFlyoutSeparator());
+        flyout.Items.Add(CrearItem("Cerrar sesión", MaterialIconKind.Logout, modelo.CerrarSesionCommand));
+    }
+
+    private static void PoblarRamas(FAMenuFlyout flyout, string seccion, MainWindowViewModel modelo)
     {
         foreach (var acceso in modelo.ObtenerAccesosSeccion(seccion))
         {
@@ -172,32 +187,69 @@ public sealed partial class BarraSuperior : UserControl
         }
     }
 
-    private static MenuItem CrearRama(AccesoSeccion acceso, MainWindowViewModel modelo)
+    private static FAMenuFlyoutItemBase CrearRama(AccesoSeccion acceso, MainWindowViewModel modelo)
     {
-        var item = new MenuItem { Header = EtiquetaMenu(acceso.Titulo, acceso.Icono) };
+        var icono = CrearFuenteIcono(acceso.Icono);
         var hijos = acceso.Pantalla is null ? modelo.ObtenerAccesosSeccion(acceso.Titulo) : [];
         if (hijos is [{ Pantalla: not null }] || hijos.Count == 0)
         {
-            item.Command = acceso.Pantalla is null ? modelo.AbrirSeccionCommand : modelo.AbrirPantallaCommand;
-            item.CommandParameter = acceso.Pantalla is null ? acceso.Titulo : acceso.Pantalla;
-            return item;
+            return CrearItem(
+                acceso.Titulo,
+                icono,
+                acceso.Pantalla is null ? modelo.AbrirSeccionCommand : modelo.AbrirPantallaCommand,
+                acceso.Pantalla is null ? acceso.Titulo : acceso.Pantalla);
         }
 
-        item.Items.Add(new MenuItem
+        var submenu = new FAMenuFlyoutSubItem
         {
-            Header = EtiquetaMenu($"Ver {acceso.Titulo}", acceso.Icono),
-            Command = modelo.AbrirSeccionCommand,
-            CommandParameter = acceso.Titulo,
-        });
-        item.Items.Add(new Separator());
+            Text = acceso.Titulo,
+            IconSource = icono,
+        };
+        submenu.Classes.Add(ClaseElementoMenu);
+        AutomationProperties.SetName(submenu, acceso.Titulo);
+        submenu.Items.Add(CrearItem($"Ver {acceso.Titulo}", icono, modelo.AbrirSeccionCommand, acceso.Titulo));
+        submenu.Items.Add(new FAMenuFlyoutSeparator());
         foreach (var hijo in hijos)
         {
-            item.Items.Add(CrearRama(hijo, modelo));
+            submenu.Items.Add(CrearRama(hijo, modelo));
+        }
+
+        return submenu;
+    }
+
+    private static FAMenuFlyoutItem CrearItem(
+        string texto,
+        MaterialIconKind icono,
+        ICommand comando,
+        object? parametro = null) =>
+        CrearItem(texto, CrearFuenteIcono(icono), comando, parametro);
+
+    private static FAMenuFlyoutItem CrearItem(
+        string texto,
+        FAPathIconSource icono,
+        ICommand comando,
+        object? parametro = null)
+    {
+        var item = new FAMenuFlyoutItem
+        {
+            Text = texto,
+            IconSource = icono,
+            Command = comando,
+        };
+        item.Classes.Add(ClaseElementoMenu);
+        AutomationProperties.SetName(item, texto);
+        if (parametro is not null)
+        {
+            item.CommandParameter = parametro;
         }
 
         return item;
     }
 
-    private static EtiquetaIcono EtiquetaMenu(string titulo, MaterialIconKind icono) =>
-        new() { Texto = titulo, Icono = icono, TamanoIcono = 18, Separacion = 10, Negrita = false };
+    private static FAPathIconSource CrearFuenteIcono(MaterialIconKind icono) =>
+        new() { Data = ObtenerGeometriaMaterial(icono) };
+
+    private static Geometry ObtenerGeometriaMaterial(MaterialIconKind icono) =>
+        GeometriasMaterial.GetOrAdd(icono, static kind =>
+            Geometry.Parse(MaterialIconDataProvider.GetData(kind)));
 }

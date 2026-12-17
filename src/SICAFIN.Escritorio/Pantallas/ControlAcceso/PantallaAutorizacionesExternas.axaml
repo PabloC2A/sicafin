@@ -4,6 +4,8 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaAutorizacionesExternas"
              x:DataType="pan:PantallaAutorizacionesExternasViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -15,17 +17,33 @@
                                TextoAccionPrimaria="Registrar autorización"
                                ComandoAccionPrimaria="{Binding AbrirModalRegistroCommand}"
                                MostrarAccionPrimaria="{Binding PuedeEscribir}" />
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="resumen-operacion"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
+      <StackPanel Orientation="Horizontal" Spacing="10"
+                  IsVisible="{Binding Ocupado}"
+                  AutomationProperties.LiveSetting="Polite">
+        <ui:FAProgressRing IsActive="{Binding Ocupado}"
+                           IsIndeterminate="True"
+                           Width="18" Height="18"
+                           VerticalAlignment="Center" />
+        <TextBlock Text="Cargando autorizaciones externas…"
+                   Classes="texto-secundario"
+                   VerticalAlignment="Center" />
+      </StackPanel>
+      <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
+                    IsClosable="False"
+                    AutomationProperties.LiveSetting="Polite">
+        <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
+                             TextWrapping="Wrap" />
+      </ui:FAInfoBar>
       <Border Classes="tarjeta">
         <StackPanel Spacing="12">
           <TextBlock Text="Referencias registradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <TextBlock Text="Consulte actas, oficios o resoluciones por referencia o emisor; registre una nueva cuando corresponda."
+                     Classes="texto-secundario" TextWrapping="Wrap" />
           <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
             <form:CampoTexto Etiqueta="Buscar por referencia o emisor" Texto="{Binding FiltroReferencia}" />
             <Button HorizontalAlignment="Left" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Buscar"
+                    AutomationProperties.Name="Buscar autorizaciones externas"
                     Command="{Binding ListarAutorizacionesCommand}" />
           </diseno:GrillaCamposAdaptativa>
           <tablas:TablaTexto DataContext="{Binding TablaAutorizaciones}" />

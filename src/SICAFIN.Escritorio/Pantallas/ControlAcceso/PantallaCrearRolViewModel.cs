@@ -23,6 +23,12 @@ public sealed record FilaRolTabla(
 {
     /// <summary>Identificadores de los roles incompatibles confirmados por el servidor.</summary>
     public string Incompatibilidades { get; init; } = string.Empty;
+
+    /// <summary>Indica que el perfil no declara permisos asignados.</summary>
+    public bool SinPermisos => CantidadPermisos == 0;
+
+    /// <summary>Indica que el perfil no declara roles incompatibles.</summary>
+    public bool SinIncompatibilidades => string.IsNullOrWhiteSpace(Incompatibilidades);
 }
 
 /// <summary>Consulta de perfiles y captura de un rol institucional con sus permisos.</summary>

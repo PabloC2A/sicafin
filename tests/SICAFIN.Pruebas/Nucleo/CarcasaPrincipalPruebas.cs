@@ -1,9 +1,13 @@
 ﻿using System.Net.Http;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using FluentAvalonia.UI.Controls;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Diseno;
 using SICAFIN.Escritorio.Controles.Navegacion;
@@ -49,6 +53,43 @@ public sealed class CarcasaPrincipalPruebas
 
     [Fact]
     [Trait("Criterio", "U-00/CA-6")]
+    public Task BarraLateral_UsaNavegacionFluentYRespetaColapso() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var modelo = new MainWindowViewModel { EstaAutenticado = true };
+            var ventana = new MainWindow { DataContext = modelo, Width = 1200, Height = 760 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var navegacion = Assert.Single(ventana.GetLogicalDescendants().OfType<FANavigationView>());
+                Assert.Equal(FANavigationViewPaneDisplayMode.Left, navegacion.PaneDisplayMode);
+                Assert.Equal(240d, navegacion.OpenPaneLength);
+                Assert.Equal(64d, navegacion.CompactPaneLength);
+                Assert.False(navegacion.IsPaneToggleButtonVisible);
+                Assert.True(navegacion.IsPaneOpen);
+
+                modelo.AlternarBarraLateralCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.False(navegacion.IsPaneOpen);
+                var botonInicio = Assert.Single(
+                    ventana.GetVisualDescendants().OfType<Button>(),
+                    b => b.Name == "BotonInicioBarraLateral");
+                Assert.True(botonInicio.IsEffectivelyVisible);
+                Assert.Equal("Ir al inicio", AutomationProperties.GetName(botonInicio));
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
     public Task PantallasSocios_ReutilizanCabeceraYTarjetasInstitucionales() =>
         SesionAvalonia.Ejecutar(() =>
         {
@@ -74,7 +115,13 @@ public sealed class CarcasaPrincipalPruebas
 
             static void ComprobarPestana(TabItem pestana, string titulo, int tarjetas)
             {
-                Assert.Equal(titulo, pestana.Header);
+                var tituloVisible = pestana.Header switch
+                {
+                    string texto => texto,
+                    EtiquetaIcono etiqueta => etiqueta.Texto,
+                    _ => string.Empty,
+                };
+                Assert.Equal(titulo, tituloVisible);
                 Assert.Equal(tarjetas, ContarTarjetas(pestana));
             }
 
@@ -85,7 +132,7 @@ public sealed class CarcasaPrincipalPruebas
             {
                 var encabezado = Assert.Single(vista.GetLogicalDescendants().OfType<EncabezadoPagina>());
                 Assert.Equal(titulo, encabezado.Titulo);
-                Assert.Single(vista.GetLogicalDescendants().OfType<EstadoVacio>());
+                Assert.NotEmpty(vista.GetLogicalDescendants().OfType<EstadoVacio>());
                 Assert.NotEmpty(vista.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>());
             }
         });

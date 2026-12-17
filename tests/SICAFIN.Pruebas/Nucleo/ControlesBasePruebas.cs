@@ -6,8 +6,10 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FluentAvalonia.UI.Controls;
 using SICAFIN.Escritorio.Controles.Diseno;
 using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Escritorio.Controles.Primitivos;
@@ -232,14 +234,17 @@ public sealed partial class ControlesBasePruebas
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
 
-                var ruta = Assert.IsType<WrapPanel>(encabezado.FindControl<WrapPanel>("EnlacesRuta"));
-                var enlaces = ruta.Children.OfType<Button>().ToArray();
-                Assert.Equal(2, enlaces.Length);
-                Assert.Equal("Inicio", enlaces[0].Content);
-                Assert.Equal("Socios", enlaces[1].Content);
-                Assert.Contains(ruta.Children.OfType<TextBlock>(), t => t.Text == "Personas");
+                var ruta = Assert.IsType<FABreadcrumbBar>(encabezado.FindControl<FABreadcrumbBar>("EnlacesRuta"));
+                Assert.Equal(["Inicio", "Socios", "Personas"],
+                    Assert.IsAssignableFrom<IEnumerable<string>>(ruta.ItemsSource));
+                Assert.False(ruta.IsLastItemClickEnabled);
 
-                enlaces[1].Command!.Execute(enlaces[1].CommandParameter);
+                var itemSocios = Assert.Single(ruta.GetVisualDescendants().OfType<FABreadcrumbBarItem>(),
+                    item => item.IsEffectivelyVisible && Equals(item.Content, "Socios"));
+                var enlaceSocios = Assert.Single(itemSocios.GetVisualDescendants().OfType<Button>(),
+                    boton => boton.IsEffectivelyVisible);
+                enlaceSocios.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
                 Assert.Equal("Socios", segmentoPulsado);
 
                 var botonPrimario = Assert.IsType<Button>(encabezado.FindControl<Button>("BotonPrimario"));
@@ -433,7 +438,7 @@ public sealed partial class ControlesBasePruebas
                 var secundario = Assert.IsType<Button>(encabezado.FindControl<Button>("BotonSecundario"));
                 var adicionales = Assert.IsType<ContentControl>(encabezado.FindControl<ContentControl>("ContenedorAccionesAdicionales"));
                 var disposicion = Assert.IsType<Grid>(encabezado.FindControl<Grid>("DisposicionEncabezado"));
-                var ruta = Assert.IsType<WrapPanel>(encabezado.FindControl<WrapPanel>("EnlacesRuta"));
+                var ruta = Assert.IsType<FABreadcrumbBar>(encabezado.FindControl<FABreadcrumbBar>("EnlacesRuta"));
 
                 Assert.False(primario.IsVisible);
                 Assert.False(secundario.IsVisible);
@@ -441,10 +446,10 @@ public sealed partial class ControlesBasePruebas
                 Assert.Single(disposicion.ColumnDefinitions);
                 Assert.Equal(2, disposicion.RowDefinitions.Count);
 
-                var enlaceInicial = ruta.Children.OfType<Button>().First();
+                var segmentosIniciales = ruta.ItemsSource;
                 encabezado.Subtitulo = "Subtítulo actualizado";
                 Dispatcher.UIThread.RunJobs();
-                Assert.Same(enlaceInicial, ruta.Children.OfType<Button>().First());
+                Assert.Same(segmentosIniciales, ruta.ItemsSource);
             }
             finally
             {

@@ -19,6 +19,9 @@ public sealed record FilaConsentimiento(
 {
     /// <summary>Estado del registro en el historial de su finalidad.</summary>
     public string Estado => Otorgado ? Vigente ? "Vigente" : "Otorgamiento anterior" : "Revocatoria";
+
+    /// <summary>Tipo semántico para la insignia de estado en el historial.</summary>
+    public string TipoEstado => Otorgado ? (Vigente ? "aprobada" : "inactiva") : "rechazada";
 }
 
 internal sealed record ArchivoConsentimiento(string Nombre, byte[] Contenido, string Huella);

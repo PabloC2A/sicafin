@@ -5,8 +5,9 @@
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
-             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelRolesUsuario"
              x:DataType="pan:PantallaUsuariosViewModel">
   <dialogos:DialogoFormulario Titulo="Asignar o retirar un rol"
@@ -17,9 +18,11 @@
                               Ocupado="{Binding Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12">
-        <Border Classes="banner-informativo" IsVisible="{Binding MensajeInformativoActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-          <SelectableTextBlock Text="{Binding MensajeInformativoActual}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-        </Border>
+        <ui:FAInfoBar Severity="Informational"
+                      IsOpen="{Binding MensajeInformativoActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                      Message="{Binding MensajeInformativoActual}"
+                      IsClosable="False"
+                      AutomationProperties.LiveSetting="Polite" />
         <StackPanel Spacing="12" IsEnabled="{Binding PuedeEditar}">
           <diseno:GrillaCamposAdaptativa AnchoColapso="430"
                                          ColumnasMaximas="2"

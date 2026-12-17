@@ -4,6 +4,8 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCapacidadesInstitucionales"
              x:DataType="pan:PantallaCapacidadesInstitucionalesViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -15,15 +17,30 @@
                                TextoAccionPrimaria="Configurar capacidad"
                                ComandoAccionPrimaria="{Binding AbrirModalConfigurarCommand}"
                                MostrarAccionPrimaria="{Binding PuedeEscribir}" />
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="resumen-operacion"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
+      <StackPanel Orientation="Horizontal" Spacing="10"
+                  IsVisible="{Binding Ocupado}"
+                  AutomationProperties.LiveSetting="Polite">
+        <ui:FAProgressRing IsActive="{Binding Ocupado}"
+                           IsIndeterminate="True"
+                           Width="18" Height="18"
+                           VerticalAlignment="Center" />
+        <TextBlock Text="Cargando capacidades institucionales…"
+                   Classes="texto-secundario"
+                   VerticalAlignment="Center" />
+      </StackPanel>
+      <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
+                    IsClosable="False"
+                    AutomationProperties.LiveSetting="Polite">
+        <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
+                             TextWrapping="Wrap" />
+      </ui:FAInfoBar>
       <Border Classes="tarjeta">
         <StackPanel Spacing="12">
           <DockPanel LastChildFill="True">
-            <Button DockPanel.Dock="Right" Content="Cargar capacidades" Classes="boton-secundario" Command="{Binding CargarCapacidadesCommand}" />
+            <Button DockPanel.Dock="Right" Content="Cargar capacidades" Classes="boton-secundario"
+                    AutomationProperties.Name="Cargar capacidades"
+                    Command="{Binding CargarCapacidadesCommand}" />
             <TextBlock Text="Matriz de capacidades" Classes="encabezado-tarjeta" VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
           </DockPanel>
           <TextBlock Text="Seleccione una capacidad de la tabla y pulse Configurar capacidad para modificar su estado o modalidad."

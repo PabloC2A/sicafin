@@ -8,6 +8,7 @@
         xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
         xmlns:material="using:Material.Icons.Avalonia"
         xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+        xmlns:ui="using:FluentAvalonia.UI.Controls"
         x:Class="SICAFIN.Escritorio.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding Titulo}"
@@ -316,21 +317,14 @@
                               AcercaDeSolicitado="AbrirAcercaDe" />
 
         <!-- Franja operativa para mensajes del canal y verificación pendiente. -->
-        <Border Grid.Row="1"
-                Margin="6,8,12,0"
-                Padding="14,10"
-                CornerRadius="{DynamicResource RadioMediano}"
-                Background="{DynamicResource ColorSuperficieAdvertencia}"
-                BorderBrush="{DynamicResource ColorAdvertencia}"
-                BorderThickness="1"
-                IsVisible="{Binding MostrarBannerEstado}">
-          <StackPanel Spacing="8">
-            <SelectableTextBlock Text="{Binding MensajeEstado}"
-                                 TextWrapping="Wrap"
-                                 Foreground="{DynamicResource ColorTextoAdvertencia}"
-                                 FontWeight="Medium"
-                                 AutomationProperties.LiveSetting="Polite"
-                                 IsVisible="{Binding MensajeEstado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <ui:FAInfoBar Grid.Row="1"
+                      Margin="6,8,12,0"
+                      Severity="Warning"
+                      IsOpen="{Binding MostrarBannerEstado}"
+                      Message="{Binding MensajeEstado}"
+                      IsClosable="False"
+                      AutomationProperties.LiveSetting="Polite">
+          <ui:FAInfoBar.ActionButton>
             <WrapPanel ItemSpacing="8" LineSpacing="6">
               <Button Content="Verificar operación pendiente"
                       Classes="accent"
@@ -349,8 +343,8 @@
                         Command="{Binding ReautenticarCapturaCommand}" />
               </StackPanel>
             </WrapPanel>
-          </StackPanel>
-        </Border>
+          </ui:FAInfoBar.ActionButton>
+        </ui:FAInfoBar>
 
         <!-- Región de contenido principal (último ContentControl lógico para navegación). -->
         <Grid x:Name="RegionContenido"

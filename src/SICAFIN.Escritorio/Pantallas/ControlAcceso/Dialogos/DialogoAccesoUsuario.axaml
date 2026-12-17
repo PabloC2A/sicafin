@@ -5,6 +5,7 @@
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoAccesoUsuario"
              x:DataType="pan:PantallaUsuariosViewModel">
   <dialogos:DialogoFormulario Titulo="Acceso de la cuenta"
@@ -16,10 +17,11 @@
                               Ocupado="{Binding Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12">
-        <Border Classes="banner-informativo"
-                IsVisible="{Binding MensajeInformativoActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-          <SelectableTextBlock Text="{Binding MensajeInformativoActual}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-        </Border>
+        <ui:FAInfoBar Severity="Informational"
+                      IsOpen="{Binding MensajeInformativoActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                      Message="{Binding MensajeInformativoActual}"
+                      IsClosable="False"
+                      AutomationProperties.LiveSetting="Polite" />
 
         <StackPanel Spacing="12" IsVisible="{Binding !HayConfirmacionAcceso}" IsEnabled="{Binding PuedeEditar}">
           <diseno:GrillaCamposAdaptativa AnchoColapso="500"
@@ -41,11 +43,13 @@
           </diseno:GrillaCamposAdaptativa>
         </StackPanel>
 
-        <Border Classes="banner-advertencia" IsVisible="{Binding HayConfirmacionAcceso}">
+        <ui:FAInfoBar Severity="Warning"
+                      IsOpen="{Binding HayConfirmacionAcceso}"
+                      IsClosable="False">
           <StackPanel Spacing="12">
-            <TextBlock Text="{Binding ConfirmacionAcceso}"
-                       TextWrapping="Wrap"
-                       AutomationProperties.LiveSetting="Polite" />
+            <SelectableTextBlock Text="{Binding ConfirmacionAcceso}"
+                                 TextWrapping="Wrap"
+                                 AutomationProperties.LiveSetting="Polite" />
             <WrapPanel HorizontalAlignment="Right" ItemSpacing="12" LineSpacing="8">
               <Button Classes="boton-secundario"
                       Content="Cancelar"
@@ -55,7 +59,7 @@
                       Command="{Binding ConfirmarGestionAccesoCommand}" />
             </WrapPanel>
           </StackPanel>
-        </Border>
+        </ui:FAInfoBar>
       </StackPanel>
     </dialogos:DialogoFormulario.ContenidoFormulario>
 

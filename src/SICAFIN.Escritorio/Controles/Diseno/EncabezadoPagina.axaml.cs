@@ -1,11 +1,8 @@
 ﻿using System.Windows.Input;
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 using Avalonia.Layout;
-using Avalonia.Markup.Xaml.MarkupExtensions;
-using Avalonia.Media;
+using FluentAvalonia.UI.Controls;
 using SICAFIN.Escritorio.Controles.Primitivos;
 
 namespace SICAFIN.Escritorio.Controles.Diseno;
@@ -27,6 +24,11 @@ public sealed partial class EncabezadoPagina : UserControl
     /// <summary>Propiedad del comando ejecutado al pulsar un nivel previo de la ruta.</summary>
     public static readonly StyledProperty<ICommand?> ComandoRutaProperty =
         AvaloniaProperty.Register<EncabezadoPagina, ICommand?>(nameof(ComandoRuta));
+
+    /// <summary>Propiedad de solo lectura con los segmentos visibles de la ruta de navegación.</summary>
+    public static readonly DirectProperty<EncabezadoPagina, IReadOnlyList<string>> SegmentosRutaProperty =
+        AvaloniaProperty.RegisterDirect<EncabezadoPagina, IReadOnlyList<string>>(
+            nameof(SegmentosRuta), encabezado => encabezado.SegmentosRuta);
 
     /// <summary>Acción opcional para abrir la guía de la pantalla activa.</summary>
     public static readonly StyledProperty<ICommand?> ComandoGuiaProperty =
@@ -107,6 +109,9 @@ public sealed partial class EncabezadoPagina : UserControl
         get => GetValue(ComandoRutaProperty);
         set => SetValue(ComandoRutaProperty, value);
     }
+
+    /// <summary>Segmentos visibles de la ruta de navegación.</summary>
+    public IReadOnlyList<string> SegmentosRuta => _segmentosRuta;
 
     /// <summary>Subtítulo descriptivo de la pantalla.</summary>
     public string Subtitulo
@@ -197,15 +202,16 @@ public sealed partial class EncabezadoPagina : UserControl
     {
         InitializeComponent();
         ActualizarVisibilidad();
+        ActualizarRuta();
     }
 
     /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == ComandoRutaProperty || change.Property == RutaNavegacionProperty)
+        if (change.Property == RutaNavegacionProperty)
         {
-            ActualizarEnlacesRuta();
+            ActualizarRuta();
         }
 
         if (change.Property == BoundsProperty)
@@ -223,13 +229,6 @@ public sealed partial class EncabezadoPagina : UserControl
         {
             ActualizarVisibilidad();
         }
-    }
-
-    /// <inheritdoc />
-    protected override void OnLoaded(RoutedEventArgs e)
-    {
-        base.OnLoaded(e);
-        ActualizarEnlacesRuta();
     }
 
     private void ActualizarDisposicionAdaptable()
@@ -276,66 +275,30 @@ public sealed partial class EncabezadoPagina : UserControl
         }
     }
 
-    private void ActualizarEnlacesRuta()
+    private void ActualizarRuta()
     {
-        var panel = this.FindControl<WrapPanel>("EnlacesRuta");
-        if (panel is null)
+        var segmentos = string.IsNullOrWhiteSpace(RutaNavegacion)
+            ? Array.Empty<string>()
+            : RutaNavegacion.Split('›', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        SetAndRaise(SegmentosRutaProperty, ref _segmentosRuta, segmentos);
+        if (this.FindControl<FABreadcrumbBar>("EnlacesRuta") is { } ruta)
+        {
+            ruta.IsVisible = segmentos.Length > 0;
+        }
+    }
+
+    private void OnRutaItemClicked(FABreadcrumbBar sender, FABreadcrumbBarItemClickedEventArgs args)
+    {
+        if (args.Item is not string segmento || ComandoRuta is not { } comando)
         {
             return;
         }
 
-        panel.Children.Clear();
-        var activo = !string.IsNullOrWhiteSpace(RutaNavegacion);
-        panel.IsVisible = activo;
-        if (!activo)
+        if (comando.CanExecute(segmento))
         {
-            return;
-        }
-
-        var partes = RutaNavegacion.Split('›', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        for (var i = 0; i < partes.Length; i++)
-        {
-            if (i > 0)
-            {
-                panel.Children.Add(CrearEtiqueta(" › "));
-            }
-
-            if (i == partes.Length - 1 || ComandoRuta is null)
-            {
-                panel.Children.Add(CrearEtiqueta(partes[i]));
-                continue;
-            }
-
-            var boton = new Button
-            {
-                Content = partes[i],
-                Padding = new Thickness(4, 2),
-                MinHeight = 24,
-                MinWidth = 24,
-                Background = Brushes.Transparent,
-                BorderThickness = new Thickness(0),
-                VerticalAlignment = VerticalAlignment.Center,
-                Command = ComandoRuta,
-                CommandParameter = partes[i],
-            };
-            boton.Classes.Add("enlace-ruta");
-            boton.Bind(FontSizeProperty, new DynamicResourceExtension("TamanoTextoLeyenda"));
-            boton.Bind(ForegroundProperty, new DynamicResourceExtension("ColorTextoSecundario"));
-            AutomationProperties.SetName(boton, "Ir a " + partes[i]);
-            ToolTip.SetTip(boton, "Ir a " + partes[i]);
-            panel.Children.Add(boton);
+            comando.Execute(segmento);
         }
     }
 
-    private static TextBlock CrearEtiqueta(string texto)
-    {
-        var etiqueta = new TextBlock
-        {
-            Text = texto,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        etiqueta.Bind(TextBlock.FontSizeProperty, new DynamicResourceExtension("TamanoTextoLeyenda"));
-        etiqueta.Bind(TextBlock.ForegroundProperty, new DynamicResourceExtension("ColorTextoSecundario"));
-        return etiqueta;
-    }
+    private IReadOnlyList<string> _segmentosRuta = Array.Empty<string>();
 }

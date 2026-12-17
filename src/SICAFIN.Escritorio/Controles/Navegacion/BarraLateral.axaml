@@ -5,6 +5,7 @@
              xmlns:navc="using:SICAFIN.Escritorio.Controles.Navegacion"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Controles.Navegacion.BarraLateral"
              x:DataType="vm:MainWindowViewModel"
              x:Name="RaizBarraLateral"
@@ -20,230 +21,142 @@
           CornerRadius="20"
           BoxShadow="{DynamicResource SombraTarjeta}"
           ClipToBounds="True">
-    <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
+    <ui:FANavigationView x:Name="NavegacionLateral"
+                         Classes="barra-lateral-navegacion"
+                         Background="Transparent"
+                         PaneDisplayMode="Left"
+                         OpenPaneLength="240"
+                         CompactPaneLength="64"
+                         IsPaneOpen="{Binding !BarraLateralColapsada, Mode=OneWay}"
+                         IsPaneToggleButtonVisible="False"
+                         IsBackButtonVisible="False"
+                         IsSettingsVisible="False"
+                         AlwaysShowHeader="False"
+                         ItemInvoked="AlInvocarItem"
+                         AutomationProperties.Name="Navegación principal">
+      <ui:FANavigationView.PaneHeader>
+        <StackPanel>
+          <Button x:Name="BotonInicioBarraLateral"
+                  Classes="barra-lateral-marca"
+                  Classes.colapsada="{Binding BarraLateralColapsada}"
+                  AutomationProperties.Name="Ir al inicio"
+                  ToolTip.Tip="Ir al inicio"
+                  Command="{Binding AbrirSeccionCommand}"
+                  CommandParameter="Inicio">
+            <Grid>
+              <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding BarraLateralExpandida}">
+                <Image Source="/Assets/Logos/sicafinSidebar.png" Width="38" Height="44" Stretch="Uniform" />
+                <StackPanel Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Text="SICAFIN" Classes="barra-lateral-marca-titulo" />
+                  <TextBlock Text="Sistema financiero" Classes="barra-lateral-leyenda" />
+                </StackPanel>
+              </StackPanel>
+              <Image Source="/Assets/Logos/sicafinSidebar.png"
+                     Width="32" Height="36" Stretch="Uniform"
+                     HorizontalAlignment="Center"
+                     IsVisible="{Binding BarraLateralColapsada}" />
+            </Grid>
+          </Button>
+          <Border Height="1"
+                  Margin="16,0"
+                  Background="{DynamicResource ColorSeparadorBarraLateral}" />
+        </StackPanel>
+      </ui:FANavigationView.PaneHeader>
 
-      <!-- Identidad institucional en cabecera del panel -->
-      <Button x:Name="BotonInicioBarraLateral"
-              Grid.Row="0"
-              Classes="barra-lateral-marca"
-              Classes.colapsada="{Binding BarraLateralColapsada}"
-              AutomationProperties.Name="Ir al inicio"
-              ToolTip.Tip="Ir al inicio"
-              Command="{Binding AbrirSeccionCommand}"
-              CommandParameter="Inicio">
-        <Grid>
-          <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding BarraLateralExpandida}">
-            <Image Source="/Assets/Logos/sicafinSidebar.png" Width="38" Height="44" Stretch="Uniform" />
-            <StackPanel Spacing="2" VerticalAlignment="Center">
-              <TextBlock Text="SICAFIN" Classes="barra-lateral-marca-titulo" />
-              <TextBlock Text="Sistema financiero" Classes="barra-lateral-leyenda" />
-            </StackPanel>
-          </StackPanel>
-          <Image Source="/Assets/Logos/sicafinSidebar.png"
-                 Width="32" Height="36" Stretch="Uniform"
-                 HorizontalAlignment="Center"
-                 IsVisible="{Binding BarraLateralColapsada}" />
-        </Grid>
-      </Button>
-
-      <Border Grid.Row="1"
-              Height="1"
-              Margin="16,0"
-              Background="{DynamicResource ColorSeparadorBarraLateral}" />
-
-      <ScrollViewer Grid.Row="2"
-                    Margin="0,6,0,0"
-                    HorizontalScrollBarVisibility="Disabled"
-                    VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="4">
-          <StackPanel x:Name="AccesosRapidosLateral"
-                      Margin="4,8,4,4"
-                      Spacing="6"
-                      IsVisible="{Binding TieneAccesosRapidosBarraLateral}">
-            <TextBlock Text="Accesos frecuentes"
-                       FontSize="{DynamicResource TamanoTextoLeyenda}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource ColorTextoSecundario}"
-                       Margin="16,0"
-                       IsVisible="{Binding BarraLateralExpandida}" />
-            <ItemsControl ItemsSource="{Binding AccesosRapidosBarraLateral}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <WrapPanel ItemsAlignment="Center" ItemSpacing="8" LineSpacing="6" />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:ElementoMenuLateral">
-                  <Button Classes="barra-lateral-acceso-rapido"
-                          Classes.seleccionado="{Binding Seleccionado}"
-                          AutomationProperties.Name="{Binding Titulo}"
-                          ToolTip.Tip="{Binding Titulo}"
-                          Command="{Binding $parent[navc:BarraLateral].((vm:MainWindowViewModel)DataContext).AbrirElementoLateralCommand}"
-                          CommandParameter="{Binding}"
-                          HorizontalAlignment="Center">
-                    <material:MaterialIcon Kind="{Binding Icono}"
-                                           Width="20" Height="20"
-                                           Foreground="{Binding $parent[Button].Foreground}" />
-                  </Button>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-
-          <StackPanel x:Name="MenuPrincipalLateral"
-                      Spacing="2"
-                      IsVisible="{Binding TieneElementosMenuLateral}">
-            <TextBlock Text="Menú principal"
-                       FontSize="{DynamicResource TamanoTextoLeyenda}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource ColorTextoSecundario}"
-                       Margin="20,10,20,4"
-                       IsVisible="{Binding BarraLateralExpandida}" />
-            <ItemsControl ItemsSource="{Binding ElementosMenuLateral}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:ElementoMenuLateral">
-                  <Button Classes="barra-lateral-elemento"
-                          Classes.colapsada="{Binding $parent[navc:BarraLateral].((vm:MainWindowViewModel)DataContext).BarraLateralColapsada}"
-                          Classes.seleccionado="{Binding Seleccionado}"
-                          AutomationProperties.Name="{Binding Titulo}"
-                          ToolTip.Tip="{Binding Titulo}"
-                          Command="{Binding $parent[navc:BarraLateral].((vm:MainWindowViewModel)DataContext).AbrirElementoLateralCommand}"
-                          CommandParameter="{Binding}">
-                    <Grid ColumnDefinitions="Auto,*">
-                      <Border Grid.ColumnSpan="2"
-                              Width="3" Height="20"
-                              Margin="-12,0,0,0"
-                              Background="{DynamicResource ColorAcentoBarraLateral}"
-                              CornerRadius="2"
-                              HorizontalAlignment="Left"
-                              VerticalAlignment="Center"
-                              IsVisible="{Binding Seleccionado}" />
-                      <material:MaterialIcon Grid.Column="0"
-                                             Kind="{Binding Icono}"
-                                             Width="20" Height="20"
-                                             Margin="{Binding $parent[navc:BarraLateral].((vm:MainWindowViewModel)DataContext).MargenIconoMenuLateral}"
-                                             VerticalAlignment="Center"
-                                             Foreground="{Binding $parent[Button].Foreground}" />
-                      <TextBlock Grid.Column="1"
-                                 Text="{Binding Titulo}"
-                                 FontSize="{DynamicResource TamanoTextoCuerpo}"
-                                 FontWeight="Medium"
-                                 Foreground="{Binding $parent[Button].Foreground}"
-                                 TextTrimming="CharacterEllipsis"
-                                 VerticalAlignment="Center"
-                                 IsVisible="{Binding $parent[navc:BarraLateral].((vm:MainWindowViewModel)DataContext).BarraLateralExpandida}" />
-                    </Grid>
-                  </Button>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-
-          <TextBlock Text="Menú principal"
+      <ui:FANavigationView.PaneCustomContent>
+        <StackPanel x:Name="AccesosRapidosLateral"
+                    Margin="4,8,4,4"
+                    Spacing="6"
+                    IsVisible="{Binding TieneAccesosRapidosBarraLateral}">
+          <TextBlock Text="Accesos frecuentes"
                      FontSize="{DynamicResource TamanoTextoLeyenda}"
                      FontWeight="SemiBold"
-                     Foreground="{DynamicResource ColorTextoSecundario}"
-                     Margin="20,6,20,4">
-            <TextBlock.IsVisible>
-              <MultiBinding Converter="{x:Static BoolConverters.And}">
-                <Binding Path="BarraLateralExpandida" />
-                <Binding Path="TienePantallasBarraLateral" />
-              </MultiBinding>
-            </TextBlock.IsVisible>
-          </TextBlock>
-          <ListBox x:Name="ListaPantallas"
-                     IsVisible="{Binding TienePantallasBarraLateral}"
-                   Classes="lista-barra-lateral"
-                   Classes.colapsada="{Binding BarraLateralColapsada}"
-                   ItemsSource="{Binding PantallasBarraLateral}"
-                   SelectedItem="{Binding PantallaActiva, Mode=TwoWay}"
-                   AutomationProperties.Name="Navegación de módulos">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="nav:IPantalla">
-              <Grid ColumnDefinitions="Auto,*" ToolTip.Tip="{Binding Titulo}">
-                <PathIcon Grid.Column="0"
-                          Data="{Binding Modulo, Converter={x:Static conv:ModuloAIconoConverter.Instancia}}"
-                          Width="18" Height="18"
-                          VerticalAlignment="Center"
-                          Foreground="{DynamicResource ColorTextoBarraLateral}" />
-                <StackPanel Grid.Column="1"
-                            Margin="12,0,0,0"
-                            Spacing="1"
-                            VerticalAlignment="Center"
-                            IsVisible="{Binding $parent[navc:BarraLateral].((vm:MainWindowViewModel)DataContext).BarraLateralExpandida}">
-                  <TextBlock Text="{Binding Titulo}"
-                             FontSize="{DynamicResource TamanoTextoCuerpo}"
-                             FontWeight="Medium"
-                             Foreground="{DynamicResource ColorTextoBarraLateral}"
-                             TextTrimming="CharacterEllipsis" />
-                  <TextBlock Text="{Binding Modulo}"
-                             Classes="barra-lateral-leyenda"
-                             TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-              </Grid>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-          </ListBox>
+                     Foreground="{DynamicResource ColorTextoBarraLateral}"
+                     Margin="16,0"
+                     IsVisible="{Binding BarraLateralExpandida}" />
+          <ItemsControl ItemsSource="{Binding AccesosRapidosBarraLateral}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel ItemsAlignment="Center" ItemSpacing="8" LineSpacing="6" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ElementoMenuLateral">
+                <Button Classes="barra-lateral-acceso-rapido"
+                        Classes.seleccionado="{Binding Seleccionado}"
+                        AutomationProperties.Name="{Binding Titulo}"
+                        ToolTip.Tip="{Binding Titulo}"
+                        Command="{Binding $parent[navc:BarraLateral].((vm:MainWindowViewModel)DataContext).AbrirElementoLateralCommand}"
+                        CommandParameter="{Binding}"
+                        HorizontalAlignment="Center">
+                  <material:MaterialIcon Kind="{Binding Icono}"
+                                         Width="20" Height="20"
+                                         Foreground="{Binding $parent[Button].Foreground}" />
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
-      </ScrollViewer>
+      </ui:FANavigationView.PaneCustomContent>
 
-      <Border Grid.Row="3"
-              Height="1"
-              Margin="20,0"
-              Background="{DynamicResource ColorSeparadorBarraLateral}" />
+      <ui:FANavigationView.PaneFooter>
+        <StackPanel>
+          <Border Height="1"
+                  Margin="20,0"
+                  Background="{DynamicResource ColorSeparadorBarraLateral}" />
+          <StackPanel x:Name="PieBarraLateral" Margin="8,12" Spacing="10">
+            <Grid ColumnDefinitions="40,*" ColumnSpacing="10" Margin="8,0" IsVisible="{Binding BarraLateralExpandida}">
+              <Border Width="40" Height="40" CornerRadius="20"
+                      Background="{DynamicResource ColorAcentoBarraLateral}">
+                <TextBlock Classes="barra-lateral-inicial"
+                           Text="{Binding InicialUsuario}"
+                           FontSize="16" Margin="0,0,0,1" />
+              </Border>
+              <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="{Binding EtiquetaUsuario}"
+                           ToolTip.Tip="{Binding EtiquetaUsuario}"
+                           TextTrimming="CharacterEllipsis"
+                           TextWrapping="NoWrap"
+                           MaxWidth="180"
+                           FontSize="{DynamicResource TamanoTextoCuerpo}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource ColorTextoBarraLateral}"
+                           HorizontalAlignment="Left" />
+                <TextBlock Text="{Binding SubtituloUsuario}"
+                           TextTrimming="CharacterEllipsis"
+                           MaxWidth="180"
+                           Classes="barra-lateral-leyenda"
+                           HorizontalAlignment="Left" />
+              </StackPanel>
+            </Grid>
 
-      <!-- Pie lateral con identidad de sesión -->
-      <StackPanel x:Name="PieBarraLateral" Grid.Row="4" Margin="8,12" Spacing="10">
-        <Grid ColumnDefinitions="40,*" ColumnSpacing="10" Margin="8,0" IsVisible="{Binding BarraLateralExpandida}">
-          <Border Width="40" Height="40" CornerRadius="20"
-                  Background="{DynamicResource ColorAcentoBarraLateral}">
-            <TextBlock Classes="barra-lateral-inicial"
-                       Text="{Binding InicialUsuario}"
-                       FontSize="16" Margin="0,0,0,1" />
-          </Border>
-          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-            <TextBlock Text="{Binding EtiquetaUsuario}"
-                       ToolTip.Tip="{Binding EtiquetaUsuario}"
-                       TextTrimming="CharacterEllipsis"
-                       TextWrapping="NoWrap"
-                       MaxWidth="180"
-                       FontSize="{DynamicResource TamanoTextoCuerpo}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource ColorTextoBarraLateral}"
-                       HorizontalAlignment="Left" />
-            <TextBlock Text="{Binding SubtituloUsuario}"
-                       TextTrimming="CharacterEllipsis"
-                       MaxWidth="180"
-                       Classes="barra-lateral-leyenda"
-                       HorizontalAlignment="Left" />
+            <Border Width="36" Height="36" CornerRadius="18"
+                    Background="{DynamicResource ColorAcentoBarraLateral}"
+                    HorizontalAlignment="Center"
+                    IsVisible="{Binding BarraLateralColapsada}"
+                    ToolTip.Tip="{Binding EtiquetaUsuario}">
+              <TextBlock Classes="barra-lateral-inicial"
+                         Text="{Binding InicialUsuario}"
+                         FontSize="{DynamicResource TamanoTextoCuerpo}" />
+            </Border>
+
+            <Button x:Name="BotonCerrarSesionBarraLateral"
+                    Classes="barra-lateral-cerrar-sesion"
+                    AutomationProperties.Name="Cerrar sesión"
+                    ToolTip.Tip="Cerrar sesión"
+                    Command="{Binding CerrarSesionCommand}"
+                    IsVisible="{Binding EstaAutenticado}">
+              <StackPanel Orientation="Horizontal" Spacing="9" HorizontalAlignment="Center">
+                <material:MaterialIcon Kind="Logout" Width="18" Height="18" />
+                <TextBlock Text="Cerrar sesión"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"
+                           IsVisible="{Binding BarraLateralExpandida}" />
+              </StackPanel>
+            </Button>
           </StackPanel>
-        </Grid>
-
-        <Border Width="36" Height="36" CornerRadius="18"
-                Background="{DynamicResource ColorAcentoBarraLateral}"
-                HorizontalAlignment="Center"
-                IsVisible="{Binding BarraLateralColapsada}"
-                ToolTip.Tip="{Binding EtiquetaUsuario}">
-          <TextBlock Classes="barra-lateral-inicial"
-                     Text="{Binding InicialUsuario}"
-                     FontSize="{DynamicResource TamanoTextoCuerpo}" />
-        </Border>
-
-        <Button x:Name="BotonCerrarSesionBarraLateral"
-                Classes="barra-lateral-cerrar-sesion"
-                AutomationProperties.Name="Cerrar sesión"
-                ToolTip.Tip="Cerrar sesión"
-                Command="{Binding CerrarSesionCommand}"
-                IsVisible="{Binding EstaAutenticado}">
-          <StackPanel Orientation="Horizontal" Spacing="9" HorizontalAlignment="Center">
-            <material:MaterialIcon Kind="Logout" Width="18" Height="18" />
-            <TextBlock Text="Cerrar sesión"
-                       FontWeight="SemiBold"
-                       VerticalAlignment="Center"
-                       IsVisible="{Binding BarraLateralExpandida}" />
-          </StackPanel>
-        </Button>
-      </StackPanel>
-    </Grid>
+        </StackPanel>
+      </ui:FANavigationView.PaneFooter>
+    </ui:FANavigationView>
   </Border>
 </UserControl>

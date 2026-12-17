@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FluentAvalonia.UI.Controls;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Dialogos;
@@ -594,13 +595,23 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 
                 var barraSuperior = Assert.Single(ventana.GetLogicalDescendants().OfType<BarraSuperior>());
                 var menuInstitucion = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuInstitucion"));
-                var grupos = Assert.IsType<MenuFlyout>(menuInstitucion.Flyout).Items.OfType<MenuItem>().ToArray();
+                static string TextoMenu(FAMenuFlyoutItemBase item) => item switch
+                {
+                    FAMenuFlyoutItem menuItem => menuItem.Text,
+                    FAMenuFlyoutSubItem subItem => subItem.Text,
+                    _ => string.Empty,
+                };
+                static FAMenuFlyoutItemBase[] Elementos(FAMenuFlyout flyout) =>
+                    [.. flyout.Items.OfType<FAMenuFlyoutItemBase>().Where(item => item is not FAMenuFlyoutSeparator)];
+
+                var grupos = Elementos(Assert.IsType<FAMenuFlyout>(menuInstitucion.Flyout));
                 Assert.Equal(
                     ["Gobierno", "Cumplimiento", "Privacidad y seguridad"],
-                    grupos.Select(g => Assert.IsType<EtiquetaIcono>(g.Header).Texto));
+                    grupos.Select(TextoMenu));
 
-                var verCumplimiento = Assert.Single(grupos[1].Items.OfType<MenuItem>(),
-                    item => item.Header is EtiquetaIcono { Texto: "Ver Cumplimiento" });
+                var verCumplimiento = Assert.Single(
+                    Assert.IsType<FAMenuFlyoutSubItem>(grupos[1]).Items.OfType<FAMenuFlyoutItem>(),
+                    item => item.Text == "Ver Cumplimiento");
                 verCumplimiento.Command!.Execute(verCumplimiento.CommandParameter);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal("Inicio › Institución › Cumplimiento", comp.ModeloPrincipal.SeccionAbierta?.Ruta);
@@ -613,9 +624,9 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                     t => t.IsEffectivelyVisible && t.Text is { } txt && txt.Contains("no transmite reportes a la UAFE", StringComparison.OrdinalIgnoreCase));
 
                 var menuAdmin = Assert.IsType<Button>(barraSuperior.FindControl<Button>("MenuAdministracion"));
-                var gruposAdmin = Assert.IsType<MenuFlyout>(menuAdmin.Flyout).Items.OfType<MenuItem>().ToArray();
+                var gruposAdmin = Elementos(Assert.IsType<FAMenuFlyout>(menuAdmin.Flyout));
                 Assert.Equal(["Usuarios", "Organización", "Sistema", "Productos"],
-                    gruposAdmin.Select(g => Assert.IsType<EtiquetaIcono>(g.Header).Texto));
+                    gruposAdmin.Select(TextoMenu));
 
                 var multasVm = Pant<PantallaMultasSociosViewModel>(comp);
                 comp.ModeloPrincipal.AbrirPantallaCommand.Execute(multasVm);

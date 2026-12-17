@@ -4,6 +4,8 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaGestionDocumental"
              x:DataType="pan:PantallaGestionDocumentalViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -21,12 +23,24 @@
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="resumen-operacion"
-              IsVisible="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-      </Border>
+      <StackPanel Orientation="Horizontal" Spacing="10"
+                  IsVisible="{Binding Ocupado}"
+                  AutomationProperties.LiveSetting="Polite">
+        <ui:FAProgressRing IsActive="{Binding Ocupado}"
+                           IsIndeterminate="True"
+                           Width="18" Height="18"
+                           VerticalAlignment="Center" />
+        <TextBlock Text="Procesando gestión documental…"
+                   Classes="texto-secundario"
+                   VerticalAlignment="Center" />
+      </StackPanel>
+      <ui:FAInfoBar IsOpen="{Binding Mensaje, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
+                    IsClosable="False"
+                    AutomationProperties.LiveSetting="Polite">
+        <SelectableTextBlock x:Name="ResultadoOperacion" Text="{Binding Mensaje}"
+                             TextWrapping="Wrap" />
+      </ui:FAInfoBar>
 
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Expedientes y documentos financieros">
@@ -34,6 +48,8 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar expediente documental" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <TextBlock Text="Busque el socio y consulte el expediente por tipo y referencia de entidad antes de registrar documentos."
+                           Classes="texto-secundario" TextWrapping="Wrap" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="10">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Buscar socio por documento" Classes="etiqueta-campo" />
@@ -71,6 +87,8 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Registrar política institucional o nueva versión" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <TextBlock Text="Indique la vigencia en el calendario y asocie la política existente cuando registre una nueva versión."
+                           Classes="texto-secundario" TextWrapping="Wrap" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="Código de política *" Texto="{Binding CodigoPolitica}" />
                   <StackPanel Spacing="4">
@@ -79,8 +97,16 @@
                               HorizontalAlignment="Stretch" AutomationProperties.Name="Ámbito política" />
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Nombre de política *" Texto="{Binding NombrePolitica}" />
-                  <form:CampoTexto Etiqueta="Vigente desde (yyyy-MM-dd) *" Texto="{Binding VigenteDesdePolitica}" />
-                  <form:CampoTexto Etiqueta="Vigente hasta (opcional)" Texto="{Binding VigenteHastaPolitica}" />
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaVigenteDesdePolitica" Text="Vigente desde *" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding VigenteDesdePolitica, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                                     AutomationProperties.LabeledBy="{Binding #EtiquetaVigenteDesdePolitica}" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock x:Name="EtiquetaVigenteHastaPolitica" Text="Vigente hasta (opcional)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding VigenteHastaPolitica, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                                     AutomationProperties.LabeledBy="{Binding #EtiquetaVigenteHastaPolitica}" />
+                  </StackPanel>
                   <form:CampoTexto Etiqueta="ID política existente (para nueva versión)" Texto="{Binding PoliticaIdVersion}" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Autorización externa (opcional)" Classes="etiqueta-campo" />
