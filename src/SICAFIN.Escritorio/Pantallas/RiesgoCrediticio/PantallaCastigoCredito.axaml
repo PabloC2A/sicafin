@@ -3,7 +3,6 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
-             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCastigoCredito"
              x:DataType="pan:PantallaCastigoCreditoViewModel">
@@ -18,12 +17,6 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ui:FAInfoBar Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
-                    IsClosable="False"
-                    IsVisible="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    AutomationProperties.LiveSetting="Polite">
-        <SelectableTextBlock Text="{Binding MensajeErrorActual}" TextWrapping="Wrap" />
-      </ui:FAInfoBar>
       <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
                          Width="24" Height="24" HorizontalAlignment="Center"
                          AutomationProperties.Name="Procesando castigo de crédito"

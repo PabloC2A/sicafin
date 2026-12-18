@@ -1,7 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
-             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -31,11 +30,6 @@
       <ui:FAProgressRing AutomationProperties.Name="Procesando cobranza y precancelación"
                          AutomationProperties.LiveSetting="Polite" Width="24" Height="24"
                          IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" />
-      <ui:FAInfoBar IsOpen="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
-                    IsClosable="False">
-        <SelectableTextBlock Name="ErrorCobranza" Text="{Binding MensajeErrorActual}" TextWrapping="Wrap" />
-      </ui:FAInfoBar>
       <Border Classes="resumen-operacion"
               IsVisible="{Binding ResumenGestion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding ResumenGestion}" TextWrapping="Wrap" />
@@ -50,14 +44,14 @@
                       Command="{Binding ConsultarCreditoDeSesionCommand}" IsEnabled="{Binding PuedeConsultarMora}" />
             </WrapPanel>
 
-            <WrapPanel ItemSpacing="12" LineSpacing="12">
+            <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoColapso="700" ColumnSpacing="12" RowSpacing="12">
               <tarjetas:TarjetaKpi Etiqueta="Créditos en mora" Valor="{Binding TotalCreditosEnMora}"
                                    Subtexto="Cartera consultada" Icono="Creditos" />
               <tarjetas:TarjetaKpi Etiqueta="En etapa judicial" Valor="{Binding TotalEtapaJudicial}"
                                    Subtexto="Según la etapa sugerida" Icono="Advertencia" TipoTendencia="advertencia" />
               <tarjetas:TarjetaKpi Etiqueta="Mayor mora" Valor="{Binding MaximoDiasMora}"
                                    Subtexto="Días del crédito más vencido" Icono="Calendario" />
-            </WrapPanel>
+            </diseno:GrillaCamposAdaptativa>
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">

@@ -71,7 +71,8 @@ public sealed class CobranzaUxPruebas
         var xaml = File.ReadAllText(ruta);
         Assert.DoesNotContain("<ProgressBar", xaml, StringComparison.Ordinal);
         Assert.Contains("FAProgressRing", xaml, StringComparison.Ordinal);
-        Assert.Contains("FAInfoBar", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("FAInfoBar", xaml, StringComparison.Ordinal);
+        Assert.Contains("GrillaCamposAdaptativa ColumnasMaximas=\"3\"", xaml, StringComparison.Ordinal);
         Assert.Equal(2, Contar(xaml, "ColumnDefinitions=\"150,*,105,105,55,65,95,105\""));
         Assert.DoesNotContain("Text=\"{Binding EstadoCartera}\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Text=\"{Binding EtapaSugerida}\"", xaml, StringComparison.Ordinal);

@@ -91,6 +91,43 @@ public sealed class SeguridadEscritorioPruebas
     }
 
     [Fact]
+    public Task GrillaKpiDistribuyeCincoTarjetasYColapsaEnEstrecho() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var grilla = new GrillaCamposAdaptativa
+            {
+                AnchoColapso = 700,
+                AnchoMinimoColumna = 180,
+                ColumnasMaximas = 6,
+                ColumnSpacing = 12,
+            };
+            for (var i = 0; i < 5; i++)
+            {
+                grilla.Children.Add(new TextBlock { Text = $"Estado {i}" });
+            }
+
+            var ventana = new Window { Width = 1080, Height = 400, Content = grilla };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(5, grilla.ColumnDefinitions.Count);
+                Assert.All(grilla.Children, tarjeta => Assert.InRange(tarjeta.Bounds.Width, 190, 230));
+
+                ventana.Width = 620;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Single(grilla.ColumnDefinitions);
+                Assert.All(grilla.Children, tarjeta => Assert.InRange(tarjeta.Bounds.Width, 590, 620));
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
     [Trait("Criterio", "U-00/CA-6")]
     public async Task CampoContrasenia_AlternaVisibilidadCambioIconoYOcultaAlVaciarTexto()
     {

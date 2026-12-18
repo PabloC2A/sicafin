@@ -1,17 +1,30 @@
 ﻿using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Tesoreria;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Órdenes de pago y de ingreso en ventanilla con doble firma y licitud.</summary>
-public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio canal)
-    : PantallaConConfirmacionViewModel(canal), IPantalla
+public sealed partial class PantallaOrdenesTesoreriaViewModel
+    : PantallaConConfirmacionViewModel, IPantalla
 {
+    private readonly CancellationTokenSource?[] _consultas = new CancellationTokenSource?[2];
+    private bool _liberada;
+
+    public PantallaOrdenesTesoreriaViewModel(CanalServicio canal) : base(canal)
+    {
+        BuscadorSocioIngreso = new BuscadorSocioPredictivoViewModel(canal, SeleccionarSocioIngresoAsync, ConfirmarTextoSocioIngresoAsync);
+        BuscadorSocioIngreso.PropertyChanged += AlEditarSocioIngreso;
+    }
+
+    public BuscadorSocioPredictivoViewModel BuscadorSocioIngreso { get; }
+
     /// <inheritdoc />
     public string Titulo => "Órdenes de ingreso y pago";
 
@@ -26,7 +39,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
     ];
 
 
-    public IReadOnlyList<string> FormasLicitud { get; } = ["EFECTIVO", "TRANSFERENCIA"];
+    public IReadOnlyList<string> FormasLicitud { get; } = ["Efectivo", "Transferencia"];
     public ObservableCollection<OpcionUsuarioCatalogo> SupervisoresDisponibles { get; } = [];
 
     [ObservableProperty] public partial int IndicePestana { get; set; }
@@ -63,6 +76,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
 
     [ObservableProperty] public partial string AprobadoPorPago { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenOrdenPago { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string AvisoOrdenPago { get; private set; } = string.Empty;
 
     // --- Tab 1: Orden de ingreso ---
     [ObservableProperty]
@@ -96,13 +110,22 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
     [ObservableProperty] public partial string BeneficiarioFinalLicitud { get; set; } = string.Empty;
     [ObservableProperty] public partial string OrigenFondosLicitud { get; set; } = string.Empty;
     [ObservableProperty] public partial string DestinoFondosLicitud { get; set; } = string.Empty;
-    [ObservableProperty] public partial string FormaLicitud { get; set; } = "EFECTIVO";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FormaLicitudEtiqueta))]
+    public partial string FormaLicitud { get; set; } = "EFECTIVO";
+
+    public string FormaLicitudEtiqueta
+    {
+        get => FormaLicitud == "TRANSFERENCIA" ? "Transferencia" : "Efectivo";
+        set => FormaLicitud = value == "Transferencia" ? "TRANSFERENCIA" : "EFECTIVO";
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenArchivoLicitud))]
     public partial string ArchivoLicitudId { get; set; } = string.Empty;
 
     [ObservableProperty] public partial string ResumenOrdenIngreso { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string AvisoOrdenIngreso { get; private set; } = string.Empty;
 
     public string ResumenTurnoPago => FormatearResumenOpcional(
         TurnoPagoId,
@@ -152,7 +175,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
     private static string FormatearResumenOpcional(string valor, string mensajeVacio, string etiqueta) =>
         string.IsNullOrWhiteSpace(valor)
             ? mensajeVacio
-            : $"{etiqueta} ({valor.Trim()}).";
+            : $"{etiqueta}.";
 
     private static string FormatearResumenConNombre(string id, string nombre, string mensajeVacio)
     {
@@ -162,8 +185,8 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
         }
 
         return string.IsNullOrWhiteSpace(nombre)
-            ? $"Vinculado ({id.Trim()})."
-            : $"{nombre} ({id.Trim()}).";
+            ? "Persona vinculada."
+            : nombre;
     }
 
     partial void OnNombreBeneficiarioEncontradoChanged(string value) => OnPropertyChanged(nameof(ResumenPersonaBeneficiario));
@@ -248,58 +271,151 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
 
                 return (true, null);
             },
-            ct);
+            ct, 1);
 
-    [RelayCommand]
-    private Task BuscarSocioIngresoAsync(CancellationToken ct) =>
-        BuscarPersonaPorDocumentoAsync(
-            IdentificacionSocioIngresoBusqueda,
-            socio =>
-            {
-                if (!socio.EsSocio || string.IsNullOrWhiteSpace(socio.SocioId))
-                {
-                    return (false, "La persona encontrada no tiene una ficha de socio activa.");
-                }
+    private Task SeleccionarSocioIngresoAsync(OpcionBusquedaSocio socio)
+    {
+        if (_liberada || !PuedeEditar || !PuedeOrdenIngreso || string.IsNullOrWhiteSpace(socio.SocioId))
+        {
+            return Task.CompletedTask;
+        }
 
-                SocioIngresoId = socio.SocioId;
-                NombreSocioIngresoEncontrado = socio.NombreCompleto;
-                return (true, null);
-            },
-            ct);
+        BuscadorSocioIngreso.Texto = socio.Identificacion;
+        SocioIngresoId = socio.SocioId;
+        NombreSocioIngresoEncontrado = socio.NombreCompleto;
+        return Task.CompletedTask;
+    }
+
+    private Task ConfirmarTextoSocioIngresoAsync(string texto)
+    {
+        AvisoSocioIngreso = string.IsNullOrWhiteSpace(texto) || !string.IsNullOrEmpty(SocioIngresoId)
+            ? string.Empty : "Seleccione un socio de las sugerencias.";
+        return Task.CompletedTask;
+    }
+
+    [ObservableProperty] public partial string AvisoSocioIngreso { get; private set; } = string.Empty;
+
+    private void AlEditarSocioIngreso(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
+            return;
+        }
+
+        SocioIngresoId = NombreSocioIngresoEncontrado = AvisoSocioIngreso = string.Empty;
+    }
+
+    partial void OnIdentificacionBeneficiarioBusquedaChanged(string value)
+    {
+        _consultas[0]?.Cancel();
+        if (BeneficiarioNombre == NombreBeneficiarioEncontrado) BeneficiarioNombre = string.Empty;
+        PersonaBeneficiarioId = NombreBeneficiarioEncontrado = string.Empty;
+    }
+
+    partial void OnIdentificacionPersonaEntregaBusquedaChanged(string value)
+    {
+        _consultas[1]?.Cancel();
+        if (QuienEntregaNombre == NombrePersonaEntregaEncontrado) QuienEntregaNombre = string.Empty;
+        PersonaEntregaId = NombrePersonaEntregaEncontrado = string.Empty;
+    }
 
     private async Task BuscarPersonaPorDocumentoAsync(
         string identificacion,
         Func<SocioRapidoEncontrado, (bool Exito, string? Aviso)> asignarResultado,
-        CancellationToken ct)
+        CancellationToken ct,
+        int indice = 0)
     {
+        _consultas[indice]?.Cancel();
+        using var consulta = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _consultas[indice] = consulta;
+        if (indice == 0)
+        {
+            BuscandoBeneficiario = true;
+        }
+        else
+        {
+            BuscandoPersonaEntrega = true;
+        }
+
         var documento = identificacion.Trim();
-        if (documento.Length < 5)
+        try
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un número de cédula o RUC válido para buscar.");
-            return;
+            if (documento.Length < 5)
+            {
+                AvisoBusqueda("Ingrese un número de cédula o RUC válido para buscar.");
+                return;
+            }
+
+            var tipoDocumento = documento.Length == 13 ? "R" : "C";
+            var (persona, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
+                Canal, tipoDocumento, documento, Plazo(), consulta.Token);
+            var actual = indice == 0 ? IdentificacionBeneficiarioBusqueda : IdentificacionPersonaEntregaBusqueda;
+            if (_liberada || consulta.IsCancellationRequested || !ReferenceEquals(_consultas[indice], consulta)
+                || !string.Equals(actual.Trim(), documento, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            if (persona is null)
+            {
+                AvisoBusqueda(aviso ?? "No se encontró ninguna persona registrada con esa identificación.");
+                return;
+            }
+
+            var (asignado, avisoAsignacion) = asignarResultado(persona);
+            AvisoBusqueda(asignado ? string.Empty : avisoAsignacion ?? "No se pudo vincular la persona encontrada.");
+        }
+        catch (OperationCanceledException) when (consulta.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (ReferenceEquals(_consultas[indice], consulta))
+            {
+                _consultas[indice] = null;
+                if (indice == 0)
+                {
+                    BuscandoBeneficiario = false;
+                }
+                else
+                {
+                    BuscandoPersonaEntrega = false;
+                }
+            }
+        }
+    }
+
+    [ObservableProperty] public partial bool BuscandoBeneficiario { get; private set; }
+    [ObservableProperty] public partial bool BuscandoPersonaEntrega { get; private set; }
+
+    private void AvisoBusqueda(string aviso)
+    {
+        if (aviso.Length > 0)
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
+
+    internal void AlDesmontarVista()
+    {
+        foreach (var consulta in _consultas)
+        {
+            consulta?.Cancel();
         }
 
-        var tipoDocumento = documento.Length == 13 ? "R" : "C";
-        var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
-            Canal,
-            tipoDocumento,
-            documento,
-            Plazo(),
-            ct);
-        if (socio is null)
+        CancelarConfirmacion();
+    }
+
+    protected override void AlLiberar()
+    {
+        _liberada = true;
+        BuscadorSocioIngreso.PropertyChanged -= AlEditarSocioIngreso;
+        foreach (var consulta in _consultas)
         {
-            PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró ninguna persona registrada con esa identificación.");
-            return;
+            consulta?.Cancel();
         }
 
-        var (asignado, avisoAsignacion) = asignarResultado(socio);
-        if (!asignado)
-        {
-            PublicarAviso(TipoNotificacion.Advertencia, avisoAsignacion ?? "No se pudo vincular la persona encontrada.");
-            return;
-        }
-
-        PublicarAviso(TipoNotificacion.Exito, $"Persona seleccionada: {socio.NombreCompleto}.");
+        base.AlLiberar();
     }
 
     /// <inheritdoc />
@@ -327,10 +443,6 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
             TurnoIngresoId = turnoId;
         }
 
-        if (Canal.Operativo.UltimoSocioId is { Length: > 0 } socioId)
-        {
-            SocioIngresoId = socioId;
-        }
 
         if (Canal.Operativo.UltimaSolicitudAprobacionId is { Length: > 0 } solId)
         {
@@ -342,6 +454,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
     [RelayCommand]
     private void RegistrarOrdenPago()
     {
+        AvisoOrdenPago = string.Empty;
         if (!PuedeEditar || !PuedeOrdenPago)
         {
             return;
@@ -361,7 +474,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
             || string.IsNullOrWhiteSpace(DocumentoSoportePago)
             || string.IsNullOrWhiteSpace(ConceptoPago))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique turno, beneficiario obligatorio, monto positivo, documento soporte, concepto y campos opcionales.");
+            AvisoOrdenPago = "Verifique turno, beneficiario obligatorio, monto positivo, documento soporte, concepto y campos opcionales.";
             return;
         }
 
@@ -379,14 +492,42 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
             AprobadoPor = aprobadoPor,
         };
 
+        var contexto = ContextoPago();
         PrepararConfirmacion(
             "Confirmar orden de pago",
             "Verifique el beneficiario, concepto y monto antes de registrar el egreso en caja.",
             $"Beneficiario: {(solicitud.BeneficiarioNombre.Length > 0 ? solicitud.BeneficiarioNombre : solicitud.PersonaBeneficiarioId)}\nConcepto: {solicitud.Concepto}\nMonto: {FormatosOperativos.FormatearDolares(monto)}",
             "Registrar orden de pago",
             token => EnviarOrdenPagoAsync(solicitud, token),
-            () => PuedeOrdenPago);
+            () => PuedeOrdenPago && contexto.SequenceEqual(ContextoPago()));
     }
+
+    private static string NormalizarId(string? valor) =>
+        Guid.TryParse(valor, out var id) ? id.ToString("D") : valor?.Trim() ?? string.Empty;
+
+    private static string NormalizarMonto(string valor) =>
+        FormatosOperativos.TryParseCentavos(valor, out var centavos)
+            ? centavos.ToString(System.Globalization.CultureInfo.InvariantCulture) : valor.Trim();
+
+    private string[] ContextoPago() =>
+    [
+        NormalizarId(string.IsNullOrWhiteSpace(TurnoPagoId) ? Canal.Operativo.TurnoActivoId : TurnoPagoId),
+        NormalizarId(PersonaBeneficiarioId), NormalizarId(ProveedorPagoId), BeneficiarioNombre.Trim(),
+        ConceptoPago.Trim(), NormalizarMonto(MontoPagoTexto), DocumentoSoportePago.Trim(),
+        CodigoCuentaPago.Trim(), NormalizarId(string.IsNullOrWhiteSpace(SolicitudAprobacionPagoId)
+            ? Canal.Operativo.UltimaSolicitudAprobacionId : SolicitudAprobacionPagoId), NormalizarId(AprobadoPorPago),
+    ];
+
+    private string[] ContextoIngreso() =>
+    [
+        NormalizarId(string.IsNullOrWhiteSpace(TurnoIngresoId) ? Canal.Operativo.TurnoActivoId : TurnoIngresoId),
+        NormalizarId(PersonaEntregaId), NormalizarId(SocioIngresoId), QuienEntregaNombre.Trim(),
+        ConceptoIngreso.Trim(), NormalizarMonto(MontoIngresoTexto), DocumentoSoporteIngreso.Trim(),
+        CodigoCuentaIngreso.Trim(), NormalizarId(string.IsNullOrWhiteSpace(SolicitudAprobacionIngresoId)
+            ? Canal.Operativo.UltimaSolicitudAprobacionId : SolicitudAprobacionIngresoId), NormalizarId(AprobadoPorIngreso),
+        BeneficiarioFinalLicitud.Trim(), OrigenFondosLicitud.Trim(), DestinoFondosLicitud.Trim(),
+        string.IsNullOrWhiteSpace(FormaLicitud) ? "EFECTIVO" : FormaLicitud, NormalizarId(ArchivoLicitudId),
+    ];
 
     private Task EnviarOrdenPagoAsync(RegistrarOrdenPagoSolicitud solicitud, CancellationToken ct) =>
         EjecutarEscrituraAsync(
@@ -405,7 +546,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
                 {
                     Canal.Operativo.UltimaSolicitudAprobacionId = r.SolicitudAprobacionId;
                     SolicitudAprobacionPagoId = r.SolicitudAprobacionId;
-                    ResumenOrdenPago = $"Pendiente doble firma · Solicitud {r.SolicitudAprobacionId}";
+                    ResumenOrdenPago = $"Pendiente doble firma · solicitud de aprobación registrada";
                     PublicarAviso(TipoNotificacion.Advertencia, "La orden de pago requiere doble firma antes de aplicarse.");
                     return;
                 }
@@ -420,6 +561,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
     [RelayCommand]
     private void RegistrarOrdenIngreso()
     {
+        AvisoOrdenIngreso = string.Empty;
         if (!PuedeEditar || !PuedeOrdenIngreso)
         {
             return;
@@ -439,7 +581,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
             || string.IsNullOrWhiteSpace(QuienEntregaNombre)
             || string.IsNullOrWhiteSpace(ConceptoIngreso))
         {
-            PublicarAviso(TipoNotificacion.Error, "Verifique turno, persona que entrega obligatoria, monto positivo, concepto y campos opcionales.");
+            AvisoOrdenIngreso = "Verifique turno, persona que entrega obligatoria, monto positivo, concepto y campos opcionales.";
             return;
         }
 
@@ -472,13 +614,14 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
             };
         }
 
+        var contexto = ContextoIngreso();
         PrepararConfirmacion(
             "Confirmar orden de ingreso",
             "Verifique quien entrega, concepto y monto antes de registrar el ingreso en caja.",
             $"Entrega: {(solicitud.QuienEntregaNombre.Length > 0 ? solicitud.QuienEntregaNombre : solicitud.PersonaEntregaId)}\nConcepto: {solicitud.Concepto}\nMonto: {FormatosOperativos.FormatearDolares(monto)}",
             "Registrar orden de ingreso",
             token => EnviarOrdenIngresoAsync(solicitud, token),
-            () => PuedeOrdenIngreso);
+            () => PuedeOrdenIngreso && contexto.SequenceEqual(ContextoIngreso()));
     }
 
     private Task EnviarOrdenIngresoAsync(RegistrarOrdenIngresoSolicitud solicitud, CancellationToken ct) =>
@@ -498,7 +641,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
                 {
                     Canal.Operativo.UltimaSolicitudAprobacionId = r.SolicitudAprobacionId;
                     SolicitudAprobacionIngresoId = r.SolicitudAprobacionId;
-                    ResumenOrdenIngreso = $"Pendiente doble firma · Solicitud {r.SolicitudAprobacionId}";
+                    ResumenOrdenIngreso = $"Pendiente doble firma · solicitud de aprobación registrada";
                     PublicarAviso(TipoNotificacion.Advertencia, "La orden de ingreso requiere doble firma antes de aplicarse.");
                     return;
                 }
@@ -523,6 +666,9 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel(CanalServicio cana
             CodigoCuentaIngreso = SolicitudAprobacionIngresoId = AprobadoPorIngreso =
             BeneficiarioFinalLicitud = OrigenFondosLicitud = DestinoFondosLicitud = ArchivoLicitudId =
             ResumenOrdenIngreso = string.Empty;
+        BuscadorSocioIngreso.Texto = string.Empty;
+        AvisoSocioIngreso = string.Empty;
+        AvisoOrdenPago = AvisoOrdenIngreso = string.Empty;
         FormaLicitud = "EFECTIVO";
         SupervisorPagoSeleccionado = SupervisoresDisponibles.FirstOrDefault();
         SupervisorIngresoSeleccionado = SupervisoresDisponibles.FirstOrDefault();

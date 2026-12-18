@@ -19,7 +19,17 @@ public sealed record FilaEntidadSfnTabla(
     string PersonaId,
     string Tipo,
     string CodigoEntidad,
-    string Operacion);
+    string Operacion)
+{
+    public string TipoVisible => Tipo switch
+    {
+        "BANCO" => "Banco",
+        "COOPERATIVA" => "Cooperativa",
+        "MUTUALISTA" => "Mutualista",
+        _ => "Otro tipo"
+    };
+    public string Etiqueta => $"{CodigoEntidad} · {TipoVisible}";
+}
 
 /// <summary>Cuenta bancaria institucional registrada durante la sesión.</summary>
 public sealed record FilaCuentaInstitucionalTabla(
@@ -28,7 +38,10 @@ public sealed record FilaCuentaInstitucionalTabla(
     string Numero,
     string Tipo,
     string CuentaContableId,
-    string FirmasAutorizadas);
+    string FirmasAutorizadas)
+{
+    public string TipoVisible => Tipo == "AHORROS" ? "Ahorros" : "Otro tipo";
+}
 
 /// <summary>Registro de entidades del SFN y cuentas bancarias institucionales.</summary>
 public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio canal)
@@ -36,6 +49,9 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
 {
     private readonly List<FilaEntidadSfnTabla> _entidades = [];
     private readonly List<FilaCuentaInstitucionalTabla> _cuentas = [];
+    private int _versionBusquedaEntidad;
+    private int _versionBusquedaCuenta;
+    private bool _desconectada;
 
     /// <inheritdoc />
     public string Titulo => "Entidades financieras y cuentas institucionales";
@@ -49,6 +65,26 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
 
     public IReadOnlyList<string> TiposEntidadSfn { get; } = ["BANCO", "COOPERATIVA", "MUTUALISTA"];
     public IReadOnlyList<string> TiposCuentaBancaria { get; } = ["AHORROS"];
+    public IReadOnlyList<string> TiposEntidadVisibles { get; } = ["Banco", "Cooperativa", "Mutualista"];
+    public IReadOnlyList<string> TiposCuentaVisibles { get; } = ["Ahorros"];
+    public string TipoEntidadVisible
+    {
+        get => TipoEntidad switch { "COOPERATIVA" => "Cooperativa", "MUTUALISTA" => "Mutualista", _ => "Banco" };
+        set => TipoEntidad = value.ToUpperInvariant();
+    }
+    public string TipoNuevaEntidadVisible
+    {
+        get => TipoNuevaEntidad switch { "COOPERATIVA" => "Cooperativa", "MUTUALISTA" => "Mutualista", _ => "Banco" };
+        set => TipoNuevaEntidad = value.ToUpperInvariant();
+    }
+    public string TipoCuentaVisible
+    {
+        get => "Ahorros";
+        set => TipoCuenta = "AHORROS";
+    }
+
+    partial void OnTipoEntidadChanged(string value) => OnPropertyChanged(nameof(TipoEntidadVisible));
+    partial void OnTipoNuevaEntidadChanged(string value) => OnPropertyChanged(nameof(TipoNuevaEntidadVisible));
 
     public PaginadorLista<FilaEntidadSfnTabla> PaginadorEntidades { get; } = new(8);
     public PaginadorLista<FilaCuentaInstitucionalTabla> PaginadorCuentas { get; } = new(8);
@@ -93,6 +129,11 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
     [ObservableProperty] public partial string CuentaContableId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCuenta { get; private set; } = string.Empty;
 
+    public bool HayEntidades => _entidades.Count > 0;
+    public bool HayCuentas => _cuentas.Count > 0;
+    public IReadOnlyList<FilaEntidadSfnTabla> EntidadesSesion => _entidades;
+    public string ResumenEntidadSeleccionada => _entidades.FirstOrDefault(x => x.EntidadSfnId == EntidadCuentaId)?.CodigoEntidad ?? "Sin entidad seleccionada";
+
     public string ResumenPersonaEntidad => FormatearResumenPersona(
         PersonaEntidadId,
         NombrePersonaEntidad,
@@ -100,11 +141,11 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
 
     public string ResumenEntidadExistente => string.IsNullOrWhiteSpace(EntidadExistenteId)
         ? "Modo registro nuevo. Selecciona una entidad de la tabla o usa Precargar desde sesión para actualizar."
-        : $"Actualizando entidad SFN ({EntidadExistenteId.Trim()}).";
+        : $"Entidad seleccionada: {_entidades.FirstOrDefault(x => x.EntidadSfnId == EntidadExistenteId)?.CodigoEntidad ?? "última entidad de la sesión"}.";
 
     public string ResumenEntidadCuenta => string.IsNullOrWhiteSpace(EntidadCuentaId)
         ? "Sin entidad SFN vinculada. Selecciona una entidad registrada, usa Precargar desde sesión o registra una nueva abajo."
-        : $"Entidad SFN vinculada ({EntidadCuentaId.Trim()}).";
+        : $"Entidad vinculada: {ResumenEntidadSeleccionada}.";
 
     public string ResumenPersonaNuevaEntidad => FormatearResumenPersona(
         PersonaNuevaEntidadId,
@@ -118,10 +159,38 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
             return mensajeVacio;
         }
 
-        return string.IsNullOrWhiteSpace(nombre)
-            ? $"Persona vinculada ({personaId.Trim()})."
-            : $"{nombre} ({personaId.Trim()}).";
+        return string.IsNullOrWhiteSpace(nombre) ? "Persona vinculada." : nombre;
     }
+
+    partial void OnIdentificacionPersonaEntidadChanged(string value)
+    {
+        _versionBusquedaEntidad++;
+        PersonaEntidadId = NombrePersonaEntidad = string.Empty;
+    }
+
+    partial void OnIdentificacionPersonaNuevaEntidadChanged(string value)
+    {
+        _versionBusquedaCuenta++;
+        PersonaNuevaEntidadId = NombrePersonaNuevaEntidad = string.Empty;
+    }
+
+    partial void OnEntidadCuentaIdChanged(string value) => OnPropertyChanged(nameof(ResumenEntidadSeleccionada));
+
+    public void ConectarBusquedas() => _desconectada = false;
+
+    public void DesconectarBusquedas()
+    {
+        _desconectada = true;
+        InvalidarBusquedas();
+    }
+
+    public void InvalidarBusquedas()
+    {
+        _versionBusquedaEntidad++;
+        _versionBusquedaCuenta++;
+    }
+
+    [ObservableProperty] public partial string? ErrorFormulario { get; private set; }
 
     partial void OnEntidadSeleccionadaChanged(FilaEntidadSfnTabla? value)
     {
@@ -174,36 +243,43 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
     }
 
     [RelayCommand]
-    private Task BuscarPersonaEntidadAsync(CancellationToken ct) =>
-        BuscarPersonaPorDocumentoAsync(
+    private Task BuscarPersonaEntidadAsync(CancellationToken ct)
+    {
+        var version = ++_versionBusquedaEntidad;
+        return BuscarPersonaPorDocumentoAsync(
             IdentificacionPersonaEntidad,
             (id, nombre) =>
             {
                 PersonaEntidadId = id;
                 NombrePersonaEntidad = nombre;
             },
-            ct);
+            () => !_desconectada && version == _versionBusquedaEntidad, ct);
+    }
 
     [RelayCommand]
-    private Task BuscarPersonaNuevaEntidadAsync(CancellationToken ct) =>
-        BuscarPersonaPorDocumentoAsync(
+    private Task BuscarPersonaNuevaEntidadAsync(CancellationToken ct)
+    {
+        var version = ++_versionBusquedaCuenta;
+        return BuscarPersonaPorDocumentoAsync(
             IdentificacionPersonaNuevaEntidad,
             (id, nombre) =>
             {
                 PersonaNuevaEntidadId = id;
                 NombrePersonaNuevaEntidad = nombre;
             },
-            ct);
+            () => !_desconectada && version == _versionBusquedaCuenta, ct);
+    }
 
     private async Task BuscarPersonaPorDocumentoAsync(
         string identificacion,
         Action<string, string> asignarResultado,
+        Func<bool> vigente,
         CancellationToken ct)
     {
         var documento = identificacion.Trim();
         if (documento.Length < 5)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un número de RUC o cédula válido para buscar la persona.");
+            ErrorFormulario = "Ingrese un número de RUC o cédula válido para buscar la persona.";
             return;
         }
 
@@ -214,14 +290,19 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
             documento,
             Plazo(),
             ct);
+        if (!vigente() || ct.IsCancellationRequested)
+        {
+            return;
+        }
+
         if (socio is null)
         {
-            PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró ninguna persona registrada con esa identificación.");
+            ErrorFormulario = aviso ?? "No se encontró ninguna persona registrada con esa identificación.";
             return;
         }
 
         asignarResultado(socio.PersonaId, socio.NombreCompleto);
-        PublicarAviso(TipoNotificacion.Exito, $"Persona seleccionada: {socio.NombreCompleto}.");
+        ErrorFormulario = null;
     }
 
     [RelayCommand]
@@ -239,6 +320,25 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
     {
         if (PuedeEditar && !Ocupado)
         {
+            ErrorFormulario = null;
+            EntidadExistenteId = PersonaEntidadId = IdentificacionPersonaEntidad =
+                NombrePersonaEntidad = CodigoEntidad = string.Empty;
+            TipoEntidad = "BANCO";
+            AbrirModalFlotante(new FormularioEntidadSfn(this), 680);
+        }
+    }
+
+    [RelayCommand]
+    private void ActualizarEntidadSeleccionada()
+    {
+        if (EntidadSeleccionada is not null && PuedeEditar && !Ocupado)
+        {
+            ErrorFormulario = null;
+            EntidadExistenteId = EntidadSeleccionada.EntidadSfnId;
+            PersonaEntidadId = EntidadSeleccionada.PersonaId;
+            CodigoEntidad = EntidadSeleccionada.CodigoEntidad;
+            TipoEntidad = EntidadSeleccionada.Tipo;
+            NombrePersonaEntidad = "Persona vinculada a la entidad";
             AbrirModalFlotante(new FormularioEntidadSfn(this), 680);
         }
     }
@@ -248,6 +348,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
     {
         if (PuedeEditar && !Ocupado)
         {
+            ErrorFormulario = null;
             AbrirModalFlotante(new FormularioCuentaInstitucional(this), 720);
         }
     }
@@ -264,7 +365,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
             || !FormatosOperativos.TryParseUuidOpcional(EntidadExistenteId, out var entidadId)
             || string.IsNullOrWhiteSpace(CodigoEntidad))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador de persona de la entidad, código y identificador existente opcional válido.");
+            ErrorFormulario = "Seleccione una persona jurídica e ingrese un código de entidad válido.";
             return;
         }
 
@@ -299,8 +400,12 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
                     e.Tipo,
                     e.CodigoEntidad,
                     e.FueActualizada ? "Actualizada" : "Registrada"));
+                EntidadSeleccionada = _entidades[0];
                 PaginadorEntidades.RefrescarFuente(_entidades);
-                ResumenEntidad = $"Entidad {e.CodigoEntidad} ({e.Tipo}) · ID {e.EntidadSfnId} · {(e.FueActualizada ? "Actualizada" : "Registrada")}";
+                OnPropertyChanged(nameof(HayEntidades));
+                OnPropertyChanged(nameof(EntidadesSesion));
+                OnPropertyChanged(nameof(ResumenEntidadSeleccionada));
+                ResumenEntidad = $"Entidad {e.CodigoEntidad} · {(e.FueActualizada ? "Actualizada" : "Registrada")}";
                 CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, $"Entidad SFN {(e.FueActualizada ? "actualizada" : "registrada")} ({e.CodigoEntidad}).");
             },
@@ -322,13 +427,13 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
             || string.IsNullOrWhiteSpace(NumeroCuenta)
             || string.IsNullOrWhiteSpace(FirmasAutorizadas))
         {
-            PublicarAviso(TipoNotificacion.Error, "Complete número de cuenta, firmas autorizadas, identificador de cuenta contable y entidad SFN.");
+            ErrorFormulario = "Complete el número de cuenta, las firmas autorizadas, la cuenta contable y la entidad SFN.";
             return;
         }
 
         if (entidadId.Length == 0 && (personaEntidadId.Length == 0 || string.IsNullOrWhiteSpace(CodigoNuevaEntidad)))
         {
-            PublicarAviso(TipoNotificacion.Error, "Indique el identificador de la entidad SFN o los datos completos para registrarla en línea.");
+            ErrorFormulario = "Seleccione una entidad SFN registrada o complete los datos para registrarla en línea.";
             return;
         }
 
@@ -367,7 +472,8 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
                     c.CuentaContableId,
                     c.FirmasAutorizadas));
                 PaginadorCuentas.RefrescarFuente(_cuentas);
-                ResumenCuenta = $"Cuenta {c.Numero} ({c.Tipo}) · ID {c.CuentaInstId} · Entidad {c.EntidadSfnId}";
+                OnPropertyChanged(nameof(HayCuentas));
+                ResumenCuenta = $"Cuenta {c.Numero} registrada.";
                 CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, $"Cuenta institucional registrada ({c.Numero}).");
             },
@@ -376,6 +482,8 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
 
     protected override void LimpiarFormulario()
     {
+        InvalidarBusquedas();
+        ErrorFormulario = null;
         PersonaEntidadId = IdentificacionPersonaEntidad = NombrePersonaEntidad = CodigoEntidad =
             EntidadExistenteId = ResumenEntidad = EntidadCuentaId = PersonaNuevaEntidadId =
             IdentificacionPersonaNuevaEntidad = NombrePersonaNuevaEntidad = CodigoNuevaEntidad =
@@ -389,5 +497,8 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
         _cuentas.Clear();
         PaginadorEntidades.RefrescarFuente(_entidades);
         PaginadorCuentas.RefrescarFuente(_cuentas);
+        OnPropertyChanged(nameof(HayEntidades));
+        OnPropertyChanged(nameof(HayCuentas));
+        OnPropertyChanged(nameof(EntidadesSesion));
     }
 }

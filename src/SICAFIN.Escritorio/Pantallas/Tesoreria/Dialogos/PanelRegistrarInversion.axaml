@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -27,7 +27,7 @@
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de inversión *" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.TiposInversion}" SelectedItem="{Binding Pantalla.TipoInversion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de inversión"/>
+            <ComboBox ItemsSource="{Binding Pantalla.OpcionesTipoInversion}" SelectedItem="{Binding Pantalla.TipoSeleccionado}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionInversion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de inversión"/>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Cuenta contable *" Classes="etiqueta-campo" />
@@ -59,7 +59,7 @@
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock x:Name="EtiquetaPeriodicidad" Text="Periodicidad de interés" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.PeriodicidadesPago}" SelectedItem="{Binding Pantalla.PeriodicidadPago}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Periodicidad de interés"/>
+            <ComboBox ItemsSource="{Binding Pantalla.OpcionesPeriodicidadPago}" SelectedItem="{Binding Pantalla.PeriodicidadSeleccionada}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionInversion}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Periodicidad de interés"/>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Resolución (opcional)" Classes="etiqueta-campo" />

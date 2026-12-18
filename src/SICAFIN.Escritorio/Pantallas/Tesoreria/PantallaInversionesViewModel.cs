@@ -19,6 +19,9 @@ public sealed record FilaCuotaInversionTabla(
     int DiasPeriodo,
     string RendimientoEstimado);
 
+/// <summary>Opción con etiqueta visible y valor de contrato independiente.</summary>
+public sealed record OpcionInversion(string Valor, string Etiqueta);
+
 /// <summary>Registro y consulta de inversiones financieras institucionales.</summary>
 public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
@@ -35,9 +38,42 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
     public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarInversion];
 
 
-    public IReadOnlyList<string> TiposInversion { get; } = ["CUENTA_AHORRO", "PLAZO_FIJO"];
+    public IReadOnlyList<OpcionInversion> OpcionesTipoInversion { get; } =
+        [new("CUENTA_AHORRO", "Cuenta de ahorro"), new("PLAZO_FIJO", "Plazo fijo")];
     public IReadOnlyList<string> BasesDias { get; } = ["360", "365"];
-    public IReadOnlyList<string> PeriodicidadesPago { get; } = ["MENSUAL", "TRIMESTRAL", "SEMESTRAL", "ANUAL", "AL_VENCIMIENTO"];
+    public IReadOnlyList<OpcionInversion> OpcionesPeriodicidadPago { get; } =
+        [new("MENSUAL", "Mensual"), new("TRIMESTRAL", "Trimestral"), new("SEMESTRAL", "Semestral"),
+         new("ANUAL", "Anual"), new("AL_VENCIMIENTO", "Al vencimiento")];
+
+    public IReadOnlyList<string> TiposInversion => [.. OpcionesTipoInversion.Select(x => x.Valor)];
+    public IReadOnlyList<string> PeriodicidadesPago => [.. OpcionesPeriodicidadPago.Select(x => x.Valor)];
+
+    public OpcionInversion? TipoSeleccionado
+    {
+        get => OpcionesTipoInversion.FirstOrDefault(x => x.Valor == TipoInversion);
+        set
+        {
+            if (value is not null)
+            {
+                TipoInversion = value.Valor;
+            }
+        }
+    }
+
+    public OpcionInversion? PeriodicidadSeleccionada
+    {
+        get => OpcionesPeriodicidadPago.FirstOrDefault(x => x.Valor == PeriodicidadPago);
+        set
+        {
+            if (value is not null)
+            {
+                PeriodicidadPago = value.Valor;
+            }
+        }
+    }
+
+    partial void OnTipoInversionChanged(string value) => OnPropertyChanged(nameof(TipoSeleccionado));
+    partial void OnPeriodicidadPagoChanged(string value) => OnPropertyChanged(nameof(PeriodicidadSeleccionada));
 
     public PaginadorLista<FilaCuotaInversionTabla> PaginadorCronograma { get; } = new(10);
     public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } = [];
@@ -75,15 +111,42 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
 
     // --- Tab 1: Consultar + cronograma compartido ---
     [ObservableProperty] public partial string InversionConsultaId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ReferenciaSesion { get; private set; } = string.Empty;
     [ObservableProperty] public partial string ResumenInversion { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string DetallePlazo { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string MontoVisible { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string TasaVisible { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string RendimientoVisible { get; private set; } = string.Empty;
+    private bool _normalizandoConsulta;
+    private ConsultarInversionSolicitud? _ultimaConsulta;
+    [ObservableProperty] public partial bool ConsultaReintentable { get; private set; }
+
+    partial void OnInversionConsultaIdChanged(string value)
+    {
+        if (_normalizandoConsulta) return;
+        CancelarConsultaActiva(ConsultarInversionCommand, ReintentarConsultaCommand);
+        _ultimaConsulta = null;
+        ConsultaReintentable = false;
+        LimpiarConsulta();
+    }
+
+    [RelayCommand]
+    private Task ReintentarConsultaAsync(CancellationToken ct) => _ultimaConsulta is { } solicitud
+        ? EjecutarConsultaInversionAsync(solicitud, ct) : Task.CompletedTask;
+
+    internal void AlDesmontarVista()
+    {
+        CancelarConsultaActiva(ConsultarInversionCommand, ReintentarConsultaCommand);
+        ConsultaReintentable = false;
+    }
 
     public string ResumenEntidadSfn => string.IsNullOrWhiteSpace(EntidadSfnId)
         ? "Sin entidad SFN vinculada. Regístrala en Entidades y cuentas o usa Precargar desde sesión."
-        : $"Entidad SFN vinculada ({EntidadSfnId.Trim()}).";
+        : $"Entidad SFN vinculada · referencia {ReferenciaCorta(EntidadSfnId)}.";
 
     public string ResumenSolicitudAprobacion => string.IsNullOrWhiteSpace(SolicitudAprobacionId)
         ? "Sin solicitud de doble firma previa (se generará si supera umbral)."
-        : $"Solicitud de doble firma ({SolicitudAprobacionId.Trim()}).";
+        : $"Solicitud de doble firma · referencia {ReferenciaCorta(SolicitudAprobacionId)}.";
 
     partial void OnCuentaContableSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
     {
@@ -183,9 +246,10 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
             EntidadSfnId = entidadId;
         }
 
-        if (Canal.Operativo.UltimaInversionId is { Length: > 0 } invId)
+        if (Canal.Operativo.UltimaInversionId is { Length: > 0 })
         {
-            InversionConsultaId = invId;
+            InversionConsultaId = string.Empty;
+            ReferenciaSesion = $"Inversión de sesión disponible · referencia {ReferenciaCorta(Canal.Operativo.UltimaInversionId)}.";
         }
 
         if (Canal.Operativo.UltimaSolicitudAprobacionId is { Length: > 0 } solId)
@@ -227,7 +291,7 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
         var solicitud = new RegistrarInversionSolicitud
         {
             EntidadSfnId = entidadId.ToString("D"),
-            Tipo = string.IsNullOrWhiteSpace(TipoInversion) ? "CDP" : TipoInversion,
+            Tipo = string.IsNullOrWhiteSpace(TipoInversion) ? "PLAZO_FIJO" : TipoInversion,
             Monto = new Dinero { Centavos = montoCentavos },
             Tasa = new Tasa { Millonesimas = tasaMillonesimas },
             Apertura = apertura,
@@ -273,31 +337,57 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
             return;
         }
 
+        _ultimaConsulta = new ConsultarInversionSolicitud { InversionId = inversionId.ToString("D") };
+        await EjecutarConsultaInversionAsync(_ultimaConsulta, ct);
+    }
+
+    private async Task EjecutarConsultaInversionAsync(ConsultarInversionSolicitud solicitud, CancellationToken ct)
+    {
+        var generacion = GeneracionConsultaActual;
+        ConsultaReintentable = false;
         await EjecutarConsultaAsync(
             () => UsuarioActualId is not null && !Ocupado,
             async token =>
             {
                 using var llamada = Canal.Cliente<ServicioTesoreriaEInversiones.ServicioTesoreriaEInversionesClient>()
-                    .ConsultarInversionAsync(
-                        new ConsultarInversionSolicitud { InversionId = inversionId.ToString("D") },
-                        deadline: Plazo(),
-                        cancellationToken: token);
+                    .ConsultarInversionAsync(solicitud, deadline: Plazo(), cancellationToken: token);
                 return await llamada.ResponseAsync.ConfigureAwait(false);
             },
             static r => r.Exito && r.Inversion is not null,
             static r => r.Error,
-            r => CargarInversion(r.Inversion!, $"Inversión {r.Inversion!.InversionId} consultada."),
+            r => CargarInversion(r.Inversion!, "Inversión consultada."),
             LimpiarConsulta,
-            () => _cuotas.Count > 0,
+            () => !string.IsNullOrEmpty(ResumenInversion),
             "No se pudo consultar la inversión financiera.",
             ct);
+        if (generacion == GeneracionConsultaActual && !ct.IsCancellationRequested)
+        {
+            ConsultaReintentable = MensajeErrorActual is not null;
+        }
     }
+
+    private static string ReferenciaCorta(string id) => id.Trim()[..Math.Min(8, id.Trim().Length)];
+
+    private static string EtiquetaTipo(string tipo) =>
+        tipo == "CUENTA_AHORRO" ? "Cuenta de ahorro" : tipo == "PLAZO_FIJO" ? "Plazo fijo" : "Tipo no reconocido";
+
+    private static string EtiquetaEstado(string estado) => estado switch
+    {
+        "RENOVADA" => "Renovada",
+        "VIGENTE" => "Vigente",
+        "VENCIDA" => "Vencida",
+        "CANCELADA" => "Cancelada",
+        _ => "Estado no reconocido"
+    };
 
     private void CargarInversion(InversionContrato inv, string aviso)
     {
         Canal.Operativo.UltimaInversionId = inv.InversionId;
+        ReferenciaSesion = $"Inversión de sesión disponible · referencia {ReferenciaCorta(inv.InversionId)}.";
         Canal.Operativo.UltimaEntidadSfnId = inv.EntidadSfnId;
-        InversionConsultaId = inv.InversionId;
+        _normalizandoConsulta = true;
+        try { InversionConsultaId = string.Empty; }
+        finally { _normalizandoConsulta = false; }
         _cuotas.Clear();
         foreach (var c in inv.Cronograma)
         {
@@ -309,29 +399,31 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
         }
 
         PaginadorCronograma.RefrescarFuente(_cuotas);
-        ResumenInversion =
-            $"Inversión {inv.InversionId} ({inv.Tipo} · {inv.Estado}) · Entidad {inv.CodigoEntidad} · " +
-            $"Monto {FormatosOperativos.FormatearDolares(inv.Monto?.Centavos ?? 0)} · Tasa {FormatosOperativos.FormatearPorcentaje(inv.Tasa?.Millonesimas ?? 0)} · " +
-            $"Rendimiento proyectado {FormatosOperativos.FormatearDolares(inv.RendimientoProyectado?.Centavos ?? 0)} · Comprobante {inv.Comprobante}";
+        ResumenInversion = $"{EtiquetaTipo(inv.Tipo)} · {EtiquetaEstado(inv.Estado)} · Entidad {inv.CodigoEntidad} · " +
+            (string.IsNullOrWhiteSpace(inv.Comprobante) ? $"Referencia {ReferenciaCorta(inv.InversionId)}" : $"Comprobante {inv.Comprobante}");
+        DetallePlazo = $"Apertura {inv.Apertura} · Vencimiento {inv.Vencimiento} · {inv.PlazoDias} días · Base {inv.BaseDias}";
+        MontoVisible = FormatosOperativos.FormatearDolares(inv.Monto?.Centavos ?? 0);
+        TasaVisible = FormatosOperativos.FormatearPorcentaje(inv.Tasa?.Millonesimas ?? 0);
+        RendimientoVisible = FormatosOperativos.FormatearDolares(inv.RendimientoProyectado?.Centavos ?? 0);
         PublicarAviso(TipoNotificacion.Exito, aviso);
     }
 
     private void LimpiarConsulta()
     {
         _cuotas.Clear();
-        ResumenInversion = string.Empty;
+        ResumenInversion = DetallePlazo = MontoVisible = TasaVisible = RendimientoVisible = string.Empty;
         PaginadorCronograma.RefrescarFuente(_cuotas);
     }
 
     protected override void AlCambiarUsuario()
     {
         base.AlCambiarUsuario();
-        CancelarConsultaActiva(ConsultarInversionCommand);
+        CancelarConsultaActiva(ConsultarInversionCommand, ReintentarConsultaCommand);
     }
 
     protected override void AlLiberar()
     {
-        CancelarConsultaActiva(ConsultarInversionCommand);
+        CancelarConsultaActiva(ConsultarInversionCommand, ReintentarConsultaCommand);
         base.AlLiberar();
     }
 
@@ -347,5 +439,6 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
         ResolucionSeleccionada = ResolucionesDisponibles.FirstOrDefault();
         TipoTransaccionSeleccionado = TiposTransaccionDisponibles.FirstOrDefault();
         LimpiarConsulta();
+        ReferenciaSesion = string.Empty;
     }
 }

@@ -312,7 +312,7 @@
       <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*">
         <diseno:BarraSuperior x:Name="BarraSuperiorPrincipal"
                               Grid.Row="0"
-                              Margin="6,12,12,0"
+                              Margin="6,8,12,0"
                               IsVisible="{Binding EstaAutenticado}"
                               AcercaDeSolicitado="AbrirAcercaDe" />
 
@@ -355,7 +355,7 @@
             <ContentControl.ContentTemplate>
               <DataTemplate x:DataType="vm:PortadaSeccion">
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                  <StackPanel Margin="24" Spacing="20">
+                  <StackPanel Margin="24,12,24,24" Spacing="12">
                     <diseno:EncabezadoPagina Titulo="{Binding Titulo}"
                                              RutaNavegacion="{Binding Ruta}"
                                              Subtitulo="Seleccione una opción." />

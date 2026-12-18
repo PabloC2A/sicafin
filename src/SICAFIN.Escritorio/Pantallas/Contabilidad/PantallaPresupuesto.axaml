@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
@@ -21,7 +21,19 @@
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando operación contable" AutomationProperties.LiveSetting="Polite" />
-      <ui:FAInfoBar IsOpen="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Severity="Error" Title="No se pudo completar la consulta" Message="{Binding MensajeErrorActual}"><ui:FAInfoBar.ActionButton><Button Content="Reintentar consulta" Command="{Binding ReintentarConsultaCommand}" AutomationProperties.Name="Reintentar la última consulta" /></ui:FAInfoBar.ActionButton></ui:FAInfoBar>
+      <Border Classes="tarjeta" Padding="12,8" AutomationProperties.LiveSetting="Polite">
+        <Border.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="MensajeErrorActual" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+            <Binding Path="!PuedeMostrarEstadoVacioConsulta" />
+            <Binding Path="!Ocupado" />
+          </MultiBinding>
+        </Border.IsVisible>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <SelectableTextBlock Text="{Binding MensajeErrorActual}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <Button Grid.Column="1" Content="Reintentar" Command="{Binding ReintentarConsultaCommand}" />
+        </Grid>
+      </Border>
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Ejecución">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">

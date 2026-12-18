@@ -15,11 +15,12 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <TextBlock Text="{Binding Pantalla.ErrorFormulario}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         <diseno:GrillaCamposAdaptativa AnchoColapso="510" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Entidad SFN existente" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenEntidadCuenta}" TextWrapping="Wrap" />
+              <ComboBox ItemsSource="{Binding Pantalla.EntidadesSesion}" SelectedItem="{Binding Pantalla.EntidadSeleccionada, Mode=TwoWay}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:FilaEntidadSfnTabla}" HorizontalAlignment="Stretch" AutomationProperties.Name="Entidad SFN existente" />
             </Border>
           </StackPanel>
           <StackPanel Spacing="4">
@@ -36,7 +37,7 @@
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de cuenta" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.TiposCuentaBancaria}" SelectedItem="{Binding Pantalla.TipoCuenta}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de cuenta"/>
+            <ComboBox ItemsSource="{Binding Pantalla.TiposCuentaVisibles}" SelectedItem="{Binding Pantalla.TipoCuentaVisible}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de cuenta"/>
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
         <StackPanel Spacing="4">

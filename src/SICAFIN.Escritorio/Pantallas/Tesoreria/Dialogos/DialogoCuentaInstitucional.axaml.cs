@@ -1,11 +1,19 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
 public partial class DialogoCuentaInstitucional : UserControl
 {
-    public DialogoCuentaInstitucional()
+    public DialogoCuentaInstitucional() => InitializeComponent();
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        InitializeComponent();
+        if (DataContext is FormularioCuentaInstitucional formulario)
+        {
+            formulario.Pantalla.InvalidarBusquedas();
+        }
+
+        base.OnDetachedFromVisualTree(e);
     }
 }

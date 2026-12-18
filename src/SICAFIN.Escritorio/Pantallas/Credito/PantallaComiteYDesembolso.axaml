@@ -23,8 +23,6 @@
       </diseno:EncabezadoPagina>
       <ui:FAProgressRing AutomationProperties.Name="Procesando comité y desembolso" AutomationProperties.LiveSetting="Polite"
                          Width="24" Height="24" IsVisible="{Binding Ocupado}" />
-      <ui:FAInfoBar IsOpen="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    Severity="Error" IsClosable="False" Message="{Binding MensajeErrorActual}" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Comité de crédito" IsVisible="{Binding PuedeComite}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">

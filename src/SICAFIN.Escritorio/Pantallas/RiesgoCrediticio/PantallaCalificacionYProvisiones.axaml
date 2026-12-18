@@ -21,12 +21,6 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ui:FAInfoBar Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
-                    IsClosable="False"
-                    IsVisible="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    AutomationProperties.LiveSetting="Polite">
-        <SelectableTextBlock Text="{Binding MensajeErrorActual}" TextWrapping="Wrap" />
-      </ui:FAInfoBar>
       <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
                          Width="24" Height="24" HorizontalAlignment="Center"
                          AutomationProperties.Name="Procesando operación de riesgo"

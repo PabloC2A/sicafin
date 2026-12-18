@@ -142,11 +142,13 @@ public sealed class GrillaCamposAdaptativa : Grid
 
     private void Reorganizar()
     {
-        var max = Math.Clamp(ColumnasMaximas, 1, 4);
+        var max = Math.Clamp(ColumnasMaximas, 1, 6);
         var columnas = Bounds.Width <= 0
             ? max
-            : ColumnasMaximas == 2
-                ? (Bounds.Width < AnchoColapso ? 1 : 2)
+            : Bounds.Width < AnchoColapso
+                ? 1
+                : ColumnasMaximas == 2
+                ? 2
                 : Math.Clamp((int)((Bounds.Width + ColumnSpacing) / (Math.Max(1, AnchoMinimoColumna) + ColumnSpacing)), 1, max);
 
         var visibles = Children.Where(c => c.IsVisible).ToArray();
