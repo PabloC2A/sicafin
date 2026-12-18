@@ -9,6 +9,12 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+public sealed record FormularioResolverDobleFirma(PantallaSupervisionCajaViewModel Pantalla, bool Aprobar)
+{
+    public string Titulo => Aprobar ? "Aprobar solicitud" : "Rechazar solicitud";
+    public System.Windows.Input.ICommand Confirmar => Aprobar ? Pantalla.AprobarSolicitudCommand : Pantalla.RechazarSolicitudCommand;
+}
+
 /// <summary>Supervisión de caja: doble firma, arqueo sorpresivo, reversos y anulación de desembolso.</summary>
 public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
@@ -62,6 +68,17 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
 
     // --- Doble firma ---
     [ObservableProperty] public partial string SolicitudId { get; set; } = string.Empty;
+    private bool _normalizandoSolicitud;
+
+    partial void OnSolicitudIdChanged(string value)
+    {
+        ResumenSolicitud = MotivoRechazo = string.Empty;
+        if (!_normalizandoSolicitud)
+        {
+            CancelarConsultaActiva(ConsultarSolicitudCommand);
+        }
+    }
+
     [ObservableProperty] public partial string ResumenSolicitud { get; private set; } = string.Empty;
     [ObservableProperty] public partial string MotivoRechazo { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenResolucion { get; private set; } = string.Empty;
@@ -209,6 +226,14 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
     internal void ConectarSelectorActa(Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> seleccionar) =>
         _seleccionarActa = seleccionar;
 
+    internal void DesconectarSelectorActa(Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> seleccionar)
+    {
+        if (ReferenceEquals(_seleccionarActa, seleccionar))
+        {
+            _seleccionarActa = null;
+        }
+    }
+
     [RelayCommand]
     private void PrecargarDesdeSesion()
     {
@@ -238,14 +263,22 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
             return Task.CompletedTask;
         }
 
-        SolicitudId = solId.ToString("D");
+        _normalizandoSolicitud = true;
+        try
+        {
+            SolicitudId = solId.ToString("D");
+        }
+        finally
+        {
+            _normalizandoSolicitud = false;
+        }
         return EjecutarConsultaAsync(
             () => UsuarioActualId is not null && PuedeEditar && PuedeDobleFirma,
             async token =>
             {
                 using var llamada = Canal.Cliente<ServicioSupervisionDeCaja.ServicioSupervisionDeCajaClient>()
                     .ConsultarSolicitudAsync(
-                        new ConsultarSolicitudAprobacionSolicitud { SolicitudId = SolicitudId },
+                        new ConsultarSolicitudAprobacionSolicitud { SolicitudId = solId.ToString("D") },
                         deadline: Plazo(),
                         cancellationToken: token);
                 return await llamada.ResponseAsync.ConfigureAwait(false);
@@ -263,6 +296,26 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
             static () => false,
             "No se pudo consultar la solicitud de doble firma.",
             ct);
+    }
+
+    [RelayCommand]
+    private void ConfirmarAprobacion() => AbrirResolucion(aprobar: true);
+
+    [RelayCommand]
+    private void ConfirmarRechazo() => AbrirResolucion(aprobar: false);
+
+    private void AbrirResolucion(bool aprobar)
+    {
+        if (PuedeEditar && PuedeDobleFirma && !MostrarFormularioFlotante)
+        {
+            if (string.IsNullOrWhiteSpace(ResumenSolicitud))
+            {
+                PublicarAviso(TipoNotificacion.Advertencia, "Consulte la solicitud antes de resolverla.");
+                return;
+            }
+
+            AbrirModalFlotante(new FormularioResolverDobleFirma(this, aprobar));
+        }
     }
 
     [RelayCommand]
@@ -308,6 +361,7 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
                 : r.Error ?? new Error { Mensaje = "No se pudo resolver la solicitud." },
             r =>
             {
+                CerrarFormularioFlotanteAlExito();
                 ResumenResolucion = $"Solicitud {r.SolicitudId} · Estado {r.Estado} · Resuelta {FechaVisible.Formatear(r.FechaResolucionUtc)}";
                 PublicarAviso(TipoNotificacion.Exito, $"Solicitud resuelta: {r.Estado}.");
             },

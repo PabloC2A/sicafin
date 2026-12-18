@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaMovimientosBoveda"
              x:DataType="pan:PantallaMovimientosBovedaViewModel">
@@ -16,12 +17,10 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing Width="22" Height="22" HorizontalAlignment="Left"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Procesando movimiento con bóveda" AutomationProperties.LiveSetting="Polite" />
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
-        <Border Classes="banner-informativo">
-          <TextBlock Text="Seleccione la bóveda que desea usar o mantenga la opción predeterminada de la oficina."
-                     TextWrapping="Wrap" />
-        </Border>
         <Border x:Name="TarjetaDatosBoveda" Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="1. Datos del movimiento" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
@@ -44,6 +43,7 @@
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Bóveda de destino o origen" Classes="etiqueta-campo" />
+                <TextBlock Text="Sin selección, se usa la bóveda predeterminada de la oficina." Classes="texto-secundario" TextWrapping="Wrap" />
                 <ComboBox ItemsSource="{Binding BovedasDisponibles}" SelectedItem="{Binding BovedaSeleccionada}"
                           HorizontalAlignment="Stretch"
                           DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCajaCatalogo}"

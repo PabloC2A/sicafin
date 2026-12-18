@@ -42,6 +42,8 @@ public sealed class LocalizadorVistas : IDataTemplate
             [typeof(FormularioFactorRiesgo)] = static () => new DialogoFactorRiesgo(),
             [typeof(FormularioSenalAlerta)] = static () => new DialogoSenalAlerta(),
             [typeof(FormularioDocumentoFinanciero)] = static () => new DialogoDocumentoFinanciero(),
+            [typeof(FormularioCaja)] = static () => new PanelCaja(),
+            [typeof(FormularioResolverDobleFirma)] = static () => new DialogoResolverDobleFirma(),
             [typeof(FormularioNotaDebitoCredito)] = static () => new DialogoNotaDebitoCredito(),
             [typeof(FormularioEntidadSfn)] = static () => new DialogoEntidadSfn(),
             [typeof(FormularioCuentaInstitucional)] = static () => new DialogoCuentaInstitucional(),

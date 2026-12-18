@@ -67,6 +67,39 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
             pantalla.SolicitarNavegacionSocios = NavegarSocios;
         }
 
+        foreach (var listado in _todasLasPantallas.OfType<PantallaListadoCreditoViewModel>())
+        {
+            listado.SolicitarNavegacion = (destino, id) =>
+            {
+                if (destino == DestinoListadoCredito.Expediente)
+                {
+                    var pantalla = Pantallas.OfType<PantallaSolicitudCreditoViewModel>().FirstOrDefault();
+                    if (pantalla is null)
+                    {
+                        return;
+                    }
+                    AbrirPantalla(pantalla);
+                    pantalla.AplicarSolicitud(id, expediente: true);
+                }
+                else
+                {
+                    var pantalla = Pantallas.OfType<PantallaComiteYDesembolsoViewModel>().FirstOrDefault();
+                    if (pantalla is null)
+                    {
+                        return;
+                    }
+                    AbrirPantalla(pantalla);
+                    if (destino == DestinoListadoCredito.Comite)
+                    {
+                        pantalla.AplicarSolicitud(id);
+                    }
+                    else
+                    {
+                        pantalla.AplicarCredito(id);
+                    }
+                }
+            };
+        }
         _pantallasDeCaptura = _todasLasPantallas.OfType<PantallaEscrituraViewModel>().ToArray();
         _pantallaLogin = _todasLasPantallas.OfType<PantallaAdministracionViewModel>().FirstOrDefault();
         if (_pantallaLogin is not null)

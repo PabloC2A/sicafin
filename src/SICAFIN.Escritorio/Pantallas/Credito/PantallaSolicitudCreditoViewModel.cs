@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Credito;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
@@ -28,9 +29,119 @@ public sealed record FilaRequisitoFaltanteTabla(
     string AplicaGarante);
 
 /// <summary>Presentación de solicitud, expediente documental, análisis 5C y desistimiento.</summary>
-public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio canal)
-    : PantallaEscrituraViewModel(canal), IPantalla
+public sealed partial class PantallaSolicitudCreditoViewModel
+    : PantallaEscrituraViewModel, IPantalla
 {
+    private CancellationTokenSource? _busquedaSocio;
+    private CancellationTokenSource? _consentimientosSocio;
+    private int _revisionSocio;
+    private string? _textoSocioConfirmado;
+
+    public PantallaSolicitudCreditoViewModel(CanalServicio canal) : base(canal)
+    {
+        BuscadorSocio = new BuscadorSocioPredictivoViewModel(canal, SeleccionarSocioAsync, BuscarTextoSocioAsync);
+        BuscadorSocio.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(BuscadorSocio.Texto))
+            {
+                return;
+            }
+            _revisionSocio++;
+            _busquedaSocio?.Cancel();
+            _consentimientosSocio?.Cancel();
+            if (!string.Equals(BuscadorSocio.Texto, _textoSocioConfirmado, StringComparison.Ordinal))
+            {
+                _textoSocioConfirmado = null;
+                SocioEncontrado = null;
+                SocioId = string.Empty;
+                AvisoBusquedaSocio = string.Empty;
+                LimpiarConsentimientosSocio();
+            }
+        };
+    }
+
+    public BuscadorSocioPredictivoViewModel BuscadorSocio { get; }
+
+    private void LimpiarConsentimientosSocio()
+    {
+        ConsentimientosBuroDisponibles.Clear();
+        ConsentimientosBuroDisponibles.Add(new OpcionConsentimientoCatalogo(string.Empty, "Sin consentimiento registrado", string.Empty));
+        ConsentimientoBuroSeleccionado = ConsentimientosBuroDisponibles[0];
+    }
+
+    private async Task SeleccionarSocioAsync(OpcionBusquedaSocio opcion)
+    {
+        if (UsuarioActualId is null || !PuedeEditar || string.IsNullOrWhiteSpace(opcion.SocioId))
+        {
+            return;
+        }
+
+        _revisionSocio++;
+        _busquedaSocio?.Cancel();
+        _textoSocioConfirmado = opcion.Identificacion;
+        BuscadorSocio.Texto = opcion.Identificacion;
+        SocioEncontrado = new SocioRapidoEncontrado(opcion.PersonaId, opcion.NombreCompleto, opcion.Identificacion,
+            string.Empty, opcion.SocioId, opcion.NumeroSocio, opcion.Estado);
+        SocioId = opcion.SocioId;
+        Canal.Operativo.UltimoSocioId = opcion.SocioId;
+        AvisoBusquedaSocio = string.Empty;
+        LimpiarConsentimientosSocio();
+        var revision = _revisionSocio;
+        _consentimientosSocio?.Cancel();
+        using var consulta = new CancellationTokenSource();
+        _consentimientosSocio = consulta;
+        try
+        {
+            await CargarConsentimientosBuroAsync(opcion.PersonaId, consulta.Token, revision);
+        }
+        catch (OperationCanceledException) when (consulta.IsCancellationRequested)
+        {
+        }
+        finally
+        {
+            if (ReferenceEquals(_consentimientosSocio, consulta))
+            {
+                _consentimientosSocio = null;
+            }
+        }
+    }
+
+    private async Task BuscarTextoSocioAsync(string texto)
+    {
+        if (UsuarioActualId is null || !PuedeEditar || string.IsNullOrWhiteSpace(texto))
+        {
+            return;
+        }
+        _busquedaSocio?.Cancel();
+        using var consulta = new CancellationTokenSource();
+        _busquedaSocio = consulta;
+        var revision = ++_revisionSocio;
+        try
+        {
+            var opciones = await BuscadorSocio.SugerirAsync(texto, consulta.Token);
+            if (revision != _revisionSocio || consulta.IsCancellationRequested)
+            {
+                return;
+            }
+            var exacta = opciones.FirstOrDefault(o => o.Identificacion.Equals(texto, StringComparison.OrdinalIgnoreCase)
+                || o.NumeroSocio.Equals(texto, StringComparison.OrdinalIgnoreCase));
+            if (exacta is not null)
+            {
+                await SeleccionarSocioAsync(exacta);
+            }
+            else
+            {
+                AvisoBusquedaSocio = opciones.Count > 0 ? "Seleccione un socio de las sugerencias." : "No encontramos socios con esa búsqueda.";
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_busquedaSocio, consulta))
+            {
+                _busquedaSocio = null;
+            }
+        }
+    }
     private const long LimiteDocumentoBytes = 10 * 1024 * 1024;
     private readonly List<FilaDocumentoAdjuntoTabla> _adjuntos = [];
     private readonly List<FilaRequisitoFaltanteTabla> _faltantes = [];
@@ -226,6 +337,26 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
         IndicePestana = puedeRecibir ? 0 : puedeExpediente ? 1 : 2;
     }
 
+    internal void DesconectarSelectorArchivo()
+    {
+        _seleccionarArchivo = null;
+        CancelarCargaArchivoActiva();
+    }
+
+    public void AplicarSolicitud(string solicitudId, bool expediente = false)
+    {
+        if (!FormatosOperativos.TryParseUuid(solicitudId, out var id))
+        {
+            return;
+        }
+        _ = LimpiarExpedienteAsync(default);
+        SolicitudExpedienteId = SolicitudAnalisisId = id.ToString("D");
+        if (expediente && PuedeCompletarExpediente)
+        {
+            IndicePestana = 1;
+        }
+    }
+
     internal void ConectarSelectorArchivo(Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> seleccionar) =>
         _seleccionarArchivo = seleccionar;
 
@@ -243,41 +374,13 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
     partial void OnMontoTextoChanged(string value) => OnPropertyChanged(nameof(CuotaEstimadaReferencialTexto));
     partial void OnPlazoMesesTextoChanged(string value) => OnPropertyChanged(nameof(CuotaEstimadaReferencialTexto));
 
-    [RelayCommand]
-    private async Task BuscarSocioAsync(CancellationToken ct)
+    private async Task CargarConsentimientosBuroAsync(string personaId, CancellationToken ct, int? revision = null)
     {
-        if (UsuarioActualId is null)
+        var (consentimientos, _) = await ConsultasRapidasCanal.ListarConsentimientosPersonaAsync(Canal, personaId, Plazo(), ct);
+        if (revision is not null && revision != _revisionSocio)
         {
             return;
         }
-
-        var (socio, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
-            Canal,
-            TipoIdentificacionBusqueda,
-            IdentificacionBusqueda,
-            Plazo(),
-            ct);
-        SocioEncontrado = socio;
-        AvisoBusquedaSocio = aviso ?? string.Empty;
-        if (socio is not null)
-        {
-            if (socio.EsSocio)
-            {
-                SocioId = socio.SocioId!;
-                Canal.Operativo.UltimoSocioId = socio.SocioId!;
-            }
-            else
-            {
-                AvisoBusquedaSocio = "La persona encontrada aún no está admitida como socio. Registre primero su admisión.";
-            }
-
-            await CargarConsentimientosBuroAsync(socio.PersonaId, ct);
-        }
-    }
-
-    private async Task CargarConsentimientosBuroAsync(string personaId, CancellationToken ct)
-    {
-        var (consentimientos, _) = await ConsultasRapidasCanal.ListarConsentimientosPersonaAsync(Canal, personaId, Plazo(), ct);
         ConsentimientosBuroDisponibles.Clear();
         ConsentimientosBuroDisponibles.Add(new OpcionConsentimientoCatalogo(string.Empty, "Sin consentimiento registrado", string.Empty));
         foreach (var item in consentimientos)
@@ -379,7 +482,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
             return Task.CompletedTask;
         }
 
-        var socioTexto = string.IsNullOrWhiteSpace(SocioId) ? Canal.Operativo.UltimoSocioId : SocioId;
+        var socioTexto = SocioId;
         if (!FormatosOperativos.TryParseUuid(socioTexto, out var socioId)
             || !FormatosOperativos.TryParseUuid(ProductoId, out var productoId)
             || !FormatosOperativos.TryParseCentavos(MontoTexto, out var montoCentavos)
@@ -446,15 +549,18 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
                 var concentracion = s.AlertaConcentracionNoventaPorCiento && !string.IsNullOrWhiteSpace(s.MensajeAlertaConcentracion)
                     ? $" · {s.MensajeAlertaConcentracion}"
                     : string.Empty;
-                ResumenSolicitudRecibida = $"Solicitud {s.SolicitudId} ({s.EstadoSolicitud}) · Expediente {s.EstadoExpediente} · "
+                ResumenSolicitudRecibida = $"Solicitud {EstadoListadoCredito.ReferenciaCorta(s.SolicitudId)} ({EstadoListadoCredito.DesdeCodigo(s.EstadoSolicitud).Etiqueta}) · Expediente {EstadoListadoCredito.EtiquetaExpediente(s.EstadoExpediente)} · "
                     + $"Requisitos pendientes: {s.DocumentosPorEntregar.Count}{concentracion}";
-                PublicarAviso(TipoNotificacion.Exito, $"Solicitud de crédito ingresada: {s.SolicitudId}.");
+                PublicarAviso(TipoNotificacion.Exito, $"Solicitud de crédito ingresada: {EstadoListadoCredito.ReferenciaCorta(s.SolicitudId)}.");
             },
             ct);
     }
 
     protected override void AlCambiarUsuario()
     {
+        _revisionSocio++;
+        _busquedaSocio?.Cancel();
+        _consentimientosSocio?.Cancel();
         base.AlCambiarUsuario();
         CancelarConsultaActiva(ConsultarExpedienteCommand, PresentarSolicitudCommand, AdjuntarDocumentoCommand, AnalizarCapacidadCommand, DesistirSolicitudCommand);
         _expedienteConsultado = false;
@@ -462,13 +568,20 @@ public sealed partial class PantallaSolicitudCreditoViewModel(CanalServicio cana
 
     protected override void AlLiberar()
     {
-        CancelarConsultaActiva(ConsultarExpedienteCommand, BuscarSocioCommand, CargarProductosCatalogoCommand);
+        CancelarConsultaActiva(ConsultarExpedienteCommand, CargarProductosCatalogoCommand);
         _seleccionarArchivo = null;
+        _revisionSocio++;
+        _busquedaSocio?.Cancel();
+        _consentimientosSocio?.Cancel();
         base.AlLiberar();
     }
 
     protected override void LimpiarFormulario()
     {
+        _revisionSocio++;
+        _busquedaSocio?.Cancel();
+        _textoSocioConfirmado = null;
+        BuscadorSocio.Texto = string.Empty;
         SocioEncontrado = null;
         AvisoBusquedaSocio = AvisoCatalogoProductos = IdentificacionBusqueda = string.Empty;
         TipoIdentificacionBusqueda = "Cédula";

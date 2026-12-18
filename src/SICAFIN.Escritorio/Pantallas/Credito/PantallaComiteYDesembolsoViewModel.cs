@@ -411,7 +411,41 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
         ResumenCuentaDesembolso = resumen;
     }
 
-    partial void OnSolicitudComiteIdChanged(string value) => ResumenPresentacionComite = string.Empty;
+    private string? _solicitudPresentada;
+
+    partial void OnSolicitudComiteIdChanged(string value)
+    {
+        _solicitudPresentada = null;
+        ResumenPresentacionComite = ResumenResolucionComite = string.Empty;
+        CancelarConfirmacion();
+    }
+
+    public void AplicarSolicitud(string solicitudId)
+    {
+        if (!FormatosOperativos.TryParseUuid(solicitudId, out var id))
+        {
+            return;
+        }
+        SolicitudComiteId = SolicitudConcesionId = id.ToString("D");
+        if (PuedeComite)
+        {
+            IndicePestana = 0;
+        }
+        else if (PuedeConceder)
+        {
+            IndicePestana = 1;
+        }
+    }
+
+    public void AplicarCredito(string creditoId)
+    {
+        if (!FormatosOperativos.TryParseUuid(creditoId, out var id))
+        {
+            return;
+        }
+        CreditoDesembolsoId = id.ToString("D");
+        IndicePestana = 2;
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -473,13 +507,18 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
             r =>
             {
                 var p = r.Presentacion!;
+                if (!string.Equals(SolicitudComiteId, solTexto, StringComparison.Ordinal))
+                {
+                    return;
+                }
+                _solicitudPresentada = solTexto;
                 Canal.Operativo.UltimaSolicitudCreditoId = p.SolicitudId;
-                ResumenPresentacionComite = $"{p.TipoOrgano} · Firmas requeridas: {p.FirmasRequeridas} · "
-                    + $"Monto {FormatosOperativos.FormatearDolares(p.MontoCentavos)} · Riesgo {p.RiesgoEvaluado} · "
-                    + $"Recomendación {p.RecomendacionAnalisis} · Expediente completo: {(p.ExpedienteCompleto ? "Sí" : "No")} · "
+                ResumenPresentacionComite = $"{(p.TipoOrgano == "COMITE_CREDITO" ? "Comité de crédito" : "Órgano resolutor")} · Firmas requeridas: {p.FirmasRequeridas} · "
+                    + $"Monto {FormatosOperativos.FormatearDolares(p.MontoCentavos)} · Riesgo {p.RiesgoEvaluado.Replace('_', ' ').ToLowerInvariant()} · "
+                    + $"Recomendación {EstadoListadoCredito.EtiquetaRecomendacion(p.RecomendacionAnalisis)} · Expediente completo: {(p.ExpedienteCompleto ? "Sí" : "No")} · "
                     + $"Sobreendeudado: {(p.Sobreendeudado ? "Sí" : "No")} · Vinculado: {(p.SocioVinculado ? "Sí" : "No")}";
             },
-            () => ResumenPresentacionComite = string.Empty,
+            () => { _solicitudPresentada = null; ResumenPresentacionComite = string.Empty; },
             static () => false,
             "No se pudo presentar la solicitud al comité.",
             ct);
@@ -536,6 +575,12 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
             return Task.CompletedTask;
         }
 
+        if (_solicitudPresentada != solicitudId.ToString("D"))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, "Presente la solicitud actual al comité antes de resolverla.");
+            return Task.CompletedTask;
+        }
+
         var solicitud = new ResolverSolicitudEnComiteSolicitud
         {
             SolicitudId = solicitudId.ToString("D"),
@@ -562,7 +607,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
             };
         }
 
-        return EjecutarEscrituraAsync(
+        Task Enviar(CancellationToken tokenConfirmacion) => EjecutarEscrituraAsync(
             "D5.ResolverSolicitudEnComite",
             async (id, token) =>
             {
@@ -577,11 +622,20 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
                 var res = r.Resolucion!;
                 Canal.Operativo.UltimaSolicitudCreditoId = res.SolicitudId;
                 SolicitudConcesionId = res.SolicitudId;
-                ResumenResolucionComite = $"Resolución {res.NumeroResolucion} ({res.EstadoSolicitud}) · A favor {res.VotosFavor} · "
+                ResumenResolucionComite = $"Resolución {res.NumeroResolucion} ({EstadoListadoCredito.DesdeCodigo(res.EstadoSolicitud).Etiqueta}) · A favor {res.VotosFavor} · "
                     + $"En contra {res.VotosContra} · Abstenciones {res.Abstenciones}";
-                PublicarAviso(TipoNotificacion.Exito, $"Resolución de comité registrada: {res.EstadoSolicitud}.");
+                PublicarAviso(TipoNotificacion.Exito, $"Resolución de comité registrada: {EstadoListadoCredito.DesdeCodigo(res.EstadoSolicitud).Etiqueta}.");
             },
-            ct);
+            tokenConfirmacion);
+
+        PrepararConfirmacion(
+            "Confirmar resolución de comité",
+            "Revise la solicitud y los votos antes de registrar la resolución.",
+            $"Solicitud: {EstadoListadoCredito.ReferenciaCorta(solicitud.SolicitudId)}\nSesión: {EstadoListadoCredito.ReferenciaCorta(solicitud.SesionId)}\nResolución: {solicitud.NumeroResolucion}\nVotos: {solicitud.Votos.Count}",
+            "Confirmar resolución",
+            Enviar,
+            () => PuedeComite && _solicitudPresentada == solicitud.SolicitudId && SolicitudComiteId == solicitud.SolicitudId);
+        return Task.CompletedTask;
     }
 
     [RelayCommand]
@@ -622,9 +676,9 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
             {
                 Canal.Operativo.UltimaSolicitudCreditoId = r.SolicitudId;
                 SolicitudConcesionId = r.SolicitudId;
-                ResumenResolucionComite = $"Resolución por autorización externa ({r.EstadoSolicitud}) · Autorización {r.AutorizacionExternaId}"
+                ResumenResolucionComite = $"Resolución por autorización externa ({EstadoListadoCredito.DesdeCodigo(r.EstadoSolicitud).Etiqueta}) · Autorización {EstadoListadoCredito.ReferenciaCorta(r.AutorizacionExternaId)}"
                     + (string.IsNullOrWhiteSpace(r.Observacion) ? "." : $" · {r.Observacion}.");
-                PublicarAviso(TipoNotificacion.Exito, $"Resolución por autorización externa registrada: {r.EstadoSolicitud}.");
+                PublicarAviso(TipoNotificacion.Exito, $"Resolución por autorización externa registrada: {EstadoListadoCredito.DesdeCodigo(r.EstadoSolicitud).Etiqueta}.");
             },
             ct);
     }

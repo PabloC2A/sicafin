@@ -547,6 +547,7 @@ public sealed class SeguridadEscritorioPruebas
                 AbrirPortada(gruposInstitucion[1], "Créditos");
                 Assert.Equal(
                     [
+                        "Listado de créditos",
                         "Solicitud y expediente",
                         "Comité, concesión y desembolso",
                         "Garantías y garantes",

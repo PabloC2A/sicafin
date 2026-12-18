@@ -10,6 +10,7 @@ using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
+using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Controles.Tablas;
@@ -228,9 +229,15 @@ public sealed class CajasEscritorioPruebas
 
                 Boton("NuevaCaja").Command!.Execute(null);
                 Dispatcher.UIThread.RunJobs();
+                var drawer = Assert.Single(ventana.GetVisualDescendants().OfType<CapaDialogo>(), d => d.Name == "PanelFormularioFlotante");
+                Assert.True(drawer.IsVisible);
+                Assert.True(drawer.Lateral);
+                Assert.True(tabla.IsVisible);
+                Assert.Contains(ventana.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "Oficina institucional");
                 Assert.Single(ventana.GetVisualDescendants().OfType<ComboBox>(), c => c.Name == "TipoCaja").SelectedIndex = 1;
                 var limite = Assert.Single(ventana.GetVisualDescendants().OfType<TextBox>(), t => t.Name == "LimiteEfectivoCaja");
-                var guardar = Boton("GuardarCaja");
+                Assert.Single(drawer.GetVisualDescendants().OfType<DialogoFormulario>());
+                var guardar = Assert.Single(drawer.GetVisualDescendants().OfType<Button>(), b => b.Name == "BotonAceptar");
                 var comando = Assert.IsAssignableFrom<IAsyncRelayCommand>(guardar.Command);
                 limite.Text = "120,055";
                 await comando.ExecuteAsync(null);
@@ -261,7 +268,7 @@ public sealed class CajasEscritorioPruebas
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal(10, paginador.TotalRegistros);
                 Assert.Equal(8, filas.ItemCount);
-                Assert.False(guardar.IsEffectivelyVisible);
+                Assert.False(drawer.IsVisible);
             }
             finally
             {

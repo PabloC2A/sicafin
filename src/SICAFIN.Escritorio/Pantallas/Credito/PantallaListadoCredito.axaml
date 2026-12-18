@@ -1,0 +1,103 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaListadoCredito"
+             x:DataType="pan:PantallaListadoCreditoViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Listado de créditos" RutaNavegacion="Inicio › Institución › Créditos › Listado"
+                               Subtitulo="Consulte la cartera y las solicitudes de crédito." />
+      <Border Classes="superficie-tabla" Padding="16,12">
+        <StackPanel Spacing="10">
+          <WrapPanel ItemSpacing="12" LineSpacing="8">
+            <TabControl SelectedIndex="{Binding TipoSeleccionado, Mode=TwoWay}" AutomationProperties.Name="Tipo de listado">
+              <TabItem Header="Créditos" />
+              <TabItem Header="Solicitudes" />
+            </TabControl>
+            <ComboBox ItemsSource="{Binding Estados}" SelectedItem="{Binding EstadoSeleccionado, Mode=TwoWay}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:EstadoListadoCredito}" MinWidth="150" AutomationProperties.Name="Estado" />
+          </WrapPanel>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBox Text="{Binding Busqueda, Mode=TwoWay}" PlaceholderText="Socio o número de operación"
+                     AutomationProperties.Name="Buscar créditos o solicitudes">
+              <TextBox.KeyBindings>
+                <KeyBinding Gesture="Enter" Command="{Binding BuscarCommand}" />
+              </TextBox.KeyBindings>
+            </TextBox>
+            <Button Grid.Column="1" Content="Buscar" Classes="boton-primario" Command="{Binding BuscarCommand}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+      <ItemsControl ItemsSource="{Binding Conteos}">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel ItemSpacing="12" LineSpacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="pan:ConteoListadoCredito">
+            <tarjetas:TarjetaKpi Icono="Informacion" Etiqueta="{Binding Etiqueta}" Valor="{Binding Valor}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <ui:FAProgressRing Width="22" Height="22" HorizontalAlignment="Left" IsActive="{Binding Cargando}"
+                         IsVisible="{Binding Cargando}" AutomationProperties.Name="Cargando listado de créditos"
+                         AutomationProperties.LiveSetting="Polite" />
+      <ui:FAInfoBar IsOpen="{Binding ErrorListado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Severity="Error" IsClosable="False" AutomationProperties.LiveSetting="Polite">
+        <SelectableTextBlock Text="{Binding ErrorListado}" TextWrapping="Wrap" />
+        <ui:FAInfoBar.ActionButton><Button Content="Reintentar" Command="{Binding ReintentarCommand}" /></ui:FAInfoBar.ActionButton>
+      </ui:FAInfoBar>
+      <prim:EstadoVacio Icono="BandejaVacia" Titulo="No hay registros"
+                        Mensaje="Pruebe otra búsqueda o cambie el estado seleccionado."
+                        TextoAccion="Limpiar filtros" ComandoAccion="{Binding LimpiarFiltrosCommand}"
+                        IsVisible="{Binding SinFilas}" />
+      <tablas:TablaEstandar AnchoMinimoContenido="850" IsVisible="{Binding HayFilas}">
+        <tablas:TablaEstandar.Encabezado>
+          <Grid ColumnDefinitions="140,2*,150,120,120,140" ColumnSpacing="12">
+            <TextBlock Grid.Column="0" Text="{Binding TituloReferencia}" Classes="encabezado-lista-entidad" />
+            <TextBlock Grid.Column="1" Text="SOCIO" Classes="encabezado-lista-entidad" />
+            <TextBlock Grid.Column="2" Text="IDENTIFICACIÓN" Classes="encabezado-lista-entidad" />
+            <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" />
+            <TextBlock Grid.Column="4" Text="MONTO" Classes="encabezado-lista-entidad" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="5" Text="ACCIONES" Classes="encabezado-lista-entidad" />
+          </Grid>
+        </tablas:TablaEstandar.Encabezado>
+        <tablas:TablaEstandar.Filas>
+          <ListBox ItemsSource="{Binding Filas}" Classes="tabla-virtualizada" MaxHeight="440" KeyDown="AlPresionarFila">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="pan:FilaListadoCredito">
+                <Border Classes="fila-datos" DoubleTapped="AlAbrirFila">
+                  <Grid ColumnDefinitions="140,2*,150,120,120,140" ColumnSpacing="12" MinHeight="56">
+                    <TextBlock Grid.Column="0" Text="{Binding Referencia}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding NombreSocio}" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding NombreSocio}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding IdentificacionEnmascarada}" VerticalAlignment="Center" />
+                    <prim:InsigniaEstado Grid.Column="3" Texto="{Binding EtiquetaEstado}" Tipo="{Binding TipoEstado}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="4" Text="{Binding Monto}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                      <Button Classes="boton-accion-fila" IsVisible="{Binding $parent[pan:PantallaListadoCredito].((pan:PantallaListadoCreditoViewModel)DataContext).PuedeExpediente}" IsEnabled="{Binding TieneSolicitud}" ToolTip.Tip="Abrir expediente"
+                              AutomationProperties.Name="Abrir expediente"
+                              Command="{Binding $parent[pan:PantallaListadoCredito].((pan:PantallaListadoCreditoViewModel)DataContext).AbrirExpedienteCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="FileDocumentOutline" Width="18" Height="18" /></Button>
+                      <Button Classes="boton-accion-fila" IsVisible="{Binding $parent[pan:PantallaListadoCredito].((pan:PantallaListadoCreditoViewModel)DataContext).PuedeComite}" IsEnabled="{Binding TieneSolicitud}" ToolTip.Tip="Abrir comité"
+                              AutomationProperties.Name="Abrir comité"
+                              Command="{Binding $parent[pan:PantallaListadoCredito].((pan:PantallaListadoCreditoViewModel)DataContext).AbrirComiteCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="AccountGroupOutline" Width="18" Height="18" /></Button>
+                      <Button Classes="boton-accion-fila" IsVisible="{Binding $parent[pan:PantallaListadoCredito].((pan:PantallaListadoCreditoViewModel)DataContext).PuedeDesembolso}" IsEnabled="{Binding TieneCredito}" ToolTip.Tip="Abrir desembolso"
+                              AutomationProperties.Name="Abrir desembolso"
+                              Command="{Binding $parent[pan:PantallaListadoCredito].((pan:PantallaListadoCreditoViewModel)DataContext).AbrirDesembolsoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="CashMultiple" Width="18" Height="18" /></Button>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </tablas:TablaEstandar.Filas>
+        <tablas:TablaEstandar.Pie>
+          <tablas:PaginacionControl IsEnabled="{Binding !Cargando}" />
+        </tablas:TablaEstandar.Pie>
+      </tablas:TablaEstandar>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

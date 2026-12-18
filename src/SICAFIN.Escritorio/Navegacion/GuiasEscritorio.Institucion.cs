@@ -138,10 +138,16 @@ internal static partial class GuiasEscritorio
                 "En Reversos y anulación, puede usar Precargar desde sesión si la transacción o el crédito ya está vinculado. Compruebe el registro y el motivo antes de confirmar la acción autorizada.")
         ]),
 
+        [typeof(PantallaListadoCreditoViewModel)] = new("Consultar créditos y solicitudes", "crédito cartera solicitudes expediente comité desembolso",
+        [
+            new("Filtre el listado", "Seleccione Créditos o Solicitudes, el estado y la búsqueda. Pulse Buscar para consultar."),
+            new("Abra el registro", "Use las acciones de la fila para abrir el expediente, comité o desembolso disponible."),
+            new("Vuelva al listado", "Cambie los filtros o la página para consultar otros registros sin modificar el crédito.")
+        ]),
         [typeof(PantallaSolicitudCreditoViewModel)] = new("Presentar y completar una solicitud de crédito", "crédito solicitud expediente 5C socio cédula RUC línea desistimiento",
         [
             new("Busque al socio solicitante",
-                "En Recibir solicitud, ingrese la cédula, el RUC o el pasaporte y pulse Buscar socio. Revise el resultado antes de continuar."),
+                "En Recibir solicitud, busque por nombre o identificación y confirme el socio. Revise el resultado antes de continuar."),
             new("Cargue y seleccione la línea de crédito",
                 "Pulse Cargar productos vigentes, seleccione una línea y revise monto, plazo, capacidad de pago y destino antes de pulsar Presentar solicitud."),
             new("Revise los requisitos documentales",

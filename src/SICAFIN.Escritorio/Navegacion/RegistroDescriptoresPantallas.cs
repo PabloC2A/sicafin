@@ -55,6 +55,7 @@ public static class RegistroDescriptoresPantallas
             EvaluarDefecto),
 
         // ---------- Institución · Créditos ----------
+        new(typeof(PantallaListadoCreditoViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Créditos", 14, MaterialIconKind.FormatListBulleted, EvaluarDefecto),
         new(typeof(PantallaSolicitudCreditoViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Créditos", 15, MaterialIconKind.FileDocumentOutline,
             EvaluarDefecto,
             OrdenAccesoRapido: 2, TituloAccesoRapido: "Solicitud de crédito"),

@@ -4,7 +4,9 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCajas"
              x:DataType="pan:PantallaCajasViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -24,7 +26,9 @@
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
+      <ui:FAProgressRing Width="22" Height="22" HorizontalAlignment="Left"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Procesando cajas y fondos" AutomationProperties.LiveSetting="Polite" />
       <StackPanel Spacing="16">
         <Border Classes="tarjeta" IsVisible="{Binding Oficina, Converter={x:Static ObjectConverters.IsNotNull}}">
           <StackPanel Spacing="12">
@@ -41,31 +45,7 @@
             </diseno:GrillaCamposAdaptativa>
           </StackPanel>
         </Border>
-        <Border Classes="tarjeta" IsVisible="{Binding MostrarFormulario}" IsEnabled="{Binding PuedeEditar}">
-          <StackPanel Spacing="12">
-            <TextBlock Text="{Binding TituloFormulario}" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <TextBlock Text="La caja se asocia a la oficina institucional que se muestra arriba."
-                       Classes="texto-secundario" TextWrapping="Wrap" />
-            <diseno:GrillaCamposAdaptativa AnchoColapso="580" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-              <StackPanel Spacing="4">
-                <TextBlock x:Name="EtiquetaTipoCaja" Text="Tipo de caja *" Classes="etiqueta-campo" />
-                <ComboBox x:Name="TipoCaja" ItemsSource="{Binding TiposCaja}" SelectedItem="{Binding TipoCaja, Mode=TwoWay}"
-                          HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de caja"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionTipoCaja}" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock x:Name="EtiquetaLimiteCaja" Text="Límite de efectivo (USD) *" Classes="etiqueta-campo" />
-                <TextBox x:Name="LimiteEfectivoCaja" Text="{Binding LimiteEfectivo, Mode=TwoWay}" MaxLength="24"
-                         PlaceholderText="0,00" AutomationProperties.LabeledBy="{Binding #EtiquetaLimiteCaja}" />
-              </StackPanel>
-            </diseno:GrillaCamposAdaptativa>
-            <WrapPanel HorizontalAlignment="Right" ItemSpacing="12" LineSpacing="8">
-              <Button Classes="boton-secundario" Content="Cancelar" Command="{Binding CancelarNuevaCajaCommand}" />
-              <Button x:Name="GuardarCaja" Classes="boton-primario" Content="{Binding TextoGuardar}" Command="{Binding GuardarCajaCommand}" />
-            </WrapPanel>
-          </StackPanel>
-        </Border>
-        <StackPanel Spacing="12" IsVisible="{Binding !MostrarFormulario}">
+        <StackPanel Spacing="12">
           <Border IsVisible="{Binding !Ocupado}">
             <prim:EstadoVacio Icono="BandejaVacia" Titulo="Sin cajas para mostrar"
                               Mensaje="{Binding MensajeSinCajas}" MostrarAccion="False"
@@ -76,7 +56,7 @@
               <TextBlock Text="Cajas y fondos registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
               <tablas:TablaEstandar AnchoMinimoContenido="700">
                 <tablas:TablaEstandar.Encabezado>
-                  <Grid ColumnDefinitions="2*,*,*,160,88" ColumnSpacing="12">
+                  <Grid ColumnDefinitions="164,*,112,150,64" ColumnSpacing="12">
                     <TextBlock Text="IDENTIFICADOR" Classes="encabezado-lista-entidad" />
                     <TextBlock Grid.Column="1" Text="OFICINA" Classes="encabezado-lista-entidad" />
                     <TextBlock Grid.Column="2" Text="TIPO" Classes="encabezado-lista-entidad" />
@@ -89,7 +69,7 @@
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="pan:FilaCaja">
                         <Border Classes="fila-datos">
-                          <Grid ColumnDefinitions="2*,*,*,160,88" ColumnSpacing="12">
+                          <Grid ColumnDefinitions="164,*,112,150,64" ColumnSpacing="12">
                             <SelectableTextBlock Text="{Binding CajaId}" TextWrapping="Wrap" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Text="{Binding Oficina}" TextWrapping="Wrap" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="2" Text="{Binding Tipo}" TextWrapping="Wrap" VerticalAlignment="Center" />

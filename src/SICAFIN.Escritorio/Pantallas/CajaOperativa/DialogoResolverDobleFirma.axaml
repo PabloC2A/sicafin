@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoResolverDobleFirma"
+             x:DataType="pan:FormularioResolverDobleFirma">
+  <dialogos:DialogoFormulario Titulo="{Binding Titulo}" TextoAceptar="{Binding Titulo}"
+                              ComandoAceptar="{Binding Confirmar}" ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12">
+        <ui:FAInfoBar IsOpen="{Binding Pantalla.MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                      Severity="{Binding Pantalla.TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
+                      IsClosable="False" AutomationProperties.LiveSetting="Polite">
+          <SelectableTextBlock Text="{Binding Pantalla.MensajeErrorActual}" TextWrapping="Wrap" />
+        </ui:FAInfoBar>
+        <SelectableTextBlock Text="{Binding Pantalla.SolicitudId}" TextWrapping="Wrap"
+                             AutomationProperties.Name="Identificador de la solicitud" />
+        <SelectableTextBlock Text="{Binding Pantalla.ResumenSolicitud}" TextWrapping="Wrap"
+                             IsVisible="{Binding Pantalla.ResumenSolicitud, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <StackPanel Spacing="4" IsVisible="{Binding !Aprobar}">
+          <TextBlock x:Name="EtiquetaMotivoRechazo" Text="Motivo del rechazo *" Classes="etiqueta-campo" />
+          <TextBox Text="{Binding Pantalla.MotivoRechazo}" MaxLength="400"
+                   AutomationProperties.LabeledBy="{Binding #EtiquetaMotivoRechazo}" />
+        </StackPanel>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

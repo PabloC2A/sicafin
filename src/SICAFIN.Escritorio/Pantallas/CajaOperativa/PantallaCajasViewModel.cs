@@ -12,8 +12,24 @@ using SICAFIN.Escritorio.Servicios;
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Consulta y registra cajas de la oficina institucional.</summary>
-public sealed partial class PantallaCajasViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
+public sealed partial class PantallaCajasViewModel : PantallaEscrituraViewModel, IPantalla
 {
+    public PantallaCajasViewModel(CanalServicio canal) : base(canal)
+    {
+        PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(PuedeEditar))
+            {
+                GuardarCajaCommand.NotifyCanExecuteChanged();
+            }
+
+            if (args.PropertyName == nameof(MostrarFormularioFlotante) && !MostrarFormularioFlotante && MostrarFormulario)
+            {
+                LimpiarCaptura();
+                Mensaje = null;
+            }
+        };
+    }
     private const string OperacionRegistrarCaja = "D13.ConfigurarCajasYTiposTransaccion";
     private static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-EC");
     private readonly List<FilaCaja> _cajas = [];
@@ -83,6 +99,7 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
         {
             Mensaje = null;
             MostrarFormulario = true;
+            AbrirDrawerFlotante(new FormularioCaja(this));
         }
     }
 
@@ -100,6 +117,7 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
         CajaEnEdicion = fila;
         Mensaje = null;
         MostrarFormulario = true;
+        AbrirDrawerFlotante(new FormularioCaja(this));
     }
 
     [RelayCommand]
@@ -107,12 +125,11 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
     {
         if (PuedeEditar)
         {
-            LimpiarCaptura();
-            Mensaje = null;
+            CerrarFormularioFlotanteCommand.Execute(null);
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(PuedeEditar))]
     private Task GuardarCajaAsync(CancellationToken ct)
     {
         if (!PuedeEditar || !MostrarFormulario || Oficina is not { } oficina)
@@ -257,6 +274,7 @@ public sealed partial class PantallaCajasViewModel(CanalServicio canal) : Pantal
     private void LimpiarCaptura()
     {
         MostrarFormulario = false;
+        CerrarFormularioFlotanteAlExito();
         CajaEnEdicion = null;
         TipoCaja = null;
         LimiteEfectivo = null;

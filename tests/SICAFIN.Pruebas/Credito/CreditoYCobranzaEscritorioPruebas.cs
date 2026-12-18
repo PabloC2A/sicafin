@@ -117,6 +117,10 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             // --- Pantalla 1: Solicitud, expediente, análisis 5C y desistimiento (5 RPCs D5) ---
             using var solicitudVm = new PantallaSolicitudCreditoViewModel(canal);
             solicitudVm.CambiarUsuario(oficialId);
+            solicitudVm.BuscadorSocio.Texto = "otro socio";
+            solicitudVm.SocioId = transporte.SocioId;
+            solicitudVm.BuscadorSocio.Texto = "otra búsqueda";
+            Assert.Equal(string.Empty, solicitudVm.SocioId);
             solicitudVm.SocioId = transporte.SocioId;
             solicitudVm.ProductoId = transporte.ProductoId;
             solicitudVm.MontoTexto = "2500.00";
@@ -126,7 +130,8 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             solicitudVm.CantidadGarantesTexto = "1";
             await solicitudVm.PresentarSolicitudCommand.ExecuteAsync(null);
             Assert.Equal(transporte.SolicitudId, canal.Operativo.UltimaSolicitudCreditoId);
-            Assert.Contains(transporte.SolicitudId, solicitudVm.ResumenSolicitudRecibida);
+            Assert.Contains(EstadoListadoCredito.ReferenciaCorta(transporte.SolicitudId), solicitudVm.ResumenSolicitudRecibida);
+            Assert.DoesNotContain(transporte.SolicitudId, solicitudVm.ResumenSolicitudRecibida);
 
             await solicitudVm.ConsultarExpedienteCommand.ExecuteAsync(null);
             var req = Assert.Single(solicitudVm.PaginadorFaltantes.Elementos);
@@ -157,6 +162,18 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             Assert.Equal(string.Empty, solicitudVm.NombreArchivoAdjunto);
             solicitudVm.CambiarUsuario(oficialId);
 
+            var lecturaSeparada = new TaskCompletionSource();
+            var liberarSeparada = new TaskCompletionSource();
+            await using (var flujoSeparado = new StreamBloqueado(lecturaSeparada, liberarSeparada.Task))
+            {
+                var cargaSeparada = solicitudVm.CargarDocumentoExpedienteAsync("separado.pdf", flujoSeparado, CancellationToken.None);
+                await lecturaSeparada.Task;
+                solicitudVm.DesconectarSelectorArchivo();
+                liberarSeparada.SetResult();
+                await cargaSeparada;
+            }
+            Assert.Equal(string.Empty, solicitudVm.NombreArchivoAdjunto);
+
             solicitudVm.SolicitudAnalisisId = transporte.SolicitudId;
             solicitudVm.IngresosTexto = "1200.00";
             solicitudVm.GastosTexto = "550.00";
@@ -185,7 +202,11 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             Assert.Equal(transporte.SolicitudId, comiteVm.SolicitudComiteId);
 
             await comiteVm.PresentarAComiteCommand.ExecuteAsync(null);
-            Assert.Contains("COMITE_CREDITO", comiteVm.ResumenPresentacionComite);
+            Assert.Contains("Comité de crédito", comiteVm.ResumenPresentacionComite);
+            comiteVm.SolicitudComiteId = Guid.CreateVersion7().ToString("D");
+            Assert.Equal(string.Empty, comiteVm.ResumenPresentacionComite);
+            comiteVm.SolicitudComiteId = transporte.SolicitudId;
+            await comiteVm.PresentarAComiteCommand.ExecuteAsync(null);
 
             comiteVm.SesionComiteId = Guid.CreateVersion7().ToString("D");
             comiteVm.NumeroResolucionComite = "RES-2026-041";
@@ -194,6 +215,9 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             comiteVm.DecisionVotoActual = comiteVm.DecisionesVoto[0];
             comiteVm.AgregarVotoComiteCommand.Execute(null);
             await comiteVm.ResolverEnComiteCommand.ExecuteAsync(null);
+            Assert.True(comiteVm.MostrarConfirmacion);
+            Assert.DoesNotContain("ResolverSolicitudEnComite", transporte.Metodos);
+            await comiteVm.ConfirmarOperacionCommand.ExecuteAsync(null);
             Assert.Contains("RES-2026-041", comiteVm.ResumenResolucionComite);
 
             comiteVm.MetodoAmortizacion = comiteVm.MetodosAmortizacion[0];
@@ -226,7 +250,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             comiteVm.AnularCreditoConcedidoCommand.Execute(null);
             Assert.True(comiteVm.MostrarConfirmacion);
             await comiteVm.ConfirmarOperacionCommand.ExecuteAsync(null);
-            Assert.Contains("ANULADO", comiteVm.ResumenAnulacion);
+            Assert.Contains("Anulado", comiteVm.ResumenAnulacion);
 
             // --- Pantalla 3: Garantías reales, revalúo, garantes y liberación (4 RPCs D6) ---
             using var garantiasVm = new PantallaGarantiasYGarantesViewModel(canal);

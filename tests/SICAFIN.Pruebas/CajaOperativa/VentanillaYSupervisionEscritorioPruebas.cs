@@ -137,9 +137,22 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             using var sup = new PantallaSupervisionCajaViewModel(canal);
             sup.CambiarUsuario(Guid.CreateVersion7());
             sup.PrecargarDesdeSesionCommand.Execute(null);
+            var solicitudOriginal = sup.SolicitudId;
+            sup.SolicitudId = solicitudOriginal.ToUpperInvariant();
             await sup.ConsultarSolicitudCommand.ExecuteAsync(null);
             Assert.Contains("PENDIENTE", sup.ResumenSolicitud);
+
+            sup.SolicitudId = Guid.CreateVersion7().ToString("D");
+            sup.ConfirmarAprobacionCommand.Execute(null);
+            Assert.Empty(sup.ResumenSolicitud);
+            Assert.False(sup.MostrarFormularioFlotante);
+
+            sup.SolicitudId = solicitudOriginal;
+            await sup.ConsultarSolicitudCommand.ExecuteAsync(null);
+            sup.ConfirmarAprobacionCommand.Execute(null);
+            Assert.IsType<FormularioResolverDobleFirma>(sup.ModeloFormularioFlotante);
             await sup.AprobarSolicitudCommand.ExecuteAsync(null);
+            Assert.False(sup.MostrarFormularioFlotante);
             Assert.Contains("APROBADA", sup.ResumenResolucion);
 
             // 4. Cajero ejecuta retiro aprobado, transferencia, cobros y movimiento con bóveda
@@ -166,6 +179,28 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             await cobros.CobrarCuotaCommand.ExecuteAsync(null);
             Assert.Contains("Cobro de cuota confirmado", cobros.Mensaje);
 
+            cobros.BusquedaSocioCargos = "SOC-001";
+            await cobros.BuscarCargosSocioCommand.ExecuteAsync(null);
+            cobros.CargoSeleccionado = Assert.Single(cobros.PaginadorCargos.Elementos);
+            transporte.DemorarSiguienteConsultaCargo();
+            cobros.BusquedaSocioCargos = "SOC-002";
+            var consultaAtrasada = cobros.BuscarCargosSocioCommand.ExecuteAsync(null);
+            await transporte.ConsultaCargoIniciada.Task;
+            Assert.True(cobros.PuedeBuscarSocioCargos);
+            cobros.BuscadorSocioCargos.Texto = "SOC-003";
+            transporte.LiberarConsultaCargo();
+            await consultaAtrasada;
+            Assert.Empty(cobros.PaginadorCargos.Elementos);
+            Assert.Empty(cobros.ResumenSocioCargos);
+            cobros.BusquedaSocioCargos = "SOC-001";
+            await cobros.BuscarCargosSocioCommand.ExecuteAsync(null);
+            cobros.CargoSeleccionado = Assert.Single(cobros.PaginadorCargos.Elementos);
+            Assert.NotEmpty(cobros.CargoSocioId);
+            cobros.BuscadorSocioCargos.Texto = "SOC-002";
+            Assert.Null(cobros.CargoSeleccionado);
+            Assert.Empty(cobros.CargoSocioId);
+            Assert.Empty(cobros.PaginadorCargos.Elementos);
+            Assert.Empty(cobros.ResumenSocioCargos);
             cobros.BusquedaSocioCargos = "SOC-001";
             await cobros.BuscarCargosSocioCommand.ExecuteAsync(null);
             cobros.CargoSeleccionado = Assert.Single(cobros.PaginadorCargos.Elementos);
@@ -326,6 +361,17 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
 
     private sealed class TransporteFlujoCompleto : HttpMessageHandler
     {
+        private TaskCompletionSource? _consultaCargoIniciada;
+        private TaskCompletionSource? _liberarConsultaCargo;
+        public TaskCompletionSource ConsultaCargoIniciada => _consultaCargoIniciada?.Task.IsCompleted == true
+            ? _consultaCargoIniciada
+            : _consultaCargoIniciada ??= new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public void DemorarSiguienteConsultaCargo()
+        {
+            _consultaCargoIniciada = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            _liberarConsultaCargo = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+        public void LiberarConsultaCargo() => _liberarConsultaCargo?.TrySetResult();
         private bool _retiroAutorizado;
         public List<string> Metodos { get; } = [];
         public string SocioId { get; } = Guid.CreateVersion7().ToString("D");
@@ -340,6 +386,12 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
         {
             var metodo = request.RequestUri!.Segments[^1];
             Metodos.Add(metodo);
+            if (metodo == "ConsultarCargosSocio" && _liberarConsultaCargo is { } liberacion)
+            {
+                _consultaCargoIniciada!.TrySetResult();
+                await liberacion.Task;
+                _liberarConsultaCargo = null;
+            }
             var esDestino = false;
             if (metodo == "ConsultarCuentaTransferencia")
             {

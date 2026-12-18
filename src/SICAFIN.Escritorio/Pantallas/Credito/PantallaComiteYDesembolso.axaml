@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
@@ -20,7 +21,10 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing AutomationProperties.Name="Procesando comité y desembolso" AutomationProperties.LiveSetting="Polite"
+                         Width="24" Height="24" IsVisible="{Binding Ocupado}" />
+      <ui:FAInfoBar IsOpen="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Severity="Error" IsClosable="False" Message="{Binding MensajeErrorActual}" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Comité de crédito" IsVisible="{Binding PuedeComite}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
@@ -266,7 +270,7 @@
                 <TextBlock Text="Tabla de amortización generada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <tablas:TablaEstandar AnchoMinimoContenido="840" IsVisible="{Binding !PaginadorTablaAmortizacion.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="60,110,70,*,*,*,*,110" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="52,105,72,*,110,110,110,105" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="NRO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="VENCE" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="DÍAS" Classes="encabezado-lista-entidad" TextAlignment="Right" />
@@ -282,7 +286,7 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaCuotaAmortizacionTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="60,110,70,*,*,*,*,110" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="52,105,72,*,110,110,110,105" ColumnSpacing="8">
                               <TextBlock Grid.Column="0" Text="{Binding Numero}" />
                               <TextBlock Grid.Column="1" Text="{Binding Vencimiento, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
                               <TextBlock Grid.Column="2" Text="{Binding DiasPeriodo}" TextAlignment="Right" />

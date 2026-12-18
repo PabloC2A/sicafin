@@ -5,6 +5,8 @@
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaTurnosCaja"
              x:DataType="pan:PantallaTurnosCajaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -18,7 +20,9 @@
                   Command="{Binding PrecargarTurnoSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing Width="22" Height="22" HorizontalAlignment="Left"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Procesando turno y arqueo" AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Apertura de turno" IsVisible="{Binding PuedeAbrirTurno}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
@@ -64,7 +68,7 @@
                 </Border>
                 <tablas:TablaEstandar AnchoMinimoContenido="560">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="1.2*,1*,1.2*" ColumnSpacing="12">
+                    <Grid ColumnDefinitions="*,144,152" ColumnSpacing="12">
                       <TextBlock Grid.Column="0" Text="DENOMINACIÓN" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="CANTIDAD" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="SUBTOTAL" Classes="encabezado-lista-entidad" TextAlignment="Right" />
@@ -75,7 +79,7 @@
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaDenominacionArqueo">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="1.2*,1*,1.2*" ColumnSpacing="12">
+                            <Grid ColumnDefinitions="*,144,152" ColumnSpacing="12">
                               <TextBlock Grid.Column="0" Text="{Binding Etiqueta}" VerticalAlignment="Center" />
                               <StackPanel Grid.Column="1" Spacing="4">
                                 <TextBox Text="{Binding CantidadTexto}" MaxLength="7"
@@ -102,6 +106,12 @@
                            Classes="texto-secundario" TextWrapping="Wrap" />
                 <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Calcular arqueo"
                         Command="{Binding CalcularArqueoCommand}" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="680" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8"
+                    IsVisible="{Binding SaldoSistemaArqueo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <tarjetas:TarjetaKpi Etiqueta="Saldo del sistema" Valor="{Binding SaldoSistemaArqueo}" Icono="Informacion" />
+                  <tarjetas:TarjetaKpi Etiqueta="Efectivo contado" Valor="{Binding FisicoArqueo}" Icono="Informacion" />
+                  <tarjetas:TarjetaKpi Etiqueta="Diferencia" Valor="{Binding DiferenciaArqueo}" Icono="Informacion" />
+                </diseno:GrillaCamposAdaptativa>
                 <SelectableTextBlock Text="{Binding ResumenArqueo}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenArqueo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>

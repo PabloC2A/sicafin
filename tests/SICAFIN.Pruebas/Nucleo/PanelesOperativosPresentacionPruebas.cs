@@ -187,6 +187,36 @@ public sealed class PanelesOperativosPresentacionPruebas
                 }
             }, ancho, 700);
 
+    [Theory]
+    [InlineData(620)]
+    [InlineData(1080)]
+    [InlineData(1560)]
+    public Task Arqueo_ConservaAlineacionDeEncabezadoYFilas(int ancho) =>
+        AsistentePresentacionAvalonia.EnVentanaAsync<Control>(
+            canal =>
+            {
+                var modelo = PrepararPantalla(new PantallaTurnosCajaViewModel(canal));
+                modelo.IndicePestana = 1;
+                return (modelo, new PantallaTurnosCaja { DataContext = modelo });
+            },
+            vista =>
+            {
+                var tabla = Assert.Single(vista.GetVisualDescendants()
+                    .OfType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>(), control => control.IsEffectivelyVisible);
+                var encabezado = Assert.IsType<Grid>(tabla.Encabezado);
+                var filas = tabla.GetVisualDescendants().OfType<Grid>()
+                    .Where(grilla => !ReferenceEquals(grilla, encabezado) && grilla.ColumnDefinitions.Count == 3
+                        && grilla.ColumnDefinitions[1].Width == encabezado.ColumnDefinitions[1].Width).ToArray();
+                Assert.NotEmpty(filas);
+                Assert.All(filas, fila =>
+                {
+                    Assert.Equal(encabezado.ColumnDefinitions.Select(c => c.Width), fila.ColumnDefinitions.Select(c => c.Width));
+                    Assert.Equal(encabezado.ColumnSpacing, fila.ColumnSpacing);
+                    Assert.Equal(encabezado.Bounds.Width, fila.Bounds.Width, precision: 0);
+                });
+            },
+            ancho: ancho);
+
     private static TPantalla PrepararPantalla<TPantalla>(TPantalla pantalla)
         where TPantalla : PantallaEscrituraViewModel, IPantalla
     {

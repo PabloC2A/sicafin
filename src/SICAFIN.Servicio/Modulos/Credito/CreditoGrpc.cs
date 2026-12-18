@@ -20,7 +20,8 @@ public sealed class CreditoGrpc(
     ServicioAnalizarCapacidadDePago? servicioAnalizarCapacidad = null,
     ServicioResolverSolicitudEnComite? servicioResolverEnComite = null,
     ServicioConcederCredito? servicioConcederCredito = null,
-    ServicioDesembolsarCredito? servicioDesembolsarCredito = null)
+    ServicioDesembolsarCredito? servicioDesembolsarCredito = null,
+    ServicioListarCreditoYSolicitudes? servicioListado = null)
     : ServicioCredito.ServicioCreditoBase
 {
     private readonly ServicioCompletarExpedienteDeCredito _servicio =
@@ -35,6 +36,55 @@ public sealed class CreditoGrpc(
     private readonly ServicioConcederCredito? _servicioConcederCredito = servicioConcederCredito;
 
     private readonly ServicioDesembolsarCredito? _servicioDesembolsarCredito = servicioDesembolsarCredito;
+
+    /// <summary>Consulta paginada de créditos o solicitudes con identificación enmascarada.</summary>
+    public override async Task<ListarCreditoYSolicitudesRespuesta> ListarCreditoYSolicitudes(
+        ListarCreditoYSolicitudesPeticion request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        if (servicioListado is null)
+        {
+            return new ListarCreditoYSolicitudesRespuesta
+            {
+                Error = CrearError("E-CRE-SERVICIO-NO-DISPONIBLE", "El listado no está configurado.", true),
+            };
+        }
+
+        var resultado = await servicioListado.ListarAsync(
+            new(request.Busqueda, request.Estado, request.Pagina, request.TamanoPagina, request.Solicitudes),
+            context.CancellationToken).ConfigureAwait(false);
+        if (resultado.Pagina is not { } pagina)
+        {
+            return new ListarCreditoYSolicitudesRespuesta
+            {
+                Error = CrearError(resultado.CodigoError ?? "E-CRE-LISTADO",
+                    resultado.MensajeError ?? "No se pudo consultar el listado.", resultado.EsErrorTecnico),
+            };
+        }
+
+        var salida = new ListarCreditoYSolicitudesRespuesta { Exito = true, TotalRegistros = pagina.TotalRegistros };
+        foreach (var (estado, cantidad) in pagina.ConteosPorEstado)
+        {
+            salida.ConteosPorEstado.Add(estado, cantidad);
+        }
+
+        foreach (var fila in pagina.Filas)
+        {
+            salida.Filas.Add(new FilaCreditoYSolicitud
+            {
+                CreditoId = fila.CreditoId,
+                SolicitudId = fila.SolicitudId,
+                NumeroOperacion = fila.NumeroOperacion,
+                NombreSocio = fila.NombreSocio,
+                IdentificacionEnmascarada = fila.IdentificacionEnmascarada,
+                Estado = fila.Estado,
+                MontoCentavos = fila.MontoCentavos,
+            });
+        }
+
+        return salida;
+    }
 
     /// <summary>Recibe una solicitud de crédito, abre su expediente y devuelve los documentos por entregar.</summary>
     public override async Task<PresentarSolicitudCreditoRespuesta> PresentarSolicitudCredito(

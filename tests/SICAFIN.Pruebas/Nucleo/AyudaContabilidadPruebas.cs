@@ -24,7 +24,7 @@ public sealed class AyudaContabilidadPruebas
         var acceso = typeof(PantallaAdministracionViewModel);
         var operativas = RegistroDescriptoresPantallas.TiposRegistrados.Where(tipo => tipo != acceso).ToArray();
 
-        Assert.Equal(76, operativas.Length);
+        Assert.Equal(77, operativas.Length);
         Assert.All(operativas, tipo =>
         {
             var guia = GuiasEscritorio.ParaTipo(tipo);
