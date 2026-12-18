@@ -1,5 +1,7 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -19,7 +21,8 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando operación contable" AutomationProperties.LiveSetting="Polite" />
+      <ui:FAInfoBar IsOpen="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Severity="Error" Title="No se pudo completar la consulta" Message="{Binding MensajeErrorActual}"><ui:FAInfoBar.ActionButton><Button Content="Reintentar consulta" Command="{Binding ReintentarConsultaCommand}" AutomationProperties.Name="Reintentar la última consulta" /></ui:FAInfoBar.ActionButton></ui:FAInfoBar>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
@@ -48,6 +51,7 @@
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Detalle de partidas y diferencias" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <tarjetas:TarjetaKpi Icono="Contabilidad" Etiqueta="Partidas del cuadre" Valor="{Binding PaginadorPartidas.TotalRegistros}" IsVisible="{Binding !PaginadorPartidas.Vacio}" />
             <tablas:TablaEstandar x:Name="TablaCuadreAuxiliares" AnchoMinimoContenido="820" IsVisible="{Binding !PaginadorPartidas.Vacio}">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="118,90,*,115,115,115,70" ColumnSpacing="8">
@@ -72,7 +76,7 @@
                           <TextBlock Grid.Column="3" Text="{Binding SaldoAuxiliar}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="4" Text="{Binding SaldoMayor}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="5" Text="{Binding Diferencia}" FontWeight="SemiBold" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="6" Text="{Binding Cuadra}" TextAlignment="Center" VerticalAlignment="Center" />
+                          <prim:InsigniaEstado Grid.Column="6" Texto="{Binding Cuadra}" Tipo="{Binding TipoCuadre}" HorizontalAlignment="Center" />
                         </Grid>
                       </Border>
                     </DataTemplate>

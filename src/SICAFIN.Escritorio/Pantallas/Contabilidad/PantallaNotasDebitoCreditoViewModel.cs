@@ -37,7 +37,7 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
     public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.RegistrarNotaDeDebitoODeCredito];
 
 
-    public IReadOnlyList<string> TiposNota { get; } = ["DEBITO", "CREDITO"];
+    public IReadOnlyList<string> TiposNota { get; } = ["Débito", "Crédito"];
 
     public ObservableCollection<OpcionUsuarioCatalogo> SupervisoresDisponibles { get; } =
         [new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado")];
@@ -50,7 +50,9 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenCuentaAhorro))]
     public partial string NumeroCuenta { get; set; } = string.Empty;
-    [ObservableProperty] public partial string TipoNota { get; set; } = "DEBITO";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TipoNotaVisible))]
+    public partial string TipoNota { get; set; } = "DEBITO";
     [ObservableProperty] public partial string MontoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string Motivo { get; set; } = string.Empty;
     [ObservableProperty] public partial string DocumentoSoporte { get; set; } = string.Empty;
@@ -59,7 +61,43 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
     public partial string SolicitudAprobacionId { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionUsuarioCatalogo? SupervisorSeleccionado { get; set; }
     [ObservableProperty] public partial string AprobadoPor { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool PendienteDobleFirma { get; private set; }
     [ObservableProperty] public partial string ResumenNota { get; private set; } = string.Empty;
+
+    public string TipoNotaVisible
+    {
+        get => EtiquetaTipoNota(TipoNota);
+        set => TipoNota = value == "Crédito" ? "CREDITO" : "DEBITO";
+    }
+
+    private static string EtiquetaTipoNota(string tipo) => tipo.Trim().ToUpperInvariant() switch
+    {
+        "CREDITO" => "Crédito",
+        "DEBITO" => "Débito",
+        _ => "Tipo de nota no disponible",
+    };
+
+    internal void AlDesmontarVista() => CancelarConfirmacion();
+
+    private bool CoincideContexto(RegistrarNotaDebitoOCreditoSolicitud solicitud)
+    {
+        var aprobacion = string.IsNullOrWhiteSpace(SolicitudAprobacionId)
+            ? Canal.Operativo.UltimaSolicitudAprobacionId
+            : SolicitudAprobacionId;
+
+        return FormatosOperativos.TryParseUuidOpcional(CuentaAhorroId, out var cuenta)
+            && FormatosOperativos.TryParseUuidOpcional(aprobacion, out var aprobacionId)
+            && FormatosOperativos.TryParseUuidOpcional(AprobadoPor, out var supervisor)
+            && FormatosOperativos.TryParseCentavos(MontoTexto, out var monto)
+            && solicitud.CuentaAhorroId == cuenta
+            && solicitud.NumeroCuenta == NumeroCuenta.Trim()
+            && solicitud.SolicitudAprobacionId == aprobacionId
+            && solicitud.AprobadoPor == supervisor
+            && solicitud.TipoNota == TipoNota
+            && solicitud.Monto.Centavos == monto
+            && solicitud.Motivo == Motivo.Trim()
+            && solicitud.DocumentoSoporte == DocumentoSoporte.Trim();
+    }
 
     public string ResumenCuentaAhorro => !string.IsNullOrWhiteSpace(NumeroCuenta)
         ? $"Cuenta N.º {NumeroCuenta.Trim()}"
@@ -140,7 +178,7 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
         var numero = NumeroCuenta.Trim();
         if (cuentaId.Length == 0 && numero.Length == 0)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la cuenta de ahorro o su número de cuenta.");
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el número de cuenta de ahorro o precargue la cuenta desde la sesión.");
             return;
         }
 
@@ -152,7 +190,7 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
             return;
         }
 
-        var tipo = string.IsNullOrWhiteSpace(TipoNota) ? "DEBITO" : TipoNota;
+        var tipo = TipoNota;
         var solicitud = new RegistrarNotaDebitoOCreditoSolicitud
         {
             CuentaAhorroId = cuentaId,
@@ -167,12 +205,12 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
 
         CerrarFormularioFlotanteAlExito();
         PrepararConfirmacion(
-            $"Confirmar nota de {tipo.ToLowerInvariant()}",
+            $"Confirmar nota de {EtiquetaTipoNota(tipo).ToLowerInvariant()}",
             "Verifique cuenta, tipo de nota e importe antes de aplicar la afectación contable.",
-            $"Cuenta: {(numero.Length > 0 ? numero : cuentaId)}\nTipo: {tipo}\nImporte: {FormatosOperativos.FormatearDolares(monto)}\nMotivo: {solicitud.Motivo}",
+            $"Cuenta: {(numero.Length > 0 ? numero : "Cuenta vinculada")}\nTipo: {(tipo == "CREDITO" ? "Crédito" : "Débito")}\nImporte: {FormatosOperativos.FormatearDolares(monto)}\nMotivo: {solicitud.Motivo}",
             "Registrar nota",
             token => EnviarNotaAsync(solicitud, token),
-            () => UsuarioActualId is not null && PuedeEditar);
+            () => UsuarioActualId is not null && PuedeEditar && CoincideContexto(solicitud));
     }
 
     private Task EnviarNotaAsync(RegistrarNotaDebitoOCreditoSolicitud solicitud, CancellationToken ct) =>
@@ -199,11 +237,12 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
                     Canal.Operativo.UltimoNumeroCuenta = r.NumeroCuenta;
                 }
 
-                if (r.PendienteDobleFirma)
+                PendienteDobleFirma = r.PendienteDobleFirma;
+                if (PendienteDobleFirma)
                 {
                     Canal.Operativo.UltimaSolicitudAprobacionId = r.SolicitudAprobacionId;
                     SolicitudAprobacionId = r.SolicitudAprobacionId;
-                    ResumenNota = $"Pendiente de doble firma · Solicitud {r.SolicitudAprobacionId} · Tipo {r.TipoNota}";
+                    ResumenNota = $"Pendiente de doble firma · Tipo {(r.TipoNota == "CREDITO" ? "Crédito" : "Débito")}";
                     PublicarAviso(TipoNotificacion.Advertencia, "La nota requiere doble firma antes de contabilizarse.");
                     return;
                 }
@@ -213,19 +252,19 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
                     r.Comprobante,
                     r.NumeroAsiento,
                     r.NumeroCuenta,
-                    r.TipoNota,
+                    EtiquetaTipoNota(r.TipoNota),
                     FormatosOperativos.FormatearDolares(r.Monto?.Centavos ?? 0),
                     FormatosOperativos.FormatearDolares(r.SaldoResultante?.Centavos ?? 0),
                     r.FechaContable));
                 PaginadorNotas.RefrescarFuente(_notas);
 
                 var alertasTexto = r.Alertas.Count > 0
-                    ? "\nAlertas: " + string.Join(" | ", r.Alertas.Select(a => $"{a.Codigo}: {a.Mensaje}"))
+                    ? "\nAlertas: " + string.Join(" | ", r.Alertas.Select(a => $"{a.Mensaje}"))
                     : string.Empty;
                 ResumenNota =
                     $"Comprobante {r.Comprobante} · Asiento {r.NumeroAsiento} · Saldo resultante {FormatosOperativos.FormatearDolares(r.SaldoResultante?.Centavos ?? 0)}" +
                     alertasTexto;
-                PublicarAviso(TipoNotificacion.Exito, $"Nota de {r.TipoNota} registrada ({r.Comprobante}).");
+                PublicarAviso(TipoNotificacion.Exito, $"Nota de {EtiquetaTipoNota(r.TipoNota).ToLowerInvariant()} registrada ({r.Comprobante}).");
             },
             ct);
 
@@ -235,6 +274,7 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
         CuentaAhorroId = NumeroCuenta = MontoTexto = Motivo = DocumentoSoporte =
             SolicitudAprobacionId = AprobadoPor = ResumenNota = string.Empty;
         TipoNota = "DEBITO";
+        PendienteDobleFirma = false;
         SupervisorSeleccionado = SupervisoresDisponibles.FirstOrDefault();
         _notas.Clear();
         PaginadorNotas.RefrescarFuente(_notas);

@@ -14,7 +14,12 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed record FilaExcedenteSocioTabla(
     string SocioId,
     string BaseSocio,
-    string Valor);
+    string Valor)
+{
+    public string ReferenciaVisible => Guid.TryParse(SocioId, out var id)
+        ? $"Ref. {id.ToString("N")[^8..].ToUpperInvariant()}"
+        : "Socio";
+}
 
 /// <summary>Cierre de período mensual y cierre anual de ejercicio con apertura del siguiente.</summary>
 public sealed partial class PantallaCierresContablesViewModel(CanalServicio canal)
@@ -169,10 +174,14 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
         PrepararConfirmacion(
             "Confirmar cierre de período contable",
             "Esta acción congela saldos del período, genera respaldo cifrado y abre el período siguiente.",
-            $"Período ID: {solicitud.PeriodoContableId}\nDirectorio respaldo: (configurado en servidor)",
+            $"Período contable seleccionado\nDirectorio de respaldo: configurado en el servidor",
             "Cerrar período",
             token => EnviarCierrePeriodoAsync(solicitud, token),
-            () => PuedeCerrarPeriodo);
+            () => PuedeCerrarPeriodo
+                && string.Equals(
+                    string.IsNullOrWhiteSpace(PeriodoCierreId) ? Canal.Operativo.UltimoPeriodoContableId : PeriodoCierreId,
+                    solicitud.PeriodoContableId,
+                    StringComparison.OrdinalIgnoreCase));
     }
 
     private Task EnviarCierrePeriodoAsync(CerrarPeriodoContableSolicitud solicitud, CancellationToken ct) =>
@@ -193,8 +202,8 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
                     ? r.PeriodoContableId
                     : r.SiguientePeriodoContableId;
                 ResumenCierrePeriodo =
-                    $"Período {r.Anio}-{r.Mes:D2} ({r.Estado}) · Corte {FechaVisible.Formatear(r.FechaCorte)} · Saldos congelados: {r.CantidadSaldosCongelados} · " +
-                    $"Siguiente período: {r.SiguientePeriodoContableId} (mes {r.SiguienteMes}) · Huella {r.HuellaRespaldoSha256}";
+                    $"Período {r.Anio}-{r.Mes:D2} · Corte {FechaVisible.Formatear(r.FechaCorte)} · Saldos congelados: {r.CantidadSaldosCongelados} · " +
+                    $"Siguiente período: mes {r.SiguienteMes} · Huella {r.HuellaRespaldoSha256}";
                 PublicarAviso(TipoNotificacion.Exito, $"Período {r.Anio}-{r.Mes:D2} cerrado.");
             },
             ct);
@@ -245,7 +254,7 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
                 ResumenPropuestaEjercicio =
                     $"Ejercicio {r.Anio} · {(r.EsExcedente ? "Excedente" : "Pérdida/Resultado")}: {FormatosOperativos.FormatearDolares(r.Resultado?.Centavos ?? 0)} · " +
                     $"Reserva ({FormatosOperativos.FormatearPorcentaje(r.PctReservaAplicadoMillonesimas)}): {FormatosOperativos.FormatearDolares(r.ValorReservaLegal?.Centavos ?? 0)} · " +
-                    $"Distribuible ({r.BaseReparto}): {FormatosOperativos.FormatearDolares(r.MontoDistribuible?.Centavos ?? 0)}";
+                    $"Distribuible: {FormatosOperativos.FormatearDolares(r.MontoDistribuible?.Centavos ?? 0)}";
                 PublicarAviso(TipoNotificacion.Informacion, $"Propuesta de cierre de ejercicio {r.Anio} calculada.");
             },
             InvalidarPropuesta,
@@ -302,10 +311,19 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
         PrepararConfirmacion(
             "Confirmar aprobación de cierre de ejercicio",
             "Esta acción contabiliza el cierre anual, distribuye excedentes si aplica y abre el nuevo ejercicio.",
-            $"Ejercicio {r.Anio} ({r.EjercicioId})\nReserva legal: {FormatosOperativos.FormatearDolares(r.ValorReservaLegal?.Centavos ?? 0)}\nDistribuible: {FormatosOperativos.FormatearDolares(r.MontoDistribuible?.Centavos ?? 0)}",
+            $"Ejercicio {r.Anio}\nReserva legal: {FormatosOperativos.FormatearDolares(r.ValorReservaLegal?.Centavos ?? 0)}\nDistribuible: {FormatosOperativos.FormatearDolares(r.MontoDistribuible?.Centavos ?? 0)}",
             "Aprobar cierre",
             token => EnviarAprobacionEjercicioAsync(solicitud, token),
-            () => PuedeCerrarEjercicio);
+            () => PuedeCerrarEjercicio
+                && TryLeerParametrosEjercicio(out var ejercicioActual, out var baseActual, out var reservaActual)
+                && ejercicioActual == ejercicioId
+                && baseActual == baseReparto
+                && reservaActual == pctReserva
+                && FormatosOperativos.TryParseUuidOpcional(ResolucionAsambleaId, out var resolucionActual)
+                && resolucionActual == resolucionId
+                && FormatosOperativos.TryParseUuidOpcional(AuditoriaControlId, out var auditoriaActual)
+                && auditoriaActual == auditoriaId
+                && propuesta == _propuestaVigente);
     }
 
     private Task EnviarAprobacionEjercicioAsync(AprobarCierreEjercicioSolicitud solicitud, CancellationToken ct) =>
@@ -333,7 +351,7 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
                 }
 
                 ResumenAprobacionEjercicio =
-                    $"Cierre {r.CierreId} ({r.EstadoEjercicio}) · Asiento {r.AsientoCierreId} · Siguiente ejercicio {r.SiguienteAnio} ({r.SiguienteEjercicioId}) · Huella {r.HuellaRespaldoSha256}";
+                    $"Cierre anual contabilizado · Siguiente ejercicio {r.SiguienteAnio}";
                 PublicarAviso(TipoNotificacion.Exito, $"Ejercicio {r.Anio} cerrado y ejercicio {r.SiguienteAnio} abierto.");
             },
             ct);

@@ -21,6 +21,16 @@ public sealed partial class PantallaContabilidad : UserControl
             }
         };
     }
+
+    protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        if (DataContext is PantallaContabilidadViewModel modelo)
+        {
+            modelo.CancelarConsultasAlSepararVista();
+        }
+
+        base.OnDetachedFromVisualTree(e);
+    }
 }
 
 /// <summary>Adapta los selectores de Avalonia para el archivo del plan de cuentas.</summary>

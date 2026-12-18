@@ -217,7 +217,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     public partial IReadOnlyList<FilaErrorContable> Errores { get; private set; } = [];
     /// <summary>Valor de RegistrosId.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TieneRegistros))]
+    [NotifyPropertyChangedFor(nameof(TieneRegistros), nameof(ResumenRegistros))]
     public partial IReadOnlyList<string> RegistrosId { get; private set; } = [];
     /// <summary>Valor de EvidenciaAprobacion.</summary>
     [ObservableProperty]
@@ -333,6 +333,10 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     public bool TieneErrores => Errores.Count > 0;
     /// <summary>Información de la pantalla.</summary>
     public bool TieneRegistros => RegistrosId.Count > 0;
+    /// <summary>Resumen de registros importados sin exponer identificadores internos.</summary>
+    public string ResumenRegistros => RegistrosId.Count == 1
+        ? "Se guardó 1 registro."
+        : $"Se guardaron {RegistrosId.Count} registros.";
     internal void ConectarArchivos(ArchivosPlanCuentasAvalonia a) => _archivos = a;
     /// <inheritdoc />
     protected override void AlCambiarUsuario()
@@ -550,7 +554,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         Errores = respuesta.ErroresFila.Select(e => new FilaErrorContable(e.Fila, e.Error?.Codigo ?? "", e.Error?.Mensaje ?? "")).ToArray();
         RegistrosId = respuesta.RegistrosId.ToArray();
         EvidenciaAprobacion = string.IsNullOrWhiteSpace(respuesta.ResolucionId) && string.IsNullOrWhiteSpace(respuesta.ActaId) && string.IsNullOrWhiteSpace(respuesta.FechaAprobacion)
-            ? null : $"Resolución: {respuesta.ResolucionId} · Acta: {respuesta.ActaId} · Fecha: {FechaVisible.Formatear(respuesta.FechaAprobacion)}";
+            ? null : $"Resolución y acta registradas · Fecha: {FechaVisible.Formatear(respuesta.FechaAprobacion)}";
         if (respuesta.Error is { } error)
         {
             Mostrar(error.Codigo, error.Mensaje);

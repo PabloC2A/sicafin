@@ -73,7 +73,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel
             {
                 var d = r.Diferimiento!;
                 Canal.Operativo.UltimoCreditoId = d.CreditoId;
-                ResumenDiferimiento = $"Diferimiento aplicado ({d.PeriodoGracia}) · Períodos: {d.NumeroPeriodosGracia} · Días: {d.DiasDiferimiento} · Cuotas diferidas: {d.CuotasDiferidas} · Nuevo vencimiento: {d.NuevaFechaVencimiento}";
+                ResumenDiferimiento = $"Diferimiento aplicado · Períodos de gracia: {d.NumeroPeriodosGracia} · Días: {d.DiasDiferimiento} · Cuotas diferidas: {d.CuotasDiferidas} · Nuevo vencimiento: {d.NuevaFechaVencimiento}";
                 PublicarAviso(TipoNotificacion.Exito, "Diferimiento extraordinario aplicado correctamente.");
             },
             ct);

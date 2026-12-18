@@ -17,7 +17,7 @@ public sealed record FilaPartidaPresupuestoEntrada(
     string ValorTexto,
     string EtiquetaCuenta = "")
 {
-    public string CuentaMostrar => string.IsNullOrWhiteSpace(EtiquetaCuenta) ? CuentaContableId : EtiquetaCuenta;
+    public string CuentaMostrar => string.IsNullOrWhiteSpace(EtiquetaCuenta) ? "Cuenta seleccionada" : EtiquetaCuenta;
 }
 
 /// <summary>Fila de ejecución presupuestaria comparada por cuenta y mes.</summary>
@@ -66,6 +66,7 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
     [ObservableProperty] public partial string MesEjecucionTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaEjecucionSeleccionada { get; set; }
     [ObservableProperty] public partial string CuentaEjecucionId { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool EjecucionPreliminar { get; private set; }
     [ObservableProperty] public partial string ResumenEjecucion { get; private set; } = string.Empty;
 
     // --- Tab 1: Registrar y reformar ---
@@ -217,20 +218,27 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
             mes = m;
         }
 
-        await EjecutarConsultaAsync(
+        var solicitud = new ConsultarEjecucionPresupuestoSolicitud
+        {
+            EjercicioId = ejercicioId.ToString("D"),
+            CuentaContableId = cuentaId,
+        };
+        if (mes is { } mValor)
+        {
+            solicitud.Mes = mValor;
+        }
+
+        _ultimaConsulta = solicitud;
+        await EjecutarUltimaConsultaAsync(solicitud, ct);
+    }
+
+    private ConsultarEjecucionPresupuestoSolicitud? _ultimaConsulta;
+
+    private Task EjecutarUltimaConsultaAsync(ConsultarEjecucionPresupuestoSolicitud solicitud, CancellationToken ct) =>
+        EjecutarConsultaAsync(
             () => UsuarioActualId is not null && !Ocupado,
             async token =>
             {
-                var solicitud = new ConsultarEjecucionPresupuestoSolicitud
-                {
-                    EjercicioId = ejercicioId.ToString("D"),
-                    CuentaContableId = cuentaId,
-                };
-                if (mes is { } mValor)
-                {
-                    solicitud.Mes = mValor;
-                }
-
                 using var llamada = Canal.Cliente<ServicioContabilidadYCierre.ServicioContabilidadYCierreClient>()
                     .ConsultarEjecucionPresupuestoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
                 return await llamada.ResponseAsync.ConfigureAwait(false);
@@ -255,6 +263,7 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
                 }
 
                 PaginadorEjecucion.RefrescarFuente(_partidasEjecucion);
+                EjecucionPreliminar = r.EsPreliminar;
                 ResumenEjecucion =
                     $"Ejercicio {r.Anio} · Presupuestado {FormatosOperativos.FormatearDolares(r.TotalPresupuestado?.Centavos ?? 0)} · " +
                     $"Ejecutado {FormatosOperativos.FormatearDolares(r.TotalEjecutado?.Centavos ?? 0)} · " +
@@ -266,7 +275,23 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
             () => _partidasEjecucion.Count > 0,
             "No se pudo consultar la ejecución presupuestaria.",
             ct);
+
+    internal void AlDesmontarVista() => CancelarConsultaActiva(ConsultarEjecucionPresupuestoCommand, ReintentarConsultaCommand);
+
+    partial void OnEjercicioEjecucionIdChanged(string value) => InvalidarConsultaPorFiltro();
+    partial void OnCuentaEjecucionIdChanged(string value) => InvalidarConsultaPorFiltro();
+    partial void OnMesEjecucionTextoChanged(string value) => InvalidarConsultaPorFiltro();
+
+    private void InvalidarConsultaPorFiltro()
+    {
+        AlDesmontarVista();
+        LimpiarEjecucion();
     }
+
+    [RelayCommand]
+    private Task ReintentarConsultaAsync(CancellationToken ct) => _ultimaConsulta is { } solicitud
+        ? EjecutarUltimaConsultaAsync(solicitud, ct)
+        : Task.CompletedTask;
 
     [RelayCommand]
     private void AgregarPartidaPresupuesto()
@@ -400,23 +425,25 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
     {
         _partidasEjecucion.Clear();
         ResumenEjecucion = string.Empty;
+        EjecucionPreliminar = false;
         PaginadorEjecucion.RefrescarFuente(_partidasEjecucion);
     }
 
     protected override void AlCambiarUsuario()
     {
         base.AlCambiarUsuario();
-        CancelarConsultaActiva(ConsultarEjecucionPresupuestoCommand);
+        AlDesmontarVista();
     }
 
     protected override void AlLiberar()
     {
-        CancelarConsultaActiva(ConsultarEjecucionPresupuestoCommand);
+        AlDesmontarVista();
         base.AlLiberar();
     }
 
     protected override void LimpiarFormulario()
     {
+        _ultimaConsulta = null;
         EjercicioEjecucionId = MesEjecucionTexto = CuentaEjecucionId =
             EjercicioRegistroId = ResolucionRegistroId = CuentaPartidaId = ValorPartidaTexto = ResumenRegistro =
             EjercicioReformaId = ResolucionReformaId = CuentaReformaId = MesReformaTexto =

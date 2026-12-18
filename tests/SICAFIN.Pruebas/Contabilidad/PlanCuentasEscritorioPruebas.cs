@@ -185,7 +185,8 @@ public sealed class PlanCuentasEscritorioPruebas : BaseDePrueba
                     await vm.GuardarCuentaCommand.ExecuteAsync(null);
                     Assert.Empty(vm.Errores);
                     Assert.Single(vm.RegistrosId);
-                    Assert.Contains(actaAlta.ToString("D"), vm.EvidenciaAprobacion, StringComparison.OrdinalIgnoreCase);
+                    Assert.DoesNotContain(actaAlta.ToString("D"), vm.EvidenciaAprobacion, StringComparison.OrdinalIgnoreCase);
+                    Assert.Contains("Resolución y acta registradas", vm.EvidenciaAprobacion, StringComparison.Ordinal);
                     Assert.Contains("27/11/2026", vm.EvidenciaAprobacion, StringComparison.Ordinal);
                     Assert.True(transporte.RespuestaDescartada);
                     Assert.Equal(1, transporte.LlamadasMantener);
@@ -215,7 +216,8 @@ public sealed class PlanCuentasEscritorioPruebas : BaseDePrueba
                     await vm.ImportarCommand.ExecuteAsync(null);
                     Assert.Empty(vm.Errores);
                     Assert.Equal(2, vm.RegistrosId.Count);
-                    Assert.Contains(actaLote.ToString("D"), vm.EvidenciaAprobacion, StringComparison.OrdinalIgnoreCase);
+                    Assert.DoesNotContain(actaLote.ToString("D"), vm.EvidenciaAprobacion, StringComparison.OrdinalIgnoreCase);
+                    Assert.Contains("Resolución y acta registradas", vm.EvidenciaAprobacion, StringComparison.Ordinal);
                     vm.Cuenta.Codigo = "110199";
                     vm.Cuenta.Movimiento = true;
                     vm.Cuenta.UsadaPorCaja = false;

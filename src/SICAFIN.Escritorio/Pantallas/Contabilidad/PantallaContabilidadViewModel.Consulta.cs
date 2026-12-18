@@ -28,7 +28,17 @@ public sealed record FilaMatrizContableTabla(
     string CuentaDebe,
     string CuentaHaber,
     string EstadoCartera,
-    string VigenteDesde);
+    string VigenteDesde)
+{
+    public string TipoEstadoCartera => EstadoCartera switch
+    {
+        "Vigente" => "activa",
+        "Por vencer" => "pendiente",
+        "Vencida" or "Vencido" => "vencida",
+        "Castigada" or "Castigado" => "inactiva",
+        _ => "info",
+    };
+}
 
 public sealed partial class PantallaContabilidadViewModel
 {
@@ -94,6 +104,15 @@ public sealed partial class PantallaContabilidadViewModel
         if (PuedeEditar && CuentaSeleccionada is { } cuenta)
         {
             Cuenta.CodigoPadre = cuenta.Codigo;
+        }
+    }
+
+    [RelayCommand]
+    private void UsarCuentaComoPadreFila(FilaPlanCuentaTabla? fila)
+    {
+        if (PuedeEditar && fila is not null)
+        {
+            Cuenta.CodigoPadre = fila.Codigo;
         }
     }
 
@@ -298,6 +317,8 @@ public sealed partial class PantallaContabilidadViewModel
             BuscarMatrizContableCommand,
             LimpiarMatrizContableCommand);
 
+    internal void CancelarConsultasAlSepararVista() => CancelarConsultasContables();
+
     private static FilaPlanCuentaTabla MapearPlanCuenta(PlanCuentaResumen cuenta)
     {
         var vigencia = string.IsNullOrWhiteSpace(cuenta.VigenteHasta)
@@ -322,6 +343,16 @@ public sealed partial class PantallaContabilidadViewModel
         string.IsNullOrWhiteSpace(regla.Componente) ? "—" : regla.Componente,
         $"{regla.CuentaDebeCodigo} · {regla.CuentaDebeNombre}",
         $"{regla.CuentaHaberCodigo} · {regla.CuentaHaberNombre}",
-        string.IsNullOrWhiteSpace(regla.EstadoCartera) ? "—" : regla.EstadoCartera,
+        TraducirEstadoCartera(regla.EstadoCartera),
         regla.VigenteDesde);
+
+    private static string TraducirEstadoCartera(string codigo) => codigo switch
+    {
+        "" => "—",
+        "POR_VENCER" => "Por vencer",
+        "NO_DEVENGA" => "No devenga",
+        "VENCIDA" => "Vencida",
+        "CASTIGADA" => "Castigada",
+        _ => codigo,
+    };
 }

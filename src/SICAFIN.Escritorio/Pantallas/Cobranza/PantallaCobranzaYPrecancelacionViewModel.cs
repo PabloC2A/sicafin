@@ -28,12 +28,48 @@ public sealed record FilaCreditoMoraTabla(
     string EstadoCartera,
     string EtapaSugerida,
     string ElegibleEtapaJudicial,
-    string FechaVencimientoMasAntigua);
+    string FechaVencimientoMasAntigua)
+{
+    public string EstadoCarteraVisible => EstadoCartera switch
+    {
+        "VIGENTE" or "AL_DIA" or "POR_VENCER" => "Al día",
+        "VENCIDO" or "VENCIDA" => "Vencido",
+        "EN_MORA" => "En mora",
+        "NO_DEVENGA" => "No devenga intereses",
+        "CASTIGADO" or "CASTIGADA" => "Castigado",
+        "CANCELADO" => "Cancelado",
+        _ => "Estado no disponible",
+    };
+
+    public string EtapaSugeridaVisible => EtapaSugerida switch
+    {
+        "PREVENTIVA" => "Preventiva",
+        "EXTRAJUDICIAL" => "Extrajudicial",
+        "JUDICIAL" => "Judicial",
+        _ => "Sin etapa asignada",
+    };
+
+    public string TipoInsigniaEstado => EstadoCartera switch
+    {
+        "VIGENTE" or "AL_DIA" or "POR_VENCER" => "activa",
+        "VENCIDO" or "VENCIDA" or "EN_MORA" or "NO_DEVENGA" => "pendiente",
+        "CASTIGADO" or "CASTIGADA" or "CANCELADO" => "inactiva",
+        _ => "pendiente",
+    };
+}
+
+public sealed record OpcionCobranza(string Codigo, string Etiqueta);
 
 /// <summary>Consulta de cartera en mora, gestión de cobranza, diferimiento extraordinario y precancelación.</summary>
 public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServicio canal)
     : PantallaConConfirmacionViewModel(canal), IPantalla
 {
+    internal void AlDesmontarVista()
+    {
+        CancelarConsultaActiva(ConsultarMoraCommand, SimularPrecancelacionCommand);
+        CancelarConfirmacion();
+    }
+
     private readonly List<FilaCreditoMoraTabla> _creditosMora = [];
     private SimulacionVigente? _simulacionVigente;
 
@@ -51,28 +87,31 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     ];
 
 
-    public IReadOnlyList<string> EtapasCobranza { get; } = ["PREVENTIVA", "EXTRAJUDICIAL", "JUDICIAL"];
+    public IReadOnlyList<OpcionCobranza> EtapasCobranza { get; } =
+    [new("PREVENTIVA", "Preventiva"), new("EXTRAJUDICIAL", "Extrajudicial"), new("JUDICIAL", "Judicial")];
 
-    public IReadOnlyList<string> MediosCobranza { get; } =
+    public IReadOnlyList<OpcionCobranza> MediosCobranza { get; } =
     [
-        "RECORDATORIO_PREVIO",
-        "LLAMADA",
-        "VISITA",
-        "NOTIFICACION_GARANTE",
-        "DEMANDA",
+        new("RECORDATORIO_PREVIO", "Recordatorio previo"),
+        new("LLAMADA", "Llamada telefónica"),
+        new("VISITA", "Visita"),
+        new("NOTIFICACION_GARANTE", "Notificación al garante"),
+        new("DEMANDA", "Demanda judicial"),
     ];
 
-    public IReadOnlyList<string> ResultadosCobranza { get; } =
+    public IReadOnlyList<OpcionCobranza> ResultadosCobranza { get; } =
     [
-        "CONTACTADO",
-        "COMPROMISO_PAGO",
-        "PAGO",
-        "SIN_CONTACTO",
-        "NEGATIVA",
+        new("CONTACTADO", "Contactado"),
+        new("COMPROMISO_PAGO", "Compromiso de pago"),
+        new("PAGO", "Pago realizado"),
+        new("SIN_CONTACTO", "Sin contacto"),
+        new("NEGATIVA", "Negativa"),
     ];
 
-    public IReadOnlyList<string> OpcionesRecalculo { get; } = ["REDUCE_PLAZO", "REDUCE_CUOTA"];
-    public IReadOnlyList<string> FormasLicitud { get; } = ["EFECTIVO", "TRANSFERENCIA"];
+    public IReadOnlyList<OpcionCobranza> OpcionesRecalculo { get; } =
+    [new("REDUCE_PLAZO", "Reducir plazo"), new("REDUCE_CUOTA", "Reducir cuota")];
+    public IReadOnlyList<OpcionCobranza> FormasLicitud { get; } =
+    [new("EFECTIVO", "Efectivo"), new("TRANSFERENCIA", "Transferencia")];
 
     public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } =
         [new OpcionResolucionOrganoCatalogo(string.Empty, "Seleccione una resolución vigente")];
@@ -94,6 +133,9 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     // --- Tab 0: Cartera en mora y cobranza ---
     [ObservableProperty] public partial string FiltroCreditoMoraId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCorteMora { get; private set; } = string.Empty;
+    [ObservableProperty] public partial int TotalCreditosEnMora { get; private set; }
+    [ObservableProperty] public partial int TotalEtapaJudicial { get; private set; }
+    [ObservableProperty] public partial int MaximoDiasMora { get; private set; }
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenCreditoGestion), nameof(ResumenCreditoDiferimiento))]
     public partial FilaCreditoMoraTabla? CreditoMoraSeleccionado { get; set; }
@@ -159,10 +201,25 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     [ObservableProperty] public partial string ResumenPrecancelacion { get; private set; } = string.Empty;
 
     public string ResumenCreditoGestion => CreditoMoraSeleccionado is { } cred
-        ? $"Operación {cred.NumeroOperacion} · {cred.NombreSocio} ({cred.EstadoCartera})"
+        ? $"Operación {cred.NumeroOperacion} · {cred.NombreSocio} ({cred.EstadoCarteraVisible})"
         : !string.IsNullOrWhiteSpace(CreditoGestionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
             ? "Crédito seleccionado desde la sesión."
             : "Seleccione un crédito en la tabla de mora o presione Precargar desde sesión.";
+
+    private static string EtiquetaOpcion(IReadOnlyList<OpcionCobranza> opciones, string? codigo) =>
+        opciones.FirstOrDefault(opcion => string.Equals(opcion.Codigo, codigo, StringComparison.Ordinal))?.Etiqueta
+        ?? "No especificado";
+
+    private static string EtiquetaEstado(string? codigo) => codigo switch
+    {
+        "VIGENTE" or "AL_DIA" or "POR_VENCER" => "Al día",
+        "VENCIDO" or "VENCIDA" => "Vencido",
+        "EN_MORA" => "En mora",
+        "NO_DEVENGA" => "No devenga intereses",
+        "CASTIGADO" or "CASTIGADA" => "Castigado",
+        "CANCELADO" => "Cancelado",
+        _ => "Estado no disponible",
+    };
 
     public string ResumenArchivoRespaldoGestion => string.IsNullOrWhiteSpace(ArchivoRespaldoGestionId)
         ? "Sin archivo de respaldo vinculado (opcional)."
@@ -288,23 +345,38 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
             return;
         }
 
+        NumeroOperacionPrecancelacion = value.NumeroOperacion;
         CreditoGestionId = value.CreditoId;
         CreditoDiferimientoId = value.CreditoId;
         CreditoPrecancelacion = value.CreditoId;
-        NumeroOperacionPrecancelacion = value.NumeroOperacion;
         Canal.Operativo.UltimoCreditoId = value.CreditoId;
         Canal.Operativo.UltimoNumeroOperacionCredito = value.NumeroOperacion;
-        if (EtapasCobranza.Contains(value.EtapaSugerida, StringComparer.Ordinal))
+        if (EtapasCobranza.Any(etapa => string.Equals(etapa.Codigo, value.EtapaSugerida, StringComparison.Ordinal)))
         {
             EtapaCobranza = value.EtapaSugerida;
         }
     }
 
-    partial void OnCreditoPrecancelacionChanged(string value) => InvalidarSimulacion();
-    partial void OnNumeroOperacionPrecancelacionChanged(string value) => InvalidarSimulacion();
-    partial void OnPrecancelacionTotalChanged(bool value) => InvalidarSimulacion();
-    partial void OnMontoAbonoCapitalTextoChanged(string value) => InvalidarSimulacion();
-    partial void OnRecalculoActualChanged(string value) => InvalidarSimulacion();
+    partial void OnCreditoPrecancelacionChanged(string value) => InvalidarSimulacionEnEdicion();
+    partial void OnNumeroOperacionPrecancelacionChanged(string value)
+    {
+        if (!string.IsNullOrWhiteSpace(CreditoPrecancelacion))
+        {
+            CreditoPrecancelacion = string.Empty;
+        }
+
+        InvalidarSimulacionEnEdicion();
+    }
+    partial void OnPrecancelacionTotalChanged(bool value) => InvalidarSimulacionEnEdicion();
+    partial void OnMontoAbonoCapitalTextoChanged(string value) => InvalidarSimulacionEnEdicion();
+    partial void OnRecalculoActualChanged(string value) => InvalidarSimulacionEnEdicion();
+
+    private void InvalidarSimulacionEnEdicion()
+    {
+        SimularPrecancelacionCommand.Cancel();
+        InvalidarSimulacion();
+        CancelarConfirmacion();
+    }
 
     [RelayCommand]
     private void AbrirRegistrarGestion()
@@ -323,12 +395,16 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
             FiltroCreditoMoraId = creditoId;
             CreditoGestionId = creditoId;
             CreditoDiferimientoId = creditoId;
-            CreditoPrecancelacion = creditoId;
         }
 
         if (Canal.Operativo.UltimoNumeroOperacionCredito is { Length: > 0 } numeroOperacion)
         {
             NumeroOperacionPrecancelacion = numeroOperacion;
+        }
+
+        if (Canal.Operativo.UltimoCreditoId is { Length: > 0 } creditoPrecancelacionId)
+        {
+            CreditoPrecancelacion = creditoPrecancelacionId;
         }
 
         if (Canal.Operativo.TurnoActivoId is { Length: > 0 } turnoId)
@@ -386,6 +462,9 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
                 }
 
                 PaginadorMora.RefrescarFuente(_creditosMora);
+                TotalCreditosEnMora = _creditosMora.Count;
+                TotalEtapaJudicial = _creditosMora.Count(item => item.EtapaSugerida == "JUDICIAL");
+                MaximoDiasMora = _creditosMora.Count == 0 ? 0 : _creditosMora.Max(item => item.DiasMora);
                 ResumenCorteMora = $"Fecha de corte: {FechaVisible.Formatear(r.FechaCorte)} · Umbral etapa judicial: {r.DiasMoraJudicialVigente} días · Créditos en mora: {_creditosMora.Count}";
                 PublicarAviso(TipoNotificacion.Informacion,
                     _creditosMora.Count == 0
@@ -403,6 +482,26 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     {
         FiltroCreditoMoraId = string.Empty;
         LimpiarResultadosMora();
+    }
+
+    [RelayCommand]
+    private async Task ConsultarTodaLaMoraAsync()
+    {
+        FiltroCreditoMoraId = string.Empty;
+        await ConsultarMoraCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand]
+    private async Task ConsultarCreditoDeSesionAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId))
+        {
+            PublicarAviso(TipoNotificacion.Informacion, "No hay un crédito seleccionado en esta sesión; consulte toda la cartera en mora o seleccione un crédito en la lista.");
+            return;
+        }
+
+        FiltroCreditoMoraId = Canal.Operativo.UltimoCreditoId;
+        await ConsultarMoraCommand.ExecuteAsync(null);
     }
 
     [RelayCommand]
@@ -439,9 +538,9 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
             compromisoPago = fechaCompromiso.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
 
-        var etapa = string.IsNullOrWhiteSpace(EtapaCobranza) ? EtapasCobranza[0] : EtapaCobranza;
-        var medio = string.IsNullOrWhiteSpace(MedioCobranza) ? MediosCobranza[0] : MedioCobranza;
-        var resultado = string.IsNullOrWhiteSpace(ResultadoCobranza) ? ResultadosCobranza[0] : ResultadoCobranza;
+        var etapa = string.IsNullOrWhiteSpace(EtapaCobranza) ? EtapasCobranza[0].Codigo : EtapaCobranza;
+        var medio = string.IsNullOrWhiteSpace(MedioCobranza) ? MediosCobranza[0].Codigo : MedioCobranza;
+        var resultado = string.IsNullOrWhiteSpace(ResultadoCobranza) ? ResultadosCobranza[0].Codigo : ResultadoCobranza;
 
         var solicitud = new RegistrarGestionCobranzaSolicitud
         {
@@ -473,7 +572,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
             {
                 var g = r.Gestion!;
                 Canal.Operativo.UltimoCreditoId = g.CreditoId;
-                ResumenGestion = $"Gestión {g.GestionId} · Etapa {g.Etapa} · Medio {g.Medio} · Resultado {g.Resultado} · Fecha {FechaVisible.Formatear(g.Fecha)} · Cargo al socio {FormatosOperativos.FormatearDolares(g.CargoCobrado?.Centavos ?? 0)}";
+                ResumenGestion = $"Gestión registrada · Etapa {EtiquetaOpcion(EtapasCobranza, g.Etapa)} · Medio {EtiquetaOpcion(MediosCobranza, g.Medio)} · Resultado {EtiquetaOpcion(ResultadosCobranza, g.Resultado)} · Fecha {FechaVisible.Formatear(g.Fecha)} · Cargo al socio {FormatosOperativos.FormatearDolares(g.CargoCobrado?.Centavos ?? 0)}";
                 CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, "Gestión de cobranza registrada sin cargo al socio.");
             },
@@ -483,6 +582,9 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     private void LimpiarResultadosMora()
     {
         _creditosMora.Clear();
+        TotalCreditosEnMora = 0;
+        TotalEtapaJudicial = 0;
+        MaximoDiasMora = 0;
         CreditoMoraSeleccionado = null;
         ResumenCorteMora = string.Empty;
         PaginadorMora.RefrescarFuente(_creditosMora);

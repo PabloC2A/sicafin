@@ -1,5 +1,7 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -18,7 +20,8 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando operación contable" AutomationProperties.LiveSetting="Polite" />
+      <ui:FAInfoBar IsOpen="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Severity="Error" Title="No se pudo completar la consulta" Message="{Binding MensajeErrorActual}"><ui:FAInfoBar.ActionButton><Button Content="Reintentar consulta" Command="{Binding ReintentarConsultaCommand}" AutomationProperties.Name="Reintentar la última consulta" /></ui:FAInfoBar.ActionButton></ui:FAInfoBar>
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Ejecución">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
@@ -46,8 +49,10 @@
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Consultar ejecución"
                         Command="{Binding ConsultarEjecucionPresupuestoCommand}" />
+                <prim:InsigniaEstado Texto="Preliminar" Tipo="pendiente" IsVisible="{Binding EjecucionPreliminar}" />
                 <SelectableTextBlock Text="{Binding ResumenEjecucion}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenEjecucion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <tarjetas:TarjetaKpi Icono="Contabilidad" Etiqueta="Partidas de ejecución" Valor="{Binding PaginadorEjecucion.TotalRegistros}" IsVisible="{Binding !PaginadorEjecucion.Vacio}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="800" IsVisible="{Binding !PaginadorEjecucion.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="90,*,56,124,112,112,84" ColumnSpacing="8">

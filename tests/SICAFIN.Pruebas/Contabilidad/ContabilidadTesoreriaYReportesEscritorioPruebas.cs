@@ -290,8 +290,15 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             Assert.True(cierresVm.TienePropuestaVigente);
             cierresVm.AprobarCierreEjercicioCommand.Execute(null);
             Assert.True(cierresVm.MostrarConfirmacion);
+            Assert.DoesNotContain(cierresVm.EjercicioId, cierresVm.ResumenConfirmacion, StringComparison.Ordinal);
+            cierresVm.AuditoriaControlId = Guid.CreateVersion7().ToString("D");
             await cierresVm.ConfirmarOperacionCommand.ExecuteAsync(null);
-            Assert.Contains("CERRADO", cierresVm.ResumenAprobacionEjercicio);
+            Assert.DoesNotContain("AprobarCierreEjercicio", transporte.Metodos);
+            cierresVm.AuditoriaControlId = string.Empty;
+            cierresVm.AprobarCierreEjercicioCommand.Execute(null);
+            Assert.True(cierresVm.MostrarConfirmacion);
+            await cierresVm.ConfirmarOperacionCommand.ExecuteAsync(null);
+            Assert.Contains("Cierre anual contabilizado", cierresVm.ResumenAprobacionEjercicio);
 
             // --- D8.4 Nómina (2 RPCs) ---
             using var nominaVm = new PantallaNominaViewModel(canal);
@@ -466,7 +473,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             castigoVm.CastigarCreditoCommand.Execute(null);
             Assert.True(castigoVm.MostrarConfirmacion);
             await castigoVm.ConfirmarOperacionCommand.ExecuteAsync(null);
-            Assert.Contains("CASTIGADO", castigoVm.ResumenCastigo);
+            Assert.Contains("Castigado", castigoVm.ResumenCastigo);
 
             // --- D10 + Comun Reportes (13 RPCs) ---
             string? nombreGuardado = null;
@@ -711,6 +718,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
         {
             using var comp = new Composicion(new TransporteAcceso(
                 "CONTADOR",
+                "d8.registrar_nota_de_debito_o_de_credito",
                 "d8.mantener_plan_de_cuentas_y_matriz_contable",
                 "d9.conciliar_cuenta_bancaria",
                 "d7.calificar_y_provisionar_cartera",
@@ -748,6 +756,30 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 verRiesgo.Command!.Execute(verRiesgo.CommandParameter);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Equal("Inicio › Contabilidad › Riesgo de cartera", comp.ModeloPrincipal.SeccionAbierta?.Ruta);
+
+                var notas = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaNotasDebitoCreditoViewModel>());
+                comp.ModeloPrincipal.AbrirPantallaCommand.Execute(notas);
+                Dispatcher.UIThread.RunJobs();
+                var abrirNota = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(),
+                    boton => boton.IsEffectivelyVisible && Equals(boton.Content, "Registrar nota"));
+                Assert.True(abrirNota.Focus());
+                abrirNota.Command!.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+
+                var modalNota = Assert.IsType<CapaDialogo>(ventana.FindControl<CapaDialogo>("PanelFormularioFlotante"));
+                Assert.True(modalNota.IsVisible);
+                comp.ModeloPrincipal.LimpiarNotificacion();
+                notas.RegistrarNotaCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.NotNull(notas.MensajeErrorActual);
+                Assert.Contains(modalNota.GetVisualDescendants().OfType<SelectableTextBlock>(),
+                    texto => texto.IsEffectivelyVisible && texto.Text == notas.MensajeErrorActual);
+                Assert.False(comp.ModeloPrincipal.HayNotificacionAbierta);
+
+                notas.CerrarFormularioFlotanteCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(modalNota.IsVisible);
+                Assert.Same(abrirNota, ventana.FocusManager?.GetFocusedElement());
 
                 var castigoVm = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaCastigoCreditoViewModel>());
                 comp.ModeloPrincipal.AbrirPantallaCommand.Execute(castigoVm);

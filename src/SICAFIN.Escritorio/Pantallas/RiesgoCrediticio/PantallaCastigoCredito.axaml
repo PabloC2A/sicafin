@@ -3,6 +3,8 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCastigoCredito"
              x:DataType="pan:PantallaCastigoCreditoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -16,7 +18,16 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAInfoBar Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
+                    IsClosable="False"
+                    IsVisible="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    AutomationProperties.LiveSetting="Polite">
+        <SelectableTextBlock Text="{Binding MensajeErrorActual}" TextWrapping="Wrap" />
+      </ui:FAInfoBar>
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         Width="24" Height="24" HorizontalAlignment="Center"
+                         AutomationProperties.Name="Procesando castigo de crédito"
+                         AutomationProperties.LiveSetting="Polite" />
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="banner-informativo">
           <TextBlock Text="Seleccione la resolución aprobada y verifique el crédito en categoría E vinculado desde la sesión antes de confirmar el castigo. Esta pantalla no lista los créditos elegibles."

@@ -12,6 +12,11 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaCastigoCreditoViewModel(CanalServicio canal)
     : PantallaConConfirmacionViewModel(canal), IPantalla
 {
+    internal void AlDesmontarVista()
+    {
+        CancelarConfirmacion();
+    }
+
     /// <inheritdoc />
     public string Titulo => "Castigo de créditos";
 
@@ -43,9 +48,16 @@ public sealed partial class PantallaCastigoCreditoViewModel(CanalServicio canal)
     [ObservableProperty] public partial string Glosa { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCastigo { get; private set; } = string.Empty;
 
-    public string ResumenCreditoCastigo => !string.IsNullOrWhiteSpace(CreditoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
-        ? "Crédito en categoría E vinculado desde la sesión."
-        : "Consulte o seleccione el crédito previamente y presione Precargar desde sesión.";
+    public string ResumenCreditoCastigo =>
+        FormatosOperativos.TryParseUuid(string.IsNullOrWhiteSpace(CreditoId) ? Canal.Operativo.UltimoCreditoId : CreditoId, out var creditoId)
+            ? ReferenciaCredito(creditoId.ToString("D"))
+            : "Consulte o seleccione el crédito previamente y presione Precargar desde sesión.";
+
+    private string ReferenciaCredito(string creditoId) =>
+        string.Equals(creditoId, Canal.Operativo.UltimoCreditoId, StringComparison.OrdinalIgnoreCase)
+        && Canal.Operativo.UltimoNumeroOperacionCredito is { Length: > 0 } operacion
+            ? $"Operación: {operacion}"
+            : $"Referencia del crédito: {creditoId[^8..].ToUpperInvariant()}";
 
     public string ResumenAprobacionCastigo => !string.IsNullOrWhiteSpace(SolicitudAprobacionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimaSolicitudAprobacionId)
         ? "Solicitud de doble firma vinculada desde la sesión."
@@ -136,14 +148,42 @@ public sealed partial class PantallaCastigoCreditoViewModel(CanalServicio canal)
             DocumentoSoporte = DocumentoSoporte.Trim(),
             Glosa = Glosa.Trim(),
         };
+        var resolucionVisible = ResolucionesDisponibles
+            .FirstOrDefault(resolucion => string.Equals(resolucion.ResolucionId, solicitud.ResolucionId, StringComparison.Ordinal))
+            ?.Etiqueta ?? "Resolución aprobada seleccionada";
 
         PrepararConfirmacion(
             "Confirmar castigo de crédito",
             "Esta acción castiga el crédito contra cuentas de orden y regulariza sus intereses devengados.",
-            $"Crédito ID: {solicitud.CreditoId}\nResolución ID: {solicitud.ResolucionId}\nPor incobrabilidad: {(PorIncobrabilidad ? "Sí" : "No")}",
+            $"{ReferenciaCredito(solicitud.CreditoId)}\n{resolucionVisible}\n" +
+            $"{(string.IsNullOrWhiteSpace(solicitud.SolicitudAprobacionId) ? "Sin solicitud de doble firma" : "Solicitud de doble firma vinculada")}\n" +
+            $"Por incobrabilidad: {(PorIncobrabilidad ? "Sí" : "No")}",
             "Castigar crédito",
             token => EnviarCastigoAsync(solicitud, token),
-            () => UsuarioActualId is not null && PuedeEditar);
+            () => UsuarioActualId is not null && PuedeEditar && ContextoCapturadoSigueVigente(solicitud));
+    }
+
+    private bool ContextoCapturadoSigueVigente(CastigarCreditoSolicitud solicitud)
+    {
+        var creditoActual = string.IsNullOrWhiteSpace(CreditoId) ? Canal.Operativo.UltimoCreditoId : CreditoId;
+        var solicitudActual = string.IsNullOrWhiteSpace(SolicitudAprobacionId)
+            ? Canal.Operativo.UltimaSolicitudAprobacionId
+            : SolicitudAprobacionId;
+        return FormatosOperativos.TryParseUuid(creditoActual, out var creditoId)
+            && FormatosOperativos.TryParseUuid(solicitud.CreditoId, out var creditoCapturado)
+            && creditoId == creditoCapturado
+            && FormatosOperativos.TryParseUuid(ResolucionId, out var resolucionId)
+            && FormatosOperativos.TryParseUuid(solicitud.ResolucionId, out var resolucionCapturada)
+            && resolucionId == resolucionCapturada
+            && FormatosOperativos.TryParseUuidOpcional(solicitudActual, out var aprobacionActual)
+            && FormatosOperativos.TryParseUuidOpcional(solicitud.SolicitudAprobacionId, out var aprobacionCapturada)
+            && string.Equals(aprobacionActual, aprobacionCapturada, StringComparison.Ordinal)
+            && FormatosOperativos.TryParseUuidOpcional(AprobadoPor, out var aprobadorActual)
+            && FormatosOperativos.TryParseUuidOpcional(solicitud.AprobadoPor, out var aprobadorCapturado)
+            && string.Equals(aprobadorActual, aprobadorCapturado, StringComparison.Ordinal)
+            && PorIncobrabilidad == solicitud.PorIncobrabilidad
+            && string.Equals(DocumentoSoporte.Trim(), solicitud.DocumentoSoporte, StringComparison.Ordinal)
+            && string.Equals(Glosa.Trim(), solicitud.Glosa, StringComparison.Ordinal);
     }
 
     private Task EnviarCastigoAsync(CastigarCreditoSolicitud solicitud, CancellationToken ct) =>
@@ -163,11 +203,20 @@ public sealed partial class PantallaCastigoCreditoViewModel(CanalServicio canal)
                 Canal.Operativo.UltimoCreditoId = c.CreditoId;
                 Canal.Operativo.UltimoAsientoId = c.AsientoId;
                 ResumenCastigo =
-                    $"Castigo {c.CastigoId} · Operación {c.NumeroOperacion} ({c.EstadoCreditoResultante}) · Capital {FormatosOperativos.FormatearDolares(c.Capital?.Centavos ?? 0)} · " +
+                    $"Castigo registrado · Operación {c.NumeroOperacion} ({EtiquetaEstadoCredito(c.EstadoCreditoResultante)}) · Capital {FormatosOperativos.FormatearDolares(c.Capital?.Centavos ?? 0)} · " +
                     $"Intereses regularizados {FormatosOperativos.FormatearDolares(c.InteresesRegularizados?.Centavos ?? 0)} · Comprobante {c.Comprobante} · Asiento {c.NumeroAsiento}";
                 PublicarAviso(TipoNotificacion.Exito, $"Crédito castigado ({c.NumeroOperacion}).");
             },
             ct);
+
+    private static string EtiquetaEstadoCredito(string estado) => estado.Trim().ToUpperInvariant() switch
+    {
+        "VIGENTE" => "Vigente",
+        "CONCEDIDO" => "Concedido",
+        "CANCELADO" => "Cancelado",
+        "CASTIGADO" => "Castigado",
+        _ => "Actualizado",
+    };
 
     protected override void LimpiarFormulario()
     {

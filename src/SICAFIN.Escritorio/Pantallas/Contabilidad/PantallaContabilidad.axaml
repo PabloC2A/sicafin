@@ -1,4 +1,6 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
@@ -37,16 +39,18 @@
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
               <StackPanel Spacing="12">
                 <TextBlock Text="Cuentas registradas en el plan contable" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <tarjetas:TarjetaKpi Icono="Contabilidad" Etiqueta="Cuentas del resultado" Valor="{Binding PaginadorPlanCuentas.TotalRegistros}" IsVisible="{Binding !PaginadorPlanCuentas.Vacio}" />
                 <tablas:TablaEstandar x:Name="TablaPlanCuentas" AnchoMinimoContenido="840"
                                       IsVisible="{Binding !PaginadorPlanCuentas.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="118,*,62,94,110,166" ColumnSpacing="12">
+                    <Grid ColumnDefinitions="118,*,62,94,110,166,44" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="NOMBRE" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="NIVEL" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                       <TextBlock Grid.Column="3" Text="PADRE" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="4" Text="NATURALEZA" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                       <TextBlock Grid.Column="5" Text="VIGENCIA" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+                      <TextBlock Grid.Column="6" Text="ACCIÓN" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -56,13 +60,17 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaPlanCuentaTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="118,*,62,94,110,166" ColumnSpacing="12">
+                            <Grid ColumnDefinitions="118,*,62,94,110,166,44" ColumnSpacing="8">
                               <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Codigo}" FontWeight="Bold" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="1" Text="{Binding Nombre}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Nombre}" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="2" Text="{Binding Nivel}" TextAlignment="Center" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="3" Classes="entidad-mono" Text="{Binding CodigoPadre}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CodigoPadre}" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="4" Text="{Binding Naturaleza}" TextAlignment="Center" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="5" Text="{Binding Vigencia}" TextAlignment="Center" ToolTip.Tip="{Binding Vigencia}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                              <Button Grid.Column="6" Classes="boton-icono" Content="↳" Command="{Binding #TablaPlanCuentas.DataContext.UsarCuentaComoPadreFilaCommand}"
+                                      CommandParameter="{Binding}" ToolTip.Tip="Usar esta cuenta como padre"
+                                      AutomationProperties.Name="Usar esta cuenta como cuenta padre"
+                                      AutomationProperties.HelpText="Copia el código de esta cuenta al campo Cuenta padre del formulario." />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -175,16 +183,18 @@
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
               <StackPanel Spacing="12">
                 <TextBlock Text="Reglas vigentes de la matriz contable" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <tablas:TablaEstandar x:Name="TablaMatrizContable" AnchoMinimoContenido="860"
+                <tarjetas:TarjetaKpi Icono="Contabilidad" Etiqueta="Reglas del resultado" Valor="{Binding PaginadorMatrizContable.TotalRegistros}" IsVisible="{Binding !PaginadorMatrizContable.Vacio}" />
+                <tablas:TablaEstandar x:Name="TablaMatrizContable" AnchoMinimoContenido="960"
                                       IsVisible="{Binding !PaginadorMatrizContable.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="135,80,112,*,*,120" ColumnSpacing="12">
+                    <Grid ColumnDefinitions="135,80,112,*,*,130,120" ColumnSpacing="12">
                       <TextBlock Grid.Column="0" Text="TIPO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="MÓDULO" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                       <TextBlock Grid.Column="2" Text="COMPONENTE" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="3" Text="CUENTA DEBE" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="4" Text="CUENTA HABER" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="5" Text="VIGENTE DESDE" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+                      <TextBlock Grid.Column="5" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="6" Text="VIGENTE DESDE" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -194,13 +204,14 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaMatrizContableTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="135,80,112,*,*,120" ColumnSpacing="12">
+                            <Grid ColumnDefinitions="135,80,112,*,*,130,120" ColumnSpacing="12">
                               <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding TipoCodigo}" ToolTip.Tip="{Binding TipoCodigo}" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="1" Text="{Binding Modulo}" TextAlignment="Center" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="2" Text="{Binding Componente}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Componente}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="3" Text="{Binding CuentaDebe}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CuentaDebe}" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="4" Text="{Binding CuentaHaber}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CuentaHaber}" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="5" Text="{Binding VigenteDesde, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" TextAlignment="Center" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                              <prim:InsigniaEstado Grid.Column="5" Texto="{Binding EstadoCartera}" Tipo="{Binding TipoEstadoCartera}" IsVisible="{Binding EstadoCartera, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" HorizontalAlignment="Left" />
+                              <TextBlock Grid.Column="6" Text="{Binding VigenteDesde, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" TextAlignment="Center" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -402,7 +413,7 @@
       </TabControl>
 
       <StackPanel Spacing="6">
-        <ProgressBar IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+        <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando operación contable" AutomationProperties.LiveSetting="Polite" />
         <SelectableTextBlock Text="{Binding EvidenciaAprobacion}" TextWrapping="Wrap"
                              IsVisible="{Binding EvidenciaAprobacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <Expander Header="Errores por fila" IsExpanded="True" IsVisible="{Binding TieneErrores}">
@@ -418,15 +429,9 @@
             </ListBox.ItemTemplate>
           </ListBox>
         </Expander>
-        <Expander Header="Identificadores guardados" IsVisible="{Binding TieneRegistros}">
-          <ListBox ItemsSource="{Binding RegistrosId}" MaxHeight="110" AutomationProperties.Name="Identificadores guardados">
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="x:String">
-                <SelectableTextBlock Text="{Binding .}" />
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-        </Expander>
+        <TextBlock Text="{Binding ResumenRegistros}" TextWrapping="Wrap"
+                   AutomationProperties.LiveSetting="Polite"
+                   IsVisible="{Binding TieneRegistros}" />
       </StackPanel>
     </StackPanel>
   </ScrollViewer>

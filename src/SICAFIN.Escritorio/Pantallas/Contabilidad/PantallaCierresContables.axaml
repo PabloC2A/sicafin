@@ -1,4 +1,6 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
@@ -18,7 +20,7 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando operación contable" AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Cierre de período" IsVisible="{Binding PuedeCerrarPeriodo}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
@@ -27,7 +29,7 @@
                 <TextBlock Text="Cerrar período contable mensual" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Período contable" Classes="etiqueta-campo" />
+                    <TextBlock Text="Período mensual por cerrar" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
                       <TextBlock Text="{Binding ResumenPeriodoCierre}" TextWrapping="Wrap" />
                     </Border>
@@ -55,7 +57,7 @@
                 <TextBlock Text="1. Calcular y revisar la propuesta anual" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Ejercicio contable" Classes="etiqueta-campo" />
+                    <TextBlock Text="Ejercicio anual por cerrar" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
                       <TextBlock Text="{Binding ResumenEjercicioCierre}" TextWrapping="Wrap" />
                     </Border>
@@ -71,12 +73,14 @@
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Consultar propuesta"
                         Command="{Binding ConsultarPropuestaCierreCommand}" />
+                <prim:InsigniaEstado Texto="Propuesta calculada" Tipo="pendiente" IsVisible="{Binding TienePropuestaVigente}" />
                 <SelectableTextBlock Text="{Binding ResumenPropuestaEjercicio}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenPropuestaEjercicio, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <tarjetas:TarjetaKpi Icono="Contabilidad" Etiqueta="Socios en la propuesta" Valor="{Binding PaginadorSocios.TotalRegistros}" IsVisible="{Binding !PaginadorSocios.Vacio}" />
                 <tablas:TablaEstandar x:Name="TablaPropuestaCierre" AnchoMinimoContenido="640" IsVisible="{Binding !PaginadorSocios.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="2*,*,*" ColumnSpacing="8">
-                      <TextBlock Grid.Column="0" Text="SOCIO ID" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="0" Text="REFERENCIA DE SOCIO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="BASE" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                       <TextBlock Grid.Column="2" Text="EXCEDENTE" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                     </Grid>
@@ -87,7 +91,7 @@
                         <DataTemplate x:DataType="pan:FilaExcedenteSocioTabla">
                           <Border Classes="fila-datos">
                             <Grid ColumnDefinitions="2*,*,*" ColumnSpacing="8">
-                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding SocioId}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding ReferenciaVisible}" TextTrimming="CharacterEllipsis" />
                               <TextBlock Grid.Column="1" Text="{Binding BaseSocio}" Classes="entidad-mono" TextAlignment="Right" />
                               <TextBlock Grid.Column="2" Text="{Binding Valor}" Classes="entidad-mono" TextAlignment="Right" />
                             </Grid>

@@ -1,4 +1,7 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:busqueda="using:SICAFIN.Escritorio.Controles"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
@@ -20,7 +23,7 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando operación contable" AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Asiento manual" IsVisible="{Binding PuedeAsientoManual}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
@@ -45,7 +48,9 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaAsientoTipo" Text="Tipo de asiento" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                    <ComboBox ItemsSource="{Binding TiposAsiento}" SelectedItem="{Binding TipoAsiento}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de asiento"/>
+                    <ComboBox ItemsSource="{Binding TiposAsiento}" SelectedItem="{Binding TipoAsiento}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de asiento">
+                      <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Spacing="4">
@@ -72,11 +77,7 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Socio (opcional, cédula o RUC)" Classes="etiqueta-campo" />
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                      <TextBox Text="{Binding IdentificacionSocioLinea}" PlaceholderText="Cédula o RUC (opcional)" AutomationProperties.Name="Cédula o RUC del socio (opcional)" />
-                      <Button Grid.Column="1" VerticalAlignment="Bottom" Classes="boton-secundario"
-                              Content="Buscar" Command="{Binding BuscarSocioLineaCommand}" />
-                    </Grid>
+                    <busqueda:BuscadorSocioPredictivo Modelo="{Binding BuscadorSocioLinea}" AutomationProperties.Name="Buscar socio para la línea (opcional)" />
                     <TextBlock Text="{Binding ResumenSocioLinea}" Classes="texto-secundario" TextWrapping="Wrap" />
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -94,10 +95,10 @@
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaLineaAsientoEntrada">
                       <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="240,110,110,*" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="2*,110,110,2*" ColumnSpacing="8">
                           <TextBlock Grid.Column="0" Text="{Binding CuentaMostrar}" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Grid.Column="1" Text="{Binding DebeTexto}" />
-                          <TextBlock Grid.Column="2" Text="{Binding HaberTexto}" />
+                          <TextBlock Grid.Column="1" Text="{Binding DebeTexto}" TextAlignment="Right" Classes="entidad-mono" />
+                          <TextBlock Grid.Column="2" Text="{Binding HaberTexto}" TextAlignment="Right" Classes="entidad-mono" />
                           <TextBlock Grid.Column="3" Text="{Binding Referencia}" TextTrimming="CharacterEllipsis" />
                         </Grid>
                       </Border>
@@ -131,9 +132,10 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Asientos trabajados en esta sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorAsientos.Vacio}">
+                <tarjetas:TarjetaKpi Icono="Contabilidad" Etiqueta="Asientos de esta sesión" Valor="{Binding PaginadorAsientos.TotalRegistros}" IsVisible="{Binding !PaginadorAsientos.Vacio}" />
+                <tablas:TablaEstandar AnchoMinimoContenido="840" IsVisible="{Binding !PaginadorAsientos.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="120,100,90,110,*,*" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="120,100,90,184,*,*" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="NÚMERO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="FECHA" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="TIPO" Classes="encabezado-lista-entidad" />
@@ -148,11 +150,11 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaAsientoSesionTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="120,100,90,110,*,*" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="120,100,90,184,*,*" ColumnSpacing="8">
                               <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Numero}" />
                               <TextBlock Grid.Column="1" Text="{Binding Fecha, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
-                              <TextBlock Grid.Column="2" Text="{Binding Tipo}" />
-                              <TextBlock Grid.Column="3" Text="{Binding Estado}" />
+                              <TextBlock Grid.Column="2" Text="{Binding TipoVisible}" />
+                              <prim:InsigniaEstado Grid.Column="3" Texto="{Binding EstadoVisible}" Tipo="{Binding TipoEstadoVisible}" HorizontalAlignment="Left" />
                               <TextBlock Grid.Column="4" Text="{Binding TotalDebe}" Classes="entidad-mono" TextAlignment="Right" />
                               <TextBlock Grid.Column="5" Text="{Binding TotalHaber}" Classes="entidad-mono" TextAlignment="Right" />
                             </Grid>

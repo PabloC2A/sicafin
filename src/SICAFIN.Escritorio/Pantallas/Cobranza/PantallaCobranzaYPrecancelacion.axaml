@@ -1,11 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCobranzaYPrecancelacion"
              x:DataType="pan:PantallaCobranzaYPrecancelacionViewModel">
@@ -26,7 +28,14 @@
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing AutomationProperties.Name="Procesando cobranza y precancelación"
+                         AutomationProperties.LiveSetting="Polite" Width="24" Height="24"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" />
+      <ui:FAInfoBar IsOpen="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
+                    IsClosable="False">
+        <SelectableTextBlock Name="ErrorCobranza" Text="{Binding MensajeErrorActual}" TextWrapping="Wrap" />
+      </ui:FAInfoBar>
       <Border Classes="resumen-operacion"
               IsVisible="{Binding ResumenGestion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding ResumenGestion}" TextWrapping="Wrap" />
@@ -34,10 +43,21 @@
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Mora y cobranza" IsVisible="{Binding PuedeVerCobranza}">
           <StackPanel Margin="0,12,0,0" Spacing="16">
-            <diseno:BarraFiltros TextoBusqueda="{Binding FiltroCreditoMoraId, Mode=TwoWay}"
-                                 MarcadorBusqueda="Código del crédito (vacío para toda la cartera en mora)"
-                                 ComandoBuscar="{Binding ConsultarMoraCommand}"
-                                 ComandoLimpiar="{Binding LimpiarMoraCommand}" />
+            <WrapPanel ItemSpacing="8" LineSpacing="6">
+              <Button Classes="boton-primario" Content="Consultar toda la cartera en mora"
+                      Command="{Binding ConsultarTodaLaMoraCommand}" IsEnabled="{Binding PuedeConsultarMora}" />
+              <Button Classes="boton-secundario" Content="Consultar crédito seleccionado en la sesión"
+                      Command="{Binding ConsultarCreditoDeSesionCommand}" IsEnabled="{Binding PuedeConsultarMora}" />
+            </WrapPanel>
+
+            <WrapPanel ItemSpacing="12" LineSpacing="12">
+              <tarjetas:TarjetaKpi Etiqueta="Créditos en mora" Valor="{Binding TotalCreditosEnMora}"
+                                   Subtexto="Cartera consultada" Icono="Creditos" />
+              <tarjetas:TarjetaKpi Etiqueta="En etapa judicial" Valor="{Binding TotalEtapaJudicial}"
+                                   Subtexto="Según la etapa sugerida" Icono="Advertencia" TipoTendencia="advertencia" />
+              <tarjetas:TarjetaKpi Etiqueta="Mayor mora" Valor="{Binding MaximoDiasMora}"
+                                   Subtexto="Días del crédito más vencido" Icono="Calendario" />
+            </WrapPanel>
 
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -46,7 +66,7 @@
                                      IsVisible="{Binding ResumenCorteMora, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="860" IsVisible="{Binding !PaginadorMora.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="130,*,120,120,60,70,110,110" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="150,*,105,105,55,65,95,105" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="OPERACIÓN" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="SOCIO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="SALDO CAP." Classes="encabezado-lista-entidad" TextAlignment="Right" />
@@ -63,15 +83,16 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaCreditoMoraTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="130,*,120,120,60,70,110,110" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="150,*,105,105,55,65,95,105" ColumnSpacing="8">
                               <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding NumeroOperacion}" TextTrimming="CharacterEllipsis" />
                               <TextBlock Grid.Column="1" Text="{Binding NombreSocio}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding NombreSocio}" />
                               <TextBlock Grid.Column="2" Text="{Binding SaldoCapital}" TextAlignment="Right" />
                               <TextBlock Grid.Column="3" Text="{Binding CapitalVencido}" TextAlignment="Right" />
                               <TextBlock Grid.Column="4" Text="{Binding DiasMora}" TextAlignment="Right" />
                               <TextBlock Grid.Column="5" Text="{Binding CuotasVencidas}" TextAlignment="Right" />
-                              <TextBlock Grid.Column="6" Text="{Binding EstadoCartera}" />
-                              <TextBlock Grid.Column="7" Text="{Binding EtapaSugerida}" />
+                              <prim:InsigniaEstado Grid.Column="6" Texto="{Binding EstadoCarteraVisible}"
+                                                   Tipo="{Binding TipoInsigniaEstado}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="7" Text="{Binding EtapaSugeridaVisible}" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -149,19 +170,17 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Simular precancelación (sin penalidad)" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <form:CampoBusqueda TextoBusqueda="{Binding CreditoPrecancelacion, Mode=TwoWay}" LongitudMaxima="36"
-                                    MarcadorPosicion="Código del crédito"
-                                    MostrarBotonLimpiar="False"
-                                    AutomationProperties.Name="Simular precancelación"
-                                    ComandoBuscar="{Binding SimularPrecancelacionCommand}" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Número de operación (si no ingresa identificador)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NumeroOperacionPrecancelacion}"  AutomationProperties.Name="Número de operación (si no ingresa identificador)"/>
+                    <TextBlock Text="Número de operación" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding NumeroOperacionPrecancelacion}" PlaceholderText="Busque por número de operación"
+                             AutomationProperties.Name="Número de operación del crédito a simular" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Recálculo (abono parcial)" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding OpcionesRecalculo}" SelectedItem="{Binding RecalculoActual}"
+                    <ComboBox ItemsSource="{Binding OpcionesRecalculo}" SelectedValue="{Binding RecalculoActual, Mode=TwoWay}"
+                              SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionCobranza}"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionCobranza}"
                               IsEnabled="{Binding !PrecancelacionTotal}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Recálculo (abono parcial)"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -216,7 +235,10 @@
                     <StackPanel Spacing="4">
                       <TextBlock Text="Forma de pago y respaldo de licitud" Classes="etiqueta-campo" />
                       <StackPanel Spacing="8">
-                        <ComboBox ItemsSource="{Binding FormasLicitud}" SelectedItem="{Binding FormaLicitud}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Forma de pago y respaldo de licitud"/>
+                        <ComboBox ItemsSource="{Binding FormasLicitud}" SelectedValue="{Binding FormaLicitud, Mode=TwoWay}"
+                                  SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionCobranza}"
+                                  DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionCobranza}"
+                                  HorizontalAlignment="Stretch" AutomationProperties.Name="Forma de pago y respaldo de licitud" />
                         <Border Classes="resumen-operacion">
                           <TextBlock Text="{Binding ResumenArchivoLicitud}" TextWrapping="Wrap" />
                         </Border>

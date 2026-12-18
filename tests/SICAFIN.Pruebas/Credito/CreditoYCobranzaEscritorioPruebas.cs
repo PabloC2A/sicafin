@@ -274,7 +274,8 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             garantiasVm.NuevaFechaAvaluo = "2026-12-01";
             garantiasVm.NuevoPerito = "Ing. Perito Actualizado";
             await garantiasVm.RevaluarGarantiaRealCommand.ExecuteAsync(null);
-            Assert.Contains(transporte.GarantiaId, garantiasVm.ResumenRevaluo);
+            Assert.Contains(transporte.GarantiaId[^8..].ToUpperInvariant(), garantiasVm.ResumenRevaluo);
+            Assert.DoesNotContain(transporte.GarantiaId, garantiasVm.ResumenRevaluo);
 
             garantiasVm.SocioGaranteId = Guid.CreateVersion7().ToString("D");
             garantiasVm.PctBloqueoTexto = "125.00"; // > 100 % rechazado en cliente
@@ -338,6 +339,21 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             await cobranzaVm.SimularPrecancelacionCommand.ExecuteAsync(null);
             Assert.True(cobranzaVm.TieneSimulacionVigente);
 
+            // Una confirmación ya abierta tampoco permite escribir sobre el crédito anterior.
+            var operacionSimulada = cobranzaVm.NumeroOperacionPrecancelacion;
+            var creditoSimulado = cobranzaVm.CreditoPrecancelacion;
+            cobranzaVm.PrecancelarCreditoCommand.Execute(null);
+            Assert.True(cobranzaVm.MostrarConfirmacion);
+            Assert.DoesNotContain(transporte.CreditoId, cobranzaVm.ResumenConfirmacion);
+            cobranzaVm.NumeroOperacionPrecancelacion = "OP-OTRA";
+            Assert.False(cobranzaVm.MostrarConfirmacion);
+            await cobranzaVm.ConfirmarOperacionCommand.ExecuteAsync(null);
+            Assert.DoesNotContain("PrecancelarCredito", transporte.Metodos);
+
+            cobranzaVm.NumeroOperacionPrecancelacion = operacionSimulada;
+            cobranzaVm.CreditoPrecancelacion = creditoSimulado;
+            await cobranzaVm.SimularPrecancelacionCommand.ExecuteAsync(null);
+
             cobranzaVm.TurnoPrecancelacionId = transporte.TurnoId;
             cobranzaVm.BeneficiarioFinalLicitud = "Socio Titular";
             cobranzaVm.OrigenFondosLicitud = "Ingresos propios";
@@ -345,7 +361,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             cobranzaVm.PrecancelarCreditoCommand.Execute(null);
             Assert.True(cobranzaVm.MostrarConfirmacion);
             await cobranzaVm.ConfirmarOperacionCommand.ExecuteAsync(null);
-            Assert.Contains("Pendiente de doble firma", cobranzaVm.ResumenPrecancelacion);
+            Assert.Contains("Precancelación pendiente de doble firma", cobranzaVm.ResumenPrecancelacion);
 
             cobranzaVm.PrecancelarCreditoCommand.Execute(null);
             Assert.True(cobranzaVm.MostrarConfirmacion);

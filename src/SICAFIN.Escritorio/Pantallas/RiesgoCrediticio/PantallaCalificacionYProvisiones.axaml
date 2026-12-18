@@ -7,6 +7,7 @@
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCalificacionYProvisiones"
              x:DataType="pan:PantallaCalificacionYProvisionesViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -20,7 +21,16 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAInfoBar Severity="{Binding TipoMensajeActual, Converter={x:Static conv:SeveridadInfoBarConverter.Instancia}}"
+                    IsClosable="False"
+                    IsVisible="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    AutomationProperties.LiveSetting="Polite">
+        <SelectableTextBlock Text="{Binding MensajeErrorActual}" TextWrapping="Wrap" />
+      </ui:FAInfoBar>
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         Width="24" Height="24" HorizontalAlignment="Center"
+                         AutomationProperties.Name="Procesando operación de riesgo"
+                         AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Calificar cartera" IsVisible="{Binding PuedeCalificarCartera}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
@@ -43,7 +53,7 @@
                                      IsVisible="{Binding ResumenCartera, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorCategorias.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="100,90,*,*,*,*" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="120,90,*,*,*,*" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="CATEGORÍA" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="CRÉDITOS" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                       <TextBlock Grid.Column="2" Text="SALDO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
@@ -57,7 +67,7 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaCategoriaCarteraTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="100,90,*,*,*,*" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="120,90,*,*,*,*" ColumnSpacing="8">
                               <TextBlock Grid.Column="0" Text="{Binding Categoria}" />
                               <TextBlock Grid.Column="1" Text="{Binding CantidadCreditos}" TextAlignment="Right" />
                               <TextBlock Grid.Column="2" Text="{Binding SaldoTotal}" TextAlignment="Right" />
@@ -94,7 +104,10 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Tipo de activo" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposOtroActivo}" SelectedItem="{Binding TipoActivo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de activo"/>
+                    <ComboBox ItemsSource="{Binding TiposOtroActivo}" SelectedItem="{Binding TipoActivoSeleccionado}"
+                              HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionTipoActivoRiesgo}"
+                              AutomationProperties.Name="Tipo de activo" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Cuenta contable *" Classes="etiqueta-campo" />
@@ -174,16 +187,16 @@
                 <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Elaborar informe"
                         Command="{Binding ElaborarInformeCommand}" />
 
-                <form:CampoBusqueda TextoBusqueda="{Binding InformeId, Mode=TwoWay}" LongitudMaxima="36"
-                                    MarcadorPosicion="Código del informe de calificación"
-                                    MostrarBotonLimpiar="False"
-                                    AutomationProperties.Name="Consultar informe de calificación"
-                                    ComandoBuscar="{Binding ConsultarInformeCommand}" />
+                <TextBlock Text="El identificador del informe se conserva internamente. Use el informe vinculado a la sesión para consultar el detalle."
+                           Classes="ayuda-campo" TextWrapping="Wrap" />
+                <Button HorizontalAlignment="Right" Classes="boton-secundario"
+                        Content="Consultar informe de la sesión"
+                        Command="{Binding ConsultarInformeCommand}" />
                 <SelectableTextBlock Text="{Binding ResumenInforme}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenInforme, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorRenglones.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="60,120,80,*,110,110,110" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="52,150,96,*,120,120,120" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="REN." Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="TIPO ACTIVO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="CAT." Classes="encabezado-lista-entidad" />
@@ -198,7 +211,7 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaLineaInformeRiesgoTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="60,120,80,*,110,110,110" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="52,150,96,*,120,120,120" ColumnSpacing="8">
                               <TextBlock Grid.Column="0" Text="{Binding Renglon}" />
                               <TextBlock Grid.Column="1" Text="{Binding TipoActivo}" />
                               <TextBlock Grid.Column="2" Text="{Binding Categoria}" />

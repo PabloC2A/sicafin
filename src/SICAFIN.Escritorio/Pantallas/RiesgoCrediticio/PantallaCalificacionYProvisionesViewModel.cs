@@ -30,12 +30,21 @@ public sealed record FilaLineaInformeRiesgoTabla(
     string ProvisionConstituida,
     string AjusteRequerido);
 
+/// <summary>Tipo de activo con código de contrato y etiqueta legible para la selección.</summary>
+public sealed record OpcionTipoActivoRiesgo(string Codigo, string Etiqueta);
+
 /// <summary>Calificación y provisión de cartera, otros activos e informes trimestrales.</summary>
 public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla
 {
+    internal void AlDesmontarVista()
+    {
+        CancelarConsultaActiva(ConsultarInformeCommand);
+    }
+
     private readonly List<FilaCategoriaCarteraTabla> _categorias = [];
     private readonly List<FilaLineaInformeRiesgoTabla> _renglones = [];
+    private bool _actualizandoInformeConsultado;
 
     /// <inheritdoc />
     public string Titulo => "Calificación, provisiones e informes";
@@ -52,7 +61,13 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
     ];
 
 
-    public IReadOnlyList<string> TiposOtroActivo { get; } = ["INVERSION", "CUENTA_POR_COBRAR", "DACION_PAGO", "OTRO"];
+    public IReadOnlyList<OpcionTipoActivoRiesgo> TiposOtroActivo { get; } =
+    [
+        new("INVERSION", "Inversión"),
+        new("CUENTA_POR_COBRAR", "Cuenta por cobrar"),
+        new("DACION_PAGO", "Dación en pago"),
+        new("OTRO", "Otro activo"),
+    ];
 
     public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } =
         [new OpcionCuentaContableCatalogo(string.Empty, "Seleccione una cuenta contable")];
@@ -79,6 +94,9 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
     // --- Tab 1: Otros activos ---
     [ObservableProperty] public partial string FechaCorteActivo { get; set; } = string.Empty;
     [ObservableProperty] public partial string TipoActivo { get; set; } = "INVERSION";
+    [ObservableProperty]
+    public partial OpcionTipoActivoRiesgo? TipoActivoSeleccionado { get; set; } =
+        new("INVERSION", "Inversión");
     [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaActivoSeleccionada { get; set; }
     [ObservableProperty] public partial string CuentaActivoId { get; set; } = string.Empty;
     [ObservableProperty] public partial string SaldoActivoTexto { get; set; } = string.Empty;
@@ -135,12 +153,42 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
         ? "Asiento contable de ajuste vinculado desde la sesión."
         : "Sin asiento de ajuste vinculado (opcional).";
 
+    partial void OnInformeIdChanged(string value)
+    {
+        if (_actualizandoInformeConsultado)
+        {
+            return;
+        }
+
+        CancelarConsultaActiva(ConsultarInformeCommand);
+        LimpiarInforme();
+    }
+
     partial void OnCuentaActivoSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
     {
         if (value is not null && (!string.IsNullOrWhiteSpace(value.CuentaContableId) || string.IsNullOrWhiteSpace(CuentaActivoId)))
         {
             CuentaActivoId = value.CuentaContableId;
         }
+    }
+
+    partial void OnTipoActivoSeleccionadoChanged(OpcionTipoActivoRiesgo? value)
+    {
+        if (value is not null && TipoActivo != value.Codigo)
+        {
+            TipoActivo = value.Codigo;
+        }
+    }
+
+    partial void OnTipoActivoChanged(string value)
+    {
+        if (TipoActivoSeleccionado?.Codigo == value)
+        {
+            return;
+        }
+
+        TipoActivoSeleccionado = TiposOtroActivo.FirstOrDefault(tipo => tipo.Codigo == value)
+            ?? TiposOtroActivo[0];
     }
 
     partial void OnRepresentanteFirmanteSeleccionadoChanged(OpcionUsuarioCatalogo? value)
@@ -294,7 +342,7 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
                 foreach (var cat in c.ResumenPorCategoria)
                 {
                     _categorias.Add(new FilaCategoriaCarteraTabla(
-                        cat.Categoria,
+                        EtiquetaCategoria(cat.Categoria),
                         cat.CantidadCreditos,
                         FormatosOperativos.FormatearDolares(cat.SaldoTotal?.Centavos ?? 0),
                         FormatosOperativos.FormatearDolares(cat.BaseProvision?.Centavos ?? 0),
@@ -366,11 +414,11 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
                 var c = r.Calificacion!;
                 Canal.Operativo.UltimoPeriodoContableId = c.PeriodoContableId;
                 ResumenOtroActivo =
-                    $"Calificación {c.CalificacionActivoId} ({c.TipoActivo}) · Categoría {c.Categoria} · " +
+                    $"Activo calificado · {EtiquetaTipoActivo(c.TipoActivo)} · {EtiquetaCategoria(c.Categoria)} · " +
                     $"Requerida {FormatosOperativos.FormatearDolares(c.ProvisionRequerida?.Centavos ?? 0)} · " +
                     $"Constituida {FormatosOperativos.FormatearDolares(c.ProvisionConstituida?.Centavos ?? 0)} · " +
                     $"Candidata castigo: {(c.CandidataACastigo ? "Sí" : "No")}";
-                PublicarAviso(TipoNotificacion.Exito, $"Activo calificado en categoría {c.Categoria}.");
+                PublicarAviso(TipoNotificacion.Exito, $"Activo calificado · {EtiquetaCategoria(c.Categoria)}.");
             },
             ct);
     }
@@ -525,14 +573,22 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
     {
         Canal.Operativo.UltimoInformeCalificacionId = inf.InformeCalificacionId;
         Canal.Operativo.UltimoPeriodoContableId = inf.PeriodoContableId;
-        InformeId = inf.InformeCalificacionId;
+        _actualizandoInformeConsultado = true;
+        try
+        {
+            InformeId = inf.InformeCalificacionId;
+        }
+        finally
+        {
+            _actualizandoInformeConsultado = false;
+        }
         _renglones.Clear();
         foreach (var l in inf.Renglones)
         {
             _renglones.Add(new FilaLineaInformeRiesgoTabla(
                 l.Renglon,
-                l.TipoActivo,
-                l.Categoria,
+                EtiquetaTipoActivo(l.TipoActivo),
+                EtiquetaCategoria(l.Categoria),
                 l.Agrupacion,
                 FormatosOperativos.FormatearDolares(l.Saldo?.Centavos ?? 0),
                 FormatosOperativos.FormatearDolares(l.ProvisionRequerida?.Centavos ?? 0),
@@ -542,11 +598,36 @@ public sealed partial class PantallaCalificacionYProvisionesViewModel(CanalServi
 
         PaginadorRenglones.RefrescarFuente(_renglones);
         ResumenInforme =
-            $"Informe {inf.InformeCalificacionId} ({inf.Estado}) · Corte {FechaVisible.Formatear(inf.FechaCorte)} · " +
+            $"Informe consultado · {EtiquetaEstadoInforme(inf.Estado)} · Corte {FechaVisible.Formatear(inf.FechaCorte)} · " +
             $"Total ajuste requerido {FormatosOperativos.FormatearDolares(inf.TotalAjusteRequerido?.Centavos ?? 0)}" +
             (string.IsNullOrWhiteSpace(inf.FechaPresentacion) ? string.Empty : $" · Presentado {FechaVisible.Formatear(inf.FechaPresentacion)}");
         PublicarAviso(TipoNotificacion.Exito, aviso);
     }
+
+    private static string EtiquetaEstadoInforme(string estado) => estado.Trim().ToUpperInvariant() switch
+    {
+        "BORRADOR" => "Borrador",
+        "ELABORADO" => "Elaborado",
+        "APROBADO" => "Aprobado",
+        "PRESENTADO" => "Presentado",
+        "OBSERVADO" => "Observado",
+        _ => "Registrado",
+    };
+
+    public static string EtiquetaTipoActivo(string tipo) => tipo.Trim().ToUpperInvariant() switch
+    {
+        "INVERSION" => "Inversión",
+        "CUENTA_POR_COBRAR" => "Cuenta por cobrar",
+        "DACION_PAGO" => "Dación en pago",
+        "OTRO" => "Otro activo",
+        _ => "Otro activo",
+    };
+
+    private static string EtiquetaCategoria(string categoria) => categoria.Trim().ToUpperInvariant() switch
+    {
+        "A" or "B" or "C" or "D" or "E" => $"Categoría {categoria.Trim().ToUpperInvariant()}",
+        _ => "Sin categoría",
+    };
 
     private void LimpiarInforme()
     {

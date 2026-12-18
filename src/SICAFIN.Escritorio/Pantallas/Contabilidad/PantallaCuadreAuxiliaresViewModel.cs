@@ -1,11 +1,11 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Contabilidad;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
-using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -18,7 +18,10 @@ public sealed record FilaDiferenciaAuxiliarTabla(
     string SaldoMayor,
     string Diferencia,
     string Cuadra,
-    string FuenteMayor);
+    string FuenteMayor)
+{
+    public string TipoCuadre => Cuadra == "Sí" ? "aprobada" : "pendiente";
+}
 
 /// <summary>Cuadre diario de auxiliares con contabilidad.</summary>
 public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio canal)
@@ -73,13 +76,21 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
             return;
         }
 
-        await EjecutarConsultaAsync(
+        var solicitud = new CuadrarAuxiliaresSolicitud { FechaCorte = fecha, PeriodoContableId = periodoId };
+        _ultimaConsulta = solicitud;
+        await EjecutarUltimaConsultaAsync(solicitud, ct);
+    }
+
+    private CuadrarAuxiliaresSolicitud? _ultimaConsulta;
+
+    private Task EjecutarUltimaConsultaAsync(CuadrarAuxiliaresSolicitud solicitud, CancellationToken ct) =>
+        EjecutarConsultaAsync(
             () => UsuarioActualId is not null && !Ocupado,
             async token =>
             {
                 using var llamada = Canal.Cliente<ServicioContabilidadYCierre.ServicioContabilidadYCierreClient>()
                     .CuadrarAuxiliaresAsync(
-                        new CuadrarAuxiliaresSolicitud { FechaCorte = fecha, PeriodoContableId = periodoId },
+                        solicitud,
                         deadline: Plazo(),
                         cancellationToken: token);
                 return await llamada.ResponseAsync.ConfigureAwait(false);
@@ -121,7 +132,22 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
             () => _partidas.Count > 0,
             "No se pudo ejecutar el cuadre de auxiliares.",
             ct);
+
+    internal void AlDesmontarVista() => CancelarConsultaActiva(CuadrarAuxiliaresCommand, ReintentarConsultaCommand);
+
+    partial void OnFechaCorteChanged(string value) => InvalidarConsultaPorFiltro();
+    partial void OnPeriodoContableIdChanged(string value) => InvalidarConsultaPorFiltro();
+
+    private void InvalidarConsultaPorFiltro()
+    {
+        AlDesmontarVista();
+        LimpiarResultados();
     }
+
+    [RelayCommand]
+    private Task ReintentarConsultaAsync(CancellationToken ct) => _ultimaConsulta is { } solicitud
+        ? EjecutarUltimaConsultaAsync(solicitud, ct)
+        : Task.CompletedTask;
 
     [RelayCommand]
     private void LimpiarCuadre()
@@ -141,17 +167,18 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
     protected override void AlCambiarUsuario()
     {
         base.AlCambiarUsuario();
-        CancelarConsultaActiva(CuadrarAuxiliaresCommand);
+        AlDesmontarVista();
     }
 
     protected override void AlLiberar()
     {
-        CancelarConsultaActiva(CuadrarAuxiliaresCommand);
+        AlDesmontarVista();
         base.AlLiberar();
     }
 
     protected override void LimpiarFormulario()
     {
+        _ultimaConsulta = null;
         FechaCorte = PeriodoContableId = string.Empty;
         LimpiarResultados();
     }
