@@ -12,6 +12,22 @@ namespace SICAFIN.Pruebas.CajaOperativa;
 public sealed class VentanillaYSupervisionEscritorioPruebas
 {
     [Fact]
+    public Task CambiarUsuarioLimpiaElBuscadorDeSociosParaCargos() => SesionAvalonia.EjecutarAsync(() =>
+    {
+        using var canal = new CanalServicio(new HttpClientHandler());
+        using var modelo = new PantallaCobrosVentanillaViewModel(canal);
+        modelo.CambiarUsuario(Guid.CreateVersion7());
+        modelo.BuscadorSocioCargos.Texto = "Socio de la sesión anterior";
+        Assert.NotEmpty(modelo.BusquedaSocioCargos);
+
+        modelo.CambiarUsuario(Guid.CreateVersion7());
+
+        Assert.Empty(modelo.BuscadorSocioCargos.Texto);
+        Assert.Empty(modelo.BusquedaSocioCargos);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task SeparacionRoles_CajeroSupervisorRepresentanteYAuditorRespetanPermisos() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {

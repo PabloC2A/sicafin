@@ -66,6 +66,8 @@ public sealed record FilaAsientoSesionTabla(
     };
 }
 
+public sealed record OpcionTipoAsiento(string Codigo, string Etiqueta);
+
 /// <summary>Registro contable manual, aprobación/rechazo y reverso de asientos.</summary>
 public sealed partial class PantallaAsientosContablesViewModel
     : PantallaEscrituraViewModel, IPantalla
@@ -92,7 +94,14 @@ public sealed partial class PantallaAsientosContablesViewModel
     ];
 
 
-    public IReadOnlyList<string> TiposAsiento { get; } = ["DIARIO", "AJUSTE", "PROVISION", "DEPRECIACION", "CIERRE"];
+    public IReadOnlyList<OpcionTipoAsiento> TiposAsiento { get; } =
+    [
+        new("DIARIO", "Diario"),
+        new("AJUSTE", "Ajuste"),
+        new("PROVISION", "Provisión"),
+        new("DEPRECIACION", "Depreciación"),
+        new("CIERRE", "Cierre"),
+    ];
 
     public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } =
         [new OpcionCuentaContableCatalogo(string.Empty, "Seleccione una cuenta contable")];

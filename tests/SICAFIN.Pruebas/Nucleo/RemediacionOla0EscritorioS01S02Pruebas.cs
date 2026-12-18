@@ -54,9 +54,9 @@ public sealed class RemediacionOla0EscritorioS01S02Pruebas
         Assert.Contains(contabilidad.Componentes, static c => c.Codigo == "CARGO_SOCIO");
 
         var asientos = new PantallaAsientosContablesViewModel(canal);
-        Assert.DoesNotContain("APERTURA", asientos.TiposAsiento);
-        Assert.Contains("PROVISION", asientos.TiposAsiento);
-        Assert.Contains("DEPRECIACION", asientos.TiposAsiento);
+        Assert.DoesNotContain("APERTURA", asientos.TiposAsiento.Select(tipo => tipo.Codigo));
+        Assert.Contains("PROVISION", asientos.TiposAsiento.Select(tipo => tipo.Codigo));
+        Assert.Contains("DEPRECIACION", asientos.TiposAsiento.Select(tipo => tipo.Codigo));
 
         var cierres = new PantallaCierresContablesViewModel(canal);
         Assert.Equal(["AHORRO_PROMEDIO", "INTERESES_PAGADOS"], cierres.BasesReparto);

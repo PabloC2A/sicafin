@@ -48,9 +48,7 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaAsientoTipo" Text="Tipo de asiento" Classes="etiqueta-campo" TextWrapping="Wrap" />
-                    <ComboBox ItemsSource="{Binding TiposAsiento}" SelectedItem="{Binding TipoAsiento}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de asiento">
-                      <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" /></DataTemplate></ComboBox.ItemTemplate>
-                    </ComboBox>
+                    <ComboBox ItemsSource="{Binding TiposAsiento}" SelectedValue="{Binding TipoAsiento, Mode=TwoWay}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionTipoAsiento}" SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionTipoAsiento}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de asiento" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <StackPanel Spacing="4">

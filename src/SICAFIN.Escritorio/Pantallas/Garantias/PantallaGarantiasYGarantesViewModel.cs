@@ -37,7 +37,16 @@ public sealed record FilaGaranteRegistradoTabla(
     string PorcentajeBloqueo,
     string MontoBloqueado,
     string EstadoBloqueo,
-    string BloqueoId);
+    string BloqueoId)
+{
+    public string TipoEstadoBloqueo => EstadoBloqueo switch
+    {
+        "Activo" => "activa",
+        "Liberado" => "inactiva",
+        "Pendiente" => "pendiente",
+        _ => "inactiva",
+    };
+}
 
 /// <summary>Gestión de garantías reales, revalúos, garantes solidarios y liberación al cancelar crédito.</summary>
 public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConConfirmacionViewModel, IPantalla
@@ -621,7 +630,6 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
                 // La respuesta completó justo antes de invalidarse el texto.
             }
 
-            consulta.Dispose();
         }
     }
 

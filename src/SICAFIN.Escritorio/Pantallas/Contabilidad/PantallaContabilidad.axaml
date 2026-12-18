@@ -67,7 +67,7 @@
                               <TextBlock Grid.Column="3" Classes="entidad-mono" Text="{Binding CodigoPadre}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CodigoPadre}" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="4" Text="{Binding Naturaleza}" TextAlignment="Center" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                               <TextBlock Grid.Column="5" Text="{Binding Vigencia}" TextAlignment="Center" ToolTip.Tip="{Binding Vigencia}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                              <Button Grid.Column="6" Classes="boton-icono" Content="↳" Command="{Binding #TablaPlanCuentas.DataContext.UsarCuentaComoPadreFilaCommand}"
+                              <Button Grid.Column="6" Classes="boton-icono" Content="↳" Command="{Binding $parent[pan:PantallaContabilidad].((pan:PantallaContabilidadViewModel)DataContext).UsarCuentaComoPadreFilaCommand}"
                                       CommandParameter="{Binding}" ToolTip.Tip="Usar esta cuenta como padre"
                                       AutomationProperties.Name="Usar esta cuenta como cuenta padre"
                                       AutomationProperties.HelpText="Copia el código de esta cuenta al campo Cuenta padre del formulario." />

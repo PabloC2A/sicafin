@@ -184,7 +184,7 @@
                               <TextBlock Grid.Column="1" Text="{Binding SocioLegible}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SocioLegible}" />
                               <TextBlock Grid.Column="2" Text="{Binding PorcentajeBloqueo}" TextAlignment="Right" />
                               <TextBlock Grid.Column="3" Text="{Binding MontoBloqueado}" TextAlignment="Right" />
-                              <prim:InsigniaEstado Grid.Column="4" Texto="{Binding EstadoBloqueo}" Tipo="{Binding EstadoBloqueo}" />
+                              <prim:InsigniaEstado Grid.Column="4" Texto="{Binding EstadoBloqueo}" Tipo="{Binding TipoEstadoBloqueo}" />
                             </Grid>
                           </Border>
                         </DataTemplate>

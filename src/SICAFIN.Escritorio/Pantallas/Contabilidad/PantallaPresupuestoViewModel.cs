@@ -285,6 +285,8 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
     private void InvalidarConsultaPorFiltro()
     {
         AlDesmontarVista();
+        _ultimaConsulta = null;
+        Mensaje = null;
         LimpiarEjecucion();
     }
 

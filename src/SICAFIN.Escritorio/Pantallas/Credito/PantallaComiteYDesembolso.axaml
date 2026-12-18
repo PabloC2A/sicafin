@@ -21,7 +21,7 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ui:FAProgressRing AutomationProperties.Name="Procesando comité y desembolso" AutomationProperties.LiveSetting="Polite"
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" AutomationProperties.Name="Procesando comité y desembolso" AutomationProperties.LiveSetting="Polite"
                          Width="24" Height="24" IsVisible="{Binding Ocupado}" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Comité de crédito" IsVisible="{Binding PuedeComite}">

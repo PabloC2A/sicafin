@@ -597,6 +597,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
 
     protected override void LimpiarFormulario()
     {
+        BuscadorSocioCargos.Texto = string.Empty;
         BusquedaCredito = ResumenCredito = MontoCuotaTexto = TurnoCuotaId = DocumentoCuota =
             SolicitudAprobacionCuotaId = AprobadoPorCuota = ResumenPagoCuota = string.Empty;
         CanalCodigo = "VENTANILLA";

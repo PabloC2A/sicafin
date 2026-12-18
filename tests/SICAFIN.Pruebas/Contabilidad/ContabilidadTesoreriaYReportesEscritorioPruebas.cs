@@ -722,6 +722,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 "d8.mantener_plan_de_cuentas_y_matriz_contable",
                 "d9.conciliar_cuenta_bancaria",
                 "d7.calificar_y_provisionar_cartera",
+                "d7.elaborar_informe_de_calificacion",
                 "d7.castigar_credito",
                 "d10.emitir_estados_financieros"));
             await AutenticarAsync(comp);
@@ -781,10 +782,25 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 Assert.False(modalNota.IsVisible);
                 Assert.Same(abrirNota, ventana.FocusManager?.GetFocusedElement());
 
+                var calificacion = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaCalificacionYProvisionesViewModel>());
+                comp.ModeloPrincipal.AbrirPantallaCommand.Execute(calificacion);
+                Dispatcher.UIThread.RunJobs();
+                comp.ModeloPrincipal.LimpiarNotificacion();
+                await calificacion.ConsultarInformeCommand.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(comp.ModeloPrincipal.EsNotificacionError);
+                Assert.Contains("informe", comp.ModeloPrincipal.MensajeNotificacion, StringComparison.OrdinalIgnoreCase);
+
                 var castigoVm = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaCastigoCreditoViewModel>());
                 comp.ModeloPrincipal.AbrirPantallaCommand.Execute(castigoVm);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Same(castigoVm, comp.ModeloPrincipal.PantallaActiva);
+
+                comp.ModeloPrincipal.LimpiarNotificacion();
+                castigoVm.CastigarCreditoCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(comp.ModeloPrincipal.EsNotificacionError);
+                Assert.False(castigoVm.MostrarConfirmacion);
 
                 castigoVm.CreditoId = Guid.CreateVersion7().ToString("D");
                 castigoVm.ResolucionId = Guid.CreateVersion7().ToString("D");

@@ -141,6 +141,8 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
     private void InvalidarConsultaPorFiltro()
     {
         AlDesmontarVista();
+        _ultimaConsulta = null;
+        Mensaje = null;
         LimpiarResultados();
     }
 

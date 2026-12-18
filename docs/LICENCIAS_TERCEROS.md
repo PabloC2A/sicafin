@@ -16,9 +16,9 @@ Todas las entradas se verificaron directamente contra el catálogo oficial de Nu
 
 | Paquete | Versión fijada | Licencia (SPDX) | Condición | ¿Gratuita sin condición? | Enlace al texto de la licencia | Fecha de verificación | Proyecto de la solución |
 |---|---|---|---|---|---|---|---|
-| `Avalonia` | `12.2.0` (`>= 12.1.0`) | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. Solo se usa el marco gratuito; prohibidas herramientas de pago o comunitarias de Avalonia Accelerate. | Sí | https://licenses.nuget.org/MIT | `23/11/2026` | `SICAFIN.Escritorio` |
-| `Avalonia.Desktop` | `12.2.0` (`>= 12.1.0`) | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `23/11/2026` | `SICAFIN.Escritorio` |
-| `Avalonia.Fonts.Inter` | `12.2.0` | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. Empaqueta la fuente `Inter` (`OFL-1.1`, texto en el Anexo A). | Sí | https://licenses.nuget.org/MIT | `03/12/2026` | `SICAFIN.Escritorio` |
+| `Avalonia` | `12.2.2` (`>= 12.1.0`) | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. Solo se usa el marco gratuito; prohibidas herramientas de pago o comunitarias de Avalonia Accelerate. | Sí | https://licenses.nuget.org/MIT | `23/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.Desktop` | `12.2.2` (`>= 12.1.0`) | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `23/11/2026` | `SICAFIN.Escritorio` |
+| `Avalonia.Fonts.Inter` | `12.2.2` | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. Empaqueta la fuente `Inter` (`OFL-1.1`, texto en el Anexo A). | Sí | https://licenses.nuget.org/MIT | `03/12/2026` | `SICAFIN.Escritorio` |
 | `Avalonia.Controls.DataGrid` | `12.1.2` | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `03/12/2026` | `SICAFIN.Escritorio` |
 | `Material.Icons.Avalonia` | `3.0.2` | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. | Sí | https://licenses.nuget.org/MIT | `03/12/2026` | `SICAFIN.Escritorio` |
 | `Material.Icons` | `3.0.2` | `MIT` | Conservar aviso de copyright y texto MIT en `AVISOS_TERCEROS.txt`. Los trazos provienen de Material Design Icons (Pictogrammers, `Apache-2.0`). | Sí | https://licenses.nuget.org/MIT | `03/12/2026` | `SICAFIN.Escritorio` |
@@ -119,7 +119,7 @@ No se distribuyen con el producto. `Microsoft.Testing.Extensions.Telemetry` y `M
 
 | Paquete | Versión resuelta | Licencia (SPDX) | Condición | ¿Gratuita sin condición? | Enlace al texto de la licencia | Fecha de verificación | Proyecto de la solución |
 |---|---|---|---|---|---|---|---|
-| `Avalonia.Headless` | `12.2.0` | `MIT` | Directa de las pruebas: vistas del escritorio sin pantalla (aprobada por el Product Owner el 25/11/2026). No se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
+| `Avalonia.Headless` | `12.2.2` | `MIT` | Directa de las pruebas: vistas del escritorio sin pantalla (aprobada por el Product Owner el 25/11/2026). No se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
 | `FSharp.Core` | `5.0.2` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
 | `Microsoft.ApplicationInsights` | `2.23.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |
 | `Microsoft.Bcl.AsyncInterfaces` | `6.0.0` | `MIT` | Solo pruebas; no se distribuye. | Sí | https://licenses.nuget.org/MIT | `25/11/2026` | `SICAFIN.Pruebas` |

@@ -100,32 +100,37 @@ public sealed class GarantiasUxPruebas
     }
 
     [Fact]
-    public async Task RespuestaTardiaDePropietaria_NoSobrescribeLaSeleccionTrasEditarLaBusqueda()
+    public Task EditarDocumentoCancelaLaBusquedaPropietariaEnCurso() => SesionAvalonia.EjecutarAsync(async () =>
     {
-        using var cancelacion = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var respuesta = new TaskCompletionSource<SocioRapidoEncontrado?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var revision = 1;
-        var revisionActual = 1;
-        var textoActual = "0991234567";
-        SocioRapidoEncontrado? seleccion = null;
+        using var transporte = new TransportePropietariaPendiente();
+        using var canal = new CanalServicio(transporte);
+        canal.EstablecerSesion("sesion-garantias");
+        using var modelo = new PantallaGarantiasYGarantesViewModel(canal);
+        modelo.CambiarUsuario(Guid.CreateVersion7());
+        modelo.IdentificacionPropietariaBusqueda = "0991234567";
 
-        var aplicacion = Task.Run(async () =>
+        var busqueda = modelo.BuscarPersonaPropietariaCommand.ExecuteAsync(null);
+        await transporte.Iniciada.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        modelo.IdentificacionPropietariaBusqueda = "1791234567001";
+        await busqueda.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        Assert.True(transporte.Cancelada.Task.IsCompletedSuccessfully);
+        Assert.Null(modelo.PersonaPropietariaEncontrada);
+        Assert.Empty(modelo.PersonaPropietariaId);
+    });
+
+    private sealed class TransportePropietariaPendiente : HttpMessageHandler
+    {
+        public TaskCompletionSource Iniciada { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Cancelada { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            var persona = await respuesta.Task;
-            if (PantallaGarantiasYGarantesViewModel.PuedeAplicarRespuestaPropietaria(
-                    revision, revisionActual, "0991234567", textoActual, cancelacion.Token))
-            {
-                seleccion = persona;
-            }
-        }, TestContext.Current.CancellationToken);
-
-        textoActual = "1791234567001";
-        revisionActual++;
-        cancelacion.Cancel();
-        respuesta.SetResult(new SocioRapidoEncontrado("persona-anterior", "Persona anterior", "0991234567", "PA"));
-        await aplicacion;
-
-        Assert.Null(seleccion);
+            using var registro = cancellationToken.Register(() => Cancelada.TrySetResult());
+            Iniciada.TrySetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            throw new InvalidOperationException("La búsqueda debía cancelarse.");
+        }
     }
 
     [Fact]
