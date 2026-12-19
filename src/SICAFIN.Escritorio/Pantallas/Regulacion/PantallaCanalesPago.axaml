@@ -41,7 +41,7 @@
                       Command="{Binding ConsultarCanalesCommand}"
                       AutomationProperties.Name="Consultar canales" />
             </Grid>
-            <reg:TablaRegulacion Columnas="170,*" AnchoMinimo="530" DataContext="{Binding TablaCanales}" />
+            <reg:TablaRegulacion Columnas="170,*,0,0,0" AnchoMinimo="530" DataContext="{Binding TablaCanales}" />
           </StackPanel>
         </Border>
 

@@ -62,8 +62,8 @@ public abstract class PantallaOperativaViewModel(CanalServicio canal) : Pantalla
     }
 
     internal void ConectarArchivos(
-        Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> selector,
-        Func<string, byte[], CancellationToken, Task<bool>> guardador)
+        Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task>? selector,
+        Func<string, byte[], CancellationToken, Task<bool>>? guardador)
     {
         _selector = selector;
         _guardador = guardador;

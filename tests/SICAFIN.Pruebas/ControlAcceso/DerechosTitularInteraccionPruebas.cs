@@ -45,6 +45,24 @@ public sealed class DerechosTitularInteraccionPruebas
         });
 
     [Fact]
+    public Task FiltroInvalidoConservaListadoYFechaDeHoyNoEstaVencida() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new Transporte { FechaLimite = DateTime.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) };
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte);
+            using var canal = sesion.ConstruirCanal();
+            using var modelo = sesion.PrepararPantalla(new PantallaDerechosTitularViewModel(canal));
+            await modelo.ListarSolicitudesCommand.ExecuteAsync(null);
+            Assert.Equal(0, modelo.Vencidas);
+            Assert.Equal(1, modelo.TotalSolicitudes);
+            modelo.FiltroSocioId = "identificador-inválido";
+            await modelo.ListarSolicitudesCommand.ExecuteAsync(null);
+            Assert.Equal(1, transporte.Listados);
+            Assert.Equal(1, modelo.TotalSolicitudes);
+            Assert.Single(modelo.TablaSolicitudes.Paginador.Elementos);
+        });
+
+    [Fact]
     public Task EditarFiltroDuranteBusquedaNoEnviaListadoObsoleto() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
@@ -83,6 +101,7 @@ public sealed class DerechosTitularInteraccionPruebas
     {
         internal string SolicitudId { get; } = Guid.CreateVersion7().ToString("D");
         internal string SocioId { get; } = Guid.CreateVersion7().ToString("D");
+        internal string FechaLimite { get; init; } = "2099-01-01";
         internal bool DemorarBusqueda { get; init; }
         internal bool NoSocio { get; init; }
         internal string? TipoBuscado { get; private set; }
@@ -125,7 +144,7 @@ public sealed class DerechosTitularInteraccionPruebas
                 {
                     SolicitudDerechoId = SolicitudId, SocioId = SocioId,
                     Derecho = DerechoTitularContrato.DerechoTitularAcceso,
-                    FechaLimite = "2099-01-01T00:00:00Z"
+                    FechaLimite = FechaLimite
                 } }
             });
         }

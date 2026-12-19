@@ -21,6 +21,21 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
     public PantallaPoliticasRiesgoViewModel(CanalServicio canal) : base(canal)
     {
         Referencias = new(canal, "SEGMENTOS", "MATRICES", "GRUPOS");
+        Referencias.RecargaCompletada += () =>
+        {
+            FiltroSegmentoId = Referencias.ConservarSeleccion("SEGMENTOS", FiltroSegmentoId);
+            BandaSegmentoId = Referencias.ConservarSeleccion("SEGMENTOS", BandaSegmentoId);
+            FiltroMatrizId = Referencias.ConservarSeleccion("MATRICES", FiltroMatrizId);
+            ProvMatrizId = Referencias.ConservarSeleccion("MATRICES", ProvMatrizId);
+            FiltroGrupoId = Referencias.ConservarSeleccion("GRUPOS", FiltroGrupoId);
+            ReglaGrupoId = Referencias.ConservarSeleccion("GRUPOS", ReglaGrupoId);
+            OnPropertyChanged(nameof(FiltroSegmentoId));
+            OnPropertyChanged(nameof(BandaSegmentoId));
+            OnPropertyChanged(nameof(FiltroMatrizId));
+            OnPropertyChanged(nameof(ProvMatrizId));
+            OnPropertyChanged(nameof(FiltroGrupoId));
+            OnPropertyChanged(nameof(ReglaGrupoId));
+        };
         TablaBandas.FilaSeleccionada += SeleccionarBanda;
     }
 

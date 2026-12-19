@@ -37,7 +37,7 @@
         <SelectableTextBlock Text="{Binding ResumenPolitica}" TextWrapping="Wrap" />
       </Border>
       <StackPanel Spacing="4">
-        <TextBlock Text="{Binding Referencias.Aviso}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding Referencias.Aviso}" TextWrapping="Wrap" IsVisible="{Binding Referencias.Aviso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <Button Content="Recargar catálogos" Command="{Binding Referencias.RecargarCommand}" />
       </StackPanel>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">

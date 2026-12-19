@@ -91,6 +91,40 @@ public sealed class SeguridadEscritorioPruebas
     }
 
     [Fact]
+    public Task GrillaCamposAdaptativa_NoOscilaCercaDelUmbral() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var grilla = new GrillaCamposAdaptativa { AnchoColapso = 600, ColumnasMaximas = 2 };
+            grilla.Children.Add(new TextBlock { Text = "Uno" });
+            grilla.Children.Add(new TextBlock { Text = "Dos" });
+            var ventana = new Window { Width = 640, Height = 300, Content = grilla };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(2, grilla.ColumnDefinitions.Count);
+                ventana.Width = 596;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(2, grilla.ColumnDefinitions.Count);
+                ventana.Width = 560;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Single(grilla.ColumnDefinitions);
+                ventana.Width = 604;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Single(grilla.ColumnDefinitions);
+                ventana.Width = 640;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(2, grilla.ColumnDefinitions.Count);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
     public Task GrillaKpiDistribuyeCincoTarjetasYColapsaEnEstrecho() =>
         SesionAvalonia.Ejecutar(() =>
         {

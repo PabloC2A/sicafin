@@ -281,6 +281,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
         }
 
         BuscadorSocioIngreso.Texto = socio.Identificacion;
+        AvisoSocioIngreso = string.Empty;
         SocioIngresoId = socio.SocioId;
         NombreSocioIngresoEncontrado = socio.NombreCompleto;
         return Task.CompletedTask;

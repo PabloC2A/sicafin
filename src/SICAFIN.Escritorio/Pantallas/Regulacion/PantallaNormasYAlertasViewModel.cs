@@ -27,13 +27,17 @@ public static class EtiquetasRegulacion
         "OTRO_ACTIVO" => "Otro activo",
         "BIEN_ADJUDICADO" => "Bien adjudicado",
         "DIAS_MORA" => "Días de mora",
+        "REVISION_CARTERA" => "Revisión de cartera",
+        "SEPS" => "SEPS",
+        "RESOLUCION" => "Resolución",
+        "CRITICO" => "Crítico",
         "CIERRE_DIARIO" => "Cierre diario",
         "CIERRE_MENSUAL" => "Cierre mensual",
         "BANDA_CALIFICACION" => "Banda de calificación",
         "POLITICA_PROVISION" => "Política de provisión",
         "REGLA_CUMPLIMIENTO" => "Regla de cumplimiento",
         "" => "Todos",
-        _ => System.Globalization.CultureInfo.CurrentCulture.TextInfo.ToTitleCase(codigo.ToLowerInvariant().Replace('_', ' ')),
+        _ => System.Globalization.CultureInfo.GetCultureInfo("es-EC").TextInfo.ToTitleCase(codigo.ToLowerInvariant().Replace('_', ' ')),
     };
 }
 
@@ -784,6 +788,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
     protected override void AlCambiarUsuario()
     {
         base.AlCambiarUsuario();
+        _etiquetas.Clear();
         CancelarConsultaActiva(ConsultarNormasCommand, ConsultarAlertasCommand);
     }
 

@@ -14,9 +14,6 @@
                                RutaNavegacion="Inicio › Institución › Auditoría interna › Verificación de bitácora y documentos"
                                Subtitulo="Comprueba la cadena SHA-256 de bitácora, sellos criptográficos y respaldos digitales en disco." />
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <TextBlock Text="{Binding MensajeErrorActual}" TextWrapping="Wrap"
-                 IsVisible="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                 AutomationProperties.LiveSetting="Polite" />
       <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="12" RowSpacing="12">
         <kpi:TarjetaKpi Etiqueta="Sellos verificados" Valor="{Binding TotalSellos}" Subtexto="Dictamen actual" />
         <kpi:TarjetaKpi Etiqueta="Documentos verificados" Valor="{Binding TotalDocumentos}" Subtexto="Dictamen actual" />
@@ -43,7 +40,7 @@
                 <Expander Header="Verificar archivos fuera de la muestra">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Identificadores de archivos" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding ArchivoIdsTexto, Mode=TwoWay}" PasswordChar="•"
+                    <TextBox Text="{Binding ArchivoIdsTexto, Mode=TwoWay}"
                              AutomationProperties.Name="Identificadores de archivos" />
                     <TextBlock Text="Separe los identificadores por coma." TextWrapping="Wrap" />
                   </StackPanel>
@@ -90,7 +87,7 @@
         </Border>
         <Border Classes="tarjeta" IsVisible="{Binding DetalleEvidencia, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
           <StackPanel Spacing="8">
-            <TextBlock Text="Evidencia seleccionada" Classes="encabezado-tarjeta" />
+            <TextBlock Text="Evidencia seleccionada" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
             <SelectableTextBlock Text="{Binding DetalleEvidencia}" TextWrapping="Wrap" />
           </StackPanel>
         </Border>

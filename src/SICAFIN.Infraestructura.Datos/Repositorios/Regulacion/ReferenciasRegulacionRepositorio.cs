@@ -19,11 +19,11 @@ public sealed class ReferenciasRegulacionRepositorio : IReferenciasRegulacionRep
                     WHEN 'CUENTA_POR_COBRAR' THEN 'Cuenta por cobrar'
                     WHEN 'OTRO_ACTIVO' THEN 'Otro activo'
                     WHEN 'INVERSION' THEN 'Inversión'
-                    WHEN 'BIEN_ADJUDICADO' THEN 'Bien adjudicado' END
+                    WHEN 'BIEN_ADJUDICADO' THEN 'Bien adjudicado' ELSE m.tipo_activo END
                 || ' · ' || m.categoria || ' · ' ||
                 CASE m.metodo WHEN 'DIAS_MORA' THEN 'Días de mora'
                     WHEN 'CUALITATIVO' THEN 'Cualitativo'
-                    WHEN 'DOCEAVOS' THEN 'Doceavos' END
+                    WHEN 'DOCEAVOS' THEN 'Doceavos' ELSE m.metodo END
                 || ' · ' || coalesce(s.codigo, 'Sin segmento') || ' · ' || m.vigente_desde AS Etiqueta
             FROM cre_matriz_calificacion m
             LEFT JOIN cre_segmento_credito s ON s.segmento_id = m.segmento_id

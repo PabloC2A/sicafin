@@ -19,6 +19,12 @@ public sealed partial class CatalogoReferenciasRegulacion(CanalServicio canal, p
     private int _generacion;
     private CancellationTokenSource? _consulta;
 
+    public event Action? RecargaCompletada;
+
+    public string ConservarSeleccion(string tipo, string id) =>
+        string.IsNullOrEmpty(id) || Opciones(tipo).Any(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase))
+            ? id : string.Empty;
+
     public static IValueConverter SeleccionEstable { get; } = new ConvertidorSeleccion();
     public ObservableCollection<OpcionReferenciaRegulacion> Segmentos { get; } = [];
     public ObservableCollection<OpcionReferenciaRegulacion> Matrices { get; } = [];
@@ -60,7 +66,7 @@ public sealed partial class CatalogoReferenciasRegulacion(CanalServicio canal, p
                 var cliente = canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();
                 using var llamada = cliente.ConsultarReferenciasRegulacionAsync(
                     new ConsultarReferenciasRegulacionSolicitud { Tipo = tipo },
-                    deadline: DateTime.UtcNow.AddSeconds(15), cancellationToken: consulta.Token);
+                    deadline: canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: consulta.Token);
                 var respuesta = await llamada.ResponseAsync;
                 if (generacion != _generacion || consulta.IsCancellationRequested || !respuesta.Exito)
                 {
@@ -85,6 +91,11 @@ public sealed partial class CatalogoReferenciasRegulacion(CanalServicio canal, p
         try
         {
             var resultados = await Task.WhenAll(tipos.Select(Cargar));
+            if (generacion == _generacion && !consulta.IsCancellationRequested)
+            {
+                RecargaCompletada?.Invoke();
+            }
+
             if (generacion == _generacion && !consulta.IsCancellationRequested && resultados.Any(x => !x))
             {
                 Aviso = "No se pudieron cargar algunos catálogos. Reintente la consulta.";

@@ -80,7 +80,7 @@
                 <tablas:TablaEstandar AnchoMinimoContenido="{Binding AnchoBasico}" IsVisible="{Binding !PaginadorBasico.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="48,*">
-                      <TextBlock Text="N.บ" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Text="N.ยบ" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                       <ItemsControl Grid.Column="1" ItemsSource="{Binding CabeceraBasico}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaReporte}" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
@@ -156,7 +156,7 @@
                 <tablas:TablaEstandar AnchoMinimoContenido="{Binding AnchoOtro}" IsVisible="{Binding !PaginadorOtro.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="48,*">
-                      <TextBlock Text="N.บ" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Text="N.ยบ" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                       <ItemsControl Grid.Column="1" ItemsSource="{Binding CabeceraOtro}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaReporte}" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
@@ -238,7 +238,7 @@
                 <tablas:TablaEstandar AnchoMinimoContenido="{Binding AnchoStreaming}" IsVisible="{Binding !PaginadorStreaming.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="48,*">
-                      <TextBlock Text="N.บ" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Text="N.ยบ" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                       <ItemsControl Grid.Column="1" ItemsSource="{Binding CabeceraStreaming}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaReporte}" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>

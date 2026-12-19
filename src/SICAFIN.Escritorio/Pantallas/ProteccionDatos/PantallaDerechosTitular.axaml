@@ -37,19 +37,19 @@
                   <Border Classes="resumen-operacion">
                     <StackPanel Spacing="4">
                       <TextBlock Text="Solicitudes consultadas" />
-                      <TextBlock Text="{Binding TotalSolicitudes}" Classes="encabezado-tarjeta" />
+                      <TextBlock Text="{Binding TotalSolicitudes}" FontSize="{DynamicResource TamanoTextoDestacado}" FontWeight="Bold" Foreground="{DynamicResource ColorPrimario}" />
                     </StackPanel>
                   </Border>
                   <Border Classes="resumen-operacion">
                     <StackPanel Spacing="4">
                       <TextBlock Text="Pendientes" />
-                      <TextBlock Text="{Binding Pendientes}" Classes="encabezado-tarjeta" />
+                      <TextBlock Text="{Binding Pendientes}" FontSize="{DynamicResource TamanoTextoDestacado}" FontWeight="Bold" Foreground="{DynamicResource ColorPrimario}" />
                     </StackPanel>
                   </Border>
                   <Border Classes="resumen-operacion">
                     <StackPanel Spacing="4">
                       <TextBlock Text="Pendientes vencidas" />
-                      <TextBlock Text="{Binding Vencidas}" Classes="encabezado-tarjeta" />
+                      <TextBlock Text="{Binding Vencidas}" FontSize="{DynamicResource TamanoTextoDestacado}" FontWeight="Bold" Foreground="{DynamicResource ColorPrimario}" />
                     </StackPanel>
                   </Border>
                 </diseno:GrillaCamposAdaptativa>

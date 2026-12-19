@@ -55,11 +55,6 @@
                                  IsVisible="{Binding ResumenManual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
         </Border>
-        <diseno:GrillaCamposAdaptativa AnchoColapso="620" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
-          <Border Classes="tarjeta"><StackPanel><TextBlock Text="Niveles de aprobación" /><TextBlock Text="{Binding CantidadNiveles}" FontWeight="SemiBold" /></StackPanel></Border>
-          <Border Classes="tarjeta"><StackPanel><TextBlock Text="Requisitos documentales" /><TextBlock Text="{Binding CantidadRequisitos}" FontWeight="SemiBold" /></StackPanel></Border>
-          <Border Classes="tarjeta"><StackPanel><TextBlock Text="Versiones" /><TextBlock Text="{Binding CantidadVersiones}" FontWeight="SemiBold" /></StackPanel></Border>
-        </diseno:GrillaCamposAdaptativa>
         <TabControl>
           <TabItem Header="Versión vigente">
             <StackPanel Spacing="12" Margin="0,12,0,0">

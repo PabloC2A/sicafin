@@ -1,4 +1,5 @@
-﻿using System.Security.Cryptography;
+﻿using System.Globalization;
+using System.Security.Cryptography;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
@@ -188,7 +189,10 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     {
         var versionFiltro = _versionFiltro;
         var versionSesion = VersionSesion;
-        LimpiarListado();
+        if (Ocupado || UsuarioActualId is null)
+        {
+            return;
+        }
         if (!string.IsNullOrWhiteSpace(FiltroIdentificacionSocio))
         {
             var documento = FiltroIdentificacionSocio.Trim();
@@ -223,10 +227,14 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
         }
 
         await LeerAsync(
-            token => Cliente.ListarSolicitudesDerechosAsync(
-                new ListarSolicitudesDerechosSolicitud { SocioId = socio },
-                deadline: Plazo(),
-                cancellationToken: token),
+            token =>
+            {
+                LimpiarListado();
+                return Cliente.ListarSolicitudesDerechosAsync(
+                    new ListarSolicitudesDerechosSolicitud { SocioId = socio },
+                    deadline: Plazo(),
+                    cancellationToken: token);
+            },
             static r => r.Exito,
             static r => r.Error,
             r =>
@@ -251,9 +259,11 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
                     s.SolicitudDerechoId)));
                 TotalSolicitudes = r.Solicitudes.Count;
                 Pendientes = r.Solicitudes.Count(s => !Resultados.Any(o => o.Valor == (int)s.Resultado));
+                var hoy = DateOnly.FromDateTime(Canal.Reloj.GetUtcNow().UtcDateTime);
                 Vencidas = r.Solicitudes.Count(s =>
                     !Resultados.Any(o => o.Valor == (int)s.Resultado)
-                    && DateTimeOffset.TryParse(s.FechaLimite, out var limite) && limite < DateTimeOffset.UtcNow);
+                    && DateOnly.TryParseExact(s.FechaLimite, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var limite)
+                    && limite < hoy);
                 TieneResumenSolicitudes = true;
 
                 AvisarExito($"Se encontraron {r.Solicitudes.Count} solicitud(es) LOPDP.");

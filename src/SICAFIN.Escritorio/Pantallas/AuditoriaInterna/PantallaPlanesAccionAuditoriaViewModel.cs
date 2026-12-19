@@ -92,7 +92,6 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
             return Task.CompletedTask;
         }
 
-        LimpiarConsulta();
         return LeerAsync(
             token => Cliente.ConsultarPlanAccionAsync(
                 new ConsultarPlanAccionSolicitud { PlanAccionId = plan.ToString("D") },
@@ -224,6 +223,11 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
 
     partial void OnConsultaPlanIdChanged(string value)
     {
+        if (FormatosOperativos.TryParseUuid(value, out var actual)
+            && FormatosOperativos.TryParseUuid(_planConsultado, out var consultado) && actual == consultado)
+        {
+            return;
+        }
         CancelarConsultaActiva(ConsultarPlanCommand);
         LimpiarConsulta();
     }
@@ -257,9 +261,9 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
     internal void AlDesmontarVista()
     {
         CancelarConsultaActiva(ConsultarPlanCommand);
-        _hallazgoFormulario = _planFormulario = null;
         if (!Ocupado)
         {
+            _hallazgoFormulario = _planFormulario = null;
             CerrarFormularioFlotanteAlExito();
         }
     }

@@ -14,9 +14,6 @@
                                RutaNavegacion="Inicio › Institución › Historial de auditoría"
                                Subtitulo="Consulte quién hizo qué, cuándo y con qué resultado; verifique la cadena criptográfica o exporte en CSV." />
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <TextBlock Text="{Binding MensajeErrorActual}" TextWrapping="Wrap"
-                 IsVisible="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                 AutomationProperties.LiveSetting="Polite" />
       <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="12" RowSpacing="12">
         <kpi:TarjetaKpi Etiqueta="Eventos consultados" Valor="{Binding TotalEventos}" Subtexto="Resultados del filtro actual" />
       </diseno:GrillaCamposAdaptativa>
@@ -33,7 +30,7 @@
                         AutomationProperties.Name="Filtrar por resultado de operación" />
             </StackPanel>
           </diseno:GrillaCamposAdaptativa>
-          <WrapPanel Orientation="Horizontal">
+          <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
             <Button Classes="boton-primario" Content="Consultar historial" Command="{Binding ConsultarHistorialCommand}" />
             <Button Content="Verificar integridad de cadena" Command="{Binding VerificarIntegridadCommand}" />
             <Button Content="Exportar CSV" Command="{Binding ExportarCsvCommand}" />
@@ -47,7 +44,9 @@
           <TextBlock Text="Eventos registrados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
           <TextBlock Text="Consulte el historial para ver los eventos." IsVisible="{Binding !HistorialConsultado}" TextWrapping="Wrap" />
           <TextBlock Text="No hay eventos para estos filtros." IsVisible="{Binding SinEventos}" />
-          <tablas:TablaTexto DataContext="{Binding TablaEventos}" IsVisible="{Binding !Paginador.Vacio}" />
+          <Panel IsVisible="{Binding !TablaEventos.Paginador.Vacio}">
+            <tablas:TablaTexto DataContext="{Binding TablaEventos}" />
+          </Panel>
         </StackPanel>
       </Border>
       <Border Classes="tarjeta"

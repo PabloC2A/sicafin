@@ -224,7 +224,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
             },
             "No se pudieron consultar los reportes ROS.",
             ct,
-            TablaRos.Limpiar);
+            LimpiarConsultaRos);
 
     [RelayCommand]
     private async Task ReportarRosAsync(CancellationToken ct)
@@ -296,7 +296,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
             return;
         }
 
-        if (!FormatosOperativos.TryParseUuid(RosId, out var ros)
+        if (!IdentificadoresPrevencion.TryParse(RosId, out var ros)
             || !FormatosOperativos.TryParseFechaIso(FechaEnvio, out var fechaEnvio)
             || string.IsNullOrWhiteSpace(NumeroUafe)
             || !FormatosOperativos.TryParseUuidOpcional(EnvioSesionComiteId, out var sesion))
@@ -317,23 +317,32 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
             "Registrar constancia manual de ROS",
             $"Se registrará la constancia manual de envío del ROS de referencia {ReferenciaHumana(solicitud.RosId)} con fecha {FechaVisible.Formatear(fechaEnvio)} y comprobante UAFE {solicitud.NumeroUafe}. Esta acción no transmite datos a la UAFE.",
             "Registrar envío",
-            ct => solicitud.RosId != RosId || solicitud.NumeroUafe != NumeroUafe.Trim()
-                || !FormatosOperativos.TryParseFechaIso(FechaEnvio, out var fechaActual) || fechaActual != solicitud.FechaEnvio
-                || !FormatosOperativos.TryParseUuidOpcional(EnvioSesionComiteId, out var sesionActual) || sesionActual != solicitud.SesionComiteId
-                ? Task.CompletedTask : EscribirAsync(
-                "D11.RegistrarEnvioRos",
-                (id, token) =>
+            ct =>
+            {
+                if (!IdentificadoresPrevencion.Iguales(solicitud.RosId, RosId) || solicitud.NumeroUafe != NumeroUafe.Trim()
+                    || !FormatosOperativos.TryParseFechaIso(FechaEnvio, out var fechaActual) || fechaActual != solicitud.FechaEnvio
+                    || !FormatosOperativos.TryParseUuidOpcional(EnvioSesionComiteId, out var sesionActual) || sesionActual != solicitud.SesionComiteId
+               )
                 {
-                    solicitud.ComandoId = id;
-                    return Cliente.RegistrarEnvioRosAsync(solicitud, deadline: Plazo(), cancellationToken: token);
-                },
-                static r => r.Exito ? null : ErrorPorDefecto(r.Error, "No se pudo registrar el envío del ROS."),
-                r =>
-                {
-                    ResumenRos = $"ROS de referencia {ReferenciaHumana(r.RosId)} · Constancia manual registrada el {FechaVisible.Formatear(r.FechaEnvio)} · N.º UAFE {r.NumeroUafe} · En plazo: {(r.DentroDePlazo ? "Sí" : "No")}.";
-                    AvisarExito("Constancia manual de envío ROS registrada.");
-                },
-                ct));
+                    AvisarError("Los datos cambiaron. Revise la operación y confirme nuevamente.");
+                    return Task.CompletedTask;
+                }
+
+                return EscribirAsync(
+                    "D11.RegistrarEnvioRos",
+                    (id, token) =>
+                    {
+                        solicitud.ComandoId = id;
+                        return Cliente.RegistrarEnvioRosAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                    },
+                    static r => r.Exito ? null : ErrorPorDefecto(r.Error, "No se pudo registrar el envío del ROS."),
+                    r =>
+                    {
+                        ResumenRos = $"ROS de referencia {ReferenciaHumana(r.RosId)} · Constancia manual registrada el {FechaVisible.Formatear(r.FechaEnvio)} · N.º UAFE {r.NumeroUafe} · En plazo: {(r.DentroDePlazo ? "Sí" : "No")}.";
+                        AvisarExito("Constancia manual de envío ROS registrada.");
+                    },
+                    ct);
+            });
     }
 
     [RelayCommand]
@@ -352,6 +361,18 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
         {
             // La vista o la selección que abrió el selector ya no está activa.
         }
+    }
+
+    partial void OnFiltroEnvioChanged(string value)
+    {
+        CancelarConsultaActiva(ConsultarRosCommand);
+        LimpiarConsultaRos();
+    }
+
+    private void LimpiarConsultaRos()
+    {
+        TablaRos.Limpiar();
+        TotalRosConsulta = RosPendientesConsulta = RosEnviadosConsulta = "—";
     }
 
     partial void OnRosIdChanged(string value)

@@ -72,12 +72,15 @@ public sealed partial class PantallaHistorialAuditoriaViewModel : PantallaOperat
     [RelayCommand]
     private Task ConsultarHistorialAsync(CancellationToken ct)
     {
-        LimpiarHistorial();
         return LeerAsync(
-            token => Cliente.ConsultarHistorialAuditoriaAsync(
-                ConstruirSolicitud(200),
-                deadline: Plazo(20),
-                cancellationToken: token),
+            token =>
+            {
+                LimpiarHistorial();
+                return Cliente.ConsultarHistorialAuditoriaAsync(
+                    ConstruirSolicitud(200),
+                    deadline: Plazo(20),
+                    cancellationToken: token);
+            },
             static r => r.Exito,
             static r => r.Error,
             r =>

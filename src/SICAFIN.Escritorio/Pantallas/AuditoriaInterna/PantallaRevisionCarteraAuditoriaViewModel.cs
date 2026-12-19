@@ -8,6 +8,7 @@ using SICAFIN.Contratos.AuditoriaInterna;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -51,6 +52,7 @@ public sealed partial class PantallaRevisionCarteraAuditoriaViewModel(CanalServi
     public TablaTextoViewModel TablaMuestra { get; } = new("EXPEDIENTE", "OPERACIÓN", "SALDO", "MORA / EXCEP.", "SUGERENCIA");
     public TablaTextoViewModel TablaRevisados { get; } = new("EXPEDIENTE", "RESULTADO", "OBSERVACIONES", string.Empty, string.Empty);
     public ObservableCollection<EvaluacionCarteraFila> Evaluaciones { get; } = [];
+    public PaginadorLista<EvaluacionCarteraFila> PaginadorEvaluaciones { get; } = new(8);
     public int TotalMuestra => TablaMuestra.Paginador.TotalRegistros;
     public int TotalRevisados => TablaRevisados.Paginador.TotalRegistros;
     public bool SinMuestra => TotalMuestra == 0;
@@ -79,8 +81,6 @@ public sealed partial class PantallaRevisionCarteraAuditoriaViewModel(CanalServi
     [RelayCommand]
     private Task SeleccionarMuestraAsync(CancellationToken ct)
     {
-        LimpiarMuestra();
-        ExpedientesTexto = string.Empty;
         if (!FormatosOperativos.TryParseFechaIso(MuestraFechaDesde, out var desde)
             || !FormatosOperativos.TryParseFechaIso(MuestraFechaHasta, out var hasta))
         {
@@ -137,6 +137,7 @@ public sealed partial class PantallaRevisionCarteraAuditoriaViewModel(CanalServi
                         .AppendLine(e.ObservacionesSugeridas);
                 }
 
+                PaginadorEvaluaciones.RefrescarFuente(Evaluaciones);
                 ExpedientesTexto = lineas.ToString().TrimEnd();
                 ResumenMuestra = $"Créditos período: {m.TotalCreditosPeriodo} · Morosidad ampliada: {FormatosOperativos.FormatearPorcentaje(m.MorosidadAmpliada)} · Cobertura: {FormatosOperativos.FormatearPorcentaje(m.CoberturaProvisiones)}.";
                 AvisarExito($"Muestra seleccionada ({m.Elementos.Count} expediente(s)).");
@@ -213,7 +214,6 @@ public sealed partial class PantallaRevisionCarteraAuditoriaViewModel(CanalServi
     [RelayCommand]
     private Task ConsultarRevisionAsync(CancellationToken ct)
     {
-        LimpiarRevision();
         if (!FormatosOperativos.TryParseUuid(ConsultaRevisionId, out var revisionId))
         {
             AvisarError("Ingrese el identificador de la revisión de cartera.");
@@ -221,10 +221,14 @@ public sealed partial class PantallaRevisionCarteraAuditoriaViewModel(CanalServi
         }
 
         return LeerAsync(
-            token => Cliente.ConsultarRevisionCarteraAsync(
-                new ConsultarRevisionCarteraSolicitud { RevisionCarteraId = revisionId.ToString("D") },
-                deadline: Plazo(),
-                cancellationToken: token),
+            token =>
+            {
+                LimpiarRevision();
+                return Cliente.ConsultarRevisionCarteraAsync(
+                    new ConsultarRevisionCarteraSolicitud { RevisionCarteraId = revisionId.ToString("D") },
+                    deadline: Plazo(),
+                    cancellationToken: token);
+            },
             static r => r.Exito && r.Revision is not null,
             static r => r.Error,
             r => CargarRevision(r.Revision, "Revisión de cartera consultada."),
@@ -342,6 +346,7 @@ public sealed partial class PantallaRevisionCarteraAuditoriaViewModel(CanalServi
             fila.PropertyChanged -= EvaluacionCambiada;
         }
         Evaluaciones.Clear();
+        PaginadorEvaluaciones.RefrescarFuente(Evaluaciones);
     }
 
     partial void OnPeriodicidadChanged(string value) => CancelarConfirmacion();

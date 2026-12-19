@@ -36,15 +36,15 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="620" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
                   <Border Classes="resumen-operacion"><StackPanel Spacing="4">
                     <TextBlock Text="Estados en sesión" Classes="etiqueta-campo" />
-                    <TextBlock Text="{Binding TotalEstados}" Classes="encabezado-tarjeta" />
+                    <TextBlock Text="{Binding TotalEstados}" FontSize="{DynamicResource TamanoTextoDestacado}" FontWeight="Bold" Foreground="{DynamicResource ColorPrimario}" />
                   </StackPanel></Border>
                   <Border Classes="resumen-operacion"><StackPanel Spacing="4">
                     <TextBlock Text="Firmados" Classes="etiqueta-campo" />
-                    <TextBlock Text="{Binding TotalFirmados}" Classes="encabezado-tarjeta" />
+                    <TextBlock Text="{Binding TotalFirmados}" FontSize="{DynamicResource TamanoTextoDestacado}" FontWeight="Bold" Foreground="{DynamicResource ColorPrimario}" />
                   </StackPanel></Border>
                   <Border Classes="resumen-operacion"><StackPanel Spacing="4">
                     <TextBlock Text="Reemplazos" Classes="etiqueta-campo" />
-                    <TextBlock Text="{Binding TotalReemplazos}" Classes="encabezado-tarjeta" />
+                    <TextBlock Text="{Binding TotalReemplazos}" FontSize="{DynamicResource TamanoTextoDestacado}" FontWeight="Bold" Foreground="{DynamicResource ColorPrimario}" />
                   </StackPanel></Border>
                 </diseno:GrillaCamposAdaptativa>
                 <tablas:TablaEstandar AnchoMinimoContenido="690" IsVisible="{Binding !PaginadorEstados.Vacio}">

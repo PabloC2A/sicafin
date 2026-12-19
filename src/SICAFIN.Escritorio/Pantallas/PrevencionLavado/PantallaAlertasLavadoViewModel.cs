@@ -137,7 +137,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
             return;
         }
 
-        if (!FormatosOperativos.TryParseUuid(AlertaLavadoId, out var alerta) || string.IsNullOrWhiteSpace(Analisis))
+        if (!IdentificadoresPrevencion.TryParse(AlertaLavadoId, out var alerta) || string.IsNullOrWhiteSpace(Analisis))
         {
             AvisarError("Ingrese el identificador de la alerta y el análisis de revisión.");
             return;
@@ -174,7 +174,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
             return;
         }
 
-        if (!FormatosOperativos.TryParseUuid(AlertaLavadoId, out var alerta)
+        if (!IdentificadoresPrevencion.TryParse(AlertaLavadoId, out var alerta)
             || DecisionCierre is not { Valor: > 0 } decision
             || string.IsNullOrWhiteSpace(Analisis))
         {
@@ -193,22 +193,31 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
             "Cerrar alerta de lavado",
             $"Se cerrará la alerta de referencia {ReferenciaHumana(solicitud.AlertaLavadoId)} con decisión {decision.Etiqueta}.",
             "Cerrar alerta",
-            ct => solicitud.AlertaLavadoId != AlertaLavadoId || solicitud.Analisis != Analisis.Trim()
-                || DecisionCierre?.Como<DecisionAlertaLavadoContrato>() != solicitud.Decision ? Task.CompletedTask : EscribirAsync(
-                "D11.CerrarAlerta",
-                (id, token) =>
+            ct =>
+            {
+                if (!IdentificadoresPrevencion.Iguales(solicitud.AlertaLavadoId, AlertaLavadoId) || solicitud.Analisis != Analisis.Trim()
+                    || DecisionCierre?.Como<DecisionAlertaLavadoContrato>() != solicitud.Decision)
                 {
-                    solicitud.ComandoId = id;
-                    return Cliente.CerrarAlertaAsync(solicitud, deadline: Plazo(), cancellationToken: token);
-                },
-                static r => r.Exito ? null : ErrorPorDefecto(r.Error, "No se pudo cerrar la alerta."),
-                r =>
-                {
-                    Canal.Operativo.UltimaAlertaLavadoId = r.AlertaLavadoId;
-                    ResumenAlerta = $"Alerta de referencia {ReferenciaHumana(r.AlertaLavadoId)} · Estado {EtiquetaPrevencion.DeCodigo(r.Estado)} · Decisión {EtiquetaPrevencion.DeCodigo(r.Decision)} · Plazo ROS {r.PlazoRosDiasTermino} día(s) término.";
-                    AvisarExito("Alerta cerrada.");
-                },
-                ct));
+                    AvisarError("Los datos cambiaron. Revise la operación y confirme nuevamente.");
+                    return Task.CompletedTask;
+                }
+
+                return EscribirAsync(
+                    "D11.CerrarAlerta",
+                    (id, token) =>
+                    {
+                        solicitud.ComandoId = id;
+                        return Cliente.CerrarAlertaAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                    },
+                    static r => r.Exito ? null : ErrorPorDefecto(r.Error, "No se pudo cerrar la alerta."),
+                    r =>
+                    {
+                        Canal.Operativo.UltimaAlertaLavadoId = r.AlertaLavadoId;
+                        ResumenAlerta = $"Alerta de referencia {ReferenciaHumana(r.AlertaLavadoId)} · Estado {EtiquetaPrevencion.DeCodigo(r.Estado)} · Decisión {EtiquetaPrevencion.DeCodigo(r.Decision)} · Plazo ROS {r.PlazoRosDiasTermino} día(s) término.";
+                        AvisarExito("Alerta cerrada.");
+                    },
+                    ct);
+            });
     }
 
     partial void OnFiltroEstadoChanged(string value) => InvalidarFiltroAlertas();

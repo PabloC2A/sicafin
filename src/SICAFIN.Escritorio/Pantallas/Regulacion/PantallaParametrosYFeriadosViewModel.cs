@@ -21,6 +21,13 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     public PantallaParametrosYFeriadosViewModel(CanalServicio canal) : base(canal)
     {
         Referencias = new(canal, "SEGMENTOS", "GRUPOS");
+        Referencias.RecargaCompletada += () =>
+        {
+            SegmentoId = Referencias.ConservarSeleccion("SEGMENTOS", SegmentoId);
+            ReqGrupoId = Referencias.ConservarSeleccion("GRUPOS", ReqGrupoId);
+            OnPropertyChanged(nameof(SegmentoId));
+            OnPropertyChanged(nameof(ReqGrupoId));
+        };
         TablaFeriados.FilaSeleccionada += SeleccionarFeriado;
         TablaParametrosInstitucionales.FilaSeleccionada += SeleccionarParametroInstitucional;
     }
@@ -803,6 +810,9 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
         FeriadoNormaSeleccionada = NormasOpcionalesDisponibles.FirstOrDefault();
         TablaParametros.Limpiar();
         TablaFeriados.Limpiar();
+        OnPropertyChanged(nameof(CantidadInstitucionales));
+        OnPropertyChanged(nameof(CantidadNormativos));
+        OnPropertyChanged(nameof(CantidadFeriados));
         _normasPorFeriado.Clear();
     }
 

@@ -229,7 +229,7 @@ public sealed class RemediacionOla0EscritorioS03Pruebas
         Assert.DoesNotContain("IsEnabled=\"{Binding PuedeEditar}\"", moduloMora, StringComparison.Ordinal);
 
         var conciliacionAxaml = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\Tesoreria\PantallaConciliacionBancaria.axaml"));
-        var idxConsultaConc = conciliacionAxaml.IndexOf("Consultar conciliación bancaria por identificador", StringComparison.Ordinal);
+        var idxConsultaConc = conciliacionAxaml.IndexOf("Consultar conciliación registrada", StringComparison.Ordinal);
         Assert.True(idxConsultaConc > 0);
         var bloqueAntesConsulta = conciliacionAxaml[conciliacionAxaml.IndexOf("<TabItem Header=\"Conciliación bancaria\"", StringComparison.Ordinal)..idxConsultaConc];
         Assert.DoesNotContain("<StackPanel Margin=\"0,12,0,0\" Spacing=\"16\" IsEnabled=\"{Binding PuedeEditar}\">", bloqueAntesConsulta, StringComparison.Ordinal);

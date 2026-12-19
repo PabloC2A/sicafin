@@ -133,7 +133,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
         var op = Canal.Operativo;
         PeriodoContableId = op.UltimoPeriodoContableId ?? string.Empty;
         ReporteEmitidoId = op.UltimoReporteEmitidoId ?? string.Empty;
-        _emisionGenerada = null;
+        _emisionGenerada = ReporteEmitidoId;
     }
 
     [RelayCommand]
@@ -159,6 +159,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
                 if (r.Reportes.FirstOrDefault() is { } primero && string.IsNullOrWhiteSpace(ReporteEmitidoId))
                 {
                     ReporteEmitidoId = primero.ReporteEmitidoId;
+                    _emisionGenerada = primero.ReporteEmitidoId;
                     Canal.Operativo.UltimoReporteEmitidoId = primero.ReporteEmitidoId;
                 }
 
@@ -225,7 +226,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
             return;
         }
 
-        if (!EsEmisionActual(ReporteEmitidoId) || !FormatosOperativos.TryParseUuid(ReporteEmitidoId, out var reporte)
+        if (!EsEmisionActual(ReporteEmitidoId) || !IdentificadoresPrevencion.TryParse(ReporteEmitidoId, out var reporte)
             || !FormatosOperativos.TryParseFechaIso(FechaEnvio, out var fechaEnvio)
             || string.IsNullOrWhiteSpace(AcuseRecibo)
             || !FormatosOperativos.TryParseUuidOpcional(AcuseArchivoId, out var archivoId))
@@ -247,24 +248,33 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
             "Registrar constancia manual de RESU",
             $"Se registrará el envío {(Rechazado ? "rechazado" : "recibido")} de la emisión seleccionada el {FechaVisible.Formatear(fechaEnvio)}. Esta acción no transmite reportes a la UAFE.",
             "Registrar envío",
-            ct => !EsEmisionActual(solicitud.ReporteEmitidoId) || solicitud.ReporteEmitidoId != ReporteEmitidoId
-                || solicitud.AcuseRecibo != AcuseRecibo.Trim() || solicitud.Rechazado != Rechazado
-                || !FormatosOperativos.TryParseFechaIso(FechaEnvio, out var fechaActual) || fechaActual != solicitud.FechaEnvio
-                || !FormatosOperativos.TryParseUuidOpcional(AcuseArchivoId, out var acuseActual) || acuseActual != solicitud.AcuseArchivoId
-                ? Task.CompletedTask : EscribirAsync(
-                "D11.RegistrarEnvioResu",
-                (id, token) =>
+            ct =>
+            {
+                if (!EsEmisionActual(solicitud.ReporteEmitidoId) || !IdentificadoresPrevencion.Iguales(solicitud.ReporteEmitidoId, ReporteEmitidoId)
+                    || solicitud.AcuseRecibo != AcuseRecibo.Trim() || solicitud.Rechazado != Rechazado
+                    || !FormatosOperativos.TryParseFechaIso(FechaEnvio, out var fechaActual) || fechaActual != solicitud.FechaEnvio
+                    || !FormatosOperativos.TryParseUuidOpcional(AcuseArchivoId, out var acuseActual) || acuseActual != solicitud.AcuseArchivoId
+               )
                 {
-                    solicitud.ComandoId = id;
-                    return Cliente.RegistrarEnvioResuAsync(solicitud, deadline: Plazo(), cancellationToken: token);
-                },
-                static r => r.Exito ? null : ErrorPorDefecto(r.Error, "No se pudo registrar el envío del RESU."),
-                r =>
-                {
-                    ResumenResu = $"Emisión · Estado {EtiquetaPrevencion.DeCodigo(r.Estado)} · Acuse {r.AcuseRecibo} · En plazo: {(r.DentroDePlazo ? "Sí" : "No")}.";
-                    AvisarExito("Constancia manual de envío RESU registrada.");
-                },
-                ct));
+                    AvisarError("Los datos cambiaron. Revise la operación y confirme nuevamente.");
+                    return Task.CompletedTask;
+                }
+
+                return EscribirAsync(
+                    "D11.RegistrarEnvioResu",
+                    (id, token) =>
+                    {
+                        solicitud.ComandoId = id;
+                        return Cliente.RegistrarEnvioResuAsync(solicitud, deadline: Plazo(), cancellationToken: token);
+                    },
+                    static r => r.Exito ? null : ErrorPorDefecto(r.Error, "No se pudo registrar el envío del RESU."),
+                    r =>
+                    {
+                        ResumenResu = $"Emisión · Estado {EtiquetaPrevencion.DeCodigo(r.Estado)} · Acuse {r.AcuseRecibo} · En plazo: {(r.DentroDePlazo ? "Sí" : "No")}.";
+                        AvisarExito("Constancia manual de envío RESU registrada.");
+                    },
+                    ct);
+            });
     }
 
     [RelayCommand]
@@ -286,8 +296,8 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
     }
 
     private bool EsEmisionActual(string id) =>
-        id.Length > 0 && (string.Equals(id, _emisionGenerada, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(id, TablaResu.Seleccionada?.Id, StringComparison.OrdinalIgnoreCase));
+        IdentificadoresPrevencion.Iguales(id, _emisionGenerada)
+            || IdentificadoresPrevencion.Iguales(id, TablaResu.Seleccionada?.Id);
 
     partial void OnReporteEmitidoIdChanged(string value)
     {

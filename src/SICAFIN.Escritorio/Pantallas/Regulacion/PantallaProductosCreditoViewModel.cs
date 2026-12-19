@@ -20,6 +20,11 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
     public PantallaProductosCreditoViewModel(CanalServicio canal) : base(canal)
     {
         Referencias = new(canal, "SEGMENTOS");
+        Referencias.RecargaCompletada += () =>
+        {
+            SegmentoId = Referencias.ConservarSeleccion("SEGMENTOS", SegmentoId);
+            OnPropertyChanged(nameof(SegmentoId));
+        };
     }
 
     public sealed record FilaProducto(string Id, string Codigo, string Nombre, string Metodo,
@@ -37,6 +42,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
         public bool PermiteRetirar => Estado is "Activo" or "Suspendido";
     }
 
+    private List<FilaProducto> _productosFiltrados = [];
     public PaginadorLista<FilaProducto> PaginasProductos { get; } = new(8);
 
     [ObservableProperty] public partial FilaProducto? ProductoFilaSeleccionado { get; set; }
@@ -69,6 +75,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
 
     private void LimpiarProductos()
     {
+        _productosFiltrados.Clear();
         PaginasProductos.RefrescarFuente([]);
         ProductoFilaSeleccionado = null;
         OnPropertyChanged(nameof(PermiteActivarSeleccion));
@@ -233,12 +240,13 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
             static r => r.Error,
             r =>
             {
-                PaginasProductos.RefrescarFuente(r.Productos.Select(p => new FilaProducto(
+                _productosFiltrados = r.Productos.Select(p => new FilaProducto(
                     p.ProductoId, p.Codigo, p.Nombre, MetodoVisible(p.Metodo),
                     FormatosOperativos.FormatearPorcentaje(p.TasaNominalAnualMillonesimas),
                     $"{FormatosOperativos.FormatearDolares(p.MontoMinimoCentavos)} – {FormatosOperativos.FormatearDolares(p.MontoMaximoCentavos)}",
-                    EstadoVisible(p.Estado), p.SegmentoId)));
-                var actual = PaginasProductos.Elementos.FirstOrDefault(x => x.Id == ProductoGestionId);
+                    EstadoVisible(p.Estado), p.SegmentoId)).ToList();
+                PaginasProductos.RefrescarFuente(_productosFiltrados);
+                var actual = _productosFiltrados.FirstOrDefault(x => x.Id == ProductoGestionId);
                 if (actual is not null)
                 {
                     GestionarProducto(actual);
@@ -246,6 +254,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
                 else
                 {
                     ProductoFilaSeleccionado = null;
+                    ProductoGestionId = string.Empty;
                     OnPropertyChanged(nameof(PermiteActivarSeleccion));
                     OnPropertyChanged(nameof(PermiteSuspenderSeleccion));
                     OnPropertyChanged(nameof(PermiteRetirarSeleccion));
@@ -537,10 +546,17 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
         Canal.Operativo.UltimoSegmentoCreditoId = p.SegmentoId;
         ProductoGestionId = p.ProductoId;
         SegmentoId = p.SegmentoId;
-        GestionarProducto(new FilaProducto(p.ProductoId, p.Codigo, p.Nombre, MetodoVisible(p.Metodo),
+        var fila = new FilaProducto(p.ProductoId, p.Codigo, p.Nombre, MetodoVisible(p.Metodo),
             FormatosOperativos.FormatearPorcentaje(p.TasaNominalAnualMillonesimas),
             $"{FormatosOperativos.FormatearDolares(p.MontoMinimoCentavos)} – {FormatosOperativos.FormatearDolares(p.MontoMaximoCentavos)}",
-            EstadoVisible(p.Estado), p.SegmentoId));
+            EstadoVisible(p.Estado), p.SegmentoId);
+        var indice = _productosFiltrados.FindIndex(x => x.Id == p.ProductoId);
+        if (indice >= 0)
+        {
+            _productosFiltrados[indice] = fila;
+            PaginasProductos.EstablecerFuente(_productosFiltrados);
+        }
+        GestionarProducto(fila);
         ResumenProducto = $"Producto {p.Codigo} · Estado {EstadoVisible(p.Estado)} · Segmento {p.CodigoSegmento} · Tasa {FormatosOperativos.FormatearPorcentaje(p.TasaNominalAnualMillonesimas)}.";
         AvisarExito(aviso);
     }

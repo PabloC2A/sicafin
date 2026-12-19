@@ -155,7 +155,14 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
             },
             "No se pudieron listar los incidentes de seguridad.",
             ct,
-            TablaIncidentes.Limpiar);
+            LimpiarResultadosIncidentes);
+    }
+
+    private void LimpiarResultadosIncidentes()
+    {
+        TablaIncidentes.Limpiar();
+        TotalIncidentes = TotalDatosPersonales = 0;
+        TotalTitulares = 0;
     }
 
     [RelayCommand]

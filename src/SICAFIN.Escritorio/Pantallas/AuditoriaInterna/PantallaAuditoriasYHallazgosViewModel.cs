@@ -112,12 +112,15 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
             return Task.CompletedTask;
         }
 
-        LimpiarConsulta();
         return LeerAsync(
-            token => Cliente.ConsultarAuditoriaAsync(
-                new ConsultarAuditoriaSolicitud { AuditoriaId = auditoria.ToString("D") },
-                deadline: Plazo(),
-                cancellationToken: token),
+            token =>
+            {
+                LimpiarConsulta();
+                return Cliente.ConsultarAuditoriaAsync(
+                    new ConsultarAuditoriaSolicitud { AuditoriaId = auditoria.ToString("D") },
+                    deadline: Plazo(),
+                    cancellationToken: token);
+            },
             static r => r.Exito && r.Auditoria is not null,
             static r => r.Error,
             r =>
@@ -357,6 +360,11 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
                 },
                 ct));
     }
+
+    partial void OnInformeAuditoriaIdChanged(string value) => CancelarConfirmacion();
+    partial void OnInformeOpinionChanged(string value) => CancelarConfirmacion();
+    partial void OnInformePeriodoHastaChanged(string value) => CancelarConfirmacion();
+    partial void OnInformeArchivoIdChanged(string value) => CancelarConfirmacion();
 
     partial void OnConsultaAuditoriaIdChanged(string value)
     {

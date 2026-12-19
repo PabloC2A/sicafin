@@ -36,7 +36,7 @@ public sealed partial class PantallaDerechosTitular : UserControl
             return;
         }
 
-        _conectada?.ConectarArchivos(null!, null!);
+        _conectada?.ConectarArchivos(null, null);
         _conectada = actual;
         _conectada?.ConectarArchivos(
             SelectorArchivosAvalonia.CrearPara(this, "Seleccione el archivo"),

@@ -19,7 +19,7 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
         <StackPanel Spacing="4">
-          <TextBlock Text="{Binding Pantalla.Referencias.Aviso}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Pantalla.Referencias.Aviso}" TextWrapping="Wrap" IsVisible="{Binding Pantalla.Referencias.Aviso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           <Button Content="Recargar catálogos" Command="{Binding Pantalla.Referencias.RecargarCommand}" />
         </StackPanel>
         <TextBlock Text="Identificación del producto" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />

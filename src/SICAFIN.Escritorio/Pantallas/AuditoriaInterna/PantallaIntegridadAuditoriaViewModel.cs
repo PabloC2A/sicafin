@@ -72,7 +72,6 @@ public sealed partial class PantallaIntegridadAuditoriaViewModel : PantallaOpera
     [RelayCommand]
     private Task VerificarIntegridadAsync(CancellationToken ct)
     {
-        LimpiarResultados();
         if (!FormatosOperativos.TryParseUuidLista(ArchivoIdsTexto, opcional: true, out var archivos))
         {
             AvisarError("Uno o más identificadores de archivo no son válidos.");
@@ -125,7 +124,11 @@ public sealed partial class PantallaIntegridadAuditoriaViewModel : PantallaOpera
         }
 
         return LeerAsync(
-            token => Cliente.VerificarBitacoraYDocumentosAsync(solicitud, deadline: Plazo(30), cancellationToken: token),
+            token =>
+            {
+                LimpiarResultados();
+                return Cliente.VerificarBitacoraYDocumentosAsync(solicitud, deadline: Plazo(30), cancellationToken: token);
+            },
             static r => r.Exito && r.Dictamen is not null,
             static r => r.Error,
             r =>

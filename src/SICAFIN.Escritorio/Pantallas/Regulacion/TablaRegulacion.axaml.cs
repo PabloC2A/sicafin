@@ -19,6 +19,22 @@ public sealed partial class TablaRegulacion : UserControl
     public static readonly StyledProperty<int> ColumnaNumericaProperty =
         AvaloniaProperty.Register<TablaRegulacion, int>(nameof(ColumnaNumerica), -1);
 
+    public static readonly StyledProperty<string> ColumnasNumericasProperty =
+        AvaloniaProperty.Register<TablaRegulacion, string>(nameof(ColumnasNumericas), string.Empty);
+
+    public static readonly DirectProperty<TablaRegulacion, string> IndicesNumericosProperty =
+        AvaloniaProperty.RegisterDirect<TablaRegulacion, string>(nameof(IndicesNumericos), x => x.IndicesNumericos);
+
+    public static readonly AttachedProperty<string?> NumericasProperty =
+        AvaloniaProperty.RegisterAttached<TablaRegulacion, TextBlock, string?>("Numericas");
+
+    private string _indicesNumericos = string.Empty;
+    public string IndicesNumericos
+    {
+        get => _indicesNumericos;
+        private set => SetAndRaise(IndicesNumericosProperty, ref _indicesNumericos, value);
+    }
+
     public static readonly AttachedProperty<int> AlinearColumnaProperty =
         AvaloniaProperty.RegisterAttached<TablaRegulacion, TextBlock, int>("AlinearColumna", -1);
 
@@ -38,22 +54,56 @@ public sealed partial class TablaRegulacion : UserControl
         set => SetValue(MostrarInsigniaAlertaProperty, value);
     }
 
+    private static readonly FontFeatureCollection NumerosTabulares = FontFeatureCollection.Parse("tnum");
+
     static TablaRegulacion()
     {
+        ColumnaNumericaProperty.Changed.AddClassHandler<TablaRegulacion>((tabla, _) => tabla.ActualizarIndices());
+        ColumnasNumericasProperty.Changed.AddClassHandler<TablaRegulacion>((tabla, _) => tabla.ActualizarIndices());
+        NumericasProperty.Changed.AddClassHandler<TextBlock>((celda, cambio) =>
+        {
+            var numerica = cambio.NewValue is string indices && indices.Split(',', StringSplitOptions.TrimEntries)
+                .Any(x => int.TryParse(x, out var indice) && indice == Grid.GetColumn(celda));
+            celda.SetCurrentValue(TextBlock.TextAlignmentProperty, numerica ? TextAlignment.Right : TextAlignment.Left);
+            celda.SetCurrentValue(TextBlock.FontFeaturesProperty, numerica ? NumerosTabulares : null);
+        });
         DistribucionProperty.Changed.AddClassHandler<Grid>((grilla, cambio) =>
         {
             if (cambio.NewValue is string columnas)
             {
-                grilla.ColumnDefinitions = ColumnDefinitions.Parse(columnas);
+                try
+                {
+                    grilla.ColumnDefinitions = ColumnDefinitions.Parse(columnas);
+                }
+                catch (FormatException ex)
+                {
+                    throw new ArgumentException("Distribución de columnas inválida.", nameof(columnas), ex);
+                }
             }
         });
         AlinearColumnaProperty.Changed.AddClassHandler<TextBlock>((celda, cambio) =>
         {
-            celda.SetCurrentValue(
-                TextBlock.TextAlignmentProperty,
-                cambio.NewValue is int columna && columna == Grid.GetColumn(celda) ? TextAlignment.Right : TextAlignment.Left);
+            var numerica = cambio.NewValue is int columna && columna == Grid.GetColumn(celda);
+            celda.SetCurrentValue(TextBlock.TextAlignmentProperty, numerica ? TextAlignment.Right : TextAlignment.Left);
+            if (numerica)
+            {
+                celda.SetCurrentValue(TextBlock.FontFeaturesProperty, NumerosTabulares);
+            }
         });
     }
+
+    private void ActualizarIndices() => IndicesNumericos = !string.IsNullOrWhiteSpace(ColumnasNumericas)
+        ? ColumnasNumericas
+        : ColumnaNumerica >= 0 ? ColumnaNumerica.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+
+    public string ColumnasNumericas
+    {
+        get => GetValue(ColumnasNumericasProperty);
+        set => SetValue(ColumnasNumericasProperty, value);
+    }
+
+    public static string? GetNumericas(TextBlock celda) => celda.GetValue(NumericasProperty);
+    public static void SetNumericas(TextBlock celda, string? indices) => celda.SetValue(NumericasProperty, indices);
 
     public TablaRegulacion() => InitializeComponent();
 

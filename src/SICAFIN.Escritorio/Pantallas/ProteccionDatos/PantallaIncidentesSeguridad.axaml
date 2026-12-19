@@ -45,19 +45,19 @@
               <Border Classes="tarjeta">
                 <StackPanel Spacing="4">
                   <TextBlock Text="Incidentes consultados" Classes="texto-secundario" />
-                  <TextBlock Text="{Binding TotalIncidentes}" Classes="encabezado-tarjeta" />
+                  <TextBlock Text="{Binding TotalIncidentes}" FontSize="{DynamicResource TamanoTextoDestacado}" FontWeight="Bold" Foreground="{DynamicResource ColorPrimario}" />
                 </StackPanel>
               </Border>
               <Border Classes="tarjeta">
                 <StackPanel Spacing="4">
                   <TextBlock Text="Con datos personales" Classes="texto-secundario" />
-                  <TextBlock Text="{Binding TotalDatosPersonales}" Classes="encabezado-tarjeta" />
+                  <TextBlock Text="{Binding TotalDatosPersonales}" FontSize="{DynamicResource TamanoTextoDestacado}" FontWeight="Bold" Foreground="{DynamicResource ColorPrimario}" />
                 </StackPanel>
               </Border>
               <Border Classes="tarjeta">
                 <StackPanel Spacing="4">
                   <TextBlock Text="Titulares afectados" Classes="texto-secundario" />
-                  <TextBlock Text="{Binding TotalTitulares}" Classes="encabezado-tarjeta" />
+                  <TextBlock Text="{Binding TotalTitulares}" FontSize="{DynamicResource TamanoTextoDestacado}" FontWeight="Bold" Foreground="{DynamicResource ColorPrimario}" />
                 </StackPanel>
               </Border>
             </diseno:GrillaCamposAdaptativa>

@@ -20,9 +20,6 @@
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <TextBlock Text="{Binding MensajeErrorActual}" TextWrapping="Wrap"
-                 IsVisible="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                 AutomationProperties.LiveSetting="Polite" />
       <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="12" RowSpacing="12">
         <kpi:TarjetaKpi Etiqueta="Expedientes de muestra" Valor="{Binding TotalMuestra}" Subtexto="Muestra actual" />
         <kpi:TarjetaKpi Etiqueta="Expedientes revisados" Valor="{Binding TotalRevisados}" Subtexto="Revisión actual" />
@@ -73,7 +70,7 @@
                 <TextBlock Text="Evaluaciones de la muestra" Classes="etiqueta-campo" />
                 <TextBlock Text="Seleccione una muestra antes de registrar la revisión." TextWrapping="Wrap"
                            IsVisible="{Binding SinMuestra}" />
-                <ItemsControl ItemsSource="{Binding Evaluaciones}">
+                <ItemsControl ItemsSource="{Binding PaginadorEvaluaciones.Elementos}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="pan:EvaluacionCarteraFila">
                       <Border Classes="resumen-operacion" Margin="0,0,0,8">
@@ -87,6 +84,7 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <tablas:PaginacionControl DataContext="{Binding PaginadorEvaluaciones}" />
                 <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar revisión"
                         Command="{Binding SolicitarRevisionCommand}" />
               </StackPanel>
@@ -99,7 +97,7 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar revisión por identificador" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <TextBox Text="{Binding ConsultaRevisionId, Mode=TwoWay}" PasswordChar="•" MaxLength="36"
+                <TextBox Text="{Binding ConsultaRevisionId, Mode=TwoWay}" MaxLength="36"
                          PlaceholderText="Identificador de revisión de cartera"
                          AutomationProperties.Name="Identificador de revisión de cartera" />
                 <Button Content="Consultar revisión" Command="{Binding ConsultarRevisionCommand}" />

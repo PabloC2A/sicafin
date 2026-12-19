@@ -29,11 +29,12 @@
         <kpi:TarjetaKpi Etiqueta="Parámetros normativos" Valor="{Binding TablaParametros.Paginador.TotalRegistros}" Subtexto="Resultados cargados" />
         <kpi:TarjetaKpi Etiqueta="Feriados consultados" Valor="{Binding TablaFeriados.Paginador.TotalRegistros}" Subtexto="Resultados cargados" />
       </diseno:GrillaCamposAdaptativa>
-      <diseno:GrillaCamposAdaptativa AnchoColapso="620" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
-        <Border Classes="tarjeta"><StackPanel><TextBlock Text="Parámetros institucionales" /><TextBlock Text="{Binding CantidadInstitucionales}" FontWeight="SemiBold" /></StackPanel></Border>
-        <Border Classes="tarjeta"><StackPanel><TextBlock Text="Parámetros normativos" /><TextBlock Text="{Binding CantidadNormativos}" FontWeight="SemiBold" /></StackPanel></Border>
-        <Border Classes="tarjeta"><StackPanel><TextBlock Text="Feriados" /><TextBlock Text="{Binding CantidadFeriados}" FontWeight="SemiBold" /></StackPanel></Border>
-      </diseno:GrillaCamposAdaptativa>
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBlock Text="{Binding Referencias.Aviso}" TextWrapping="Wrap"
+                   IsVisible="{Binding Referencias.Aviso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <Button Content="Recargar catálogos" Command="{Binding Referencias.RecargarCommand}"
+                IsVisible="{Binding Referencias.Aviso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
       <TabControl>
         <TabItem Header="Parámetros institucionales">
           <StackPanel Margin="0,12,0,0" Spacing="16">

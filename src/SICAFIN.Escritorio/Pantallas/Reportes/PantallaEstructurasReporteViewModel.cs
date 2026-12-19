@@ -64,7 +64,7 @@ public sealed record FilaResultadoCuadreTabla(
     string Diferencia,
     string Resultado)
 {
-    public bool TieneDiferencia => Resultado == "NO_CUADRA";
+    public bool TieneDiferencia => Resultado is "DIFERENCIA" or "NO_CUADRA" or "INCONSISTENTE";
     public string ResultadoVisible => Resultado switch
     {
         "CUADRA" or "OK" or "VALIDO" => "Conforme",
@@ -102,11 +102,22 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
     ];
 
 
-    public IReadOnlyList<string> FormatosEstructura { get; } = ["ZIP", "ZIP · XML y MD5", "XML UAFE"];
-    public string FormatoSeleccionado
+    public sealed record OpcionFormato(string Codigo, string Etiqueta);
+
+    public IReadOnlyList<OpcionFormato> OpcionesFormato { get; } =
+        [new("ZIP", "ZIP"), new("ZIP_XML_MD5", "ZIP · XML y MD5"), new("XML_UAFE", "XML UAFE")];
+
+    public IReadOnlyList<string> FormatosEstructura => OpcionesFormato.Select(x => x.Codigo).ToArray();
+    public OpcionFormato? FormatoSeleccionado
     {
-        get => new FilaEstructuraCatalogoTabla("", "", "", FormatoEstructura, "", "", 0, 0).FormatoVisible;
-        set => FormatoEstructura = value switch { "ZIP" => "ZIP", "ZIP · XML y MD5" => "ZIP_XML_MD5", "XML UAFE" => "XML_UAFE", _ => "" };
+        get => OpcionesFormato.FirstOrDefault(x => x.Codigo == FormatoEstructura);
+        set
+        {
+            if (value is not null)
+            {
+                FormatoEstructura = value.Codigo;
+            }
+        }
     }
 
     public ObservableCollection<FilaCampoEstructuraEntrada> CamposEntrada { get; } = [];
@@ -219,7 +230,7 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
 
     public string IndicadorCatalogo => $"{_estructuras.Count} estructuras en el resultado";
     public string IndicadorConfiguracion => $"{CamposEntrada.Count} campos · {ReglasEntrada.Count} reglas";
-    public string IndicadorCuadres => $"{_resultadosCuadre.Count} cuadres · {_resultadosCuadre.Count(x => x.Resultado == "NO_CUADRA")} con diferencias";
+    public string IndicadorCuadres => $"{_resultadosCuadre.Count} cuadres · {_resultadosCuadre.Count(x => x.TieneDiferencia)} con diferencias";
     public string TotalEstructuras => _estructuras.Count.ToString(CultureInfo.InvariantCulture);
     public string TotalCamposCatalogo => _estructuras.Sum(x => (long)x.CantidadCampos).ToString(CultureInfo.InvariantCulture);
     public string TotalReglasCatalogo => _estructuras.Sum(x => (long)x.CantidadReglasCuadre).ToString(CultureInfo.InvariantCulture);

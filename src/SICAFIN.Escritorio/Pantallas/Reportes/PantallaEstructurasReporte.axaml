@@ -42,8 +42,8 @@
               <StackPanel Spacing="12">
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
                   <kpi:TarjetaKpi Etiqueta="Estructuras listadas" Valor="{Binding TotalEstructuras}" />
-                  <kpi:TarjetaKpi Etiqueta="Campos del catálogo" Valor="{Binding TotalCamposCatalogo}" />
-                  <kpi:TarjetaKpi Etiqueta="Reglas del catálogo" Valor="{Binding TotalReglasCatalogo}" />
+                  <kpi:TarjetaKpi Etiqueta="Campos del catÃ¡logo" Valor="{Binding TotalCamposCatalogo}" />
+                  <kpi:TarjetaKpi Etiqueta="Reglas del catÃ¡logo" Valor="{Binding TotalReglasCatalogo}" />
                 </diseno:GrillaCamposAdaptativa>
                 <TextBlock Text="Estructuras registradas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorEstructuras.Vacio}">
@@ -114,7 +114,7 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Formato" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding FormatosEstructura}" SelectedItem="{Binding FormatoSeleccionado, Mode=TwoWay}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Formato"/>
+                    <ComboBox ItemsSource="{Binding OpcionesFormato}" DisplayMemberBinding="{Binding Etiqueta}" SelectedItem="{Binding FormatoSeleccionado, Mode=TwoWay}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Formato"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="PatrÃ³n de nombre" Classes="etiqueta-campo" />

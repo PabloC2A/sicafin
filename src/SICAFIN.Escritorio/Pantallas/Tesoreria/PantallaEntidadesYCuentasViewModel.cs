@@ -70,12 +70,24 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
     public string TipoEntidadVisible
     {
         get => TipoEntidad switch { "COOPERATIVA" => "Cooperativa", "MUTUALISTA" => "Mutualista", _ => "Banco" };
-        set => TipoEntidad = value.ToUpperInvariant();
+        set
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                TipoEntidad = value.ToUpperInvariant();
+            }
+        }
     }
     public string TipoNuevaEntidadVisible
     {
         get => TipoNuevaEntidad switch { "COOPERATIVA" => "Cooperativa", "MUTUALISTA" => "Mutualista", _ => "Banco" };
-        set => TipoNuevaEntidad = value.ToUpperInvariant();
+        set
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                TipoNuevaEntidad = value.ToUpperInvariant();
+            }
+        }
     }
     public string TipoCuentaVisible
     {
@@ -131,7 +143,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
 
     public bool HayEntidades => _entidades.Count > 0;
     public bool HayCuentas => _cuentas.Count > 0;
-    public IReadOnlyList<FilaEntidadSfnTabla> EntidadesSesion => _entidades;
+    public IReadOnlyList<FilaEntidadSfnTabla> EntidadesSesion => _entidades.ToArray();
     public string ResumenEntidadSeleccionada => _entidades.FirstOrDefault(x => x.EntidadSfnId == EntidadCuentaId)?.CodigoEntidad ?? "Sin entidad seleccionada";
 
     public string ResumenPersonaEntidad => FormatearResumenPersona(
@@ -194,6 +206,11 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
 
     partial void OnEntidadSeleccionadaChanged(FilaEntidadSfnTabla? value)
     {
+        if (value?.EntidadSfnId != EntidadExistenteId)
+        {
+            IdentificacionPersonaEntidad = string.Empty;
+            PersonaEntidadId = NombrePersonaEntidad = string.Empty;
+        }
         if (value is not null)
         {
             EntidadExistenteId = value.EntidadSfnId;

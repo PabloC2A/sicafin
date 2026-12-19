@@ -51,7 +51,7 @@ public sealed class ServicioConsultarReferenciasRegulacion(
             await using var tx = await unidad.Iniciar(ct).ConfigureAwait(false);
             var acceso = await sesiones.ObtenerRolesYPermisos(tx, usuarioId, ct).ConfigureAwait(false);
             var autorizado = permisos.Select(p => PoliticaAutorizacion.PermisoEfectivo(p,
-                "Se requiere permiso para consultar estas referencias regulatorias.")
+                "Se requiere permiso para consultar estas referencias regulatorias.", excluirAuditor: false)
                 .Evaluar(acceso)).Any(r => r.EsExito);
             if (!autorizado)
             {
