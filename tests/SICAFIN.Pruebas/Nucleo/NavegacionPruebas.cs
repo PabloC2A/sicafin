@@ -114,104 +114,100 @@ public sealed class NavegacionPruebas
             calculadorEspera: _ => TimeSpan.Zero);
         var catalogo = new CatalogoPantallas(canal, typeof(NavegacionPruebas).Assembly);
 
-        var verificacion = await SesionAvalonia.Ejecutar(() =>
+        await SesionAvalonia.EjecutarAsync(async () =>
         {
             var hiloUi = Environment.CurrentManagedThreadId;
-            using var modelo = new MainWindowViewModel(catalogo, canal);
-            Assert.Null(modelo.MensajeEstado);
-            Assert.True(modelo.CapturaHabilitada);
-
-            var actualizadoPendienteEnUi = false;
-            var actualizadoResueltoEnUi = false;
-            var hiloActualizacionPendiente = -1;
-            var hiloActualizacionResuelto = -1;
-            modelo.PropertyChanged += (_, e) =>
+            var modelo = new MainWindowViewModel(catalogo, canal);
+            try
             {
-                if (e.PropertyName == nameof(MainWindowViewModel.CapturaHabilitada))
-                {
-                    if (!modelo.CapturaHabilitada && modelo.MensajeEstado == "Verificación pendiente")
-                    {
-                        actualizadoPendienteEnUi = Dispatcher.UIThread.CheckAccess();
-                        hiloActualizacionPendiente = Environment.CurrentManagedThreadId;
-                    }
-                    else if (modelo.CapturaHabilitada && modelo.MensajeEstado is null)
-                    {
-                        actualizadoResueltoEnUi = Dispatcher.UIThread.CheckAccess();
-                        hiloActualizacionResuelto = Environment.CurrentManagedThreadId;
-                    }
-                }
-            };
+                Assert.Null(modelo.MensajeEstado);
+                Assert.True(modelo.CapturaHabilitada);
 
-            // Disparar EstadoCambiado desde un hilo de fondo (Task.Run) manteniendo el hilo UI de la sesión.
-            var comandoId = Guid.CreateVersion7();
-            var tareaPendiente = Task.Run(
-                async () =>
+                var actualizadoPendienteEnUi = false;
+                var actualizadoResueltoEnUi = false;
+                var hiloActualizacionPendiente = -1;
+                var hiloActualizacionResuelto = -1;
+                modelo.PropertyChanged += (_, e) =>
                 {
-                    var hiloFondo = Environment.CurrentManagedThreadId;
-                    _ = await canal.EjecutarComandoEscritura<string>(
-                        comandoId,
+                    if (e.PropertyName == nameof(MainWindowViewModel.CapturaHabilitada))
+                    {
+                        if (!modelo.CapturaHabilitada && modelo.MensajeEstado == "Verificación pendiente")
+                        {
+                            actualizadoPendienteEnUi = Dispatcher.UIThread.CheckAccess();
+                            hiloActualizacionPendiente = Environment.CurrentManagedThreadId;
+                        }
+                        else if (modelo.CapturaHabilitada && modelo.MensajeEstado is null)
+                        {
+                            actualizadoResueltoEnUi = Dispatcher.UIThread.CheckAccess();
+                            hiloActualizacionResuelto = Environment.CurrentManagedThreadId;
+                        }
+                    }
+                };
+
+                // Disparar EstadoCambiado desde un hilo de fondo (Task.Run) manteniendo el hilo UI de la sesión.
+                var comandoId = Guid.CreateVersion7();
+                var tareaPendiente = Task.Run(
+                    async () =>
+                    {
+                        var hiloFondo = Environment.CurrentManagedThreadId;
+                        _ = await canal.EjecutarComandoEscritura<string>(
+                            comandoId,
+                            (_, _) => throw new RpcException(new Status(StatusCode.DeadlineExceeded, "Agotado")),
+                            (_, _) => Task.FromResult<string?>(null),
+                            ct);
+                        return hiloFondo;
+                    },
+                    ct);
+
+                var hiloFondoPendiente = await tareaPendiente;
+                Dispatcher.UIThread.RunJobs();
+                var estadoTrasPendiente = (modelo.MensajeEstado, modelo.CapturaHabilitada);
+
+                var tareaResuelto = Task.Run(
+                    async () =>
+                    {
+                        var hiloFondo = Environment.CurrentManagedThreadId;
+                        _ = await canal.VerificarComandoPendiente((_, _) => Task.FromResult<string?>("OK"), ct);
+                        return hiloFondo;
+                    },
+                    ct);
+
+                var hiloFondoResuelto = await tareaResuelto;
+                Dispatcher.UIThread.RunJobs();
+                var estadoTrasResolver = (modelo.MensajeEstado, modelo.CapturaHabilitada);
+
+                // Dispose debe desuscribir EstadoCambiado y no reflejar cambios posteriores.
+                modelo.Dispose();
+                var comandoPosterior = Guid.CreateVersion7();
+                await Task.Run(
+                    () => canal.EjecutarComandoEscritura<string>(
+                        comandoPosterior,
                         (_, _) => throw new RpcException(new Status(StatusCode.DeadlineExceeded, "Agotado")),
                         (_, _) => Task.FromResult<string?>(null),
-                        ct);
-                    return hiloFondo;
-                },
-                ct);
+                        ct),
+                    ct);
 
-            var hiloFondoPendiente = tareaPendiente.GetAwaiter().GetResult();
-            Dispatcher.UIThread.RunJobs();
-            var estadoTrasPendiente = (modelo.MensajeEstado, modelo.CapturaHabilitada);
+                Dispatcher.UIThread.RunJobs();
+                var estadoTrasDispose = (modelo.MensajeEstado, modelo.CapturaHabilitada);
 
-            var tareaResuelto = Task.Run(
-                async () =>
-                {
-                    var hiloFondo = Environment.CurrentManagedThreadId;
-                    _ = await canal.VerificarComandoPendiente((_, _) => Task.FromResult<string?>("OK"), ct);
-                    return hiloFondo;
-                },
-                ct);
+                Assert.NotEqual(hiloUi, hiloFondoPendiente);
+                Assert.True(actualizadoPendienteEnUi);
+                Assert.Equal(hiloUi, hiloActualizacionPendiente);
+                Assert.Equal(("Verificación pendiente", false), estadoTrasPendiente);
 
-            var hiloFondoResuelto = tareaResuelto.GetAwaiter().GetResult();
-            Dispatcher.UIThread.RunJobs();
-            var estadoTrasResolver = (modelo.MensajeEstado, modelo.CapturaHabilitada);
+                Assert.NotEqual(hiloUi, hiloFondoResuelto);
+                Assert.True(actualizadoResueltoEnUi);
+                Assert.Equal(hiloUi, hiloActualizacionResuelto);
+                Assert.Equal((null, true), estadoTrasResolver);
 
-            // Dispose debe desuscribir EstadoCambiado y no reflejar cambios posteriores.
-            modelo.Dispose();
-            var comandoPosterior = Guid.CreateVersion7();
-            Task.Run(
-                () => canal.EjecutarComandoEscritura<string>(
-                    comandoPosterior,
-                    (_, _) => throw new RpcException(new Status(StatusCode.DeadlineExceeded, "Agotado")),
-                    (_, _) => Task.FromResult<string?>(null),
-                    ct),
-                ct).GetAwaiter().GetResult();
-
-            Dispatcher.UIThread.RunJobs();
-            var estadoTrasDispose = (modelo.MensajeEstado, modelo.CapturaHabilitada);
-
-            return (
-                hiloUi,
-                hiloFondoPendiente,
-                hiloFondoResuelto,
-                actualizadoPendienteEnUi,
-                hiloActualizacionPendiente,
-                estadoTrasPendiente,
-                actualizadoResueltoEnUi,
-                hiloActualizacionResuelto,
-                estadoTrasResolver,
-                estadoTrasDispose);
+                Assert.Equal((null, true), estadoTrasDispose);
+            }
+            finally
+            {
+                modelo.Dispose();
+                Dispatcher.UIThread.RunJobs();
+            }
         });
-
-        Assert.NotEqual(verificacion.hiloUi, verificacion.hiloFondoPendiente);
-        Assert.True(verificacion.actualizadoPendienteEnUi);
-        Assert.Equal(verificacion.hiloUi, verificacion.hiloActualizacionPendiente);
-        Assert.Equal(("Verificación pendiente", false), verificacion.estadoTrasPendiente);
-
-        Assert.NotEqual(verificacion.hiloUi, verificacion.hiloFondoResuelto);
-        Assert.True(verificacion.actualizadoResueltoEnUi);
-        Assert.Equal(verificacion.hiloUi, verificacion.hiloActualizacionResuelto);
-        Assert.Equal((null, true), verificacion.estadoTrasResolver);
-
-        Assert.Equal((null, true), verificacion.estadoTrasDispose);
     }
 
     [Fact]

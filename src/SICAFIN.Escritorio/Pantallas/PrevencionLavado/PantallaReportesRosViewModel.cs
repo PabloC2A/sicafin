@@ -224,7 +224,8 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
             },
             "No se pudieron consultar los reportes ROS.",
             ct,
-            LimpiarConsultaRos);
+            LimpiarConsultaRos,
+            limpiarAnteCualquierFallo: true);
 
     [RelayCommand]
     private async Task ReportarRosAsync(CancellationToken ct)

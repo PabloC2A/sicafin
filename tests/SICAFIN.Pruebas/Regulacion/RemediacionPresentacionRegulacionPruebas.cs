@@ -20,15 +20,20 @@ public sealed class RemediacionPresentacionRegulacionPruebas
             vista =>
             {
                 var modelo = Assert.IsType<FormularioFeriado>(vista.DataContext).Pantalla;
+                var formularioAlta = Assert.Single(vista.GetVisualDescendants().OfType<StackPanel>(),
+                    panel => panel.Children.OfType<TextBlock>().Any(texto => Equals(texto.Text, "Registrar o corregir feriado")));
                 var boton = Assert.Single(vista.GetVisualDescendants().OfType<Button>(),
                     b => Equals(b.Content, "Dar de baja feriado"));
                 Assert.False(boton.IsEffectivelyVisible);
+                Assert.True(formularioAlta.IsEffectivelyVisible);
                 modelo.AccionFeriado = "Dar de baja";
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(boton.IsEffectivelyVisible);
+                Assert.False(formularioAlta.IsEffectivelyVisible);
                 modelo.AccionFeriado = "Registrar";
                 Dispatcher.UIThread.RunJobs();
                 Assert.False(boton.IsEffectivelyVisible);
+                Assert.True(formularioAlta.IsEffectivelyVisible);
             });
 
     [Fact]

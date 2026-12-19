@@ -25,6 +25,7 @@ public sealed class LocalizadorVistas : IDataTemplate
             [typeof(FormularioRegistrarIncidente)] = static () => new PanelRegistrarIncidente(),
             [typeof(FormularioDivisionTerritorial)] = static () => new PanelDivisionTerritorial(),
             [typeof(FormularioPosesionarDignatario)] = static () => new PanelPosesionarDignatario(),
+            [typeof(FormularioOficinaInstitucional)] = static () => new PanelOficinaInstitucional(),
             [typeof(FormularioRegistrarNorma)] = static () => new PanelRegistrarNorma(),
             [typeof(FormularioDefinirProductoCredito)] = static () => new PanelDefinirProductoCredito(),
             [typeof(FormularioFijarPoliticaRiesgo)] = static () => new PanelFijarPoliticaRiesgo(),

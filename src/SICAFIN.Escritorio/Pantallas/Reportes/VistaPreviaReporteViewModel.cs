@@ -303,7 +303,10 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task ImprimirAsync(CancellationToken cancelacion = default)
+    private Task ImprimirAsync(CancellationToken cancelacion = default) =>
+        ImprimirConCancelacionAsync(cancelacion);
+
+    internal async Task ImprimirConCancelacionAsync(CancellationToken cancelacion)
     {
         try
         {
@@ -313,7 +316,9 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
                 return;
             }
 
+            cancelacion.ThrowIfCancellationRequested();
             await ExportarAsync(FormatoSalidaProto.Pdf, ruta, cancelacion);
+            cancelacion.ThrowIfCancellationRequested();
             var rutaSegura = ValidarRutaLocalSegura(ruta, FormatoSalidaProto.Pdf);
             using var _ = Process.Start(new ProcessStartInfo(rutaSegura) { UseShellExecute = true, Verb = "print" });
         }

@@ -3,6 +3,7 @@
              xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
@@ -24,7 +25,7 @@
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" Width="24" Height="24" HorizontalAlignment="Left" AutomationProperties.Name="Operación en curso" AutomationProperties.LiveSetting="Polite" />
       <Border Classes="banner-informativo">
         <TextBlock Text="El servidor consulta requisitos por identificador de dignatario; todavía no ofrece un listado general de dignatarios."
                    TextWrapping="Wrap" />
@@ -39,8 +40,9 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar requisitos por dignatario" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <TextBlock Text="No hay un listado general de dignatarios disponible. Use la referencia registrada o precargue desde la sesión." TextWrapping="Wrap" />
                 <form:CampoBusqueda TextoBusqueda="{Binding DignatarioConsultaId, Mode=TwoWay}" LongitudMaxima="36"
-                                    MarcadorPosicion="Identificador del dignatario"
+                                    MarcadorPosicion="Referencia del dignatario"
                                     MostrarBotonLimpiar="False"
                                     ComandoBuscar="{Binding ConsultarRequisitosCommand}" />
               </StackPanel>

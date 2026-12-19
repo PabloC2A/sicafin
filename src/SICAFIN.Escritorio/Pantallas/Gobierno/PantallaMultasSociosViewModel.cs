@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Gobierno;
@@ -7,6 +8,8 @@ using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
+
+public sealed record SocioMultaSeleccionado(string Id, string Etiqueta);
 
 /// <summary>Imposición de multas estatutarias a socios desde una sesión aprobada.</summary>
 public sealed partial class PantallaMultasSociosViewModel(CanalServicio canal) : PantallaOperativaViewModel(canal), IPantalla
@@ -32,6 +35,11 @@ public sealed partial class PantallaMultasSociosViewModel(CanalServicio canal) :
     ];
 
     public TablaTextoViewModel TablaCargos { get; } = new("CARGO", "SOCIO", "FECHA", "VALOR", "ESTADO");
+
+    /// <summary>Destinatarios incorporados.</summary>
+    public ObservableCollection<SocioMultaSeleccionado> SociosSeleccionados { get; } = [];
+    /// <summary>Indica si faltan destinatarios.</summary>
+    public bool SinSociosSeleccionados => SociosSeleccionados.Count == 0;
 
     [ObservableProperty] public partial string SesionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ConceptoId { get; set; } = string.Empty;
@@ -96,11 +104,22 @@ public sealed partial class PantallaMultasSociosViewModel(CanalServicio canal) :
             solicitud.MontoBaseCentavos = montoBase;
         }
 
+        if (solicitud.HasMontoBaseCentavos && solicitud.MontoBaseCentavos > long.MaxValue / socios.Count)
+        {
+            AvisarError("El total base supera el importe admitido.");
+            return;
+        }
+
+        var nombres = new Dictionary<string, string>(_sociosMulta, StringComparer.OrdinalIgnoreCase);
+        var contexto = CapturarContexto();
+        var detalleMonto = solicitud.HasMontoBaseCentavos
+            ? $" Base por socio: {FormatosOperativos.FormatearDolares(solicitud.MontoBaseCentavos)}. Total base: {FormatosOperativos.FormatearDolares(checked(solicitud.MontoBaseCentavos * socios.Count))}."
+            : " El importe definitivo se calculará en el servidor.";
         Confirmar(
             "Aplicar multas a socios",
-            $"Se generarán cargos pendientes para {socios.Count} socio(s) bajo la causal {causal.Etiqueta} con el concepto {solicitud.ConceptoId}.",
+            $"Se generarán cargos pendientes para {socios.Count} socio(s) bajo la causal {causal.Etiqueta}.{detalleMonto}",
             "Imponer multas",
-            ct => EscribirAsync(
+            ct => contexto != CapturarContexto() ? CancelarMultaModificada() : EscribirAsync(
                 "D4.MultarSocio",
                 (id, token) =>
                 {
@@ -112,8 +131,8 @@ public sealed partial class PantallaMultasSociosViewModel(CanalServicio canal) :
                 {
                     var m = r.Multa;
                     TablaCargos.Cargar(m.Cargos.Select(c => new FilaTexto(
-                        c.CargoSocioId,
-                        c.SocioId,
+                        $"Referencia {c.CargoSocioId[..Math.Min(8, c.CargoSocioId.Length)]}",
+                        nombres.GetValueOrDefault(c.SocioId) ?? "Socio de la sesión",
                         FechaVisible.Formatear(c.Fecha),
                         FormatosOperativos.FormatearDolares(c.ValorCentavos),
                         EtiquetaEstado(c.Estado),
@@ -123,6 +142,15 @@ public sealed partial class PantallaMultasSociosViewModel(CanalServicio canal) :
                 },
                 ct));
     }
+
+    private Task CancelarMultaModificada()
+    {
+        AvisarError("Los datos de la multa cambiaron. Revise y confirme nuevamente.");
+        return Task.CompletedTask;
+    }
+
+    private (string, string, OpcionContrato?, string, string, string) CapturarContexto() =>
+        (SesionId, ConceptoId, Causal, MontoBaseTexto, Observacion, SociosIdsTexto);
 
     private static List<string>? ParsearSocios(string texto)
     {
@@ -260,13 +288,31 @@ public sealed partial class PantallaMultasSociosViewModel(CanalServicio canal) :
         IdentificacionSocioBusqueda = string.Empty;
     }
 
+    partial void OnSociosIdsTextoChanged(string value)
+    {
+        SociosSeleccionados.Clear();
+        OnPropertyChanged(nameof(SinSociosSeleccionados));
+        if (ParsearSocios(value) is not { } ids)
+        {
+            return;
+        }
+
+        foreach (var id in ids)
+        {
+            SociosSeleccionados.Add(new(id, _sociosMulta.GetValueOrDefault(id) ?? $"Socio · referencia {id[..8]}"));
+        }
+        OnPropertyChanged(nameof(SinSociosSeleccionados));
+    }
+
     [RelayCommand]
-    private void QuitarUltimoSocio()
+    private void QuitarSocio(SocioMultaSeleccionado? socio)
     {
         var socios = ParsearSocios(SociosIdsTexto);
-        if (socios is { Count: > 0 })
+        if (socios is not null && socio is not null)
         {
-            SociosIdsTexto = string.Join(", ", socios.Take(socios.Count - 1));
+            socios.RemoveAll(id => string.Equals(id, socio.Id, StringComparison.OrdinalIgnoreCase));
+            _sociosMulta.Remove(socio.Id);
+            SociosIdsTexto = string.Join(", ", socios);
         }
     }
 

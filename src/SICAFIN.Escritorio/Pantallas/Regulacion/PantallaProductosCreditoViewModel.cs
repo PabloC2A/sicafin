@@ -687,7 +687,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
         var consultaTask = ConsultarProductosCommand.CanExecute(null) ? ConsultarProductosCommand.ExecuteAsync(null) : Task.CompletedTask;
         await Task.WhenAll(productosTask, organosTask, normasTask, consultaTask);
 
-        var (productos, avisoProductos) = await productosTask.ConfigureAwait(false);
+        var (productos, avisoProductos) = await productosTask;
         ProductosDisponibles.Clear();
         foreach (var producto in productos)
         {
@@ -698,7 +698,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
             ? ProductosDisponibles.FirstOrDefault(x => string.Equals(x.ProductoId, ProductoGestionId, StringComparison.OrdinalIgnoreCase))
             : ProductosDisponibles.FirstOrDefault();
 
-        var (_, resoluciones, avisoOrganos) = await organosTask.ConfigureAwait(false);
+        var (_, resoluciones, avisoOrganos) = await organosTask;
         ResolucionesDisponibles.Clear();
         foreach (var resolucion in resoluciones)
         {
@@ -713,7 +713,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
             ? ResolucionesDisponibles.FirstOrDefault(x => string.Equals(x.ResolucionId, ResolucionId, StringComparison.OrdinalIgnoreCase))
             : ResolucionesDisponibles.FirstOrDefault();
 
-        var (normas, avisoNormas) = await normasTask.ConfigureAwait(false);
+        var (normas, avisoNormas) = await normasTask;
         NormasDisponibles.Clear();
         foreach (var norma in normas)
         {

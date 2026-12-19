@@ -58,6 +58,10 @@ public sealed class ReportesTesoreriaRegresionPruebas
         await modelo.ConsultarStreamingCommand.ExecuteAsync(null);
         await modelo.ImprimirStreamingCommand.ExecuteAsync(null);
         await modelo.ExportarStreamingPdfCommand.ExecuteAsync(null);
+        Assert.False(modelo.Ocupado);
+        Assert.Empty(modelo.PaginadorBasico.Elementos);
+        Assert.Empty(modelo.PaginadorOtro.Elementos);
+        Assert.Empty(modelo.PaginadorStreaming.Elementos);
         modelo.Dispose();
     }
 }

@@ -98,6 +98,24 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     private readonly CancellationTokenSource[] _cancelaciones = [new(), new(), new()];
     private readonly long[] _versionFiltros = new long[3];
     private bool _liberada;
+    private object? _propietarioOcupado;
+
+    private object AdquirirOcupado()
+    {
+        var propietario = new object();
+        _propietarioOcupado = propietario;
+        Ocupado = true;
+        return propietario;
+    }
+
+    private void LiberarOcupado(object propietario)
+    {
+        if (ReferenceEquals(_propietarioOcupado, propietario))
+        {
+            _propietarioOcupado = null;
+            Ocupado = false;
+        }
+    }
 
     public PaginadorLista<FilaReporteTabular> PaginadorBasico { get; } = new(10);
     public PaginadorLista<FilaReporteTabular> PaginadorOtro { get; } = new(10);
@@ -464,7 +482,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     [RelayCommand]
     private async Task ConsultarStreamingAsync(CancellationToken ct)
     {
-        if (_liberada)
+        if (_liberada || UsuarioActualId is null || Ocupado)
         {
             return;
         }
@@ -545,7 +563,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     [RelayCommand]
     private async Task ImprimirStreamingAsync(CancellationToken ct)
     {
-        if (_liberada)
+        if (_liberada || UsuarioActualId is null || Ocupado)
         {
             return;
         }
@@ -565,7 +583,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         }
 
         var tipoNombre = consulta.Tipo.ToString().ToLowerInvariant();
-        Ocupado = true;
+        var propietarioOcupado = AdquirirOcupado();
         try
         {
             var destino = await _seleccionarRuta($"reporte-{tipoNombre}.pdf");
@@ -575,7 +593,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
             }
 
             var vista = new VistaPreviaReporteViewModel(Canal, consulta, _ => Task.FromResult<string?>(destino));
-            await vista.ImprimirCommand.ExecuteAsync(ct);
+            await vista.ImprimirConCancelacionAsync(ct);
             if (version != _versionFiltros[2] || ct.IsCancellationRequested)
             {
                 return;
@@ -597,16 +615,13 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         }
         finally
         {
-            if (version == _versionFiltros[2])
-            {
-                Ocupado = false;
-            }
+            LiberarOcupado(propietarioOcupado);
         }
     }
 
     private async Task ExportarStreamingAsync(FormatoSalidaProto formato, CancellationToken ct)
     {
-        if (_liberada)
+        if (_liberada || UsuarioActualId is null || Ocupado)
         {
             return;
         }
@@ -628,7 +643,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         var tipoNombre = consulta.Tipo.ToString().ToLowerInvariant();
         var ext = formato == FormatoSalidaProto.Pdf ? "pdf" : "xlsx";
         string? destino;
-        Ocupado = true;
+        var propietarioOcupado = AdquirirOcupado();
         try
         {
             destino = await _seleccionarRuta($"reporte-{tipoNombre}.{ext}");
@@ -661,10 +676,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         }
         finally
         {
-            if (version == _versionFiltros[2])
-            {
-                Ocupado = false;
-            }
+            LiberarOcupado(propietarioOcupado);
         }
     }
 
@@ -721,7 +733,12 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         var nombre = string.IsNullOrWhiteSpace(archivo.NombreArchivo)
             ? $"reporte-contable-{Canal.Reloj.GetUtcNow():yyyyMMddHHmmss}.bin"
             : archivo.NombreArchivo;
-        Ocupado = true;
+        if (Ocupado || !vigente())
+        {
+            return;
+        }
+
+        var propietarioOcupado = AdquirirOcupado();
         try
         {
             var guardado = await _guardarArchivo(nombre, bytes, ct);
@@ -739,10 +756,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         }
         finally
         {
-            if (vigente())
-            {
-                Ocupado = false;
-            }
+            LiberarOcupado(propietarioOcupado);
         }
     }
 

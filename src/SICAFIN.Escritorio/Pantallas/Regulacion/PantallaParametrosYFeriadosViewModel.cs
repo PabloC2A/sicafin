@@ -84,10 +84,11 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     public IReadOnlyList<string> AmbitosFeriado { get; } = ["Nacional", "Local"];
     public IReadOnlyList<string> AccionesFeriado { get; } = ["Registrar", "Corregir", "Dar de baja"];
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EsAltaFeriado), nameof(EsCorreccionFeriado), nameof(EsBajaFeriado))]
+    [NotifyPropertyChangedFor(nameof(EsAltaFeriado), nameof(EsCorreccionFeriado), nameof(EsAltaOCorreccionFeriado), nameof(EsBajaFeriado))]
     public partial string AccionFeriado { get; set; } = "Registrar";
     public bool EsAltaFeriado => AccionFeriado == "Registrar";
     public bool EsCorreccionFeriado => AccionFeriado == "Corregir";
+    public bool EsAltaOCorreccionFeriado => EsAltaFeriado || EsCorreccionFeriado;
     public bool EsBajaFeriado => AccionFeriado == "Dar de baja";
 
     public TablaTextoViewModel TablaParametrosInstitucionales { get; } = new("CÓDIGO", "VALOR", "UNIDAD", "DESDE", "HASTA");
@@ -834,7 +835,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
         var consultaTask = ConsultarParametrosCommand.CanExecute(null) ? ConsultarParametrosCommand.ExecuteAsync(null) : Task.CompletedTask;
         await Task.WhenAll(normasTask, consultaTask);
 
-        var (normas, aviso) = await normasTask.ConfigureAwait(false);
+        var (normas, aviso) = await normasTask;
         NormasDisponibles.Clear();
         NormasOpcionalesDisponibles.Clear();
         NormasOpcionalesDisponibles.Add(new OpcionNormaCatalogo(string.Empty, "Sin norma vinculada"));

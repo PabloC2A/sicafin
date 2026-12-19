@@ -341,10 +341,10 @@ public sealed partial class ControlesBasePruebas
         {
             var modelo = new ModeloFiltroPrueba();
             var campo = new CampoBusqueda();
-            campo.Bind(CampoBusqueda.TextoBusquedaProperty, new Binding(nameof(ModeloFiltroPrueba.FiltroCampo)));
+            campo.Bind(CampoBusqueda.TextoBusquedaProperty, new ReflectionBinding(nameof(ModeloFiltroPrueba.FiltroCampo)));
 
             var barra = new BarraFiltros();
-            barra.Bind(BarraFiltros.TextoBusquedaProperty, new Binding(nameof(ModeloFiltroPrueba.FiltroBarra)));
+            barra.Bind(BarraFiltros.TextoBusquedaProperty, new ReflectionBinding(nameof(ModeloFiltroPrueba.FiltroBarra)));
 
             var contenedor = new StackPanel
             {

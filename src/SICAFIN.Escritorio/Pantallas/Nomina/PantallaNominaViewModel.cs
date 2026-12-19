@@ -14,7 +14,11 @@ public sealed record FilaAjusteNominaEntrada(
     string EmpleadoId,
     string ConceptoNominaId,
     long ValorCentavos,
-    string ValorTexto);
+    string ValorTexto)
+{
+    public string EmpleadoReferencia => Guid.TryParse(EmpleadoId, out var id) ? $"Ref. {id.ToString("N")[..8].ToUpperInvariant()}" : "Sin referencia";
+    public string ConceptoReferencia => Guid.TryParse(ConceptoNominaId, out var id) ? $"Ref. {id.ToString("N")[..8].ToUpperInvariant()}" : "Sin referencia";
+}
 
 /// <summary>Detalle calculado por empleado y concepto en la respuesta del rol de pagos.</summary>
 public sealed record FilaDetalleRolPagosTabla(
@@ -29,6 +33,26 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
     : PantallaConConfirmacionViewModel(canal), IPantalla
 {
     private readonly List<FilaDetalleRolPagosTabla> _detalles = [];
+
+    [ObservableProperty] public partial bool PuedeOperarNomina { get; private set; } = true;
+    [ObservableProperty] public partial string IngresosRol { get; private set; } = "—";
+    [ObservableProperty] public partial string DescuentosRol { get; private set; } = "—";
+    [ObservableProperty] public partial string NetoRol { get; private set; } = "—";
+    [ObservableProperty] public partial string PeriodoRol { get; private set; } = "Sin liquidación";
+    public string ReferenciaRol => string.IsNullOrWhiteSpace(RolPagosAprobarId) ? "Sin rol vinculado" : Referencia(RolPagosAprobarId);
+    public string ReferenciaSolicitud => string.IsNullOrWhiteSpace(SolicitudAprobacionRolId) ? "Sin solicitud de doble firma" : Referencia(SolicitudAprobacionRolId);
+
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        PuedeOperarNomina = sesion.TieneCapacidad(CatalogoPermisos.LiquidarRolDePagos);
+        if (!PuedeOperarNomina)
+        {
+            CancelarConfirmacion();
+        }
+    }
+
+    private static string Referencia(string id) =>
+        Guid.TryParse(id, out var valor) ? $"Ref. {valor.ToString("N")[..8].ToUpperInvariant()}" : "Sin referencia";
 
     /// <inheritdoc />
     public string Titulo => "Nómina";
@@ -51,9 +75,9 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
     [ObservableProperty] public partial FilaAjusteNominaEntrada? AjusteSeleccionado { get; set; }
     [ObservableProperty] public partial string ResumenLiquidacion { get; private set; } = string.Empty;
 
-    [NotifyPropertyChangedFor(nameof(ResumenRolPagosAprobar))]
+    [NotifyPropertyChangedFor(nameof(ResumenRolPagosAprobar), nameof(ReferenciaRol))]
     [ObservableProperty] public partial string RolPagosAprobarId { get; set; } = string.Empty;
-    [NotifyPropertyChangedFor(nameof(ResumenSolicitudAprobacionRol))]
+    [NotifyPropertyChangedFor(nameof(ResumenSolicitudAprobacionRol), nameof(ReferenciaSolicitud))]
     [ObservableProperty] public partial string SolicitudAprobacionRolId { get; set; } = string.Empty;
     [ObservableProperty] public partial string TipoTransaccionRolId { get; set; } = string.Empty;
     [ObservableProperty] public partial string GlosaRol { get; set; } = string.Empty;
@@ -110,7 +134,7 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
     [RelayCommand]
     private async Task LiquidarRolDePagosAsync(CancellationToken ct)
     {
-        if (!PuedeEditar)
+        if (!PuedeEditar || !PuedeOperarNomina)
         {
             return;
         }
@@ -147,7 +171,7 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
                 RolPagosAprobarId = r.RolPagosId;
                 CargarDetalles(r);
                 ResumenLiquidacion =
-                    $"Rol {r.RolPagosId} · Período {r.Periodo} ({r.Estado}) · Ingresos {FormatosOperativos.FormatearDolares(r.TotalIngresos?.Centavos ?? 0)} · " +
+                    $"{Referencia(r.RolPagosId)} · Período {r.Periodo} ({r.Estado}) · Ingresos {FormatosOperativos.FormatearDolares(r.TotalIngresos?.Centavos ?? 0)} · " +
                     $"Descuentos {FormatosOperativos.FormatearDolares(r.TotalDescuentos?.Centavos ?? 0)} · Neto {FormatosOperativos.FormatearDolares(r.NetoAPagar?.Centavos ?? 0)}";
                 PublicarAviso(TipoNotificacion.Exito, $"Rol de pagos liquidado ({r.Periodo}).");
             },
@@ -157,15 +181,13 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
     [RelayCommand]
     private void AprobarRolDePagos()
     {
-        if (!PuedeEditar)
+        if (!PuedeEditar || !PuedeOperarNomina)
         {
             return;
         }
 
         var rolTexto = string.IsNullOrWhiteSpace(RolPagosAprobarId) ? Canal.Operativo.UltimoRolPagosId : RolPagosAprobarId;
-        var solAprobTexto = string.IsNullOrWhiteSpace(SolicitudAprobacionRolId)
-            ? Canal.Operativo.UltimaSolicitudAprobacionId
-            : SolicitudAprobacionRolId;
+        var solAprobTexto = SolicitudAprobacionRolId;
         if (!FormatosOperativos.TryParseUuid(rolTexto, out var rolId)
             || !FormatosOperativos.TryParseUuidOpcional(solAprobTexto, out var solAprobId)
             || !FormatosOperativos.TryParseUuidOpcional(TipoTransaccionRolId, out var tipoTxId))
@@ -182,13 +204,19 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
             Glosa = GlosaRol.Trim(),
         };
 
+        var version = VersionSesion;
+        bool Autorizada() => EsSesionVigente(version) && UsuarioActualId is not null && PuedeEditar && PuedeOperarNomina
+            && (string.IsNullOrWhiteSpace(RolPagosAprobarId) ? Canal.Operativo.UltimoRolPagosId : RolPagosAprobarId) == rolTexto
+            && SolicitudAprobacionRolId == solAprobTexto && GlosaRol.Trim() == solicitud.Glosa
+            && FormatosOperativos.TryParseUuidOpcional(TipoTransaccionRolId, out var tipoActual) && tipoActual == tipoTxId;
+
         PrepararConfirmacion(
             "Confirmar aprobación de rol de pagos",
             "Esta acción aprueba y contabiliza el rol de pagos del período.",
-            $"Rol ID: {solicitud.RolPagosId}\nGlosa: {(solicitud.Glosa.Length == 0 ? "(predeterminada)" : solicitud.Glosa)}",
+            $"{Referencia(solicitud.RolPagosId)}\nGlosa: {(solicitud.Glosa.Length == 0 ? "(predeterminada)" : solicitud.Glosa)}",
             "Aprobar rol de pagos",
             token => EnviarAprobacionRolAsync(solicitud, token),
-            () => UsuarioActualId is not null && PuedeEditar);
+            Autorizada);
     }
 
     private Task EnviarAprobacionRolAsync(AprobarRolDePagosSolicitud solicitud, CancellationToken ct) =>
@@ -206,20 +234,31 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
             {
                 Canal.Operativo.UltimoRolPagosId = r.RolPagosId;
                 CargarDetalles(r);
-                ResumenAprobacion = $"Rol {r.RolPagosId} ({r.Estado}) · Comprobante {r.Comprobante} · Asiento {r.NumeroAsiento} · Neto {FormatosOperativos.FormatearDolares(r.NetoAPagar?.Centavos ?? 0)}";
+                ResumenAprobacion = $"{Referencia(r.RolPagosId)} ({r.Estado}) · Comprobante {r.Comprobante} · Asiento {r.NumeroAsiento} · Neto {FormatosOperativos.FormatearDolares(r.NetoAPagar?.Centavos ?? 0)}";
                 PublicarAviso(TipoNotificacion.Exito, $"Rol de pagos aprobado ({r.Comprobante}).");
             },
             ct);
 
     private void CargarDetalles(RolDePagosRespuesta r)
     {
+        PeriodoRol = string.IsNullOrWhiteSpace(r.Periodo) ? "Sin período informado" : r.Periodo;
+        IngresosRol = FormatosOperativos.FormatearDolares(r.TotalIngresos?.Centavos ?? 0);
+        DescuentosRol = FormatosOperativos.FormatearDolares(r.TotalDescuentos?.Centavos ?? 0);
+        NetoRol = FormatosOperativos.FormatearDolares(r.NetoAPagar?.Centavos ?? 0);
         _detalles.Clear();
         foreach (var d in r.Detalles)
         {
             _detalles.Add(new FilaDetalleRolPagosTabla(
-                d.EmpleadoId,
+                Referencia(d.EmpleadoId),
                 d.CodigoConcepto,
-                d.TipoConcepto,
+                d.TipoConcepto switch
+                {
+                    "INGRESO" => "Ingreso",
+                    "DESCUENTO" => "Descuento",
+                    "APORTE_PATRONAL" => "Aporte patronal",
+                    "PROVISION" => "Provisión",
+                    _ => "Tipo no informado",
+                },
                 FormatosOperativos.FormatearDolares(d.Base?.Centavos ?? 0),
                 FormatosOperativos.FormatearDolares(d.Valor?.Centavos ?? 0)));
         }
@@ -235,6 +274,8 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
             RolPagosAprobarId = SolicitudAprobacionRolId = TipoTransaccionRolId = GlosaRol = ResumenAprobacion = string.Empty;
         AjusteSeleccionado = null;
         AjustesManuales.Clear();
+        PeriodoRol = "Sin liquidación";
+        IngresosRol = DescuentosRol = NetoRol = "—";
         _detalles.Clear();
         PaginadorDetalles.RefrescarFuente(_detalles);
     }

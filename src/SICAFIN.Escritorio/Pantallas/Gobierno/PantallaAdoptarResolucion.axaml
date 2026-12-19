@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
@@ -13,7 +14,7 @@
       <diseno:EncabezadoPagina
                                Titulo="Adoptar resolución" RutaNavegacion="Inicio › Institución › Gobierno › Adoptar resolución"
                                Subtitulo="Registre lo resuelto en una sesión y adjunte su acta firmada. Esta pantalla no ejecuta cargos ni condonaciones." />
-      <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" Width="24" Height="24" HorizontalAlignment="Left" AutomationProperties.Name="Operación de Gobierno en curso" AutomationProperties.LiveSetting="Polite" />
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                              TextoBusqueda="{Binding BusquedaResoluciones, Mode=TwoWay}"

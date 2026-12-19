@@ -366,7 +366,8 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
         Func<bool> tieneResultadosPrevios,
         string mensajeErrorPorDefecto,
         CancellationToken ct,
-        string? mensajeConfirmacionPrevio = null)
+        string? mensajeConfirmacionPrevio = null,
+        bool limpiarAnteCualquierFallo = false)
         where TRespuesta : class
     {
         if (!puedeConsultar() || Volatile.Read(ref _liberado) != 0)
@@ -393,7 +394,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
                 NotificarFalloConsulta(
                     error?.Codigo,
                     error?.Mensaje,
-                    accesoDenegado: false,
+                    debeLimpiar: limpiarAnteCualquierFallo,
                     limpiarEnAccesoDenegado,
                     tieneResultadosPrevios,
                     mensajeErrorPorDefecto,
@@ -412,7 +413,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
                 NotificarFalloConsulta(
                     error.Trailers.GetValue("codigo-error"),
                     null,
-                    accesoDenegado,
+                    accesoDenegado || limpiarAnteCualquierFallo,
                     limpiarEnAccesoDenegado,
                     tieneResultadosPrevios,
                     mensajeErrorPorDefecto,
@@ -456,14 +457,14 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
     private void NotificarFalloConsulta(
         string? codigo,
         string? mensaje,
-        bool accesoDenegado,
+        bool debeLimpiar,
         Action limpiarEnAccesoDenegado,
         Func<bool> tieneResultadosPrevios,
         string mensajeErrorPorDefecto,
         string? mensajeConfirmacionPrevio)
     {
         ConsultaFallida = true;
-        if (accesoDenegado || codigo is "E-SEG-PERMISO-DENEGADO" or "E-SEG-PERMISO" or "E-SEG-SESION")
+        if (debeLimpiar || codigo is "E-SEG-PERMISO-DENEGADO" or "E-SEG-PERMISO" or "E-SEG-SESION")
         {
             limpiarEnAccesoDenegado();
         }

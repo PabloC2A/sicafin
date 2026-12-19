@@ -167,12 +167,21 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
     private void PrecargarDesdeSesion()
     {
         var operativo = Canal.Operativo;
-        DignatarioConsultaId = VerifDignatarioId = CeseDignatarioId = operativo.UltimoDignatarioId ?? string.Empty;
+        DignatarioConsultaId = operativo.UltimoDignatarioId ?? string.Empty;
+        VerifDignatarioId = CeseDignatarioId = DignatarioConsultaId;
         OrganoId = CeseOrganoId = operativo.UltimoOrganoId ?? string.Empty;
         BuscarSocioCommand.Cancel();
         IdentificacionSocioBusqueda = NombreSocioEncontrado = string.Empty;
         MostrarCapturaSocio = false;
         SocioId = operativo.UltimoSocioId ?? string.Empty;
+    }
+
+    partial void OnDignatarioConsultaIdChanged(string value)
+    {
+        ConsultarRequisitosCommand.Cancel();
+        _dignatarioConsultado = string.Empty;
+        RequisitoId = VerifDignatarioId = CeseDignatarioId = CeseOrganoId = string.Empty;
+        LimpiarConsulta();
     }
 
     [RelayCommand]
@@ -362,8 +371,10 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
                 var d = r.Dignatario;
                 Canal.Operativo.UltimoDignatarioId = d.DignatarioId;
                 Canal.Operativo.UltimoOrganoId = d.OrganoId;
-                DignatarioConsultaId = VerifDignatarioId = CeseDignatarioId = d.DignatarioId;
-                ResumenPosesion = $"Dignatario {d.DignatarioId} posesionado el {FechaVisible.Formatear(d.FechaPosesion)}. Límite de registro en la SEPS: {FechaVisible.Formatear(d.FechaLimiteRegistroSeps)}." +
+                DignatarioConsultaId = d.DignatarioId;
+                VerifDignatarioId = CeseDignatarioId = d.DignatarioId;
+                CeseOrganoId = d.OrganoId;
+                ResumenPosesion = $"Dignatario posesionado el {FechaVisible.Formatear(d.FechaPosesion)}. Límite de registro en la SEPS: {FechaVisible.Formatear(d.FechaLimiteRegistroSeps)}." +
                     (d.ActaPosesion is { } acta ? $" Acta {acta.NumeroActa}: {acta.TextoActa}" : string.Empty);
                 CerrarFormularioFlotanteAlExito();
                 AvisarExito("Posesión registrada.");

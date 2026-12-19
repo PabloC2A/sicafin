@@ -19,6 +19,13 @@ public sealed partial class PantallaAdoptarResolucionViewModel
     internal void ConectarSelector(Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task> seleccionar) =>
         _seleccionar = seleccionar;
 
+    internal void DesconectarSelector()
+    {
+        _seleccionar = null;
+        ElegirActaCommand.Cancel();
+        InvalidarAdjunto();
+    }
+
     [RelayCommand]
     private async Task ElegirActaAsync(CancellationToken ct)
     {

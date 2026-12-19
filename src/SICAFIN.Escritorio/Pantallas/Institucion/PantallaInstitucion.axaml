@@ -1,11 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaInstitucion"
              x:DataType="pan:PantallaInstitucionViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -24,7 +26,15 @@
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
 
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Consultando}" />
+      <ui:FAProgressRing IsActive="{Binding Consultando}" IsVisible="{Binding Consultando}" Width="24" Height="24" HorizontalAlignment="Left" AutomationProperties.Name="Operación en curso" AutomationProperties.LiveSetting="Polite" />
+
+      <ui:FAInfoBar IsOpen="{Binding HayErrorConsultaInstitucional}" IsClosable="False" Severity="Error"
+                    AutomationProperties.LiveSetting="Polite">
+        <SelectableTextBlock Text="{Binding ErrorConsultaInstitucional}" TextWrapping="Wrap" />
+        <ui:FAInfoBar.ActionButton>
+          <Button Content="Reintentar" Command="{Binding ConsultarCommand}" IsEnabled="{Binding PuedeConsultar}" />
+        </ui:FAInfoBar.ActionButton>
+      </ui:FAInfoBar>
 
       <StackPanel Spacing="16" HorizontalAlignment="Stretch">
         <prim:EstadoVacio IsVisible="{Binding !Consultado}"
@@ -37,15 +47,25 @@
 
         <StackPanel Spacing="16" IsVisible="{Binding Consultado}">
           <Border Classes="tarjeta" IsVisible="{Binding Configurada}">
-            <StackPanel Spacing="10">
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                <TextBlock Grid.Column="0"
-                           Text="Configuración registrada"
-                           Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2"
-                           VerticalAlignment="Center" />
-                <prim:InsigniaEstado Grid.Column="1" Texto="Configurada" Tipo="aprobada" />
-              </Grid>
-              <SelectableTextBlock Text="{Binding ResumenInstitucion}" Classes="texto-cuerpo" TextWrapping="Wrap" />
+            <StackPanel Spacing="12">
+              <TextBlock Text="Ficha institucional" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+              <SelectableTextBlock Text="{Binding ResumenInstitucion}" TextWrapping="Wrap" Classes="texto-cuerpo" />
+              <Expander Header="Datos registrados" HorizontalAlignment="Stretch">
+                <ItemsControl ItemsSource="{Binding Ficha}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="pan:DatoInstitucionalVisible">
+                      <StackPanel Spacing="2" Margin="0,4,0,8">
+                        <TextBlock Text="{Binding Etiqueta}" Classes="etiqueta-campo" />
+                        <SelectableTextBlock Text="{Binding Valor}" TextWrapping="Wrap" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Expander>
+              <WrapPanel>
+                <Button Content="Editar oficina" Classes="boton-secundario" Command="{Binding AbrirOficinaCommand}" IsEnabled="{Binding PuedeEditarOficina}" Margin="0,0,8,0" />
+                <Button Content="Cambiar vínculo" Classes="boton-secundario" Command="{Binding AbrirCambioVinculoCommand}" IsEnabled="{Binding PuedeCambiarVinculo}" />
+              </WrapPanel>
             </StackPanel>
           </Border>
 
@@ -273,7 +293,35 @@
           <Border Classes="tarjeta" IsVisible="{Binding Configurada}">
             <StackPanel Spacing="8">
               <TextBlock Text="Historial de vínculos" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-              <SelectableTextBlock Text="{Binding MensajeHistorial}" Classes="texto-cuerpo" TextWrapping="Wrap" />
+              <TextBlock Text="Sin vínculos registrados." IsVisible="{Binding !TieneHistorial}" />
+              <tablas:TablaEstandar AnchoMinimoContenido="700" IsVisible="{Binding TieneHistorial}">
+                <tablas:TablaEstandar.Encabezado>
+                  <Grid ColumnDefinitions="160,*,160,110,110" ColumnSpacing="8">
+                    <TextBlock Text="Tipo" />
+                    <TextBlock Grid.Column="1" Text="Entidad" />
+                    <TextBlock Grid.Column="2" Text="Documento" />
+                    <TextBlock Grid.Column="3" Text="Desde" />
+                    <TextBlock Grid.Column="4" Text="Hasta" />
+                  </Grid>
+                </tablas:TablaEstandar.Encabezado>
+                <tablas:TablaEstandar.Filas>
+                  <ItemsControl ItemsSource="{Binding Historial}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="pan:VinculoInstitucionalVisible">
+                        <Border Padding="0,8">
+                          <Grid ColumnDefinitions="160,*,160,110,110" ColumnSpacing="8">
+                            <SelectableTextBlock Text="{Binding Tipo}" TextWrapping="Wrap" />
+                            <SelectableTextBlock Grid.Column="1" Text="{Binding Entidad}" TextWrapping="Wrap" />
+                            <SelectableTextBlock Grid.Column="2" Text="{Binding Documento}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="3" Text="{Binding Desde}" />
+                            <TextBlock Grid.Column="4" Text="{Binding Hasta}" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </tablas:TablaEstandar.Filas>
+              </tablas:TablaEstandar>
             </StackPanel>
           </Border>
         </StackPanel>

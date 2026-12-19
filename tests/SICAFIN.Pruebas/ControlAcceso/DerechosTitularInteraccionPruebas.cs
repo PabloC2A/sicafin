@@ -3,6 +3,7 @@ using System.Net.Http;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio.Controles.Diseno;
@@ -48,8 +49,9 @@ public sealed class DerechosTitularInteraccionPruebas
     public Task FiltroInvalidoConservaListadoYFechaDeHoyNoEstaVencida() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
-            using var transporte = new Transporte { FechaLimite = DateTime.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) };
-            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte);
+            var reloj = new FakeTimeProvider(new DateTimeOffset(2099, 12, 14, 12, 0, 0, TimeSpan.Zero));
+            using var transporte = new Transporte { FechaLimite = reloj.GetUtcNow().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) };
+            var sesion = new ConstructorSesionEscritorio().ConServidor(transporte).ConReloj(reloj);
             using var canal = sesion.ConstruirCanal();
             using var modelo = sesion.PrepararPantalla(new PantallaDerechosTitularViewModel(canal));
             await modelo.ListarSolicitudesCommand.ExecuteAsync(null);

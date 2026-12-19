@@ -69,15 +69,25 @@ public sealed class ReportesContablesUxPruebas
             };
 
             var ejecucion = comando.ExecuteAsync(null);
-            await iniciado.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-            modelo.FechaCorteStreaming = "15/12/2026";
-            var destino = Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pdf");
-            selector.SetResult(destino);
+            var destino = Path.Join(Path.GetTempPath(), Guid.CreateVersion7().ToString("N") + ".pdf");
+            try
+            {
+                await iniciado.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+                Assert.True(modelo.Ocupado);
+                modelo.FechaCorteStreaming = "15/12/2026";
+                Assert.True(modelo.Ocupado);
+                selector.SetResult(destino);
+            }
+            finally
+            {
+                selector.TrySetResult(null);
+            }
             await ejecucion.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
             Assert.Equal(0, transporte.Llamadas);
             Assert.False(File.Exists(destino));
             Assert.False(modelo.TieneArchivoStreaming);
+            Assert.False(modelo.Ocupado);
             modelo.AbrirStreamingCommand.Execute(null);
             Assert.Contains("Primero exporte", modelo.Mensaje, StringComparison.Ordinal);
         });
@@ -90,7 +100,7 @@ public sealed class ReportesContablesUxPruebas
         canal.EstablecerSesion("sesion-reporte");
         using var modelo = new PantallaReportesContablesViewModel(canal);
         modelo.CambiarUsuario(Guid.CreateVersion7());
-        var destino = Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pdf");
+        var destino = Path.Join(Path.GetTempPath(), Guid.CreateVersion7().ToString("N") + ".pdf");
         modelo.ConectarSelectorRuta(_ => Task.FromResult<string?>(destino));
 
         try
@@ -98,9 +108,11 @@ public sealed class ReportesContablesUxPruebas
             await modelo.ExportarStreamingPdfCommand.ExecuteAsync(null);
             Assert.True(modelo.TieneArchivoStreaming, modelo.Mensaje);
             Assert.True(File.Exists(destino));
+            Assert.False(modelo.Ocupado);
 
             modelo.FechaCorteStreaming = "15/12/2026";
             Assert.False(modelo.TieneArchivoStreaming);
+            Assert.False(modelo.Ocupado);
             modelo.AbrirStreamingCommand.Execute(null);
 
             Assert.Contains("Primero exporte", modelo.Mensaje, StringComparison.Ordinal);

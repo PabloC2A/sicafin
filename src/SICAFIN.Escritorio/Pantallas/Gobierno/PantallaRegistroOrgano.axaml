@@ -1,12 +1,15 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaRegistroOrgano"
              x:DataType="pan:PantallaRegistroOrganoViewModel">
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+  <Grid>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsEnabled="{Binding !MostrarFormulario}">
     <StackPanel Margin="24,24,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Registrar órgano" RutaNavegacion="Inicio › Institución › Gobierno › Registrar órgano"
@@ -28,7 +31,7 @@
                                   IsVisible="{Binding !PaginadorOrganos.Vacio}">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="290,180,160,*" ColumnSpacing="12">
-                  <TextBlock Grid.Column="0" Text="IDENTIFICADOR" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="0" Text="REFERENCIA" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="TIPO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="2" Text="MODALIDAD" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="3" Text="INTEGRACIÓN" Classes="encabezado-lista-entidad" />
@@ -42,7 +45,7 @@
                     <DataTemplate x:DataType="pan:FilaOrganoTabla">
                       <Border Classes="fila-datos">
                         <Grid ColumnDefinitions="290,180,160,*" ColumnSpacing="12">
-                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding OrganoId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Referencia}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="1" Text="{Binding Tipo}" FontSize="{DynamicResource TamanoTextoDenso}" FontWeight="SemiBold" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="2" Text="{Binding Modalidad}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="3" Text="{Binding Integracion}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Integracion}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
@@ -58,7 +61,7 @@
             </tablas:TablaEstandar>
             <StackPanel Spacing="4" IsVisible="{Binding OrganoSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
               <TextBlock Text="Identificador del órgano seleccionado" Classes="etiqueta-campo" />
-              <SelectableTextBlock x:Name="IdentificadorOrganoSeleccionado" Text="{Binding OrganoSeleccionado.OrganoId}" Classes="entidad-mono" TextWrapping="Wrap" />
+              <SelectableTextBlock x:Name="IdentificadorOrganoSeleccionado" Text="{Binding OrganoSeleccionado.Referencia}" Classes="entidad-mono" TextWrapping="Wrap" />
             </StackPanel>
             <prim:EstadoVacio Icono="Institucion"
                               Titulo="Sin órganos consultados"
@@ -73,9 +76,22 @@
             </prim:EstadoVacio>
           </StackPanel>
         </Border>
-        <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
-          <StackPanel Spacing="16">
-            <TextBlock Text="Datos del órgano" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+        <Button x:Name="AbrirRegistroOrgano" Classes="boton-primario" HorizontalAlignment="Right"
+                Content="Registrar órgano" Command="{Binding AbrirFormularioCommand}" IsEnabled="{Binding PuedeEditar}" />
+        <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" Width="24" Height="24" HorizontalAlignment="Left" AutomationProperties.Name="Operación de Gobierno en curso" AutomationProperties.LiveSetting="Polite" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+  <dialogos:CapaDialogo x:Name="ModalOrgano" IsVisible="{Binding MostrarFormulario}" AnchoPreferido="580"
+                        Background="{DynamicResource ColorVeloModal}" ComandoCerrar="{Binding CerrarFormularioCommand}">
+    <dialogos:SuperficieModal Background="{DynamicResource ColorSuperficie}"
+                              BoxShadow="{DynamicResource SombraTarjeta}" ClipToBounds="True">
+      <dialogos:DialogoFormulario IsEnabled="{Binding PuedeEditar}" Titulo="Registrar órgano" Subtitulo="Ingrese los datos del órgano institucional."
+                                MensajeError="{Binding MensajeErrorActual}" Ocupado="{Binding Ocupado}"
+                                TextoAceptar="Registrar órgano" ComandoAceptar="{Binding RegistrarCommand}"
+                                ComandoCancelar="{Binding CerrarFormularioCommand}">
+        <dialogos:DialogoFormulario.ContenidoFormulario>
+          <StackPanel Spacing="12">
             <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Tipo de órgano *" Classes="etiqueta-campo" />
@@ -97,12 +113,10 @@
                            TextWrapping="Wrap" IsVisible="{Binding EsTipoGobierno}" />
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
-            <Button x:Name="GuardarOrgano" Classes="boton-primario" HorizontalAlignment="Right"
-                    Content="Registrar órgano" Command="{Binding RegistrarCommand}" />
           </StackPanel>
-        </Border>
-        <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
-      </StackPanel>
-    </StackPanel>
-  </ScrollViewer>
+        </dialogos:DialogoFormulario.ContenidoFormulario>
+      </dialogos:DialogoFormulario>
+    </dialogos:SuperficieModal>
+  </dialogos:CapaDialogo>
+  </Grid>
 </UserControl>

@@ -48,12 +48,11 @@
                        Classes="texto-secundario" TextWrapping="Wrap" />
             <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorCuentas.Vacio}">
               <tablas:TablaEstandar.Encabezado>
-                <Grid ColumnDefinitions="1.35*,2.2*,1.2*,1.25*,1.15*" ColumnSpacing="12">
-                  <TextBlock Grid.Column="0" Text="NÚMERO" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="1" Text="CUENTA ID" Classes="encabezado-lista-entidad" />
-                  <TextBlock Grid.Column="2" Text="SALDO DISPONIBLE" Classes="encabezado-lista-entidad" TextAlignment="Right" TextWrapping="Wrap" />
-                  <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" HorizontalAlignment="Center" />
-                  <TextBlock Grid.Column="4" Text="APERTURA" Classes="encabezado-lista-entidad" />
+                <Grid ColumnDefinitions="1.75*,1.2*,1.25*,1.15*" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Text="NÚMERO DE CUENTA" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="1" Text="SALDO DISPONIBLE" Classes="encabezado-lista-entidad" TextAlignment="Right" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="2" Text="ESTADO" Classes="encabezado-lista-entidad" HorizontalAlignment="Center" />
+                  <TextBlock Grid.Column="3" Text="APERTURA" Classes="encabezado-lista-entidad" />
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
               <tablas:TablaEstandar.Filas>
@@ -62,14 +61,13 @@
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaCuentaAhorroAbierta">
                       <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="1.35*,2.2*,1.2*,1.25*,1.15*" ColumnSpacing="12">
+                        <Grid ColumnDefinitions="1.75*,1.2*,1.25*,1.15*" ColumnSpacing="12">
                           <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding NumeroCuenta}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
-                          <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding CuentaAhorroId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="2" Text="{Binding SaldoDisponible}" Classes="entidad-mono"
+                          <TextBlock Grid.Column="1" Text="{Binding SaldoDisponible}" Classes="entidad-mono"
                                      TextAlignment="Right" VerticalAlignment="Center" TextWrapping="Wrap" />
-                          <prim:InsigniaEstado Grid.Column="3" Texto="{Binding Estado}" Tipo="{Binding Estado}"
+                          <prim:InsigniaEstado Grid.Column="2" Texto="{Binding Estado}" Tipo="{Binding Estado}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="4" Text="{Binding FechaApertura, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="3" Text="{Binding FechaApertura, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" />
                         </Grid>
                       </Border>
                     </DataTemplate>

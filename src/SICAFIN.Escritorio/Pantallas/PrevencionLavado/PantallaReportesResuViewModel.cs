@@ -19,6 +19,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
     private string _nombreArchivo = "resu.txt";
     private string _contenidoArchivo = string.Empty;
     private string? _emisionGenerada;
+    private string[]? _emisionesConsulta;
 
     public PantallaReportesResuViewModel(CanalServicio canal) : base(canal)
     {
@@ -132,7 +133,10 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
     {
         var op = Canal.Operativo;
         PeriodoContableId = op.UltimoPeriodoContableId ?? string.Empty;
-        ReporteEmitidoId = op.UltimoReporteEmitidoId ?? string.Empty;
+        var referencia = op.UltimoReporteEmitidoId;
+        ReporteEmitidoId = _emisionesConsulta is null
+            ? referencia ?? string.Empty
+            : _emisionesConsulta.FirstOrDefault(id => IdentificadoresPrevencion.Iguales(id, referencia)) ?? string.Empty;
         _emisionGenerada = ReporteEmitidoId;
     }
 
@@ -147,8 +151,11 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
             static r => r.Error,
             r =>
             {
+                var reportes = r.Reportes;
+                _emisionesConsulta = [.. reportes.Select(x => x.ReporteEmitidoId)];
+                var emisionPrefijada = ReporteEmitidoId;
                 _emisionGenerada = null;
-                TablaResu.Cargar(r.Reportes.Select(x => new FilaTexto(
+                TablaResu.Cargar(reportes.Select(x => new FilaTexto(
                     $"Emisión v{x.Version}",
                     FechaVisible.Formatear(x.FechaCorte),
                     $"v{x.Version}{(x.EsNoResu ? " (NO RESU)" : string.Empty)}",
@@ -156,7 +163,26 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
                     EtiquetaPrevencion.DeCodigo(x.Estado),
                     x.ReporteEmitidoId)));
                 ResumenIndicadores = $"{r.Reportes.Count} emisión(es) · {r.Reportes.Count(x => !x.EsNoResu)} RESU · {r.Reportes.Count(x => x.EsNoResu)} NO RESU · {r.Reportes.Count(x => x.Estado == "ENVIADO")} enviada(s).";
-                if (r.Reportes.FirstOrDefault() is { } primero && string.IsNullOrWhiteSpace(ReporteEmitidoId))
+                if (!string.IsNullOrWhiteSpace(emisionPrefijada))
+                {
+                    var vigente = reportes.FirstOrDefault(x =>
+                        IdentificadoresPrevencion.Iguales(x.ReporteEmitidoId, emisionPrefijada));
+                    if (vigente is null)
+                    {
+                        ReporteEmitidoId = string.Empty;
+                        if (IdentificadoresPrevencion.Iguales(Canal.Operativo.UltimoReporteEmitidoId, emisionPrefijada))
+                        {
+                            Canal.Operativo.UltimoReporteEmitidoId = null;
+                        }
+                    }
+                    else
+                    {
+                        ReporteEmitidoId = vigente.ReporteEmitidoId;
+                        _emisionGenerada = vigente.ReporteEmitidoId;
+                        Canal.Operativo.UltimoReporteEmitidoId = vigente.ReporteEmitidoId;
+                    }
+                }
+                else if (reportes.FirstOrDefault() is { } primero)
                 {
                     ReporteEmitidoId = primero.ReporteEmitidoId;
                     _emisionGenerada = primero.ReporteEmitidoId;
@@ -317,6 +343,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
 
     private void LimpiarConsultaResu()
     {
+        _emisionesConsulta = null;
         TablaResu.Limpiar();
         ResumenIndicadores = string.Empty;
         _emisionGenerada = null;

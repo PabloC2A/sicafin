@@ -17,7 +17,10 @@ public sealed record FilaSesionTabla(
     string Modalidad,
     string InicioUtc,
     string Asistencia,
-    string Quorum);
+    string Quorum)
+{
+    public string Referencia => SesionId.Length > 8 ? SesionId[..8] : SesionId;
+}
 
 public sealed partial class PantallaRegistroSesionViewModel
 {
@@ -50,10 +53,7 @@ public sealed partial class PantallaRegistroSesionViewModel
 
     partial void OnOrganoSeleccionadoChanged(OpcionOrganoConsultado? value)
     {
-        if (value is not null && (!string.IsNullOrWhiteSpace(value.OrganoId) || string.IsNullOrWhiteSpace(OrganoId)))
-        {
-            OrganoId = value.OrganoId;
-        }
+        OrganoId = value?.OrganoId;
     }
 
     [RelayCommand]
@@ -70,6 +70,7 @@ public sealed partial class PantallaRegistroSesionViewModel
             static r => r.Error,
             respuesta =>
             {
+                OrganoSeleccionado = null;
                 OrganosDisponibles.Clear();
                 foreach (var organo in respuesta.Organos)
                 {

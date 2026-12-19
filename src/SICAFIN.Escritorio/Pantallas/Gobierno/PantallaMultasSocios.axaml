@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
@@ -18,7 +19,7 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" Width="24" Height="24" HorizontalAlignment="Left" AutomationProperties.Name="Operación en curso" AutomationProperties.LiveSetting="Polite" />
     <Border Classes="banner-informativo">
       <TextBlock Text="El servidor todavía no expone un listado general de conceptos de cargo; ingrese el identificador del concepto autorizado en resolución."
                  TextWrapping="Wrap" />
@@ -36,7 +37,12 @@
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
               </ComboBox>
-              <form:CampoTexto Etiqueta="Identificador del concepto de cargo *" Texto="{Binding ConceptoId}" LongitudMaxima="36" />
+              <StackPanel Spacing="4">
+                <TextBlock Text="Concepto de cargo autorizado *" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding ConceptoId}" PlaceholderText="Referencia del concepto autorizado"
+                         AutomationProperties.Name="Referencia del concepto de cargo autorizado" />
+                <TextBlock Text="No hay un catálogo de conceptos disponible para esta pantalla." TextWrapping="Wrap" />
+              </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock x:Name="EtiquetaCausalEstatutaria" Text="Causal estatutaria *" Classes="etiqueta-campo" />
                 <ComboBox ItemsSource="{Binding Causales}" SelectedItem="{Binding Causal}" HorizontalAlignment="Stretch"
@@ -52,15 +58,20 @@
                 <TextBox Text="{Binding IdentificacionSocioBusqueda}" MaxLength="13" PlaceholderText="Cédula o RUC"
                          AutomationProperties.Name="Cédula o RUC del socio por agregar" />
               </DockPanel>
-              <Border Classes="resumen-operacion">
-                <TextBlock Text="{Binding ResumenSociosMulta}" TextWrapping="Wrap" />
-              </Border>
-              <Button HorizontalAlignment="Left" Content="Quitar último socio" Command="{Binding QuitarUltimoSocioCommand}"
-                      AutomationProperties.Name="Quitar el último socio agregado" />
-              <Expander Header="Ingresar socios cuando no se puede consultar" IsVisible="{Binding MostrarCapturaSocios}">
-                <form:CampoTexto Etiqueta="Identificadores de socios" Texto="{Binding SociosIdsTexto}" Multilinea="True"
-                                 Ayuda="Separe los identificadores por coma o salto de línea." />
-              </Expander>
+              <ItemsControl ItemsSource="{Binding SociosSeleccionados}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="pan:SocioMultaSeleccionado">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,4">
+                      <TextBlock Text="{Binding Etiqueta}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                      <Button Grid.Column="1" Content="Quitar" ToolTip.Tip="Quitar socio"
+                              AutomationProperties.Name="Quitar socio de la multa"
+                              Command="{Binding $parent[ItemsControl].((pan:PantallaMultasSociosViewModel)DataContext).QuitarSocioCommand}"
+                              CommandParameter="{Binding}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="Agregue al menos un socio." IsVisible="{Binding SinSociosSeleccionados}" />
             </StackPanel>
             <form:CampoTexto Etiqueta="Observación" Texto="{Binding Observacion}" Multilinea="True" LongitudMaxima="500" />
             <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Aplicar multas"

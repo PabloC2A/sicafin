@@ -124,6 +124,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
     public partial bool Consultado { get; set; }
     /// <summary>Indica si ya existe una institución registrada.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarFormularioVinculo))]
     public partial bool Configurada { get; set; }
     /// <summary>Indica si una operación está en curso.</summary>
     [ObservableProperty]
@@ -186,6 +187,68 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
     [ObservableProperty]
     public partial string ResumenInstitucion { get; private set; } = string.Empty;
 
+    /// <summary>Datos rotulados de la ficha y del historial.</summary>
+    [ObservableProperty]
+    public partial IReadOnlyList<DatoInstitucionalVisible> Ficha { get; private set; } = [];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TieneHistorial))]
+    public partial IReadOnlyList<VinculoInstitucionalVisible> Historial { get; private set; } = [];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarFormularioVinculo))]
+    public partial bool MostrarCambioVinculo { get; set; }
+    [ObservableProperty]
+    public partial OpcionParroquiaCatalogo? ParroquiaOficina { get; set; }
+    [ObservableProperty]
+    public partial string DireccionOficina { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string ReferenciaOficina { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial bool AutorizacionOficina { get; set; }
+
+    [RelayCommand]
+    private void AbrirOficina()
+    {
+        if (!PuedeEditarOficina)
+        {
+            return;
+        }
+
+        ParroquiaOficina = ParroquiasDisponibles.FirstOrDefault(x => x.ParroquiaId == ParroquiaId);
+        DireccionOficina = Direccion;
+        ReferenciaOficina = Referencia;
+        AutorizacionOficina = ExhibeAutorizacion;
+        AbrirDrawerFlotante(new FormularioOficinaInstitucional(this));
+    }
+
+    [RelayCommand]
+    private void AbrirCambioVinculo()
+    {
+        if (!PuedeCambiarVinculo)
+        {
+            return;
+        }
+
+        LimpiarVinculo();
+        MostrarCambioVinculo = true;
+    }
+
+    [RelayCommand]
+    private void CancelarCambioVinculo()
+    {
+        if (Ocupado)
+        {
+            return;
+        }
+
+        LimpiarVinculo();
+        MostrarCambioVinculo = false;
+    }
+
+    public bool TieneHistorial => Historial.Count > 0;
+
+    /// <summary>Indica si se muestra la captura inicial o un cambio solicitado.</summary>
+    public bool MostrarFormularioVinculo => !Configurada || MostrarCambioVinculo;
+
     /// <summary>Indica si se puede consultar la configuración.</summary>
     public bool PuedeConsultar => !Ocupado && !Consultando && CapturaHabilitada;
 
@@ -233,7 +296,14 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         ConsultarCommand.Cancel();
         Consultado = false;
         Configurada = false;
+        ErrorConsultaInstitucional = string.Empty;
         MensajeHistorial = ResumenInstitucion = string.Empty;
+        Ficha = [];
+        Historial = [];
+        MostrarCambioVinculo = false;
+        ParroquiaOficina = null;
+        DireccionOficina = ReferenciaOficina = string.Empty;
+        AutorizacionOficina = false;
         _institucionId = _oficinaId = string.Empty;
         _hayVinculoVigente = false;
         Ruc = Denominacion = ResolucionSeps = CodigoCatastro = CodigoUafe = Telefono = CorreoElectronico = string.Empty;
@@ -270,6 +340,12 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         VigenteDesde = FechaCierreAnterior = null;
     }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HayErrorConsultaInstitucional))]
+    public partial string ErrorConsultaInstitucional { get; private set; } = string.Empty;
+
+    public bool HayErrorConsultaInstitucional => !string.IsNullOrWhiteSpace(ErrorConsultaInstitucional);
+
     [RelayCommand]
     private async Task ConsultarAsync(CancellationToken ct)
     {
@@ -279,6 +355,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         }
 
         var generacion = _generacion;
+        ErrorConsultaInstitucional = string.Empty;
         Consultando = true;
         try
         {
@@ -300,14 +377,15 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
             using var llamada = Cliente().ObtenerConfiguracionInstitucionalAsync(
                 new ObtenerConfiguracionInstitucionalSolicitud(), deadline: Plazo(), cancellationToken: ct);
             var respuesta = await llamada.ResponseAsync;
-            if (generacion != _generacion)
+            if (ct.IsCancellationRequested || generacion != _generacion)
             {
                 return;
             }
 
             if (!respuesta.Exito)
             {
-                MostrarError(respuesta.Error);
+                Consultado = false;
+                NotificarErrorConsulta(respuesta.Error?.Codigo, respuesta.Error?.Mensaje, operacion);
                 return;
             }
 
@@ -319,8 +397,9 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         }
         catch (RpcException error)
         {
-            if (generacion == _generacion)
+            if (!ct.IsCancellationRequested && generacion == _generacion)
             {
+                Consultado = false;
                 var codigo = error.Trailers.GetValue("codigo-error");
                 var mensaje = error.StatusCode switch
                 {
@@ -329,9 +408,22 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
                     StatusCode.Unavailable or StatusCode.DeadlineExceeded => "No se pudo conectar con el servidor para consultar la configuración institucional.",
                     _ => "No se pudo consultar la configuración institucional. Intente nuevamente.",
                 };
-                MostrarMensaje(codigo, mensaje);
+                NotificarErrorConsulta(codigo, mensaje, operacion);
             }
         }
+    }
+
+    private void NotificarErrorConsulta(string? codigo, string? mensaje, string? operacion)
+    {
+        if (operacion is not null || codigo is "E-SEG-SESION" or "E-SEG-SESION-VENCIDA")
+        {
+            MostrarMensaje(codigo, mensaje);
+            return;
+        }
+
+        ErrorConsultaInstitucional = string.IsNullOrWhiteSpace(mensaje)
+            ? "No se pudo consultar la configuración institucional."
+            : mensaje;
     }
 
     private void AplicarConsulta(ObtenerConfiguracionInstitucionalRespuesta respuesta, string? operacion)
@@ -341,6 +433,9 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
             Consultado = true;
             Configurada = false;
             _institucionId = _oficinaId = string.Empty;
+            Ficha = [];
+            Historial = [];
+            MostrarCambioVinculo = false;
             _hayVinculoVigente = false;
             MensajeHistorial = "Sin vínculos registrados.";
             PublicarAviso(TipoNotificacion.Informacion, "Ingrese los datos para configurar la caja.");
@@ -379,6 +474,46 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         var tipoCaja = TiposEntidad.FirstOrDefault(opcion => opcion.Valor == institucion.TipoEntidad)?.Texto;
         var textoVinculo = vinculo is null ? "Sin vínculo vigente devuelto por el servidor" : NombreVinculo(vinculo.Tipo);
         ResumenInstitucion = $"{Denominacion} · RUC {Ruc}\n{tipoCaja} · Resolución SEPS {ResolucionSeps}\nVínculo vigente: {textoVinculo}";
+        static string Visible(string? valor) => string.IsNullOrWhiteSpace(valor) ? "No registrado" : valor;
+        static string SiNo(bool valor) => valor ? "Sí" : "No";
+        Ficha =
+        [
+            new("Denominación", Visible(institucion.Denominacion)),
+            new("RUC", Visible(institucion.Ruc)),
+            new("Tipo de entidad", tipoCaja ?? "Tipo por identificar"),
+            new("Resolución SEPS", Visible(institucion.ResolucionSeps)),
+            new("Fecha de resolución", Visible(FechaVisible.Formatear(institucion.FechaResolucion))),
+            new("Estado jurídico", EstadosJuridicos.FirstOrDefault(x => x.Valor == institucion.EstadoJuridico)?.Texto ?? "Estado por identificar"),
+            new("Regularización", EstadosRegularizacion.FirstOrDefault(x => x.Valor == institucion.EstadoRegularizacion)?.Texto ?? "Estado por identificar"),
+            new("Fecha límite de regularización", Visible(FechaVisible.Formatear(institucion.FechaLimiteRegularizacion))),
+            new("Código de catastro", Visible(institucion.CodigoCatastro)),
+            new("Código UAFE", Visible(institucion.CodigoUafe)),
+            new("Última actualización UAFE", Visible(FechaVisible.Formatear(institucion.FechaUltimaActualizacionUafe))),
+            new("Teléfono", Visible(institucion.Telefono)),
+            new("Correo electrónico", Visible(institucion.CorreoElectronico)),
+            new("Seguro de depósitos", SiNo(institucion.SeguroDepositos)),
+            new("Regla de socio garante", ReglasSocioGarante.FirstOrDefault(x => x.Valor == institucion.ReglaSocioGarante)?.Texto ?? "Regla por identificar"),
+            new("Aprobación de asientos", SiNo(institucion.ExigeAprobacionAsiento)),
+            new("Testigo en arqueo", SiNo(institucion.ExigeTestigoArqueo)),
+            new("Oficina", oficina is null ? "No registrada" : Visible(oficina.Direccion)),
+            new("Código SEPS de oficina", Visible(oficina?.CodigoSeps)),
+            new("Código territorial de parroquia", Visible(oficina?.ParroquiaId)),
+            new("Referencia de oficina", Visible(oficina?.Referencia)),
+            new("Autorización exhibida", oficina is null ? "No registrado" : SiNo(oficina.ExhibeAutorizacion)),
+            new("Vínculo vigente", textoVinculo),
+            new("Entidad de referencia", Visible(vinculo?.EntidadReferencia)),
+            new("Documento legal", Visible(vinculo?.DocumentoLegal)),
+            new("Inicio de vínculo", vinculo is null ? "No registrado" : Visible(FechaVisible.Formatear(vinculo.VigenteDesde))),
+        ];
+        Historial = respuesta.HistorialVinculos.Select(v => new VinculoInstitucionalVisible(
+            NombreVinculo(v.Tipo), Visible(v.EntidadReferencia), Visible(v.DocumentoLegal),
+            Visible(FechaVisible.Formatear(v.VigenteDesde)),
+            v.VigenteHasta.Length == 0 ? "Vigente" : FechaVisible.Formatear(v.VigenteHasta))).ToArray();
+        if (operacion == OperacionVinculo)
+        {
+            MostrarCambioVinculo = false;
+        }
+
         MensajeHistorial = respuesta.HistorialVinculos.Count == 0
             ? "Sin vínculos registrados."
             : string.Join(Environment.NewLine, respuesta.HistorialVinculos.Select(v =>
@@ -489,7 +624,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
             return Task.CompletedTask;
         }
 
-        if (string.IsNullOrWhiteSpace(Direccion))
+        if (string.IsNullOrWhiteSpace(DireccionOficina) || ParroquiaOficina is null)
         {
             PublicarAviso(TipoNotificacion.Error, "Ingrese la dirección de la oficina.");
             return Task.CompletedTask;
@@ -498,10 +633,10 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         var solicitud = new ActualizarOficinaSolicitud
         {
             OficinaId = _oficinaId,
-            ParroquiaId = ParroquiaId.Trim(),
-            Direccion = Direccion.Trim(),
-            Referencia = Referencia.Trim(),
-            ExhibeAutorizacion = ExhibeAutorizacion,
+            ParroquiaId = ParroquiaOficina.ParroquiaId,
+            Direccion = DireccionOficina.Trim(),
+            Referencia = ReferenciaOficina.Trim(),
+            ExhibeAutorizacion = AutorizacionOficina,
         };
         return EjecutarAsync(OperacionOficina, async (id, token) =>
         {
@@ -561,7 +696,13 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
             _ => confirmada = true, ct);
         if (confirmada && generacion == _generacion)
         {
+            if (operacion == OperacionOficina)
+            {
+                CerrarFormularioFlotanteAlExito();
+            }
+
             Consultado = false;
+            ErrorConsultaInstitucional = string.Empty;
             Consultando = true;
             try
             {
@@ -644,3 +785,13 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
     }
 
 }
+
+
+/// <summary>Campo de solo lectura de la ficha institucional.</summary>
+public sealed record DatoInstitucionalVisible(string Etiqueta, string Valor);
+
+/// <summary>Fila del historial de vínculos sin identificadores internos.</summary>
+public sealed record VinculoInstitucionalVisible(string Tipo, string Entidad, string Documento, string Desde, string Hasta);
+
+/// <summary>Contexto del formulario lateral de oficina.</summary>
+public sealed record FormularioOficinaInstitucional(PantallaInstitucionViewModel Pantalla);

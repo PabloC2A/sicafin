@@ -235,7 +235,7 @@ public sealed class ServicioApariencia : IServicioApariencia
         private const uint RrfRtRegDword = 0x00000010;
         private const uint KeyNotify = 0x0010;
         private const uint RegNotifyChangeLastSet = 0x00000004;
-        private static readonly nint HkeyCurrentUser = unchecked((nint)0x80000001);
+        private static readonly nint HkeyCurrentUser = unchecked((nint)(int)0x80000001);
 
         public bool? LeerAppsUsaTemaClaro()
         {

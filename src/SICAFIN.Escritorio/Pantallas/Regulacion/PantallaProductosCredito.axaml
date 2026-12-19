@@ -34,13 +34,13 @@
         <kpi:TarjetaKpi Etiqueta="Productos consultados" Valor="{Binding PaginasProductos.TotalRegistros}" Subtexto="Resultados cargados" />
       </diseno:GrillaCamposAdaptativa>
       <StackPanel Spacing="16">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Catálogo de productos de crédito" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
-                  <CheckBox Content="Solo activos" IsChecked="{Binding SoloActivos}" Margin="0,0,16,0" />
-                  <Button Classes="boton-secundario" Content="Consultar productos" Command="{Binding ConsultarProductosCommand}" />
+                  <CheckBox Content="Solo activos" IsChecked="{Binding SoloActivos}" Margin="0,0,16,0" IsEnabled="{Binding PuedeEditar}" />
+                  <Button Classes="boton-secundario" Content="Consultar productos" Command="{Binding ConsultarProductosCommand}" IsEnabled="{Binding PuedeEditar}" />
                 </WrapPanel>
               </StackPanel>
             </Border>
@@ -93,7 +93,7 @@
             </Border>
           </StackPanel>
         <TextBlock Text="Gestión del producto seleccionado" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Evaluación de riesgo (SEPS-2025-0174)" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>

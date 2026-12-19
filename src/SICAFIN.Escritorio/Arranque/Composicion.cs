@@ -14,7 +14,7 @@ namespace SICAFIN.Escritorio;
 public sealed class Composicion : IDisposable
 {
     private readonly bool _aparienciaPropia;
-    private bool _liberada;
+    private int _liberada;
 
     /// <summary>Inicializa el canal gRPC con opciones TLS verificadas, el catálogo de pantallas y el modelo principal.</summary>
     public Composicion(
@@ -118,25 +118,35 @@ public sealed class Composicion : IDisposable
     /// <summary>Crea la ventana principal conectada al modelo compuesto.</summary>
     public MainWindow CrearVentanaPrincipal()
     {
-        ObjectDisposedException.ThrowIf(_liberada, this);
+        ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberada) != 0, this);
         return new MainWindow { DataContext = ModeloPrincipal };
     }
 
     /// <inheritdoc />
     public void Dispose()
     {
-        if (_liberada)
+        if (Interlocked.Exchange(ref _liberada, 1) != 0)
         {
             return;
         }
 
-        ModeloPrincipal.Dispose();
-        Canal.Dispose();
-        if (_aparienciaPropia)
+        try
         {
-            Apariencia.Dispose();
+            ModeloPrincipal.Dispose();
         }
-
-        _liberada = true;
+        finally
+        {
+            try
+            {
+                Canal.Dispose();
+            }
+            finally
+            {
+                if (_aparienciaPropia)
+                {
+                    Apariencia.Dispose();
+                }
+            }
+        }
     }
 }

@@ -40,11 +40,18 @@ public sealed class AuditoriaConsultasVisualPruebas
             })
             {
                 var ventana = new Window { Content = vista, Width = ancho, Height = 760 };
-                ventana.Show();
-                Dispatcher.UIThread.RunJobs();
-                Assert.True(vista.Bounds.Width > 0);
-                Assert.True(vista.Bounds.Height > 0);
-                ventana.Close();
+                try
+                {
+                    ventana.Show();
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.True(vista.Bounds.Width > 0);
+                    Assert.True(vista.Bounds.Height > 0);
+                }
+                finally
+                {
+                    ventana.Close();
+                    Dispatcher.UIThread.RunJobs();
+                }
             }
 
             historial.ModuloFiltro = "Crédito";

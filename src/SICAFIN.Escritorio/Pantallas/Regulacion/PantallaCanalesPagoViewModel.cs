@@ -349,7 +349,7 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
             return;
         }
 
-        var (productos, avisoProductos) = await productosTask.ConfigureAwait(false);
+        var (productos, avisoProductos) = await productosTask;
         ProductosDisponibles.Clear();
         ProductosFiltroDisponibles.Clear();
         ProductosFiltroDisponibles.Add(new OpcionFiltroProductoCanal(string.Empty, "Todos los productos"));
@@ -367,7 +367,7 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
             ? ProductosDisponibles.FirstOrDefault(x => string.Equals(x.ProductoId, ProductoId, StringComparison.OrdinalIgnoreCase))
             : ProductosDisponibles.FirstOrDefault();
 
-        var (_, resoluciones, avisoOrganos) = await organosTask.ConfigureAwait(false);
+        var (_, resoluciones, avisoOrganos) = await organosTask;
         ResolucionesDisponibles.Clear();
         foreach (var resolucion in resoluciones)
         {

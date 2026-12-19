@@ -1,8 +1,10 @@
 ﻿using System.Net.Http;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Google.Protobuf;
 using Grpc.Core;
+using SICAFIN.Escritorio.Controles.Tablas;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
@@ -12,8 +14,11 @@ namespace SICAFIN.Pruebas.Gobierno;
 [Trait("Categoria", "Escritorio")]
 public sealed class ConsultarGobiernoEscritorioPruebas
 {
-    [Fact]
-    public Task PantallasGobierno_ConsultanServidorYSincronizanOrganoYSesion() =>
+    [Theory]
+    [InlineData(620)]
+    [InlineData(1080)]
+    [InlineData(1560)]
+    public Task PantallasGobierno_ConsultanServidorYSincronizanOrganoYSesion(int ancho) =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
             using var transporte = new TransporteGobierno();
@@ -50,6 +55,10 @@ public sealed class ConsultarGobiernoEscritorioPruebas
             vmResolucion.SesionSeleccionada = vmResolucion.SesionesDisponibles[0];
             Assert.Equal(vmResolucion.SesionesDisponibles[0].SesionId, vmResolucion.SesionId);
 
+            VerificarTabla(new PantallaRegistroOrgano { DataContext = vmOrgano }, "TablaOrganos", ancho);
+            VerificarTabla(new PantallaRegistroSesion { DataContext = vmSesion }, "TablaSesiones", ancho);
+            VerificarTabla(new PantallaAdoptarResolucion { DataContext = vmResolucion }, "TablaResoluciones", ancho);
+
             vmOrgano.CambiarUsuario(Guid.CreateVersion7());
             vmSesion.CambiarUsuario(Guid.CreateVersion7());
             vmResolucion.CambiarUsuario(Guid.CreateVersion7());
@@ -59,6 +68,17 @@ public sealed class ConsultarGobiernoEscritorioPruebas
             Assert.Empty(vmResolucion.PaginadorResoluciones.Elementos);
             Assert.Empty(vmResolucion.SesionesDisponibles);
         });
+
+    private static void VerificarTabla(UserControl vista, string nombre, int ancho) =>
+        AsistentePresentacionAvalonia.EnVentana(vista, () =>
+        {
+            var tabla = Assert.IsType<TablaEstandar>(vista.FindControl<TablaEstandar>(nombre));
+            Assert.True(tabla.IsEffectivelyVisible);
+            Assert.True(tabla.Bounds.Width > 0);
+            var columnas = Assert.IsType<Grid>(tabla.Encabezado).ColumnDefinitions.Select(c => c.Width).ToArray();
+            Assert.Contains(tabla.GetVisualDescendants().OfType<ListBox>().SelectMany(l => l.GetVisualDescendants().OfType<Grid>()),
+                grilla => columnas.SequenceEqual(grilla.ColumnDefinitions.Select(c => c.Width)));
+        }, ancho);
 
     [Theory]
     [InlineData("Comité de crédito", "COMITE_CREDITO")]
@@ -103,7 +123,7 @@ public sealed class ConsultarGobiernoEscritorioPruebas
         });
 
     [Fact]
-    public Task SeleccionarRegistro_ExponeIdentificadoresCompletosEnControlesSeleccionables() =>
+    public Task SeleccionarRegistro_MuestraReferenciaCortaSinExponerUuid() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
             using var transporte = new TransporteGobierno();
@@ -126,13 +146,13 @@ public sealed class ConsultarGobiernoEscritorioPruebas
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
                 var idOrgano = Assert.IsType<SelectableTextBlock>(vistaOrgano.FindControl<SelectableTextBlock>("IdentificadorOrganoSeleccionado"));
-                Assert.Equal(organos.OrganoSeleccionado!.OrganoId, idOrgano.Text);
+                Assert.Equal(organos.OrganoSeleccionado!.Referencia, idOrgano.Text);
                 Assert.True(idOrgano.IsEffectivelyVisible);
 
                 ventana.Content = vistaSesion;
                 Dispatcher.UIThread.RunJobs();
                 var idSesion = Assert.IsType<SelectableTextBlock>(vistaSesion.FindControl<SelectableTextBlock>("IdentificadorSesionSeleccionada"));
-                Assert.Equal(sesiones.SesionSeleccionada!.SesionId, idSesion.Text);
+                Assert.Equal(sesiones.SesionSeleccionada!.Referencia, idSesion.Text);
                 Assert.True(idSesion.IsEffectivelyVisible);
             }
             finally

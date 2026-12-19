@@ -17,7 +17,7 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="16" IsEnabled="{Binding Pantalla.PuedeEscribir}">
         <ComboBox ItemsSource="{Binding Pantalla.AccionesFeriado}" SelectedItem="{Binding Pantalla.AccionFeriado}" HorizontalAlignment="Stretch" AutomationProperties.Name="Operación de feriado" />
-        <StackPanel Spacing="12">
+        <StackPanel Spacing="12" IsVisible="{Binding Pantalla.EsAltaOCorreccionFeriado}">
           <TextBlock Text="Registrar o corregir feriado" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
           <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
             <StackPanel Spacing="4">

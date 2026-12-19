@@ -65,6 +65,45 @@ public sealed class ResolucionEscritorioPruebas
         });
 
     [Fact]
+    public Task Acta_NoSeConservaSiElSelectorRespondeTrasDesmontarLaVista() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var canal = new CanalServicio(new HttpClientHandler());
+            canal.EstablecerSesion("sesion-gobierno");
+            using var vm = new PantallaAdoptarResolucionViewModel(canal);
+            vm.CambiarUsuario(Guid.CreateVersion7());
+            vm.SesionId = Guid.CreateVersion7().ToString("D");
+            var ventana = new Window { Content = new PantallaAdoptarResolucion { DataContext = vm }, Width = 950, Height = 720 };
+            var inicio = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var respuesta = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            ventana.Show();
+            Dispatcher.UIThread.RunJobs();
+            vm.ConectarSelector(async (cargar, _) =>
+            {
+                inicio.TrySetResult();
+                await respuesta.Task;
+                using var contenido = new MemoryStream([1, 2, 3]);
+                await cargar("acta-tardia.pdf", contenido, CancellationToken.None);
+            });
+            var elegir = vm.ElegirActaCommand.ExecuteAsync(null);
+            try
+            {
+                await inicio.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                ventana.Content = null;
+                Dispatcher.UIThread.RunJobs();
+            }
+            finally
+            {
+                respuesta.TrySetResult();
+                ventana.Close();
+            }
+
+            await elegir;
+            Assert.Null(vm.NombreActa);
+            Assert.False(vm.ConfirmaActaFirmada);
+        });
+
+    [Fact]
     [Trait("Criterio", "SCRUM-43/CA-10")]
     public Task Acta_LimiteDeVeinteMebibytesYNombreSinRuta() =>
         SesionAvalonia.EjecutarAsync(async () =>

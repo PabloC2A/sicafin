@@ -14,6 +14,8 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using FluentAvalonia.UI.Controls;
+using Google.Protobuf;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Controles.Diseno;
 using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Escritorio.Controles.Primitivos;
@@ -116,7 +118,7 @@ public sealed class AccesoInstitucionEscritorioPruebas
                 Assert.False(estadoVacio.IsVisible);
                 Assert.True(botonEncabezado.IsVisible);
 
-                Assert.Equal(2, vista.GetLogicalDescendants().OfType<InsigniaEstado>().Count());
+                Assert.Single(vista.GetLogicalDescendants().OfType<InsigniaEstado>());
                 Assert.NotNull(vista.FindControl<TextBox>("RucCaja"));
                 Assert.NotNull(vista.FindControl<ComboBox>("TipoEntidadCaja"));
                 Assert.NotNull(vista.FindControl<ComboBox>("EstadoJuridicoCaja"));
@@ -453,6 +455,80 @@ public sealed class AccesoInstitucionEscritorioPruebas
 
             return true;
         });
+
+    [Theory]
+    [InlineData(620)]
+    [InlineData(1080)]
+    [InlineData(1560)]
+    public Task Institucion_FichaPobladaConservaDatosYAccionesContextuales(int ancho) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteFichaInstitucion();
+            using var canal = new CanalServicio(transporte);
+            using var modelo = new PantallaInstitucionViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            await modelo.ConsultarCommand.ExecuteAsync(null);
+            var vista = new PantallaInstitucion { DataContext = modelo };
+            var ventana = new Window { Width = ancho, Height = 800, Content = vista };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(modelo.Configurada);
+                Assert.Contains(modelo.Ficha, campo => campo.Etiqueta == "RUC" && campo.Valor == "1234567890001");
+                var fila = Assert.Single(modelo.Historial);
+                Assert.Equal("Documento de respaldo", fila.Documento);
+                Assert.True(modelo.PuedeEditarOficina);
+                Assert.False(modelo.MostrarFormularioVinculo);
+                modelo.AbrirCambioVinculoCommand.Execute(null);
+                Assert.True(modelo.MostrarFormularioVinculo);
+                modelo.CancelarCambioVinculoCommand.Execute(null);
+                Assert.False(modelo.MostrarFormularioVinculo);
+                modelo.AbrirOficinaCommand.Execute(null);
+                Assert.IsType<FormularioOficinaInstitucional>(modelo.ModeloFormularioFlotante);
+                modelo.CerrarFormularioFlotanteCommand.Execute(null);
+                Assert.False(modelo.MostrarFormularioFlotante);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    private sealed class TransporteFichaInstitucion : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Assert.EndsWith("/ObtenerConfiguracionInstitucional", request.RequestUri!.AbsolutePath, StringComparison.Ordinal);
+            var vinculo = new VinculoComunDatosContrato
+            {
+                DocumentoLegal = "Documento de respaldo",
+                EntidadReferencia = "Entidad de referencia",
+                VigenteDesde = "2025-01-01",
+            };
+            var respuesta = new ObtenerConfiguracionInstitucionalRespuesta
+            {
+                Exito = true,
+                Configurada = true,
+                Institucion = new InstitucionDatosContrato { InstitucionId = "interno", Ruc = "1234567890001", Denominacion = "Caja de prueba" },
+                Oficina = new OficinaDatosContrato { OficinaId = "oficina-interna", Direccion = "Dirección de prueba" },
+                VinculoVigente = vinculo,
+            };
+            respuesta.HistorialVinculos.Add(vinculo);
+            var carga = respuesta.ToByteArray();
+            var bytes = new byte[carga.Length + 5];
+            BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(1, 4), carga.Length);
+            carga.CopyTo(bytes, 5);
+            var mensaje = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Version = HttpVersion.Version20,
+                Content = new ByteArrayContent(bytes),
+            };
+            mensaje.Content.Headers.ContentType = new MediaTypeHeaderValue("application/grpc");
+            mensaje.TrailingHeaders.Add("grpc-status", "0");
+            return Task.FromResult(mensaje);
+        }
+    }
 
     private sealed class TransporteDiagnostico : HttpMessageHandler
     {

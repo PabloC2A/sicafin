@@ -124,6 +124,7 @@ public sealed class CoberturaVisualEscritorioPruebas
                 new FormularioRegistrarIncidente((PantallaIncidentesSeguridadViewModel)porTipo[typeof(PantallaIncidentesSeguridadViewModel)]),
                 new FormularioDivisionTerritorial((PantallaDivisionTerritorialViewModel)porTipo[typeof(PantallaDivisionTerritorialViewModel)]),
                 new FormularioPosesionarDignatario((PantallaDignatariosYRequisitosViewModel)porTipo[typeof(PantallaDignatariosYRequisitosViewModel)]),
+                new FormularioOficinaInstitucional((PantallaInstitucionViewModel)porTipo[typeof(PantallaInstitucionViewModel)]),
                 new FormularioRegistrarNorma((PantallaNormasYAlertasViewModel)porTipo[typeof(PantallaNormasYAlertasViewModel)]),
                 new FormularioDefinirProductoCredito((PantallaProductosCreditoViewModel)porTipo[typeof(PantallaProductosCreditoViewModel)]),
                 new FormularioFijarPoliticaRiesgo((PantallaPoliticasRiesgoViewModel)porTipo[typeof(PantallaPoliticasRiesgoViewModel)]),

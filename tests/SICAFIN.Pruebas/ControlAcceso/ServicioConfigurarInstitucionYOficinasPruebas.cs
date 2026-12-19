@@ -239,9 +239,15 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
                 Assert.Equal(1L, cn.ExecuteScalar<long>("SELECT count(*) FROM reg_vinculo_comun;"));
             }
 
-            modelo.ParroquiaId = "110151";
-            modelo.Direccion = "Av. Emiliano Ortega y Lourdes 15-80";
-            modelo.Referencia = "Edificio Matriz, planta baja";
+            modelo.AbrirOficinaCommand.Execute(null);
+            Assert.True(modelo.FormularioFlotanteEsLateral);
+            Assert.IsType<FormularioOficinaInstitucional>(modelo.ModeloFormularioFlotante);
+            var (parroquias, avisoParroquias) = await ConsultasRapidasCanal.ListarParroquiasAsync(
+                canal, DateTime.UtcNow.AddSeconds(15), TestContext.Current.CancellationToken);
+            Assert.Null(avisoParroquias);
+            modelo.ParroquiaOficina = Assert.Single(parroquias, opcion => opcion.ParroquiaId == "110151");
+            modelo.DireccionOficina = "Av. Emiliano Ortega y Lourdes 15-80";
+            modelo.ReferenciaOficina = "Edificio Matriz, planta baja";
             await modelo.ActualizarOficinaCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal("Operación confirmada.", modelo.Mensaje);
@@ -253,6 +259,8 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
                 Assert.Equal("110151", cn.ExecuteScalar<string>("SELECT parroquia_id FROM reg_oficina;"));
             }
 
+            modelo.AbrirCambioVinculoCommand.Execute(null);
+            Assert.True(modelo.MostrarCambioVinculo);
             Seleccionar(vista, "TipoVinculoCaja", 0);
             modelo.EntidadReferencia = "Parroquia El Sagrario";
             modelo.DocumentoLegal = "ACTA-02";

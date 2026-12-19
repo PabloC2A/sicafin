@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
@@ -12,7 +13,7 @@
       <diseno:EncabezadoPagina
                                Titulo="Registrar sesión" RutaNavegacion="Inicio › Institución › Gobierno › Registrar sesión"
                                Subtitulo="Registre una sesión de un órgano institucional. El servidor confirma el quórum." />
-      <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" Width="24" Height="24" HorizontalAlignment="Left" AutomationProperties.Name="Operación de Gobierno en curso" AutomationProperties.LiveSetting="Polite" />
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                              TextoBusqueda="{Binding BusquedaSesiones, Mode=TwoWay}"
@@ -30,7 +31,7 @@
                                   IsVisible="{Binding !PaginadorSesiones.Vacio}">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="230,*,105,105,150,92,75" ColumnSpacing="12">
-                  <TextBlock Grid.Column="0" Text="IDENTIFICADOR" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="0" Text="REFERENCIA" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="ÓRGANO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="2" Text="CLASE" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="3" Text="MODALIDAD" Classes="encabezado-lista-entidad" />
@@ -47,7 +48,7 @@
                     <DataTemplate x:DataType="pan:FilaSesionTabla">
                       <Border Classes="fila-datos">
                         <Grid ColumnDefinitions="230,*,105,105,150,92,75" ColumnSpacing="12">
-                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding SesionId}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Referencia}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="1" Text="{Binding Organo}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Organo}" FontSize="{DynamicResource TamanoTextoDenso}" FontWeight="SemiBold" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="2" Text="{Binding Clase}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="3" Text="{Binding Modalidad}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
@@ -66,7 +67,7 @@
             </tablas:TablaEstandar>
             <StackPanel Spacing="4" IsVisible="{Binding SesionSeleccionada, Converter={x:Static ObjectConverters.IsNotNull}}">
               <TextBlock Text="Identificador de la sesión seleccionada" Classes="etiqueta-campo" />
-              <SelectableTextBlock x:Name="IdentificadorSesionSeleccionada" Text="{Binding SesionSeleccionada.SesionId}" Classes="entidad-mono" TextWrapping="Wrap" />
+              <SelectableTextBlock x:Name="IdentificadorSesionSeleccionada" Text="{Binding SesionSeleccionada.Referencia}" Classes="entidad-mono" TextWrapping="Wrap" />
             </StackPanel>
             <prim:EstadoVacio Icono="Calendario"
                               Titulo="Sin sesiones consultadas"

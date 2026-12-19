@@ -47,7 +47,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
             return;
         }
 
-        await CargarCatalogosAsync(ct).ConfigureAwait(false);
+        await CargarCatalogosAsync(ct);
     }
 
     public IReadOnlyList<string> TiposIdentificacionBusqueda { get; } = ConsultasRapidasCanal.TiposIdentificacionBusqueda;
@@ -186,7 +186,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
     private async Task CargarCatalogosAsync(CancellationToken ct)
     {
         var version = VersionSesion;
-        var (tipos, _) = await ConsultasRapidasCanal.ListarTiposTransaccionAsync(Canal, Plazo(15), ct).ConfigureAwait(false);
+        var (tipos, _) = await ConsultasRapidasCanal.ListarTiposTransaccionAsync(Canal, Plazo(15), ct);
         if (ct.IsCancellationRequested || !EsSesionVigente(version))
         {
             return;

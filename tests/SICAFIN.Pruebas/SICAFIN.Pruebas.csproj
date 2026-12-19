@@ -42,8 +42,9 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(SoloBackend)' == 'true'">
-    <Compile Remove="**\*EscritorioPruebas.cs" />
+    <Compile Remove="**\*EscritorioPruebas.cs;Escritorio\**\*.cs;Nucleo\RemediacionOla0Escritorio*.cs" />
     <Compile Remove="**\*PresentacionPruebas.cs" />
+    <Compile Remove="**\*UxPruebas*.cs;**\*RegresionPruebas.cs;**\*InteraccionPruebas.cs;Regulacion\ContextoRegulacionPruebas.cs;Contabilidad\NominaVisualPruebas.cs;Nucleo\AyudaContabilidadPruebas.cs;Regulacion\EtiquetasRegulacionPruebas.cs;Regulacion\RemediacionPresentacionRegulacionPruebas.cs;Socios\BuscadorSocioPredictivoPruebas.cs" />
     <Compile Remove="Comun\AsistentePresentacionAvalonia.cs" />
     <Compile Remove="Comun\ColeccionTemaGlobalAvalonia.cs" />
     <Compile Remove="Comun\ConstructorSesionEscritorio.cs" />

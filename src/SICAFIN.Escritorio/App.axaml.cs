@@ -1,10 +1,12 @@
-﻿using System.Security.Cryptography;
+﻿using System.Diagnostics;
+using System.Security.Cryptography;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using Avalonia.Threading;
 
 namespace SICAFIN.Escritorio;
 
@@ -19,6 +21,8 @@ public sealed partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime escritorio)
         {
+            Dispatcher.UIThread.UnhandledException += RegistrarExcepcionDispatcher;
+            escritorio.Exit += (_, _) => Dispatcher.UIThread.UnhandledException -= RegistrarExcepcionDispatcher;
             Composicion? composicion = null;
             try
             {
@@ -38,6 +42,9 @@ public sealed partial class App : Application
 
         base.OnFrameworkInitializationCompleted();
     }
+
+    private static void RegistrarExcepcionDispatcher(object? sender, DispatcherUnhandledExceptionEventArgs args) =>
+        Trace.TraceError("Excepción no controlada en el hilo de interfaz: {0}", args.Exception);
 
     internal static Window CrearVentanaErrorArranque(string mensaje, Action alCerrar)
     {

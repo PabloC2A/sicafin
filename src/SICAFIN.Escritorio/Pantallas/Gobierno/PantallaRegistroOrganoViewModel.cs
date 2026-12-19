@@ -57,6 +57,32 @@ public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal)
         }
     }
 
+    [ObservableProperty] public partial bool MostrarFormulario { get; private set; }
+
+    [RelayCommand]
+    private void AbrirFormulario()
+    {
+        if (!PuedeEditar || Ocupado)
+        {
+            return;
+        }
+
+        LimpiarFormulario();
+        MostrarFormulario = true;
+    }
+
+    [RelayCommand]
+    private void CerrarFormulario()
+    {
+        if (Ocupado)
+        {
+            return;
+        }
+
+        MostrarFormulario = false;
+        LimpiarFormulario();
+    }
+
     [RelayCommand]
     private Task RegistrarAsync(CancellationToken ct)
     {
@@ -105,6 +131,7 @@ public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal)
             respuesta =>
             {
                 confirmado = true;
+                MostrarFormulario = false;
                 LimpiarFormulario();
                 PublicarAviso(TipoNotificacion.Exito, $"Órgano registrado. Identificador: {respuesta.Organo.OrganoId}.");
             },
@@ -118,6 +145,7 @@ public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal)
 
     protected override void AlCambiarUsuario()
     {
+        MostrarFormulario = false;
         base.AlCambiarUsuario();
         ReiniciarConsultasOrganos();
     }

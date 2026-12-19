@@ -100,7 +100,7 @@
                     <form:CampoFecha SelectedDate="{Binding VigenteHastaPolitica, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                                      AutomationProperties.LabeledBy="{Binding #EtiquetaVigenteHastaPolitica}" />
                   </StackPanel>
-                  <form:CampoTexto Etiqueta="ID política existente (para nueva versión)" Texto="{Binding PoliticaIdVersion}" />
+                  <form:CampoTexto Etiqueta="Política existente (para nueva versión)" Texto="{Binding PoliticaIdVersion}" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Autorización externa (opcional)" Classes="etiqueta-campo" />
                     <ComboBox ItemsSource="{Binding AutorizacionesExternasDisponibles}"
@@ -109,7 +109,7 @@
                               PlaceholderText="Sin autorización externa"
                               AutomationProperties.Name="Autorización externa de política" />
                   </StackPanel>
-                  <form:CampoTexto Etiqueta="ID archivo digital (opcional)" Texto="{Binding ArchivoPoliticaId}" />
+                  <form:CampoTexto Etiqueta="Archivo digital (opcional)" Texto="{Binding ArchivoPoliticaId}" />
                 </diseno:GrillaCamposAdaptativa>
                 <form:CampoTexto Etiqueta="Resumen de cambios" Texto="{Binding ResumenCambiosPolitica}" />
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">

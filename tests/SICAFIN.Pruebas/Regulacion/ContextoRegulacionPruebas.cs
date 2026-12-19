@@ -1,5 +1,6 @@
 ﻿using System.Net.Http;
 using Avalonia.Controls;
+using Avalonia.Threading;
 using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
@@ -28,7 +29,7 @@ public sealed class ContextoRegulacionPruebas
         Assert.True(pantalla.MostrarConfirmacion);
         Assert.DoesNotContain(id, pantalla.ResumenConfirmacion, StringComparison.Ordinal);
         pantalla.TablaFeriados.Seleccionada = siguiente;
-        await pantalla.ConfirmarOperacionCommand.ExecuteAsync(null);
+        await pantalla.ConfirmarOperacionCommand.ExecuteAsync(null).WaitAsync(TestContext.Current.CancellationToken);
         Assert.Equal(0, transporte.Llamadas);
     });
 
@@ -44,36 +45,55 @@ public sealed class ContextoRegulacionPruebas
         Assert.True(pantalla.MostrarFormularioFlotante);
         var vista = new PanelVersionarManualCredito { DataContext = new FormularioVersionarManualCredito(pantalla) };
         var ventana = new Window { Content = vista, Width = 900, Height = 700 };
-        ventana.Show();
+        var ct = TestContext.Current.CancellationToken;
         var retorno = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var inicio = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        pantalla.ConectarArchivos(async (recibir, ct) =>
-        {
-            inicio.SetResult();
-            await retorno.Task;
-            using var contenido = new MemoryStream([1, 2, 3]);
-            await recibir("manual.pdf", contenido, ct);
-        }, static (_, _, _) => Task.FromResult(false));
-        var elegir = pantalla.ElegirArchivoManualCommand.ExecuteAsync(null);
+        Task? elegir = null;
         try
         {
-            await inicio.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            ventana.Show();
+            pantalla.ConectarArchivos(async (recibir, token) =>
+            {
+                inicio.SetResult();
+                await retorno.Task.WaitAsync(ct);
+                using var contenido = new MemoryStream([1, 2, 3]);
+                await recibir("manual.pdf", contenido, token);
+            }, static (_, _, _) => Task.FromResult(false));
+            elegir = pantalla.ElegirArchivoManualCommand.ExecuteAsync(null);
+            await inicio.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
             ventana.Content = null;
         }
         finally
         {
-            retorno.TrySetResult();
-            ventana.Close();
+            try
+            {
+                ventana.Close();
+            }
+            finally
+            {
+                retorno.TrySetResult();
+                try
+                {
+                    if (elegir is not null)
+                    {
+                        await elegir.WaitAsync(TimeSpan.FromSeconds(5));
+                    }
+                }
+                finally
+                {
+                    Dispatcher.UIThread.RunJobs();
+                }
+            }
         }
 
-        await elegir;
         Assert.Null(pantalla.NombreArchivoCargado);
     });
 
     [Fact]
     public Task ConsultaTardiaDelManualNoRestauraElFiltroAnterior() => SesionAvalonia.EjecutarAsync(async () =>
     {
-        using var transporte = new TransporteConsultaTardia();
+        var ct = TestContext.Current.CancellationToken;
+        using var transporte = new TransporteConsultaTardia(ct);
         using var canal = new CanalServicio(transporte);
         canal.EstablecerSesion("sesion-regulacion");
         using var pantalla = new PantallaManualCreditoViewModel(canal);
@@ -82,15 +102,15 @@ public sealed class ContextoRegulacionPruebas
         var consulta = pantalla.ConsultarManualCommand.ExecuteAsync(null);
         try
         {
-            await transporte.Inicio.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await transporte.Inicio.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
             pantalla.FechaReferencia = "2027-01-01";
         }
         finally
         {
             transporte.Responder.TrySetResult();
+            await consulta.WaitAsync(TimeSpan.FromSeconds(5));
         }
 
-        await consulta;
         Assert.Empty(pantalla.ResumenManual);
         Assert.True(pantalla.TablaHistorial.Paginador.Vacio);
     });
@@ -114,11 +134,11 @@ public sealed class ContextoRegulacionPruebas
             comando.Execute(null);
             Assert.True(pantalla.MostrarConfirmacion);
             pantalla.GestionResolucionId = Guid.CreateVersion7().ToString("D");
-            await pantalla.ConfirmarOperacionCommand.ExecuteAsync(null);
+            await pantalla.ConfirmarOperacionCommand.ExecuteAsync(null).WaitAsync(TestContext.Current.CancellationToken);
             Assert.Equal(0, transporte.Llamadas);
         });
 
-    private sealed class TransporteConsultaTardia : HttpMessageHandler
+    private sealed class TransporteConsultaTardia(CancellationToken cancelacionPrueba) : HttpMessageHandler
     {
         public TaskCompletionSource Inicio { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -127,7 +147,8 @@ public sealed class ContextoRegulacionPruebas
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Inicio.SetResult();
-            await Responder.Task;
+            // La respuesta tardía ignora el token del RPC, no el de la prueba.
+            await Responder.Task.WaitAsync(cancelacionPrueba);
             var manual = new ManualCreditoDatos();
             manual.HistorialVersiones.Add(new VersionManualCreditoDatos { Version = 3 });
             return ContratosGrpcPrueba.Enmarcar(new ConsultarManualCreditoRespuesta { Exito = true, Manual = manual });

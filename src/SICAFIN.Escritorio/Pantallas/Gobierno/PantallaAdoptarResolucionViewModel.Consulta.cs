@@ -44,10 +44,7 @@ public sealed partial class PantallaAdoptarResolucionViewModel
 
     partial void OnSesionSeleccionadaChanged(OpcionSesionConsultada? value)
     {
-        if (value is not null && (!string.IsNullOrWhiteSpace(value.SesionId) || string.IsNullOrWhiteSpace(SesionId)))
-        {
-            SesionId = value.SesionId;
-        }
+        SesionId = value?.SesionId;
     }
 
     [RelayCommand]
@@ -86,6 +83,7 @@ public sealed partial class PantallaAdoptarResolucionViewModel
             {
                 _resolucionesConsultadas = true;
                 _filtroResolucionesAplicado = filtro;
+                SesionSeleccionada = null;
                 SesionesDisponibles.Clear();
                 foreach (var sesion in respuesta.Sesiones)
                 {
