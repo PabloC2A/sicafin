@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -8,7 +9,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaReportesResu"
              x:DataType="pan:PantallaReportesResuViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina
                                Titulo="Reportes RESU"
                                RutaNavegacion="Inicio › Institución › Cumplimiento › Reportes RESU"
@@ -22,10 +23,16 @@
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando reportes RESU" AutomationProperties.LiveSetting="Polite" />
       <Border Classes="banner-informativo">
         <TextBlock Text="Registrar un envío RESU / NO RESU documenta la constancia manual; SICAFIN no transmite reportes a la UAFE."
                    TextWrapping="Wrap" />
+      </Border>
+      <Border Classes="tarjeta" AutomationProperties.Name="Indicadores de emisiones RESU">
+        <StackPanel Spacing="6">
+          <TextBlock Text="Resumen de emisiones" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <TextBlock Text="{Binding ResumenIndicadores}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
       </Border>
       <TabControl>
         <TabItem Header="Consultar emisiones">
@@ -47,7 +54,7 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaEstadoEmisionResu" Text="Estado de la emisión" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding EstadosFiltro}" SelectedItem="{Binding FiltroEstado}" HorizontalAlignment="Stretch"
+                    <ComboBox ItemsSource="{Binding EstadosFiltro}" SelectedItem="{Binding EstadoFiltroSeleccionado, Mode=TwoWay}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionPrevencion}" HorizontalAlignment="Stretch"
                               AutomationProperties.LabeledBy="{Binding #EtiquetaEstadoEmisionResu}" />
                   </StackPanel>
                   <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar emisiones"
@@ -92,7 +99,7 @@
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Reportado como rechazado por el portal externo" IsChecked="{Binding Rechazado}" />
                 <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar constancia de envío"
-                        Command="{Binding SolicitarEnvioResuCommand}" />
+                        Command="{Binding SolicitarEnvioResuCommand}" IsEnabled="{Binding PuedeEscribir}" />
               </StackPanel>
             </Border>
           </StackPanel>

@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
@@ -6,11 +7,12 @@
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:kpi="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaEstructurasReporte"
              x:DataType="pan:PantallaEstructurasReporteViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina
                                Titulo="Estructuras de reporte y envíos"
                                RutaNavegacion="Inicio › Reportes › Estructuras de reporte y envíos"
@@ -20,7 +22,7 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando solicitud" AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Catálogo de estructuras" IsVisible="{Binding PuedeListar}">
           <StackPanel Margin="0,12,0,0" Spacing="16">
@@ -38,6 +40,11 @@
             </diseno:GrillaCamposAdaptativa>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
+                  <kpi:TarjetaKpi Etiqueta="Estructuras listadas" Valor="{Binding TotalEstructuras}" />
+                  <kpi:TarjetaKpi Etiqueta="Campos del cat�logo" Valor="{Binding TotalCamposCatalogo}" />
+                  <kpi:TarjetaKpi Etiqueta="Reglas del cat�logo" Valor="{Binding TotalReglasCatalogo}" />
+                </diseno:GrillaCamposAdaptativa>
                 <TextBlock Text="Estructuras registradas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorEstructuras.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
@@ -60,7 +67,7 @@
                             <Grid ColumnDefinitions="110,90,90,*,110,80,80" ColumnSpacing="8">
                               <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Codigo}" />
                               <TextBlock Grid.Column="1" Text="{Binding VersionManual}" />
-                              <TextBlock Grid.Column="2" Text="{Binding Formato}" />
+                              <TextBlock Grid.Column="2" Text="{Binding FormatoVisible}" />
                               <TextBlock Grid.Column="3" Text="{Binding Aplicabilidad}" TextTrimming="CharacterEllipsis" />
                               <TextBlock Grid.Column="4" Text="{Binding VigenteDesde, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
                               <TextBlock Grid.Column="5" Text="{Binding CantidadCampos}" TextAlignment="Right" />
@@ -107,7 +114,7 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Formato" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding FormatosEstructura}" SelectedItem="{Binding FormatoEstructura}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Formato"/>
+                    <ComboBox ItemsSource="{Binding FormatosEstructura}" SelectedItem="{Binding FormatoSeleccionado, Mode=TwoWay}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Formato"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Patrón de nombre" Classes="etiqueta-campo" />
@@ -137,6 +144,10 @@
             </Border>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
+                  <kpi:TarjetaKpi Etiqueta="Campos definidos" Valor="{Binding TotalCampos}" />
+                  <kpi:TarjetaKpi Etiqueta="Reglas definidas" Valor="{Binding TotalReglas}" />
+                </diseno:GrillaCamposAdaptativa>
                 <TextBlock Text="Campos de la estructura" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="10" RowSpacing="8">
                   <TextBox Text="{Binding OrdenCampoTexto}" PlaceholderText="Orden"  AutomationProperties.Name="Orden"/>
@@ -204,9 +215,9 @@
                       <Border Classes="fila-datos">
                         <Grid ColumnDefinitions="*,140,140,100" ColumnSpacing="8">
                           <TextBlock Grid.Column="0" Text="{Binding Descripcion}" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding CuentaContableId}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding CuentaVisible}" TextTrimming="CharacterEllipsis" />
                           <TextBlock Grid.Column="2" Text="{Binding Filtro}" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Grid.Column="3" Text="{Binding ToleranciaTexto}" />
+                          <TextBlock Grid.Column="3" Text="{Binding ToleranciaTexto}" TextAlignment="Right" />
                         </Grid>
                       </Border>
                     </DataTemplate>
@@ -245,16 +256,18 @@
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <CheckBox Content="Carga inicial" IsChecked="{Binding EsCargaInicial}" />
-                <Grid ColumnDefinitions="*,150,Auto,Auto" ColumnSpacing="10">
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="10" RowSpacing="8">
                   <Border Classes="resumen-operacion">
                     <TextBlock Text="{Binding ResumenReglaValor}" TextWrapping="Wrap" />
                   </Border>
-                  <TextBox Grid.Column="1" Text="{Binding ValorReglaTexto}" PlaceholderText="Valor (USD)"  AutomationProperties.Name="Valor (USD)"/>
-                  <Button Grid.Column="2" VerticalAlignment="Bottom" Classes="boton-secundario"
+                  <TextBox Text="{Binding ValorReglaTexto}" PlaceholderText="Valor (USD)"  AutomationProperties.Name="Valor (USD)"/>
+                  <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
+                  <Button VerticalAlignment="Bottom" Classes="boton-secundario"
                           Content="Agregar valor" Command="{Binding AgregarValorReglaCommand}" />
-                  <Button Grid.Column="3" VerticalAlignment="Bottom" Classes="boton-secundario"
+                  <Button VerticalAlignment="Bottom" Classes="boton-secundario"
                           Content="Quitar" Command="{Binding QuitarValorReglaCommand}" />
-                </Grid>
+                  </WrapPanel>
+                </diseno:GrillaCamposAdaptativa>
                 <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding ValoresReglaEntrada}"
                          SelectedItem="{Binding ValorReglaSeleccionado, Mode=TwoWay}"
                          IsVisible="{Binding ValoresReglaEntrada.Count}">
@@ -262,8 +275,8 @@
                     <DataTemplate x:DataType="pan:FilaValorReglaEntrada">
                       <Border Classes="fila-datos">
                         <Grid ColumnDefinitions="*,140" ColumnSpacing="8">
-                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding ReglaCuadreId}" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Grid.Column="1" Text="{Binding ValorTexto}" />
+                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding ReferenciaVisible}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="1" Text="{Binding ValorTexto}" TextAlignment="Right" />
                         </Grid>
                       </Border>
                     </DataTemplate>
@@ -276,9 +289,13 @@
                 </WrapPanel>
                 <SelectableTextBlock Text="{Binding ResumenPreparacion}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenPreparacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <tablas:TablaEstandar AnchoMinimoContenido="720" IsVisible="{Binding !PaginadorCuadres.Vacio}">
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="12" RowSpacing="8" IsVisible="{Binding !PaginadorCuadres.Vacio}">
+                  <kpi:TarjetaKpi Etiqueta="Cuadres revisados" Valor="{Binding TotalCuadres}" />
+                  <kpi:TarjetaKpi Etiqueta="Con diferencias" Valor="{Binding TotalDiferencias}" />
+                </diseno:GrillaCamposAdaptativa>
+                <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorCuadres.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="*,110,110,110,100" ColumnSpacing="8">
+                    <Grid ColumnDefinitions="*,130,130,130,145" ColumnSpacing="8">
                       <TextBlock Grid.Column="0" Text="REGLA DE CUADRE" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="ESTRUCTURA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                       <TextBlock Grid.Column="2" Text="CONTABLE" Classes="encabezado-lista-entidad" TextAlignment="Right" />
@@ -291,12 +308,12 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaResultadoCuadreTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="*,110,110,110,100" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="*,130,130,130,145" ColumnSpacing="8">
                               <TextBlock Grid.Column="0" Text="{Binding Descripcion}" TextTrimming="CharacterEllipsis" />
                               <TextBlock Grid.Column="1" Text="{Binding ValorEstructura}" TextAlignment="Right" />
                               <TextBlock Grid.Column="2" Text="{Binding ValorContable}" TextAlignment="Right" />
                               <TextBlock Grid.Column="3" Text="{Binding Diferencia}" TextAlignment="Right" />
-                              <TextBlock Grid.Column="4" Text="{Binding Resultado}" />
+                              <TextBlock Grid.Column="4" Text="{Binding ResultadoVisible}" />
                             </Grid>
                           </Border>
                         </DataTemplate>

@@ -1,15 +1,17 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:reg="using:SICAFIN.Escritorio.Pantallas.Regulacion"
+             xmlns:kpi="using:SICAFIN.Escritorio.Controles.Tarjetas"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
-             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaParametrosYFeriados"
              x:DataType="pan:PantallaParametrosYFeriadosViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina
                                Titulo="Parámetros y feriados"
                                RutaNavegacion="Inicio › Administración › Sistema › Parámetros y feriados"
@@ -19,11 +21,19 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <Border Classes="banner-informativo">
-        <TextBlock Text="Las normas vigentes se cargan automáticamente. Para segmentos, medidas de alivio, grupos de caja o feriados, selecciona un registro de la tabla o usa Precargar desde sesión."
-                   TextWrapping="Wrap" />
-      </Border>
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Operación de regulación en curso" AutomationProperties.LiveSetting="Polite" />
+      <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoColapso="720" ColumnSpacing="12" RowSpacing="8">
+        <kpi:TarjetaKpi Etiqueta="Parámetros institucionales" Valor="{Binding TablaParametrosInstitucionales.Paginador.TotalRegistros}" Subtexto="Resultados cargados" />
+        <kpi:TarjetaKpi Etiqueta="Parámetros normativos" Valor="{Binding TablaParametros.Paginador.TotalRegistros}" Subtexto="Resultados cargados" />
+        <kpi:TarjetaKpi Etiqueta="Feriados consultados" Valor="{Binding TablaFeriados.Paginador.TotalRegistros}" Subtexto="Resultados cargados" />
+      </diseno:GrillaCamposAdaptativa>
+      <diseno:GrillaCamposAdaptativa AnchoColapso="620" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
+        <Border Classes="tarjeta"><StackPanel><TextBlock Text="Parámetros institucionales" /><TextBlock Text="{Binding CantidadInstitucionales}" FontWeight="SemiBold" /></StackPanel></Border>
+        <Border Classes="tarjeta"><StackPanel><TextBlock Text="Parámetros normativos" /><TextBlock Text="{Binding CantidadNormativos}" FontWeight="SemiBold" /></StackPanel></Border>
+        <Border Classes="tarjeta"><StackPanel><TextBlock Text="Feriados" /><TextBlock Text="{Binding CantidadFeriados}" FontWeight="SemiBold" /></StackPanel></Border>
+      </diseno:GrillaCamposAdaptativa>
       <TabControl>
         <TabItem Header="Parámetros institucionales">
           <StackPanel Margin="0,12,0,0" Spacing="16">
@@ -40,7 +50,7 @@
                   <Button HorizontalAlignment="Right" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar parámetros institucionales"
                           Command="{Binding ConsultarParametrosInstitucionalesCommand}" />
                 </diseno:GrillaCamposAdaptativa>
-                <tablas:TablaTexto DataContext="{Binding TablaParametrosInstitucionales}" />
+                <reg:TablaRegulacion Columnas="*,150,110,115,115" ColumnaNumerica="1" DataContext="{Binding TablaParametrosInstitucionales}" />
               </StackPanel>
             </Border>
           </StackPanel>
@@ -71,7 +81,7 @@
                   <Button Grid.Column="1" Classes="boton-primario" Content="Versionar parámetro"
                           Command="{Binding AbrirModalVersionarParametroCommand}" IsEnabled="{Binding PuedeEscribir}" />
                 </Grid>
-                <tablas:TablaTexto DataContext="{Binding TablaParametros}" />
+                <reg:TablaRegulacion Columnas="*,150,110,115,115" ColumnaNumerica="1" DataContext="{Binding TablaParametros}" />
               </StackPanel>
             </Border>
           </StackPanel>
@@ -85,9 +95,7 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Segmento *" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenSegmento}" TextWrapping="Wrap" />
-                    </Border>
+                    <ComboBox ItemsSource="{Binding Referencias.Segmentos}" SelectedValue="{Binding SegmentoId, Mode=TwoWay, Converter={x:Static pan:CatalogoReferenciasRegulacion.SeleccionEstable}}" SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionReferenciaRegulacion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionReferenciaRegulacion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Segmentos" />
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Tasa máxima (%) *" Texto="{Binding TasaMaxTexto}" />
                   <StackPanel Spacing="4">
@@ -153,9 +161,7 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Grupo de caja *" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenReqGrupo}" TextWrapping="Wrap" />
-                    </Border>
+                    <ComboBox ItemsSource="{Binding Referencias.Grupos}" SelectedValue="{Binding ReqGrupoId, Mode=TwoWay, Converter={x:Static pan:CatalogoReferenciasRegulacion.SeleccionEstable}}" SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionReferenciaRegulacion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionReferenciaRegulacion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Grupos" />
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Cargo *" Texto="{Binding ReqCargo}" />
                   <StackPanel Spacing="4">
@@ -205,9 +211,7 @@
                   <Button Grid.Column="1" Classes="boton-primario" Content="Gestionar feriado"
                           Command="{Binding AbrirModalFeriadoCommand}" IsEnabled="{Binding PuedeEscribir}" />
                 </Grid>
-                <tablas:TablaTexto DataContext="{Binding TablaFeriados}" />
-                <SelectableTextBlock Text="{Binding ResumenOperacion}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenOperacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <reg:TablaRegulacion Columnas="115,*,125,115,115" DataContext="{Binding TablaFeriados}" />
               </StackPanel>
             </Border>
           </StackPanel>

@@ -24,7 +24,7 @@ public sealed partial class PantallaListasControlViewModel(CanalServicio canal) 
     protected override EntidadComando EntidadComprobante => EntidadComando.ListaControl;
     protected override string Entidad => "el registro de la lista";
     protected override string DetalleComprobanteInvalido => "El servicio no devolvió un comprobante válido de la lista.";
-    protected override string MensajeConfirmado(Guid id) => $"Versión registrada. Identificador de la lista: {id:D}.";
+    protected override string MensajeConfirmado(Guid id) => "Versión de la lista de control registrada correctamente.";
 
     /// <summary>Paginador de listas de control consultadas (8 filas por hoja).</summary>
     public PaginadorLista<FilaListaControlTabla> PaginadorListas { get; } = new(8);

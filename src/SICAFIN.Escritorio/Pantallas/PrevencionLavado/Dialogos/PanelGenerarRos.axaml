@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -22,7 +22,7 @@
           <TextBlock Text="El expediente se genera localmente. Esta acción no envía reportes a la UAFE." TextWrapping="Wrap" />
         </Border>
         <TextBlock Text="Referencias del expediente" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Alerta de lavado (opcional)" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
@@ -62,7 +62,7 @@
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
         <TextBlock Text="Detalle manual" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
           <form:CampoTexto Etiqueta="Monto manual (USD, opcional)" Texto="{Binding Pantalla.MontoManualTexto}" Marcador="0.00" />
           <form:CampoTexto Etiqueta="Motivo manual" Texto="{Binding Pantalla.MotivoManual}" />
         </diseno:GrillaCamposAdaptativa>

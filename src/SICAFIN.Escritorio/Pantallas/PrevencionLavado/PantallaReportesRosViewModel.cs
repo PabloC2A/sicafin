@@ -47,13 +47,16 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
 
     public IReadOnlyList<string> FiltrosEnvio { get; } = [string.Empty, "PENDIENTE", "ENVIADO"];
 
-    public TablaTextoViewModel TablaRos { get; } = new("ROS", "CONOCIMIENTO", "ENVÍO", "NÚMERO UAFE", "ESTADO");
+    public TablaTextoViewModel TablaRos { get; } = new("REFERENCIA", "CONOCIMIENTO", "ENVÍO", "NÚMERO UAFE", "ESTADO");
     public ObservableCollection<OpcionSesionOrganoCatalogo> SesionesDisponibles { get; } = [];
 
     [ObservableProperty] public partial OpcionSesionOrganoCatalogo? SesionComiteSeleccionada { get; set; }
     [ObservableProperty] public partial OpcionSesionOrganoCatalogo? EnvioSesionComiteSeleccionada { get; set; }
 
     [ObservableProperty] public partial string FiltroEnvio { get; set; } = string.Empty;
+    [ObservableProperty] public partial string TotalRosConsulta { get; private set; } = "—";
+    [ObservableProperty] public partial string RosPendientesConsulta { get; private set; } = "—";
+    [ObservableProperty] public partial string RosEnviadosConsulta { get; private set; } = "—";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenAlertaLavado))]
@@ -119,7 +122,13 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
         "Señal de alerta");
 
     private static string FormatearResumenOpcional(string valor, string vacio, string etiqueta) =>
-        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} (referencia {ReferenciaHumana(valor)}).";
+
+    private static string ReferenciaHumana(string identificador)
+    {
+        var compacto = identificador.Replace("-", string.Empty, StringComparison.Ordinal).Trim();
+        return compacto.Length <= 8 ? compacto : $"{compacto[..8].ToUpperInvariant()}…";
+    }
 
     partial void OnSesionComiteSeleccionadaChanged(OpcionSesionOrganoCatalogo? value)
     {
@@ -195,8 +204,11 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
             static r => r.Error,
             r =>
             {
+                TotalRosConsulta = r.Reportes.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                RosPendientesConsulta = r.Reportes.Count(x => !x.Enviado).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                RosEnviadosConsulta = r.Reportes.Count(x => x.Enviado).ToString(System.Globalization.CultureInfo.InvariantCulture);
                 TablaRos.Cargar(r.Reportes.Select(x => new FilaTexto(
-                    x.RosId,
+                    $"ROS {ReferenciaHumana(x.RosId)}",
                     FechaVisible.Formatear(x.FechaConocimiento),
                     FechaVisible.Formatear(x.FechaEnvio),
                     x.NumeroUafe,
@@ -267,9 +279,9 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
             {
                 Canal.Operativo.UltimoRosId = r.RosId;
                 RosId = r.RosId;
-                _nombreSugerido = string.IsNullOrWhiteSpace(r.NombreArchivoSugerido) ? $"ros-{r.RosId}.txt" : r.NombreArchivoSugerido;
+                _nombreSugerido = string.IsNullOrWhiteSpace(r.NombreArchivoSugerido) ? $"ros-{ReferenciaHumana(r.RosId).TrimEnd('…')}.txt" : r.NombreArchivoSugerido;
                 _contenidoExpediente = r.ContenidoExpediente ?? string.Empty;
-                ResumenRos = $"ROS {r.RosId} generado · Límite de envío {FechaVisible.Formatear(r.FechaLimiteEnvio)} ({r.PlazoRosDiasTermino} días término) · Archivo {_nombreSugerido} · SHA-256 {r.Sha256Archivo}.";
+                ResumenRos = $"Expediente ROS de referencia {ReferenciaHumana(r.RosId)} generado · Límite de envío {FechaVisible.Formatear(r.FechaLimiteEnvio)} ({r.PlazoRosDiasTermino} días término) · SHA-256 {r.Sha256Archivo}.";
                 CerrarFormularioFlotanteAlExito();
                 AvisarExito("Expediente ROS generado localmente.");
             },
@@ -303,9 +315,12 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
 
         Confirmar(
             "Registrar constancia manual de ROS",
-            $"Se registrará la constancia manual de envío del ROS {solicitud.RosId} con fecha {FechaVisible.Formatear(fechaEnvio)} y comprobante UAFE {solicitud.NumeroUafe}. Esta acción no transmite datos a la UAFE.",
+            $"Se registrará la constancia manual de envío del ROS de referencia {ReferenciaHumana(solicitud.RosId)} con fecha {FechaVisible.Formatear(fechaEnvio)} y comprobante UAFE {solicitud.NumeroUafe}. Esta acción no transmite datos a la UAFE.",
             "Registrar envío",
-            ct => EscribirAsync(
+            ct => solicitud.RosId != RosId || solicitud.NumeroUafe != NumeroUafe.Trim()
+                || !FormatosOperativos.TryParseFechaIso(FechaEnvio, out var fechaActual) || fechaActual != solicitud.FechaEnvio
+                || !FormatosOperativos.TryParseUuidOpcional(EnvioSesionComiteId, out var sesionActual) || sesionActual != solicitud.SesionComiteId
+                ? Task.CompletedTask : EscribirAsync(
                 "D11.RegistrarEnvioRos",
                 (id, token) =>
                 {
@@ -315,27 +330,49 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
                 static r => r.Exito ? null : ErrorPorDefecto(r.Error, "No se pudo registrar el envío del ROS."),
                 r =>
                 {
-                    ResumenRos = $"ROS {r.RosId} · Constancia manual registrada el {FechaVisible.Formatear(r.FechaEnvio)} · N.º UAFE {r.NumeroUafe} · En plazo: {(r.DentroDePlazo ? "Sí" : "No")}.";
+                    ResumenRos = $"ROS de referencia {ReferenciaHumana(r.RosId)} · Constancia manual registrada el {FechaVisible.Formatear(r.FechaEnvio)} · N.º UAFE {r.NumeroUafe} · En plazo: {(r.DentroDePlazo ? "Sí" : "No")}.";
                     AvisarExito("Constancia manual de envío ROS registrada.");
                 },
                 ct));
     }
 
     [RelayCommand]
-    private Task GuardarExpedienteAsync(CancellationToken ct) =>
-        _contenidoExpediente.Length == 0
-            ? Task.CompletedTask
-            : GuardarArchivoAsync(_nombreSugerido, Encoding.UTF8.GetBytes(_contenidoExpediente), ct);
+    private async Task GuardarExpedienteAsync(CancellationToken ct)
+    {
+        if (_contenidoExpediente.Length == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await GuardarArchivoAsync(_nombreSugerido, Encoding.UTF8.GetBytes(_contenidoExpediente), ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // La vista o la selección que abrió el selector ya no está activa.
+        }
+    }
+
+    partial void OnRosIdChanged(string value)
+    {
+        GuardarExpedienteCommand.Cancel();
+        _contenidoExpediente = string.Empty;
+        ResumenRos = string.Empty;
+    }
+
+    internal void AlDesmontarVista() =>
+        CancelarConsultaActiva(ConsultarRosCommand, GuardarExpedienteCommand);
 
     protected override void AlCambiarUsuario()
     {
         base.AlCambiarUsuario();
-        CancelarConsultaActiva(ConsultarRosCommand);
+        CancelarConsultaActiva(ConsultarRosCommand, GuardarExpedienteCommand);
     }
 
     protected override void AlLiberar()
     {
-        CancelarConsultaActiva(ConsultarRosCommand);
+        CancelarConsultaActiva(ConsultarRosCommand, GuardarExpedienteCommand);
         base.AlLiberar();
     }
 
@@ -344,6 +381,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
         FiltroEnvio = AlertaLavadoId = FechaConocimiento = SesionComiteId = ReporteEmitidoId =
             ContraparteId = SenalId = MontoManualTexto = MotivoManual = AnalisisManual =
             RosId = FechaEnvio = NumeroUafe = EnvioSesionComiteId = string.Empty;
+        TotalRosConsulta = RosPendientesConsulta = RosEnviadosConsulta = "—";
         _contenidoExpediente = string.Empty;
         _nombreSugerido = "ros.txt";
         ResumenRos = string.Empty;

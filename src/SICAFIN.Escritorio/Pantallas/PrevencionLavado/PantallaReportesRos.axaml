@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -6,10 +7,11 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaReportesRos"
              x:DataType="pan:PantallaReportesRosViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina
                                Titulo="Reportes ROS"
                                RutaNavegacion="Inicio › Institución › Cumplimiento › Reportes ROS"
@@ -23,7 +25,7 @@
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando reportes ROS" AutomationProperties.LiveSetting="Polite" />
       <Border Classes="banner-informativo">
         <TextBlock Text="Registrar un envío ROS documenta la constancia manual; SICAFIN no transmite reportes a la UAFE."
                    TextWrapping="Wrap" />
@@ -41,6 +43,11 @@
                         IsVisible="{Binding TieneArchivoLocal}" />
               </StackPanel>
             </Border>
+            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="12">
+              <tarjetas:TarjetaKpi Etiqueta="ROS en la consulta" Valor="{Binding TotalRosConsulta}" Subtexto="Resultado del filtro actual" />
+              <tarjetas:TarjetaKpi Etiqueta="Pendientes de envío" Valor="{Binding RosPendientesConsulta}" Subtexto="Dentro del resultado actual" />
+              <tarjetas:TarjetaKpi Etiqueta="Enviados" Valor="{Binding RosEnviadosConsulta}" Subtexto="Dentro del resultado actual" />
+            </diseno:GrillaCamposAdaptativa>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar reportes ROS" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>

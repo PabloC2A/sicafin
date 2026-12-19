@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -19,19 +19,17 @@
         <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="6">
             <TextBlock Text="Socio solicitante *" Classes="etiqueta-campo" />
-            <Grid ColumnDefinitions="120,*,Auto" ColumnSpacing="8">
-              <ComboBox Grid.Column="0" ItemsSource="{Binding Pantalla.TiposIdentificacionBusqueda}"
+            <diseno:GrillaCamposAdaptativa AnchoColapso="420" ColumnasMaximas="2" ColumnSpacing="8" RowSpacing="8">
+              <ComboBox ItemsSource="{Binding Pantalla.TiposIdentificacionBusqueda}"
                         SelectedItem="{Binding Pantalla.TipoIdentificacionSocioBusqueda}"
-                        HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de identificación del socio solicitante" />
-              <TextBox Grid.Column="1" Text="{Binding Pantalla.IdentificacionSocioBusqueda}" MaxLength="20"
+                        HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de identificación del titular" />
+              <TextBox Text="{Binding Pantalla.IdentificacionSocioBusqueda}" MaxLength="20"
                        PlaceholderText="Documento de identidad"
-                       AutomationProperties.Name="Identificación del socio solicitante" />
-              <Button Grid.Column="2" Content="Buscar" Command="{Binding Pantalla.BuscarSocioCommand}"
-                      AutomationProperties.Name="Buscar socio solicitante" />
-            </Grid>
-              <Expander Header="Ingresar referencia cuando no se puede consultar" IsVisible="{Binding Pantalla.MostrarCapturaSocio}">
-                <form:CampoTexto Etiqueta="Identificador registrado" Texto="{Binding Pantalla.SocioId}" LongitudMaxima="36" />
-              </Expander>
+                       AutomationProperties.Name="Identificación del titular" />
+            </diseno:GrillaCamposAdaptativa>
+            <Button Content="Buscar titular" Command="{Binding Pantalla.BuscarSocioCommand}" HorizontalAlignment="Left" />
+            <TextBlock Text="Consultando titular…" IsVisible="{Binding Pantalla.BuscarSocioCommand.IsRunning}"
+                       AutomationProperties.LiveSetting="Polite" />
             <Border Classes="resumen-operacion">
               <TextBlock Text="{Binding Pantalla.ResumenSocio}" TextWrapping="Wrap" />
             </Border>

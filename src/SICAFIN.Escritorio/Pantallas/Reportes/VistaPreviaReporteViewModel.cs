@@ -57,6 +57,12 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
     /// <summary>Etiquetas en el orden del reporte.</summary>
     public ObservableCollection<string> Columnas { get; } = [];
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AnchoTabla))]
+    public partial IReadOnlyList<CeldaVisualReporte> CabeceraVisual { get; private set; } = [];
+
+    public double AnchoTabla => CabeceraVisual.Sum(c => c.Ancho);
+
     /// <summary>Filas de la proyección mostrada.</summary>
     public ObservableCollection<FilaVistaReporte> Filas { get; } = [];
 
@@ -64,6 +70,12 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
     [RelayCommand]
     public async Task ConsultarAsync(CancellationToken cancelacion = default)
     {
+        Titulo = string.Empty;
+        Mensaje = string.Empty;
+        EsPreliminar = false;
+        Columnas.Clear();
+        Filas.Clear();
+        CabeceraVisual = [];
         try
         {
             var cliente = _canal.Cliente<ServicioReportes.ServicioReportesClient>();
@@ -72,6 +84,7 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
                 deadline: _canal.CalcularPlazoUtc(PlazoConsulta),
                 cancellationToken: cancelacion);
             var respuesta = await llamada.ResponseAsync;
+            cancelacion.ThrowIfCancellationRequested();
             if (respuesta.Error is not null)
             {
                 Mensaje = respuesta.Error.Mensaje;
@@ -87,27 +100,21 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
                 Columnas.Add(columna.Etiqueta);
             }
 
-            var celdasPorColumna = new Dictionary<string, string>(respuesta.Columnas.Count, StringComparer.Ordinal);
-            foreach (var fila in respuesta.Filas)
+            var tabla = TablaVisualReporte.Crear(
+                respuesta.Columnas.Select(c => (c.Nombre, c.Etiqueta)),
+                respuesta.Filas.Select(f => f.Celdas.Select(c => (c.Columna, c.Valor))));
+            CabeceraVisual = tabla.Cabecera;
+            foreach (var fila in tabla.Filas)
             {
-                celdasPorColumna.Clear();
-                foreach (var celda in fila.Celdas)
+                Filas.Add(new FilaVistaReporte(fila.Celdas.Select(c => c.Texto).ToArray())
                 {
-                    celdasPorColumna[celda.Columna] = celda.Valor;
-                }
-
-                var valores = new string[respuesta.Columnas.Count];
-                for (var i = 0; i < respuesta.Columnas.Count; i++)
-                {
-                    valores[i] = celdasPorColumna.TryGetValue(respuesta.Columnas[i].Nombre, out var valor)
-                        ? valor
-                        : string.Empty;
-                }
-
-                Filas.Add(new FilaVistaReporte(valores));
+                    CeldasVisuales = fila.Celdas
+                });
             }
-
-            Mensaje = string.Empty;
+            if (Filas.Count == 0)
+            {
+                Mensaje = "El reporte no contiene filas para estos filtros.";
+            }
         }
         catch (OperationCanceledException) when (cancelacion.IsCancellationRequested)
         {
@@ -417,4 +424,7 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
 }
 
 /// <summary>Valores de una fila en el orden de columnas de la vista.</summary>
-public sealed record FilaVistaReporte(string[] Celdas);
+public sealed record FilaVistaReporte(string[] Celdas)
+{
+    public IReadOnlyList<CeldaVisualReporte> CeldasVisuales { get; init; } = [];
+}

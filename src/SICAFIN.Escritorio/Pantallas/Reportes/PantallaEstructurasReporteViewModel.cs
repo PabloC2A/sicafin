@@ -19,7 +19,10 @@ public sealed record FilaEstructuraCatalogoTabla(
     string Aplicabilidad,
     string VigenteDesde,
     int CantidadCampos,
-    int CantidadReglasCuadre);
+    int CantidadReglasCuadre)
+{
+    public string FormatoVisible => Formato switch { "ZIP_XML_MD5" => "ZIP · XML y MD5", "XML_UAFE" => "XML UAFE", "ZIP" => "ZIP", _ => "Otro formato" };
+}
 
 /// <summary>Definición de campo preparada para configurar estructura.</summary>
 public sealed record FilaCampoEstructuraEntrada(
@@ -37,13 +40,20 @@ public sealed record FilaReglaCuadreEntrada(
     string CuentaContableId,
     string Filtro,
     long ToleranciaCentavos,
-    string ToleranciaTexto);
+    string ToleranciaTexto)
+{
+    public string CuentaVisible { get; init; } = string.Empty;
+}
 
 /// <summary>Valor reportado manual asociado a una regla al preparar estructura.</summary>
 public sealed record FilaValorReglaEntrada(
     string ReglaCuadreId,
     long ValorCentavos,
-    string ValorTexto);
+    string ValorTexto)
+{
+    public string ReferenciaVisible => ReferenciaCorta(ReglaCuadreId);
+    internal static string ReferenciaCorta(string? id) => string.IsNullOrWhiteSpace(id) ? "Sin referencia" : $"Ref. {id.Trim()[..Math.Min(8, id.Trim().Length)]}";
+}
 
 /// <summary>Resultado de validación de cuadre devuelto al preparar una estructura.</summary>
 public sealed record FilaResultadoCuadreTabla(
@@ -52,12 +62,26 @@ public sealed record FilaResultadoCuadreTabla(
     string ValorEstructura,
     string ValorContable,
     string Diferencia,
-    string Resultado);
+    string Resultado)
+{
+    public bool TieneDiferencia => Resultado == "NO_CUADRA";
+    public string ResultadoVisible => Resultado switch
+    {
+        "CUADRA" or "OK" or "VALIDO" => "Conforme",
+        "DIFERENCIA" or "NO_CUADRA" or "INCONSISTENTE" => "Con diferencias",
+        _ => "Resultado no reconocido"
+    };
+}
 
 /// <summary>Configuración, listado, preparación con archivo descargable y envío manual de estructuras.</summary>
-public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio canal)
-    : PantallaEscrituraViewModel(canal), IPantalla
+public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrituraViewModel, IPantalla
 {
+    public PantallaEstructurasReporteViewModel(CanalServicio canal) : base(canal)
+    {
+        CamposEntrada.CollectionChanged += (_, _) => NotificarConfiguracion();
+        ReglasEntrada.CollectionChanged += (_, _) => NotificarConfiguracion();
+        ValoresReglaEntrada.CollectionChanged += (_, _) => InvalidarPreparacion();
+    }
     private readonly List<FilaEstructuraCatalogoTabla> _estructuras = [];
     private readonly List<FilaResultadoCuadreTabla> _resultadosCuadre = [];
     private Func<string, byte[], CancellationToken, Task<bool>>? _guardarArchivo;
@@ -78,7 +102,12 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
     ];
 
 
-    public IReadOnlyList<string> FormatosEstructura { get; } = ["ZIP", "ZIP_XML_MD5", "XML_UAFE"];
+    public IReadOnlyList<string> FormatosEstructura { get; } = ["ZIP", "ZIP · XML y MD5", "XML UAFE"];
+    public string FormatoSeleccionado
+    {
+        get => new FilaEstructuraCatalogoTabla("", "", "", FormatoEstructura, "", "", 0, 0).FormatoVisible;
+        set => FormatoEstructura = value switch { "ZIP" => "ZIP", "ZIP · XML y MD5" => "ZIP_XML_MD5", "XML UAFE" => "XML_UAFE", _ => "" };
+    }
 
     public ObservableCollection<FilaCampoEstructuraEntrada> CamposEntrada { get; } = [];
     public ObservableCollection<FilaReglaCuadreEntrada> ReglasEntrada { get; } = [];
@@ -106,7 +135,9 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
 
     [ObservableProperty] public partial string CodigoEstructuraConfig { get; set; } = string.Empty;
     [ObservableProperty] public partial string VersionManual { get; set; } = string.Empty;
-    [ObservableProperty] public partial string FormatoEstructura { get; set; } = "ZIP";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FormatoSeleccionado))]
+    public partial string FormatoEstructura { get; set; } = "ZIP";
     [ObservableProperty] public partial string PatronNombre { get; set; } = string.Empty;
     [ObservableProperty] public partial string Aplicabilidad { get; set; } = string.Empty;
     [ObservableProperty] public partial string VigenteDesde { get; set; } = string.Empty;
@@ -184,7 +215,72 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
     public string ResumenAcuseArchivo => FormatearResumenOpcional(AcuseArchivoId, "Sin archivo de acuse adjunto (opcional).", "Archivo de acuse");
 
     private static string FormatearResumenOpcional(string valor, string vacio, string etiqueta) =>
-        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} vinculada · {FilaValorReglaEntrada.ReferenciaCorta(valor)}.";
+
+    public string IndicadorCatalogo => $"{_estructuras.Count} estructuras en el resultado";
+    public string IndicadorConfiguracion => $"{CamposEntrada.Count} campos · {ReglasEntrada.Count} reglas";
+    public string IndicadorCuadres => $"{_resultadosCuadre.Count} cuadres · {_resultadosCuadre.Count(x => x.Resultado == "NO_CUADRA")} con diferencias";
+    public string TotalEstructuras => _estructuras.Count.ToString(CultureInfo.InvariantCulture);
+    public string TotalCamposCatalogo => _estructuras.Sum(x => (long)x.CantidadCampos).ToString(CultureInfo.InvariantCulture);
+    public string TotalReglasCatalogo => _estructuras.Sum(x => (long)x.CantidadReglasCuadre).ToString(CultureInfo.InvariantCulture);
+    public string TotalCampos => CamposEntrada.Count.ToString(CultureInfo.InvariantCulture);
+    public string TotalReglas => ReglasEntrada.Count.ToString(CultureInfo.InvariantCulture);
+    public string TotalCuadres => _resultadosCuadre.Count.ToString(CultureInfo.InvariantCulture);
+    public string TotalDiferencias => _resultadosCuadre.Count(x => x.TieneDiferencia).ToString(CultureInfo.InvariantCulture);
+    private void NotificarCatalogo()
+    {
+        OnPropertyChanged(nameof(IndicadorCatalogo));
+        OnPropertyChanged(nameof(TotalEstructuras));
+        OnPropertyChanged(nameof(TotalCamposCatalogo));
+        OnPropertyChanged(nameof(TotalReglasCatalogo));
+    }
+    private void NotificarConfiguracion()
+    {
+        OnPropertyChanged(nameof(IndicadorConfiguracion));
+        OnPropertyChanged(nameof(TotalCampos));
+        OnPropertyChanged(nameof(TotalReglas));
+    }
+    private void NotificarCuadres()
+    {
+        OnPropertyChanged(nameof(IndicadorCuadres));
+        OnPropertyChanged(nameof(TotalCuadres));
+        OnPropertyChanged(nameof(TotalDiferencias));
+    }
+    private int _versionPreparacion;
+    private string _reportePreparado = string.Empty;
+
+    private void InvalidarPreparacion()
+    {
+        _versionPreparacion++;
+        _archivoGeneradoBytes = null;
+        _archivoGeneradoNombre = string.Empty;
+        TieneArchivoGenerado = false;
+        ResumenPreparacion = ResumenEnvio = string.Empty;
+        _resultadosCuadre.Clear();
+        PaginadorCuadres.RefrescarFuente(_resultadosCuadre);
+        NotificarCuadres();
+        if (_reportePreparado.Length > 0 && ReporteEnvioId == _reportePreparado)
+        {
+            ReporteEnvioId = string.Empty;
+        }
+
+        _reportePreparado = string.Empty;
+    }
+
+    partial void OnCodigoEstructuraPrepararChanged(string value) => InvalidarPreparacion();
+    partial void OnPeriodoPrepararIdChanged(string value) => InvalidarPreparacion();
+    partial void OnReemplazaEmisionIdChanged(string value) => InvalidarPreparacion();
+    partial void OnEsCargaInicialChanged(bool value) => InvalidarPreparacion();
+    partial void OnReporteEnvioIdChanged(string value) => ResumenEnvio = string.Empty;
+    partial void OnFiltroCodigoChanged(string value) => InvalidarCatalogo();
+    partial void OnSoloVigentesChanged(bool value) => InvalidarCatalogo();
+    partial void OnFechaReferenciaCatalogoChanged(string value) => InvalidarCatalogo();
+
+    private void InvalidarCatalogo()
+    {
+        CancelarConsultaActiva(ListarEstructurasCommand);
+        LimpiarCatalogo();
+    }
 
     partial void OnCuentaReglaSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
     {
@@ -249,6 +345,14 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
         }
     }
 
+    partial void OnEstructuraSeleccionadaChanging(FilaEstructuraCatalogoTabla? oldValue, FilaEstructuraCatalogoTabla? newValue)
+    {
+        if (oldValue is not null && RequiereEstructuraId == oldValue.EstructuraId)
+            RequiereEstructuraId = string.Empty;
+        if (oldValue is not null && CodigoEstructuraPreparar == oldValue.Codigo)
+            CodigoEstructuraPreparar = string.Empty;
+    }
+
     [RelayCommand]
     private void PrecargarDesdeSesion()
     {
@@ -292,6 +396,7 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
             static r => r.Error,
             r =>
             {
+                EstructuraSeleccionada = null;
                 _estructuras.Clear();
                 foreach (var e in r.Estructuras)
                 {
@@ -307,10 +412,7 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
                 }
 
                 PaginadorEstructuras.RefrescarFuente(_estructuras);
-                PublicarAviso(TipoNotificacion.Informacion,
-                    _estructuras.Count == 0
-                        ? "No se encontraron estructuras para el filtro indicado."
-                        : $"Se cargaron {_estructuras.Count} estructuras.");
+                NotificarCatalogo();
             },
             LimpiarCatalogo,
             () => _estructuras.Count > 0,
@@ -331,6 +433,7 @@ public sealed partial class PantallaEstructurasReporteViewModel(CanalServicio ca
         _estructuras.Clear();
         EstructuraSeleccionada = null;
         PaginadorEstructuras.RefrescarFuente(_estructuras);
+        NotificarCatalogo();
     }
 
     protected override void AlCambiarUsuario()

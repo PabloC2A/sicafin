@@ -1,6 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:kpi="using:SICAFIN.Escritorio.Controles.Tarjetas"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -9,7 +13,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaProductosCredito"
              x:DataType="pan:PantallaProductosCreditoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina
                                Titulo="Productos de crédito"
                                RutaNavegacion="Inicio › Administración › Productos › Productos de crédito"
@@ -17,16 +21,20 @@
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <WrapPanel ItemSpacing="8" LineSpacing="6">
             <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
             <Button Classes="boton-primario" Content="Definir producto"
-                    Command="{Binding AbrirDefinirProductoCommand}" IsEnabled="{Binding PuedeEditar}" />
+                    Command="{Binding AbrirDefinirProductoCommand}" IsEnabled="{Binding PuedeEscribir}" />
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <TabControl>
-        <TabItem Header="Consultar productos">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Operación de regulación en curso" AutomationProperties.LiveSetting="Polite" />
+      <diseno:GrillaCamposAdaptativa ColumnasMaximas="1" AnchoColapso="720" ColumnSpacing="12" RowSpacing="8">
+        <kpi:TarjetaKpi Etiqueta="Productos consultados" Valor="{Binding PaginasProductos.TotalRegistros}" Subtexto="Resultados cargados" />
+      </diseno:GrillaCamposAdaptativa>
+      <StackPanel Spacing="16">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Catálogo de productos de crédito" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -40,21 +48,59 @@
             <Border x:Name="TarjetaResultado" Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Productos encontrados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <tablas:TablaTexto DataContext="{Binding TablaProductos}" />
+                <tablas:TablaEstandar AnchoMinimoContenido="1000" IsVisible="{Binding PaginasProductos.HayResultados}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="2.5*,110,125,125,225,105,92" ColumnSpacing="12">
+                      <TextBlock Grid.Column="0" Text="PRODUCTO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="MÉTODO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="TASA" HorizontalAlignment="Right" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="MONTOS" HorizontalAlignment="Right" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="5" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="6" Text="ACCIÓN" Classes="encabezado-lista-entidad" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginasProductos.Elementos}" MaxHeight="480">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:PantallaProductosCreditoViewModel+FilaProducto">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="2.5*,110,125,125,225,105,92" ColumnSpacing="12" MinHeight="52">
+                              <TextBlock Grid.Column="0" Text="{Binding Nombre}" ToolTip.Tip="{Binding Nombre}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding Codigo}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Text="{Binding Metodo}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="3" Text="{Binding Tasa}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="4" Text="{Binding Montos}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                              <prim:InsigniaEstado Grid.Column="5" Texto="{Binding Estado}" Tipo="{Binding TipoEstado}" VerticalAlignment="Center" />
+                              <Button Grid.Column="6" Classes="boton-accion-fila"
+                                      ToolTip.Tip="Gestionar producto" AutomationProperties.Name="{Binding Nombre, StringFormat='Gestionar {0}'}"
+                                      Command="{Binding $parent[pan:PantallaProductosCredito].((pan:PantallaProductosCreditoViewModel)DataContext).GestionarProductoCommand}"
+                                      CommandParameter="{Binding}" VerticalAlignment="Center">
+                                <material:MaterialIcon Kind="Pencil" Width="18" Height="18" />
+                              </Button>
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding PaginasProductos}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+                <TextBlock Text="Sin productos para mostrar." IsVisible="{Binding PaginasProductos.Vacio}" Classes="texto-secundario" />
               </StackPanel>
             </Border>
           </StackPanel>
-        </TabItem>
-
-        <TabItem Header="Riesgo y ciclo de vida">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+        <TextBlock Text="Gestión del producto seleccionado" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Evaluación de riesgo (SEPS-2025-0174)" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Nivel de riesgo" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding NivelesRiesgo}" SelectedItem="{Binding NivelRiesgo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Nivel de riesgo"/>
+                    <ComboBox ItemsSource="{Binding NivelesRiesgo}" SelectedItem="{Binding RiesgoSeleccionado}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaProductosCreditoViewModel+OpcionCodigo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Nivel de riesgo"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de evaluación (DD/MM/AAAA)" Classes="etiqueta-campo" />
@@ -71,12 +117,8 @@
                 <TextBlock Text="Activar, suspender o retirar producto" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Producto de crédito *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding ProductosDisponibles}"
-                              SelectedItem="{Binding ProductoGestionSeleccionado}"
-                              HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionProductoCreditoCatalogo}"
-                              AutomationProperties.Name="Producto de crédito a gestionar" />
+                    <TextBlock Text="Producto seleccionado" Classes="etiqueta-campo" />
+                    <TextBlock Text="{Binding ProductoFilaSeleccionado.Nombre, FallbackValue='Selecciona un producto del catálogo'}" TextWrapping="Wrap" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
@@ -92,17 +134,16 @@
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
-                  <Button Classes="boton-primario" Content="Activar producto" Command="{Binding ActivarProductoCommand}" Margin="0,0,8,4" />
-                  <Button Classes="boton-secundario" Content="Suspender producto" Command="{Binding SolicitarSuspensionCommand}" Margin="0,0,8,4" />
-                  <Button Classes="boton-secundario" Content="Retirar producto" Command="{Binding SolicitarRetiroCommand}" Margin="0,0,0,4" />
+                  <Button Classes="boton-primario" Content="Activar producto" Command="{Binding ActivarProductoCommand}" IsEnabled="{Binding PermiteActivarSeleccion}" Margin="0,0,8,4" />
+                  <Button Classes="boton-secundario" Content="Suspender producto" Command="{Binding SolicitarSuspensionCommand}" IsEnabled="{Binding PermiteSuspenderSeleccion}" Margin="0,0,8,4" />
+                  <Button Classes="boton-secundario" Content="Retirar producto" Command="{Binding SolicitarRetiroCommand}" IsEnabled="{Binding PermiteRetirarSeleccion}" Margin="0,0,0,4" />
                 </WrapPanel>
                 <SelectableTextBlock Text="{Binding ResumenProducto}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenProducto, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
             </Border>
           </StackPanel>
-        </TabItem>
-      </TabControl>
+      </StackPanel>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

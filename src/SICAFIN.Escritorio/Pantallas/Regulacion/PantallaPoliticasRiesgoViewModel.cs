@@ -2,11 +2,11 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
-using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -16,16 +16,21 @@ public sealed record FormularioFijarPoliticaRiesgo(PantallaPoliticasRiesgoViewMo
 /// <summary>Bandas de calificación, políticas de provisión y reglas de cumplimiento normativo.</summary>
 public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativaViewModel, IPantalla
 {
+    public CatalogoReferenciasRegulacion Referencias { get; }
+
     public PantallaPoliticasRiesgoViewModel(CanalServicio canal) : base(canal)
     {
-        TablaBandas.FilaSeleccionada += fila =>
+        Referencias = new(canal, "SEGMENTOS", "MATRICES", "GRUPOS");
+        TablaBandas.FilaSeleccionada += SeleccionarBanda;
+    }
+
+    private void SeleccionarBanda(FilaTexto fila)
+    {
+        if (fila.Id is { Length: > 0 } id)
         {
-            if (fila.Id is { Length: > 0 } id)
-            {
-                ProvMatrizId = id;
-                Canal.Operativo.UltimaMatrizCalificacionId = id;
-            }
-        };
+            ProvMatrizId = id;
+            Canal.Operativo.UltimaMatrizCalificacionId = id;
+        }
     }
 
     /// <inheritdoc />
@@ -41,12 +46,14 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
         Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();
 
-    public IReadOnlyList<string> TiposElemento { get; } = ["BANDA_CALIFICACION", "POLITICA_PROVISION", "REGLA_CUMPLIMIENTO"];
-    public IReadOnlyList<string> TiposActivo { get; } = [string.Empty, "CARTERA", "CUENTA_POR_COBRAR", "OTRO_ACTIVO", "INVERSION", "BIEN_ADJUDICADO"];
-    public IReadOnlyList<string> MetodosCalificacion { get; } = ["DIAS_MORA", "CUALITATIVO", "DOCEAVOS"];
-    public IReadOnlyList<string> TiposControl { get; } = ["PREVENTIVO", "DETECTIVO"];
-    public IReadOnlyList<string> Momentos { get; } = ["TRANSACCION", "CIERRE_DIARIO", "CIERRE_MENSUAL"];
-    public IReadOnlyList<string> Severidades { get; } = ["BLOQUEO", "ALERTA"];
+    private static OpcionRegulacion[] Opciones(params string[] codigos) => codigos.Select(c => new OpcionRegulacion(c)).ToArray();
+    public IReadOnlyList<OpcionRegulacion> TiposElemento { get; } = Opciones("BANDA_CALIFICACION", "POLITICA_PROVISION", "REGLA_CUMPLIMIENTO");
+    public IReadOnlyList<OpcionRegulacion> TiposActivo { get; } = Opciones("", "CARTERA", "CUENTA_POR_COBRAR", "OTRO_ACTIVO", "INVERSION", "BIEN_ADJUDICADO");
+    public IReadOnlyList<OpcionRegulacion> ActivosBanda { get; } = Opciones("CARTERA", "CUENTA_POR_COBRAR", "OTRO_ACTIVO", "INVERSION", "BIEN_ADJUDICADO");
+    public IReadOnlyList<OpcionRegulacion> MetodosCalificacion { get; } = Opciones("DIAS_MORA", "CUALITATIVO", "DOCEAVOS");
+    public IReadOnlyList<OpcionRegulacion> TiposControl { get; } = Opciones("PREVENTIVO", "DETECTIVO");
+    public IReadOnlyList<OpcionRegulacion> Momentos { get; } = Opciones("TRANSACCION", "CIERRE_DIARIO", "CIERRE_MENSUAL");
+    public IReadOnlyList<OpcionRegulacion> Severidades { get; } = Opciones("BLOQUEO", "ALERTA");
 
     public TablaTextoViewModel TablaBandas { get; } = new("CATEGORÍA", "ACTIVO", "MÉTODO", "RANGO", "DESDE");
     public TablaTextoViewModel TablaProvisiones { get; } = new("POLÍTICA", "MATRIZ", "% PROVISIÓN", "DESDE", "HASTA");
@@ -141,7 +148,7 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
     public string ResumenReglaGrupo => FormatearResumen(ReglaGrupoId, "Sin grupo de caja vinculado (opcional).", "Grupo vinculado");
 
     private static string FormatearResumen(string valor, string vacio, string etiqueta) =>
-        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta}: referencia seleccionada.";
 
     partial void OnResolucionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
     {
@@ -206,14 +213,14 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
             {
                 TablaBandas.Cargar(r.BandasCalificacion.Select(b => new FilaTexto(
                     b.Categoria,
-                    b.TipoActivo,
-                    b.Metodo,
+                    EtiquetasRegulacion.Visible(b.TipoActivo),
+                    EtiquetasRegulacion.Visible(b.Metodo),
                     $"{FormatosOperativos.FormatearPorcentaje(b.PctMinimo)} - {FormatosOperativos.FormatearPorcentaje(b.PctMaximo)}",
                     FechaVisible.Formatear(b.VigenteDesde),
                     b.MatrizCalificacionId)));
                 TablaProvisiones.Cargar(r.PoliticasProvision.Select(p => new FilaTexto(
-                    p.PoliticaProvisionId,
-                    p.MatrizCalificacionId,
+                    $"Provisión · {FechaVisible.Formatear(p.VigenteDesde)}",
+                    r.BandasCalificacion.FirstOrDefault(b => b.MatrizCalificacionId == p.MatrizCalificacionId)?.Categoria ?? "Banda vinculada",
                     FormatosOperativos.FormatearPorcentaje(p.PctProvision),
                     FechaVisible.Formatear(p.VigenteDesde),
                     FechaVisible.Formatear(p.VigenteHasta),
@@ -221,9 +228,9 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
                 TablaReglas.Cargar(r.ReglasCumplimiento.Select(x => new FilaTexto(
                     x.Codigo,
                     x.Descripcion,
-                    x.TipoControl,
-                    x.Momento,
-                    x.Severidad,
+                    EtiquetasRegulacion.Visible(x.TipoControl),
+                    EtiquetasRegulacion.Visible(x.Momento),
+                    EtiquetasRegulacion.Visible(x.Severidad),
                     x.ReglaId)));
                 if (r.BandasCalificacion.FirstOrDefault() is { } primera)
                 {
@@ -266,7 +273,11 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
             CerrarVersionAnterior = CerrarVersionAnterior,
         };
 
-        var estrategia = EstrategiasPolitica.GetValueOrDefault(TipoElemento) ?? EstrategiasPolitica["REGLA_CUMPLIMIENTO"];
+        if (!EstrategiasPolitica.TryGetValue(TipoElemento, out var estrategia))
+        {
+            AvisarError("Seleccione un tipo de política válido.");
+            return;
+        }
         if (estrategia.Aplicar(this, resStr, solicitud) is { } errorValidacion)
         {
             AvisarError(errorValidacion);
@@ -289,7 +300,7 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
                     ProvMatrizId = banda.MatrizCalificacionId;
                 }
 
-                ResumenPolitica = $"Elemento registrado: {r.Politica.TipoElemento}.";
+                ResumenPolitica = $"Elemento registrado: {EtiquetasRegulacion.Visible(r.Politica.TipoElemento)}.";
                 CerrarFormularioFlotanteAlExito();
                 AvisarExito("Política de riesgo o cumplimiento fijada.");
             },
@@ -319,7 +330,7 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
             {
                 ArticuloId = art.ToString("D"),
                 TipoActivo = modelo.BandaTipoActivo,
-                SegmentoId = seg,
+                SegmentoId = modelo.BandaTipoActivo == "CARTERA" ? seg : string.Empty,
                 Categoria = modelo.BandaCategoria.Trim(),
                 Metodo = modelo.BandaMetodo,
                 PctMinimo = pctMin,
@@ -410,14 +421,32 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
         TablaReglas.Limpiar();
     }
 
+    partial void OnFiltroTipoActivoChanged(string value) => InvalidarPoliticas();
+    partial void OnFiltroSegmentoIdChanged(string value) => InvalidarPoliticas();
+    partial void OnFiltroMatrizIdChanged(string value) => InvalidarPoliticas();
+    partial void OnFiltroGrupoIdChanged(string value) => InvalidarPoliticas();
+    partial void OnFechaReferenciaChanged(string value) => InvalidarPoliticas();
+    partial void OnSoloVigentesChanged(bool value) => InvalidarPoliticas();
+
+    private void InvalidarPoliticas()
+    {
+        CancelarConsultaActiva(ConsultarPoliticasCommand);
+        TablaBandas.Limpiar();
+        TablaProvisiones.Limpiar();
+        TablaReglas.Limpiar();
+    }
+
     protected override void AlCambiarUsuario()
     {
+        Referencias.Limpiar();
         base.AlCambiarUsuario();
         CancelarConsultaActiva(ConsultarPoliticasCommand);
     }
 
     protected override void AlLiberar()
     {
+        Referencias.Limpiar();
+        TablaBandas.FilaSeleccionada -= SeleccionarBanda;
         CancelarConsultaActiva(ConsultarPoliticasCommand);
         base.AlLiberar();
     }
@@ -448,11 +477,23 @@ public sealed partial class PantallaPoliticasRiesgoViewModel : PantallaOperativa
             return;
         }
 
+        var version = VersionSesion;
+        await Referencias.RecargarAsync(ct);
+        if (!EsSesionVigente(version) || ct.IsCancellationRequested)
+        {
+            return;
+        }
+
         var organosTask = ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
         var consultaTask = ConsultarPoliticasCommand.CanExecute(null) ? ConsultarPoliticasCommand.ExecuteAsync(null) : Task.CompletedTask;
         await Task.WhenAll(organosTask, consultaTask);
 
-        var (_, resoluciones, aviso) = await organosTask.ConfigureAwait(false);
+        var (_, resoluciones, aviso) = await organosTask;
+        if (ct.IsCancellationRequested)
+        {
+            return;
+        }
+
         ResolucionesDisponibles.Clear();
         foreach (var resolucion in resoluciones)
         {

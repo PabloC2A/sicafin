@@ -14,7 +14,7 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
-        <diseno:GrillaCamposAdaptativa AnchoColapso="510" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="510" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Período contable" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
@@ -23,7 +23,7 @@
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de estado financiero" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.TiposEstado}" SelectedItem="{Binding Pantalla.TipoEstado}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de estado financiero"/>
+            <ComboBox ItemsSource="{Binding Pantalla.TiposEstado}" SelectedItem="{Binding Pantalla.TipoSeleccionado}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:TipoEstadoFinanciero}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de estado financiero"/>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Archivo adjunto (opcional)" Classes="etiqueta-campo" />

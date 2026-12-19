@@ -178,7 +178,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
     public string ResumenLicitudArchivo => FormatearResumenOpcional(LicitudArchivoId, "Sin archivo de respaldo vinculado (opcional).", "Archivo de respaldo");
 
     private static string FormatearResumenOpcional(string valor, string vacio, string etiqueta) =>
-        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta}.";
 
     private static string FormatearResumenConNombre(string id, string detalle, string vacio)
     {
@@ -187,9 +187,28 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
             return vacio;
         }
 
+        // Los identificadores internos se conservan para las solicitudes, no se exponen en la interfaz.
         return string.IsNullOrWhiteSpace(detalle)
-            ? $"Vinculado ({id.Trim()})."
-            : $"{detalle} ({id.Trim()}).";
+            ? "Registro vinculado."
+            : $"{detalle}.";
+    }
+
+    partial void OnIdentificacionPersonaBusquedaChanged(string value)
+    {
+        BuscarPersonaCommand.Cancel();
+        PersonaId = NombrePersonaEncontrada = string.Empty;
+    }
+
+    partial void OnIdentificacionEvalBusquedaChanged(string value)
+    {
+        BuscarEvalPersonaOSocioCommand.Cancel();
+        EvalPersonaId = EvalSocioId = NombreEvalPersonaEncontrada = string.Empty;
+    }
+
+    partial void OnNumeroCuentaAhorroEvalBusquedaChanged(string value)
+    {
+        BuscarCuentaAhorroEvalCommand.Cancel();
+        EvalCuentaAhorroId = ResumenCuentaAhorroEncontrada = string.Empty;
     }
 
     partial void OnNombrePersonaEncontradaChanged(string value) => OnPropertyChanged(nameof(ResumenPersona));
@@ -238,6 +257,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
     private Task BuscarPersonaAsync(CancellationToken ct) =>
         BuscarPersonaPorDocumentoAsync(
             IdentificacionPersonaBusqueda,
+            () => IdentificacionPersonaBusqueda,
             socio =>
             {
                 PersonaId = socio.PersonaId;
@@ -249,6 +269,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
     private Task BuscarEvalPersonaOSocioAsync(CancellationToken ct) =>
         BuscarPersonaPorDocumentoAsync(
             IdentificacionEvalBusqueda,
+            () => IdentificacionEvalBusqueda,
             socio =>
             {
                 EvalPersonaId = socio.PersonaId;
@@ -263,6 +284,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
 
     private async Task BuscarPersonaPorDocumentoAsync(
         string identificacion,
+        Func<string> identificacionActual,
         Action<SocioRapidoEncontrado> asignarResultado,
         CancellationToken ct)
     {
@@ -280,6 +302,11 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
             documento,
             Plazo(),
             ct);
+        ct.ThrowIfCancellationRequested();
+        if (!string.Equals(documento, identificacionActual().Trim(), StringComparison.Ordinal))
+        {
+            return;
+        }
         if (socio is null)
         {
             PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró ninguna persona registrada con esa identificación.");
@@ -293,11 +320,17 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
     [RelayCommand]
     private async Task BuscarCuentaAhorroEvalAsync(CancellationToken ct)
     {
+        var numeroCuenta = NumeroCuentaAhorroEvalBusqueda.Trim();
         var (cuentaId, resumen, aviso) = await ConsultasRapidasCanal.ResolverCuentaAhorroAsync(
             Canal,
-            NumeroCuentaAhorroEvalBusqueda,
+            numeroCuenta,
             Plazo(),
             ct);
+        ct.ThrowIfCancellationRequested();
+        if (ct.IsCancellationRequested || !string.Equals(numeroCuenta, NumeroCuentaAhorroEvalBusqueda.Trim(), StringComparison.Ordinal))
+        {
+            return;
+        }
         if (string.IsNullOrWhiteSpace(cuentaId))
         {
             PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró la cuenta de ahorro.");
@@ -378,7 +411,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
                 Canal.Operativo.UltimaContraparteId = r.ContraparteId;
                 DdId = r.DdId;
                 LicitudContraparteId = r.ContraparteId;
-                ResumenDiligencia = $"Diligencia {r.DdId} · Contraparte {r.ContraparteId} · Etapa {r.Etapa} · Resultado {r.Resultado} · Bloquea operaciones: {(r.BloqueaOperaciones ? "Sí" : "No")}. {r.AvisoOficial}".Trim();
+                ResumenDiligencia = $"Diligencia registrada · Etapa {EtiquetaPrevencion.DeCodigo(r.Etapa)} · Resultado {EtiquetaPrevencion.DeCodigo(r.Resultado)} · Bloquea operaciones: {(r.BloqueaOperaciones ? "Sí" : "No")}. {r.AvisoOficial}".Trim();
                 AvisarExito("Debida diligencia iniciada.");
             },
             ct);
@@ -483,7 +516,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
             {
                 Canal.Operativo.UltimaDiligenciaId = r.DdId;
                 Canal.Operativo.UltimaContraparteId = r.ContraparteId;
-                ResumenConozca = $"Formulario {r.FormularioId} · Riesgo {r.NivelRiesgo} ({FormatosOperativos.FormatearPorcentaje(r.PuntajeTotalMillonesimas)}) · Etapa {r.EtapaDiligencia} · Resultado {r.ResultadoDiligencia}.";
+                ResumenConozca = $"Formulario registrado · Riesgo {EtiquetaPrevencion.DeCodigo(r.NivelRiesgo)} ({FormatosOperativos.FormatearPorcentaje(r.PuntajeTotalMillonesimas)}) · Etapa {EtiquetaPrevencion.DeCodigo(r.EtapaDiligencia)} · Resultado {EtiquetaPrevencion.DeCodigo(r.ResultadoDiligencia)}.";
                 AvisarExito("Formulario Conozca a su socio y perfil de riesgo registrados.");
             },
             ct);

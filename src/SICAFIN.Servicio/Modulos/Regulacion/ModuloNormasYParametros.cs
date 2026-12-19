@@ -44,6 +44,8 @@ public sealed class ModuloNormasYParametros : IModuloServicio
         servicios.AddScoped<IConflictoNormativoRepositorio, ConflictoNormativoRepositorio>();
         servicios.AddScoped<IObligacionReporteRepositorio, ObligacionReporteRepositorio>();
         servicios.AddScoped<IAlertaCumplimientoRepositorio, AlertaCumplimientoRepositorio>();
+        servicios.AddScoped<IReferenciasRegulacionRepositorio, ReferenciasRegulacionRepositorio>();
+        servicios.AddScoped<ServicioConsultarReferenciasRegulacion>();
         servicios.AddScoped<ServicioDefinirProductoDeAhorro>();
         servicios.AddScoped<ServicioDefinirProductoDeCredito>();
         servicios.AddScoped<ServicioConfigurarCanalesDePago>();

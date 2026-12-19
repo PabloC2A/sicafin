@@ -2,13 +2,46 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
-using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
+
+/// <summary>Etiquetas de presentación; los códigos originales se conservan en las solicitudes.</summary>
+public static class EtiquetasRegulacion
+{
+    public static string Visible(string codigo) => codigo switch
+    {
+        "EXPRESO_CAJAS" => "Expreso cajas",
+        "INTEGRACION_SFPS" => "Integración SFPS",
+        "EN_GESTION" => "En gestión",
+        "ABIERTA" => "Abierta",
+        "CERRADA" => "Cerrada",
+        "VIGENTE" => "Vigente",
+        "DEROGADO" => "Derogado",
+        "REFORMADO" => "Reformado",
+        "CUENTA_POR_COBRAR" => "Cuenta por cobrar",
+        "OTRO_ACTIVO" => "Otro activo",
+        "BIEN_ADJUDICADO" => "Bien adjudicado",
+        "DIAS_MORA" => "Días de mora",
+        "CIERRE_DIARIO" => "Cierre diario",
+        "CIERRE_MENSUAL" => "Cierre mensual",
+        "BANDA_CALIFICACION" => "Banda de calificación",
+        "POLITICA_PROVISION" => "Política de provisión",
+        "REGLA_CUMPLIMIENTO" => "Regla de cumplimiento",
+        "" => "Todos",
+        _ => System.Globalization.CultureInfo.CurrentCulture.TextInfo.ToTitleCase(codigo.ToLowerInvariant().Replace('_', ' ')),
+    };
+}
+
+/// <summary>Opción legible con su código de contrato.</summary>
+public sealed record OpcionRegulacion(string Codigo)
+{
+    public string Etiqueta => EtiquetasRegulacion.Visible(Codigo);
+}
 
 /// <summary>Formulario lateral para registrar normas y obligaciones normativas.</summary>
 public sealed record FormularioRegistrarNorma(PantallaNormasYAlertasViewModel Pantalla);
@@ -16,32 +49,39 @@ public sealed record FormularioRegistrarNorma(PantallaNormasYAlertasViewModel Pa
 /// <summary>Registro de normas, derogación de artículos y gestión de alertas de cumplimiento.</summary>
 public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaViewModel, IPantalla
 {
+    private readonly Dictionary<string, string> _etiquetas = new(StringComparer.OrdinalIgnoreCase);
     public PantallaNormasYAlertasViewModel(CanalServicio canal) : base(canal)
     {
-        TablaNormas.FilaSeleccionada += fila =>
+        TablaNormas.FilaSeleccionada += SeleccionarFilaNorma;
+        TablaArticulos.FilaSeleccionada += SeleccionarFilaArticulo;
+        TablaAlertas.FilaSeleccionada += SeleccionarFilaAlerta;
+    }
+
+    private void SeleccionarFilaNorma(FilaTexto fila)
+    {
+        if (fila.Id is { Length: > 0 } id)
         {
-            if (fila.Id is { Length: > 0 } id)
-            {
-                FiltroNormaId = DerogarNormaId = id;
-                Canal.Operativo.UltimaNormaId = id;
-            }
-        };
-        TablaArticulos.FilaSeleccionada += fila =>
+            FiltroNormaId = id;
+            Canal.Operativo.UltimaNormaId = id;
+        }
+    }
+
+    private void SeleccionarFilaArticulo(FilaTexto fila)
+    {
+        if (fila.Id is { Length: > 0 } id)
         {
-            if (fila.Id is { Length: > 0 } id)
-            {
-                DerogarArticuloId = id;
-                Canal.Operativo.UltimoArticuloNormaId = id;
-            }
-        };
-        TablaAlertas.FilaSeleccionada += fila =>
+            DerogarArticuloId = id;
+            Canal.Operativo.UltimoArticuloNormaId = id;
+        }
+    }
+
+    private void SeleccionarFilaAlerta(FilaTexto fila)
+    {
+        if (fila.Id is { Length: > 0 } id)
         {
-            if (fila.Id is { Length: > 0 } id)
-            {
-                AlertaCumplimientoId = id;
-                Canal.Operativo.UltimaAlertaCumplimientoId = id;
-            }
-        };
+            AlertaCumplimientoId = id;
+            Canal.Operativo.UltimaAlertaCumplimientoId = id;
+        }
     }
 
     /// <inheritdoc />
@@ -57,7 +97,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
         Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();
 
-    public IReadOnlyList<string> EstadosAlerta { get; } = [string.Empty, "ABIERTA", "EN_GESTION", "CERRADA"];
+    public IReadOnlyList<OpcionRegulacion> EstadosAlerta { get; } = [new(""), new("ABIERTA"), new("EN_GESTION"), new("CERRADA")];
 
     public TablaTextoViewModel TablaNormas { get; } = new("NÚMERO", "TÍTULO", "TIPO", "VIGENTE DESDE", "HASTA");
     public TablaTextoViewModel TablaArticulos { get; } = new("ARTÍCULO", "RESUMEN", "ESTADO", "ÁMBITO", "DEROGACIÓN");
@@ -164,10 +204,10 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
         "Sin archivo de evidencia adjunto (opcional).",
         "Archivo de evidencia vinculado");
 
-    private static string FormatearResumenOpcional(string valor, string mensajeVacio, string etiqueta) =>
+    private string FormatearResumenOpcional(string valor, string mensajeVacio, string etiqueta) =>
         string.IsNullOrWhiteSpace(valor)
             ? mensajeVacio
-            : $"{etiqueta} ({valor.Trim()}).";
+            : $"{etiqueta}: {_etiquetas.GetValueOrDefault(valor.Trim(), "referencia seleccionada")}.";
 
     partial void OnFiltroNormaSeleccionadaChanged(OpcionNormaCatalogo? value)
     {
@@ -232,7 +272,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
     private void PrecargarDesdeSesion()
     {
         var op = Canal.Operativo;
-        FiltroNormaId = NormaSuperiorId = DerogarNormaId = op.UltimaNormaId ?? string.Empty;
+        FiltroNormaId = NormaSuperiorId = op.UltimaNormaId ?? string.Empty;
         DerogarArticuloId = op.UltimoArticuloNormaId ?? string.Empty;
         AlertaCumplimientoId = op.UltimaAlertaCumplimientoId ?? string.Empty;
     }
@@ -263,18 +303,28 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
             static r => r.Error,
             r =>
             {
+                foreach (var n in r.Normas)
+                {
+                    _etiquetas[n.NormaId] = $"{n.Numero} · {n.Titulo}";
+                }
+
+                foreach (var a in r.Articulos)
+                {
+                    _etiquetas[a.ArticuloId] = $"Artículo {a.Numero} · {a.TextoResumen}";
+                }
+
                 TablaNormas.Cargar(r.Normas.Select(n => new FilaTexto(
                     n.Numero,
                     n.Titulo,
-                    n.TipoNorma,
+                    EtiquetasRegulacion.Visible(n.TipoNorma),
                     FechaVisible.Formatear(n.VigenteDesde),
                     FechaVisible.Formatear(n.VigenteHasta),
                     n.NormaId)));
                 TablaArticulos.Cargar(r.Articulos.Select(a => new FilaTexto(
                     a.Numero,
                     a.TextoResumen,
-                    a.EstadoVigencia,
-                    a.Ambito,
+                    EtiquetasRegulacion.Visible(a.EstadoVigencia),
+                    EtiquetasRegulacion.Visible(a.Ambito),
                     FechaVisible.Formatear(a.FechaDerogacion),
                     a.ArticuloId)));
                 TablaObligaciones.Cargar(r.Obligaciones.Select(o => new FilaTexto(
@@ -282,7 +332,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
                     o.Periodicidad,
                     o.HasDiaLimite ? $"Día {o.DiaLimite}" : $"{o.PlazoDiasEvento} d",
                     o.Formato,
-                    o.NormaId,
+                    _etiquetas.GetValueOrDefault(o.NormaId, "Norma vinculada"),
                     o.ObligacionId)));
                 if (r.Normas.FirstOrDefault() is { } primera && string.IsNullOrWhiteSpace(FiltroNormaId))
                 {
@@ -365,7 +415,8 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
                     DerogarArticuloId = primero.ArticuloId;
                 }
 
-                ResumenNormasAlertas = $"Norma {r.Norma.Numero} ({r.Norma.NormaId}) · {r.Articulos.Count} artículo(s) · {r.Obligaciones.Count} obligación(es).";
+                _etiquetas[r.Norma.NormaId] = $"{r.Norma.Numero} · {r.Norma.Titulo}";
+                ResumenNormasAlertas = $"Norma {r.Norma.Numero} · {r.Articulos.Count} artículo(s) · {r.Obligaciones.Count} obligación(es).";
                 CerrarFormularioFlotanteAlExito();
                 AvisarExito("Norma y obligaciones registradas.");
             },
@@ -395,11 +446,15 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
             NormaDerogatoriaId = normaDerogatoria,
         };
 
+        var normaSeleccionada = DerogarNormaId;
         Confirmar(
             "Derogar artículo normativo",
-            $"Se marcará como derogado el artículo {solicitud.ArticuloId} desde {FechaVisible.Formatear(fecha)}.",
+            $"Se marcará como derogado {ResumenDerogarArticulo} desde {FechaVisible.Formatear(fecha)}.",
             "Derogar artículo",
-            ct => EscribirAsync(
+            ct => DerogarNormaId != normaSeleccionada || !string.Equals(DerogarArticuloId, solicitud.ArticuloId, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(DerogarNormaId, solicitud.NormaDerogatoriaId, StringComparison.OrdinalIgnoreCase)
+                ? RechazarSeleccionCambiada()
+                : EscribirAsync(
                 "D12.DerogarArticuloNorma",
                 (id, token) =>
                 {
@@ -409,7 +464,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
                 static r => r.Exito && r.Articulo is not null ? null : ErrorPorDefecto(r.Error, "No se pudo derogar el artículo."),
                 r =>
                 {
-                    ResumenNormasAlertas = $"Artículo {r.Articulo.Numero} ({r.Articulo.ArticuloId}) en estado {r.Articulo.EstadoVigencia}.";
+                    ResumenNormasAlertas = $"Artículo {r.Articulo.Numero} en estado {EtiquetasRegulacion.Visible(r.Articulo.EstadoVigencia)}.";
                     AvisarExito("Artículo derogado.");
                 },
                 ct));
@@ -441,12 +496,17 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
             static r => r.Error,
             r =>
             {
+                foreach (var a in r.Alertas)
+                {
+                    _etiquetas[a.AlertaCumplimientoId] = $"{a.CodigoRegla} · {FechaVisible.Formatear(a.FechaCorteEvaluacion)}";
+                }
+
                 TablaAlertas.Cargar(r.Alertas.Select(a => new FilaTexto(
                     a.CodigoRegla,
                     FechaVisible.Formatear(a.FechaCorteEvaluacion),
                     $"{a.ValorMedido} / {a.ValorLimite}",
-                    a.Estado,
-                    a.ResultadoUltimaEvaluacion,
+                    EtiquetasRegulacion.Visible(a.Estado),
+                    EtiquetasRegulacion.Visible(a.ResultadoUltimaEvaluacion),
                     a.AlertaCumplimientoId)));
                 if (r.Alertas.FirstOrDefault() is { } primera && string.IsNullOrWhiteSpace(AlertaCumplimientoId))
                 {
@@ -471,6 +531,8 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
 
         if (!FormatosOperativos.TryParseUuid(AlertaCumplimientoId, out var alerta)
             || !FormatosOperativos.TryParseUuid(ResponsableId, out var responsable)
+            || ResponsableSeleccionado is null
+            || !string.Equals(ResponsableSeleccionado.UsuarioId, ResponsableId, StringComparison.OrdinalIgnoreCase)
             || string.IsNullOrWhiteSpace(AccionCorrectiva)
             || !FormatosOperativos.TryParseUuidOpcional(EvidenciaArchivoId, out var evidencia))
         {
@@ -497,7 +559,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
             r =>
             {
                 Canal.Operativo.UltimaAlertaCumplimientoId = r.Alerta.AlertaCumplimientoId;
-                ResumenNormasAlertas = $"Alerta {r.Alerta.CodigoRegla} en estado {r.Alerta.Estado}.";
+                ResumenNormasAlertas = $"Alerta {r.Alerta.CodigoRegla} en estado {EtiquetasRegulacion.Visible(r.Alerta.Estado)}.";
                 AvisarExito("Gestión de alerta registrada.");
             },
             ct);
@@ -528,9 +590,12 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
 
         Confirmar(
             "Cerrar alerta de cumplimiento",
-            $"Se cerrará la alerta {solicitud.AlertaCumplimientoId} verificando el cumplimiento normativo.",
+            $"Se cerrará {ResumenAlertaCumplimiento} verificando el cumplimiento normativo.",
             "Cerrar alerta",
-            ct => EscribirAsync(
+            ct => !string.Equals(AlertaCumplimientoId, solicitud.AlertaCumplimientoId, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(EvidenciaArchivoId.Trim(), solicitud.EvidenciaArchivoId, StringComparison.OrdinalIgnoreCase)
+                ? RechazarSeleccionCambiada()
+                : EscribirAsync(
                 "D12.CerrarAlertaCumplimiento",
                 (id, token) =>
                 {
@@ -544,6 +609,12 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
                     AvisarExito("Alerta de cumplimiento cerrada.");
                 },
                 ct));
+    }
+
+    private Task RechazarSeleccionCambiada()
+    {
+        AvisarError("La selección cambió. Revise los datos antes de continuar.");
+        return Task.CompletedTask;
     }
 
     private static bool TryParsearArticulos(string texto, out List<ArticuloNormaDatos> lista)
@@ -689,6 +760,27 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
         TablaObligaciones.Limpiar();
     }
 
+    partial void OnFiltroEnteIdChanged(string value) => InvalidarNormas();
+    partial void OnFiltroNormaIdChanged(string value) => InvalidarNormas();
+    partial void OnFechaReferenciaNormasChanged(string value) => InvalidarNormas();
+    partial void OnFiltroEstadoAlertaChanged(string value) => InvalidarAlertas();
+    partial void OnFiltroResponsableAlertaIdChanged(string value) => InvalidarAlertas();
+    partial void OnFiltroReglaAlertaIdChanged(string value) => InvalidarAlertas();
+
+    private void InvalidarNormas()
+    {
+        CancelarConsultaActiva(ConsultarNormasCommand);
+        TablaNormas.Limpiar();
+        TablaArticulos.Limpiar();
+        TablaObligaciones.Limpiar();
+    }
+
+    private void InvalidarAlertas()
+    {
+        CancelarConsultaActiva(ConsultarAlertasCommand);
+        TablaAlertas.Limpiar();
+    }
+
     protected override void AlCambiarUsuario()
     {
         base.AlCambiarUsuario();
@@ -697,6 +789,9 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
 
     protected override void AlLiberar()
     {
+        TablaNormas.FilaSeleccionada -= SeleccionarFilaNorma;
+        TablaArticulos.FilaSeleccionada -= SeleccionarFilaArticulo;
+        TablaAlertas.FilaSeleccionada -= SeleccionarFilaAlerta;
         CancelarConsultaActiva(ConsultarNormasCommand, ConsultarAlertasCommand);
         base.AlLiberar();
     }
@@ -734,7 +829,12 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
         var consultaTask = ConsultarNormasCommand.CanExecute(null) ? ConsultarNormasCommand.ExecuteAsync(null) : Task.CompletedTask;
         await Task.WhenAll(normasTask, usuariosTask, consultaTask);
 
-        var (normas, avisoNormas) = await normasTask.ConfigureAwait(false);
+        var (normas, avisoNormas) = await normasTask;
+        if (ct.IsCancellationRequested)
+        {
+            return;
+        }
+
         NormasDisponibles.Clear();
         NormasDisponibles.Add(new OpcionNormaCatalogo(string.Empty, "Sin norma seleccionada"));
         foreach (var norma in normas)
@@ -742,16 +842,31 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
             NormasDisponibles.Add(norma);
         }
 
+        foreach (var n in normas)
+        {
+            _etiquetas[n.NormaId] = n.Etiqueta;
+        }
+
         FiltroNormaSeleccionada = SeleccionarNorma(FiltroNormaId);
         DerogarNormaSeleccionada = SeleccionarNorma(DerogarNormaId);
         NormaSuperiorSeleccionada = SeleccionarNorma(NormaSuperiorId);
 
-        var (usuarios, avisoUsuarios) = await usuariosTask.ConfigureAwait(false);
+        var (usuarios, avisoUsuarios) = await usuariosTask;
+        if (ct.IsCancellationRequested)
+        {
+            return;
+        }
+
         UsuariosDisponibles.Clear();
         UsuariosDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin responsable asignado"));
         foreach (var usuario in usuarios)
         {
             UsuariosDisponibles.Add(usuario);
+        }
+
+        foreach (var u in usuarios)
+        {
+            _etiquetas[u.UsuarioId] = u.Etiqueta;
         }
 
         FiltroResponsableSeleccionado = SeleccionarUsuario(FiltroResponsableAlertaId);

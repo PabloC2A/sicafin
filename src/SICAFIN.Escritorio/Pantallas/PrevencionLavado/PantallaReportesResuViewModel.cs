@@ -1,11 +1,11 @@
 ﻿using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.PrevencionLavado;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
-using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -18,6 +18,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
     /// <inheritdoc />
     private string _nombreArchivo = "resu.txt";
     private string _contenidoArchivo = string.Empty;
+    private string? _emisionGenerada;
 
     public PantallaReportesResuViewModel(CanalServicio canal) : base(canal)
     {
@@ -44,12 +45,26 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>
         Canal.Cliente<ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient>();
 
-    public IReadOnlyList<string> EstadosFiltro { get; } = [string.Empty, "GENERADO", "ENVIADO", "RECHAZADO"];
+    public IReadOnlyList<OpcionPrevencion> EstadosFiltro { get; } = [new("", "Todos"), new("GENERADO", "Generado"), new("ENVIADO", "Enviado"), new("RECHAZADO", "Rechazado")];
 
     public TablaTextoViewModel TablaResu { get; } = new("EMISIÓN", "CORTE", "VERSIÓN", "REGISTROS", "ESTADO");
     public TablaTextoViewModel TablaLineas { get; } = new("LÍNEA", "TRANSACCIÓN", "SOCIO", "VALOR", "UMBRAL");
 
-    [ObservableProperty] public partial string FiltroEstado { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EstadoFiltroSeleccionado))]
+    public partial string FiltroEstado { get; set; } = string.Empty;
+
+    public OpcionPrevencion? EstadoFiltroSeleccionado
+    {
+        get => EstadosFiltro.FirstOrDefault(opcion => opcion.Codigo == FiltroEstado);
+        set
+        {
+            if (value is not null)
+            {
+                FiltroEstado = value.Codigo;
+            }
+        }
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenPeriodoContable))]
@@ -98,8 +113,10 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
         "Sin archivo de acuse adjunto (opcional).",
         "Archivo de acuse");
 
+    [ObservableProperty] public partial string ResumenIndicadores { get; private set; } = "Sin emisiones consultadas.";
+
     private static string FormatearResumenOpcional(string valor, string vacio, string etiqueta) =>
-        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta}.";
 
     [RelayCommand]
     private void AbrirGenerarResu()
@@ -116,6 +133,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
         var op = Canal.Operativo;
         PeriodoContableId = op.UltimoPeriodoContableId ?? string.Empty;
         ReporteEmitidoId = op.UltimoReporteEmitidoId ?? string.Empty;
+        _emisionGenerada = null;
     }
 
     [RelayCommand]
@@ -129,13 +147,15 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
             static r => r.Error,
             r =>
             {
+                _emisionGenerada = null;
                 TablaResu.Cargar(r.Reportes.Select(x => new FilaTexto(
-                    x.ReporteEmitidoId,
+                    $"Emisión v{x.Version}",
                     FechaVisible.Formatear(x.FechaCorte),
                     $"v{x.Version}{(x.EsNoResu ? " (NO RESU)" : string.Empty)}",
                     x.Registros.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    x.Estado,
+                    EtiquetaPrevencion.DeCodigo(x.Estado),
                     x.ReporteEmitidoId)));
+                ResumenIndicadores = $"{r.Reportes.Count} emisión(es) · {r.Reportes.Count(x => !x.EsNoResu)} RESU · {r.Reportes.Count(x => x.EsNoResu)} NO RESU · {r.Reportes.Count(x => x.Estado == "ENVIADO")} enviada(s).";
                 if (r.Reportes.FirstOrDefault() is { } primero && string.IsNullOrWhiteSpace(ReporteEmitidoId))
                 {
                     ReporteEmitidoId = primero.ReporteEmitidoId;
@@ -146,7 +166,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
             },
             "No se pudieron consultar los reportes RESU.",
             ct,
-            TablaResu.Limpiar);
+            LimpiarConsultaResu);
 
     [RelayCommand]
     private async Task GenerarResuAsync(CancellationToken ct)
@@ -181,6 +201,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
             {
                 Canal.Operativo.UltimoReporteEmitidoId = r.ReporteEmitidoId;
                 ReporteEmitidoId = r.ReporteEmitidoId;
+                _emisionGenerada = r.ReporteEmitidoId;
                 _nombreArchivo = string.IsNullOrWhiteSpace(r.NombreArchivoSugerido) ? $"resu-{r.Anio}-{r.Mes:00}.txt" : r.NombreArchivoSugerido;
                 _contenidoArchivo = r.ContenidoArchivo ?? string.Empty;
                 TablaLineas.Cargar(r.Lineas.Select(l => new FilaTexto(
@@ -189,7 +210,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
                     l.SocioId,
                     FormatosOperativos.FormatearDolares(l.Valor?.Centavos ?? 0),
                     FormatosOperativos.FormatearDolares(l.UmbralAplicado?.Centavos ?? 0))));
-                ResumenResu = $"Emisión {r.ReporteEmitidoId} · {(r.EsNoResu ? "NO RESU" : "RESU")} v{r.Version} · {r.Registros} registro(s) · Total {FormatosOperativos.FormatearDolares(r.TotalReportado?.Centavos ?? 0)} · SHA-256 {r.Sha256Archivo}.";
+                ResumenResu = $"Emisión · {(r.EsNoResu ? "NO RESU" : "RESU")} v{r.Version} · {r.Registros} registro(s) · Total {FormatosOperativos.FormatearDolares(r.TotalReportado?.Centavos ?? 0)} · SHA-256 {r.Sha256Archivo}.";
                 CerrarFormularioFlotanteAlExito();
                 AvisarExito("Reporte RESU generado localmente.");
             },
@@ -204,7 +225,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
             return;
         }
 
-        if (!FormatosOperativos.TryParseUuid(ReporteEmitidoId, out var reporte)
+        if (!EsEmisionActual(ReporteEmitidoId) || !FormatosOperativos.TryParseUuid(ReporteEmitidoId, out var reporte)
             || !FormatosOperativos.TryParseFechaIso(FechaEnvio, out var fechaEnvio)
             || string.IsNullOrWhiteSpace(AcuseRecibo)
             || !FormatosOperativos.TryParseUuidOpcional(AcuseArchivoId, out var archivoId))
@@ -224,9 +245,13 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
 
         Confirmar(
             "Registrar constancia manual de RESU",
-            $"Se registrará el envío {(Rechazado ? "rechazado" : "recibido")} de la emisión {solicitud.ReporteEmitidoId} el {FechaVisible.Formatear(fechaEnvio)}. Esta acción no transmite reportes a la UAFE.",
+            $"Se registrará el envío {(Rechazado ? "rechazado" : "recibido")} de la emisión seleccionada el {FechaVisible.Formatear(fechaEnvio)}. Esta acción no transmite reportes a la UAFE.",
             "Registrar envío",
-            ct => EscribirAsync(
+            ct => !EsEmisionActual(solicitud.ReporteEmitidoId) || solicitud.ReporteEmitidoId != ReporteEmitidoId
+                || solicitud.AcuseRecibo != AcuseRecibo.Trim() || solicitud.Rechazado != Rechazado
+                || !FormatosOperativos.TryParseFechaIso(FechaEnvio, out var fechaActual) || fechaActual != solicitud.FechaEnvio
+                || !FormatosOperativos.TryParseUuidOpcional(AcuseArchivoId, out var acuseActual) || acuseActual != solicitud.AcuseArchivoId
+                ? Task.CompletedTask : EscribirAsync(
                 "D11.RegistrarEnvioResu",
                 (id, token) =>
                 {
@@ -236,7 +261,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
                 static r => r.Exito ? null : ErrorPorDefecto(r.Error, "No se pudo registrar el envío del RESU."),
                 r =>
                 {
-                    ResumenResu = $"Emisión {r.ReporteEmitidoId} · Estado {r.Estado} · Acuse {r.AcuseRecibo} · En plazo: {(r.DentroDePlazo ? "Sí" : "No")}.";
+                    ResumenResu = $"Emisión · Estado {EtiquetaPrevencion.DeCodigo(r.Estado)} · Acuse {r.AcuseRecibo} · En plazo: {(r.DentroDePlazo ? "Sí" : "No")}.";
                     AvisarExito("Constancia manual de envío RESU registrada.");
                 },
                 ct));
@@ -246,17 +271,59 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
     private Task GuardarArchivoResuAsync(CancellationToken ct) =>
         _contenidoArchivo.Length == 0
             ? Task.CompletedTask
-            : GuardarArchivoAsync(_nombreArchivo, Encoding.UTF8.GetBytes(_contenidoArchivo), ct);
+            : GuardarArchivoResuConCancelacionAsync(ct);
+
+    private async Task GuardarArchivoResuConCancelacionAsync(CancellationToken ct)
+    {
+        try
+        {
+            await GuardarArchivoAsync(_nombreArchivo, Encoding.UTF8.GetBytes(_contenidoArchivo), ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Cancelar el selector de destino no es un error de guardado.
+        }
+    }
+
+    private bool EsEmisionActual(string id) =>
+        id.Length > 0 && (string.Equals(id, _emisionGenerada, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(id, TablaResu.Seleccionada?.Id, StringComparison.OrdinalIgnoreCase));
+
+    partial void OnReporteEmitidoIdChanged(string value)
+    {
+        _emisionGenerada = null;
+        GuardarArchivoResuCommand.Cancel();
+        _contenidoArchivo = string.Empty;
+        ResumenResu = string.Empty;
+        TablaLineas.Limpiar();
+    }
+
+    partial void OnFiltroEstadoChanged(string value)
+    {
+        CancelarConsultaActiva(ConsultarResuCommand, GuardarArchivoResuCommand);
+        _emisionGenerada = null;
+        LimpiarConsultaResu();
+    }
+
+    private void LimpiarConsultaResu()
+    {
+        TablaResu.Limpiar();
+        ResumenIndicadores = string.Empty;
+        _emisionGenerada = null;
+    }
+
+    internal void AlDesmontarVista() =>
+        CancelarConsultaActiva(ConsultarResuCommand, GuardarArchivoResuCommand);
 
     protected override void AlCambiarUsuario()
     {
         base.AlCambiarUsuario();
-        CancelarConsultaActiva(ConsultarResuCommand);
+        CancelarConsultaActiva(ConsultarResuCommand, GuardarArchivoResuCommand);
     }
 
     protected override void AlLiberar()
     {
-        CancelarConsultaActiva(ConsultarResuCommand);
+        CancelarConsultaActiva(ConsultarResuCommand, GuardarArchivoResuCommand);
         base.AlLiberar();
     }
 
@@ -264,11 +331,12 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
     {
         FiltroEstado = PeriodoContableId = ReemplazaEmisionId = ReporteEmitidoId =
             FechaEnvio = AcuseRecibo = AcuseArchivoId = string.Empty;
+        _emisionGenerada = null;
         Rechazado = false;
         _contenidoArchivo = string.Empty;
         _nombreArchivo = "resu.txt";
         ResumenResu = string.Empty;
-        TablaResu.Limpiar();
+        LimpiarConsultaResu();
         TablaLineas.Limpiar();
     }
 }

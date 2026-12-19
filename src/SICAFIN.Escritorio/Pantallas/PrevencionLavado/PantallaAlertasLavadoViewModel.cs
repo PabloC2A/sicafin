@@ -1,10 +1,10 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.PrevencionLavado;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
-using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -37,7 +37,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>
         Canal.Cliente<ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient>();
 
-    public IReadOnlyList<string> EstadosFiltro { get; } = [string.Empty, "ABIERTA", "EN_REVISION", "CERRADA"];
+    public IReadOnlyList<OpcionPrevencion> EstadosFiltro { get; } = [new("", "Todos"), new("ABIERTA", "Abierta"), new("EN_REVISION", "En revisión"), new("CERRADA", "Cerrada")];
 
     public IReadOnlyList<OpcionContrato> Decisiones { get; } =
     [
@@ -47,9 +47,27 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
         OpcionContrato.De(DecisionAlertaLavadoContrato.DecisionAlertaLavadoReportar, "Reportar ROS"),
     ];
 
-    public TablaTextoViewModel TablaAlertas { get; } = new("ALERTA", "FECHA", "MONTO", "ESTADO", "DECISIÓN");
+    public TablaTextoViewModel TablaAlertas { get; } = new("REFERENCIA", "FECHA", "MONTO", "ESTADO", "DECISIÓN");
 
-    [ObservableProperty] public partial string FiltroEstado { get; set; } = string.Empty;
+    [ObservableProperty] public partial int TotalAlertasConsulta { get; private set; }
+    [ObservableProperty] public partial int AlertasAbiertasConsulta { get; private set; }
+    [ObservableProperty] public partial int AlertasEnRevisionConsulta { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EstadoFiltroSeleccionado))]
+    public partial string FiltroEstado { get; set; } = string.Empty;
+
+    public OpcionPrevencion? EstadoFiltroSeleccionado
+    {
+        get => EstadosFiltro.FirstOrDefault(opcion => opcion.Codigo == FiltroEstado);
+        set
+        {
+            if (value is not null)
+            {
+                FiltroEstado = value.Codigo;
+            }
+        }
+    }
     [ObservableProperty] public partial OpcionContrato? FiltroDecision { get; set; }
 
     [ObservableProperty]
@@ -62,7 +80,13 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
 
     public string ResumenAlertaLavado => string.IsNullOrWhiteSpace(AlertaLavadoId)
         ? "Sin alerta seleccionada. Elige una fila de la tabla o usa Precargar desde sesión."
-        : $"Alerta de lavado seleccionada ({AlertaLavadoId.Trim()}).";
+        : $"Alerta de lavado seleccionada (referencia {ReferenciaHumana(AlertaLavadoId)}).";
+
+    private static string ReferenciaHumana(string identificador)
+    {
+        var compacto = identificador.Replace("-", string.Empty, StringComparison.Ordinal).Trim();
+        return compacto.Length <= 8 ? compacto : $"{compacto[..8].ToUpperInvariant()}…";
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion() =>
@@ -83,12 +107,15 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
             static r => r.Error,
             r =>
             {
+                TotalAlertasConsulta = r.Alertas.Count;
+                AlertasAbiertasConsulta = r.Alertas.Count(a => a.Estado == "ABIERTA");
+                AlertasEnRevisionConsulta = r.Alertas.Count(a => a.Estado == "EN_REVISION");
                 TablaAlertas.Cargar(r.Alertas.Select(a => new FilaTexto(
-                    a.AlertaLavadoId,
+                    $"Alerta {ReferenciaHumana(a.AlertaLavadoId)}",
                     FechaVisible.Formatear(a.Fecha),
                     FormatosOperativos.FormatearDolares(a.Monto?.Centavos ?? 0),
-                    a.Estado,
-                    a.Decision,
+                    EtiquetaPrevencion.DeCodigo(a.Estado),
+                    EtiquetaPrevencion.DeCodigo(a.Decision),
                     a.AlertaLavadoId)));
                 if (r.Alertas.FirstOrDefault() is { } primera && string.IsNullOrWhiteSpace(AlertaLavadoId))
                 {
@@ -100,7 +127,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
             },
             "No se pudieron consultar las alertas de lavado.",
             ct,
-            TablaAlertas.Limpiar);
+            LimpiarConsultaAlertas);
 
     [RelayCommand]
     private async Task RevisarAlertaAsync(CancellationToken ct)
@@ -133,7 +160,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
             r =>
             {
                 Canal.Operativo.UltimaAlertaLavadoId = r.AlertaLavadoId;
-                ResumenAlerta = $"Alerta {r.AlertaLavadoId} · Estado {r.Estado} · Revisión {FechaVisible.Formatear(r.FechaRevision)}.";
+                ResumenAlerta = $"Alerta de referencia {ReferenciaHumana(r.AlertaLavadoId)} · Estado {EtiquetaPrevencion.DeCodigo(r.Estado)} · Revisión {FechaVisible.Formatear(r.FechaRevision)}.";
                 AvisarExito("Revisión de alerta registrada.");
             },
             ct);
@@ -164,9 +191,10 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
 
         Confirmar(
             "Cerrar alerta de lavado",
-            $"Se cerrará la alerta {solicitud.AlertaLavadoId} con decisión {decision.Etiqueta}.",
+            $"Se cerrará la alerta de referencia {ReferenciaHumana(solicitud.AlertaLavadoId)} con decisión {decision.Etiqueta}.",
             "Cerrar alerta",
-            ct => EscribirAsync(
+            ct => solicitud.AlertaLavadoId != AlertaLavadoId || solicitud.Analisis != Analisis.Trim()
+                || DecisionCierre?.Como<DecisionAlertaLavadoContrato>() != solicitud.Decision ? Task.CompletedTask : EscribirAsync(
                 "D11.CerrarAlerta",
                 (id, token) =>
                 {
@@ -177,10 +205,25 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
                 r =>
                 {
                     Canal.Operativo.UltimaAlertaLavadoId = r.AlertaLavadoId;
-                    ResumenAlerta = $"Alerta {r.AlertaLavadoId} · Estado {r.Estado} · Decisión {r.Decision} · Plazo ROS {r.PlazoRosDiasTermino} día(s) término.";
+                    ResumenAlerta = $"Alerta de referencia {ReferenciaHumana(r.AlertaLavadoId)} · Estado {EtiquetaPrevencion.DeCodigo(r.Estado)} · Decisión {EtiquetaPrevencion.DeCodigo(r.Decision)} · Plazo ROS {r.PlazoRosDiasTermino} día(s) término.";
                     AvisarExito("Alerta cerrada.");
                 },
                 ct));
+    }
+
+    partial void OnFiltroEstadoChanged(string value) => InvalidarFiltroAlertas();
+    partial void OnFiltroDecisionChanged(OpcionContrato? value) => InvalidarFiltroAlertas();
+
+    private void InvalidarFiltroAlertas()
+    {
+        CancelarConsultaActiva(ConsultarAlertasCommand);
+        LimpiarConsultaAlertas();
+    }
+
+    private void LimpiarConsultaAlertas()
+    {
+        TablaAlertas.Limpiar();
+        TotalAlertasConsulta = AlertasAbiertasConsulta = AlertasEnRevisionConsulta = 0;
     }
 
     protected override void AlCambiarUsuario()
@@ -199,6 +242,6 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
     {
         FiltroEstado = AlertaLavadoId = Analisis = ResumenAlerta = string.Empty;
         FiltroDecision = DecisionCierre = null;
-        TablaAlertas.Limpiar();
+        LimpiarConsultaAlertas();
     }
 }

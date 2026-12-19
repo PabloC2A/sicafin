@@ -1,14 +1,16 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:reg="using:SICAFIN.Escritorio.Pantallas.Regulacion"
+             xmlns:kpi="using:SICAFIN.Escritorio.Controles.Tarjetas"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
-             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaPoliticasRiesgo"
              x:DataType="pan:PantallaPoliticasRiesgoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina
                                Titulo="Políticas de riesgo y cumplimiento"
                                RutaNavegacion="Inicio › Administración › Sistema › Políticas de riesgo y cumplimiento"
@@ -22,11 +24,22 @@
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Operación de regulación en curso" AutomationProperties.LiveSetting="Polite" />
+      <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoColapso="720" ColumnSpacing="12" RowSpacing="8">
+        <kpi:TarjetaKpi Etiqueta="Bandas consultadas" Valor="{Binding TablaBandas.Paginador.TotalRegistros}" Subtexto="Resultados cargados" />
+        <kpi:TarjetaKpi Etiqueta="Provisiones consultadas" Valor="{Binding TablaProvisiones.Paginador.TotalRegistros}" Subtexto="Resultados cargados" />
+        <kpi:TarjetaKpi Etiqueta="Reglas consultadas" Valor="{Binding TablaReglas.Paginador.TotalRegistros}" Subtexto="Resultados cargados" />
+      </diseno:GrillaCamposAdaptativa>
       <Border Classes="resumen-operacion"
               IsVisible="{Binding ResumenPolitica, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
         <SelectableTextBlock Text="{Binding ResumenPolitica}" TextWrapping="Wrap" />
       </Border>
+      <StackPanel Spacing="4">
+        <TextBlock Text="{Binding Referencias.Aviso}" TextWrapping="Wrap" />
+        <Button Content="Recargar catálogos" Command="{Binding Referencias.RecargarCommand}" />
+      </StackPanel>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
@@ -34,25 +47,19 @@
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock x:Name="EtiquetaTipoActivo" Text="Tipo de activo" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding TiposActivo}" SelectedItem="{Binding FiltroTipoActivo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de activo"/>
+                <ComboBox ItemsSource="{Binding TiposActivo}" SelectedValue="{Binding FiltroTipoActivo, Mode=TwoWay}" SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionRegulacion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionRegulacion}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de activo"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Segmento (opcional)" Classes="etiqueta-campo" />
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenFiltroSegmento}" TextWrapping="Wrap" />
-                </Border>
+                <ComboBox ItemsSource="{Binding Referencias.Segmentos}" SelectedValue="{Binding FiltroSegmentoId, Mode=TwoWay, Converter={x:Static pan:CatalogoReferenciasRegulacion.SeleccionEstable}}" SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionReferenciaRegulacion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionReferenciaRegulacion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Segmentos" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Matriz (opcional)" Classes="etiqueta-campo" />
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenFiltroMatriz}" TextWrapping="Wrap" />
-                </Border>
+                <ComboBox ItemsSource="{Binding Referencias.Matrices}" SelectedValue="{Binding FiltroMatrizId, Mode=TwoWay, Converter={x:Static pan:CatalogoReferenciasRegulacion.SeleccionEstable}}" SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionReferenciaRegulacion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionReferenciaRegulacion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Matrices" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Grupo de caja (opcional)" Classes="etiqueta-campo" />
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenFiltroGrupo}" TextWrapping="Wrap" />
-                </Border>
+                <ComboBox ItemsSource="{Binding Referencias.Grupos}" SelectedValue="{Binding FiltroGrupoId, Mode=TwoWay, Converter={x:Static pan:CatalogoReferenciasRegulacion.SeleccionEstable}}" SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionReferenciaRegulacion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionReferenciaRegulacion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Grupos" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock x:Name="EtiquetaFechaReferencia" Text="Fecha de referencia (DD/MM/AAAA)" Classes="etiqueta-campo" />
@@ -67,19 +74,19 @@
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Bandas de calificación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <tablas:TablaTexto DataContext="{Binding TablaBandas}" />
+            <reg:TablaRegulacion Columnas="100,140,*,115,115" ColumnaNumerica="3" DataContext="{Binding TablaBandas}" />
           </StackPanel>
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Políticas de provisión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <tablas:TablaTexto DataContext="{Binding TablaProvisiones}" />
+            <reg:TablaRegulacion Columnas="*,*,145,115,115" ColumnaNumerica="2" DataContext="{Binding TablaProvisiones}" />
           </StackPanel>
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Reglas de cumplimiento" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <tablas:TablaTexto DataContext="{Binding TablaReglas}" />
+            <reg:TablaRegulacion Columnas="115,*,125,120,105" DataContext="{Binding TablaReglas}" />
           </StackPanel>
         </Border>
       </StackPanel>

@@ -20,6 +20,12 @@ public sealed partial class PantallaEstructurasReporteViewModel
             return;
         }
 
+        if (ValoresReglaEntrada.Any(x => string.Equals(x.ReglaCuadreId, ReglaValorId.Trim(), StringComparison.OrdinalIgnoreCase)))
+        {
+            PublicarAviso(TipoNotificacion.Error, "La regla ya tiene un valor registrado.");
+            return;
+        }
+
         ValoresReglaEntrada.Add(new FilaValorReglaEntrada(
             ReglaValorId.Trim(),
             valorCentavos,
@@ -45,7 +51,7 @@ public sealed partial class PantallaEstructurasReporteViewModel
             return;
         }
 
-        var perTexto = string.IsNullOrWhiteSpace(PeriodoPrepararId) ? Canal.Operativo.UltimoPeriodoContableId : PeriodoPrepararId;
+        var perTexto = PeriodoPrepararId;
         if (!FormatosOperativos.TryParseUuid(perTexto, out var periodoId)
             || string.IsNullOrWhiteSpace(CodigoEstructuraPreparar)
             || !FormatosOperativos.TryParseUuidOpcional(ReemplazaEmisionId, out var reemplazaId))
@@ -66,6 +72,7 @@ public sealed partial class PantallaEstructurasReporteViewModel
             solicitud.ValoresReportadosPorRegla[item.ReglaCuadreId] = item.ValorCentavos;
         }
 
+        var version = _versionPreparacion;
         await EjecutarEscrituraAsync(
             "D10.PrepararEstructura",
             async (id, token) =>
@@ -78,10 +85,16 @@ public sealed partial class PantallaEstructurasReporteViewModel
             static r => r.Exito && r.Resultado is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo preparar la estructura." },
             r =>
             {
+                if (version != _versionPreparacion)
+                {
+                    return;
+                }
+
                 var res = r.Resultado!;
                 Canal.Operativo.UltimoPeriodoContableId = res.PeriodoContableId;
                 Canal.Operativo.UltimoReporteEmitidoId = res.ReporteEmitidoId;
                 ReporteEnvioId = res.ReporteEmitidoId;
+                _reportePreparado = res.ReporteEmitidoId;
 
                 _archivoGeneradoBytes = null;
                 _archivoGeneradoNombre = string.Empty;
@@ -116,8 +129,9 @@ public sealed partial class PantallaEstructurasReporteViewModel
                 }
 
                 PaginadorCuadres.RefrescarFuente(_resultadosCuadre);
+                NotificarCuadres();
                 ResumenPreparacion =
-                    $"Emisión {res.ReporteEmitidoId} · {res.CodigoEstructura} v{res.Version} ({res.Estado}) · Validado: {(res.Validado ? "Sí" : "No")} · " +
+                    $"{res.CodigoEstructura} v{res.Version} · {EstadoVisible(res.Estado)} · Validado: {(res.Validado ? "Sí" : "No")} · " +
                     $"Archivo {res.NombreArchivo} · SHA-256: {res.HuellaSha256}";
                 PublicarAviso(res.Validado ? TipoNotificacion.Exito : TipoNotificacion.Advertencia,
                     res.Validado ? "Estructura preparada y validada." : "Estructura generada con diferencias de cuadre.");
@@ -164,7 +178,7 @@ public sealed partial class PantallaEstructurasReporteViewModel
             return;
         }
 
-        var repTexto = string.IsNullOrWhiteSpace(ReporteEnvioId) ? Canal.Operativo.UltimoReporteEmitidoId : ReporteEnvioId;
+        var repTexto = ReporteEnvioId;
         if (!FormatosOperativos.TryParseUuid(repTexto, out var reporteId))
         {
             PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido de reporte emitido.");
@@ -198,8 +212,13 @@ public sealed partial class PantallaEstructurasReporteViewModel
             r =>
             {
                 var d = r.Resultado!;
-                ResumenEnvio = $"Reporte {d.ReporteEmitidoId} · Estado {d.EstadoEmision} · Enviado {d.EnviadoUtc}";
-                PublicarAviso(TipoNotificacion.Exito, $"Envío manual registrado ({d.EstadoEmision}).");
+                if (ReporteEnvioId != repTexto)
+                {
+                    return;
+                }
+
+                ResumenEnvio = $"Estado {EstadoVisible(d.EstadoEmision)} · Enviado {d.EnviadoUtc}";
+                PublicarAviso(TipoNotificacion.Exito, "Envío manual registrado.");
             },
             ct);
     }
@@ -212,7 +231,7 @@ public sealed partial class PantallaEstructurasReporteViewModel
             return;
         }
 
-        var repTexto = string.IsNullOrWhiteSpace(ReporteEnvioId) ? Canal.Operativo.UltimoReporteEmitidoId : ReporteEnvioId;
+        var repTexto = ReporteEnvioId;
         if (!FormatosOperativos.TryParseUuid(repTexto, out var reporteId)
             || string.IsNullOrWhiteSpace(AcuseRecibo)
             || !FormatosOperativos.TryParseUuidOpcional(AcuseArchivoId, out var archivoId))
@@ -242,10 +261,25 @@ public sealed partial class PantallaEstructurasReporteViewModel
             r =>
             {
                 var d = r.Resultado!;
-                ResumenEnvio = $"Reporte {d.ReporteEmitidoId} · Estado {d.EstadoEmision} · Acuse {d.AcuseRecibo}";
-                PublicarAviso(TipoNotificacion.Exito, $"Acuse registrado ({d.EstadoEmision}).");
+                if (ReporteEnvioId != repTexto)
+                {
+                    return;
+                }
+
+                ResumenEnvio = $"Estado {EstadoVisible(d.EstadoEmision)} · Acuse {d.AcuseRecibo}";
+                PublicarAviso(TipoNotificacion.Exito, "Acuse registrado.");
             },
             ct);
     }
+
+    private static string EstadoVisible(string estado) => estado switch
+    {
+        "GENERADO" => "Generado",
+        "VALIDADO" => "Validado",
+        "ENVIADO" => "Enviado",
+        "ACEPTADO" => "Aceptado",
+        "RECHAZADO" => "Rechazado",
+        _ => "Estado no reconocido"
+    };
 
 }

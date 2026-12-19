@@ -2,11 +2,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
-using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -14,8 +14,12 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaTiposTransaccionViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
     private static readonly CultureInfo Cultura = CultureInfo.GetCultureInfo("es-EC");
-    private IReadOnlyList<FilaTipoTransaccion> _tipos = [];
+    private FilaTipoTransaccion[] _tipos = [];
     private int _generacion;
+
+    [ObservableProperty] public partial int TotalTipos { get; private set; }
+    [ObservableProperty] public partial int TotalPermitidos { get; private set; }
+    [ObservableProperty] public partial int TotalDobleFirma { get; private set; }
 
     /// <inheritdoc />
     public string Titulo => "Tipos de transacción";
@@ -51,7 +55,7 @@ public sealed partial class PantallaTiposTransaccionViewModel(CanalServicio cana
     [RelayCommand]
     private async Task ConsultarAsync(CancellationToken ct)
     {
-        if (!PuedeEditar)
+        if (!PuedeEditar || MostrarEdicion)
         {
             return;
         }
@@ -60,13 +64,14 @@ public sealed partial class PantallaTiposTransaccionViewModel(CanalServicio cana
         Mensaje = null;
         Ocupado = true;
         var generacion = _generacion;
+        var version = VersionSesion;
         try
         {
-            var cliente = Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
+            var cliente = Canal.ClienteConSesionFijada<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
             using var llamada = cliente.ListarCajasYTiposTransaccionAsync(
                 new ListarCajasYTiposTransaccionSolicitud(), deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: ct);
             var respuesta = await llamada.ResponseAsync;
-            if (ct.IsCancellationRequested || generacion != _generacion)
+            if (ct.IsCancellationRequested || generacion != _generacion || !EsSesionVigente(version))
             {
                 return;
             }
@@ -82,11 +87,14 @@ public sealed partial class PantallaTiposTransaccionViewModel(CanalServicio cana
 
             _tipos = respuesta.TiposTransaccion.Select(Mapear).ToArray();
             ConsultaRealizada = true;
+            TotalTipos = _tipos.Length;
+            TotalPermitidos = _tipos.Count(t => t.PermitidaNorma);
+            TotalDobleFirma = _tipos.Count(t => t.RequiereFirma);
             FiltrarTipos();
         }
         catch (RpcException error)
         {
-            if (!ct.IsCancellationRequested && generacion == _generacion)
+            if (!ct.IsCancellationRequested && generacion == _generacion && EsSesionVigente(version))
             {
                 var codigo = error.Trailers.GetValue("codigo-error");
                 PublicarAviso(TipoNotificacion.Error, "No se pudo consultar. Compruebe la conexión e intente nuevamente.", codigo);
@@ -99,7 +107,10 @@ public sealed partial class PantallaTiposTransaccionViewModel(CanalServicio cana
         }
         finally
         {
-            Ocupado = false;
+            if (generacion == _generacion && EsSesionVigente(version))
+            {
+                Ocupado = false;
+            }
         }
     }
 
@@ -121,6 +132,7 @@ public sealed partial class PantallaTiposTransaccionViewModel(CanalServicio cana
     private void CancelarConsulta()
     {
         _generacion++;
+        Ocupado = false;
         ConsultarCommand.Cancel();
         GuardarEdicionCommand.Cancel();
         VerificarCommand.Cancel();
@@ -129,6 +141,7 @@ public sealed partial class PantallaTiposTransaccionViewModel(CanalServicio cana
     private void LimpiarResultados()
     {
         ConsultaRealizada = false;
+        TotalTipos = TotalPermitidos = TotalDobleFirma = 0;
         _tipos = [];
         PaginadorTipos.RefrescarFuente(_tipos);
     }
@@ -172,6 +185,16 @@ public sealed partial class PantallaTiposTransaccionViewModel(CanalServicio cana
 public sealed record FilaTipoTransaccion(
     string Codigo, string Modulo, string Naturaleza, string AfectaEfectivo, bool PermitidaNorma, string DobleFirma, Guid Id, bool RequiereFirma, long Centavos, bool Efectivo)
 {
+    public string ModuloEtiqueta => Modulo switch
+    {
+        "AHO" => "Ahorros",
+        "CRE" => "Créditos",
+        "PER" => "Personas",
+        "TES" => "Tesorería",
+        "CON" => "Contabilidad",
+        _ => "No informado",
+    };
+
     public bool PuedeConfigurar => PermitidaNorma && Id != Guid.Empty;
 
     public string EstadoNormativo => PermitidaNorma ? "Permitido" : "No permitido";

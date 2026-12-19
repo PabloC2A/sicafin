@@ -14,28 +14,47 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Parámetros normativos, tasas máximas, alivio financiero, requisitos de cargo y feriados.</summary>
 public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOperativaViewModel, IPantalla
 {
+    private readonly Dictionary<string, string> _normasPorFeriado = new(StringComparer.OrdinalIgnoreCase);
     /// <inheritdoc />
+    public CatalogoReferenciasRegulacion Referencias { get; }
+
     public PantallaParametrosYFeriadosViewModel(CanalServicio canal) : base(canal)
     {
-        TablaFeriados.FilaSeleccionada += fila =>
-        {
-            if (fila.Id is { Length: > 0 } id)
-            {
-                FeriadoAnteriorId = BajaFeriadoId = id;
-            }
-        };
+        Referencias = new(canal, "SEGMENTOS", "GRUPOS");
+        TablaFeriados.FilaSeleccionada += SeleccionarFeriado;
+        TablaParametrosInstitucionales.FilaSeleccionada += SeleccionarParametroInstitucional;
+    }
 
-        TablaParametrosInstitucionales.FilaSeleccionada += fila =>
+    private void SeleccionarFeriado(FilaTexto fila)
+    {
+        if (fila.Id is { Length: > 0 } id)
         {
-            if (!string.IsNullOrWhiteSpace(fila.C1))
-            {
-                InstCodigoParametro = fila.C1;
-                InstValorParametroTexto = fila.C2;
-                InstUnidadParametro = fila.C3;
-                InstVigenteDesde = fila.C4;
-                InstVigenteHasta = fila.C5;
-            }
-        };
+            FeriadoAnteriorId = BajaFeriadoId = id;
+            FeriadoFecha = FechaVisible.AFechaIso(fila.C1);
+            FeriadoNombre = fila.C2;
+            FeriadoAmbito = fila.C3;
+            FeriadoDesde = FechaVisible.AFechaIso(fila.C4);
+            FeriadoHasta = FechaVisible.AFechaIso(fila.C5 == "Sin término" ? string.Empty : fila.C5);
+            var norma = _normasPorFeriado.GetValueOrDefault(id) ?? string.Empty;
+            FeriadoNormaSeleccionada = NormasOpcionalesDisponibles.FirstOrDefault(
+                n => string.Equals(n.NormaId, norma, StringComparison.OrdinalIgnoreCase));
+            FeriadoNormaId = norma;
+            FechaCierreAnterior = BajaFeriadoHasta = string.Empty;
+            OnPropertyChanged(nameof(ResumenFeriadoAnterior));
+            OnPropertyChanged(nameof(ResumenBajaFeriado));
+        }
+    }
+
+    private void SeleccionarParametroInstitucional(FilaTexto fila)
+    {
+        if (!string.IsNullOrWhiteSpace(fila.C1))
+        {
+            InstCodigoParametro = fila.C1;
+            InstValorParametroTexto = fila.C2;
+            InstUnidadParametro = fila.C3;
+            InstVigenteDesde = FechaVisible.AFechaIso(fila.C4);
+            InstVigenteHasta = FechaVisible.AFechaIso(fila.C5);
+        }
     }
 
     /// <inheritdoc />
@@ -54,12 +73,22 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient ClienteSeguridad =>
         Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
 
-    public IReadOnlyList<string> SentidosValidacion { get; } = [string.Empty, "MAXIMO", "MINIMO"];
-    public IReadOnlyList<string> AmbitosFeriado { get; } = ["NACIONAL", "LOCAL"];
+    public IReadOnlyList<string> SentidosValidacion { get; } = ["Sin validación", "Máximo", "Mínimo"];
+    public IReadOnlyList<string> AmbitosFeriado { get; } = ["Nacional", "Local"];
+    public IReadOnlyList<string> AccionesFeriado { get; } = ["Registrar", "Corregir", "Dar de baja"];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EsAltaFeriado), nameof(EsCorreccionFeriado), nameof(EsBajaFeriado))]
+    public partial string AccionFeriado { get; set; } = "Registrar";
+    public bool EsAltaFeriado => AccionFeriado == "Registrar";
+    public bool EsCorreccionFeriado => AccionFeriado == "Corregir";
+    public bool EsBajaFeriado => AccionFeriado == "Dar de baja";
 
     public TablaTextoViewModel TablaParametrosInstitucionales { get; } = new("CÓDIGO", "VALOR", "UNIDAD", "DESDE", "HASTA");
     public TablaTextoViewModel TablaParametros { get; } = new("CÓDIGO", "VALOR", "UNIDAD", "DESDE", "HASTA");
     public TablaTextoViewModel TablaFeriados { get; } = new("FECHA", "NOMBRE", "ÁMBITO", "DESDE", "HASTA");
+    public int CantidadInstitucionales => TablaParametrosInstitucionales.Paginador.TotalRegistros;
+    public int CantidadNormativos => TablaParametros.Paginador.TotalRegistros;
+    public int CantidadFeriados => TablaFeriados.Paginador.TotalRegistros;
 
     // Parámetros institucionales versionados (v14 — sin biblioteca jurídica)
     [ObservableProperty] public partial string InstFiltroCodigo { get; set; } = string.Empty;
@@ -89,9 +118,10 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
                     p.Codigo,
                     p.Valor.ToString(CultureInfo.InvariantCulture),
                     p.Unidad,
-                    p.VigenteDesde,
-                    p.VigenteHasta,
+                    FechaVisible.Formatear(p.VigenteDesde),
+                    string.IsNullOrEmpty(p.VigenteHasta) ? string.Empty : FechaVisible.Formatear(p.VigenteHasta),
                     p.ParametroInstitucionalId)));
+                OnPropertyChanged(nameof(CantidadInstitucionales));
                 AvisarExito($"Se consultaron {r.Parametros.Count} parámetros institucionales versionados.");
             },
             "No se pudieron consultar los parámetros institucionales.",
@@ -174,7 +204,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     [NotifyPropertyChangedFor(nameof(ResumenParametroSuperior))]
     public partial string ParametroSuperiorId { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial string SentidoValidacion { get; set; } = string.Empty;
+    [ObservableProperty] public partial string SentidoValidacion { get; set; } = "Sin validación";
 
     // Tasa máxima, alivio y requisitos
     [ObservableProperty]
@@ -216,7 +246,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
 
     [ObservableProperty] public partial string FeriadoFecha { get; set; } = string.Empty;
     [ObservableProperty] public partial string FeriadoNombre { get; set; } = string.Empty;
-    [ObservableProperty] public partial string FeriadoAmbito { get; set; } = "NACIONAL";
+    [ObservableProperty] public partial string FeriadoAmbito { get; set; } = "Nacional";
     [ObservableProperty] public partial string FeriadoDesde { get; set; } = string.Empty;
     [ObservableProperty] public partial string FeriadoHasta { get; set; } = string.Empty;
     [ObservableProperty] public partial string FeriadoNormaId { get; set; } = string.Empty;
@@ -240,11 +270,13 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     public string ResumenTasaMaxArticulo => FormatearResumen(TasaMaxArticuloId, "Sin artículo específico vinculado (opcional).", "Artículo normativo");
     public string ResumenReqGrupo => FormatearResumen(ReqGrupoId, "Sin grupo de caja vinculado.", "Grupo de caja");
     public string ResumenReqArticulo => FormatearResumen(ReqArticuloId, "Sin artículo normativo vinculado. Usa Precargar desde sesión.", "Artículo normativo");
-    public string ResumenFeriadoAnterior => FormatearResumen(FeriadoAnteriorId, "Solo para corregir: selecciona un feriado de la tabla.", "Feriado a corregir");
-    public string ResumenBajaFeriado => FormatearResumen(BajaFeriadoId, "Selecciona un feriado de la tabla para darlo de baja.", "Feriado seleccionado");
+    public string ResumenFeriadoAnterior => TablaFeriados.Seleccionada is { } f && f.Id == FeriadoAnteriorId
+        ? $"{f.C2} · {f.C1}" : "Solo para corregir: selecciona un feriado de la tabla.";
+    public string ResumenBajaFeriado => TablaFeriados.Seleccionada is { } f && f.Id == BajaFeriadoId
+        ? $"{f.C2} · {f.C1}" : "Selecciona un feriado de la tabla para darlo de baja.";
 
     private static string FormatearResumen(string valor, string vacio, string etiqueta) =>
-        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} vinculado.";
 
     partial void OnTasaMaxNormaSeleccionadaChanged(OpcionNormaCatalogo? value)
     {
@@ -264,7 +296,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
 
     partial void OnFeriadoNormaSeleccionadaChanged(OpcionNormaCatalogo? value)
     {
-        if (value is not null && (!string.IsNullOrWhiteSpace(value.NormaId) || string.IsNullOrWhiteSpace(FeriadoNormaId)))
+        if (value is not null)
         {
             FeriadoNormaId = value.NormaId;
         }
@@ -310,6 +342,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
                     FechaVisible.Formatear(p.VigenteDesde),
                     FechaVisible.Formatear(p.VigenteHasta),
                     p.ParametroId)));
+                OnPropertyChanged(nameof(CantidadNormativos));
                 if (r.Parametros.FirstOrDefault() is { } primero)
                 {
                     Canal.Operativo.UltimoParametroNormativoId = primero.ParametroId;
@@ -325,7 +358,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     [RelayCommand]
     private async Task VersionarParametroAsync(CancellationToken ct)
     {
-        if (!PuedeEditar)
+        if (!PuedeEscribir)
         {
             return;
         }
@@ -349,7 +382,12 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             VigenteDesde = desde,
             ArticuloId = articulo.ToString("D"),
             ParametroSuperiorId = superior,
-            SentidoValidacion = SentidoValidacion,
+            SentidoValidacion = SentidoValidacion switch
+            {
+                "Máximo" => "MAXIMO",
+                "Mínimo" => "MINIMO",
+                _ => string.Empty,
+            },
         };
 
         await EscribirAsync(
@@ -363,7 +401,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             r =>
             {
                 Canal.Operativo.UltimoParametroNormativoId = r.Parametro.ParametroId;
-                ResumenOperacion = $"Parámetro {r.Parametro.Codigo} ({r.Parametro.ParametroId}) = {r.Parametro.Valor} {r.Parametro.Unidad} desde {FechaVisible.Formatear(r.Parametro.VigenteDesde)}.";
+                ResumenOperacion = $"Parámetro {r.Parametro.Codigo} = {r.Parametro.Valor} {r.Parametro.Unidad} desde {FechaVisible.Formatear(r.Parametro.VigenteDesde)}.";
                 AvisarExito("Parámetro normativo versionado.");
                 CerrarFormularioFlotanteAlExito();
             },
@@ -373,7 +411,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     [RelayCommand]
     private async Task FijarTasaMaximaAsync(CancellationToken ct)
     {
-        if (!PuedeEditar)
+        if (!PuedeEscribir)
         {
             return;
         }
@@ -416,7 +454,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     [RelayCommand]
     private async Task RegistrarMedidaAlivioAsync(CancellationToken ct)
     {
-        if (!PuedeEditar)
+        if (!PuedeEscribir)
         {
             return;
         }
@@ -469,7 +507,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             static r => r.Exito && r.Medida is not null ? null : ErrorPorDefecto(r.Error, "No se pudo registrar la medida de alivio."),
             r =>
             {
-                ResumenOperacion = $"Medida de alivio {r.Medida.CodigoReporte} ({r.Medida.MedidaId}) registrada ({r.Medida.AplicableDesde}..{r.Medida.AplicableHasta}).";
+                ResumenOperacion = $"Medida de alivio {r.Medida.CodigoReporte} registrada ({r.Medida.AplicableDesde}..{r.Medida.AplicableHasta}).";
                 AvisarExito("Medida de alivio registrada.");
             },
             ct);
@@ -478,7 +516,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     [RelayCommand]
     private async Task VersionarRequisitoCargoAsync(CancellationToken ct)
     {
-        if (!PuedeEditar)
+        if (!PuedeEscribir)
         {
             return;
         }
@@ -512,7 +550,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             static r => r.Exito && r.Requisito is not null ? null : ErrorPorDefecto(r.Error, "No se pudo versionar el requisito de cargo."),
             r =>
             {
-                ResumenOperacion = $"Requisito {r.Requisito.RequisitoId} para {r.Requisito.Cargo} vigente desde {FechaVisible.Formatear(r.Requisito.VigenteDesde)}.";
+                ResumenOperacion = $"Requisito para {r.Requisito.Cargo} vigente desde {FechaVisible.Formatear(r.Requisito.VigenteDesde)}.";
                 AvisarExito("Requisito de cargo versionado.");
             },
             ct);
@@ -549,13 +587,22 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             static r => r.Error,
             r =>
             {
+                _normasPorFeriado.Clear();
+                foreach (var f in r.Feriados)
+                {
+                    _normasPorFeriado[f.FeriadoId] = f.NormaId;
+                }
                 TablaFeriados.Cargar(r.Feriados.Select(f => new FilaTexto(
                     FechaVisible.Formatear(f.Fecha),
                     f.Nombre,
-                    f.Ambito,
+                    string.Equals(f.Ambito, "LOCAL", StringComparison.OrdinalIgnoreCase) ? "Local" : "Nacional",
                     FechaVisible.Formatear(f.VigenteDesde),
-                    FechaVisible.Formatear(f.VigenteHasta),
+                    string.IsNullOrEmpty(f.VigenteHasta) ? "Sin término" : FechaVisible.Formatear(f.VigenteHasta),
                     f.FeriadoId)));
+                FeriadoAnteriorId = BajaFeriadoId = string.Empty;
+                OnPropertyChanged(nameof(CantidadFeriados));
+                OnPropertyChanged(nameof(ResumenFeriadoAnterior));
+                OnPropertyChanged(nameof(ResumenBajaFeriado));
                 AvisoFeriados = r.RequiereAvisoAnioSiguiente ? r.MensajeAvisoAnioSiguiente : string.Empty;
                 AvisarExito($"Se encontraron {r.Feriados.Count} feriado(s).");
             },
@@ -567,7 +614,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     [RelayCommand]
     private async Task RegistrarFeriadoAsync(CancellationToken ct)
     {
-        if (!PuedeEditar)
+        if (!PuedeEscribir)
         {
             return;
         }
@@ -586,7 +633,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
         {
             Fecha = fecha,
             Nombre = FeriadoNombre.Trim(),
-            Ambito = FeriadoAmbito,
+            Ambito = FeriadoAmbito.ToUpperInvariant(),
             VigenteDesde = desde,
             VigenteHasta = hasta,
             NormaId = norma,
@@ -603,7 +650,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             r =>
             {
                 FeriadoAnteriorId = BajaFeriadoId = r.Feriado.FeriadoId;
-                ResumenOperacion = $"Feriado {r.Feriado.Nombre} ({FechaVisible.Formatear(r.Feriado.Fecha)}) registrado con código {r.Feriado.FeriadoId}.";
+                ResumenOperacion = $"Feriado {r.Feriado.Nombre} ({FechaVisible.Formatear(r.Feriado.Fecha)}) registrado.";
                 AvisarExito("Feriado registrado.");
                 CerrarFormularioFlotanteAlExito();
             },
@@ -613,12 +660,13 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     [RelayCommand]
     private async Task CorregirFeriadoAsync(CancellationToken ct)
     {
-        if (!PuedeEditar)
+        if (!PuedeEscribir)
         {
             return;
         }
 
-        if (!FormatosOperativos.TryParseUuid(FeriadoAnteriorId, out var anterior)
+        if (TablaFeriados.Seleccionada?.Id != FeriadoAnteriorId || string.IsNullOrWhiteSpace(FeriadoAnteriorId)
+            || !FormatosOperativos.TryParseUuid(FeriadoAnteriorId, out var anterior)
             || !FormatosOperativos.TryParseFechaIso(FeriadoFecha, out var fecha)
             || string.IsNullOrWhiteSpace(FeriadoNombre)
             || !FormatosOperativos.TryParseFechaIso(FeriadoDesde, out var desde)
@@ -635,7 +683,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             FeriadoAnteriorId = anterior.ToString("D"),
             NuevaFecha = fecha,
             NuevoNombre = FeriadoNombre.Trim(),
-            NuevoAmbito = FeriadoAmbito,
+            NuevoAmbito = FeriadoAmbito.ToUpperInvariant(),
             NuevoVigenteDesde = desde,
             NuevoVigenteHasta = hasta,
             NuevaNormaId = norma,
@@ -653,7 +701,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             r =>
             {
                 FeriadoAnteriorId = BajaFeriadoId = r.Feriado.FeriadoId;
-                ResumenOperacion = $"Feriado corregido: {r.Feriado.Nombre} ({FechaVisible.Formatear(r.Feriado.Fecha)}) · código {r.Feriado.FeriadoId}.";
+                ResumenOperacion = $"Feriado corregido: {r.Feriado.Nombre} ({FechaVisible.Formatear(r.Feriado.Fecha)}).";
                 AvisarExito("Feriado corregido.");
                 CerrarFormularioFlotanteAlExito();
             },
@@ -663,12 +711,13 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     [RelayCommand]
     private void SolicitarBajaFeriado()
     {
-        if (!PuedeEditar)
+        if (!PuedeEscribir)
         {
             return;
         }
 
-        if (!FormatosOperativos.TryParseUuid(BajaFeriadoId, out var feriado)
+        if (TablaFeriados.Seleccionada?.Id != BajaFeriadoId || string.IsNullOrWhiteSpace(BajaFeriadoId)
+            || !FormatosOperativos.TryParseUuid(BajaFeriadoId, out var feriado)
             || !FormatosOperativos.TryParseFechaIso(BajaFeriadoHasta, out var hasta))
         {
             AvisarError("Verifique identificador del feriado y fecha de baja (DD/MM/AAAA).");
@@ -681,12 +730,14 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             VigenteHasta = hasta,
         };
 
+        var sesion = VersionSesion;
         CerrarFormularioFlotanteAlExito();
         Confirmar(
             "Dar de baja feriado",
-            $"Se cerrará la vigencia del feriado {solicitud.FeriadoId} al {hasta}.",
+            $"Se cerrará la vigencia del feriado {ResumenBajaFeriado} al {FechaVisible.Formatear(hasta)}.",
             "Dar de baja",
-            ct => EscribirAsync(
+            ct => !EsSesionVigente(sesion) || !PuedeEscribir || TablaFeriados.Seleccionada?.Id != solicitud.FeriadoId
+                ? Task.CompletedTask : EscribirAsync(
                 "D12.DarDeBajaFeriado",
                 (id, token) =>
                 {
@@ -702,14 +753,36 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
                 ct));
     }
 
+    partial void OnFiltroCodigoChanged(string value) => InvalidarParametros();
+    partial void OnSoloVigentesParametrosChanged(bool value) => InvalidarParametros();
+    partial void OnFiltroAnioFeriadosChanged(string value) => InvalidarFeriados();
+    partial void OnSoloVigentesFeriadosChanged(bool value) => InvalidarFeriados();
+    partial void OnFechaReferenciaFeriadosChanged(string value) => InvalidarFeriados();
+
+    private void InvalidarParametros()
+    {
+        CancelarConsultaActiva(ConsultarParametrosCommand);
+        TablaParametros.Limpiar();
+    }
+
+    private void InvalidarFeriados()
+    {
+        CancelarConsultaActiva(ConsultarFeriadosCommand);
+        TablaFeriados.Limpiar();
+    }
+
     protected override void AlCambiarUsuario()
     {
+        Referencias.Limpiar();
         base.AlCambiarUsuario();
         CancelarConsultaActiva(ConsultarParametrosCommand, ConsultarFeriadosCommand);
     }
 
     protected override void AlLiberar()
     {
+        Referencias.Limpiar();
+        TablaFeriados.FilaSeleccionada -= SeleccionarFeriado;
+        TablaParametrosInstitucionales.FilaSeleccionada -= SeleccionarParametroInstitucional;
         CancelarConsultaActiva(ConsultarParametrosCommand, ConsultarFeriadosCommand);
         base.AlLiberar();
     }
@@ -723,18 +796,26 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             ReqGrupoId = ReqCargo = ReqTexto = ReqDesde = ReqArticuloId = FiltroAnioFeriados = FechaReferenciaFeriados =
             FeriadoFecha = FeriadoNombre = FeriadoDesde = FeriadoHasta = FeriadoNormaId = FeriadoAnteriorId =
             FechaCierreAnterior = BajaFeriadoId = BajaFeriadoHasta = AvisoFeriados = ResumenOperacion = string.Empty;
-        FeriadoAmbito = "NACIONAL";
+        FeriadoAmbito = "Nacional";
         SoloVigentesParametros = SoloVigentesFeriados = true;
         TasaMaxNormaSeleccionada = null;
         AlivioNormaSeleccionada = null;
         FeriadoNormaSeleccionada = NormasOpcionalesDisponibles.FirstOrDefault();
         TablaParametros.Limpiar();
         TablaFeriados.Limpiar();
+        _normasPorFeriado.Clear();
     }
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
         if (UsuarioActualId is null)
+        {
+            return;
+        }
+
+        var version = VersionSesion;
+        await Referencias.RecargarAsync(ct);
+        if (!EsSesionVigente(version) || ct.IsCancellationRequested)
         {
             return;
         }
@@ -785,7 +866,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
     [RelayCommand]
     private void AbrirModalVersionarParametro()
     {
-        if (!PuedeEditar)
+        if (!PuedeEscribir)
         {
             return;
         }
@@ -801,6 +882,7 @@ public sealed partial class PantallaParametrosYFeriadosViewModel : PantallaOpera
             return;
         }
 
+        AccionFeriado = TablaFeriados.Seleccionada?.Id is { Length: > 0 } ? "Corregir" : "Registrar";
         AbrirModalFlotante(new FormularioFeriado(this), 720);
     }
 }

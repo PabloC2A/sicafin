@@ -1,13 +1,15 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaAlertasLavado"
              x:DataType="pan:PantallaAlertasLavadoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina
                                Titulo="Alertas de lavado"
                                RutaNavegacion="Inicio › Institución › Cumplimiento › Alertas de lavado"
@@ -17,7 +19,7 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando alertas" AutomationProperties.LiveSetting="Polite" />
       <StackPanel Spacing="16">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
@@ -25,7 +27,7 @@
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock x:Name="EtiquetaEstadoAlertaFiltro" Text="Estado" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding EstadosFiltro}" SelectedItem="{Binding FiltroEstado}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Estado"/>
+                <ComboBox ItemsSource="{Binding EstadosFiltro}" SelectedItem="{Binding EstadoFiltroSeleccionado, Mode=TwoWay}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionPrevencion}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Estado"/>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock x:Name="EtiquetaDecisionAlertaFiltro" Text="Decisión" Classes="etiqueta-campo" />
@@ -37,6 +39,12 @@
             </diseno:GrillaCamposAdaptativa>
           </StackPanel>
         </Border>
+
+        <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="12">
+          <tarjetas:TarjetaKpi Etiqueta="Alertas en la consulta" Valor="{Binding TotalAlertasConsulta}" Subtexto="Resultado del filtro actual" />
+          <tarjetas:TarjetaKpi Etiqueta="Abiertas" Valor="{Binding AlertasAbiertasConsulta}" Subtexto="Dentro del resultado actual" />
+          <tarjetas:TarjetaKpi Etiqueta="En revisión" Valor="{Binding AlertasEnRevisionConsulta}" Subtexto="Dentro del resultado actual" />
+        </diseno:GrillaCamposAdaptativa>
 
         <Border x:Name="ResultadoConsulta" Classes="tarjeta">
           <StackPanel Spacing="12">

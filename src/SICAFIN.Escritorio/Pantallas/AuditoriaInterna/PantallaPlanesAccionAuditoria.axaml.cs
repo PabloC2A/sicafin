@@ -6,4 +6,11 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaPlanesAccionAuditoria : UserControl
 {
     public PantallaPlanesAccionAuditoria() => InitializeComponent();
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        (DataContext as PantallaPlanesAccionAuditoriaViewModel)?.AlDesmontarVista();
+        base.OnDetachedFromVisualTree(e);
+    }
 }

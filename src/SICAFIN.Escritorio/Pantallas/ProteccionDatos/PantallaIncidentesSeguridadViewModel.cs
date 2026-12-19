@@ -59,7 +59,25 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
         OpcionContrato.De(DestinatarioIncidenteContrato.DestinatarioIncidenteEncargado, "Aviso desde encargado"),
     ];
 
-    public TablaTextoViewModel TablaIncidentes { get; } = new("INCIDENTE", "TIPO", "DETECTADO", "DATOS PERS.", "TITULARES");
+    public TablaTextoViewModel TablaIncidentes { get; } = new("Referencia", "Tipo", "Detección", "Datos personales", "Titulares");
+
+    [ObservableProperty] public partial int TotalIncidentes { get; private set; }
+    [ObservableProperty] public partial int TotalDatosPersonales { get; private set; }
+    [ObservableProperty] public partial long TotalTitulares { get; private set; }
+
+    private long _versionSeleccion;
+
+    private static string Referencia(string id) => string.IsNullOrWhiteSpace(id)
+        ? "Sin referencia" : $"Ref. {id.Replace("-", string.Empty, StringComparison.Ordinal)[..Math.Min(8, id.Replace("-", string.Empty, StringComparison.Ordinal).Length)].ToUpperInvariant()}";
+
+    partial void OnIncidenteIdChanged(string value)
+    {
+        _versionSeleccion++;
+        ResumenIncidente = string.Empty;
+        MedidasContencion = FechaConocimientoContencionUtc = EvidenciasContencionTexto =
+            JustificacionRiesgo = FechaNotificacionUtc = MedidasCorrectivasCierre = EvidenciasCierreTexto = string.Empty;
+        Destinatario = null;
+    }
 
     [ObservableProperty] public partial string FiltroTipoDatos { get; set; } = "Todos";
 
@@ -117,17 +135,20 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
             static r => r.Error,
             r =>
             {
+                _versionSeleccion++;
+                TotalIncidentes = r.Incidentes.Count;
+                TotalDatosPersonales = r.Incidentes.Count(i => i.AfectaDatosPersonales);
+                TotalTitulares = r.Incidentes.Sum(i => i.TitularesAfectados);
                 TablaIncidentes.Cargar(r.Incidentes.Select(i => new FilaTexto(
-                    i.IncidenteId,
+                    Referencia(i.IncidenteId),
                     OpcionContrato.EtiquetaDe(TiposIncidente, i.Tipo),
                     FechaVisible.Formatear(i.DetectadoUtc),
                     i.AfectaDatosPersonales ? "Sí" : "No",
                     i.TitularesAfectados.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     i.IncidenteId)));
-                if (r.Incidentes.FirstOrDefault() is { } primero && string.IsNullOrWhiteSpace(IncidenteId))
+                if (!string.IsNullOrWhiteSpace(IncidenteId) && !r.Incidentes.Any(i => i.IncidenteId == IncidenteId))
                 {
-                    IncidenteId = primero.IncidenteId;
-                    Canal.Operativo.UltimoIncidenteSeguridadId = primero.IncidenteId;
+                    IncidenteId = string.Empty;
                 }
 
                 AvisarExito($"Se encontraron {r.Incidentes.Count} incidente(s) de seguridad.");
@@ -208,6 +229,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
         };
         solicitud.ArchivoEvidenciaIds.AddRange(evidencias);
 
+        var version = _versionSeleccion;
         await EscribirAsync(
             "D13.RegistrarContencionIncidente",
             (id, token) =>
@@ -216,7 +238,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
                 return Cliente.RegistrarContencionIncidenteAsync(solicitud, deadline: Plazo(), cancellationToken: token);
             },
             static r => r.Exito && r.Incidente is not null ? null : ErrorPorDefecto(r.Error, "No se pudo registrar la contención."),
-            r => ActualizarResumen(r.Incidente, "Contención actualizada."),
+            r => { if (_versionSeleccion == version) { ActualizarResumen(r.Incidente, "Contención actualizada."); } },
             ct);
     }
 
@@ -241,6 +263,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
             JustificacionRiesgo = JustificacionRiesgo.Trim(),
         };
 
+        var version = _versionSeleccion;
         await EscribirAsync(
             "D13.MarcarRiesgoImprobableIncidente",
             (id, token) =>
@@ -249,7 +272,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
                 return Cliente.MarcarRiesgoImprobableIncidenteAsync(solicitud, deadline: Plazo(), cancellationToken: token);
             },
             static r => r.Exito && r.Incidente is not null ? null : ErrorPorDefecto(r.Error, "No se pudo marcar riesgo improbable."),
-            r => ActualizarResumen(r.Incidente, "Excepción de riesgo improbable registrada."),
+            r => { if (_versionSeleccion == version) { ActualizarResumen(r.Incidente, "Excepción de riesgo improbable registrada."); } },
             ct);
     }
 
@@ -276,6 +299,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
             FechaNotificacionUtc = fecha,
         };
 
+        var version = _versionSeleccion;
         await EscribirAsync(
             "D13.NotificarIncidenteSeguridad",
             (id, token) =>
@@ -284,7 +308,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
                 return Cliente.NotificarIncidenteSeguridadAsync(solicitud, deadline: Plazo(), cancellationToken: token);
             },
             static r => r.Exito && r.Incidente is not null ? null : ErrorPorDefecto(r.Error, "No se pudo documentar la notificación."),
-            r => ActualizarResumen(r.Incidente, "Constancia manual de notificación registrada."),
+            r => { if (_versionSeleccion == version) { ActualizarResumen(r.Incidente, "Constancia manual de notificación registrada."); } },
             ct);
     }
 
@@ -311,11 +335,16 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
         };
         solicitud.ArchivoEvidenciaIds.AddRange(evidencias);
 
+        var version = _versionSeleccion;
+        var medidas = MedidasCorrectivasCierre;
+        var evidencia = EvidenciasCierreTexto;
         Confirmar(
             "Cerrar incidente de seguridad",
-            $"Se cerrará el incidente {solicitud.IncidenteId} con sus medidas correctivas definitivas.",
+            $"Se cerrará el incidente {Referencia(solicitud.IncidenteId)} con sus medidas correctivas definitivas.",
             "Cerrar incidente",
-            ct => EscribirAsync(
+            ct => _versionSeleccion != version || !PuedeEscribir ||
+                  IncidenteId != solicitud.IncidenteId || MedidasCorrectivasCierre != medidas || EvidenciasCierreTexto != evidencia
+                ? Task.CompletedTask : EscribirAsync(
                 "D13.CerrarIncidenteSeguridad",
                 (id, token) =>
                 {
@@ -323,7 +352,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
                     return Cliente.CerrarIncidenteSeguridadAsync(solicitud, deadline: Plazo(), cancellationToken: token);
                 },
                 static r => r.Exito && r.Incidente is not null ? null : ErrorPorDefecto(r.Error, "No se pudo cerrar el incidente."),
-                r => ActualizarResumen(r.Incidente, "Incidente de seguridad cerrado."),
+                r => { if (_versionSeleccion == version) { ActualizarResumen(r.Incidente, "Incidente de seguridad cerrado."); } },
                 ct));
     }
 
@@ -331,7 +360,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
     {
         Canal.Operativo.UltimoIncidenteSeguridadId = i.IncidenteId;
         IncidenteId = i.IncidenteId;
-        ResumenIncidente = $"Incidente {i.IncidenteId} · Límite autoridad {FechaVisible.Formatear(i.FechaLimiteAutoridades)} (en plazo: {(i.AutoridadEnPlazo ? "Sí" : "No")}) · Límite titulares {FechaVisible.Formatear(i.FechaLimiteTitulares)} · Riesgo improbable: {(i.RiesgoImprobable ? "Sí" : "No")}.";
+        ResumenIncidente = $"Incidente {Referencia(i.IncidenteId)} · Límite autoridad {FechaVisible.Formatear(i.FechaLimiteAutoridades)} (en plazo: {(i.AutoridadEnPlazo ? "Sí" : "No")}) · Límite titulares {FechaVisible.Formatear(i.FechaLimiteTitulares)} · Riesgo improbable: {(i.RiesgoImprobable ? "Sí" : "No")}.";
         AvisarExito(aviso);
     }
 
@@ -357,11 +386,14 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
         TipoIncidente = Destinatario = null;
         AfectaDatosPersonales = true;
         TablaIncidentes.Limpiar();
+        TotalIncidentes = TotalDatosPersonales = 0;
+        TotalTitulares = 0;
+        _versionSeleccion++;
     }
 
     /// <summary>Resumen de la referencia usada en la operación.</summary>
     public string ResumenIncidenteSeleccionado => string.IsNullOrWhiteSpace(IncidenteId)
         ? "Seleccione un incidente en la tabla."
-        : "Incidente seleccionado.";
+        : $"Incidente seleccionado · {Referencia(IncidenteId)}.";
 
 }

@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -9,7 +10,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaOficialYPlanPrevencion"
              x:DataType="pan:PantallaOficialYPlanPrevencionViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina
                                Titulo="Oficial y plan de prevención"
                                RutaNavegacion="Inicio › Institución › Cumplimiento › Oficial y plan de prevención"
@@ -19,7 +20,7 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando oficial y plan de prevención" AutomationProperties.LiveSetting="Polite" />
       <Border Classes="banner-informativo">
         <TextBlock Text="El servidor consulta planes anuales y capacitaciones; todavía no ofrece un listado separado de oficiales de cumplimiento."
                    TextWrapping="Wrap" />
@@ -75,11 +76,11 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Modalidad *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding Modalidades}" SelectedItem="{Binding Modalidad}" HorizontalAlignment="Stretch" AutomationProperties.Name="Modalidad"/>
+                    <ComboBox ItemsSource="{Binding Modalidades}" SelectedValue="{Binding Modalidad, Mode=TwoWay}" SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionPrevencion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionPrevencion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Modalidad"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Calidad *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding Calidades}" SelectedItem="{Binding Calidad}" HorizontalAlignment="Stretch" AutomationProperties.Name="Calidad"/>
+                    <ComboBox ItemsSource="{Binding Calidades}" SelectedValue="{Binding Calidad, Mode=TwoWay}" SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionPrevencion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionPrevencion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Calidad"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Resolución designación *" Classes="etiqueta-campo" />

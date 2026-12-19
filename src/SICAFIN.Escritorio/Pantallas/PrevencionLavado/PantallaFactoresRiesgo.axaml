@@ -1,20 +1,25 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
-             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:kpi="using:SICAFIN.Escritorio.Controles.Tarjetas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaFactoresRiesgo"
              x:DataType="pan:PantallaFactoresRiesgoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina Titulo="Factores de riesgo"
                                RutaNavegacion="Inicio › Administración › Sistema › Factores de riesgo"
                                Subtitulo="Consulte los factores vigentes o registre un nuevo factor de prevención."
                                TextoAccionPrimaria="Registrar factor"
                                ComandoAccionPrimaria="{Binding AbrirModalRegistroCommand}"
                                MostrarAccionPrimaria="{Binding PuedeEditar}" />
-      <ProgressBar Height="3" IsIndeterminate="True" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando factores de riesgo" AutomationProperties.LiveSetting="Polite" />
+      <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="12" RowSpacing="12">
+        <kpi:TarjetaKpi Etiqueta="Factores consultados" Valor="{Binding PaginadorFactores.TotalRegistros}" Subtexto="Resultados de la consulta actual" />
+      </diseno:GrillaCamposAdaptativa>
       <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                            TextoBusqueda="{Binding BusquedaElementos, Mode=TwoWay}"
                            MarcadorBusqueda="Buscar factores por descripción…"

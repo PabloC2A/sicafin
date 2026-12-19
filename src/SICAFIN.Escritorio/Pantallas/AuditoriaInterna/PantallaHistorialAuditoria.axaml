@@ -4,6 +4,7 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:kpi="using:SICAFIN.Escritorio.Controles.Tarjetas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaHistorialAuditoria"
              x:DataType="pan:PantallaHistorialAuditoriaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -13,6 +14,12 @@
                                RutaNavegacion="Inicio › Institución › Historial de auditoría"
                                Subtitulo="Consulte quién hizo qué, cuándo y con qué resultado; verifique la cadena criptográfica o exporte en CSV." />
       <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <TextBlock Text="{Binding MensajeErrorActual}" TextWrapping="Wrap"
+                 IsVisible="{Binding MensajeErrorActual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                 AutomationProperties.LiveSetting="Polite" />
+      <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="12" RowSpacing="12">
+        <kpi:TarjetaKpi Etiqueta="Eventos consultados" Valor="{Binding TotalEventos}" Subtexto="Resultados del filtro actual" />
+      </diseno:GrillaCamposAdaptativa>
       <Border Classes="tarjeta">
         <StackPanel Spacing="12">
           <TextBlock Text="Filtros del historial" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
@@ -26,11 +33,11 @@
                         AutomationProperties.Name="Filtrar por resultado de operación" />
             </StackPanel>
           </diseno:GrillaCamposAdaptativa>
-          <StackPanel Orientation="Horizontal" Spacing="12">
+          <WrapPanel Orientation="Horizontal">
             <Button Classes="boton-primario" Content="Consultar historial" Command="{Binding ConsultarHistorialCommand}" />
             <Button Content="Verificar integridad de cadena" Command="{Binding VerificarIntegridadCommand}" />
             <Button Content="Exportar CSV" Command="{Binding ExportarCsvCommand}" />
-          </StackPanel>
+          </WrapPanel>
           <SelectableTextBlock Text="{Binding EstadoIntegridadTexto}" TextWrapping="Wrap"
                                IsVisible="{Binding EstadoIntegridadTexto, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>
@@ -38,7 +45,9 @@
       <Border Classes="tarjeta">
         <StackPanel Spacing="12">
           <TextBlock Text="Eventos registrados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-          <tablas:TablaTexto DataContext="{Binding TablaEventos}" />
+          <TextBlock Text="Consulte el historial para ver los eventos." IsVisible="{Binding !HistorialConsultado}" TextWrapping="Wrap" />
+          <TextBlock Text="No hay eventos para estos filtros." IsVisible="{Binding SinEventos}" />
+          <tablas:TablaTexto DataContext="{Binding TablaEventos}" IsVisible="{Binding !Paginador.Vacio}" />
         </StackPanel>
       </Border>
       <Border Classes="tarjeta"

@@ -16,7 +16,8 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="16" IsEnabled="{Binding Pantalla.PuedeEscribir}">
-        <StackPanel Spacing="12">
+        <ComboBox ItemsSource="{Binding Pantalla.AccionesFeriado}" SelectedItem="{Binding Pantalla.AccionFeriado}" HorizontalAlignment="Stretch" AutomationProperties.Name="Operación de feriado" />
+        <StackPanel Spacing="12" IsVisible="{Binding !Pantalla.EsBajaFeriado}">
           <TextBlock Text="Registrar o corregir feriado" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
           <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
             <StackPanel Spacing="4">
@@ -50,26 +51,26 @@
                         DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionNormaCatalogo}"
                         AutomationProperties.Name="Norma del feriado (opcional)" />
             </StackPanel>
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="4" IsVisible="{Binding Pantalla.EsCorreccionFeriado}">
               <TextBlock Text="Feriado anterior (solo corregir)" Classes="etiqueta-campo" />
               <Border Classes="resumen-operacion">
                 <TextBlock Text="{Binding Pantalla.ResumenFeriadoAnterior}" TextWrapping="Wrap" />
               </Border>
             </StackPanel>
-            <StackPanel Spacing="4">
+            <StackPanel Spacing="4" IsVisible="{Binding Pantalla.EsCorreccionFeriado}">
               <TextBlock Text="Cierre anterior (solo corregir)" Classes="etiqueta-campo" />
               <form:CampoFecha SelectedDate="{Binding Pantalla.FechaCierreAnterior, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
                                AutomationProperties.Name="Fecha de cierre anterior" />
             </StackPanel>
           </diseno:GrillaCamposAdaptativa>
           <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
-            <Button Classes="boton-secundario" Content="Corregir feriado" Command="{Binding Pantalla.CorregirFeriadoCommand}" />
-            <Button Classes="boton-primario" Content="Registrar feriado" Command="{Binding Pantalla.RegistrarFeriadoCommand}" />
+            <Button Classes="boton-secundario" Content="Corregir feriado" IsVisible="{Binding Pantalla.EsCorreccionFeriado}" Command="{Binding Pantalla.CorregirFeriadoCommand}" />
+            <Button Classes="boton-primario" Content="Registrar feriado" IsVisible="{Binding Pantalla.EsAltaFeriado}" Command="{Binding Pantalla.RegistrarFeriadoCommand}" />
           </WrapPanel>
         </StackPanel>
 
-        <Border Classes="tarjeta">
-          <StackPanel Spacing="12">
+        <Border Classes="tarjeta" IsVisible="{Binding Pantalla.EsBajaFeriado}">
+          <StackPanel Spacing="12" IsVisible="{Binding !Pantalla.EsBajaFeriado}">
             <TextBlock Text="Dar de baja feriado seleccionado" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
             <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">

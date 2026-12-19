@@ -17,9 +17,30 @@ public sealed class NormasYParametrosGrpc(
     ServicioMantenerManualDeCredito? manualCredito = null,
     ServicioFijarPoliticasDeRiesgoYCumplimiento? politicasRiesgo = null,
     ServicioRegistrarNormaYObligaciones? registroNormas = null,
-    ServicioAtenderAlertasDeCumplimiento? atencionAlertas = null)
+    ServicioAtenderAlertasDeCumplimiento? atencionAlertas = null,
+    ServicioConsultarReferenciasRegulacion? referencias = null)
     : ServicioNormasYParametros.ServicioNormasYParametrosBase
 {
+    public override async Task<ConsultarReferenciasRegulacionRespuesta> ConsultarReferenciasRegulacion(
+        ConsultarReferenciasRegulacionSolicitud request, ServerCallContext context)
+    {
+        var servicioReferencias = referencias ?? throw new InvalidOperationException(
+            "El servicio de referencias regulatorias no está configurado.");
+        var respuesta = await servicioReferencias.Consultar(request.Tipo, context.CancellationToken).ConfigureAwait(false);
+        if (respuesta.EsFallo)
+        {
+            return new ConsultarReferenciasRegulacionRespuesta { Error = CrearError(respuesta.Error) };
+        }
+
+        var salida = new ConsultarReferenciasRegulacionRespuesta { Exito = true };
+        foreach (var dato in respuesta.Datos!)
+        {
+            salida.Opciones.Add(new ReferenciaRegulacionDatos { Id = dato.Id, Etiqueta = dato.Etiqueta });
+        }
+
+        return salida;
+    }
+
     public override async Task<ProductoAhorroRespuesta> DefinirProductoAhorro(
         DefinirProductoAhorroSolicitud request,
         ServerCallContext context)

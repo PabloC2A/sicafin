@@ -852,7 +852,16 @@ message ConsultarAlertasCumplimientoRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
+message ConsultarReferenciasRegulacionSolicitud { string tipo = 1; }
+message ReferenciaRegulacionDatos { string id = 1; string etiqueta = 2; }
+message ConsultarReferenciasRegulacionRespuesta {
+  bool exito = 1;
+  repeated ReferenciaRegulacionDatos opciones = 2;
+  sicafin.comun.v1.Error error = 3;
+}
+
 service ServicioNormasYParametros {
+  rpc ConsultarReferenciasRegulacion (ConsultarReferenciasRegulacionSolicitud) returns (ConsultarReferenciasRegulacionRespuesta);
   rpc DefinirProductoAhorro (DefinirProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc ActivarProductoAhorro (ActivarProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc SuspenderProductoAhorro (SuspenderProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);

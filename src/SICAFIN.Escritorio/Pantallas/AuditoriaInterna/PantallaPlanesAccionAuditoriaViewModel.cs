@@ -18,6 +18,12 @@ public sealed record FormularioSeguimientoPlan(PantallaPlanesAccionAuditoriaView
 public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio canal)
     : PantallaOperativaViewModel(canal), IPantalla
 {
+    private string? _planConsultado;
+    private string? _hallazgoFormulario;
+    private string? _planFormulario;
+    [ObservableProperty] public partial int TotalSeguimientos { get; private set; }
+    [ObservableProperty] public partial int TotalEvidencias { get; private set; }
+
     /// <inheritdoc />
     public string Titulo => "Planes de acción y seguimiento";
 
@@ -31,7 +37,7 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
     private ServicioAuditoriaInterna.ServicioAuditoriaInternaClient Cliente =>
         Canal.Cliente<ServicioAuditoriaInterna.ServicioAuditoriaInternaClient>();
 
-    public TablaTextoViewModel TablaSeguimientos { get; } = new("SEGUIMIENTO", "FECHA", "AVANCE", "VERIFICADO POR", string.Empty);
+    public TablaTextoViewModel TablaSeguimientos { get; } = new("REFERENCIA", "FECHA", "AVANCE", "VERIFICADO POR", string.Empty);
 
     [ObservableProperty] public partial string ConsultaPlanId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenPlan { get; private set; } = string.Empty;
@@ -52,8 +58,9 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
     [RelayCommand]
     private void AbrirComprometerPlan()
     {
-        if (PuedeEditar)
+        if (PuedeEscribir)
         {
+            _hallazgoFormulario = HallazgoId;
             AbrirModalFlotante(new FormularioComprometerPlan(this));
         }
     }
@@ -61,8 +68,9 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
     [RelayCommand]
     private void AbrirRegistrarSeguimiento()
     {
-        if (PuedeEditar)
+        if (PuedeEscribir)
         {
+            _planFormulario = SeguimientoPlanId;
             AbrirModalFlotante(new FormularioSeguimientoPlan(this));
         }
     }
@@ -84,6 +92,7 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
             return Task.CompletedTask;
         }
 
+        LimpiarConsulta();
         return LeerAsync(
             token => Cliente.ConsultarPlanAccionAsync(
                 new ConsultarPlanAccionSolicitud { PlanAccionId = plan.ToString("D") },
@@ -94,16 +103,19 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
             r =>
             {
                 var p = r.Plan;
+                _planConsultado = p.PlanAccionId;
+                TotalSeguimientos = p.Seguimientos.Count;
+                TotalEvidencias = p.Evidencias.Count;
                 Canal.Operativo.UltimoPlanAccionAuditoriaId = p.PlanAccionId;
                 SeguimientoPlanId = p.PlanAccionId;
                 TablaSeguimientos.Cargar(p.Seguimientos.Select(s => new FilaTexto(
-                    s.SeguimientoId,
+                    ReferenciaAuditoria.Corta(s.SeguimientoId),
                     FechaVisible.Formatear(s.Fecha),
                     s.Avance,
                     s.VerificadoPor,
                     string.Empty,
                     s.SeguimientoId)));
-                ResumenPlan = $"Plan {p.PlanAccionId} · Estado {p.Estado} · Compromiso {FechaVisible.Formatear(p.FechaCompromiso)} · Evidencias {p.Evidencias.Count}.";
+                ResumenPlan = $"Plan {ReferenciaAuditoria.Corta(p.PlanAccionId)} · {ReferenciaAuditoria.Etiqueta(p.Estado)} · Compromiso {FechaVisible.Formatear(p.FechaCompromiso)} · Acción: {p.Accion} · Evidencias: {p.Evidencias.Count}.";
                 AvisarExito("Plan de acción consultado.");
             },
             "No se pudo consultar el plan de acción.",
@@ -114,8 +126,14 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
     [RelayCommand]
     private async Task ComprometerPlanAsync(CancellationToken ct)
     {
-        if (!PuedeEditar)
+        if (!PuedeEscribir)
         {
+            return;
+        }
+
+        if (MostrarFormularioFlotante && _hallazgoFormulario != HallazgoId)
+        {
+            AvisarError("El hallazgo seleccionado cambió. Cierre el formulario y vuelva a abrirlo.");
             return;
         }
 
@@ -148,7 +166,7 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
             {
                 Canal.Operativo.UltimoPlanAccionAuditoriaId = r.Plan.PlanAccionId;
                 ConsultaPlanId = SeguimientoPlanId = r.Plan.PlanAccionId;
-                ResumenPlan = $"Plan {r.Plan.PlanAccionId} · Estado {r.Plan.Estado} · Compromiso {FechaVisible.Formatear(r.Plan.FechaCompromiso)}.";
+                ResumenPlan = $"Plan {ReferenciaAuditoria.Corta(r.Plan.PlanAccionId)} · {ReferenciaAuditoria.Etiqueta(r.Plan.Estado)} · Compromiso {FechaVisible.Formatear(r.Plan.FechaCompromiso)}.";
                 CerrarFormularioFlotanteAlExito();
                 AvisarExito("Plan de acción comprometido.");
             },
@@ -158,8 +176,14 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
     [RelayCommand]
     private async Task RegistrarSeguimientoAsync(CancellationToken ct)
     {
-        if (!PuedeEditar)
+        if (!PuedeEscribir)
         {
+            return;
+        }
+
+        if (MostrarFormularioFlotante && _planFormulario != SeguimientoPlanId)
+        {
+            AvisarError("El plan seleccionado cambió. Cierre el formulario y vuelva a abrirlo.");
             return;
         }
 
@@ -191,15 +215,27 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
             r =>
             {
                 Canal.Operativo.UltimoPlanAccionAuditoriaId = r.Seguimiento.PlanAccionId;
-                ResumenSeguimiento = $"Seguimiento {r.Seguimiento.SeguimientoId} · Nuevo estado del plan: {r.Seguimiento.EstadoPlan}.";
+                ResumenSeguimiento = $"Seguimiento registrado · Estado del plan: {ReferenciaAuditoria.Etiqueta(r.Seguimiento.EstadoPlan)}.";
                 CerrarFormularioFlotanteAlExito();
                 AvisarExito("Seguimiento registrado.");
             },
             ct);
     }
 
+    partial void OnConsultaPlanIdChanged(string value)
+    {
+        CancelarConsultaActiva(ConsultarPlanCommand);
+        LimpiarConsulta();
+    }
+
     private void LimpiarConsulta()
     {
+        if (_planConsultado is not null && SeguimientoPlanId == _planConsultado)
+        {
+            SeguimientoPlanId = string.Empty;
+        }
+        _planConsultado = null;
+        TotalSeguimientos = TotalEvidencias = 0;
         TablaSeguimientos.Limpiar();
         ResumenPlan = string.Empty;
     }
@@ -214,8 +250,18 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
 
     protected override void AlLiberar()
     {
-        CancelarConsultaActiva(ConsultarPlanCommand);
+        AlDesmontarVista();
         base.AlLiberar();
+    }
+
+    internal void AlDesmontarVista()
+    {
+        CancelarConsultaActiva(ConsultarPlanCommand);
+        _hallazgoFormulario = _planFormulario = null;
+        if (!Ocupado)
+        {
+            CerrarFormularioFlotanteAlExito();
+        }
     }
 
     protected override void LimpiarFormulario()
@@ -265,13 +311,13 @@ public sealed partial class PantallaPlanesAccionAuditoriaViewModel(CanalServicio
     /// <summary>Resumen de la referencia usada en la operación.</summary>
     public string ResumenHallazgo => string.IsNullOrWhiteSpace(HallazgoId)
         ? "Cargue el último hallazgo de la sesión."
-        : "Hallazgo seleccionado para el plan.";
+        : $"Hallazgo seleccionado · {ReferenciaAuditoria.Corta(HallazgoId)}.";
 
 
     /// <summary>Resumen de la referencia usada en la operación.</summary>
     public string ResumenSeguimientoPlan => string.IsNullOrWhiteSpace(SeguimientoPlanId)
         ? "Consulte un plan o cargue el último de la sesión."
-        : "Plan seleccionado para seguimiento.";
+        : $"Plan seleccionado · {ReferenciaAuditoria.Corta(SeguimientoPlanId)}.";
 
 
     /// <summary>El registro puede usar la referencia manual cuando el rol no puede listar usuarios.</summary>

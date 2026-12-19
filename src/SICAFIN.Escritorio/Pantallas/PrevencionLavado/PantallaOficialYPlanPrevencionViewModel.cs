@@ -2,11 +2,11 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.PrevencionLavado;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
-using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -40,8 +40,8 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
     private ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient Cliente =>
         Canal.Cliente<ServicioPrevencionDeLavado.ServicioPrevencionDeLavadoClient>();
 
-    public IReadOnlyList<string> Modalidades { get; } = ["INTERNO", "TERCERIZADO"];
-    public IReadOnlyList<string> Calidades { get; } = ["TITULAR", "TEMPORAL"];
+    public IReadOnlyList<OpcionPrevencion> Modalidades { get; } = [new("INTERNO", "Interno"), new("TERCERIZADO", "Tercerizado")];
+    public IReadOnlyList<OpcionPrevencion> Calidades { get; } = [new("TITULAR", "Titular"), new("TEMPORAL", "Temporal")];
 
     public TablaTextoViewModel TablaPlanes { get; } = new("PLAN", "AÑO", "OFICIAL", "RESOLUCIÓN", "CAPACITACIONES");
     public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } = [];
@@ -106,8 +106,8 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
     public string ResumenPersona => string.IsNullOrWhiteSpace(PersonaId)
         ? "Opcional: busca por cédula o RUC a la persona designada."
         : string.IsNullOrWhiteSpace(NombrePersonaEncontrada)
-            ? $"Persona vinculada ({PersonaId.Trim()})."
-            : $"{NombrePersonaEncontrada} ({PersonaId.Trim()}).";
+            ? "Persona vinculada."
+            : $"{NombrePersonaEncontrada}.";
 
     public string ResumenArchivoInformeAnual => FormatearResumenOpcional(
         ArchivoInformeAnualId,
@@ -120,7 +120,13 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
         "Plan PLA seleccionado");
 
     private static string FormatearResumenOpcional(string valor, string vacio, string etiqueta) =>
-        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} ({valor.Trim()}).";
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta}.";
+
+    partial void OnIdentificacionPersonaBusquedaChanged(string value)
+    {
+        BuscarPersonaCommand.Cancel();
+        PersonaId = NombrePersonaEncontrada = string.Empty;
+    }
 
     partial void OnNombrePersonaEncontradaChanged(string value) => OnPropertyChanged(nameof(ResumenPersona));
 
@@ -189,6 +195,11 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             documento,
             Plazo(),
             ct);
+        ct.ThrowIfCancellationRequested();
+        if (ct.IsCancellationRequested || !string.Equals(documento, IdentificacionPersonaBusqueda.Trim(), StringComparison.Ordinal))
+        {
+            return;
+        }
         if (socio is null)
         {
             PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró ninguna persona registrada con esa identificación.");
@@ -235,10 +246,10 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             r =>
             {
                 TablaPlanes.Cargar(r.Planes.Select(p => new FilaTexto(
-                    p.PlanPlaId,
+                    $"Plan anual {p.Anio}",
                     p.Anio.ToString(CultureInfo.InvariantCulture),
-                    p.OficialId,
-                    p.ResolucionAprobacionId,
+                    string.IsNullOrWhiteSpace(p.OficialId) ? "Sin oficial vinculado" : "Oficial vinculado",
+                    string.IsNullOrWhiteSpace(p.ResolucionAprobacionId) ? "Sin resolución vinculada" : "Resolución vinculada",
                     $"{p.Capacitaciones.Count} sesión(es)",
                     p.PlanPlaId)));
                 if (r.Planes.FirstOrDefault() is { } primero && string.IsNullOrWhiteSpace(CapPlanId))
@@ -307,7 +318,7 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             r =>
             {
                 Canal.Operativo.UltimaContraparteId = r.ContraparteId;
-                ResumenOficial = $"Oficial {r.OficialId} ({r.Modalidad} · {r.Calidad}) · Vigencia hasta {r.VigenciaHasta} ({r.MesesVigenciaAplicados} meses).";
+                ResumenOficial = $"Oficial registrado · Vigencia hasta {r.VigenciaHasta} ({r.MesesVigenciaAplicados} meses).";
                 AvisarExito("Oficial de cumplimiento registrado.");
             },
             ct);
@@ -357,7 +368,7 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             {
                 Canal.Operativo.UltimoPlanPrevencionId = r.PlanPlaId;
                 CapPlanId = r.PlanPlaId;
-                ResumenPlan = $"Plan {r.PlanPlaId} ({r.Anio}) · Próxima revisión manual: {FechaVisible.Formatear(r.FechaProximaRevisionManual)}. {r.RecordatorioNormativo}".Trim();
+                ResumenPlan = $"Plan anual {r.Anio} · Próxima revisión manual: {FechaVisible.Formatear(r.FechaProximaRevisionManual)}. {r.RecordatorioNormativo}".Trim();
                 AvisarExito("Plan anual de prevención registrado.");
             },
             ct);
@@ -401,7 +412,7 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             r =>
             {
                 Canal.Operativo.UltimoPlanPrevencionId = r.PlanPlaId;
-                ResumenCapacitacion = $"Capacitación {r.CapacitacionId} · {r.Tema} ({FechaVisible.Formatear(r.Fecha)}, {r.Horas} h) · {r.Asistentes.Count} asistente(s).";
+                ResumenCapacitacion = $"Capacitación · {r.Tema} ({FechaVisible.Formatear(r.Fecha)}, {r.Horas} h) · {r.Asistentes.Count} asistente(s).";
                 AvisarExito("Capacitación de prevención registrada.");
             },
             ct);

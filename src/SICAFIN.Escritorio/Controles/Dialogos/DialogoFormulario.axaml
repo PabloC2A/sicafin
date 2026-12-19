@@ -38,7 +38,7 @@
                 Orientation="Horizontal"
                 Spacing="12"
                 VerticalAlignment="Center">
-      <ui:FAProgressRing IsActive="{Binding #FilaOcupado.IsVisible}"
+      <ui:FAProgressRing IsActive="{Binding #FilaOcupado.IsVisible}" IsVisible="{Binding #FilaOcupado.IsVisible}"
                          AutomationProperties.Name="Procesando operación" AutomationProperties.LiveSetting="Polite"
                          IsIndeterminate="True"
                          Width="18"

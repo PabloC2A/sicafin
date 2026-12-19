@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:reg="using:SICAFIN.Escritorio.Pantallas.Regulacion"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             x:Class="SICAFIN.Escritorio.Pantallas.Regulacion.TablaRegulacion" x:Name="Raiz"
+             x:DataType="pan:TablaTextoViewModel">
+  <StackPanel Spacing="8">
+    <tablas:TablaEstandar AnchoMinimoContenido="{Binding #Raiz.AnchoMinimo}" IsVisible="{Binding !Paginador.Vacio}">
+      <tablas:TablaEstandar.Encabezado>
+        <Grid reg:TablaRegulacion.Distribucion="{Binding $parent[reg:TablaRegulacion].Columnas}" ColumnSpacing="12">
+          <TextBlock Grid.Column="0" Text="{Binding E1}" reg:TablaRegulacion.AlinearColumna="{Binding #Raiz.ColumnaNumerica}" Classes="encabezado-lista-entidad" />
+          <TextBlock Grid.Column="1" Text="{Binding E2}" reg:TablaRegulacion.AlinearColumna="{Binding #Raiz.ColumnaNumerica}" Classes="encabezado-lista-entidad" />
+          <TextBlock Grid.Column="2" Text="{Binding E3}" reg:TablaRegulacion.AlinearColumna="{Binding #Raiz.ColumnaNumerica}" Classes="encabezado-lista-entidad" />
+          <TextBlock Grid.Column="3" Text="{Binding E4}" reg:TablaRegulacion.AlinearColumna="{Binding #Raiz.ColumnaNumerica}" Classes="encabezado-lista-entidad" />
+          <TextBlock Grid.Column="4" Text="{Binding E5}" reg:TablaRegulacion.AlinearColumna="{Binding #Raiz.ColumnaNumerica}" Classes="encabezado-lista-entidad" />
+        </Grid>
+      </tablas:TablaEstandar.Encabezado>
+      <tablas:TablaEstandar.Filas>
+        <ListBox Classes="tabla-virtualizada"
+                 ItemsSource="{Binding Paginador.Elementos}"
+                 SelectedItem="{Binding Seleccionada, Mode=TwoWay}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="pan:FilaTexto">
+              <Border Classes="fila-datos">
+                <Grid reg:TablaRegulacion.Distribucion="{Binding $parent[reg:TablaRegulacion].Columnas}" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Text="{Binding C1}" reg:TablaRegulacion.AlinearColumna="{Binding $parent[reg:TablaRegulacion].ColumnaNumerica}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C1}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding C2}" reg:TablaRegulacion.AlinearColumna="{Binding $parent[reg:TablaRegulacion].ColumnaNumerica}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C2}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Text="{Binding C3}" reg:TablaRegulacion.AlinearColumna="{Binding $parent[reg:TablaRegulacion].ColumnaNumerica}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C3}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="3" Text="{Binding C4}" IsVisible="{Binding !$parent[reg:TablaRegulacion].MostrarInsigniaAlerta}" reg:TablaRegulacion.AlinearColumna="{Binding $parent[reg:TablaRegulacion].ColumnaNumerica}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C4}" VerticalAlignment="Center" />
+                  <prim:InsigniaEstado Grid.Column="3" Texto="{Binding C4}" Tipo="{Binding C4, Converter={x:Static reg:TablaRegulacion.TipoAlerta}}"
+                                       IsVisible="{Binding $parent[reg:TablaRegulacion].MostrarInsigniaAlerta}" HorizontalAlignment="Left" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="4" Text="{Binding C5}" reg:TablaRegulacion.AlinearColumna="{Binding $parent[reg:TablaRegulacion].ColumnaNumerica}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C5}" VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </tablas:TablaEstandar.Filas>
+      <tablas:TablaEstandar.Pie>
+        <tablas:PaginacionControl DataContext="{Binding Paginador}" />
+      </tablas:TablaEstandar.Pie>
+    </tablas:TablaEstandar>
+    <prim:EstadoVacio Titulo="Sin registros para mostrar" IsVisible="{Binding Paginador.Vacio}" />
+  </StackPanel>
+</UserControl>

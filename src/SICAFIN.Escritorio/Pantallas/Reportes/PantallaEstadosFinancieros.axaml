@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -9,7 +10,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaEstadosFinancieros"
              x:DataType="pan:PantallaEstadosFinancierosViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina
                                Titulo="Estados financieros y firmas"
                                RutaNavegacion="Inicio › Reportes › Estados financieros y firmas"
@@ -19,7 +20,7 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando solicitud" AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Emisión">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
@@ -32,17 +33,30 @@
                 </Grid>
                 <SelectableTextBlock Text="{Binding ResumenEmision}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenEmision, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <TextBlock Text="Seleccione una fila para completar el identificador en la pestaña Firmas y reemplazo."
-                           TextWrapping="Wrap" IsVisible="{Binding !PaginadorEstados.Vacio}" />
-                <tablas:TablaEstandar AnchoMinimoContenido="800" IsVisible="{Binding !PaginadorEstados.Vacio}">
+                <diseno:GrillaCamposAdaptativa AnchoColapso="620" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
+                  <Border Classes="resumen-operacion"><StackPanel Spacing="4">
+                    <TextBlock Text="Estados en sesión" Classes="etiqueta-campo" />
+                    <TextBlock Text="{Binding TotalEstados}" Classes="encabezado-tarjeta" />
+                  </StackPanel></Border>
+                  <Border Classes="resumen-operacion"><StackPanel Spacing="4">
+                    <TextBlock Text="Firmados" Classes="etiqueta-campo" />
+                    <TextBlock Text="{Binding TotalFirmados}" Classes="encabezado-tarjeta" />
+                  </StackPanel></Border>
+                  <Border Classes="resumen-operacion"><StackPanel Spacing="4">
+                    <TextBlock Text="Reemplazos" Classes="etiqueta-campo" />
+                    <TextBlock Text="{Binding TotalReemplazos}" Classes="encabezado-tarjeta" />
+                  </StackPanel></Border>
+                </diseno:GrillaCamposAdaptativa>
+                <tablas:TablaEstandar AnchoMinimoContenido="690" IsVisible="{Binding !PaginadorEstados.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="250,*,102,86,126,78" ColumnSpacing="8">
-                      <TextBlock Grid.Column="0" Text="IDENTIFICADOR DEL REPORTE" Classes="encabezado-lista-entidad" />
+                    <Grid ColumnDefinitions="120,*,100,65,105,65,48" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Text="REFERENCIA" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="1" Text="TIPO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="2" Text="CORTE" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="3" Text="VERSIÓN" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                       <TextBlock Grid.Column="4" Text="ESTADO" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="5" Text="LÍNEAS" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="6" Text="ACC." Classes="encabezado-lista-entidad" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -51,13 +65,18 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaEstadoFinancieroTabla">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="250,*,102,86,126,78" ColumnSpacing="8">
-                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding ReporteEmitidoId}" TextTrimming="CharacterEllipsis" />
-                              <TextBlock Grid.Column="1" Text="{Binding TipoEstado}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TipoEstado}" />
+                            <Grid ColumnDefinitions="120,*,100,65,105,65,48" ColumnSpacing="8">
+                              <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding ReferenciaVisible}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="1" Text="{Binding TipoVisible}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TipoVisible}" />
                               <TextBlock Grid.Column="2" Text="{Binding FechaCorte, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
                               <TextBlock Grid.Column="3" Text="{Binding Version}" TextAlignment="Right" />
-                              <TextBlock Grid.Column="4" Text="{Binding Estado}" />
+                              <TextBlock Grid.Column="4" Text="{Binding EstadoVisible}" />
                               <TextBlock Grid.Column="5" Text="{Binding CantidadLineas}" TextAlignment="Right" />
+                              <Button Grid.Column="6" Content="⋯" Padding="8,2"
+                                      AutomationProperties.Name="Opciones de firma y reemplazo"
+                                      ToolTip.Tip="Opciones de firma y reemplazo"
+                                      Command="{Binding $parent[pan:PantallaEstadosFinancieros].((pan:PantallaEstadosFinancierosViewModel)DataContext).AbrirAccionFilaCommand}"
+                                      CommandParameter="{Binding}" />
                             </Grid>
                           </Border>
                         </DataTemplate>

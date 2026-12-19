@@ -1,0 +1,124 @@
+﻿using System.Net;
+using System.Net.Http;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using SICAFIN.Contratos.Reportes;
+using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Escritorio.Servicios;
+using SICAFIN.Pruebas.Comun;
+
+namespace SICAFIN.Pruebas.Reportes;
+
+[Trait("Categoria", "Escritorio")]
+public sealed class EstadosFinancierosUxPruebas
+{
+    [Theory]
+    [InlineData(620)]
+    [InlineData(1080)]
+    [InlineData(1560)]
+    public Task TablaPobladaConservaDatosYAcciones(int ancho) =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var transporte = new TransporteSinRed();
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-estados-ux");
+            using var modelo = new PantallaEstadosFinancierosViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            var id = Guid.CreateVersion7().ToString("D");
+            modelo.RegistrarEstadoEnSesion(new EstadoFinancieroEmitidoDatos
+            {
+                ReporteEmitidoId = id,
+                PeriodoContableId = Guid.CreateVersion7().ToString("D"),
+                TipoEstado = "SITUACION_FINANCIERA",
+                Estado = "VALIDADO",
+                FechaCorte = "2026-12-31",
+                Version = 1,
+                CantidadLineas = 12,
+            });
+            var vista = new PantallaEstadosFinancieros { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = ancho, Height = 900 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                var fila = Assert.Single(modelo.PaginadorEstados.Elementos);
+                Assert.Equal("Situación financiera", fila.TipoVisible);
+                Assert.Equal("Validado", fila.EstadoVisible);
+                Assert.DoesNotContain(id, fila.ReferenciaVisible, StringComparison.OrdinalIgnoreCase);
+                Assert.Equal(1, modelo.TotalEstados);
+                Assert.Contains(vista.GetVisualDescendants().OfType<Button>(),
+                    b => b.IsEffectivelyVisible && Equals(b.CommandParameter, fila));
+                modelo.AbrirAccionFilaCommand.Execute(fila);
+                Assert.Equal(1, modelo.IndicePestana);
+                Assert.Equal(id, modelo.ReporteFirmarId);
+                Assert.Equal(0, transporte.Llamadas);
+            }
+            finally { ventana.Close(); }
+            return Task.CompletedTask;
+        });
+
+    [Theory]
+    [InlineData("reporte")]
+    [InlineData("representante")]
+    [InlineData("contador")]
+    [InlineData("anterior")]
+    [InlineData("archivo")]
+    [InlineData("desmontaje")]
+    public Task ContextoObsoletoNoEnviaEscritura(string campo) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteSinRed();
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-estados-ux");
+            using var modelo = new PantallaEstadosFinancierosViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+            modelo.ReporteFirmarId = Guid.CreateVersion7().ToString("D");
+            modelo.RepresentanteDignatarioId = Guid.CreateVersion7().ToString("D");
+            modelo.EmisionAnteriorId = modelo.ReporteFirmarId;
+            var reemplazo = campo is "anterior" or "archivo";
+            if (reemplazo)
+            {
+                modelo.ReemplazarEstadoFinancieroCommand.Execute(null);
+            }
+            else
+            {
+                modelo.FirmarEstadoFinancieroCommand.Execute(null);
+            }
+
+            Assert.True(modelo.MostrarConfirmacion);
+            var nuevo = Guid.CreateVersion7().ToString("D");
+            switch (campo)
+            {
+                case "reporte": modelo.ReporteFirmarId = nuevo; break;
+                case "representante": modelo.RepresentanteDignatarioId = nuevo; break;
+                case "contador": modelo.ContadorUsuarioId = nuevo; break;
+                case "anterior": modelo.EmisionAnteriorId = nuevo; break;
+                case "archivo": modelo.ArchivoReemplazoId = nuevo; break;
+                case "desmontaje":
+                    var ventana = new Window { Content = new PantallaEstadosFinancieros { DataContext = modelo } };
+                    try
+                    {
+                        ventana.Show();
+                        ventana.Content = null;
+                        Dispatcher.UIThread.RunJobs();
+                        Assert.False(modelo.MostrarConfirmacion);
+                    }
+                    finally { ventana.Close(); }
+                    break;
+            }
+            await modelo.ConfirmarOperacionCommand.ExecuteAsync(null);
+            Assert.False(modelo.MostrarConfirmacion);
+            Assert.Equal(0, transporte.Llamadas);
+        });
+
+    private sealed class TransporteSinRed : HttpMessageHandler
+    {
+        public int Llamadas { get; private set; }
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Llamadas++;
+            throw new InvalidOperationException("No se esperaba una solicitud remota.");
+        }
+    }
+}

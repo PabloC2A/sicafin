@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
@@ -9,8 +10,14 @@
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaReportesContables"
              x:DataType="pan:PantallaReportesContablesViewModel">
+  <UserControl.Resources>
+    <ItemsPanelTemplate x:Key="PanelCeldasReporte"><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+    <DataTemplate x:Key="CeldaReporte" x:DataType="pan:CeldaVisualReporte">
+      <TextBlock Text="{Binding Texto}" Width="{Binding Ancho}" Padding="4,2" TextWrapping="Wrap" />
+    </DataTemplate>
+  </UserControl.Resources>
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina
                                Titulo="Reportes contables y exportación"
                                RutaNavegacion="Inicio › Reportes › Reportes contables y exportación"
@@ -20,7 +27,7 @@
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando solicitud" AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Reportes básicos" IsVisible="{Binding PuedeBasicos}">
           <StackPanel Margin="0,12,0,0" Spacing="16">
@@ -30,7 +37,13 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaTipoBasico" Text="Tipo de reporte" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposBasicos}" SelectedItem="{Binding TipoBasico}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de reporte"/>
+                    <ComboBox ItemsSource="{Binding TiposBasicos}" SelectedItem="{Binding TipoBasico}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de reporte">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <TextBlock Text="{Binding Converter={x:Static pan:EtiquetaTipoReporte.Instancia}}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaFechaCorteBasico" Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
@@ -57,18 +70,18 @@
                 </diseno:GrillaCamposAdaptativa>
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="16" LineSpacing="8">
                   <Button Classes="boton-primario" Content="Consultar" Command="{Binding ConsultarBasicoCommand}" />
-                  <UniformGrid Columns="2" ColumnSpacing="8">
+                  <WrapPanel ItemSpacing="8" LineSpacing="8">
                     <Button Classes="boton-secundario" Content="Exportar PDF" Command="{Binding ExportarBasicoPdfCommand}" />
                     <Button Classes="boton-secundario" Content="Exportar Excel" Command="{Binding ExportarBasicoExcelCommand}" />
-                  </UniformGrid>
+                  </WrapPanel>
                 </WrapPanel>
                 <SelectableTextBlock Text="{Binding ResumenBasico}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenBasico, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <tablas:TablaEstandar AnchoMinimoContenido="720" IsVisible="{Binding !PaginadorBasico.Vacio}">
+                <tablas:TablaEstandar AnchoMinimoContenido="{Binding AnchoBasico}" IsVisible="{Binding !PaginadorBasico.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="48,*" ColumnSpacing="8">
-                      <TextBlock Grid.Column="0" Text="N.º" Classes="encabezado-lista-entidad" TextAlignment="Right" />
-                      <TextBlock Grid.Column="1" Text="DETALLE DEL REPORTE" Classes="encabezado-lista-entidad" />
+                    <Grid ColumnDefinitions="48,*">
+                      <TextBlock Text="N.�" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <ItemsControl Grid.Column="1" ItemsSource="{Binding CabeceraBasico}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaReporte}" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -76,24 +89,19 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaReporteTabular">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="48,*" ColumnSpacing="8">
-                              <TextBlock Grid.Column="0" Text="{Binding Numero}" Classes="entidad-mono" TextAlignment="Right" />
-                              <TextBlock Grid.Column="1" Text="{Binding Contenido}" TextWrapping="Wrap" />
+                            <Grid ColumnDefinitions="48,*">
+                              <TextBlock Text="{Binding Numero}" Classes="entidad-mono" TextAlignment="Right" />
+                              <ItemsControl Grid.Column="1" ItemsSource="{Binding Celdas}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaReporte}" />
                             </Grid>
                           </Border>
                         </DataTemplate>
                       </ListBox.ItemTemplate>
                     </ListBox>
                   </tablas:TablaEstandar.Filas>
-                  <tablas:TablaEstandar.Pie>
-                    <tablas:PaginacionControl DataContext="{Binding PaginadorBasico}" />
-                  </tablas:TablaEstandar.Pie>
+                  <tablas:TablaEstandar.Pie><tablas:PaginacionControl DataContext="{Binding PaginadorBasico}" /></tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
-                <Border IsVisible="{Binding PuedeMostrarEstadoVacioConsulta}">
-                  <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin filas de reporte básico"
-                                    Mensaje="{Binding MensajeSinFilasConsulta}"
-                                    MostrarAccion="False" IsVisible="{Binding PaginadorBasico.Vacio}" />
-                </Border>
+                <prim:EstadoVacio Icono="Contabilidad" Titulo="{Binding TituloEstadoBasico}"
+                    Mensaje="{Binding MensajeEstadoBasico}" MostrarAccion="False" IsVisible="{Binding MostrarEstadoBasico}" />
               </StackPanel>
             </Border>
           </StackPanel>
@@ -107,7 +115,13 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaTipoOtro" Text="Tipo de reporte" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposOtros}" SelectedItem="{Binding TipoOtro}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de reporte"/>
+                    <ComboBox ItemsSource="{Binding TiposOtros}" SelectedItem="{Binding TipoOtro}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Tipo de reporte">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="x:String">
+                          <TextBlock Text="{Binding Converter={x:Static pan:EtiquetaTipoReporte.Instancia}}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaFechaDesdeOtro" Text="Fecha desde (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
@@ -132,18 +146,18 @@
                 </diseno:GrillaCamposAdaptativa>
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="16" LineSpacing="8">
                   <Button Classes="boton-primario" Content="Consultar" Command="{Binding ConsultarOtroCommand}" />
-                  <UniformGrid Columns="2" ColumnSpacing="8">
+                  <WrapPanel ItemSpacing="8" LineSpacing="8">
                     <Button Classes="boton-secundario" Content="Exportar PDF" Command="{Binding ExportarOtroPdfCommand}" />
                     <Button Classes="boton-secundario" Content="Exportar Excel" Command="{Binding ExportarOtroExcelCommand}" />
-                  </UniformGrid>
+                  </WrapPanel>
                 </WrapPanel>
                 <SelectableTextBlock Text="{Binding ResumenOtro}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenOtro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <tablas:TablaEstandar AnchoMinimoContenido="720" IsVisible="{Binding !PaginadorOtro.Vacio}">
+                <tablas:TablaEstandar AnchoMinimoContenido="{Binding AnchoOtro}" IsVisible="{Binding !PaginadorOtro.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="48,*" ColumnSpacing="8">
-                      <TextBlock Grid.Column="0" Text="N.º" Classes="encabezado-lista-entidad" TextAlignment="Right" />
-                      <TextBlock Grid.Column="1" Text="DETALLE DEL REPORTE" Classes="encabezado-lista-entidad" />
+                    <Grid ColumnDefinitions="48,*">
+                      <TextBlock Text="N.�" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <ItemsControl Grid.Column="1" ItemsSource="{Binding CabeceraOtro}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaReporte}" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -151,24 +165,19 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaReporteTabular">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="48,*" ColumnSpacing="8">
-                              <TextBlock Grid.Column="0" Text="{Binding Numero}" Classes="entidad-mono" TextAlignment="Right" />
-                              <TextBlock Grid.Column="1" Text="{Binding Contenido}" TextWrapping="Wrap" />
+                            <Grid ColumnDefinitions="48,*">
+                              <TextBlock Text="{Binding Numero}" Classes="entidad-mono" TextAlignment="Right" />
+                              <ItemsControl Grid.Column="1" ItemsSource="{Binding Celdas}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaReporte}" />
                             </Grid>
                           </Border>
                         </DataTemplate>
                       </ListBox.ItemTemplate>
                     </ListBox>
                   </tablas:TablaEstandar.Filas>
-                  <tablas:TablaEstandar.Pie>
-                    <tablas:PaginacionControl DataContext="{Binding PaginadorOtro}" />
-                  </tablas:TablaEstandar.Pie>
+                  <tablas:TablaEstandar.Pie><tablas:PaginacionControl DataContext="{Binding PaginadorOtro}" /></tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
-                <Border IsVisible="{Binding PuedeMostrarEstadoVacioConsulta}">
-                  <prim:EstadoVacio Icono="Contabilidad" Titulo="Sin filas del reporte"
-                                    Mensaje="{Binding MensajeSinFilasConsulta}"
-                                    MostrarAccion="False" IsVisible="{Binding PaginadorOtro.Vacio}" />
-                </Border>
+                <prim:EstadoVacio Icono="Contabilidad" Titulo="{Binding TituloEstadoOtro}"
+                    Mensaje="{Binding MensajeEstadoOtro}" MostrarAccion="False" IsVisible="{Binding MostrarEstadoOtro}" />
               </StackPanel>
             </Border>
           </StackPanel>
@@ -211,12 +220,12 @@
                 </diseno:GrillaCamposAdaptativa>
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="16" LineSpacing="8">
                   <Button Classes="boton-primario" Content="Vista previa" Command="{Binding ConsultarStreamingCommand}" />
-                  <UniformGrid Columns="2" ColumnSpacing="8">
+                  <WrapPanel ItemSpacing="8" LineSpacing="8">
                     <Button Classes="boton-secundario" Content="Exportar PDF" HorizontalAlignment="Stretch" Command="{Binding ExportarStreamingPdfCommand}" />
                     <Button Classes="boton-secundario" Content="Exportar Excel" HorizontalAlignment="Stretch" Command="{Binding ExportarStreamingExcelCommand}" />
                     <Button Classes="boton-secundario" Content="Abrir" Command="{Binding AbrirStreamingCommand}" IsEnabled="{Binding TieneArchivoStreaming}" />
                     <Button Classes="boton-secundario" Content="Imprimir" Command="{Binding ImprimirStreamingCommand}" />
-                  </UniformGrid>
+                  </WrapPanel>
                 </WrapPanel>
               </StackPanel>
             </Border>
@@ -226,11 +235,11 @@
                 <SelectableTextBlock Text="{Binding ResumenStreaming}" TextWrapping="Wrap" FontWeight="SemiBold"
                                      AutomationProperties.LiveSetting="Polite"
                                      IsVisible="{Binding ResumenStreaming, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <tablas:TablaEstandar AnchoMinimoContenido="720" IsVisible="{Binding !PaginadorStreaming.Vacio}">
+                <tablas:TablaEstandar AnchoMinimoContenido="{Binding AnchoStreaming}" IsVisible="{Binding !PaginadorStreaming.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="48,*" ColumnSpacing="8">
-                      <TextBlock Grid.Column="0" Text="N.º" Classes="encabezado-lista-entidad" TextAlignment="Right" />
-                      <TextBlock Grid.Column="1" Text="CONTENIDO" Classes="encabezado-lista-entidad" />
+                    <Grid ColumnDefinitions="48,*">
+                      <TextBlock Text="N.�" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <ItemsControl Grid.Column="1" ItemsSource="{Binding CabeceraStreaming}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaReporte}" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -238,24 +247,19 @@
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaReporteTabular">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="48,*" ColumnSpacing="8">
-                              <TextBlock Grid.Column="0" Text="{Binding Numero}" Classes="entidad-mono" TextAlignment="Right" />
-                              <TextBlock Grid.Column="1" Text="{Binding Contenido}" TextWrapping="Wrap" />
+                            <Grid ColumnDefinitions="48,*">
+                              <TextBlock Text="{Binding Numero}" Classes="entidad-mono" TextAlignment="Right" />
+                              <ItemsControl Grid.Column="1" ItemsSource="{Binding Celdas}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaReporte}" />
                             </Grid>
                           </Border>
                         </DataTemplate>
                       </ListBox.ItemTemplate>
                     </ListBox>
                   </tablas:TablaEstandar.Filas>
-                  <tablas:TablaEstandar.Pie>
-                    <tablas:PaginacionControl DataContext="{Binding PaginadorStreaming}" />
-                  </tablas:TablaEstandar.Pie>
+                  <tablas:TablaEstandar.Pie><tablas:PaginacionControl DataContext="{Binding PaginadorStreaming}" /></tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
-                <Border IsVisible="{Binding PuedeMostrarEstadoVacioConsulta}">
-                  <prim:EstadoVacio Icono="Contabilidad" Titulo="{Binding TituloVistaPreviaVacia}"
-                                    Mensaje="{Binding MensajeVistaPreviaVacia}"
-                                    MostrarAccion="False" IsVisible="{Binding PaginadorStreaming.Vacio}" />
-                </Border>
+                <prim:EstadoVacio Icono="Contabilidad" Titulo="{Binding TituloVistaPreviaVacia}"
+                    Mensaje="{Binding MensajeVistaPreviaVacia}" MostrarAccion="False" IsVisible="{Binding MostrarEstadoStreaming}" />
               </StackPanel>
             </Border>
           </StackPanel>

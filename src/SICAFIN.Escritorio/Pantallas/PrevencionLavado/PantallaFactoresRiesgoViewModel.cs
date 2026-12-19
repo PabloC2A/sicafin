@@ -24,7 +24,7 @@ public sealed partial class PantallaFactoresRiesgoViewModel(CanalServicio canal)
     public string Modulo => "Prevención de lavado";
     protected override EntidadComando EntidadComprobante => EntidadComando.FactorRiesgo;
     protected override string Entidad => "el factor";
-    protected override string MensajeConfirmado(Guid id) => $"Factor registrado. Identificador: {id:D}.";
+    protected override string MensajeConfirmado(Guid id) => "Factor de riesgo registrado correctamente.";
 
     /// <summary>Paginador de factores de riesgo consultados (8 filas por hoja).</summary>
     public PaginadorLista<FilaFactorRiesgoTabla> PaginadorFactores { get; } = new(8);

@@ -160,10 +160,10 @@ public sealed class PanelesOperativosPresentacionPruebas
                     Assert.Equal(titulos.Length, riesgo.Pantalla.TiposElemento.Count);
                     for (var i = 0; i < titulos.Length; i++)
                     {
-                        riesgo.Pantalla.TipoElemento = riesgo.Pantalla.TiposElemento[i];
+                        riesgo.Pantalla.TipoElemento = riesgo.Pantalla.TiposElemento[i].Codigo;
                         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                         var seccion = Assert.Single(vista.GetVisualDescendants().OfType<TextBlock>(),
-                            bloque => bloque.IsEffectivelyVisible && titulos.Contains(bloque.Text));
+                            bloque => bloque.IsEffectivelyVisible && bloque.Classes.Contains("encabezado-tarjeta") && titulos.Contains(bloque.Text));
                         Assert.Equal(titulos[i], seccion.Text);
                         var activas = vista.GetVisualDescendants().OfType<GrillaCamposAdaptativa>()
                             .Where(grilla => grilla.IsEffectivelyVisible).ToArray();

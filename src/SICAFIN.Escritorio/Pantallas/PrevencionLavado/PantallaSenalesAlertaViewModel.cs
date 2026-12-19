@@ -22,7 +22,7 @@ public sealed partial class PantallaSenalesAlertaViewModel(CanalServicio canal) 
     public string Modulo => "Prevención de lavado";
     protected override EntidadComando EntidadComprobante => EntidadComando.SenalAlerta;
     protected override string Entidad => "el registro de la señal";
-    protected override string MensajeConfirmado(Guid id) => $"Señal registrada. Identificador: {id:D}.";
+    protected override string MensajeConfirmado(Guid id) => "Señal de alerta registrada correctamente.";
 
     /// <summary>Paginador de señales de alerta consultadas (8 filas por hoja).</summary>
     public PaginadorLista<FilaSenalAlertaTabla> PaginadorSenales { get; } = new(8);

@@ -15,6 +15,11 @@ public sealed record FormularioDerechoTitular(PantallaDerechosTitularViewModel P
 /// <summary>Atención de derechos del titular LOPDP y exportación estructurada de portabilidad.</summary>
 public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativaViewModel, IPantalla
 {
+    private int _versionBusqueda;
+    private int _versionFiltro;
+    private int _versionExportacion;
+    private readonly Dictionary<string, string> _etiquetasSolicitud = [];
+    private readonly Dictionary<string, DerechoTitularContrato> _derechosSolicitud = [];
     private string _nombreExportado = "portabilidad.json";
     private byte[] _bytesExportados = [];
 
@@ -24,7 +29,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
         {
             if (fila.Id is { Length: > 0 } id)
             {
-                SolicitudDerechoId = RespSolicitudDerechoId = ExpSolicitudDerechoId = id;
+                SeleccionarSolicitud(id);
                 Canal.Operativo.UltimaSolicitudDerechoId = id;
             }
         };
@@ -84,10 +89,43 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
 
     partial void OnFiltroIdentificacionSocioChanged(string value)
     {
-        if (string.IsNullOrWhiteSpace(value) && !string.IsNullOrWhiteSpace(NombreFiltroSocio))
+        _versionFiltro++;
+        ListarSolicitudesCommand.Cancel();
+        NombreFiltroSocio = FiltroSocioId = string.Empty;
+        LimpiarListado();
+    }
+
+    [ObservableProperty] public partial int TotalSolicitudes { get; private set; }
+    [ObservableProperty] public partial int Pendientes { get; private set; }
+    [ObservableProperty] public partial int Vencidas { get; private set; }
+    [ObservableProperty] public partial bool TieneResumenSolicitudes { get; private set; }
+
+    private static string Referencia(string id) =>
+        Guid.TryParse(id, out var valor) ? $"Ref. {valor:N}"[..13] : "Referencia no disponible";
+
+    private void SeleccionarSolicitud(string id)
+    {
+        _versionExportacion++;
+        CancelarConfirmacion();
+        LimpiarBytesExportados();
+        ResumenExportacion = string.Empty;
+        SolicitudDerechoId = RespSolicitudDerechoId = ExpSolicitudDerechoId = id;
+        OnPropertyChanged(nameof(ResumenRespSolicitudDerecho));
+        OnPropertyChanged(nameof(ResumenExpSolicitudDerecho));
+        if (!string.IsNullOrWhiteSpace(id))
         {
-            NombreFiltroSocio = FiltroSocioId = string.Empty;
+            Canal.Operativo.UltimaSolicitudDerechoId = id;
         }
+    }
+
+    private void LimpiarListado()
+    {
+        TablaSolicitudes.Limpiar();
+        _etiquetasSolicitud.Clear();
+        _derechosSolicitud.Clear();
+        TotalSolicitudes = Pendientes = Vencidas = 0;
+        TieneResumenSolicitudes = false;
+        SeleccionarSolicitud(string.Empty);
     }
 
     // Registro
@@ -124,7 +162,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     [RelayCommand]
     private void AbrirRegistrarSolicitud()
     {
-        if (PuedeEditar)
+        if (PuedeEscribir)
         {
             AbrirModalFlotante(new FormularioDerechoTitular(this));
         }
@@ -134,20 +172,25 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     private void PrecargarDesdeSesion()
     {
         var op = Canal.Operativo;
+        _versionBusqueda++;
+        _versionFiltro++;
+        ListarSolicitudesCommand.Cancel();
         BuscarSocioCommand.Cancel();
         TipoIdentificacionSocioBusqueda = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
         IdentificacionSocioBusqueda = NombreSocioEncontrado = NombreFiltroSocio = string.Empty;
         MostrarCapturaSocio = false;
         SocioId = FiltroSocioId = op.UltimoSocioId ?? string.Empty;
-        SolicitudDerechoId = RespSolicitudDerechoId = ExpSolicitudDerechoId = op.UltimaSolicitudDerechoId ?? string.Empty;
+        SeleccionarSolicitud(op.UltimaSolicitudDerechoId ?? string.Empty);
     }
 
     [RelayCommand]
     private async Task ListarSolicitudesAsync(CancellationToken ct)
     {
+        var versionFiltro = _versionFiltro;
+        var versionSesion = VersionSesion;
+        LimpiarListado();
         if (!string.IsNullOrWhiteSpace(FiltroIdentificacionSocio))
         {
-            var version = VersionSesion;
             var documento = FiltroIdentificacionSocio.Trim();
             if (documento.Length is not (10 or 13) || !documento.All(char.IsAsciiDigit))
             {
@@ -158,7 +201,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
             var tipoDocumento = documento.Length == 13 ? "R" : "C";
             var (persona, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
                 Canal, tipoDocumento, documento, Plazo(), ct);
-            if (ct.IsCancellationRequested || !EsSesionVigente(version))
+            if (ct.IsCancellationRequested || versionFiltro != _versionFiltro || !EsSesionVigente(versionSesion))
             {
                 return;
             }
@@ -188,18 +231,30 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
             static r => r.Error,
             r =>
             {
+                if (versionFiltro != _versionFiltro || !EsSesionVigente(versionSesion))
+                {
+                    return;
+                }
+
+                foreach (var solicitud in r.Solicitudes)
+                {
+                    _etiquetasSolicitud[solicitud.SolicitudDerechoId] = Referencia(solicitud.SolicitudDerechoId);
+                    _derechosSolicitud[solicitud.SolicitudDerechoId] = solicitud.Derecho;
+                }
                 TablaSolicitudes.Cargar(r.Solicitudes.Select(s => new FilaTexto(
-                    s.SolicitudDerechoId,
-                    s.SocioId,
+                    Referencia(s.SolicitudDerechoId),
+                    s.SocioId == FiltroSocioId && !string.IsNullOrWhiteSpace(NombreFiltroSocio)
+                        ? NombreFiltroSocio : Referencia(s.SocioId),
                     OpcionContrato.EtiquetaDe(Derechos, s.Derecho),
                     FechaVisible.Formatear(s.FechaLimite),
                     OpcionContrato.EtiquetaDe(Resultados, s.Resultado, "Pendiente"),
                     s.SolicitudDerechoId)));
-                if (r.Solicitudes.FirstOrDefault() is { } primera && string.IsNullOrWhiteSpace(SolicitudDerechoId))
-                {
-                    SolicitudDerechoId = RespSolicitudDerechoId = ExpSolicitudDerechoId = primera.SolicitudDerechoId;
-                    Canal.Operativo.UltimaSolicitudDerechoId = primera.SolicitudDerechoId;
-                }
+                TotalSolicitudes = r.Solicitudes.Count;
+                Pendientes = r.Solicitudes.Count(s => !Resultados.Any(o => o.Valor == (int)s.Resultado));
+                Vencidas = r.Solicitudes.Count(s =>
+                    !Resultados.Any(o => o.Valor == (int)s.Resultado)
+                    && DateTimeOffset.TryParse(s.FechaLimite, out var limite) && limite < DateTimeOffset.UtcNow);
+                TieneResumenSolicitudes = true;
 
                 AvisarExito($"Se encontraron {r.Solicitudes.Count} solicitud(es) LOPDP.");
             },
@@ -211,7 +266,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     [RelayCommand]
     private async Task RegistrarSolicitudAsync(CancellationToken ct)
     {
-        if (!PuedeEditar)
+        if (!PuedeEscribir)
         {
             return;
         }
@@ -243,9 +298,9 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
             {
                 var s = r.Solicitud;
                 Canal.Operativo.UltimaSolicitudDerechoId = s.SolicitudDerechoId;
-                SolicitudDerechoId = RespSolicitudDerechoId = ExpSolicitudDerechoId = s.SolicitudDerechoId;
+                SeleccionarSolicitud(s.SolicitudDerechoId);
                 CerrarFormularioFlotanteAlExito();
-                AvisarExito($"Solicitud {s.SolicitudDerechoId} registrada. Fecha límite LOPDP: {FechaVisible.Formatear(s.FechaLimite)}.");
+                AvisarExito($"Solicitud {Referencia(s.SolicitudDerechoId)} registrada. Fecha límite LOPDP: {FechaVisible.Formatear(s.FechaLimite)}.");
             },
             ct);
     }
@@ -253,7 +308,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     [RelayCommand]
     private void SolicitarRespuesta()
     {
-        if (!PuedeEditar)
+        if (!PuedeEscribir)
         {
             return;
         }
@@ -276,9 +331,15 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
             RespondidaUtc = respondida,
         };
 
-        Confirmar(
+        var version = VersionSesion;
+        var seleccion = RespSolicitudDerechoId;
+        var motivo = Motivo;
+        var sustento = SustentoConservacion;
+        var fecha = RespondidaUtc;
+        PrepararConfirmacion(
             "Responder solicitud de derechos LOPDP",
-            $"Se registrará la respuesta definitiva ({resultado.Etiqueta}) para la solicitud {solicitud.SolicitudDerechoId}.",
+            "Revise los datos antes de continuar.",
+            $"Se registrará la respuesta definitiva ({resultado.Etiqueta}) para la solicitud {EtiquetaSolicitud(seleccion)}.",
             "Registrar respuesta",
             ct => EscribirAsync(
                 "D13.ResponderSolicitudDerecho",
@@ -291,24 +352,33 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
                 r =>
                 {
                     Canal.Operativo.UltimaSolicitudDerechoId = r.Solicitud.SolicitudDerechoId;
-                    AvisarExito($"Respuesta registrada ({r.Solicitud.Resultado}).");
+                    AvisarExito($"Respuesta registrada ({OpcionContrato.EtiquetaDe(Resultados, r.Solicitud.Resultado, "Pendiente")}).");
                 },
-                ct));
+                ct),
+            () => EsSesionVigente(version) && PuedeEscribir && RespSolicitudDerechoId == seleccion
+                && Resultado == resultado && Motivo == motivo && SustentoConservacion == sustento && RespondidaUtc == fecha);
     }
 
     [RelayCommand]
-    private async Task ExportarPortabilidadAsync(CancellationToken ct)
+    private Task ExportarPortabilidadAsync()
     {
-        if (!PuedeEditar)
+        if (!PuedeEscribir)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         if (FormatoExportacion is not { } formato
             || !FormatosOperativos.TryParseUuid(ExpSolicitudDerechoId, out var solId))
         {
             AvisarError("Verifique identificador de solicitud de portabilidad y formato.");
-            return;
+            return Task.CompletedTask;
+        }
+
+        if (_derechosSolicitud.TryGetValue(ExpSolicitudDerechoId, out var derecho)
+            && derecho != DerechoTitularContrato.DerechoTitularPortabilidad)
+        {
+            AvisarError("Seleccione una solicitud de portabilidad para exportar.");
+            return Task.CompletedTask;
         }
 
         var solicitud = new ExportarDatosPortabilidadSolicitud
@@ -321,7 +391,14 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
             DetalleExcepcionLegal = DetalleExcepcionLegal.Trim(),
         };
 
-        await EscribirAsync(
+        var version = VersionSesion;
+        var versionExportacion = _versionExportacion;
+        var seleccion = ExpSolicitudDerechoId;
+        PrepararConfirmacion(
+            "Exportar datos de portabilidad", "Revise los datos antes de continuar.",
+            $"Se exportará la solicitud {EtiquetaSolicitud(seleccion)} en formato {formato.Etiqueta}.",
+            "Exportar",
+            ct => EscribirAsync(
             "D13.ExportarDatosPortabilidad",
             (id, token) =>
             {
@@ -331,13 +408,22 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
             static r => r.Exito ? null : ErrorPorDefecto(r.Error, "No se pudo exportar los datos de portabilidad."),
             r =>
             {
+                if (ExpSolicitudDerechoId != seleccion || versionExportacion != _versionExportacion)
+                {
+                    return;
+                }
+
                 LimpiarBytesExportados();
                 _nombreExportado = string.IsNullOrWhiteSpace(r.NombreArchivo) ? "portabilidad.dat" : r.NombreArchivo;
                 _bytesExportados = r.Contenido.ToByteArray();
-                ResumenExportacion = $"Exportado {_nombreExportado} ({r.TipoContenido}) · SHA-256 {r.HuellaSha256} · Acceso {r.AccesoDatoId}.";
+                OnPropertyChanged(nameof(TieneArchivoExportado));
+                ResumenExportacion = $"Exportado {_nombreExportado} ({r.TipoContenido}) · SHA-256 {r.HuellaSha256} · Acceso {Referencia(r.AccesoDatoId)}.";
                 AvisarExito("Archivo de portabilidad generado y listo para guardar.");
             },
-            ct);
+            ct),
+            () => EsSesionVigente(version) && PuedeEscribir && ExpSolicitudDerechoId == seleccion
+                && versionExportacion == _versionExportacion);
+        return Task.CompletedTask;
     }
 
     [RelayCommand]
@@ -366,11 +452,15 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
         {
             CryptographicOperations.ZeroMemory(_bytesExportados);
             _bytesExportados = [];
+            OnPropertyChanged(nameof(TieneArchivoExportado));
         }
     }
 
     protected override void LimpiarFormulario()
     {
+        _versionBusqueda++;
+        _versionFiltro++;
+        _versionExportacion++;
         BuscarSocioCommand.Cancel();
         TipoIdentificacionSocioBusqueda = ConsultasRapidasCanal.TiposIdentificacionBusqueda[0];
         IdentificacionSocioBusqueda = NombreSocioEncontrado = FiltroIdentificacionSocio = NombreFiltroSocio = string.Empty;
@@ -401,32 +491,48 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     public partial string NombreSocioEncontrado { get; private set; } = string.Empty;
 
     /// <summary>Persona vinculada al formulario.</summary>
-    public string ResumenSocio => string.IsNullOrWhiteSpace(SocioId)
-        ? "Busque por cédula o RUC."
-        : string.IsNullOrWhiteSpace(NombreSocioEncontrado) ? "Socio solicitante seleccionado." : NombreSocioEncontrado;
+    public string ResumenSocio => !string.IsNullOrWhiteSpace(NombreSocioEncontrado)
+        ? NombreSocioEncontrado
+        : string.IsNullOrWhiteSpace(SocioId) ? "Busque por identificación." : $"Socio seleccionado · {Referencia(SocioId)}";
 
     partial void OnIdentificacionSocioBusquedaChanged(string value)
     {
+        _versionBusqueda++;
         BuscarSocioCommand.Cancel();
         MostrarCapturaSocio = false;
-        if (!string.IsNullOrWhiteSpace(NombreSocioEncontrado))
-        {
-            NombreSocioEncontrado = string.Empty;
-            SocioId = string.Empty;
-        }
+        NombreSocioEncontrado = SocioId = string.Empty;
     }
+
+    partial void OnTipoIdentificacionSocioBusquedaChanged(string value)
+    {
+        _versionBusqueda++;
+        BuscarSocioCommand.Cancel();
+        MostrarCapturaSocio = false;
+        NombreSocioEncontrado = SocioId = string.Empty;
+    }
+
+    private void InvalidarExportacion()
+    {
+        _versionExportacion++;
+        CancelarConfirmacion();
+        LimpiarBytesExportados();
+        ResumenExportacion = string.Empty;
+    }
+
+    partial void OnFormatoExportacionChanged(OpcionContrato? value) => InvalidarExportacion();
+    partial void OnTitularAcreditadoChanged(bool value) => InvalidarExportacion();
+    partial void OnTratamientoAutomatizadoChanged(bool value) => InvalidarExportacion();
+    partial void OnExisteExcepcionLegalChanged(bool value) => InvalidarExportacion();
+    partial void OnDetalleExcepcionLegalChanged(string value) => InvalidarExportacion();
+    partial void OnExpSolicitudDerechoIdChanged(string value) => InvalidarExportacion();
 
     [RelayCommand]
     private async Task BuscarSocioAsync(CancellationToken ct)
     {
         var version = VersionSesion;
+        var versionBusqueda = ++_versionBusqueda;
         var documento = IdentificacionSocioBusqueda.Trim();
         var codigoTipo = ConsultasRapidasCanal.NormalizarCodigoTipoIdentificacion(TipoIdentificacionSocioBusqueda);
-        if (codigoTipo == "C" && documento.Length == 13 && documento.All(char.IsAsciiDigit))
-        {
-            codigoTipo = "R";
-        }
-
         var esValido = codigoTipo switch
         {
             "C" => documento.Length == 10 && documento.All(char.IsAsciiDigit),
@@ -435,22 +541,26 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
         };
         if (!esValido)
         {
-            PublicarAviso(TipoNotificacion.Advertencia, "Ingrese una identificación válida según el tipo seleccionado.");
+            AvisarError("Ingrese una identificación válida según el tipo seleccionado.");
             return;
         }
 
         SocioId = NombreSocioEncontrado = string.Empty;
         var (persona, aviso) = await ConsultasRapidasCanal.BuscarPersonaPorIdentificacionAsync(
             Canal, codigoTipo, documento, Plazo(), ct);
-        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        if (ct.IsCancellationRequested || versionBusqueda != _versionBusqueda || !EsSesionVigente(version))
         {
             return;
         }
 
         if (persona is null || !persona.EsSocio || string.IsNullOrWhiteSpace(persona.SocioId))
         {
-            MostrarCapturaSocio = aviso is not null;
-            PublicarAviso(TipoNotificacion.Advertencia, aviso ?? "No se encontró un socio con esa identificación.");
+            if (persona is not null)
+            {
+                NombreSocioEncontrado = $"{persona.NombreCompleto} · Persona registrada sin vínculo de socio.";
+            }
+            MostrarCapturaSocio = false;
+            AvisarError(aviso ?? "La persona registrada no tiene vínculo de socio.");
             return;
         }
 
@@ -463,13 +573,16 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     /// <summary>Resumen de la referencia usada en la operación.</summary>
     public string ResumenRespSolicitudDerecho => string.IsNullOrWhiteSpace(RespSolicitudDerechoId)
         ? "Seleccione una solicitud en la tabla."
-        : "Solicitud seleccionada para responder.";
+        : $"Solicitud para responder: {EtiquetaSolicitud(RespSolicitudDerechoId)}.";
 
 
     /// <summary>Resumen de la referencia usada en la operación.</summary>
     public string ResumenExpSolicitudDerecho => string.IsNullOrWhiteSpace(ExpSolicitudDerechoId)
         ? "Seleccione una solicitud en la tabla."
-        : "Solicitud seleccionada para exportar.";
+        : $"Solicitud para exportar: {EtiquetaSolicitud(ExpSolicitudDerechoId)}.";
+
+    private string EtiquetaSolicitud(string id) =>
+        _etiquetasSolicitud.GetValueOrDefault(id) ?? Referencia(id);
 
 
     /// <summary>Ofrece la referencia manual si la consulta no está disponible.</summary>

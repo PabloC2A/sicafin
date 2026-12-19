@@ -335,6 +335,7 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 derechos.ExpSolicitudDerechoId = id;
                 derechos.FormatoExportacion = derechos.FormatosPortabilidad[0];
                 await derechos.ExportarPortabilidadCommand.ExecuteAsync(null);
+                await ConfirmarAsync();
                 await derechos.GuardarExportacionCommand.ExecuteAsync(null);
 
                 // 9. D13 Incidentes de seguridad (6 RPCs)

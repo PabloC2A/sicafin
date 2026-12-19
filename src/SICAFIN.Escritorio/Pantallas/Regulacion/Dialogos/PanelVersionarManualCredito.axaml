@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -52,6 +52,11 @@
             <Border Classes="resumen-operacion">
               <TextBlock Text="{Binding Pantalla.ResumenArchivo}" TextWrapping="Wrap" />
             </Border>
+            <ComboBox ItemsSource="{Binding Pantalla.ArchivosDisponibles}"
+                      SelectedItem="{Binding Pantalla.ArchivoSeleccionado}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaManualCreditoViewModel+OpcionArchivoManual}"
+                      PlaceholderText="Selecciona un archivo del historial"
+                      HorizontalAlignment="Stretch" AutomationProperties.Name="Archivo existente del historial" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Clasificación del archivo adjunto" Classes="etiqueta-campo" />
@@ -79,9 +84,9 @@
         </Grid>
         <TextBlock Text="Aprobación y requisitos" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
         <form:CampoTexto Etiqueta="Niveles de aprobación (opcional)" Texto="{Binding Pantalla.NivelesTexto}" Multilinea="True"
-                         Ayuda="monto_desde_usd|monto_hasta_usd|BAJO/MEDIO/ALTO|organo_uuid|firmas" />
+                         Ayuda="Una fila por nivel: desde USD | hasta USD (opcional) | riesgo | referencia del órgano | firmas" />
         <form:CampoTexto Etiqueta="Requisitos documentales (opcional)" Texto="{Binding Pantalla.RequisitosTexto}" Multilinea="True"
-                         Ayuda="producto_uuid|documento|SI/NO|aplica_garante_SI_NO" />
+                         Ayuda="Una fila por requisito: referencia del producto | documento | obligatorio (SI/NO) | garante (SI/NO)" />
       </StackPanel>
     </dialogos:DialogoFormulario.ContenidoFormulario>
   </dialogos:DialogoFormulario>

@@ -1,4 +1,5 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -6,4 +7,13 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed partial class PantallaEstadosFinancieros : UserControl
 {
     public PantallaEstadosFinancieros() => InitializeComponent();
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (DataContext is PantallaEstadosFinancierosViewModel modelo)
+        {
+            modelo.CancelarConfirmacion();
+        }
+        base.OnDetachedFromVisualTree(e);
+    }
 }

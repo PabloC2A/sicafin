@@ -1,12 +1,13 @@
 ﻿using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
-using SICAFIN.Contratos.Comun;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -32,7 +33,13 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
         Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();
 
-    public IReadOnlyList<string> ClasificacionesArchivo { get; } = ["PUBLICA", "INTERNA", "CONFIDENCIAL"];
+    public IReadOnlyList<string> ClasificacionesArchivo { get; } = ["Pública", "Interna", "Confidencial"];
+
+    public sealed record OpcionArchivoManual(string Id, string Etiqueta);
+
+    public ObservableCollection<OpcionArchivoManual> ArchivosDisponibles { get; } = [new(string.Empty, "No reutilizar archivo")];
+
+    [ObservableProperty] public partial OpcionArchivoManual? ArchivoSeleccionado { get; set; }
 
     public TablaTextoViewModel TablaNiveles { get; } = new("DESDE", "HASTA", "RIESGO MÁX.", "ÓRGANO", "FIRMAS");
     public TablaTextoViewModel TablaRequisitos { get; } = new("PRODUCTO", "DOCUMENTO", "OBLIGATORIO", "GARANTE", string.Empty);
@@ -52,49 +59,119 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     [NotifyPropertyChangedFor(nameof(ResumenArchivo))]
     public partial string ArchivoId { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial string ClasificacionArchivo { get; set; } = "INTERNA";
+    [ObservableProperty] public partial string ClasificacionArchivo { get; set; } = "Interna";
     [ObservableProperty] public partial string? NombreArchivoCargado { get; private set; }
     [ObservableProperty] public partial string NivelesTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string RequisitosTexto { get; set; } = string.Empty;
 
     public string ResumenArchivo => string.IsNullOrWhiteSpace(ArchivoId)
         ? "Sin archivo existente referenciado. Adjunta un archivo nuevo abajo si corresponde."
-        : $"Archivo existente vinculado ({ArchivoId.Trim()}).";
+        : "Archivo existente vinculado.";
+
+    public int CantidadNiveles => TablaNiveles.Paginador.TotalRegistros;
+    public int CantidadRequisitos => TablaRequisitos.Paginador.TotalRegistros;
+    public int CantidadVersiones => TablaHistorial.Paginador.TotalRegistros;
+
+    private void NotificarIndicadores()
+    {
+        OnPropertyChanged(nameof(CantidadNiveles));
+        OnPropertyChanged(nameof(CantidadRequisitos));
+        OnPropertyChanged(nameof(CantidadVersiones));
+    }
+
+    partial void OnArchivoSeleccionadoChanged(OpcionArchivoManual? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(value.Id))
+        {
+            QuitarArchivoManual();
+        }
+
+        ArchivoId = value.Id;
+    }
+
+    private void ActualizarArchivos(ManualCreditoDatos? manual)
+    {
+        ArchivoSeleccionado = null;
+        ArchivoId = string.Empty;
+        ArchivosDisponibles.Clear();
+        ArchivosDisponibles.Add(new(string.Empty, "No reutilizar archivo"));
+        if (manual is null)
+        {
+            return;
+        }
+
+        IEnumerable<VersionManualCreditoDatos> versiones = manual.HistorialVersiones;
+        if (manual.VersionVigente is { } vigente)
+        {
+            versiones = versiones.Prepend(vigente);
+        }
+
+        foreach (var version in versiones.Where(v => !string.IsNullOrWhiteSpace(v.ArchivoId)).DistinctBy(v => v.ArchivoId))
+        {
+            ArchivosDisponibles.Add(new(version.ArchivoId, $"Archivo de la versión {version.Version} · {FechaVisible.Formatear(version.VigenteDesde)}"));
+        }
+    }
 
     partial void OnResolucionAprobacionSeleccionadaChanged(OpcionResolucionOrganoCatalogo? value)
     {
-        if (value is not null && (!string.IsNullOrWhiteSpace(value.ResolucionId) || string.IsNullOrWhiteSpace(ResolucionAprobacionId)))
-        {
-            ResolucionAprobacionId = value.ResolucionId;
-        }
+        ResolucionAprobacionId = value?.ResolucionId ?? string.Empty;
     }
 
     [RelayCommand]
     private void AbrirVersionarManual()
     {
-        if (PuedeEditar)
+        if (PuedeEscribir)
         {
             AbrirDrawerFlotante(new FormularioVersionarManualCredito(this));
         }
     }
 
     [RelayCommand]
-    private void PrecargarDesdeSesion() =>
-        ResolucionAprobacionId = Canal.Operativo.UltimaResolucionOrganoId ?? string.Empty;
+    private void PrecargarDesdeSesion()
+    {
+        var id = Canal.Operativo.UltimaResolucionOrganoId;
+        ResolucionAprobacionSeleccionada = ResolucionesDisponibles.FirstOrDefault(
+            r => string.Equals(r.ResolucionId, id, StringComparison.OrdinalIgnoreCase));
+    }
 
     [RelayCommand]
-    private Task ElegirArchivoManualAsync(CancellationToken ct) =>
-        ElegirArchivoAsync(archivo =>
+    private Task ElegirArchivoManualAsync(CancellationToken ct)
+    {
+        var sesion = VersionSesion;
+        return ElegirArchivoAsync(archivo =>
         {
+            if (!MostrarFormularioFlotante || !EsSesionVigente(sesion))
+            {
+                return;
+            }
+
             _archivo = archivo;
+            ArchivoSeleccionado = null;
+            ArchivoId = string.Empty;
             NombreArchivoCargado = archivo.Nombre;
         }, ct);
+    }
 
     [RelayCommand]
     private void QuitarArchivoManual()
     {
+        CancelarCargaArchivoActiva();
         _archivo = null;
         NombreArchivoCargado = null;
+    }
+
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName == nameof(MostrarFormularioFlotante) && !MostrarFormularioFlotante)
+        {
+            QuitarArchivoManual();
+        }
     }
 
     [RelayCommand]
@@ -116,36 +193,38 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
             r =>
             {
                 var m = r.Manual;
+                ActualizarArchivos(m);
                 var v = m.VersionVigente;
                 if (v is not null)
                 {
                     TablaNiveles.Cargar(v.NivelesAprobacion.Select(n => new FilaTexto(
                         FormatosOperativos.FormatearDolares(n.MontoDesdeCentavos),
                         n.HasMontoHastaCentavos ? FormatosOperativos.FormatearDolares(n.MontoHastaCentavos) : "Sin límite",
-                        n.RiesgoMax,
-                        n.OrganoId,
+                        EtiquetasRegulacion.Visible(n.RiesgoMax),
+                        Referencia(n.OrganoId),
                         n.FirmasRequeridas.ToString(CultureInfo.InvariantCulture))));
                     TablaRequisitos.Cargar(v.RequisitosDocumentales.Select(req => new FilaTexto(
-                        req.ProductoId,
+                        Referencia(req.ProductoId),
                         req.Documento,
                         req.Obligatorio ? "Sí" : "No",
                         req.AplicaGarante ? "Sí" : "No")));
-                    ResumenManual = $"Manual {m.Tipo} · Versión vigente v{v.Version} desde {FechaVisible.Formatear(v.VigenteDesde)} · Última revisión {FechaVisible.Formatear(v.FechaUltimaRevision)}.";
+                    ResumenManual = $"Manual de crédito · Versión vigente v{v.Version} desde {FechaVisible.Formatear(v.VigenteDesde)} · Última revisión {FechaVisible.Formatear(v.FechaUltimaRevision)}.";
                 }
                 else
                 {
                     TablaNiveles.Limpiar();
                     TablaRequisitos.Limpiar();
-                    ResumenManual = $"Manual {m.Tipo} sin versión vigente.";
+                    ResumenManual = "Manual de crédito sin versión vigente.";
                 }
 
                 TablaHistorial.Cargar(m.HistorialVersiones.Select(h => new FilaTexto(
                     $"v{h.Version}",
                     FechaVisible.Formatear(h.VigenteDesde),
-                    h.ResolucionAprobacionId,
-                    h.ArchivoId,
+                    Referencia(h.ResolucionAprobacionId),
+                    Referencia(h.ArchivoId),
                     FechaVisible.Formatear(h.FechaEnvioSeps),
                     h.VersionManualId)));
+                NotificarIndicadores();
                 AvisarExito("Manual de crédito consultado.");
             },
             "No se pudo consultar el manual de crédito.",
@@ -156,8 +235,15 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     [RelayCommand]
     private async Task VersionarManualAsync(CancellationToken ct)
     {
-        if (!PuedeEditar)
+        if (!PuedeEscribir)
         {
+            return;
+        }
+
+        if (!MostrarFormularioFlotante || ResolucionAprobacionSeleccionada is null
+            || !ResolucionesDisponibles.Contains(ResolucionAprobacionSeleccionada))
+        {
+            AvisarError("Seleccione una resolución aprobatoria vigente.");
             return;
         }
 
@@ -194,7 +280,12 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
             solicitud.NuevoArchivo = new ArchivoManualDatos
             {
                 Nombre = adjunto.Nombre,
-                Clasificacion = ClasificacionArchivo,
+                Clasificacion = ClasificacionArchivo switch
+                {
+                    "Pública" => "PUBLICA",
+                    "Confidencial" => "CONFIDENCIAL",
+                    _ => "INTERNA",
+                },
                 Contenido = adjunto.Contenido,
                 HuellaSha256Esperada = adjunto.HuellaSha256,
             };
@@ -211,7 +302,7 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
             r =>
             {
                 QuitarArchivoManual();
-                ResumenManual = $"Nueva versión v{r.VersionManual.Version} ({r.VersionManual.VersionManualId}) vigente desde {FechaVisible.Formatear(r.VersionManual.VigenteDesde)}.";
+                ResumenManual = $"Nueva versión v{r.VersionManual.Version} vigente desde {FechaVisible.Formatear(r.VersionManual.VigenteDesde)}.";
                 CerrarFormularioFlotanteAlExito();
                 AvisarExito("Nueva versión del manual de crédito registrada.");
             },
@@ -292,10 +383,24 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
 
     private void LimpiarConsulta()
     {
+        ActualizarArchivos(null);
         TablaNiveles.Limpiar();
         TablaRequisitos.Limpiar();
         TablaHistorial.Limpiar();
         ResumenManual = string.Empty;
+        NotificarIndicadores();
+    }
+
+    private static string Referencia(string? id) => string.IsNullOrWhiteSpace(id)
+        ? "Sin referencia"
+        : $"Ref. {id[..Math.Min(8, id.Length)]}";
+
+    partial void OnFechaReferenciaChanged(string value) => InvalidarManual();
+
+    private void InvalidarManual()
+    {
+        CancelarConsultaActiva(ConsultarManualCommand);
+        LimpiarConsulta();
     }
 
     protected override void AlCambiarUsuario()
@@ -317,7 +422,7 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     {
         FechaReferencia = ResolucionAprobacionId = VigenteDesde = FechaUltimaRevision =
             FechaEnvioSeps = ArchivoId = NivelesTexto = RequisitosTexto = string.Empty;
-        ClasificacionArchivo = "INTERNA";
+        ClasificacionArchivo = "Interna";
         ResolucionAprobacionSeleccionada = null;
         QuitarArchivoManual();
         LimpiarConsulta();

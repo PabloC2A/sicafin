@@ -16,24 +16,50 @@
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <WrapPanel ItemSpacing="8" LineSpacing="6">
             <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
             <Button Classes="boton-primario" Content="Registrar solicitud"
-                    Command="{Binding AbrirRegistrarSolicitudCommand}" IsEnabled="{Binding PuedeEditar}" />
+                    Command="{Binding AbrirRegistrarSolicitudCommand}" IsEnabled="{Binding PuedeEscribir}" />
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <StackPanel Spacing="4" IsVisible="{Binding Ocupado}">
+        <TextBlock Text="Procesando solicitud…" AutomationProperties.LiveSetting="Polite" />
+        <ProgressBar IsIndeterminate="True" Height="3" AutomationProperties.Name="Procesando solicitud" />
+      </StackPanel>
       <TabControl>
         <TabItem Header="Solicitudes LOPDP">
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar solicitudes registradas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="8"
+                                             IsVisible="{Binding TieneResumenSolicitudes}">
+                  <Border Classes="resumen-operacion">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Solicitudes consultadas" />
+                      <TextBlock Text="{Binding TotalSolicitudes}" Classes="encabezado-tarjeta" />
+                    </StackPanel>
+                  </Border>
+                  <Border Classes="resumen-operacion">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Pendientes" />
+                      <TextBlock Text="{Binding Pendientes}" Classes="encabezado-tarjeta" />
+                    </StackPanel>
+                  </Border>
+                  <Border Classes="resumen-operacion">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="Pendientes vencidas" />
+                      <TextBlock Text="{Binding Vencidas}" Classes="encabezado-tarjeta" />
+                    </StackPanel>
+                  </Border>
+                </diseno:GrillaCamposAdaptativa>
                 <form:CampoBusqueda TextoBusqueda="{Binding FiltroIdentificacionSocio, Mode=TwoWay}" LongitudMaxima="13"
                                     MarcadorPosicion="Cédula o RUC del socio (vacío para todos)"
                                     MostrarBotonLimpiar="True"
                                     AutomationProperties.Name="Filtrar solicitudes por cédula o RUC del socio"
                                     ComandoBuscar="{Binding ListarSolicitudesCommand}" />
+                <TextBlock Text="Consultando solicitudes…" IsVisible="{Binding ListarSolicitudesCommand.IsRunning}"
+                           AutomationProperties.LiveSetting="Polite" />
                 <Border Classes="resumen-operacion"
                         IsVisible="{Binding FiltroSocioId, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                   <TextBlock Text="{Binding ResumenFiltroSocio}" TextWrapping="Wrap" />
@@ -45,7 +71,7 @@
         </TabItem>
 
         <TabItem Header="Responder y portabilidad">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Respuesta motivada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>

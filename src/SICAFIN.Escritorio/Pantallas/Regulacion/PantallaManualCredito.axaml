@@ -1,14 +1,16 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:reg="using:SICAFIN.Escritorio.Pantallas.Regulacion"
+             xmlns:kpi="using:SICAFIN.Escritorio.Controles.Tarjetas"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
-             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaManualCredito"
              x:DataType="pan:PantallaManualCreditoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina
                                Titulo="Manual de crédito"
                                RutaNavegacion="Inicio › Administración › Productos › Manual de crédito"
@@ -22,8 +24,15 @@
           </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+      <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Operación de regulación en curso" AutomationProperties.LiveSetting="Polite" />
+      <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoColapso="720" ColumnSpacing="12" RowSpacing="8">
+        <kpi:TarjetaKpi Etiqueta="Versiones consultadas" Valor="{Binding TablaHistorial.Paginador.TotalRegistros}" Subtexto="Resultados cargados" />
+        <kpi:TarjetaKpi Etiqueta="Niveles de aprobación" Valor="{Binding TablaNiveles.Paginador.TotalRegistros}" Subtexto="Resultados cargados" />
+        <kpi:TarjetaKpi Etiqueta="Requisitos documentales" Valor="{Binding TablaRequisitos.Paginador.TotalRegistros}" Subtexto="Resultados cargados" />
+      </diseno:GrillaCamposAdaptativa>
+      <StackPanel Spacing="16">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Consultar manual de crédito" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -46,24 +55,31 @@
                                  IsVisible="{Binding ResumenManual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
         </Border>
-        <Border Classes="tarjeta">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Niveles de aprobación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <tablas:TablaTexto DataContext="{Binding TablaNiveles}" />
-          </StackPanel>
-        </Border>
-        <Border Classes="tarjeta">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Requisitos documentales" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <tablas:TablaTexto DataContext="{Binding TablaRequisitos}" />
-          </StackPanel>
-        </Border>
-        <Border Classes="tarjeta">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Historial de versiones" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <tablas:TablaTexto DataContext="{Binding TablaHistorial}" />
-          </StackPanel>
-        </Border>
+        <diseno:GrillaCamposAdaptativa AnchoColapso="620" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="8">
+          <Border Classes="tarjeta"><StackPanel><TextBlock Text="Niveles de aprobación" /><TextBlock Text="{Binding CantidadNiveles}" FontWeight="SemiBold" /></StackPanel></Border>
+          <Border Classes="tarjeta"><StackPanel><TextBlock Text="Requisitos documentales" /><TextBlock Text="{Binding CantidadRequisitos}" FontWeight="SemiBold" /></StackPanel></Border>
+          <Border Classes="tarjeta"><StackPanel><TextBlock Text="Versiones" /><TextBlock Text="{Binding CantidadVersiones}" FontWeight="SemiBold" /></StackPanel></Border>
+        </diseno:GrillaCamposAdaptativa>
+        <TabControl>
+          <TabItem Header="Versión vigente">
+            <StackPanel Spacing="12" Margin="0,12,0,0">
+              <Border Classes="tarjeta"><StackPanel Spacing="8">
+                <TextBlock Text="Niveles de aprobación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <reg:TablaRegulacion Columnas="125,125,115,*,90" ColumnaNumerica="0" DataContext="{Binding TablaNiveles}" />
+              </StackPanel></Border>
+              <Border Classes="tarjeta"><StackPanel Spacing="8">
+                <TextBlock Text="Requisitos documentales" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <reg:TablaRegulacion Columnas="*,*,125,110" DataContext="{Binding TablaRequisitos}" />
+              </StackPanel></Border>
+            </StackPanel>
+          </TabItem>
+          <TabItem Header="Historial de versiones">
+            <Border Classes="tarjeta" Margin="0,12,0,0"><StackPanel Spacing="8">
+              <TextBlock Text="Historial de versiones" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+              <reg:TablaRegulacion Columnas="110,125,*,*,125" DataContext="{Binding TablaHistorial}" />
+            </StackPanel></Border>
+          </TabItem>
+        </TabControl>
       </StackPanel>
     </StackPanel>
   </ScrollViewer>
