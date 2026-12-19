@@ -290,7 +290,7 @@ public sealed class ConfigurarInstitucionIntegracionPruebas : BaseDePrueba
         {
             var rechazoAuditor = await servicioConfiguracion.ConfigurarInstitucion(CrearComandoAhorroValido(Guid.CreateVersion7()), ct);
             Assert.True(rechazoAuditor.EsFallo);
-            Assert.Equal("E-SEG-PERMISO-DENEGADO", rechazoAuditor.Error.Codigo);
+            Assert.Equal("E-SEG-AUDITOR-SOLO-LECTURA", rechazoAuditor.Error.Codigo);
         }
 
         Assert.Equal(0L, ContarFilas("reg_institucion"));

@@ -177,7 +177,7 @@ public sealed class CatalogosExternosEscritorioPruebas
                 Dispatcher.UIThread.RunJobs();
                 if (escenario == "rechazo")
                 {
-                    Assert.Contains("La traducción no pudo verificarse.", Textos(ventana));
+                    Assert.Contains("La traducción no pudo verificarse. (E-CMP-HOM-NO-ENCONTRADA)", Textos(ventana));
                     Assert.Equal("2026.12", controles["VersionFuente"].Text);
                 }
                 else

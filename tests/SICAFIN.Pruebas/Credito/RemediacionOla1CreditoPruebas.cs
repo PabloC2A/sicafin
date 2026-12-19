@@ -242,6 +242,11 @@ public sealed class RemediacionOla1CreditoPruebas : BaseDePrueba
 
         using (var sSup = SesionActual.Establecer(esc.SupervisorId, "sup.s4n", esc.SesionSupervisorId, ["SUPERVISOR"]))
         {
+            var alterada = await servAnul.AnularDesembolso(
+                new AnularDesembolsoComando(Guid.CreateVersion7(), esc.CreditoId, "Motivo distinto.", solAnulId), ct);
+            Assert.True(alterada.EsFallo);
+            Assert.Equal("E-AUD-INTENCION-ALTERADA", alterada.Error.Codigo);
+
             var anulOk = await servAnul.AnularDesembolso(
                 new AnularDesembolsoComando(Guid.CreateVersion7(), esc.CreditoId, "Anulación integral con encaje.", solAnulId),
                 ct);

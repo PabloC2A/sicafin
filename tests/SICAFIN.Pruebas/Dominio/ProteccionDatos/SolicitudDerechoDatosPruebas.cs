@@ -91,6 +91,14 @@ public sealed class SolicitudDerechoDatosPruebas
             recibida,
             new DateOnly(2026, 12, 21)).Valor;
 
+        var pendiente = solicitud.ValidarPortabilidad(true, true, false);
+        Assert.True(pendiente.EsFallo);
+        Assert.Equal("E-AUD-PORTABILIDAD-NO-ATENDIDA", pendiente.Error.Codigo);
+
+        var respuesta = solicitud.Responder(recibida.AddHours(1), ResultadoSolicitudDerecho.Atendida,
+            "Solicitud de portabilidad atendida.", subsisteConservacionLegal: false);
+        Assert.True(respuesta.EsExito);
+
         var sinAcreditar = solicitud.ValidarPortabilidad(false, true, false);
         Assert.True(sinAcreditar.EsFallo);
         Assert.Equal("E-AUD-SOLICITANTE-NO-ACREDITADO", sinAcreditar.Error.Codigo);

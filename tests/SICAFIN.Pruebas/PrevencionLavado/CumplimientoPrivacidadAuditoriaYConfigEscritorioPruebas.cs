@@ -393,10 +393,13 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
 
                 // 16. D12 Manual de crédito (2 RPCs)
                 var manual = Pant<PantallaManualCreditoViewModel>(comp);
-                ConectarArchivo(manual, () => { });
                 comp.ModeloPrincipal.AbrirPantallaCommand.Execute(manual);
                 await manual.ConsultarManualCommand.ExecuteAsync(null);
-                manual.ResolucionAprobacionId = id;
+                manual.AbrirVersionarManualCommand.Execute(null);
+                ConectarArchivo(manual, () => { });
+                var resolucionManual = new SICAFIN.Escritorio.Servicios.OpcionResolucionOrganoCatalogo(id, "Resolución de prueba");
+                manual.ResolucionesDisponibles.Add(resolucionManual);
+                manual.ResolucionAprobacionSeleccionada = resolucionManual;
                 manual.VigenteDesde = "2026-01-01";
                 await manual.ElegirArchivoManualCommand.ExecuteAsync(null);
                 await manual.VersionarManualCommand.ExecuteAsync(null);
@@ -433,6 +436,8 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 param.FeriadoNombre = "Primer Grito";
                 param.FeriadoDesde = "2026-01-01";
                 await param.RegistrarFeriadoCommand.ExecuteAsync(null);
+                await param.ConsultarFeriadosCommand.ExecuteAsync(null);
+                param.TablaFeriados.Seleccionada = Assert.Single(param.TablaFeriados.Paginador.Elementos);
                 param.FechaCierreAnterior = "2026-08-09";
                 await param.CorregirFeriadoCommand.ExecuteAsync(null);
                 param.BajaFeriadoHasta = "2026-12-31";
@@ -467,7 +472,9 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 await ConfirmarAsync();
                 await normas.ConsultarAlertasCommand.ExecuteAsync(null);
                 normas.AlertaCumplimientoId = id;
-                normas.ResponsableId = id;
+                var responsable = new SICAFIN.Escritorio.Servicios.OpcionUsuarioCatalogo(id, "Responsable de prueba");
+                normas.UsuariosDisponibles.Add(responsable);
+                normas.ResponsableSeleccionado = responsable;
                 normas.AccionCorrectiva = "Ajuste de límite";
                 await normas.GestionarAlertaCommand.ExecuteAsync(null);
                 normas.JustificacionCierre = "Umbral corregido";
@@ -974,7 +981,13 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 or "SuspenderProductoCredito" or "RetirarProductoCredito" => ContratosGrpcPrueba.Crear(
                 "Regulacion.ProductoCreditoRespuesta",
                 ("exito", true),
-                ("producto", CrearProductoCreditoDatos())),
+                ("producto", CrearProductoCreditoDatos(metodo switch
+                {
+                    "DefinirProductoCredito" => "EN_EVALUACION",
+                    "SuspenderProductoCredito" => "SUSPENDIDO",
+                    "RetirarProductoCredito" => "RETIRADO",
+                    _ => "ACTIVO",
+                }))),
             "ConsultarProductosCredito" => CrearConsultarProductosCredito(),
             "ConfigurarCanalPago" => ContratosGrpcPrueba.Crear(
                 "Regulacion.ConfigurarCanalPagoRespuesta",
@@ -1292,13 +1305,13 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
             return ContratosGrpcPrueba.Crear("AuditoriaInterna.SeleccionarMuestraCarteraRespuesta", ("exito", true), ("muestra", muestra));
         }
 
-        private IMessage CrearProductoCreditoDatos() =>
+        private IMessage CrearProductoCreditoDatos(string estado = "ACTIVO") =>
             ContratosGrpcPrueba.Crear(
                 "Regulacion.ProductoCreditoDatos",
                 ("producto_id", Id),
                 ("codigo", "MICRO-01"),
                 ("nombre", "Microcrédito"),
-                ("estado", "ACTIVO"),
+                ("estado", estado),
                 ("segmento_id", Id),
                 ("metodo", "FRANCES"),
                 ("tasa_nominal_anual_millonesimas", 145_000_000L),
@@ -1343,6 +1356,7 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 ("feriado_id", Id),
                 ("fecha", "2026-08-10"),
                 ("nombre", "Primer Grito"),
+                ("vigente_desde", "2026-01-01"),
                 ("ambito", "NACIONAL")));
             return resp;
         }

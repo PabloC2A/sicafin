@@ -77,7 +77,7 @@ public sealed class ConsultarContabilidadEscritorioPruebas
                 Assert.Contains(selectores,
                     selector => Avalonia.Automation.AutomationProperties.GetName(selector) == "Cuenta del haber");
                 var tabla = Assert.IsType<TablaEstandar>(vista.FindControl<TablaEstandar>("TablaMatrizContable"));
-                Assert.Equal(860, tabla.AnchoMinimoContenido);
+                Assert.Equal(960, tabla.AnchoMinimoContenido);
                 var grilla = Assert.IsType<Grid>(tabla.Encabezado);
                 Assert.Equal(grilla.ColumnDefinitions[3].Width, grilla.ColumnDefinitions[4].Width);
                 var guardar = Assert.Single(formulario.GetVisualDescendants().OfType<Button>(),

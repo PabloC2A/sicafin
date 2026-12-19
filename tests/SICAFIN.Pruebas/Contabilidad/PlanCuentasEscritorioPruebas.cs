@@ -157,7 +157,7 @@ public sealed class PlanCuentasEscritorioPruebas : BaseDePrueba
                     Assert.Equal(3, campos.ColumnDefinitions.Count);
                     Assert.Equal(3, opciones.ColumnDefinitions.Count);
                     Assert.Equal(2, Grid.GetColumn(opciones.Children[2]));
-                    ventana.Width = 640;
+                    ventana.Width = 700;
                     Dispatcher.UIThread.RunJobs();
                     Assert.Equal(2, campos.ColumnDefinitions.Count);
                     Assert.Equal(2, opciones.ColumnDefinitions.Count);
