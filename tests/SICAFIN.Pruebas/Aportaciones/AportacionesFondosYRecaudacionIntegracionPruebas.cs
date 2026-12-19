@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Dapper;
 using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Aportaciones;

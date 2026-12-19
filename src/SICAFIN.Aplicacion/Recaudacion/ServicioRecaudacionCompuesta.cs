@@ -1,4 +1,4 @@
-using System.Data.Common;
+﻿using System.Data.Common;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.Ahorro;
@@ -375,116 +375,116 @@ public sealed class ServicioRecaudacionCompuesta(
                 switch (app.TipoDestino)
                 {
                     case TipoDestinoRecaudacion.Ahorro:
-                    {
-                        var cuentaAhorro = app.DestinoId is { } destinoCuentaId && destinoCuentaId != Guid.Empty
-                            ? await repositorioAhorros.ObtenerPorId(tx, destinoCuentaId, ct).ConfigureAwait(false)
-                            : await repositorioAhorros.ObtenerPorSocioId(tx, comando.SocioId, ct).ConfigureAwait(false);
-                        if (cuentaAhorro is null || cuentaAhorro.Contrato is null)
                         {
-                            await tx.Deshacer(ct).ConfigureAwait(false);
-                            return Error.Funcional("E-AHO-CUENTA-NO-ENCONTRADA", "El socio no posee una cuenta de ahorro activa con contrato vigente.");
-                        }
+                            var cuentaAhorro = app.DestinoId is { } destinoCuentaId && destinoCuentaId != Guid.Empty
+                                ? await repositorioAhorros.ObtenerPorId(tx, destinoCuentaId, ct).ConfigureAwait(false)
+                                : await repositorioAhorros.ObtenerPorSocioId(tx, comando.SocioId, ct).ConfigureAwait(false);
+                            if (cuentaAhorro is null || cuentaAhorro.Contrato is null)
+                            {
+                                await tx.Deshacer(ct).ConfigureAwait(false);
+                                return Error.Funcional("E-AHO-CUENTA-NO-ENCONTRADA", "El socio no posee una cuenta de ahorro activa con contrato vigente.");
+                            }
 
-                        if (cuentaAhorro.SocioId != comando.SocioId)
-                        {
-                            await tx.Deshacer(ct).ConfigureAwait(false);
-                            return Error.Funcional("E-AHO-TITULAR-DISTINTO", "La cuenta de ahorro destino no pertenece al socio de la recaudación.");
-                        }
+                            if (cuentaAhorro.SocioId != comando.SocioId)
+                            {
+                                await tx.Deshacer(ct).ConfigureAwait(false);
+                                return Error.Funcional("E-AHO-TITULAR-DISTINTO", "La cuenta de ahorro destino no pertenece al socio de la recaudación.");
+                            }
 
-                        var deposRes = cuentaAhorro.Depositar(
-                            Guid.CreateVersion7(),
-                            transaccionId,
-                            cuentaAhorro.Contrato.VersionProductoId,
-                            app.Monto,
-                            hoy.Value);
-                        if (deposRes.EsFallo)
-                        {
-                            await tx.Deshacer(ct).ConfigureAwait(false);
-                            return deposRes.Error;
-                        }
+                            var deposRes = cuentaAhorro.Depositar(
+                                Guid.CreateVersion7(),
+                                transaccionId,
+                                cuentaAhorro.Contrato.VersionProductoId,
+                                app.Monto,
+                                hoy.Value);
+                            if (deposRes.EsFallo)
+                            {
+                                await tx.Deshacer(ct).ConfigureAwait(false);
+                                return deposRes.Error;
+                            }
 
-                        await repositorioAhorros.RegistrarDeposito(tx, cuentaAhorro, deposRes.Valor, ct).ConfigureAwait(false);
-                        break;
-                    }
+                            await repositorioAhorros.RegistrarDeposito(tx, cuentaAhorro, deposRes.Valor, ct).ConfigureAwait(false);
+                            break;
+                        }
 
                     case TipoDestinoRecaudacion.AportacionPatrimonial:
-                    {
-                        var cuentaApo = await repositorioAportaciones.ObtenerPorSocioId(tx, comando.SocioId, ct).ConfigureAwait(false);
-                        if (cuentaApo is null)
                         {
-                            await tx.Deshacer(ct).ConfigureAwait(false);
-                            return Error.Funcional("E-APO-CUENTA-NO-ENCONTRADA", "El socio no posee una cuenta de aportaciones patrimoniales.");
-                        }
+                            var cuentaApo = await repositorioAportaciones.ObtenerPorSocioId(tx, comando.SocioId, ct).ConfigureAwait(false);
+                            if (cuentaApo is null)
+                            {
+                                await tx.Deshacer(ct).ConfigureAwait(false);
+                                return Error.Funcional("E-APO-CUENTA-NO-ENCONTRADA", "El socio no posee una cuenta de aportaciones patrimoniales.");
+                            }
 
-                        var condiciones = await repositorioAportaciones.ObtenerCondicionesPorVersion(tx, cuentaApo.VersionProductoId, ct).ConfigureAwait(false);
-                        if (condiciones is null)
-                        {
-                            await tx.Deshacer(ct).ConfigureAwait(false);
-                            return Error.Funcional("E-APO-PRODUCTO-NO-ENCONTRADO", "La versión del producto de aportaciones no existe.");
-                        }
+                            var condiciones = await repositorioAportaciones.ObtenerCondicionesPorVersion(tx, cuentaApo.VersionProductoId, ct).ConfigureAwait(false);
+                            if (condiciones is null)
+                            {
+                                await tx.Deshacer(ct).ConfigureAwait(false);
+                                return Error.Funcional("E-APO-PRODUCTO-NO-ENCONTRADO", "La versión del producto de aportaciones no existe.");
+                            }
 
-                        var correlativoCert = await repositorioAportaciones.CalcularSiguienteCorrelativoCertificado(tx, ct).ConfigureAwait(false);
-                        var aporteRes = cuentaApo.RegistrarAportacion(
-                            Guid.CreateVersion7(),
-                            transaccionId,
-                            condiciones,
-                            app.Monto,
-                            hoy.Value,
-                            correlativoCert);
-                        if (aporteRes.EsFallo)
-                        {
-                            await tx.Deshacer(ct).ConfigureAwait(false);
-                            return aporteRes.Error;
-                        }
+                            var correlativoCert = await repositorioAportaciones.CalcularSiguienteCorrelativoCertificado(tx, ct).ConfigureAwait(false);
+                            var aporteRes = cuentaApo.RegistrarAportacion(
+                                Guid.CreateVersion7(),
+                                transaccionId,
+                                condiciones,
+                                app.Monto,
+                                hoy.Value,
+                                correlativoCert);
+                            if (aporteRes.EsFallo)
+                            {
+                                await tx.Deshacer(ct).ConfigureAwait(false);
+                                return aporteRes.Error;
+                            }
 
-                        await repositorioAportaciones.RegistrarMovimientoYCertificados(
-                            tx,
-                            cuentaApo,
-                            aporteRes.Valor.Movimiento,
-                            aporteRes.Valor.CertificadosEmitidos,
-                            ct).ConfigureAwait(false);
-                        certificadosEmitidos += aporteRes.Valor.CertificadosEmitidos.Count;
-                        break;
-                    }
+                            await repositorioAportaciones.RegistrarMovimientoYCertificados(
+                                tx,
+                                cuentaApo,
+                                aporteRes.Valor.Movimiento,
+                                aporteRes.Valor.CertificadosEmitidos,
+                                ct).ConfigureAwait(false);
+                            certificadosEmitidos += aporteRes.Valor.CertificadosEmitidos.Count;
+                            break;
+                        }
 
                     case TipoDestinoRecaudacion.FondoInstitucional:
-                    {
-                        if (!app.DestinoId.HasValue || app.DestinoId.Value == Guid.Empty)
                         {
-                            await tx.Deshacer(ct).ConfigureAwait(false);
-                            return Error.Funcional("E-REC-FONDO-DESTINO", "La regla de fondo institucional requiere especificar el identificador del fondo destino.");
-                        }
+                            if (!app.DestinoId.HasValue || app.DestinoId.Value == Guid.Empty)
+                            {
+                                await tx.Deshacer(ct).ConfigureAwait(false);
+                                return Error.Funcional("E-REC-FONDO-DESTINO", "La regla de fondo institucional requiere especificar el identificador del fondo destino.");
+                            }
 
-                        var fondo = await repositorioFondos.ObtenerPorId(tx, app.DestinoId.Value, ct).ConfigureAwait(false);
-                        if (fondo is null)
-                        {
-                            await tx.Deshacer(ct).ConfigureAwait(false);
-                            return Error.Funcional("E-FON-NO-ENCONTRADO", "El fondo institucional destino no existe.");
-                        }
+                            var fondo = await repositorioFondos.ObtenerPorId(tx, app.DestinoId.Value, ct).ConfigureAwait(false);
+                            if (fondo is null)
+                            {
+                                await tx.Deshacer(ct).ConfigureAwait(false);
+                                return Error.Funcional("E-FON-NO-ENCONTRADO", "El fondo institucional destino no existe.");
+                            }
 
-                        var politicaFondo = await repositorioFondos.ObtenerPoliticaActiva(tx, fondo.FondoId, ct).ConfigureAwait(false);
-                        if (politicaFondo is null)
-                        {
-                            await tx.Deshacer(ct).ConfigureAwait(false);
-                            return Error.Funcional("E-FON-POLITICA-NO-ACTIVA", "El fondo institucional destino no tiene una política activa.");
-                        }
+                            var politicaFondo = await repositorioFondos.ObtenerPoliticaActiva(tx, fondo.FondoId, ct).ConfigureAwait(false);
+                            if (politicaFondo is null)
+                            {
+                                await tx.Deshacer(ct).ConfigureAwait(false);
+                                return Error.Funcional("E-FON-POLITICA-NO-ACTIVA", "El fondo institucional destino no tiene una política activa.");
+                            }
 
-                        var movRes = fondo.RegistrarContribucion(
-                            Guid.CreateVersion7(),
-                            transaccionId,
-                            comando.SocioId,
-                            politicaFondo,
-                            app.Monto,
-                            hoy.Value);
-                        if (movRes.EsFallo)
-                        {
-                            await tx.Deshacer(ct).ConfigureAwait(false);
-                            return movRes.Error;
-                        }
+                            var movRes = fondo.RegistrarContribucion(
+                                Guid.CreateVersion7(),
+                                transaccionId,
+                                comando.SocioId,
+                                politicaFondo,
+                                app.Monto,
+                                hoy.Value);
+                            if (movRes.EsFallo)
+                            {
+                                await tx.Deshacer(ct).ConfigureAwait(false);
+                                return movRes.Error;
+                            }
 
-                        await repositorioFondos.RegistrarMovimiento(tx, fondo, movRes.Valor, ct).ConfigureAwait(false);
-                        break;
-                    }
+                            await repositorioFondos.RegistrarMovimiento(tx, fondo, movRes.Valor, ct).ConfigureAwait(false);
+                            break;
+                        }
 
                     default:
                         await tx.Deshacer(ct).ConfigureAwait(false);

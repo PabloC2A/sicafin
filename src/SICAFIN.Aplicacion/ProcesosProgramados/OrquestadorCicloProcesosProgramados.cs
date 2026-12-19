@@ -12,7 +12,7 @@ public interface IOrquestadorCicloProcesosProgramados
 
     /// <summary>
     /// Ejecuta únicamente los procesos seguros durante la jornada operativa <c>ABIERTA</c>, sin marcar como
-     /// completados el devengo diario ni la capitalización mensual antes del cierre del día.
+    /// completados el devengo diario ni la capitalización mensual antes del cierre del día.
     /// </summary>
     Task EjecutarCicloIntraDiaAsync(DateOnly fechaOperativa, CancellationToken ct = default) =>
         EjecutarCicloAsync(fechaOperativa, ct);

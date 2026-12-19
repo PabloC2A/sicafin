@@ -1,4 +1,4 @@
-using SICAFIN.Dominio.Catalogos;
+﻿using SICAFIN.Dominio.Catalogos;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.PrevencionLavado;
 using SICAFIN.Dominio.Productos;

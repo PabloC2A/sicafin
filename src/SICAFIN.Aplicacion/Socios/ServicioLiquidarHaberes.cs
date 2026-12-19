@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -599,7 +599,7 @@ public sealed partial class ServicioLiquidarHaberes
             transaccionCapId = contabCap.Valor.TransaccionId;
             asientoCapId = contabCap.Valor.AsientoId;
 
-        var versionProductoId = productoCtx.Condiciones.VersionProductoId;
+            var versionProductoId = productoCtx.Condiciones.VersionProductoId;
             var movCapRes = cuenta.CapitalizarInteres(
                 Guid.CreateVersion7(),
                 contabCap.Valor.TransaccionId,
