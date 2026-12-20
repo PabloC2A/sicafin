@@ -92,6 +92,11 @@ public sealed class PrevencionCorreccionesUxPruebas
         Assert.Equal(incluida, modelo.MostrarConfirmacion);
         await modelo.ConfirmarOperacionCommand.ExecuteAsync(null);
         Assert.Equal(incluida ? 1 : 0, transporte.Envios);
+        Assert.Equal(incluida ? id.ToString("D") : null, transporte.ReporteEnviado);
+        if (incluida)
+        {
+            Assert.Contains("ACUSE-01", modelo.ResumenResu, StringComparison.Ordinal);
+        }
     });
 
     [Fact]
@@ -143,6 +148,10 @@ public sealed class PrevencionCorreccionesUxPruebas
 
         Assert.Equal(equivalente ? 1 : 0, transporte.Envios);
         Assert.Equal(equivalente ? id.ToString("D") : null, transporte.RosEnviado);
+        if (equivalente)
+        {
+            Assert.Contains("Constancia manual registrada", modelo.ResumenRos, StringComparison.Ordinal);
+        }
         if (!equivalente)
         {
             Assert.Contains("Los datos cambiaron", modelo.Mensaje, StringComparison.Ordinal);
@@ -180,6 +189,9 @@ public sealed class PrevencionCorreccionesUxPruebas
                 var solicitud = ContratosGrpcPrueba.LeerSolicitud("PrevencionLavado.RegistrarEnvioRosSolicitud", cuerpo);
                 RosEnviado = ContratosGrpcPrueba.Campo<string>(solicitud, "ros_id");
                 Envios++;
+                return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
+                    "PrevencionLavado.ReporteRosRespuesta", ("exito", true), ("ros_id", RosEnviado!),
+                    ("fecha_envio", "2026-02-10"), ("numero_uafe", "UAFE-01"), ("dentro_de_plazo", true)));
             }
 
             throw new HttpRequestException("Transporte de prueba.");
@@ -189,8 +201,9 @@ public sealed class PrevencionCorreccionesUxPruebas
     private sealed class TransporteResu(Guid id, bool incluida) : HttpMessageHandler
     {
         public int Envios { get; private set; }
+        public string? ReporteEnviado { get; private set; }
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var ruta = request.RequestUri?.AbsolutePath;
             if (ruta?.EndsWith("/ConsultarReportesResu", StringComparison.Ordinal) == true)
@@ -203,12 +216,19 @@ public sealed class PrevencionCorreccionesUxPruebas
                             ("reporte_emitido_id", id.ToString("D")), ("fecha_corte", "2026-01-31"), ("version", 1)));
                 }
 
-                return Task.FromResult(ContratosGrpcPrueba.Enmarcar(respuesta));
+                return ContratosGrpcPrueba.Enmarcar(respuesta);
             }
 
-            if (ruta?.EndsWith("/RegistrarEnvioResu", StringComparison.Ordinal) == true)
+            if (ruta?.EndsWith("/RegistrarEnvioResu", StringComparison.Ordinal) == true && request.Content is not null)
             {
+                var cuerpo = await request.Content.ReadAsByteArrayAsync(cancellationToken);
+                var solicitud = ContratosGrpcPrueba.LeerSolicitud("PrevencionLavado.RegistrarEnvioResuSolicitud", cuerpo);
+                ReporteEnviado = ContratosGrpcPrueba.Campo<string>(solicitud, "reporte_emitido_id");
                 Envios++;
+                return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear(
+                    "PrevencionLavado.ReporteResuRespuesta", ("exito", true),
+                    ("reporte_emitido_id", ReporteEnviado!), ("acuse_recibo", "ACUSE-01"),
+                    ("estado", "ENVIADO"), ("dentro_de_plazo", true)));
             }
 
             throw new HttpRequestException("Transporte de prueba.");

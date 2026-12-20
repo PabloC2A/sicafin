@@ -184,7 +184,7 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
             Assert.True(modelo.ExigeAprobacionAsiento);
             Assert.True(modelo.ExigeTestigoArqueo);
             var vista = new PantallaInstitucion { DataContext = modelo };
-            var ventana = new Window { Content = vista };
+            var ventana = new Window { Width = 1200, Height = 800, Content = vista };
             ventana.Show();
             Dispatcher.UIThread.RunJobs();
             await modelo.ConsultarCommand.ExecuteAsync(null);
@@ -243,7 +243,7 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
             Assert.True(modelo.FormularioFlotanteEsLateral);
             Assert.IsType<FormularioOficinaInstitucional>(modelo.ModeloFormularioFlotante);
             var (parroquias, avisoParroquias) = await ConsultasRapidasCanal.ListarParroquiasAsync(
-                canal, DateTime.UtcNow.AddSeconds(15), TestContext.Current.CancellationToken);
+                canal, canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), TestContext.Current.CancellationToken);
             Assert.Null(avisoParroquias);
             modelo.ParroquiaOficina = Assert.Single(parroquias, opcion => opcion.ParroquiaId == "110151");
             modelo.DireccionOficina = "Av. Emiliano Ortega y Lourdes 15-80";

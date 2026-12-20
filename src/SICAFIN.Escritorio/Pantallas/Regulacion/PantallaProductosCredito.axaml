@@ -100,15 +100,15 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Nivel de riesgo" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding NivelesRiesgo}" SelectedItem="{Binding RiesgoSeleccionado}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaProductosCreditoViewModel+OpcionCodigo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Nivel de riesgo"/>
+                    <ComboBox ItemsSource="{Binding NivelesRiesgo}" IsEnabled="{Binding PuedeEscribir}" SelectedItem="{Binding RiesgoSeleccionado}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaProductosCreditoViewModel+OpcionCodigo}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Nivel de riesgo"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Fecha de evaluación (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaEvaluacionRiesgo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha evaluación" />
+                    <form:CampoFecha IsEnabled="{Binding PuedeEscribir}" SelectedDate="{Binding FechaEvaluacionRiesgo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha evaluación" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <form:CampoTexto Etiqueta="Riesgos identificados" Texto="{Binding RiesgosIdentificados}" Multilinea="True" />
-                <form:CampoTexto Etiqueta="Controles propuestos" Texto="{Binding ControlesRiesgo}" Multilinea="True" />
+                <form:CampoTexto IsEnabled="{Binding PuedeEscribir}" Etiqueta="Riesgos identificados" Texto="{Binding RiesgosIdentificados}" Multilinea="True" />
+                <form:CampoTexto IsEnabled="{Binding PuedeEscribir}" Etiqueta="Controles propuestos" Texto="{Binding ControlesRiesgo}" Multilinea="True" />
               </StackPanel>
             </Border>
 
@@ -122,7 +122,7 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding ResolucionesDisponibles}"
+                    <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" IsEnabled="{Binding PuedeEscribir}"
                               SelectedItem="{Binding GestionResolucionSeleccionada}"
                               HorizontalAlignment="Stretch"
                               DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
@@ -130,7 +130,7 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Vigente hasta retiro (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaRetiro, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente hasta retiro" />
+                    <form:CampoFecha IsEnabled="{Binding PuedeEscribir}" SelectedDate="{Binding FechaRetiro, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Vigente hasta retiro" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">

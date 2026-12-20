@@ -268,7 +268,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
         }
 
         var canton = CantonesDisponibles.FirstOrDefault(opcion => opcion.Id == fila.C2);
-        var tipo = TiposParroquia.FirstOrDefault(opcion => opcion.Etiqueta == fila.C4);
+        var tipo = TiposParroquia.FirstOrDefault(opcion => opcion.Valor.ToString(CultureInfo.InvariantCulture) == fila.C5);
         if (canton is null || tipo is null)
         {
             AvisarError("No se pudo resolver el cantón o el tipo de parroquia. Actualice el catálogo antes de editar.");
@@ -332,7 +332,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
                     p.CantonId,
                     p.Nombre,
                     OpcionContrato.EtiquetaDe(TiposParroquia, p.Tipo),
-                    string.Empty,
+                    ((int)p.Tipo).ToString(CultureInfo.InvariantCulture),
                     p.ParroquiaId)));
                 TablaTiposRelacion.Cargar(r.TiposRelacion.Select(t => new FilaTexto(
                     t.Codigo,
@@ -503,6 +503,12 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
 
     private void LimpiarConsulta()
     {
+        ProvinciaFiltroSeleccionada = CantonFiltroSeleccionado = ProvinciaPadreSeleccionada = CantonPadreSeleccionado = null;
+        ProvinciasFiltroDisponibles.Clear();
+        CantonesFiltroDisponibles.Clear();
+        ProvinciasDisponibles.Clear();
+        CantonesDisponibles.Clear();
+        ErrorConsultaTerritorial = null;
         TablaProvincias.Limpiar();
         TablaCantones.Limpiar();
         TablaParroquias.Limpiar();

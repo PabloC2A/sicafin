@@ -96,7 +96,6 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
     [ObservableProperty] public partial string DevengoFecha { get; set; } = string.Empty;
     [ObservableProperty] public partial string CapitalizacionFecha { get; set; } = string.Empty;
     [ObservableProperty] public partial string MoraFechaCorte { get; set; } = string.Empty;
-    [ObservableProperty] public partial string CreditosDebitoAutorizadoTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenFinanciero { get; private set; } = string.Empty;
 
     // Tab 2: Cuentas, grupo y cumplimiento
@@ -251,7 +250,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
                     FechaVisible.Formatear(s.Fecha),
                     $"{s.EventoDesde}..{s.EventoHasta}",
                     s.CantidadEventos.ToString(CultureInfo.InvariantCulture),
-                    "Seleccionar para ver hash",
+                    string.Empty,
                     string.Empty,
                     s.SelloId)));
                 AvisarExito($"Se encontraron {r.Sellos.Count} sello(s) de bitácora.");
@@ -417,20 +416,18 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
             return;
         }
 
-        if (!FormatosOperativos.TryParseFechaIso(MoraFechaCorte, out var fecha)
-            || !FormatosOperativos.TryParseUuidLista(CreditosDebitoAutorizadoTexto, opcional: true, out var creditos))
+        if (!FormatosOperativos.TryParseFechaIso(MoraFechaCorte, out var fecha))
         {
-            AvisarError("Verifique fecha de corte (DD/MM/AAAA) y identificador opcionales de créditos con débito autorizado.");
+            AvisarError("Verifique la fecha de corte (DD/MM/AAAA).");
             return;
         }
 
         var solicitud = new GenerarMoraYDebitarCuotasSolicitud { FechaCorte = fecha };
-        solicitud.CreditosConDebitoAutorizado.AddRange(creditos);
 
         ConfirmarConContexto(
-            () => (PuedeGenerarMora, MoraFechaCorte, CreditosDebitoAutorizadoTexto),
+            () => (PuedeGenerarMora, MoraFechaCorte),
             "Generar mora y debitar cuotas vencidas",
-            $"Se procesarán las cuotas vencidas al {FechaVisible.Formatear(fecha)} ({creditos.Count} crédito(s) con débito autorizado).",
+            $"Se procesarán las cuotas vencidas al {FechaVisible.Formatear(fecha)} sin autorizar débitos.",
             "Procesar mora",
             ct => EscribirAsync(
                 "D15.GenerarMoraYDebitarCuotasVencidas",
@@ -678,7 +675,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
         PoliticaSelloSeleccionada = null;
         ResponsableSeleccionado = null;
         FiltroFechaSellos = SelloFecha = SelloEventoDesdeTexto = SelloEventoHastaTexto = SelloPoliticaId =
-            ResumenSello = DevengoFecha = CapitalizacionFecha = MoraFechaCorte = CreditosDebitoAutorizadoTexto =
+            ResumenSello = DevengoFecha = CapitalizacionFecha = MoraFechaCorte =
             ResumenFinanciero = InactivasFechaCorte = GrupoFechaCorte = ActivosTotalesTexto = AsientoCierreId =
             SegmentoSfps = ReglasFechaCorte = ResponsableAlertaId = ValoresMedidosTexto = ResumenCumplimiento =
             VersionObjetivoTexto = ResumenMigracion = string.Empty;

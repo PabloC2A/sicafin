@@ -180,7 +180,7 @@ public sealed partial class PantallaDignatariosYRequisitosViewModel : PantallaOp
     {
         ConsultarRequisitosCommand.Cancel();
         _dignatarioConsultado = string.Empty;
-        RequisitoId = VerifDignatarioId = CeseDignatarioId = CeseOrganoId = string.Empty;
+        RequisitoId = VerifDignatarioId = string.Empty;
         LimpiarConsulta();
     }
 

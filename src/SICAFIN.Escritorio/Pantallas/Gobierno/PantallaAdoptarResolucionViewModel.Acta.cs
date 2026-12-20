@@ -23,7 +23,6 @@ public sealed partial class PantallaAdoptarResolucionViewModel
     {
         _seleccionar = null;
         ElegirActaCommand.Cancel();
-        InvalidarAdjunto();
     }
 
     [RelayCommand]
@@ -44,7 +43,7 @@ public sealed partial class PantallaAdoptarResolucionViewModel
         Ocupado = true;
         try
         {
-            await seleccionar((nombre, flujo, token) => version == _versionAdjunto && usuario == UsuarioActualId
+            await seleccionar((nombre, flujo, token) => !ct.IsCancellationRequested && version == _versionAdjunto && usuario == UsuarioActualId
                 ? CargarActaAsync(nombre, flujo, token) : Task.CompletedTask, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)

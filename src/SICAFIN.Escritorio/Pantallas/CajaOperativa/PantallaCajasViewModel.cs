@@ -181,7 +181,7 @@ public sealed partial class PantallaCajasViewModel : PantallaEscrituraViewModel,
             ct);
     }
 
-    protected override async Task AlConfirmarVerificacionAsync(CancellationToken ct)
+    protected override async Task AlConfirmarVerificacionAsync(string operacion, CancellationToken ct)
     {
         var generacion = _generacion;
         var confirmacion = Mensaje;

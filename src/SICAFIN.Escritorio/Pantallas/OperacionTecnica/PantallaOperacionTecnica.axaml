@@ -25,15 +25,6 @@
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ui:FAProgressRing Width="22" Height="22" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando la operación actual" AutomationProperties.LiveSetting="Polite" />
-      <ui:FAInfoBar IsOpen="{Binding ErrorConsultaSellos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Severity="Error" IsClosable="False"
-                    Title="No se pudo consultar los sellos"
-                    AutomationProperties.LiveSetting="Polite">
-        <SelectableTextBlock Text="{Binding ErrorConsultaSellos}" TextWrapping="Wrap" />
-        <ui:FAInfoBar.ActionButton>
-          <Button Content="Reintentar consulta de sellos" Command="{Binding ConsultarSellosCommand}"
-                  IsVisible="{Binding PuedeSellarBitacora}" AutomationProperties.Name="Reintentar carga de sellos" />
-        </ui:FAInfoBar.ActionButton>
-      </ui:FAInfoBar>
       <Border Classes="banner-informativo">
         <TextBlock Text="Área técnica exclusiva para administración. Cada proceso modifica saldos, bitácora o esquema y solicita confirmación previa."
                    TextWrapping="Wrap" />
@@ -41,6 +32,15 @@
       <TabControl>
         <TabItem Header="Sellado de bitácora" IsEnabled="{Binding PuedeSellarBitacora}">
           <StackPanel Margin="0,12,0,0" Spacing="16">
+            <ui:FAInfoBar IsOpen="{Binding ErrorConsultaSellos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Severity="Error" IsClosable="False"
+                          Title="No se pudo consultar los sellos"
+                          AutomationProperties.LiveSetting="Polite">
+              <SelectableTextBlock Text="{Binding ErrorConsultaSellos}" TextWrapping="Wrap" />
+              <ui:FAInfoBar.ActionButton>
+                <Button Content="Reintentar consulta de sellos" Command="{Binding ConsultarSellosCommand}"
+                        IsVisible="{Binding PuedeSellarBitacora}" AutomationProperties.Name="Reintentar carga de sellos" />
+              </ui:FAInfoBar.ActionButton>
+            </ui:FAInfoBar>
             <diseno:GrillaCamposAdaptativa AnchoMinimoColumna="220" ColumnasMaximas="2" ColumnSpacing="12" RowSpacing="12">
               <tarjetas:TarjetaKpi Etiqueta="Sellos en la consulta" Valor="{Binding CantidadSellosVisible}" />
               <tarjetas:TarjetaKpi Etiqueta="Rango de fechas" Valor="{Binding RangoFechasSellosVisible}" />
@@ -95,8 +95,10 @@
                     <tablas:PaginacionControl DataContext="{Binding TablaSellos.Paginador}" />
                   </tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
-                <prim:EstadoVacio Titulo="Sin sellos para mostrar" IsVisible="{Binding TablaSellos.Paginador.Vacio}"
+                <Panel IsVisible="{Binding ErrorConsultaSellos, Converter={x:Static StringConverters.IsNullOrEmpty}}">
+                  <prim:EstadoVacio Titulo="Sin sellos para mostrar" IsVisible="{Binding TablaSellos.Paginador.Vacio}"
                                   MostrarAccion="False" />
+                </Panel>
                 <StackPanel Spacing="4" IsVisible="{Binding HashSelloSeleccionado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                   <TextBlock Text="Hash raíz del sello seleccionado" Classes="etiqueta-campo" />
                   <SelectableTextBlock Text="{Binding HashSelloSeleccionado}" TextWrapping="Wrap" AutomationProperties.Name="Hash raíz del sello seleccionado; texto seleccionable para copiar" />
@@ -206,7 +208,13 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Momento *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding MomentosCumplimiento}" SelectedItem="{Binding MomentoCumplimientoSeleccionado, Mode=TwoWay}" DisplayMemberBinding="{Binding Etiqueta}" HorizontalAlignment="Stretch"  AutomationProperties.Name="Momento"/>
+                    <ComboBox ItemsSource="{Binding MomentosCumplimiento}" SelectedItem="{Binding MomentoCumplimientoSeleccionado, Mode=TwoWay}" HorizontalAlignment="Stretch" AutomationProperties.Name="Momento">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:PantallaOperacionTecnicaViewModel+OpcionOperacionTecnica">
+                          <TextBlock Text="{Binding Etiqueta}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Responsable de la alerta" Classes="etiqueta-campo" />

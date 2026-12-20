@@ -23,6 +23,7 @@ public sealed partial class PantallaAdoptarResolucionViewModel
     private readonly List<FilaResolucionTabla> _resolucionesEnTabla = [];
     private string _filtroResolucionesAplicado = string.Empty;
     private bool _resolucionesConsultadas;
+    private bool _recargandoSesiones;
 
     /// <summary>Sesiones consultadas disponibles para seleccionar sin digitar UUID.</summary>
     public ObservableCollection<OpcionSesionConsultada> SesionesDisponibles { get; } = [];
@@ -44,7 +45,10 @@ public sealed partial class PantallaAdoptarResolucionViewModel
 
     partial void OnSesionSeleccionadaChanged(OpcionSesionConsultada? value)
     {
-        SesionId = value?.SesionId;
+        if (!_recargandoSesiones)
+        {
+            SesionId = value?.SesionId;
+        }
     }
 
     [RelayCommand]
@@ -83,14 +87,25 @@ public sealed partial class PantallaAdoptarResolucionViewModel
             {
                 _resolucionesConsultadas = true;
                 _filtroResolucionesAplicado = filtro;
-                SesionSeleccionada = null;
-                SesionesDisponibles.Clear();
-                foreach (var sesion in respuesta.Sesiones)
+                var sesionId = SesionId;
+                _recargandoSesiones = true;
+                try
                 {
-                    var quorum = sesion.Quorum ? "Con quórum" : "Sin quórum";
-                    var etiqueta = $"{EtiquetasGobierno.TextoTipoOrgano(sesion.TipoOrgano)} · {sesion.InicioUtc} · {quorum}";
-                    SesionesDisponibles.Add(new OpcionSesionConsultada(sesion.SesionId, etiqueta));
+                    SesionSeleccionada = null;
+                    SesionesDisponibles.Clear();
+                    foreach (var sesion in respuesta.Sesiones)
+                    {
+                        var quorum = sesion.Quorum ? "Con quórum" : "Sin quórum";
+                        var etiqueta = $"{EtiquetasGobierno.TextoTipoOrgano(sesion.TipoOrgano)} · {sesion.InicioUtc} · {quorum}";
+                        SesionesDisponibles.Add(new OpcionSesionConsultada(sesion.SesionId, etiqueta));
+                    }
+                    SesionSeleccionada = SesionesDisponibles.FirstOrDefault(s => s.SesionId == sesionId);
                 }
+                finally
+                {
+                    _recargandoSesiones = false;
+                }
+                SesionId = SesionSeleccionada?.SesionId;
 
                 ResolucionSeleccionada = null;
                 _resolucionesEnTabla.Clear();

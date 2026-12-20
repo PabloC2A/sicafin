@@ -184,7 +184,7 @@
             </StackPanel>
           </Border>
 
-          <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+          <Border x:Name="CapturaOficinaInicial" Classes="tarjeta" IsVisible="{Binding !Configurada}" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="12">
               <TextBlock Text="Oficina única" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
               <TextBlock Text="Actualice la ubicación y los datos de la oficina de la caja."
@@ -226,16 +226,10 @@
                 </StackPanel>
               </diseno:GrillaCamposAdaptativa>
               <CheckBox Content="Exhibe la autorización en la oficina" IsChecked="{Binding ExhibeAutorizacion}" />
-              <Button Classes="boton-secundario"
-                      Content="Guardar cambios de oficina"
-                      Command="{Binding ActualizarOficinaCommand}"
-                      IsVisible="{Binding Configurada}"
-                      IsEnabled="{Binding PuedeEditarOficina}"
-                      HorizontalAlignment="Right" />
             </StackPanel>
           </Border>
 
-          <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+          <Border x:Name="CapturaVinculo" Classes="tarjeta" IsVisible="{Binding MostrarFormularioVinculo}" IsEnabled="{Binding PuedeEditar}">
             <StackPanel Spacing="12">
               <TextBlock Text="Vínculo común" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
               <TextBlock Text="Registre el nuevo vínculo y la fecha de cierre del anterior."
@@ -274,6 +268,8 @@
                               AutomationProperties.LabeledBy="{Binding #EtiquetaCierreVinculo}" />
                 </StackPanel>
               </diseno:GrillaCamposAdaptativa>
+              <Button x:Name="CancelarCambioVinculo" Classes="boton-secundario" Content="Cancelar cambio"
+                      Command="{Binding CancelarCambioVinculoCommand}" IsVisible="{Binding MostrarCambioVinculo}" HorizontalAlignment="Right" />
               <Button Classes="boton-secundario"
                       Content="Registrar cambio de vínculo"
                       Command="{Binding CambiarVinculoCommand}"
@@ -305,8 +301,8 @@
                   </Grid>
                 </tablas:TablaEstandar.Encabezado>
                 <tablas:TablaEstandar.Filas>
-                  <ItemsControl ItemsSource="{Binding Historial}">
-                    <ItemsControl.ItemTemplate>
+                  <ListBox Classes="tabla-virtualizada" MaxHeight="360" ItemsSource="{Binding Historial}">
+                    <ListBox.ItemTemplate>
                       <DataTemplate x:DataType="pan:VinculoInstitucionalVisible">
                         <Border Padding="0,8">
                           <Grid ColumnDefinitions="160,*,160,110,110" ColumnSpacing="8">
@@ -318,8 +314,8 @@
                           </Grid>
                         </Border>
                       </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
                 </tablas:TablaEstandar.Filas>
               </tablas:TablaEstandar>
             </StackPanel>

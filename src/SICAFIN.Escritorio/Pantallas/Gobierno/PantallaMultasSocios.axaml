@@ -38,8 +38,8 @@
                 </ComboBox.ItemTemplate>
               </ComboBox>
               <StackPanel Spacing="4">
-                <TextBlock Text="Concepto de cargo autorizado *" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding ConceptoId}" PlaceholderText="Referencia del concepto autorizado"
+                <TextBlock x:Name="EtiquetaConceptoCargo" Text="Concepto de cargo autorizado *" Classes="etiqueta-campo" />
+                <TextBox MaxLength="36" AutomationProperties.LabeledBy="{Binding #EtiquetaConceptoCargo}" Text="{Binding ConceptoId}" PlaceholderText="Referencia del concepto autorizado"
                          AutomationProperties.Name="Referencia del concepto de cargo autorizado" />
                 <TextBlock Text="No hay un catálogo de conceptos disponible para esta pantalla." TextWrapping="Wrap" />
               </StackPanel>

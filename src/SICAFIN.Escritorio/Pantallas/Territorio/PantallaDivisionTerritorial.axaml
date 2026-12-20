@@ -98,7 +98,14 @@
                 <tablas:PaginacionControl DataContext="{Binding TablaProvincias.Paginador}" />
               </tablas:TablaEstandar.Pie>
             </tablas:TablaEstandar>
-            <prim:EstadoVacio Titulo="Sin registros para mostrar" IsVisible="{Binding TablaProvincias.Paginador.Vacio}" />
+            <prim:EstadoVacio Titulo="Sin registros para mostrar" MostrarAccion="False">
+              <prim:EstadoVacio.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="TablaProvincias.Paginador.Vacio" />
+                  <Binding Path="PuedeMostrarEstadoVacioConsulta" />
+                </MultiBinding>
+              </prim:EstadoVacio.IsVisible>
+            </prim:EstadoVacio>
           </StackPanel>
         </Border>
         </TabItem>
@@ -138,7 +145,14 @@
                 <tablas:PaginacionControl DataContext="{Binding TablaCantones.Paginador}" />
               </tablas:TablaEstandar.Pie>
             </tablas:TablaEstandar>
-            <prim:EstadoVacio Titulo="Sin registros para mostrar" IsVisible="{Binding TablaCantones.Paginador.Vacio}" />
+            <prim:EstadoVacio Titulo="Sin registros para mostrar" MostrarAccion="False">
+              <prim:EstadoVacio.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="TablaCantones.Paginador.Vacio" />
+                  <Binding Path="PuedeMostrarEstadoVacioConsulta" />
+                </MultiBinding>
+              </prim:EstadoVacio.IsVisible>
+            </prim:EstadoVacio>
           </StackPanel>
         </Border>
         </TabItem>
@@ -180,7 +194,14 @@
                 <tablas:PaginacionControl DataContext="{Binding TablaParroquias.Paginador}" />
               </tablas:TablaEstandar.Pie>
             </tablas:TablaEstandar>
-            <prim:EstadoVacio Titulo="Sin registros para mostrar" IsVisible="{Binding TablaParroquias.Paginador.Vacio}" />
+            <prim:EstadoVacio Titulo="Sin registros para mostrar" MostrarAccion="False">
+              <prim:EstadoVacio.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="TablaParroquias.Paginador.Vacio" />
+                  <Binding Path="PuedeMostrarEstadoVacioConsulta" />
+                </MultiBinding>
+              </prim:EstadoVacio.IsVisible>
+            </prim:EstadoVacio>
           </StackPanel>
         </Border>
         </TabItem>
@@ -218,7 +239,14 @@
                 <tablas:PaginacionControl DataContext="{Binding TablaTiposRelacion.Paginador}" />
               </tablas:TablaEstandar.Pie>
             </tablas:TablaEstandar>
-            <prim:EstadoVacio Titulo="Sin registros para mostrar" IsVisible="{Binding TablaTiposRelacion.Paginador.Vacio}" />
+            <prim:EstadoVacio Titulo="Sin registros para mostrar" MostrarAccion="False">
+              <prim:EstadoVacio.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="TablaTiposRelacion.Paginador.Vacio" />
+                  <Binding Path="PuedeMostrarEstadoVacioConsulta" />
+                </MultiBinding>
+              </prim:EstadoVacio.IsVisible>
+            </prim:EstadoVacio>
           </StackPanel>
         </Border>
         </TabItem>

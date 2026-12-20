@@ -109,7 +109,7 @@ public sealed partial class PantallaSociosViewModel : PantallaEscrituraViewModel
         }
     }
 
-    protected override Task AlConfirmarVerificacionAsync(CancellationToken ct) =>
+    protected override Task AlConfirmarVerificacionAsync(string operacion, CancellationToken ct) =>
         _altaPendiente is { } alta ? RecargarAltaConfirmadaAsync(alta, ct) : Task.CompletedTask;
 
     protected override void AlCambiarUsuario()

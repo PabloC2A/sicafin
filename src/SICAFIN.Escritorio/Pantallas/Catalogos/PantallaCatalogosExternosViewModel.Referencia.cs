@@ -58,6 +58,9 @@ public sealed partial class PantallaCatalogosExternosViewModel
         }
 
         var version = VersionSesion;
+        NormaReferencia = null;
+        NormasReferencia = [];
+        AvisoArticulosReferencia = null;
         var (normas, aviso) = await ConsultasRapidasCanal.ListarNormasAsync(
             Canal, Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), ct);
         if (!ct.IsCancellationRequested && VersionSesion == version && MostrarReferencia && MostrarPolitica)
@@ -96,7 +99,16 @@ public sealed partial class PantallaCatalogosExternosViewModel
             var respuesta = await llamada.ResponseAsync;
             if (!ct.IsCancellationRequested && VersionSesion == version && MostrarReferencia && MostrarPolitica)
             {
-                if (respuesta.Exito && respuesta.Error is null && NormaReferencia == norma)
+                if (!respuesta.Exito || respuesta.Error is not null)
+                {
+                    AvisoArticulosReferencia = string.IsNullOrWhiteSpace(respuesta.Error?.Mensaje)
+                        ? "No se pudo consultar el catálogo de artículos. Reintente."
+                        : respuesta.Error.Mensaje;
+                    NotificarErrorSesion(respuesta.Error?.Codigo);
+                    return;
+                }
+
+                if (NormaReferencia == norma)
                 {
                     var normas = respuesta.Normas.ToLookup(norma => norma.NormaId);
                     ArticulosReferencia = respuesta.Articulos

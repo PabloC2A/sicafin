@@ -66,7 +66,7 @@
               </tablas:TablaEstandar.Pie>
             </tablas:TablaEstandar>
             <StackPanel Spacing="4" IsVisible="{Binding SesionSeleccionada, Converter={x:Static ObjectConverters.IsNotNull}}">
-              <TextBlock Text="Identificador de la sesión seleccionada" Classes="etiqueta-campo" />
+              <TextBlock Text="Referencia de la sesión seleccionada" Classes="etiqueta-campo" />
               <SelectableTextBlock x:Name="IdentificadorSesionSeleccionada" Text="{Binding SesionSeleccionada.Referencia}" Classes="entidad-mono" TextWrapping="Wrap" />
             </StackPanel>
             <prim:EstadoVacio Icono="Calendario"

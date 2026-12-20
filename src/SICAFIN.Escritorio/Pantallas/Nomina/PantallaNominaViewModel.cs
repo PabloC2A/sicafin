@@ -22,7 +22,7 @@ public sealed record FilaAjusteNominaEntrada(
 
 /// <summary>Detalle calculado por empleado y concepto en la respuesta del rol de pagos.</summary>
 public sealed record FilaDetalleRolPagosTabla(
-    string EmpleadoId,
+    string EmpleadoReferencia,
     string CodigoConcepto,
     string TipoConcepto,
     string Base,
@@ -34,7 +34,7 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
 {
     private readonly List<FilaDetalleRolPagosTabla> _detalles = [];
 
-    [ObservableProperty] public partial bool PuedeOperarNomina { get; private set; } = true;
+    [ObservableProperty] public partial bool PuedeOperarNomina { get; private set; }
     [ObservableProperty] public partial string IngresosRol { get; private set; } = "—";
     [ObservableProperty] public partial string DescuentosRol { get; private set; } = "—";
     [ObservableProperty] public partial string NetoRol { get; private set; } = "—";
@@ -44,6 +44,7 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
 
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
+        ArgumentNullException.ThrowIfNull(sesion);
         PuedeOperarNomina = sesion.TieneCapacidad(CatalogoPermisos.LiquidarRolDePagos);
         if (!PuedeOperarNomina)
         {
@@ -86,6 +87,11 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
     [RelayCommand]
     private void PrecargarDesdeSesion()
     {
+        if (!PuedeOperarNomina || !PuedeEditar)
+        {
+            return;
+        }
+
         if (Canal.Operativo.UltimoPeriodoContableId is { Length: > 0 } periodoId)
         {
             PeriodoNominaId = periodoId;
@@ -105,6 +111,11 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
     [RelayCommand]
     private void AgregarAjusteNomina()
     {
+        if (!PuedeOperarNomina || !PuedeEditar)
+        {
+            return;
+        }
+
         if (!FormatosOperativos.TryParseUuid(EmpleadoAjusteId, out var empId)
             || !FormatosOperativos.TryParseUuid(ConceptoAjusteId, out var conceptoId)
             || !FormatosOperativos.TryParseCentavos(ValorAjusteTexto, out var centavos))
@@ -124,6 +135,11 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
     [RelayCommand]
     private void QuitarAjusteNomina()
     {
+        if (!PuedeOperarNomina || !PuedeEditar)
+        {
+            return;
+        }
+
         if (AjusteSeleccionado is { } ajuste)
         {
             AjustesManuales.Remove(ajuste);
@@ -338,6 +354,7 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
 
     protected override void AlCambiarUsuario()
     {
+        PuedeOperarNomina = false;
         TiposTransaccionDisponibles = [new(string.Empty, "Sin tipo de transacción asignado")];
         base.AlCambiarUsuario();
     }

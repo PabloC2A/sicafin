@@ -76,29 +76,32 @@ public sealed class ResolucionEscritorioPruebas
             var ventana = new Window { Content = new PantallaAdoptarResolucion { DataContext = vm }, Width = 950, Height = 720 };
             var inicio = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var respuesta = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            ventana.Show();
-            Dispatcher.UIThread.RunJobs();
-            vm.ConectarSelector(async (cargar, _) =>
-            {
-                inicio.TrySetResult();
-                await respuesta.Task;
-                using var contenido = new MemoryStream([1, 2, 3]);
-                await cargar("acta-tardia.pdf", contenido, CancellationToken.None);
-            });
-            var elegir = vm.ElegirActaCommand.ExecuteAsync(null);
+            var ct = TestContext.Current.CancellationToken;
+            Task elegir = Task.CompletedTask;
             try
             {
-                await inicio.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                vm.ConectarSelector(async (cargar, _) =>
+                {
+                    inicio.TrySetResult();
+                    await respuesta.Task.WaitAsync(ct);
+                    using var contenido = new MemoryStream([1, 2, 3]);
+                    await cargar("acta-tardia.pdf", contenido, ct);
+                });
+                elegir = vm.ElegirActaCommand.ExecuteAsync(null);
+                await inicio.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
                 ventana.Content = null;
                 Dispatcher.UIThread.RunJobs();
+                respuesta.TrySetResult();
+                await elegir.WaitAsync(TimeSpan.FromSeconds(5), ct);
             }
             finally
             {
                 respuesta.TrySetResult();
                 ventana.Close();
+                Dispatcher.UIThread.RunJobs();
             }
-
-            await elegir;
             Assert.Null(vm.NombreActa);
             Assert.False(vm.ConfirmaActaFirmada);
         });

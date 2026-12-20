@@ -131,8 +131,6 @@ public sealed class OperacionTecnicaEscritorioPruebas
             Task ConfirmarAsync() =>
                 comp.ModeloPrincipal.ConfirmacionCreditoActiva!.ConfirmarOperacionCommand.ExecuteAsync(null);
 
-            var id = Guid.CreateVersion7().ToString("D");
-
             await op.ConsultarSellosCommand.ExecuteAsync(null);
             op.SelloFecha = "2026-12-01";
             op.SolicitarSelladoCommand.Execute(null);
@@ -147,7 +145,6 @@ public sealed class OperacionTecnicaEscritorioPruebas
             await ConfirmarAsync();
 
             op.MoraFechaCorte = "2026-12-01";
-            op.CreditosDebitoAutorizadoTexto = id;
             op.SolicitarMoraYDebitoCommand.Execute(null);
             await ConfirmarAsync();
 

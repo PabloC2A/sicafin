@@ -74,10 +74,38 @@ public sealed class DivisionTerritorialPresentacionPruebas
         });
 
     [Fact]
+    public void CambiarUsuarioLimpiaSelectoresAunqueLosFiltrosEstenVacios()
+    {
+        using var canal = new SICAFIN.Escritorio.Servicios.CanalServicio(new HttpClientHandler());
+        using var modelo = new PantallaDivisionTerritorialViewModel(canal);
+        modelo.CambiarUsuario(Guid.CreateVersion7());
+        var provincia = new OpcionTerritorioCatalogo("01", "Pichincha");
+        var canton = new OpcionTerritorioCatalogo("0101", "Quito");
+        modelo.ProvinciasFiltroDisponibles.Add(provincia);
+        modelo.CantonesFiltroDisponibles.Add(canton);
+        modelo.ProvinciasDisponibles.Add(provincia);
+        modelo.CantonesDisponibles.Add(canton);
+        modelo.ProvinciaPadreSeleccionada = provincia;
+        modelo.CantonPadreSeleccionado = canton;
+
+        modelo.CambiarUsuario(Guid.CreateVersion7());
+
+        Assert.Empty(modelo.ProvinciasFiltroDisponibles);
+        Assert.Empty(modelo.CantonesFiltroDisponibles);
+        Assert.Empty(modelo.ProvinciasDisponibles);
+        Assert.Empty(modelo.CantonesDisponibles);
+        Assert.Null(modelo.ProvinciaFiltroSeleccionada);
+        Assert.Null(modelo.CantonFiltroSeleccionado);
+        Assert.Null(modelo.ProvinciaPadreSeleccionada);
+        Assert.Null(modelo.CantonPadreSeleccionado);
+        Assert.Null(modelo.ErrorConsultaTerritorial);
+    }
+
+    [Fact]
     public void CambiarProvinciaInvalidaElCantonPreviamenteSeleccionado()
     {
         using var canal = new SICAFIN.Escritorio.Servicios.CanalServicio(new HttpClientHandler());
-        var modelo = new PantallaDivisionTerritorialViewModel(canal);
+        using var modelo = new PantallaDivisionTerritorialViewModel(canal);
         modelo.CantonProvinciaId = "01";
         modelo.ParroquiaCantonId = "0101";
         modelo.CantonPadreSeleccionado = new OpcionTerritorioCatalogo("0101", "0101 — Cantón anterior");

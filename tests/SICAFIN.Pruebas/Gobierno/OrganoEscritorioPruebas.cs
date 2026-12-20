@@ -121,7 +121,8 @@ public sealed class OrganoEscritorioPruebas
                     Assert.Single(transporte.Altas);
                 }
 
-                Assert.Contains(transporte.OrganoId, pantalla.Mensaje, StringComparison.Ordinal);
+                Assert.Contains(transporte.OrganoId[..8], pantalla.Mensaje, StringComparison.Ordinal);
+                Assert.DoesNotContain(transporte.OrganoId, pantalla.Mensaje, StringComparison.Ordinal);
                 Assert.Equal(-1, tipo.SelectedIndex);
             }
             finally

@@ -13,6 +13,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using FluentAvalonia.UI.Controls;
 using Google.Protobuf;
 using SICAFIN.Contratos.ControlAcceso;
@@ -480,14 +481,34 @@ public sealed class AccesoInstitucionEscritorioPruebas
                 Assert.Equal("Documento de respaldo", fila.Documento);
                 Assert.True(modelo.PuedeEditarOficina);
                 Assert.False(modelo.MostrarFormularioVinculo);
+                var oficina = vista.GetVisualDescendants().OfType<Border>().SingleOrDefault(c => c.Name == "CapturaOficinaInicial");
+                var vinculo = Assert.Single(vista.GetVisualDescendants().OfType<Border>(), c => c.Name == "CapturaVinculo");
+                var cancelar = Assert.Single(vista.GetVisualDescendants().OfType<Button>(), c => c.Name == "CancelarCambioVinculo");
+                Assert.False(oficina?.IsEffectivelyVisible ?? false);
+                Assert.False(vinculo.IsVisible);
                 modelo.AbrirCambioVinculoCommand.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(vinculo.IsVisible);
+                Assert.True(cancelar.IsVisible);
                 Assert.True(modelo.MostrarFormularioVinculo);
-                modelo.CancelarCambioVinculoCommand.Execute(null);
+                cancelar.Command!.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(vinculo.IsVisible);
                 Assert.False(modelo.MostrarFormularioVinculo);
                 modelo.AbrirOficinaCommand.Execute(null);
                 Assert.IsType<FormularioOficinaInstitucional>(modelo.ModeloFormularioFlotante);
                 modelo.CerrarFormularioFlotanteCommand.Execute(null);
                 Assert.False(modelo.MostrarFormularioFlotante);
+                transporte.CodigoError = "14";
+                await modelo.ConsultarCommand.ExecuteAsync(null);
+                Assert.True(modelo.Consultado);
+                Assert.True(modelo.Configurada);
+                Assert.NotEmpty(modelo.Ficha);
+                Assert.True(modelo.HayErrorConsultaInstitucional);
+                transporte.CodigoError = "7";
+                await modelo.ConsultarCommand.ExecuteAsync(null);
+                Assert.False(modelo.Consultado);
+                Assert.Empty(modelo.Ficha);
             }
             finally
             {
@@ -497,9 +518,23 @@ public sealed class AccesoInstitucionEscritorioPruebas
 
     private sealed class TransporteFichaInstitucion : HttpMessageHandler
     {
+        public string? CodigoError { get; set; }
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Assert.EndsWith("/ObtenerConfiguracionInstitucional", request.RequestUri!.AbsolutePath, StringComparison.Ordinal);
+            if (CodigoError is not null)
+            {
+                var error = new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Version = HttpVersion.Version20,
+                    Content = new ByteArrayContent([]),
+                };
+                error.Content.Headers.ContentType = new MediaTypeHeaderValue("application/grpc");
+                error.Headers.TryAddWithoutValidation("grpc-status", CodigoError);
+                return Task.FromResult(error);
+            }
+
             var vinculo = new VinculoComunDatosContrato
             {
                 DocumentoLegal = "Documento de respaldo",

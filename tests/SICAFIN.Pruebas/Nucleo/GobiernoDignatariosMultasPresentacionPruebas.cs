@@ -27,8 +27,12 @@ public sealed class GobiernoDignatariosMultasPresentacionPruebas
             {
                 var modelo = Assert.IsType<PantallaMultasSociosViewModel>(vista.DataContext);
                 Assert.Equal(2, modelo.SociosSeleccionados.Count);
-                Assert.Contains(vista.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, "Quitar"));
-                modelo.QuitarSocioCommand.Execute(modelo.SociosSeleccionados[0]);
+                Assert.InRange(vista.Bounds.Width, 1, ancho);
+                var quitar = Assert.Single(vista.GetVisualDescendants().OfType<Button>(), b => Equals(b.Content, "Quitar") && ReferenceEquals(b.CommandParameter, modelo.SociosSeleccionados[0]));
+                Assert.True(quitar.IsEffectivelyVisible);
+                Assert.InRange(quitar.Bounds.Width, 1, ancho);
+                Assert.NotNull(quitar.Command);
+                quitar.Command.Execute(quitar.CommandParameter);
                 Assert.Single(modelo.SociosSeleccionados);
                 Assert.Equal("22222222-2222-2222-2222-222222222222", modelo.SociosIdsTexto);
             }, ancho);

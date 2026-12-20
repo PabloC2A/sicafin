@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:dia="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoRegistrarReferencia"
@@ -71,12 +72,12 @@
           </diseno:GrillaCamposAdaptativa>
           <StackPanel Spacing="4">
             <TextBlock x:Name="EtiquetaNormaReferencia" Text="Norma vigente *" Classes="etiqueta-campo" />
-            <ComboBox x:Name="NormaReferencia" ItemsSource="{Binding NormasReferencia}" DisplayMemberBinding="{Binding Etiqueta}"
+            <ComboBox x:Name="NormaReferencia" ItemsSource="{Binding NormasReferencia}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionNormaCatalogo}"
                       SelectedItem="{Binding NormaReferencia, Mode=TwoWay}" AutomationProperties.LabeledBy="{Binding #EtiquetaNormaReferencia}" />
             <Button x:Name="ConsultarNormasReferencia" Content="Consultar normas vigentes" Command="{Binding ConsultarNormasReferenciaCommand}" />
             <TextBlock x:Name="EtiquetaArticuloReferencia" Text="Artículo normativo *" Classes="etiqueta-campo" />
             <ComboBox x:Name="ArticuloReferencia" ItemsSource="{Binding ArticulosReferencia}"
-                      DisplayMemberBinding="{Binding Etiqueta}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaCatalogosExternosViewModel+OpcionArticuloReferencia}"
                       SelectedItem="{Binding ArticuloReferencia, Mode=TwoWay}"
                       AutomationProperties.LabeledBy="{Binding #EtiquetaArticuloReferencia}" />
             <Button x:Name="ConsultarArticulosReferencia" Content="Consultar artículos vigentes" Command="{Binding ConsultarArticulosReferenciaCommand}" />

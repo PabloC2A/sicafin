@@ -63,6 +63,7 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
             return;
         }
 
+        var version = VersionSesion;
         var codigoEnte = CodigoEnte?.Trim() ?? string.Empty;
         Catalogos = [];
         ErrorConsulta = null;
@@ -74,7 +75,7 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
                 .ListarCatalogosExternosAsync(new ListarCatalogosExternosSolicitud { EnteCodigo = codigoEnte, IncluirValores = false },
                     deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: ct);
             var respuesta = await llamada.ResponseAsync;
-            if (ct.IsCancellationRequested)
+            if (ct.IsCancellationRequested || !EsSesionVigente(version))
             {
                 return;
             }
@@ -98,7 +99,7 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
         }
         catch (RpcException error)
         {
-            if (!ct.IsCancellationRequested)
+            if (!ct.IsCancellationRequested && EsSesionVigente(version))
             {
                 ErrorConsulta = "No se pudo consultar. Compruebe la conexión e intente nuevamente.";
                 NotificarErrorSesion(error.Trailers.GetValue("codigo-error"));
@@ -110,7 +111,10 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
         }
         finally
         {
-            Ocupado = false;
+            if (EsSesionVigente(version))
+            {
+                Ocupado = false;
+            }
         }
     }
 
@@ -133,6 +137,7 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
     private void CancelarOperacionesCatalogos()
     {
         ConsultarCommand.Cancel();
+        ConsultarNormasReferenciaCommand.Cancel();
         ConsultarArticulosReferenciaCommand.Cancel();
         ConfirmarReferenciaCommand.Cancel();
         VerificarCommand.Cancel();

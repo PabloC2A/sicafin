@@ -303,6 +303,9 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             // --- D8.4 Nómina (2 RPCs) ---
             using var nominaVm = new PantallaNominaViewModel(canal);
             nominaVm.CambiarUsuario(actorId);
+            nominaVm.AplicarSesion(new ConstructorSesionEscritorio()
+                .ConCapacidades(SICAFIN.Contratos.Comun.CatalogoPermisos.LiquidarRolDePagos)
+                .ConstruirContextoSesion());
             nominaVm.PeriodoNominaId = transporte.PeriodoId;
             nominaVm.EmpleadoAjusteId = Guid.CreateVersion7().ToString("D");
             nominaVm.ConceptoAjusteId = Guid.CreateVersion7().ToString("D");

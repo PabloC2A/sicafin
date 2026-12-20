@@ -99,7 +99,7 @@ public sealed partial class MainWindowViewModel
     {
         EjecutarEnHiloUi(() =>
         {
-            if (Volatile.Read(ref _liberado) != 0
+            if (aviso.SoloEnVista || Volatile.Read(ref _liberado) != 0
                 || (!ReferenceEquals(PantallaActiva, pantalla) && !ReferenceEquals(_bajaContextual, pantalla)))
             {
                 return;

@@ -17,7 +17,7 @@
                                Subtitulo="Prepare ajustes, liquide el rol, revise los resultados y apruebe su contabilización.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeOperarNomina}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" Width="24" Height="24" HorizontalAlignment="Left" AutomationProperties.Name="Operación en curso" AutomationProperties.LiveSetting="Polite" />
@@ -69,7 +69,7 @@
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
               <tablas:TablaEstandar.Filas>
-            <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding AjustesManuales}"
+            <ListBox Classes="tabla-virtualizada" MaxHeight="320" ItemsSource="{Binding AjustesManuales}"
                      SelectedItem="{Binding AjusteSeleccionado, Mode=TwoWay}"
                      IsVisible="{Binding AjustesManuales.Count}">
               <ListBox.ItemTemplate>
@@ -118,7 +118,7 @@
                     <DataTemplate x:DataType="pan:FilaDetalleRolPagosTabla">
                       <Border Classes="fila-datos">
                         <Grid ColumnDefinitions="*,140,120,150,150" ColumnSpacing="8">
-                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding EmpleadoId}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding EmpleadoReferencia}" TextTrimming="CharacterEllipsis" />
                           <TextBlock Grid.Column="1" Text="{Binding CodigoConcepto}" />
                           <TextBlock Grid.Column="2" Text="{Binding TipoConcepto}" />
                           <TextBlock Grid.Column="3" Text="{Binding Base}" TextAlignment="Right" />

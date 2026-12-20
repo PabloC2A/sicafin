@@ -356,7 +356,7 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
     }
 
 
-    protected override Task AlConfirmarVerificacionAsync(CancellationToken ct) =>
+    protected override Task AlConfirmarVerificacionAsync(string operacion, CancellationToken ct) =>
         _busquedaPendiente is { } busqueda ? RecargarConfirmadaAsync(busqueda, ct) : Task.CompletedTask;
 
     protected override void AlCambiarUsuario()

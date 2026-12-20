@@ -49,7 +49,7 @@ public sealed partial class PantallaConsultarTraduccionViewModel(CanalServicio c
     [RelayCommand]
     private async Task ConsultarAsync(CancellationToken ct)
     {
-        if (!PuedeEditar)
+        if (UsuarioActualId is null || Ocupado)
         {
             return;
         }

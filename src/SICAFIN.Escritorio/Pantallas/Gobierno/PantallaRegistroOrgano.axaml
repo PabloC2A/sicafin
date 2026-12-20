@@ -60,7 +60,7 @@
               </tablas:TablaEstandar.Pie>
             </tablas:TablaEstandar>
             <StackPanel Spacing="4" IsVisible="{Binding OrganoSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
-              <TextBlock Text="Identificador del órgano seleccionado" Classes="etiqueta-campo" />
+              <TextBlock Text="Referencia del órgano seleccionado" Classes="etiqueta-campo" />
               <SelectableTextBlock x:Name="IdentificadorOrganoSeleccionado" Text="{Binding OrganoSeleccionado.Referencia}" Classes="entidad-mono" TextWrapping="Wrap" />
             </StackPanel>
             <prim:EstadoVacio Icono="Institucion"
@@ -86,12 +86,12 @@
                         Background="{DynamicResource ColorVeloModal}" ComandoCerrar="{Binding CerrarFormularioCommand}">
     <dialogos:SuperficieModal Background="{DynamicResource ColorSuperficie}"
                               BoxShadow="{DynamicResource SombraTarjeta}" ClipToBounds="True">
-      <dialogos:DialogoFormulario IsEnabled="{Binding PuedeEditar}" Titulo="Registrar órgano" Subtitulo="Ingrese los datos del órgano institucional."
+      <dialogos:DialogoFormulario Titulo="Registrar órgano" Subtitulo="Ingrese los datos del órgano institucional."
                                 MensajeError="{Binding MensajeErrorActual}" Ocupado="{Binding Ocupado}"
                                 TextoAceptar="Registrar órgano" ComandoAceptar="{Binding RegistrarCommand}"
                                 ComandoCancelar="{Binding CerrarFormularioCommand}">
         <dialogos:DialogoFormulario.ContenidoFormulario>
-          <StackPanel Spacing="12">
+          <StackPanel Spacing="12" IsEnabled="{Binding PuedeEditar}">
             <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Tipo de órgano *" Classes="etiqueta-campo" />

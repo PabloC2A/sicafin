@@ -108,8 +108,9 @@ public sealed class ContextoRegulacionPruebas
         finally
         {
             transporte.Responder.TrySetResult();
-            await consulta.WaitAsync(TimeSpan.FromSeconds(5));
         }
+
+        await consulta.WaitAsync(TimeSpan.FromSeconds(5), ct);
 
         Assert.Empty(pantalla.ResumenManual);
         Assert.True(pantalla.TablaHistorial.Paginador.Vacio);

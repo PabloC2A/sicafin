@@ -74,7 +74,7 @@ public sealed class ConsultarGobiernoEscritorioPruebas
         {
             var tabla = Assert.IsType<TablaEstandar>(vista.FindControl<TablaEstandar>(nombre));
             Assert.True(tabla.IsEffectivelyVisible);
-            Assert.True(tabla.Bounds.Width > 0);
+            Assert.InRange(tabla.Bounds.Width, 1, ancho);
             var columnas = Assert.IsType<Grid>(tabla.Encabezado).ColumnDefinitions.Select(c => c.Width).ToArray();
             Assert.Contains(tabla.GetVisualDescendants().OfType<ListBox>().SelectMany(l => l.GetVisualDescendants().OfType<Grid>()),
                 grilla => columnas.SequenceEqual(grilla.ColumnDefinitions.Select(c => c.Width)));
@@ -97,6 +97,31 @@ public sealed class ConsultarGobiernoEscritorioPruebas
             await vm.BuscarOrganosCommand.ExecuteAsync(null);
 
             Assert.Equal(codigo, ContratosGrpcPrueba.Campo<string>(Assert.Single(transporte.ConsultasOrganos), "filtro_texto"));
+        });
+
+    [Fact]
+    public Task ConsultarResoluciones_ConservaSesionYActaAlRecargarYDesconectar() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteGobierno();
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-de-prueba");
+            using var vm = new PantallaAdoptarResolucionViewModel(canal);
+            vm.CambiarUsuario(Guid.CreateVersion7());
+            await vm.BuscarResolucionesCommand.ExecuteAsync(null);
+            vm.SesionSeleccionada = vm.SesionesDisponibles[0];
+            var sesionId = vm.SesionId;
+            using var acta = new MemoryStream([1, 2, 3]);
+            await vm.CargarActaAsync("acta.pdf", acta, TestContext.Current.CancellationToken);
+            vm.ConfirmaActaFirmada = true;
+
+            await vm.BuscarResolucionesCommand.ExecuteAsync(null);
+            vm.DesconectarSelector();
+
+            Assert.Equal(sesionId, vm.SesionId);
+            Assert.Equal(sesionId, vm.SesionSeleccionada?.SesionId);
+            Assert.Equal("acta.pdf", vm.NombreActa);
+            Assert.True(vm.ConfirmaActaFirmada);
         });
 
     [Fact]
@@ -147,6 +172,7 @@ public sealed class ConsultarGobiernoEscritorioPruebas
                 Dispatcher.UIThread.RunJobs();
                 var idOrgano = Assert.IsType<SelectableTextBlock>(vistaOrgano.FindControl<SelectableTextBlock>("IdentificadorOrganoSeleccionado"));
                 Assert.Equal(organos.OrganoSeleccionado!.Referencia, idOrgano.Text);
+                Assert.DoesNotContain(organos.OrganoSeleccionado.OrganoId, idOrgano.Text ?? string.Empty, StringComparison.Ordinal);
                 Assert.True(idOrgano.IsEffectivelyVisible);
 
                 ventana.Content = vistaSesion;
@@ -166,6 +192,8 @@ public sealed class ConsultarGobiernoEscritorioPruebas
         public List<IMessage> ConsultasOrganos { get; } = [];
         public List<IMessage> ConsultasSesiones { get; } = [];
         public bool DenegarSegundaConsultaSesiones { get; init; }
+
+        private readonly string _sesionId = Guid.CreateVersion7().ToString("D");
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
@@ -199,7 +227,7 @@ public sealed class ConsultarGobiernoEscritorioPruebas
             var respSes = ContratosGrpcPrueba.Crear("Gobierno.ConsultarSesionesYResolucionesRespuesta", ("exito", true));
             for (var i = 0; i < 9; i++)
             {
-                var sesId = Guid.CreateVersion7().ToString("D");
+                var sesId = _sesionId;
                 ContratosGrpcPrueba.Agregar(
                     respSes,
                     "sesiones",

@@ -29,6 +29,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
     private string _institucionId = string.Empty;
     private string _oficinaId = string.Empty;
     private int _generacion;
+    private bool _consultaExitosa;
 
     /// <summary>Inicializa la pantalla con el canal compartido.</summary>
     public PantallaInstitucionViewModel(CanalServicio canal) : base(canal)
@@ -321,13 +322,13 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
     }
 
     /// <inheritdoc />
-    protected override async Task AlConfirmarVerificacionAsync(CancellationToken ct)
+    protected override async Task AlConfirmarVerificacionAsync(string operacion, CancellationToken ct)
     {
         var generacion = _generacion;
-        await ConsultarInternoAsync(generacion, ct);
+        await ConsultarInternoAsync(generacion, ct, operacion);
         if (generacion == _generacion)
         {
-            PublicarAviso(Consultado ? TipoNotificacion.Exito : TipoNotificacion.Advertencia, Consultado
+            PublicarAviso(_consultaExitosa ? TipoNotificacion.Exito : TipoNotificacion.Advertencia, _consultaExitosa
                 ? Mensaje is null ? "Operación confirmada." : $"Operación confirmada. {Mensaje}"
                 : $"El servidor confirmó la operación. Consulte para actualizar los datos. {Mensaje}");
         }
@@ -372,6 +373,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
 
     private async Task ConsultarInternoAsync(int generacion, CancellationToken ct, string? operacion = null)
     {
+        _consultaExitosa = false;
         try
         {
             using var llamada = Cliente().ObtenerConfiguracionInstitucionalAsync(
@@ -384,12 +386,12 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
 
             if (!respuesta.Exito)
             {
-                Consultado = false;
                 NotificarErrorConsulta(respuesta.Error?.Codigo, respuesta.Error?.Mensaje, operacion);
                 return;
             }
 
             AplicarConsulta(respuesta, operacion);
+            _consultaExitosa = !respuesta.Configurada || respuesta.Institucion is not null;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested || generacion != _generacion)
         {
@@ -399,8 +401,12 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         {
             if (!ct.IsCancellationRequested && generacion == _generacion)
             {
-                Consultado = false;
-                var codigo = error.Trailers.GetValue("codigo-error");
+                var codigo = error.Trailers.GetValue("codigo-error") ?? (error.StatusCode switch
+                {
+                    StatusCode.Unauthenticated => "E-SEG-SESION",
+                    StatusCode.PermissionDenied => "E-SEG-PERMISO-DENEGADO",
+                    _ => null,
+                });
                 var mensaje = error.StatusCode switch
                 {
                     StatusCode.Unauthenticated => "La sesión expiró o no es válida. Inicie sesión nuevamente.",
@@ -408,6 +414,11 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
                     StatusCode.Unavailable or StatusCode.DeadlineExceeded => "No se pudo conectar con el servidor para consultar la configuración institucional.",
                     _ => "No se pudo consultar la configuración institucional. Intente nuevamente.",
                 };
+                if (error.StatusCode is StatusCode.Unauthenticated or StatusCode.PermissionDenied &&
+                    codigo is not ("E-SEG-SESION" or "E-SEG-SESION-VENCIDA" or "E-SEG-PERMISO" or "E-SEG-PERMISO-DENEGADO"))
+                {
+                    LimpiarFormulario();
+                }
                 NotificarErrorConsulta(codigo, mensaje, operacion);
             }
         }
@@ -415,6 +426,11 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
 
     private void NotificarErrorConsulta(string? codigo, string? mensaje, string? operacion)
     {
+        if (codigo is "E-SEG-SESION" or "E-SEG-SESION-VENCIDA" or "E-SEG-PERMISO" or "E-SEG-PERMISO-DENEGADO" or "E-SEG-DENEGADO")
+        {
+            LimpiarFormulario();
+        }
+
         if (operacion is not null || codigo is "E-SEG-SESION" or "E-SEG-SESION-VENCIDA")
         {
             MostrarMensaje(codigo, mensaje);
@@ -564,9 +580,15 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
             return Task.CompletedTask;
         }
 
-        if (new[] { ParroquiaId, CodigoSeps, Direccion }.Any(string.IsNullOrWhiteSpace))
+        if (string.IsNullOrWhiteSpace(ParroquiaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el código de parroquia, el código SEPS y la dirección de la oficina.");
+            PublicarAviso(TipoNotificacion.Error, "Seleccione la parroquia de la oficina.");
+            return Task.CompletedTask;
+        }
+
+        if (new[] { CodigoSeps, Direccion }.Any(string.IsNullOrWhiteSpace))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Ingrese el código SEPS y la dirección de la oficina.");
             return Task.CompletedTask;
         }
 
@@ -624,7 +646,13 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
             return Task.CompletedTask;
         }
 
-        if (string.IsNullOrWhiteSpace(DireccionOficina) || ParroquiaOficina is null)
+        if (ParroquiaOficina is null)
+        {
+            PublicarAviso(TipoNotificacion.Error, "Seleccione la parroquia de la oficina.");
+            return Task.CompletedTask;
+        }
+
+        if (string.IsNullOrWhiteSpace(DireccionOficina))
         {
             PublicarAviso(TipoNotificacion.Error, "Ingrese la dirección de la oficina.");
             return Task.CompletedTask;
@@ -701,7 +729,6 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
                 CerrarFormularioFlotanteAlExito();
             }
 
-            Consultado = false;
             ErrorConsultaInstitucional = string.Empty;
             Consultando = true;
             try
@@ -709,7 +736,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
                 await ConsultarInternoAsync(generacion, ct, operacion);
                 if (generacion == _generacion)
                 {
-                    PublicarAviso(Consultado ? TipoNotificacion.Exito : TipoNotificacion.Advertencia, Consultado
+                    PublicarAviso(_consultaExitosa ? TipoNotificacion.Exito : TipoNotificacion.Advertencia, _consultaExitosa
                         ? Mensaje is null ? "Operación confirmada." : $"Operación confirmada. {Mensaje}"
                         : $"El servidor confirmó la operación. Consulte para actualizar los datos. {Mensaje}");
                 }

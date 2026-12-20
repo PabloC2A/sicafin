@@ -9,6 +9,7 @@ using SICAFIN.Pruebas.Comun;
 
 namespace SICAFIN.Pruebas.Contabilidad;
 
+[Trait("Categoria", "Escritorio")]
 public sealed class NominaVisualPruebas
 {
     [Theory]
@@ -20,6 +21,11 @@ public sealed class NominaVisualPruebas
         using var canal = new CanalServicio(new HttpClientHandler());
         using var modelo = new PantallaNominaViewModel(canal);
         modelo.CambiarUsuario(Guid.CreateVersion7());
+        Assert.False(modelo.PuedeOperarNomina);
+        modelo.AplicarSesion(new ConstructorSesionEscritorio()
+            .ConCapacidades(SICAFIN.Contratos.Comun.CatalogoPermisos.LiquidarRolDePagos)
+            .ConstruirContextoSesion());
+        Assert.True(modelo.PuedeOperarNomina);
         modelo.AjustesManuales.Add(new(Guid.CreateVersion7().ToString(), Guid.CreateVersion7().ToString(), 123456789, "$ 1.234.567,89"));
         modelo.PaginadorDetalles.RefrescarFuente([
             new("Ref. 12345678", "SUELDO_BASE", "Ingreso", "$ 1.234.567,89", "$ 1.234.567,89"),

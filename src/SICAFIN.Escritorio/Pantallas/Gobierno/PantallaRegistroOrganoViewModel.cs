@@ -83,7 +83,19 @@ public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal)
         LimpiarFormulario();
     }
 
-    [RelayCommand]
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName == nameof(PuedeEditar))
+        {
+            RegistrarCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    private bool PuedeRegistrar() => PuedeEditar;
+
+    [RelayCommand(CanExecute = nameof(PuedeRegistrar))]
     private Task RegistrarAsync(CancellationToken ct)
     {
         if (!PuedeEditar)
@@ -133,7 +145,8 @@ public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal)
                 confirmado = true;
                 MostrarFormulario = false;
                 LimpiarFormulario();
-                PublicarAviso(TipoNotificacion.Exito, $"Órgano registrado. Identificador: {respuesta.Organo.OrganoId}.");
+                var id = respuesta.Organo.OrganoId;
+                PublicarAviso(TipoNotificacion.Exito, MensajeRegistroConfirmado(id));
             },
             ct);
 
@@ -156,6 +169,10 @@ public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal)
         Modalidad = null;
         EsUnipersonal = false;
     }
+
+    /// <inheritdoc />
+    protected override string MensajeRegistroConfirmado(string registroId) =>
+        $"Órgano registrado. Referencia: {registroId[..Math.Min(8, registroId.Length)]}.";
 
     private static bool EsConfirmacionDelAlta(RegistrarOrganoRespuesta respuesta, RegistrarOrganoSolicitud solicitud) =>
         respuesta.Exito

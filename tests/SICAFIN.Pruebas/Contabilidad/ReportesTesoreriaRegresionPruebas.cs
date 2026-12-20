@@ -48,7 +48,7 @@ public sealed class ReportesTesoreriaRegresionPruebas
     public async Task Reportes_FiltrosYComandosTrasLiberarNoAccedenATokenLiberado()
     {
         using var canal = new CanalServicio(new HttpClientHandler());
-        var modelo = new PantallaReportesContablesViewModel(canal);
+        using var modelo = new PantallaReportesContablesViewModel(canal);
         modelo.Dispose();
         modelo.FechaCorteBasico = "01/01/2026";
         modelo.FechaCorteOtro = "01/01/2026";
@@ -62,6 +62,5 @@ public sealed class ReportesTesoreriaRegresionPruebas
         Assert.Empty(modelo.PaginadorBasico.Elementos);
         Assert.Empty(modelo.PaginadorOtro.Elementos);
         Assert.Empty(modelo.PaginadorStreaming.Elementos);
-        modelo.Dispose();
     }
 }
