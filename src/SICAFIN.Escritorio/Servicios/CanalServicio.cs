@@ -138,6 +138,17 @@ public sealed class CanalServicio : IDisposable
         }
     }
 
+    internal bool HayComandoEscrituraSinResolver
+    {
+        get
+        {
+            lock (_bloqueoEstado)
+            {
+                return _comandoEnCursoId.HasValue || _verificacionPendiente;
+            }
+        }
+    }
+
     /// <summary>Identificador del comando pendiente de verificación, o <c>null</c> si no hay ninguno.</summary>
     public Guid? ComandoPendienteId
     {
@@ -613,7 +624,7 @@ public sealed class CanalServicio : IDisposable
             }
             catch (Exception error)
             {
-                Trace.TraceError("Error al notificar suscriptor de CanalServicio.EstadoCambiado: {0}", error);
+                Trace.TraceError("Error al notificar suscriptor de CanalServicio.EstadoCambiado: {0}", error.GetType().Name);
             }
         }
     }

@@ -298,7 +298,7 @@ public sealed partial class PantallaCajasViewModel : PantallaEscrituraViewModel,
     private FilaCaja Mapear(CajaDatosContrato caja, OficinaDatosContrato oficina) =>
         new(caja.CajaId, TiposCaja.FirstOrDefault(tipo => tipo.Codigo == caja.Tipo)?.Etiqueta ?? "No informado",
             caja.OficinaId == oficina.OficinaId && !string.IsNullOrWhiteSpace(oficina.CodigoSeps) ? oficina.CodigoSeps : caja.OficinaId,
-            caja.LimiteEfectivo is { } limite ? $"USD {(limite.Centavos / 100m).ToString("N2", Cultura)}" : "No informado",
+            caja.LimiteEfectivo is { } limite ? FormatosOperativos.FormatearDolares(limite.Centavos) : "No informado",
             caja.OficinaId, caja.Tipo, caja.LimiteEfectivo?.Centavos, caja.OficinaId == oficina.OficinaId);
 
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient Cliente() =>

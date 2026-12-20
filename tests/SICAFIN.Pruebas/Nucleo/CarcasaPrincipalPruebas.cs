@@ -24,6 +24,18 @@ namespace SICAFIN.Pruebas.Nucleo;
 [Trait("Historia", "U-00")]
 public sealed class CarcasaPrincipalPruebas
 {
+    [Theory]
+    [InlineData(Avalonia.Controls.WindowCloseReason.WindowClosing, true, true)]
+    [InlineData(Avalonia.Controls.WindowCloseReason.WindowClosing, false, false)]
+    [InlineData(Avalonia.Controls.WindowCloseReason.OSShutdown, true, false)]
+    [InlineData(Avalonia.Controls.WindowCloseReason.ApplicationShutdown, true, false)]
+    public void CierreVoluntarioSoloSePosponePorEscriturasSinResolver(
+        Avalonia.Controls.WindowCloseReason motivo, bool escrituraSinResolver, bool debePosponer)
+    {
+        Assert.Equal(debePosponer, MainWindow.DebePosponerCierre(motivo, escrituraSinResolver));
+    }
+
+
     [Fact]
     public Task Avisos_ConEditorDeAhorroAbierto_SoloOmiteErrorQueSeMuestraEnElEditor() =>
         SesionAvalonia.Ejecutar(() =>

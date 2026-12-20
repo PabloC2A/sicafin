@@ -1,6 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
@@ -49,7 +48,7 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
 
     partial void OnCodigoEnteChanged(string value)
     {
-        ConsultarCommand.Cancel();
+        CancelarConsultaActiva(ConsultarCommand);
         Catalogos = [];
         ErrorConsulta = null;
         MensajeCatalogosVacios = MensajeSinConsulta;
@@ -63,59 +62,36 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
             return;
         }
 
-        var version = VersionSesion;
         var codigoEnte = CodigoEnte?.Trim() ?? string.Empty;
         Catalogos = [];
         ErrorConsulta = null;
         MensajeCatalogosVacios = MensajeSinConsulta;
-        Ocupado = true;
-        try
-        {
-            using var llamada = Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
-                .ListarCatalogosExternosAsync(new ListarCatalogosExternosSolicitud { EnteCodigo = codigoEnte, IncluirValores = false },
-                    deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: ct);
-            var respuesta = await llamada.ResponseAsync;
-            if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        await EjecutarConsultaAsync(
+            () => UsuarioActualId is not null && !Ocupado,
+            async token =>
             {
-                return;
-            }
-
-            if (!respuesta.Exito || respuesta.Error is not null)
+                using var llamada = Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
+                    .ListarCatalogosExternosAsync(new ListarCatalogosExternosSolicitud { EnteCodigo = codigoEnte, IncluirValores = false },
+                        deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: token);
+                return await llamada.ResponseAsync;
+            },
+            respuesta => respuesta.Exito,
+            respuesta => respuesta.Error,
+            respuesta =>
             {
-                ErrorConsulta = string.IsNullOrWhiteSpace(respuesta.Error?.Mensaje)
-                    ? "No se pudo consultar los catálogos externos."
-                    : respuesta.Error.Mensaje;
-                NotificarErrorSesion(respuesta.Error?.Codigo);
-                return;
-            }
-
-            Catalogos = respuesta.Catalogos.ToArray();
-            if (Catalogos.Count == 0)
-            {
-                MensajeCatalogosVacios = codigoEnte.Length == 0
-                    ? "No encontramos catálogos externos registrados."
-                    : "No encontramos catálogos para el ente indicado.";
-            }
-        }
-        catch (RpcException error)
-        {
-            if (!ct.IsCancellationRequested && EsSesionVigente(version))
-            {
-                ErrorConsulta = "No se pudo consultar. Compruebe la conexión e intente nuevamente.";
-                NotificarErrorSesion(error.Trailers.GetValue("codigo-error"));
-            }
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            // No se muestran resultados de una consulta cancelada al salir.
-        }
-        finally
-        {
-            if (EsSesionVigente(version))
-            {
-                Ocupado = false;
-            }
-        }
+                Catalogos = respuesta.Catalogos.ToArray();
+                if (Catalogos.Count == 0)
+                {
+                    MensajeCatalogosVacios = codigoEnte.Length == 0
+                        ? "No encontramos catálogos externos registrados."
+                        : "No encontramos catálogos para el ente indicado.";
+                }
+            },
+            () => Catalogos = [],
+            () => false,
+            "No se pudo consultar. Compruebe la conexión e intente nuevamente.",
+            ct,
+            mostrarErrorEnVista: detalle => ErrorConsulta = detalle);
     }
 
     protected override void AlCambiarUsuario() => CancelarOperacionesCatalogos();
@@ -136,8 +112,7 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
 
     private void CancelarOperacionesCatalogos()
     {
-        Ocupado = false;
-        ConsultarCommand.Cancel();
+        CancelarConsultaActiva(ConsultarCommand);
         ConsultarNormasReferenciaCommand.Cancel();
         ConsultarArticulosReferenciaCommand.Cancel();
         ConfirmarReferenciaCommand.Cancel();

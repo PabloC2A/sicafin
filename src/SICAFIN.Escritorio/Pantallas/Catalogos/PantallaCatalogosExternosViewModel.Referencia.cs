@@ -87,53 +87,37 @@ public sealed partial class PantallaCatalogosExternosViewModel
             return;
         }
 
-        var version = VersionSesion;
         ArticuloReferencia = null;
         ArticulosReferencia = [];
         AvisoArticulosReferencia = null;
-        try
-        {
-            using var llamada = Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>()
-                .ConsultarNormasYObligacionesAsync(new ConsultarNormasYObligacionesSolicitud { SoloVigentes = true, NormaId = norma.NormaId },
-                    deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: ct);
-            var respuesta = await llamada.ResponseAsync;
-            if (!ct.IsCancellationRequested && EsSesionVigente(version) && MostrarReferencia && MostrarPolitica && NormaReferencia == norma)
+        await EjecutarConsultaAsync(
+            () => MostrarReferencia && MostrarPolitica && PuedeEditar && NormaReferencia == norma,
+            async token =>
             {
-                if (!respuesta.Exito || respuesta.Error is not null)
-                {
-                    AvisoArticulosReferencia = string.IsNullOrWhiteSpace(respuesta.Error?.Mensaje)
-                        ? "No se pudo consultar el catálogo de artículos. Reintente."
-                        : respuesta.Error.Mensaje;
-                    NotificarErrorSesion(respuesta.Error?.Codigo);
-                    return;
-                }
-
-                if (NormaReferencia == norma)
-                {
-                    var normas = respuesta.Normas.ToLookup(norma => norma.NormaId);
-                    ArticulosReferencia = respuesta.Articulos
-                        .Where(articulo => Uuid(articulo.ArticuloId) != Guid.Empty && !string.IsNullOrWhiteSpace(articulo.Numero))
-                        .Select(articulo => new OpcionArticuloReferencia(Uuid(articulo.ArticuloId),
-                            $"{normas[articulo.NormaId].FirstOrDefault()?.Titulo ?? "Norma"} · Artículo {articulo.Numero}"))
-                        .ToArray();
-                }
-
+                using var llamada = Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>()
+                    .ConsultarNormasYObligacionesAsync(new ConsultarNormasYObligacionesSolicitud { SoloVigentes = true, NormaId = norma.NormaId },
+                        deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: token);
+                return await llamada.ResponseAsync;
+            },
+            respuesta => respuesta.Exito,
+            respuesta => respuesta.Error,
+            respuesta =>
+            {
+                var normas = respuesta.Normas.ToLookup(n => n.NormaId);
+                ArticulosReferencia = respuesta.Articulos
+                    .Where(articulo => Uuid(articulo.ArticuloId) != Guid.Empty && !string.IsNullOrWhiteSpace(articulo.Numero))
+                    .Select(articulo => new OpcionArticuloReferencia(Uuid(articulo.ArticuloId),
+                        $"{normas[articulo.NormaId].FirstOrDefault()?.Titulo ?? "Norma"} · Artículo {articulo.Numero}"))
+                    .ToArray();
                 AvisoArticulosReferencia = ArticulosReferencia.Count == 0
                     ? "No hay artículos vigentes disponibles para esta sesión."
                     : null;
-            }
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-        }
-        catch (RpcException error)
-        {
-            if (!ct.IsCancellationRequested && EsSesionVigente(version) && MostrarReferencia && MostrarPolitica && NormaReferencia == norma)
-            {
-                AvisoArticulosReferencia = "No se pudo consultar el catálogo de artículos. Reintente.";
-                NotificarErrorSesion(error.Trailers.GetValue("codigo-error"));
-            }
-        }
+            },
+            () => ArticulosReferencia = [],
+            () => false,
+            "No se pudo consultar el catálogo de artículos. Reintente.",
+            ct,
+            mostrarErrorEnVista: detalle => AvisoArticulosReferencia = detalle);
     }
 
     partial void OnTipoReferenciaChanged(OpcionReferencia? value)

@@ -52,6 +52,24 @@ public sealed partial class MainWindow : Window
     }
 
     /// <inheritdoc />
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel vm
+            && DebePosponerCierre(e.CloseReason, vm.HayComandoEscrituraSinResolver))
+        {
+            vm.MensajeEstado = "Hay una operación de escritura pendiente. Espere a que termine o verifique su resultado antes de cerrar.";
+            e.Cancel = true;
+            return;
+        }
+
+        base.OnClosing(e);
+    }
+
+    internal static bool DebePosponerCierre(WindowCloseReason motivo, bool escrituraSinResolver) =>
+        motivo == WindowCloseReason.WindowClosing && escrituraSinResolver;
+
+    /// <inheritdoc />
+
     protected override void OnClosed(EventArgs e)
     {
         PositionChanged -= AlCambiarPosicion;
@@ -80,7 +98,7 @@ public sealed partial class MainWindow : Window
         }
         catch (InvalidOperationException error)
         {
-            Trace.TraceError("No se pudo abrir «Acerca de SICAFIN»: {0}", error);
+            Trace.TraceError("No se pudo abrir «Acerca de SICAFIN»: {0}", error.GetType().Name);
         }
     }
 }

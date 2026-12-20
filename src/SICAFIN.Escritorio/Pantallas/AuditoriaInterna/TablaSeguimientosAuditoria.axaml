@@ -15,7 +15,7 @@
       </Grid>
     </tablas:TablaEstandar.Encabezado>
     <tablas:TablaEstandar.Filas>
-      <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding Paginador.Elementos}" SelectedItem="{Binding Seleccionada, Mode=TwoWay}">
+      <ListBox Classes="tabla-virtualizada" ScrollViewer.VerticalScrollBarVisibility="Disabled" ItemsSource="{Binding Paginador.Elementos}" SelectedItem="{Binding Seleccionada, Mode=TwoWay}">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="pan:FilaTexto">
             <Border Classes="fila-datos">

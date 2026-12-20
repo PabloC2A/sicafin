@@ -216,7 +216,7 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
             Guid.TryParseExact(producto.EvaluacionRiesgoId, "D", out var evaluacionId) && evaluacionId != Guid.Empty);
     }
 
-    private static string FormatearUsd(long centavos) => $"USD {(centavos / 100m).ToString("N2", Cultura)}";
+    private static string FormatearUsd(long centavos) => FormatosOperativos.FormatearDolares(centavos);
 
     private static string FormatearTasa(TasaAhorroDatos tasa)
     {

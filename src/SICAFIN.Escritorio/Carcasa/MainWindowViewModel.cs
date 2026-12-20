@@ -176,6 +176,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     /// <summary>Mantiene disponibles el acceso y la verificación sin habilitar nuevas capturas.</summary>
     public bool ContenidoHabilitado => CapturaHabilitada || PantallaActiva is PantallaAdministracionViewModel or PantallaEscrituraViewModel;
 
+    internal bool HayComandoEscrituraSinResolver => _canal?.HayComandoEscrituraSinResolver == true;
+
     /// <summary>Indica si la sesión actual puede consultar el resultado de la captura pendiente.</summary>
     public bool PuedeVerificarCaptura => EstaAutenticado && BuscarPantallaPendiente() is not null;
 

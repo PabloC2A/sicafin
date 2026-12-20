@@ -765,5 +765,5 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
     }
 
     private static string FormatearDolares(long centavos) =>
-        string.Create(CultureInfo.InvariantCulture, $"${centavos / 100m:N2}");
+        FormatosOperativos.FormatearDolares(centavos);
 }

@@ -127,7 +127,7 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
         }
         catch (IOException ex)
         {
-            Trace.TraceWarning("Error de E/S al consultar vista previa de reporte: {0}", ex.Message);
+            Trace.TraceWarning("Error de E/S al consultar vista previa de reporte: {0}", ex.GetType().Name);
             Mensaje = "No se pudo completar la consulta del reporte por un error de comunicación.";
         }
     }
@@ -167,7 +167,7 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            Trace.TraceWarning("Error al guardar el archivo de reporte: {0}", ex.Message);
+            Trace.TraceWarning("Error al guardar el archivo de reporte: {0}", ex.GetType().Name);
             Mensaje = "No se pudo guardar el reporte en la ubicación seleccionada. Verifique permisos y extensión del archivo.";
         }
     }
@@ -297,7 +297,7 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException or InvalidDataException or ArgumentException)
         {
-            Trace.TraceWarning("No se pudo abrir el reporte descargado: {0}", ex.Message);
+            Trace.TraceWarning("No se pudo abrir el reporte descargado: {0}", ex.GetType().Name);
             Mensaje = "No se pudo abrir el archivo del reporte con la aplicación predeterminada.";
         }
     }
@@ -337,7 +337,7 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException or ArgumentException)
         {
-            Trace.TraceWarning("Error al imprimir reporte: {0}", ex.Message);
+            Trace.TraceWarning("Error al imprimir reporte: {0}", ex.GetType().Name);
             Mensaje = "No se pudo enviar el reporte a imprimir. Verifique la impresora predeterminada y los permisos de carpeta.";
         }
     }
@@ -415,7 +415,7 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Trace.TraceWarning("No se pudo eliminar el archivo temporal de reporte: {0}", ex.Message);
+            Trace.TraceWarning("No se pudo eliminar el archivo temporal de reporte: {0}", ex.GetType().Name);
         }
     }
 

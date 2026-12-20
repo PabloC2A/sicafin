@@ -105,7 +105,7 @@ public sealed partial class MainWindowViewModel
             }
             catch (Exception ex) when (ex is RpcException or OperationCanceledException or ObjectDisposedException)
             {
-                Trace.TraceWarning("No se pudo confirmar el cierre de sesión en el servidor; se cierra localmente: {0}", ex.Message);
+                Trace.TraceWarning("No se pudo confirmar el cierre de sesión en el servidor; se cierra localmente: {0}", ex.GetType().Name);
             }
         }
 

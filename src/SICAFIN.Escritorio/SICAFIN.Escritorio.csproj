@@ -2,6 +2,7 @@
 
   <!-- Cliente de escritorio Avalonia; únicamente referencia SICAFIN.Contratos. -->
   <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>SICAFIN.Escritorio</RootNamespace>
     <OutputType>WinExe</OutputType>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>

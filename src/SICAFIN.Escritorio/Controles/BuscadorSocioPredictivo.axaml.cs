@@ -24,8 +24,6 @@ public sealed partial class BuscadorSocioPredictivo : UserControl
     public BuscadorSocioPredictivo()
     {
         InitializeComponent();
-        Entrada.SocioConfirmado += AlConfirmarSocio;
-        Entrada.TextoConfirmado += AlConfirmarTexto;
     }
 
     /// <inheritdoc cref="ModeloProperty"/>
@@ -38,13 +36,17 @@ public sealed partial class BuscadorSocioPredictivo : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        Entrada.SocioConfirmado += AlConfirmarSocio;
+        Entrada.TextoConfirmado += AlConfirmarTexto;
         Entrada.AsyncPopulator = SugerirAsync;
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         _revision++;
-        Entrada.IsDropDownOpen = false;
+        Entrada.SocioConfirmado -= AlConfirmarSocio;
+        Entrada.TextoConfirmado -= AlConfirmarTexto;
+        Entrada.SetCurrentValue(AutoCompleteBox.IsDropDownOpenProperty, false);
         Entrada.AsyncPopulator = null;
         Entrada.ItemsSource = null;
         base.OnDetachedFromVisualTree(e);
@@ -139,6 +141,29 @@ public sealed class EntradaPredictivaSocio : AutoCompleteBox
         entrada.SetCurrentValue(TextBox.InnerLeftContentProperty, lupa);
     }
 
+    private bool _observaConfirmacion;
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _observaConfirmacion = true;
+        if (_adaptador is not null)
+        {
+            _adaptador.Commit += AlConfirmar;
+        }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _observaConfirmacion = false;
+        if (_adaptador is not null)
+        {
+            _adaptador.Commit -= AlConfirmar;
+        }
+
+        base.OnDetachedFromVisualTree(e);
+    }
+
     protected override ISelectionAdapter? GetSelectionAdapterPart(INameScope nameScope)
     {
         if (_adaptador is not null)
@@ -147,7 +172,7 @@ public sealed class EntradaPredictivaSocio : AutoCompleteBox
         }
 
         _adaptador = base.GetSelectionAdapterPart(nameScope);
-        if (_adaptador is not null)
+        if (_observaConfirmacion && _adaptador is not null)
         {
             _adaptador.Commit += AlConfirmar;
         }
@@ -162,7 +187,7 @@ public sealed class EntradaPredictivaSocio : AutoCompleteBox
         {
             var texto = Text;
             e.Handled = true;
-            IsDropDownOpen = false;
+            SetCurrentValue(IsDropDownOpenProperty, false);
             TextoConfirmado?.Invoke(texto);
             return;
         }

@@ -385,7 +385,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         {
             return Task.CompletedTask;
         }
-        if (!int.TryParse(Cuenta.Nivel, out var nivel))
+        if (!int.TryParse(Cuenta.Nivel, NumberStyles.Integer, CultureInfo.InvariantCulture, out var nivel))
         {
             PublicarAviso(TipoNotificacion.Error, "Ingrese el nivel como número entero.");
             return Task.CompletedTask;
@@ -444,7 +444,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         };
         if (!string.IsNullOrWhiteSpace(Concepto.Porcentaje))
         {
-            if (!long.TryParse(Concepto.Porcentaje, out var porcentaje))
+            if (!long.TryParse(Concepto.Porcentaje, NumberStyles.Integer, CultureInfo.InvariantCulture, out var porcentaje))
             {
                 PublicarAviso(TipoNotificacion.Error, "Ingrese el porcentaje como entero en millonésimas.");
                 return Task.CompletedTask;

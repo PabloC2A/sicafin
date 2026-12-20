@@ -1,4 +1,6 @@
-﻿using Avalonia;
+﻿using System.Collections.Frozen;
+using System.Globalization;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Media;
@@ -22,14 +24,14 @@ public sealed partial class TablaRegulacion : UserControl
     public static readonly StyledProperty<string> ColumnasNumericasProperty =
         AvaloniaProperty.Register<TablaRegulacion, string>(nameof(ColumnasNumericas), string.Empty);
 
-    public static readonly DirectProperty<TablaRegulacion, string> IndicesNumericosProperty =
-        AvaloniaProperty.RegisterDirect<TablaRegulacion, string>(nameof(IndicesNumericos), x => x.IndicesNumericos);
+    public static readonly DirectProperty<TablaRegulacion, FrozenSet<int>> IndicesNumericosProperty =
+        AvaloniaProperty.RegisterDirect<TablaRegulacion, FrozenSet<int>>(nameof(IndicesNumericos), x => x.IndicesNumericos);
 
-    public static readonly AttachedProperty<string?> NumericasProperty =
-        AvaloniaProperty.RegisterAttached<TablaRegulacion, TextBlock, string?>("Numericas");
+    public static readonly AttachedProperty<FrozenSet<int>?> NumericasProperty =
+        AvaloniaProperty.RegisterAttached<TablaRegulacion, TextBlock, FrozenSet<int>?>("Numericas");
 
-    private string _indicesNumericos = string.Empty;
-    public string IndicesNumericos
+    private FrozenSet<int> _indicesNumericos = FrozenSet<int>.Empty;
+    public FrozenSet<int> IndicesNumericos
     {
         get => _indicesNumericos;
         private set => SetAndRaise(IndicesNumericosProperty, ref _indicesNumericos, value);
@@ -62,8 +64,7 @@ public sealed partial class TablaRegulacion : UserControl
         ColumnasNumericasProperty.Changed.AddClassHandler<TablaRegulacion>((tabla, _) => tabla.ActualizarIndices());
         NumericasProperty.Changed.AddClassHandler<TextBlock>((celda, cambio) =>
         {
-            var numerica = cambio.NewValue is string indices && indices.Split(',', StringSplitOptions.TrimEntries)
-                .Any(x => int.TryParse(x, out var indice) && indice == Grid.GetColumn(celda));
+            var numerica = cambio.NewValue is FrozenSet<int> indices && indices.Contains(Grid.GetColumn(celda));
             celda.SetCurrentValue(TextBlock.TextAlignmentProperty, numerica ? TextAlignment.Right : TextAlignment.Left);
             celda.SetCurrentValue(TextBlock.FontFeaturesProperty, numerica ? NumerosTabulares : null);
         });
@@ -85,16 +86,16 @@ public sealed partial class TablaRegulacion : UserControl
         {
             var numerica = cambio.NewValue is int columna && columna == Grid.GetColumn(celda);
             celda.SetCurrentValue(TextBlock.TextAlignmentProperty, numerica ? TextAlignment.Right : TextAlignment.Left);
-            if (numerica)
-            {
-                celda.SetCurrentValue(TextBlock.FontFeaturesProperty, NumerosTabulares);
-            }
+            celda.SetCurrentValue(TextBlock.FontFeaturesProperty, numerica ? NumerosTabulares : null);
         });
     }
 
-    private void ActualizarIndices() => IndicesNumericos = !string.IsNullOrWhiteSpace(ColumnasNumericas)
-        ? ColumnasNumericas
-        : ColumnaNumerica >= 0 ? ColumnaNumerica.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+    private void ActualizarIndices() => IndicesNumericos = string.IsNullOrWhiteSpace(ColumnasNumericas)
+        ? ColumnaNumerica >= 0 ? new[] { ColumnaNumerica }.ToFrozenSet() : FrozenSet<int>.Empty
+        : ColumnasNumericas.Split(',', StringSplitOptions.TrimEntries)
+            .Select(x => int.TryParse(x, NumberStyles.Integer, CultureInfo.InvariantCulture, out var indice) ? indice : -1)
+            .Where(indice => indice >= 0)
+            .ToFrozenSet();
 
     public string ColumnasNumericas
     {
@@ -102,8 +103,8 @@ public sealed partial class TablaRegulacion : UserControl
         set => SetValue(ColumnasNumericasProperty, value);
     }
 
-    public static string? GetNumericas(TextBlock celda) => celda.GetValue(NumericasProperty);
-    public static void SetNumericas(TextBlock celda, string? indices) => celda.SetValue(NumericasProperty, indices);
+    public static FrozenSet<int>? GetNumericas(TextBlock celda) => celda.GetValue(NumericasProperty);
+    public static void SetNumericas(TextBlock celda, FrozenSet<int>? indices) => celda.SetValue(NumericasProperty, indices);
 
     public TablaRegulacion() => InitializeComponent();
 

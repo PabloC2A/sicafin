@@ -20,10 +20,25 @@ public sealed partial class PantallaAdministracion : UserControl
     public PantallaAdministracion()
     {
         InitializeComponent();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
         Loaded += AlCargar;
-        SizeChanged += (_, _) => AdaptarAncho();
+        SizeChanged += AlCambiarTamano;
         AddHandler(KeyDownEvent, AlPresionarTecla, RoutingStrategies.Tunnel);
     }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        Loaded -= AlCargar;
+        SizeChanged -= AlCambiarTamano;
+        RemoveHandler(KeyDownEvent, AlPresionarTecla);
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void AlCambiarTamano(object? sender, SizeChangedEventArgs e) => AdaptarAncho();
 
     private void AlCargar(object? sender, RoutedEventArgs e)
     {
@@ -130,7 +145,7 @@ public sealed partial class PantallaAdministracion : UserControl
         }
         catch (InvalidOperationException error)
         {
-            Trace.TraceError("No se pudo abrir «Acerca de SICAFIN»: {0}", error);
+            Trace.TraceError("No se pudo abrir «Acerca de SICAFIN»: {0}", error.GetType().Name);
         }
     }
 }

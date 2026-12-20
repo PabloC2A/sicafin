@@ -21,6 +21,7 @@ public sealed partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime escritorio)
         {
+            escritorio.ShutdownMode = ShutdownMode.OnMainWindowClose;
             Dispatcher.UIThread.UnhandledException += RegistrarExcepcionDispatcher;
             escritorio.Exit += (_, _) => Dispatcher.UIThread.UnhandledException -= RegistrarExcepcionDispatcher;
             Composicion? composicion = null;
@@ -44,7 +45,7 @@ public sealed partial class App : Application
     }
 
     private static void RegistrarExcepcionDispatcher(object? sender, DispatcherUnhandledExceptionEventArgs args) =>
-        Trace.TraceError("Excepción no controlada en el hilo de interfaz: {0}", args.Exception);
+        Trace.TraceError("Excepción no controlada en el hilo de interfaz: {0}", args.Exception.GetType().Name);
 
     internal static Window CrearVentanaErrorArranque(string mensaje, Action alCerrar)
     {

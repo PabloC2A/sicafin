@@ -122,7 +122,7 @@ public sealed class CajasEscritorioPruebas
 
                 Assert.Equal(8, filas.ItemCount);
                 Assert.Equal(9, paginador.TotalRegistros);
-                Assert.Contains("Desde USD 120,05", Textos());
+                Assert.Contains("Desde $ 120.05", Textos());
                 Assert.Contains("Para todo monto", Textos());
                 Assert.Contains("Egreso", Textos());
                 paginador.PaginaSiguienteCommand.Execute(null);
@@ -311,7 +311,7 @@ public sealed class CajasEscritorioPruebas
             Assert.Equal(9, cajas.PaginadorCajas.TotalRegistros);
             var actualizada = Assert.Single(cajas.PaginadorCajas.Elementos, c => c.CajaId == fila.CajaId);
             Assert.Equal("Fondo", actualizada.Tipo);
-            Assert.Equal("USD 120,05", actualizada.Limite);
+            Assert.Equal("$ 120.05", actualizada.Limite);
             Assert.Null(cajas.CajaEnEdicion);
         });
 

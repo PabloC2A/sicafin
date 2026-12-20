@@ -173,7 +173,7 @@ public sealed partial class PantallaTiposTransaccionViewModel(CanalServicio cana
         var firma = !tipo.RequiereDobleFirma ? "No requiere" : tipo.MontoDobleFirma switch
         {
             { Centavos: 0 } => "Para todo monto",
-            { Centavos: > 0 } monto => $"Desde USD {(monto.Centavos / 100m).ToString("N2", Cultura)}",
+            { Centavos: > 0 } monto => $"Desde {FormatosOperativos.FormatearDolares(monto.Centavos)}",
             _ => "Monto no informado",
         };
         return new FilaTipoTransaccion(tipo.Codigo, modulo, naturaleza, tipo.AfectaEfectivo ? "Sí" : "No",
