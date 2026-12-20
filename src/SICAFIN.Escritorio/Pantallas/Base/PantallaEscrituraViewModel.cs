@@ -367,7 +367,8 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
         string mensajeErrorPorDefecto,
         CancellationToken ct,
         string? mensajeConfirmacionPrevio = null,
-        bool limpiarAnteCualquierFallo = false)
+        bool limpiarAnteCualquierFallo = false,
+        Action<string>? mostrarErrorEnVista = null)
         where TRespuesta : class
     {
         if (!puedeConsultar() || Volatile.Read(ref _liberado) != 0)
@@ -398,7 +399,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
                     limpiarEnAccesoDenegado,
                     tieneResultadosPrevios,
                     mensajeErrorPorDefecto,
-                    mensajeConfirmacionPrevio);
+                    mensajeConfirmacionPrevio, mostrarErrorEnVista);
                 return;
             }
 
@@ -417,7 +418,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
                     limpiarEnAccesoDenegado,
                     tieneResultadosPrevios,
                     mensajeErrorPorDefecto,
-                    mensajeConfirmacionPrevio);
+                    mensajeConfirmacionPrevio, mostrarErrorEnVista);
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -461,7 +462,8 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
         Action limpiarEnAccesoDenegado,
         Func<bool> tieneResultadosPrevios,
         string mensajeErrorPorDefecto,
-        string? mensajeConfirmacionPrevio)
+        string? mensajeConfirmacionPrevio,
+        Action<string>? mostrarErrorEnVista)
     {
         ConsultaFallida = true;
         if (debeLimpiar || codigo is "E-SEG-PERMISO-DENEGADO" or "E-SEG-PERMISO" or "E-SEG-SESION")
@@ -480,7 +482,15 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
             detalle = $"{mensajeConfirmacionPrevio} {detalle}";
         }
 
-        PublicarAviso(TipoNotificacion.Error, detalle, codigo);
+        if (mostrarErrorEnVista is null)
+        {
+            PublicarAviso(TipoNotificacion.Error, detalle, codigo);
+        }
+        else
+        {
+            mostrarErrorEnVista(detalle);
+        }
+
         NotificarErrorSesion(codigo);
     }
 

@@ -15,10 +15,10 @@
                               MensajeError="{Binding Pantalla.MensajeErrorActual}"
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
-      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
         <StackPanel Spacing="4">
           <TextBlock x:Name="EtiquetaTipoRegistro" Text="Tipo de registro *" Classes="etiqueta-campo" />
-          <ComboBox ItemsSource="{Binding Pantalla.TiposElemento}" SelectedItem="{Binding Pantalla.TipoElemento}"
+          <ComboBox ItemsSource="{Binding Pantalla.TiposElemento}" SelectedItem="{Binding Pantalla.TipoElementoSeleccionado, Mode=TwoWay}" DisplayMemberBinding="{Binding Etiqueta}"
                     HorizontalAlignment="Stretch" AutomationProperties.LabeledBy="{Binding #EtiquetaTipoRegistro}" />
         </StackPanel>
 

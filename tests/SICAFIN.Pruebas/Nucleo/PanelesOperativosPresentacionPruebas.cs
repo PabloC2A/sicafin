@@ -107,7 +107,7 @@ public sealed class PanelesOperativosPresentacionPruebas
                 {
                     foreach (var clase in territorial.Pantalla.TiposElemento)
                     {
-                        territorial.Pantalla.TipoElemento = clase;
+                        territorial.Pantalla.TipoElementoSeleccionado = clase;
                         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
                         var activa = Assert.Single(vista.GetVisualDescendants().OfType<GrillaCamposAdaptativa>(),
                             grilla => grilla.IsEffectivelyVisible);

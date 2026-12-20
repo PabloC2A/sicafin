@@ -1,10 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:d13="using:SICAFIN.Contratos.ControlAcceso"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCatalogosExternos"
              x:DataType="pan:PantallaCatalogosExternosViewModel">
@@ -20,7 +22,7 @@
           </Button>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+      <Border Classes="tarjeta">
         <StackPanel Spacing="8">
           <TextBlock Text="Filtrar por ente" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
           <TextBlock x:Name="EtiquetaCodigoEnte" Text="Código del ente" Classes="etiqueta-campo" />
@@ -34,10 +36,31 @@
                      Classes="ayuda-campo" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
+      <StackPanel Spacing="8" IsVisible="{Binding TieneErrorConsulta}">
+        <ui:FAInfoBar IsOpen="{Binding TieneErrorConsulta}" Severity="Error" IsClosable="False"
+                      AutomationProperties.Name="Error al consultar catálogos" AutomationProperties.LiveSetting="Polite">
+          <SelectableTextBlock Text="{Binding ErrorConsulta}" TextWrapping="Wrap" />
+        </ui:FAInfoBar>
+        <Button Classes="boton-secundario" HorizontalAlignment="Left" Content="Reintentar consulta"
+                Command="{Binding ConsultarCommand}" AutomationProperties.Name="Reintentar consulta de catálogos" />
+      </StackPanel>
+      <ui:FAProgressRing Width="22" Height="22" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando la operación actual" AutomationProperties.LiveSetting="Polite" />
+      <Border Classes="tarjeta" IsVisible="{Binding Catalogos.Count}">
+        <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="180" ColumnSpacing="12" RowSpacing="8">
+          <tarjetas:TarjetaKpi Etiqueta="Catálogos encontrados" Valor="{Binding Catalogos.Count}" />
+          <tarjetas:TarjetaKpi Etiqueta="Entes representados" Valor="{Binding ConteoEntes}" />
+        </diseno:GrillaCamposAdaptativa>
+      </Border>
       <prim:EstadoVacio Icono="BandejaVacia" Titulo="Sin resultados para mostrar"
-                        Mensaje="Consulte los catálogos registrados o cambie el filtro por ente."
-                        MostrarAccion="False" IsVisible="{Binding !Catalogos.Count}" />
+                        Mensaje="{Binding MensajeCatalogosVacios}" MostrarAccion="False">
+        <prim:EstadoVacio.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="!Catalogos.Count" />
+            <Binding Path="!TieneErrorConsulta" />
+            <Binding Path="!Ocupado" />
+          </MultiBinding>
+        </prim:EstadoVacio.IsVisible>
+      </prim:EstadoVacio>
       <Border Classes="tarjeta" IsVisible="{Binding Catalogos.Count}">
         <StackPanel Spacing="12">
           <TextBlock Text="Catálogos registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>

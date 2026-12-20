@@ -11,9 +11,14 @@ using SICAFIN.Escritorio.Servicios;
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Procesos programados institucionales y migración controlada de base exclusivos para administración.</summary>
-public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio canal)
-    : PantallaOperativaViewModel(canal), IPantalla
+public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativaViewModel, IPantalla
 {
+    /// <summary>Inicializa la pantalla y el detalle de sellos asociado a la selección.</summary>
+    public PantallaOperacionTecnicaViewModel(CanalServicio canal) : base(canal)
+    {
+        TablaSellos = CrearTablaSellos();
+    }
+
     /// <inheritdoc />
     public string Titulo => "Operación técnica y procesos";
 
@@ -40,9 +45,28 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
     private ServicioOperacionTecnica.ServicioOperacionTecnicaClient ClienteTecnica =>
         Canal.Cliente<ServicioOperacionTecnica.ServicioOperacionTecnicaClient>();
 
-    public IReadOnlyList<string> MomentosCumplimiento { get; } = ["TRANSACCION", "CIERRE_DIARIO", "CIERRE_MENSUAL"];
+    public IReadOnlyList<OpcionOperacionTecnica> MomentosCumplimiento { get; } =
+    [
+        new("TRANSACCION", "Transacción"),
+        new("CIERRE_DIARIO", "Cierre diario"),
+        new("CIERRE_MENSUAL", "Cierre mensual"),
+    ];
 
-    public TablaTextoViewModel TablaSellos { get; } = new("SELLO", "FECHA", "RANGO EVENTOS", "CANTIDAD", "HASH RAÍZ");
+    public sealed record OpcionOperacionTecnica(string Codigo, string Etiqueta);
+
+    public OpcionOperacionTecnica? MomentoCumplimientoSeleccionado
+    {
+        get => MomentosCumplimiento.FirstOrDefault(opcion => opcion.Codigo == ReglasMomento);
+        set
+        {
+            if (value is not null)
+            {
+                ReglasMomento = value.Codigo;
+            }
+        }
+    }
+
+    public TablaTextoViewModel TablaSellos { get; }
     public TablaTextoViewModel TablaEvaluaciones { get; } = new("REGLA", "MEDIDO", "LÍMITE", "RESULTADO", "ALERTA");
 
     [ObservableProperty] public partial bool PuedeSellarBitacora { get; private set; }
@@ -61,6 +85,12 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
     [ObservableProperty] public partial string SelloEventoHastaTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string SelloPoliticaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenSello { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string HashSelloSeleccionado { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string? ErrorConsultaSellos { get; private set; }
+    [ObservableProperty] public partial string CantidadSellosVisible { get; private set; } = "—";
+    [ObservableProperty] public partial string RangoFechasSellosVisible { get; private set; } = "Sin consulta";
+
+    private readonly Dictionary<string, string> _hashesSellos = new(StringComparer.Ordinal);
 
     // Tab 1: Procesos financieros
     [ObservableProperty] public partial string DevengoFecha { get; set; } = string.Empty;
@@ -74,10 +104,13 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
     [ObservableProperty] public partial string GrupoFechaCorte { get; set; } = string.Empty;
     [ObservableProperty] public partial string ActivosTotalesTexto { get; set; } = string.Empty;
     [NotifyPropertyChangedFor(nameof(ResumenAsientoCierre))]
+    [NotifyPropertyChangedFor(nameof(TieneAsientoCierre))]
     [ObservableProperty] public partial string AsientoCierreId { get; set; } = string.Empty;
     [ObservableProperty] public partial string SegmentoSfps { get; set; } = string.Empty;
     [ObservableProperty] public partial string ReglasFechaCorte { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ReglasMomento { get; set; } = "CIERRE_MENSUAL";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MomentoCumplimientoSeleccionado))]
+    public partial string ReglasMomento { get; set; } = "CIERRE_MENSUAL";
     [ObservableProperty] public partial string ResponsableAlertaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ValoresMedidosTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCumplimiento { get; private set; } = string.Empty;
@@ -99,6 +132,53 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
             sesion.TieneCapacidad(CatalogoPermisos.CapitalizarIntereses),
             sesion.TieneCapacidad(CatalogoPermisos.GenerarMoraYDebitarCuotasVencidas),
             sesion.TieneCapacidad(CatalogoPermisos.ActualizarVersionYMigrarLaBase));
+    }
+
+    private void ConfirmarConContexto<TContexto>(
+        Func<TContexto> leerContexto,
+        string titulo,
+        string resumen,
+        string accion,
+        Func<CancellationToken, Task> ejecutar)
+    {
+        var contexto = leerContexto();
+        var version = VersionSesion;
+        Confirmar(titulo, resumen, accion, ct =>
+        {
+            if (UsuarioActualId is null || VersionSesion != version || !PuedeEscribir
+                || !EqualityComparer<TContexto>.Default.Equals(contexto, leerContexto()))
+            {
+                AvisarError("Los datos o permisos cambiaron. Revise el proceso y confirme nuevamente.");
+                return Task.CompletedTask;
+            }
+
+            return ejecutar(ct);
+        });
+    }
+
+    partial void OnFiltroFechaSellosChanged(string value)
+    {
+        ErrorConsultaSellos = null;
+        CancelarConsultaActiva(ConsultarSellosCommand);
+        LimpiarResultadoSellos();
+        RangoFechasSellosVisible = string.IsNullOrWhiteSpace(value) ? "Sin consulta" : "Filtro pendiente";
+    }
+
+    private void LimpiarResultadoSellos()
+    {
+        TablaSellos.Limpiar();
+        _hashesSellos.Clear();
+        HashSelloSeleccionado = string.Empty;
+        CantidadSellosVisible = "—";
+        RangoFechasSellosVisible = "Sin consulta";
+    }
+
+    private TablaTextoViewModel CrearTablaSellos()
+    {
+        var tabla = new TablaTextoViewModel("FECHA", "RANGO EVENTOS", "CANTIDAD", "", "");
+        tabla.FilaSeleccionada += fila => HashSelloSeleccionado =
+            fila.Id is not null && _hashesSellos.TryGetValue(fila.Id, out var hash) ? hash : string.Empty;
+        return tabla;
     }
 
     internal void EstablecerAutorizacion(
@@ -126,10 +206,14 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
         AsientoCierreId = Canal.Operativo.UltimoAsientoId ?? string.Empty;
 
     [RelayCommand]
+    private void QuitarAsientoCierre() => AsientoCierreId = string.Empty;
+
+    [RelayCommand]
     private Task ConsultarSellosAsync(CancellationToken ct)
     {
         if (!PuedeSellarBitacora)
         {
+            LimpiarResultadoSellos();
             AvisarError("Su usuario no tiene permiso para consultar los sellos de bitácora.");
             return Task.CompletedTask;
         }
@@ -140,6 +224,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
             return Task.CompletedTask;
         }
 
+        ErrorConsultaSellos = null;
         return LeerAsync(
             token => ClienteProcesos.ConsultarSellosBitacoraAsync(
                 new ConsultarSellosBitacoraSolicitud { Fecha = fecha },
@@ -149,18 +234,42 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
             static r => r.Error,
             r =>
             {
+                LimpiarResultadoSellos();
+                foreach (var sello in r.Sellos)
+                {
+                    _hashesSellos[sello.SelloId] = sello.HashRaiz;
+                }
+                CantidadSellosVisible = r.Sellos.Count.ToString(CultureInfo.InvariantCulture);
+                var fechas = r.Sellos.Select(s => s.Fecha).Where(f => !string.IsNullOrWhiteSpace(f)).Order(StringComparer.Ordinal).ToArray();
+                RangoFechasSellosVisible = fechas.Length switch
+                {
+                    0 => "Sin fechas disponibles",
+                    1 => FechaVisible.Formatear(fechas[0]),
+                    _ => $"{FechaVisible.Formatear(fechas[0])} – {FechaVisible.Formatear(fechas[^1])}",
+                };
                 TablaSellos.Cargar(r.Sellos.Select(s => new FilaTexto(
-                    s.SelloId,
                     FechaVisible.Formatear(s.Fecha),
                     $"{s.EventoDesde}..{s.EventoHasta}",
                     s.CantidadEventos.ToString(CultureInfo.InvariantCulture),
-                    s.HashRaiz,
+                    "Seleccionar para ver hash",
+                    string.Empty,
                     s.SelloId)));
                 AvisarExito($"Se encontraron {r.Sellos.Count} sello(s) de bitácora.");
             },
             "No se pudieron consultar los sellos de bitácora.",
             ct,
-            TablaSellos.Limpiar);
+            LimpiarResultadoSellos,
+            limpiarAnteCualquierFallo: true,
+            mostrarErrorEnVista: aviso => ErrorConsultaSellos = aviso);
+    }
+
+    [RelayCommand]
+    private void VerDetalleSello(FilaTexto? fila)
+    {
+        if (PuedeSellarBitacora && fila is not null && TablaSellos.Paginador.Elementos.Contains(fila))
+        {
+            TablaSellos.Seleccionada = fila;
+        }
     }
 
     [RelayCommand]
@@ -205,7 +314,8 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
         }
 
         CerrarFormularioFlotanteAlExito();
-        Confirmar(
+        ConfirmarConContexto(
+            () => (PuedeSellarBitacora, SelloFecha, SelloEventoDesdeTexto, SelloEventoHastaTexto, SelloPoliticaId),
             "Sellar bitácora criptográfica",
             $"Se emitirá un sello criptográfico sobre la bitácora{(string.IsNullOrEmpty(fecha) ? string.Empty : $" para la fecha {FechaVisible.Formatear(fecha)}")}.",
             "Emitir sello",
@@ -219,7 +329,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
                 static r => r.Exito && r.Sello is not null ? null : ErrorPorDefecto(r.Error, "No se pudo sellar la bitácora."),
                 r =>
                 {
-                    ResumenSello = $"Sello {r.Sello.SelloId} · Eventos {r.Sello.EventoDesde}..{r.Sello.EventoHasta} ({r.Sello.CantidadEventos}) · Hash {r.Sello.HashRaiz}.";
+                    ResumenSello = $"Sello emitido · Eventos {r.Sello.EventoDesde}..{r.Sello.EventoHasta} ({r.Sello.CantidadEventos}) · Hash {r.Sello.HashRaiz}.";
                     AvisarExito("Sello de bitácora generado.");
                 },
                 ct));
@@ -240,7 +350,8 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
         }
 
         var solicitud = new DevengarInteresDiarioSolicitud { Fecha = fecha };
-        Confirmar(
+        ConfirmarConContexto(
+            () => (PuedeDevengarInteres, DevengoFecha),
             "Devengar interés diario de ahorro",
             $"Se calcularán y registrarán los devengos diarios de ahorro para {FechaVisible.Formatear(fecha)}.",
             "Ejecutar devengo",
@@ -276,7 +387,8 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
         }
 
         var solicitud = new CapitalizarInteresesSolicitud { FechaCierreMes = fecha };
-        Confirmar(
+        ConfirmarConContexto(
+            () => (PuedeCapitalizarIntereses, CapitalizacionFecha),
             "Capitalizar intereses de ahorro",
             $"Se capitalizarán los intereses acumulados hasta el cierre {FechaVisible.Formatear(fecha)}.",
             "Capitalizar intereses",
@@ -315,7 +427,8 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
         var solicitud = new GenerarMoraYDebitarCuotasSolicitud { FechaCorte = fecha };
         solicitud.CreditosConDebitoAutorizado.AddRange(creditos);
 
-        Confirmar(
+        ConfirmarConContexto(
+            () => (PuedeGenerarMora, MoraFechaCorte, CreditosDebitoAutorizadoTexto),
             "Generar mora y debitar cuotas vencidas",
             $"Se procesarán las cuotas vencidas al {FechaVisible.Formatear(fecha)} ({creditos.Count} crédito(s) con débito autorizado).",
             "Procesar mora",
@@ -351,7 +464,8 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
         }
 
         var solicitud = new MarcarCuentasInactivasSolicitud { FechaCorte = fecha };
-        Confirmar(
+        ConfirmarConContexto(
+            () => (PuedeMarcarInactivas, InactivasFechaCorte),
             "Marcar cuentas de ahorro inactivas",
             $"Se evaluarán cuentas de ahorro sin movimiento al corte {FechaVisible.Formatear(fecha)}.",
             "Marcar inactivas",
@@ -404,7 +518,8 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
             solicitud.ActivosTotalesCentavos = activos;
         }
 
-        Confirmar(
+        ConfirmarConContexto(
+            () => (PuedeReclasificarGrupo, GrupoFechaCorte, ActivosTotalesTexto, AsientoCierreId, SegmentoSfps),
             "Reclasificar grupo normativo de la caja",
             $"Se evaluará la reclasificación del grupo y el tope de activos vigente al {FechaVisible.Formatear(fecha)}.",
             "Reclasificar grupo",
@@ -452,9 +567,10 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
             solicitud.ValoresMedidos.Add(par.Key, par.Value);
         }
 
-        Confirmar(
+        ConfirmarConContexto(
+            () => (PuedeEvaluarReglas, ReglasFechaCorte, ReglasMomento, ResponsableAlertaId, ValoresMedidosTexto),
             "Evaluar reglas de cumplimiento",
-            $"Se evaluarán las reglas activas para momento {ReglasMomento} al corte {FechaVisible.Formatear(fecha)}.",
+            $"Se evaluarán las reglas activas para momento {MomentoCumplimientoSeleccionado?.Etiqueta ?? "seleccionado"} al corte {FechaVisible.Formatear(fecha)}.",
             "Evaluar reglas",
             ct => EscribirAsync(
                 "D15.EvaluarReglasDeCumplimiento",
@@ -495,7 +611,8 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
         }
 
         var solicitud = new ActualizarVersionYMigrarBaseSolicitud { VersionObjetivo = version };
-        Confirmar(
+        ConfirmarConContexto(
+            () => (PuedeMigrarBase, VersionObjetivoTexto),
             "Actualizar versión y migrar base de datos",
             $"Se migrará la base hacia la versión de esquema {version}. Asegúrese de haber generado un respaldo cifrado previo.",
             "Ejecutar migración",
@@ -566,7 +683,8 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
             SegmentoSfps = ReglasFechaCorte = ResponsableAlertaId = ValoresMedidosTexto = ResumenCumplimiento =
             VersionObjetivoTexto = ResumenMigracion = string.Empty;
         ReglasMomento = "CIERRE_MENSUAL";
-        TablaSellos.Limpiar();
+        ErrorConsultaSellos = null;
+        LimpiarResultadoSellos();
         TablaEvaluaciones.Limpiar();
     }
 
@@ -640,6 +758,8 @@ public sealed partial class PantallaOperacionTecnicaViewModel(CanalServicio cana
     public string ResumenAsientoCierre => string.IsNullOrWhiteSpace(AsientoCierreId)
         ? "Sin asiento de cierre vinculado."
         : "Asiento de cierre vinculado.";
+
+    public bool TieneAsientoCierre => !string.IsNullOrWhiteSpace(AsientoCierreId);
 
 
     /// <summary>El registro puede usar la referencia manual cuando el rol no puede listar usuarios.</summary>

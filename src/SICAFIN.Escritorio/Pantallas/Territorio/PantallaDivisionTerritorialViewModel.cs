@@ -29,29 +29,6 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
         ProvinciaFiltroSeleccionada = ProvinciasFiltroDisponibles[0];
         CantonFiltroSeleccionado = CantonesFiltroDisponibles[0];
 
-        TablaProvincias.FilaSeleccionada += fila =>
-        {
-            if (fila.Id is { Length: > 0 } id)
-            {
-                FiltroProvinciaId = ProvinciaId = CantonProvinciaId = id;
-                SincronizarSelectoresTerritorio();
-            }
-        };
-        TablaCantones.FilaSeleccionada += fila =>
-        {
-            if (fila.Id is { Length: > 0 } id)
-            {
-                FiltroCantonId = CantonId = ParroquiaCantonId = id;
-                SincronizarSelectoresTerritorio();
-            }
-        };
-        TablaTiposRelacion.FilaSeleccionada += fila =>
-        {
-            if (fila.Id is { Length: > 0 } id)
-            {
-                TipoRelacionId = id;
-            }
-        };
     }
 
     public ObservableCollection<OpcionTerritorioCatalogo> ProvinciasFiltroDisponibles { get; } = [];
@@ -82,10 +59,16 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
 
     partial void OnProvinciaPadreSeleccionadaChanged(OpcionTerritorioCatalogo? value)
     {
-        if (value is { Id.Length: > 0 })
+        var provinciaId = value?.Id ?? string.Empty;
+        if (value is null || string.Equals(CantonProvinciaId, provinciaId, StringComparison.Ordinal))
         {
-            CantonProvinciaId = value.Id;
+            return;
         }
+
+        CantonProvinciaId = provinciaId;
+        // El cantón anterior ya no corresponde a la provincia elegida.
+        CantonPadreSeleccionado = null;
+        ParroquiaCantonId = string.Empty;
     }
 
     partial void OnCantonPadreSeleccionadoChanged(OpcionTerritorioCatalogo? value)
@@ -100,14 +83,12 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
     {
         if (ProvinciasFiltroDisponibles.Count > 0)
         {
-            ProvinciaFiltroSeleccionada = ProvinciasFiltroDisponibles.FirstOrDefault(p => p.Id == FiltroProvinciaId)
-                ?? ProvinciasFiltroDisponibles[0];
+            ProvinciaFiltroSeleccionada = ProvinciasFiltroDisponibles.FirstOrDefault(p => p.Id == FiltroProvinciaId);
         }
 
         if (CantonesFiltroDisponibles.Count > 0)
         {
-            CantonFiltroSeleccionado = CantonesFiltroDisponibles.FirstOrDefault(c => c.Id == FiltroCantonId)
-                ?? CantonesFiltroDisponibles[0];
+            CantonFiltroSeleccionado = CantonesFiltroDisponibles.FirstOrDefault(c => c.Id == FiltroCantonId);
         }
 
         if (ProvinciasDisponibles.Count > 0)
@@ -136,7 +117,25 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient Cliente =>
         Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
 
-    public IReadOnlyList<string> TiposElemento { get; } = ["PROVINCIA", "CANTON", "PARROQUIA", "TIPO_RELACION"];
+    public IReadOnlyList<OpcionTerritorioCatalogo> TiposElemento { get; } =
+    [
+        new("PROVINCIA", "Provincia"),
+        new("CANTON", "Cantón"),
+        new("PARROQUIA", "Parroquia"),
+        new("TIPO_RELACION", "Tipo de relación"),
+    ];
+
+    public OpcionTerritorioCatalogo? TipoElementoSeleccionado
+    {
+        get => TiposElemento.FirstOrDefault(opcion => opcion.Id == TipoElemento);
+        set
+        {
+            if (value is not null)
+            {
+                TipoElemento = value.Id;
+            }
+        }
+    }
 
     public IReadOnlyList<OpcionContrato> TiposParroquia { get; } =
     [
@@ -147,15 +146,39 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
     public TablaTextoViewModel TablaProvincias { get; } = new("CÓDIGO", "PROVINCIA", string.Empty, string.Empty, string.Empty);
     public TablaTextoViewModel TablaCantones { get; } = new("CÓDIGO", "PROVINCIA", "CANTÓN", string.Empty, string.Empty);
     public TablaTextoViewModel TablaParroquias { get; } = new("CÓDIGO", "CANTÓN", "PARROQUIA", "TIPO", string.Empty);
-    public TablaTextoViewModel TablaTiposRelacion { get; } = new("RELACIÓN", "CÓDIGO", "GRADO MÁXIMO", string.Empty, string.Empty);
+    public TablaTextoViewModel TablaTiposRelacion { get; } = new("RELACIÓN", "GRADO MÁXIMO", string.Empty, string.Empty, string.Empty);
+
+    [ObservableProperty] public partial string? ErrorConsultaTerritorial { get; private set; }
 
     // Filtros
     [ObservableProperty] public partial string FiltroProvinciaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string FiltroCantonId { get; set; } = string.Empty;
 
+    partial void OnFiltroProvinciaIdChanged(string value)
+    {
+        InvalidarConsultaTerritorial();
+        if (value.Length > 0 && !FiltroCantonId.StartsWith(value, StringComparison.Ordinal))
+        {
+            FiltroCantonId = string.Empty;
+            CantonFiltroSeleccionado = CantonesFiltroDisponibles.FirstOrDefault(opcion => opcion.Id.Length == 0);
+        }
+    }
+
+    partial void OnFiltroCantonIdChanged(string value) => InvalidarConsultaTerritorial();
+
+    private void InvalidarConsultaTerritorial()
+    {
+        ErrorConsultaTerritorial = null;
+        CancelarConsultaActiva(ListarCatalogosCommand);
+        TablaProvincias.Limpiar();
+        TablaCantones.Limpiar();
+        TablaParroquias.Limpiar();
+        TablaTiposRelacion.Limpiar();
+    }
+
     // Elemento a mantener
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EsProvincia), nameof(EsCanton), nameof(EsParroquia), nameof(EsTipoRelacion))]
+    [NotifyPropertyChangedFor(nameof(EsProvincia), nameof(EsCanton), nameof(EsParroquia), nameof(EsTipoRelacion), nameof(TipoElementoSeleccionado))]
     public partial string TipoElemento { get; set; } = "PROVINCIA";
 
     [ObservableProperty] public partial string ProvinciaId { get; set; } = string.Empty;
@@ -184,15 +207,112 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
     [RelayCommand]
     private void AbrirFormularioElemento()
     {
-        if (PuedeEditar)
+        if (PuedeEscribir)
         {
             AbrirDrawerFlotante(new FormularioDivisionTerritorial(this));
         }
     }
 
     [RelayCommand]
-    private Task ListarCatalogosAsync(CancellationToken ct) =>
-        LeerAsync(
+    private void NuevoElemento()
+    {
+        if (PuedeEscribir)
+        {
+            PrepararEdicion(TipoElemento);
+            AbrirFormularioElemento();
+        }
+    }
+
+    [RelayCommand]
+    private void EditarProvincia(FilaTexto? fila)
+    {
+        if (!PuedeEscribir || fila?.Id is not { Length: > 0 } id || !TablaProvincias.Paginador.Elementos.Contains(fila))
+        {
+            return;
+        }
+
+        PrepararEdicion("PROVINCIA");
+        ProvinciaId = id;
+        ProvinciaNombre = fila.C2;
+        AbrirFormularioElemento();
+    }
+
+    [RelayCommand]
+    private void EditarCanton(FilaTexto? fila)
+    {
+        if (!PuedeEscribir || fila?.Id is not { Length: > 0 } id || !TablaCantones.Paginador.Elementos.Contains(fila))
+        {
+            return;
+        }
+
+        var provincia = ProvinciasDisponibles.FirstOrDefault(opcion => opcion.Id == fila.C2);
+        if (provincia is null)
+        {
+            AvisarError("La provincia del cantón no está disponible. Actualice el catálogo antes de editar.");
+            return;
+        }
+
+        PrepararEdicion("CANTON");
+        CantonId = id;
+        ProvinciaPadreSeleccionada = provincia;
+        CantonNombre = fila.C3;
+        AbrirFormularioElemento();
+    }
+
+    [RelayCommand]
+    private void EditarParroquia(FilaTexto? fila)
+    {
+        if (!PuedeEscribir || fila?.Id is not { Length: > 0 } id || !TablaParroquias.Paginador.Elementos.Contains(fila))
+        {
+            return;
+        }
+
+        var canton = CantonesDisponibles.FirstOrDefault(opcion => opcion.Id == fila.C2);
+        var tipo = TiposParroquia.FirstOrDefault(opcion => opcion.Etiqueta == fila.C4);
+        if (canton is null || tipo is null)
+        {
+            AvisarError("No se pudo resolver el cantón o el tipo de parroquia. Actualice el catálogo antes de editar.");
+            return;
+        }
+
+        PrepararEdicion("PARROQUIA");
+        ParroquiaId = id;
+        CantonPadreSeleccionado = canton;
+        ParroquiaNombre = fila.C3;
+        TipoParroquia = tipo;
+        AbrirFormularioElemento();
+    }
+
+    [RelayCommand]
+    private void EditarRelacion(FilaTexto? fila)
+    {
+        if (!PuedeEscribir || fila?.Id is not { Length: > 0 } id || !TablaTiposRelacion.Paginador.Elementos.Contains(fila))
+        {
+            return;
+        }
+
+        PrepararEdicion("TIPO_RELACION");
+        TipoRelacionId = id;
+        TipoRelacionCodigo = fila.C1;
+        GradoMaximoTexto = fila.C2;
+        AbrirFormularioElemento();
+    }
+
+    private void PrepararEdicion(string tipo)
+    {
+        ProvinciaId = ProvinciaNombre = CantonId = CantonProvinciaId = CantonNombre =
+            ParroquiaId = ParroquiaCantonId = ParroquiaNombre = TipoRelacionId = TipoRelacionCodigo = string.Empty;
+        ProvinciaPadreSeleccionada = CantonPadreSeleccionado = null;
+        TipoParroquia = null;
+        GradoMaximoTexto = "2";
+        TipoElemento = tipo;
+    }
+
+    [RelayCommand]
+    private Task ListarCatalogosAsync(CancellationToken ct)
+    {
+        ErrorConsultaTerritorial = null;
+        return LeerAsync(
             token => Cliente.ListarDivisionTerritorialYTiposRelacionAsync(
                 new ListarDivisionTerritorialYTiposRelacionSolicitud
                 {
@@ -215,9 +335,9 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
                     string.Empty,
                     p.ParroquiaId)));
                 TablaTiposRelacion.Cargar(r.TiposRelacion.Select(t => new FilaTexto(
-                    t.TipoRelacionId,
                     t.Codigo,
                     t.GradoMaximo.ToString(CultureInfo.InvariantCulture),
+                    string.Empty,
                     string.Empty,
                     string.Empty,
                     t.TipoRelacionId)));
@@ -247,7 +367,9 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
             },
             "No se pudo listar la división territorial y tipos de relación.",
             ct,
-            LimpiarConsulta);
+            LimpiarConsulta,
+            mostrarErrorEnVista: aviso => ErrorConsultaTerritorial = aviso);
+    }
 
     private static readonly FrozenDictionary<string, IEstrategiaElementoTerritorial> EstrategiasElemento =
         new Dictionary<string, IEstrategiaElementoTerritorial>(StringComparer.Ordinal)
@@ -261,7 +383,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
     [RelayCommand]
     private async Task GuardarElementoAsync(CancellationToken ct)
     {
-        if (!PuedeEditar)
+        if (!PuedeEscribir)
         {
             return;
         }
@@ -284,7 +406,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
             static r => r.Exito ? null : ErrorPorDefecto(r.Error, "No se pudo guardar el registro."),
             r =>
             {
-                ResumenElemento = $"Actualizado {r.Tabla} · Registro {r.RegistroId}.";
+                ResumenElemento = "Registro guardado. Actualice el catálogo para ver los cambios.";
                 CerrarFormularioFlotanteAlExito();
                 AvisarExito("Registro territorial o de relación guardado.");
             },

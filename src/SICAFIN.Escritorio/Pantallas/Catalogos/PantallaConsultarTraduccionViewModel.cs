@@ -37,6 +37,8 @@ public sealed partial class PantallaConsultarTraduccionViewModel(CanalServicio c
         if (e.PropertyName is nameof(ListaInterna) or nameof(ValorInterno) or nameof(FechaHecho)
             or nameof(CodigoEnte) or nameof(NumeroCatalogo))
         {
+            // Una respuesta de filtros anteriores no debe reaparecer al terminar una consulta lenta.
+            ConsultarCommand.Cancel();
             Resultado = null;
             Mensaje = null;
         }

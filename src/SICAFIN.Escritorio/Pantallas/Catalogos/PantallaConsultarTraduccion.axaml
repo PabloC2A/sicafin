@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -12,7 +13,7 @@
                                RutaNavegacion="Inicio › Administración › Sistema › Catálogos › Consultar traducción de códigos"
                                Subtitulo="Consulte qué código externo corresponde en la fecha del hecho, sin modificar el catálogo." />
       <Border Classes="tarjeta">
-        <StackPanel IsEnabled="{Binding PuedeEditar}" Spacing="12">
+        <StackPanel Spacing="12">
           <TextBlock Text="Datos de la consulta" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
           <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
             <StackPanel Spacing="4">
@@ -47,7 +48,7 @@
                   Content="Consultar código externo" Command="{Binding ConsultarCommand}" />
         </StackPanel>
       </Border>
-      <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
+      <ui:FAProgressRing Width="22" Height="22" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando la operación actual" AutomationProperties.LiveSetting="Polite" />
       <Border Classes="tarjeta" IsVisible="{Binding Resultado, Converter={x:Static ObjectConverters.IsNotNull}}">
         <StackPanel Spacing="12">
           <TextBlock Text="Resultado de la consulta" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />

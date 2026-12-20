@@ -40,9 +40,7 @@
           <form:CampoTexto Etiqueta="Evento desde (opcional)" Texto="{Binding Pantalla.SelloEventoDesdeTexto}" />
           <form:CampoTexto Etiqueta="Evento hasta (opcional)" Texto="{Binding Pantalla.SelloEventoHastaTexto}" />
         </diseno:GrillaCamposAdaptativa>
-        <Expander Header="Política personalizada no listada">
-          <form:CampoTexto Etiqueta="Política personalizada no listada" Texto="{Binding Pantalla.SelloPoliticaId}" LongitudMaxima="36" />
-        </Expander>
+
       </StackPanel>
     </dialogos:DialogoFormulario.ContenidoFormulario>
   </dialogos:DialogoFormulario>

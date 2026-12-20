@@ -15,6 +15,59 @@ namespace SICAFIN.Pruebas.ProcesosProgramados;
 [Trait("Categoria", "Escritorio")]
 public sealed class OperacionTecnicaEscritorioPruebas
 {
+    [Theory]
+    [InlineData(620)]
+    [InlineData(1080)]
+    [InlineData(1560)]
+    public Task SellosPobladosMantienenElListadoEnTresAnchos(int ancho) =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteTecnicoCompleto();
+            using var comp = new Composicion(transporte);
+            await AutenticarAsync(comp);
+            var op = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaOperacionTecnicaViewModel>());
+            comp.ModeloPrincipal.AbrirPantallaCommand.Execute(op);
+            await op.ConsultarSellosCommand.ExecuteAsync(null);
+            var vista = new PantallaOperacionTecnica { DataContext = op };
+            AsistentePresentacionAvalonia.EnVentana(vista, () =>
+            {
+                var tabla = Assert.Single(vista.GetVisualDescendants()
+                    .OfType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>(), elemento => elemento.IsEffectivelyVisible);
+                Assert.InRange(tabla.Bounds.Width, 1, ancho);
+                Assert.Single(tabla.GetVisualDescendants().OfType<ListBox>().Single().Items);
+                Assert.Contains(vista.GetVisualDescendants().OfType<SICAFIN.Escritorio.Controles.Tarjetas.TarjetaKpi>(), kpi => kpi.Valor == "1");
+                Assert.Contains(vista.GetVisualDescendants().OfType<SICAFIN.Escritorio.Controles.Tarjetas.TarjetaKpi>(), kpi => kpi.Valor == "01/12/2026");
+                var detalle = Assert.Single(tabla.GetVisualDescendants().OfType<Button>(),
+                    boton => Avalonia.Automation.AutomationProperties.GetName(boton) == "Ver detalle del sello");
+                Assert.Equal("Ver detalle del sello", ToolTip.GetTip(detalle));
+                detalle.Command!.Execute(detalle.CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+                Assert.Contains(vista.GetVisualDescendants().OfType<SelectableTextBlock>(),
+                    texto => texto.IsEffectivelyVisible && texto.Text == "abc123");
+            }, ancho, 900);
+        });
+
+    [Fact]
+    public Task RecargarSellosSinCoincidenciasLimpiaSeleccionYHash() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteTecnicoCompleto();
+            using var comp = new Composicion(transporte);
+            await AutenticarAsync(comp);
+            var op = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaOperacionTecnicaViewModel>());
+            comp.ModeloPrincipal.AbrirPantallaCommand.Execute(op);
+            await op.ConsultarSellosCommand.ExecuteAsync(null);
+            op.VerDetalleSelloCommand.Execute(Assert.Single(op.TablaSellos.Paginador.Elementos));
+            Assert.Equal("abc123", op.HashSelloSeleccionado);
+
+            transporte.SinSellos = true;
+            await op.ConsultarSellosCommand.ExecuteAsync(null);
+
+            Assert.Null(op.TablaSellos.Seleccionada);
+            Assert.Empty(op.HashSelloSeleccionado);
+            Assert.Equal("0", op.CantidadSellosVisible);
+        });
+
     [Fact]
     public Task AdministradorNoAuditorConPermiso_VeOperacionTecnicaConCapacidadesAsignadas() =>
         SesionAvalonia.EjecutarAsync(async () =>
@@ -136,6 +189,26 @@ public sealed class OperacionTecnicaEscritorioPruebas
         });
 
     [Fact]
+    public Task CambiarAsientoDuranteConfirmacionNoReclasifica() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteTecnicoCompleto();
+            using var comp = new Composicion(transporte);
+            await AutenticarAsync(comp);
+            var op = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaOperacionTecnicaViewModel>());
+            comp.ModeloPrincipal.AbrirPantallaCommand.Execute(op);
+            op.GrupoFechaCorte = "2026-12-31";
+            op.AsientoCierreId = Guid.CreateVersion7().ToString("D");
+            op.SolicitarReclasificacionGrupoCommand.Execute(null);
+            Assert.NotNull(comp.ModeloPrincipal.ConfirmacionCreditoActiva);
+
+            op.AsientoCierreId = string.Empty;
+            await comp.ModeloPrincipal.ConfirmacionCreditoActiva!.ConfirmarOperacionCommand.ExecuteAsync(null);
+
+            Assert.DoesNotContain("ReclasificarGrupoDeLaCaja", transporte.Metodos);
+        });
+
+    [Fact]
     public Task ModalConfirmacion_BloqueaCarcasaAntesDeMigrarBase() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
@@ -205,6 +278,7 @@ public sealed class OperacionTecnicaEscritorioPruebas
     private sealed class TransporteTecnicoCompleto : HttpMessageHandler
     {
         public List<string> Metodos { get; } = [];
+        public bool SinSellos { get; set; }
         private string Id { get; } = Guid.CreateVersion7().ToString("D");
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
@@ -313,6 +387,11 @@ public sealed class OperacionTecnicaEscritorioPruebas
         private IMessage CrearSellos()
         {
             var resp = ContratosGrpcPrueba.Crear("ProcesosProgramados.ConsultarSellosBitacoraRespuesta", ("exito", true));
+            if (SinSellos)
+            {
+                return resp;
+            }
+
             ContratosGrpcPrueba.Agregar(resp, "sellos", ContratosGrpcPrueba.Crear(
                 "ProcesosProgramados.SelloBitacoraDatos",
                 ("sello_id", Id),

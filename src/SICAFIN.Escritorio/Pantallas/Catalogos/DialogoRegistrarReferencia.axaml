@@ -70,11 +70,17 @@
             </StackPanel>
           </diseno:GrillaCamposAdaptativa>
           <StackPanel Spacing="4">
-            <TextBlock x:Name="EtiquetaArticuloReferencia" Text="Identificador del artículo normativo *" Classes="etiqueta-campo" />
-            <TextBox x:Name="ArticuloReferencia" MaxLength="36" Text="{Binding ArticuloReferencia, Mode=TwoWay}"
-                     AutomationProperties.LabeledBy="{Binding #EtiquetaArticuloReferencia}" />
-            <TextBlock Text="Ingrese el identificador de un artículo ya registrado. No se consulta un catálogo externo."
-                       Classes="ayuda-campo" TextWrapping="Wrap" />
+            <TextBlock x:Name="EtiquetaNormaReferencia" Text="Norma vigente *" Classes="etiqueta-campo" />
+            <ComboBox x:Name="NormaReferencia" ItemsSource="{Binding NormasReferencia}" DisplayMemberBinding="{Binding Etiqueta}"
+                      SelectedItem="{Binding NormaReferencia, Mode=TwoWay}" AutomationProperties.LabeledBy="{Binding #EtiquetaNormaReferencia}" />
+            <Button x:Name="ConsultarNormasReferencia" Content="Consultar normas vigentes" Command="{Binding ConsultarNormasReferenciaCommand}" />
+            <TextBlock x:Name="EtiquetaArticuloReferencia" Text="Artículo normativo *" Classes="etiqueta-campo" />
+            <ComboBox x:Name="ArticuloReferencia" ItemsSource="{Binding ArticulosReferencia}"
+                      DisplayMemberBinding="{Binding Etiqueta}"
+                      SelectedItem="{Binding ArticuloReferencia, Mode=TwoWay}"
+                      AutomationProperties.LabeledBy="{Binding #EtiquetaArticuloReferencia}" />
+            <Button x:Name="ConsultarArticulosReferencia" Content="Consultar artículos vigentes" Command="{Binding ConsultarArticulosReferenciaCommand}" />
+            <SelectableTextBlock Text="{Binding AvisoArticulosReferencia}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
           </StackPanel>
         </StackPanel>
       </StackPanel>

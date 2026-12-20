@@ -1,8 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaDivisionTerritorial"
              x:DataType="pan:PantallaDivisionTerritorialViewModel">
@@ -13,12 +17,27 @@
                                RutaNavegacion="Inicio › Administración › Organización › División territorial y relaciones"
                                Subtitulo="Administra provincias, cantones, parroquias INEC y los tipos de relación entre personas.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-primario" Content="Registrar o actualizar"
-                  Command="{Binding AbrirFormularioElementoCommand}" IsEnabled="{Binding PuedeEditar}" />
+          <Button Classes="boton-primario" Content="Registrar elemento"
+                  Command="{Binding NuevoElementoCommand}" IsEnabled="{Binding PuedeEscribir}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <ProgressBar IsIndeterminate="True" Height="3" IsVisible="{Binding Ocupado}" />
-      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+      <ui:FAProgressRing Width="22" Height="22" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando la operación actual" AutomationProperties.LiveSetting="Polite" />
+      <ui:FAInfoBar IsOpen="{Binding ErrorConsultaTerritorial, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Severity="Error" IsClosable="False" Title="No se pudo actualizar el catálogo"
+                    AutomationProperties.LiveSetting="Polite">
+        <SelectableTextBlock Text="{Binding ErrorConsultaTerritorial}" TextWrapping="Wrap" />
+        <ui:FAInfoBar.ActionButton>
+          <Button Content="Reintentar consulta" Command="{Binding ListarCatalogosCommand}"
+                  AutomationProperties.Name="Reintentar consulta de catálogos" />
+        </ui:FAInfoBar.ActionButton>
+      </ui:FAInfoBar>
+      <StackPanel Spacing="16">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="4" ColumnSpacing="12" RowSpacing="12">
+          <tarjetas:TarjetaKpi Etiqueta="Provincias" Valor="{Binding TablaProvincias.Paginador.TotalRegistros}" />
+          <tarjetas:TarjetaKpi Etiqueta="Cantones" Valor="{Binding TablaCantones.Paginador.TotalRegistros}" />
+          <tarjetas:TarjetaKpi Etiqueta="Parroquias" Valor="{Binding TablaParroquias.Paginador.TotalRegistros}" />
+          <tarjetas:TarjetaKpi Etiqueta="Tipos de relación" Valor="{Binding TablaTiposRelacion.Paginador.TotalRegistros}" />
+        </diseno:GrillaCamposAdaptativa>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Consultar división territorial" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -44,30 +63,166 @@
                                  IsVisible="{Binding ResumenElemento, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
         </Border>
+        <TabControl AutomationProperties.Name="Catálogos territoriales">
+        <TabItem Header="Provincias">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Provincias" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <tablas:TablaTexto DataContext="{Binding TablaProvincias}" />
+            <tablas:TablaEstandar AnchoMinimoContenido="520" IsVisible="{Binding TablaProvincias.Paginador.HayResultados}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="120,*,48" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="1" Text="PROVINCIA" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding TablaProvincias.Paginador.Elementos}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaTexto">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="120,*,48" ColumnSpacing="12">
+                          <TextBlock Grid.Column="0" Text="{Binding C1}" ToolTip.Tip="{Binding C1}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="1" Text="{Binding C2}" ToolTip.Tip="{Binding C2}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <Button Grid.Column="2" Classes="boton-icono" IsVisible="{Binding $parent[pan:PantallaDivisionTerritorial].((pan:PantallaDivisionTerritorialViewModel)DataContext).PuedeEscribir}"
+                                  Command="{Binding $parent[pan:PantallaDivisionTerritorial].((pan:PantallaDivisionTerritorialViewModel)DataContext).EditarProvinciaCommand}" CommandParameter="{Binding}"
+                                  AutomationProperties.Name="Editar registro territorial" ToolTip.Tip="Editar registro territorial">
+                            <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" />
+                          </Button>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding TablaProvincias.Paginador}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <prim:EstadoVacio Titulo="Sin registros para mostrar" IsVisible="{Binding TablaProvincias.Paginador.Vacio}" />
           </StackPanel>
         </Border>
+        </TabItem>
+        <TabItem Header="Cantones">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Cantones" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <tablas:TablaTexto DataContext="{Binding TablaCantones}" />
+            <tablas:TablaEstandar AnchoMinimoContenido="520" IsVisible="{Binding TablaCantones.Paginador.HayResultados}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="110,120,*,48" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="1" Text="PROVINCIA" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="2" Text="CANTÓN" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding TablaCantones.Paginador.Elementos}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaTexto">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="110,120,*,48" ColumnSpacing="12">
+                          <TextBlock Grid.Column="0" Text="{Binding C1}" ToolTip.Tip="{Binding C1}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="1" Text="{Binding C2}" ToolTip.Tip="{Binding C2}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="2" Text="{Binding C3}" ToolTip.Tip="{Binding C3}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <Button Grid.Column="3" Classes="boton-icono" IsVisible="{Binding $parent[pan:PantallaDivisionTerritorial].((pan:PantallaDivisionTerritorialViewModel)DataContext).PuedeEscribir}"
+                                  Command="{Binding $parent[pan:PantallaDivisionTerritorial].((pan:PantallaDivisionTerritorialViewModel)DataContext).EditarCantonCommand}" CommandParameter="{Binding}"
+                                  AutomationProperties.Name="Editar registro territorial" ToolTip.Tip="Editar registro territorial">
+                            <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" />
+                          </Button>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding TablaCantones.Paginador}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <prim:EstadoVacio Titulo="Sin registros para mostrar" IsVisible="{Binding TablaCantones.Paginador.Vacio}" />
           </StackPanel>
         </Border>
+        </TabItem>
+        <TabItem Header="Parroquias">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Parroquias" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <tablas:TablaTexto DataContext="{Binding TablaParroquias}" />
+            <tablas:TablaEstandar AnchoMinimoContenido="520" IsVisible="{Binding TablaParroquias.Paginador.HayResultados}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="96,96,*,108,48" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="1" Text="CANTÓN" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="2" Text="PARROQUIA" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="3" Text="TIPO" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding TablaParroquias.Paginador.Elementos}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaTexto">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="96,96,*,108,48" ColumnSpacing="12">
+                          <TextBlock Grid.Column="0" Text="{Binding C1}" ToolTip.Tip="{Binding C1}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="1" Text="{Binding C2}" ToolTip.Tip="{Binding C2}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="2" Text="{Binding C3}" ToolTip.Tip="{Binding C3}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="3" Text="{Binding C4}" ToolTip.Tip="{Binding C4}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <Button Grid.Column="4" Classes="boton-icono" IsVisible="{Binding $parent[pan:PantallaDivisionTerritorial].((pan:PantallaDivisionTerritorialViewModel)DataContext).PuedeEscribir}"
+                                  Command="{Binding $parent[pan:PantallaDivisionTerritorial].((pan:PantallaDivisionTerritorialViewModel)DataContext).EditarParroquiaCommand}" CommandParameter="{Binding}"
+                                  AutomationProperties.Name="Editar registro territorial" ToolTip.Tip="Editar registro territorial">
+                            <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" />
+                          </Button>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding TablaParroquias.Paginador}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <prim:EstadoVacio Titulo="Sin registros para mostrar" IsVisible="{Binding TablaParroquias.Paginador.Vacio}" />
           </StackPanel>
         </Border>
+        </TabItem>
+        <TabItem Header="Tipos de relación">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Tipos de relación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <tablas:TablaTexto DataContext="{Binding TablaTiposRelacion}" />
+            <tablas:TablaEstandar AnchoMinimoContenido="520" IsVisible="{Binding TablaTiposRelacion.Paginador.HayResultados}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="*,152,48" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Text="RELACIÓN" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="1" Text="GRADO MÁXIMO" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding TablaTiposRelacion.Paginador.Elementos}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaTexto">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="*,152,48" ColumnSpacing="12">
+                          <TextBlock Grid.Column="0" Text="{Binding C1}" ToolTip.Tip="{Binding C1}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Grid.Column="1" Text="{Binding C2}" ToolTip.Tip="{Binding C2}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <Button Grid.Column="2" Classes="boton-icono" IsVisible="{Binding $parent[pan:PantallaDivisionTerritorial].((pan:PantallaDivisionTerritorialViewModel)DataContext).PuedeEscribir}"
+                                  Command="{Binding $parent[pan:PantallaDivisionTerritorial].((pan:PantallaDivisionTerritorialViewModel)DataContext).EditarRelacionCommand}" CommandParameter="{Binding}"
+                                  AutomationProperties.Name="Editar registro territorial" ToolTip.Tip="Editar registro territorial">
+                            <material:MaterialIcon Kind="PencilOutline" Width="18" Height="18" />
+                          </Button>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding TablaTiposRelacion.Paginador}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <prim:EstadoVacio Titulo="Sin registros para mostrar" IsVisible="{Binding TablaTiposRelacion.Paginador.Vacio}" />
           </StackPanel>
         </Border>
+        </TabItem>
+        </TabControl>
       </StackPanel>
     </StackPanel>
   </ScrollViewer>

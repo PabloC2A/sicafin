@@ -26,7 +26,20 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
     public partial string CodigoEnte { get; set; } = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TieneErrorConsulta))]
+    public partial string? ErrorConsulta { get; private set; }
+
+    [ObservableProperty] public partial string MensajeCatalogosVacios { get; private set; } = MensajeSinConsulta;
+
+    private const string MensajeSinConsulta = "Consulte los catálogos registrados o cambie el filtro por ente.";
+
+    public bool TieneErrorConsulta => !string.IsNullOrWhiteSpace(ErrorConsulta);
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ConteoEntes))]
     public partial IReadOnlyList<CatalogoExternoDatosContrato> Catalogos { get; private set; } = [];
+
+    public int ConteoEntes => Catalogos.Select(c => c.EnteCodigo).Distinct(StringComparer.OrdinalIgnoreCase).Count();
 
     /// <summary>Paginación local de los catálogos de la consulta vigente.</summary>
     public PaginadorLista<CatalogoExternoDatosContrato> PaginadorCatalogos { get; } = new();
@@ -36,21 +49,24 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
 
     partial void OnCodigoEnteChanged(string value)
     {
+        ConsultarCommand.Cancel();
         Catalogos = [];
-        Mensaje = null;
+        ErrorConsulta = null;
+        MensajeCatalogosVacios = MensajeSinConsulta;
     }
 
     [RelayCommand]
     private async Task ConsultarAsync(CancellationToken ct)
     {
-        if (!PuedeEditar)
+        if (UsuarioActualId is null || Ocupado)
         {
             return;
         }
 
         var codigoEnte = CodigoEnte?.Trim() ?? string.Empty;
         Catalogos = [];
-        Mensaje = null;
+        ErrorConsulta = null;
+        MensajeCatalogosVacios = MensajeSinConsulta;
         Ocupado = true;
         try
         {
@@ -65,9 +81,9 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
 
             if (!respuesta.Exito || respuesta.Error is not null)
             {
-                PublicarAviso(TipoNotificacion.Error, string.IsNullOrWhiteSpace(respuesta.Error?.Mensaje)
+                ErrorConsulta = string.IsNullOrWhiteSpace(respuesta.Error?.Mensaje)
                     ? "No se pudo consultar los catálogos externos."
-                    : respuesta.Error.Mensaje, respuesta.Error?.Codigo);
+                    : respuesta.Error.Mensaje;
                 NotificarErrorSesion(respuesta.Error?.Codigo);
                 return;
             }
@@ -75,7 +91,7 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
             Catalogos = respuesta.Catalogos.ToArray();
             if (Catalogos.Count == 0)
             {
-                Mensaje = codigoEnte.Length == 0
+                MensajeCatalogosVacios = codigoEnte.Length == 0
                     ? "No encontramos catálogos externos registrados."
                     : "No encontramos catálogos para el ente indicado.";
             }
@@ -84,7 +100,7 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
         {
             if (!ct.IsCancellationRequested)
             {
-                PublicarAviso(TipoNotificacion.Error, "No se pudo consultar. Compruebe la conexión e intente nuevamente.");
+                ErrorConsulta = "No se pudo consultar. Compruebe la conexión e intente nuevamente.";
                 NotificarErrorSesion(error.Trailers.GetValue("codigo-error"));
             }
         }
@@ -105,6 +121,8 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
     protected override void LimpiarFormulario()
     {
         CodigoEnte = string.Empty;
+        ErrorConsulta = null;
+        MensajeCatalogosVacios = MensajeSinConsulta;
         Catalogos = [];
         LimpiarReferencia();
     }
@@ -115,6 +133,7 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
     private void CancelarOperacionesCatalogos()
     {
         ConsultarCommand.Cancel();
+        ConsultarArticulosReferenciaCommand.Cancel();
         ConfirmarReferenciaCommand.Cancel();
         VerificarCommand.Cancel();
     }

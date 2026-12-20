@@ -115,7 +115,8 @@ public abstract class PantallaOperativaViewModel(CanalServicio canal) : Pantalla
         string mensajeError,
         CancellationToken ct,
         Action? limpiar = null,
-        bool limpiarAnteCualquierFallo = false)
+        bool limpiarAnteCualquierFallo = false,
+        Action<string>? mostrarErrorEnVista = null)
         where T : class =>
         EjecutarConsultaAsync(
             () => UsuarioActualId is not null && !Ocupado,
@@ -131,7 +132,8 @@ public abstract class PantallaOperativaViewModel(CanalServicio canal) : Pantalla
             () => false,
             mensajeError,
             ct,
-            limpiarAnteCualquierFallo: limpiarAnteCualquierFallo);
+            limpiarAnteCualquierFallo: limpiarAnteCualquierFallo,
+            mostrarErrorEnVista: mostrarErrorEnVista);
 
     /// <summary>Escritura idempotente con identificador de comando generado por el canal.</summary>
     protected Task EscribirAsync<T>(

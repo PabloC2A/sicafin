@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
+using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -32,7 +33,106 @@ public sealed partial class PantallaCatalogosExternosViewModel
     [ObservableProperty] public partial string? TipoRegistroReferencia { get; set; }
     [ObservableProperty] public partial string? EventoReferencia { get; set; }
     [ObservableProperty] public partial string? AniosReferencia { get; set; }
-    [ObservableProperty] public partial string? ArticuloReferencia { get; set; }
+
+    [ObservableProperty] public partial IReadOnlyList<OpcionArticuloReferencia> ArticulosReferencia { get; private set; } = [];
+    [ObservableProperty] public partial OpcionArticuloReferencia? ArticuloReferencia { get; set; }
+    [ObservableProperty] public partial string? AvisoArticulosReferencia { get; private set; }
+
+    [ObservableProperty] public partial IReadOnlyList<OpcionNormaCatalogo> NormasReferencia { get; private set; } = [];
+    [ObservableProperty] public partial OpcionNormaCatalogo? NormaReferencia { get; set; }
+
+    partial void OnNormaReferenciaChanged(OpcionNormaCatalogo? value)
+    {
+        ConsultarArticulosReferenciaCommand.Cancel();
+        ArticuloReferencia = null;
+        ArticulosReferencia = [];
+        AvisoArticulosReferencia = null;
+    }
+
+    [RelayCommand]
+    private async Task ConsultarNormasReferenciaAsync(CancellationToken ct)
+    {
+        if (!MostrarReferencia || !MostrarPolitica || !PuedeEditar)
+        {
+            return;
+        }
+
+        var version = VersionSesion;
+        var (normas, aviso) = await ConsultasRapidasCanal.ListarNormasAsync(
+            Canal, Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), ct);
+        if (!ct.IsCancellationRequested && VersionSesion == version && MostrarReferencia && MostrarPolitica)
+        {
+            NormaReferencia = null;
+            NormasReferencia = normas;
+            AvisoArticulosReferencia = aviso ?? (normas.Count == 0 ? "No hay normas vigentes disponibles." : null);
+        }
+    }
+
+    public sealed record OpcionArticuloReferencia(Guid Id, string Etiqueta);
+
+    [RelayCommand]
+    private async Task ConsultarArticulosReferenciaAsync(CancellationToken ct)
+    {
+        if (!MostrarReferencia || !MostrarPolitica || !PuedeEditar)
+        {
+            return;
+        }
+
+        if (NormaReferencia is not { } norma)
+        {
+            AvisoArticulosReferencia = "Seleccione una norma antes de consultar sus artículos.";
+            return;
+        }
+
+        var version = VersionSesion;
+        ArticuloReferencia = null;
+        ArticulosReferencia = [];
+        AvisoArticulosReferencia = null;
+        try
+        {
+            using var llamada = Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>()
+                .ConsultarNormasYObligacionesAsync(new ConsultarNormasYObligacionesSolicitud { SoloVigentes = true, NormaId = norma.NormaId },
+                    deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync;
+            if (!ct.IsCancellationRequested && VersionSesion == version && MostrarReferencia && MostrarPolitica)
+            {
+                if (respuesta.Exito && respuesta.Error is null && NormaReferencia == norma)
+                {
+                    var normas = respuesta.Normas.ToLookup(norma => norma.NormaId);
+                    ArticulosReferencia = respuesta.Articulos
+                        .Where(articulo => Uuid(articulo.ArticuloId) != Guid.Empty && !string.IsNullOrWhiteSpace(articulo.Numero))
+                        .Select(articulo => new OpcionArticuloReferencia(Uuid(articulo.ArticuloId),
+                            $"{normas[articulo.NormaId].FirstOrDefault()?.Titulo ?? "Norma"} · Artículo {articulo.Numero}"))
+                        .ToArray();
+                }
+
+                AvisoArticulosReferencia = ArticulosReferencia.Count == 0
+                    ? "No hay artículos vigentes disponibles para esta sesión."
+                    : null;
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (RpcException)
+        {
+            if (!ct.IsCancellationRequested && VersionSesion == version && MostrarReferencia && MostrarPolitica)
+            {
+                AvisoArticulosReferencia = "No se pudo consultar el catálogo de artículos. Reintente.";
+            }
+        }
+    }
+
+    partial void OnTipoReferenciaChanged(OpcionReferencia? value)
+    {
+        ConsultarNormasReferenciaCommand.Cancel();
+        ConsultarArticulosReferenciaCommand.Cancel();
+        NormaReferencia = null;
+        NormasReferencia = [];
+        ArticuloReferencia = null;
+        ArticulosReferencia = [];
+        AvisoArticulosReferencia = null;
+    }
 
     public bool MostrarJerarquia => TipoReferencia?.Codigo == TipoJerarquia;
     public bool MostrarPolitica => TipoReferencia?.Codigo == TipoPolitica;
@@ -82,17 +182,21 @@ public sealed partial class PantallaCatalogosExternosViewModel
             TipoRegistroReferencia?.Trim() is { Length: > 0 and <= 200 } registro &&
             EventoReferencia?.Trim() is { Length: > 0 and <= 200 } evento &&
             SoporteReferencia?.Codigo is "FISICO" or "DIGITAL" &&
-            Guid.TryParseExact(ArticuloReferencia?.Trim(), "D", out var articulo) && articulo != Guid.Empty)
+            ArticuloReferencia is { } articulo && ArticulosReferencia.Contains(articulo))
         {
             return new DatosReferencia(TipoPolitica, null,
-                new PoliticaReferencia(Guid.Empty, registro, SoporteReferencia.Codigo, evento, anios, articulo));
+                new PoliticaReferencia(Guid.Empty, registro, SoporteReferencia.Codigo, evento, anios, articulo.Id));
+        }
+
+        if (MostrarPolitica)
+        {
+            PublicarAviso(TipoNotificacion.Error, "Complete los datos de retención y seleccione un artículo vigente.");
+            return null;
         }
 
         PublicarAviso(TipoNotificacion.Error, MostrarJerarquia
             ? "Ingrese un nivel entero no negativo, un nombre y un ejemplo."
-            : MostrarPolitica
-                ? "Complete el registro, el soporte, el evento de inicio, el plazo en años y el identificador del artículo."
-                : "Seleccione qué tabla de referencia desea registrar.");
+            : "Seleccione qué tabla de referencia desea registrar.");
         return null;
     }
 
@@ -228,7 +332,11 @@ public sealed partial class PantallaCatalogosExternosViewModel
         MostrarReferencia = false;
         TipoReferencia = SoporteReferencia = null;
         NivelReferencia = NombreReferencia = EjemploReferencia = TipoRegistroReferencia =
-            EventoReferencia = AniosReferencia = ArticuloReferencia = null;
+            EventoReferencia = AniosReferencia = null;
+        ArticuloReferencia = null;
+        ArticulosReferencia = [];
+        AvisoArticulosReferencia = null;
+        ConsultarArticulosReferenciaCommand.Cancel();
     }
 
     private static Guid Uuid(string valor) => Guid.TryParseExact(valor, "D", out var id) ? id : Guid.Empty;

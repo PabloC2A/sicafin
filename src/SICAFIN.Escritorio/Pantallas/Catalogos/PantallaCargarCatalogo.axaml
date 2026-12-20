@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -102,7 +103,7 @@
         </Border>
       </StackPanel>
       <StackPanel Spacing="8">
-        <ProgressBar IsVisible="{Binding Ocupado}" IsIndeterminate="True" Height="3" />
+        <ui:FAProgressRing Width="22" Height="22" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando la operación actual" AutomationProperties.LiveSetting="Polite" />
         <diseno:GrillaCamposAdaptativa AnchoColapso="700" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="8">
           <CheckBox x:Name="ConfirmarCarga" VerticalAlignment="Center" IsChecked="{Binding Confirmada, Mode=TwoWay}" IsEnabled="{Binding PuedeEditar}"
                     Content="Revisé los datos y confirmo la carga." />
