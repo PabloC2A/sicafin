@@ -455,6 +455,9 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
 
     private void ActualizarOcupado() => Ocupado = _escrituraActiva || _consultando || _cargandoArchivo;
 
+    protected static bool EsErrorAcceso(string? codigo) =>
+        codigo is "E-SEG-SESION" or "E-SEG-SESION-VENCIDA" or "E-SEG-PERMISO" or "E-SEG-PERMISO-DENEGADO" or "E-SEG-DENEGADO";
+
     private void NotificarFalloConsulta(
         string? codigo,
         string? mensaje,
@@ -466,7 +469,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
         Action<string>? mostrarErrorEnVista)
     {
         ConsultaFallida = true;
-        var limpiar = debeLimpiar || codigo is "E-SEG-PERMISO-DENEGADO" or "E-SEG-PERMISO" or "E-SEG-SESION";
+        var limpiar = debeLimpiar || EsErrorAcceso(codigo);
         if (limpiar)
         {
             limpiarEnAccesoDenegado();

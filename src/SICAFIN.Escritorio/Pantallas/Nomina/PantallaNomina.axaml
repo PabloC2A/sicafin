@@ -17,7 +17,14 @@
                                Subtitulo="Prepare ajustes, liquide el rol, revise los resultados y apruebe su contabilización.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeOperarNomina}" />
+                  Command="{Binding PrecargarDesdeSesionCommand}">
+            <Button.IsEnabled>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="PuedeOperarNomina" />
+                <Binding Path="PuedeEditar" />
+              </MultiBinding>
+            </Button.IsEnabled>
+          </Button>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" Width="24" Height="24" HorizontalAlignment="Left" AutomationProperties.Name="Operación en curso" AutomationProperties.LiveSetting="Polite" />
@@ -113,7 +120,7 @@
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
               <tablas:TablaEstandar.Filas>
-                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorDetalles.Elementos}">
+                <ListBox Classes="tabla-virtualizada" ScrollViewer.VerticalScrollBarVisibility="Disabled" ItemsSource="{Binding PaginadorDetalles.Elementos}">
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaDetalleRolPagosTabla">
                       <Border Classes="fila-datos">

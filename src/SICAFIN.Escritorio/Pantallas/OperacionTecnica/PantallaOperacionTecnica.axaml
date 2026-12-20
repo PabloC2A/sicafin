@@ -72,7 +72,7 @@
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
-                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding TablaSellos.Paginador.Elementos}">
+                    <ListBox Classes="tabla-virtualizada" ScrollViewer.VerticalScrollBarVisibility="Disabled" ItemsSource="{Binding TablaSellos.Paginador.Elementos}">
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaTexto">
                           <Border Classes="fila-datos">

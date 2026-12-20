@@ -88,6 +88,7 @@ public sealed partial class PantallaAdoptarResolucionViewModel
                 _resolucionesConsultadas = true;
                 _filtroResolucionesAplicado = filtro;
                 var sesionId = SesionId;
+                var seleccionAnterior = SesionSeleccionada;
                 _recargandoSesiones = true;
                 try
                 {
@@ -99,13 +100,21 @@ public sealed partial class PantallaAdoptarResolucionViewModel
                         var etiqueta = $"{EtiquetasGobierno.TextoTipoOrgano(sesion.TipoOrgano)} · {sesion.InicioUtc} · {quorum}";
                         SesionesDisponibles.Add(new OpcionSesionConsultada(sesion.SesionId, etiqueta));
                     }
-                    SesionSeleccionada = SesionesDisponibles.FirstOrDefault(s => s.SesionId == sesionId);
+                    var coincidencia = SesionesDisponibles.FirstOrDefault(s => s.SesionId == sesionId);
+                    if (coincidencia is null && filtro.Length > 0 && seleccionAnterior?.SesionId == sesionId && seleccionAnterior is not null)
+                    {
+                        // El filtro oculta resultados, pero no cambia la sesión que se está editando.
+                        SesionesDisponibles.Insert(0, seleccionAnterior);
+                        coincidencia = seleccionAnterior;
+                    }
+
+                    SesionSeleccionada = coincidencia;
                 }
                 finally
                 {
                     _recargandoSesiones = false;
                 }
-                SesionId = SesionSeleccionada?.SesionId;
+                SesionId = SesionSeleccionada?.SesionId ?? (filtro.Length > 0 ? sesionId : null);
 
                 ResolucionSeleccionada = null;
                 _resolucionesEnTabla.Clear();

@@ -76,7 +76,7 @@
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
               <tablas:TablaEstandar.Filas>
-                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding TablaProvincias.Paginador.Elementos}">
+                <ListBox Classes="tabla-virtualizada" ScrollViewer.VerticalScrollBarVisibility="Disabled" ItemsSource="{Binding TablaProvincias.Paginador.Elementos}">
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaTexto">
                       <Border Classes="fila-datos">
@@ -122,7 +122,7 @@
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
               <tablas:TablaEstandar.Filas>
-                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding TablaCantones.Paginador.Elementos}">
+                <ListBox Classes="tabla-virtualizada" ScrollViewer.VerticalScrollBarVisibility="Disabled" ItemsSource="{Binding TablaCantones.Paginador.Elementos}">
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaTexto">
                       <Border Classes="fila-datos">
@@ -170,7 +170,7 @@
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
               <tablas:TablaEstandar.Filas>
-                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding TablaParroquias.Paginador.Elementos}">
+                <ListBox Classes="tabla-virtualizada" ScrollViewer.VerticalScrollBarVisibility="Disabled" ItemsSource="{Binding TablaParroquias.Paginador.Elementos}">
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaTexto">
                       <Border Classes="fila-datos">
@@ -217,7 +217,7 @@
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
               <tablas:TablaEstandar.Filas>
-                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding TablaTiposRelacion.Paginador.Elementos}">
+                <ListBox Classes="tabla-virtualizada" ScrollViewer.VerticalScrollBarVisibility="Disabled" ItemsSource="{Binding TablaTiposRelacion.Paginador.Elementos}">
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaTexto">
                       <Border Classes="fila-datos">

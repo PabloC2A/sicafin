@@ -1,6 +1,7 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 
 namespace SICAFIN.Escritorio.Controles.Tablas;
 
@@ -38,10 +39,7 @@ public sealed partial class TablaEstandar : UserControl
     {
         InitializeComponent();
         _visor = this.FindControl<ScrollViewer>("VisorTabla");
-        if (_visor is not null)
-        {
-            _visor.ScrollChanged += (_, _) => ActualizarAnchoContenido();
-        }
+
     }
 
     /// <summary>Ancho efectivo compartido entre la cabecera y las filas.</summary>
@@ -100,6 +98,33 @@ public sealed partial class TablaEstandar : UserControl
         }
 
         ActualizarAnchoContenido();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (_visor is not null)
+        {
+            _visor.ScrollChanged += AlCambiarDesplazamiento;
+        }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_visor is not null)
+        {
+            _visor.ScrollChanged -= AlCambiarDesplazamiento;
+        }
+
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void AlCambiarDesplazamiento(object? sender, ScrollChangedEventArgs e)
+    {
+        if (e.ViewportDelta.X != 0)
+        {
+            ActualizarAnchoContenido();
+        }
     }
 
     private void ActualizarAnchoMinimo(Grid grilla)

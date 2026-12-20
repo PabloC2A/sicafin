@@ -136,6 +136,7 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
 
     private void CancelarOperacionesCatalogos()
     {
+        Ocupado = false;
         ConsultarCommand.Cancel();
         ConsultarNormasReferenciaCommand.Cancel();
         ConsultarArticulosReferenciaCommand.Cancel();

@@ -330,7 +330,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         {
             PublicarAviso(_consultaExitosa ? TipoNotificacion.Exito : TipoNotificacion.Advertencia, _consultaExitosa
                 ? Mensaje is null ? "Operación confirmada." : $"Operación confirmada. {Mensaje}"
-                : $"El servidor confirmó la operación. Consulte para actualizar los datos. {Mensaje}");
+                : ($"El servidor confirmó la operación. Consulte para actualizar los datos. {Mensaje}").TrimEnd());
         }
     }
 
@@ -426,7 +426,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
 
     private void NotificarErrorConsulta(string? codigo, string? mensaje, string? operacion)
     {
-        if (codigo is "E-SEG-SESION" or "E-SEG-SESION-VENCIDA" or "E-SEG-PERMISO" or "E-SEG-PERMISO-DENEGADO" or "E-SEG-DENEGADO")
+        if (EsErrorAcceso(codigo))
         {
             LimpiarFormulario();
         }
@@ -738,7 +738,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
                 {
                     PublicarAviso(_consultaExitosa ? TipoNotificacion.Exito : TipoNotificacion.Advertencia, _consultaExitosa
                         ? Mensaje is null ? "Operación confirmada." : $"Operación confirmada. {Mensaje}"
-                        : $"El servidor confirmó la operación. Consulte para actualizar los datos. {Mensaje}");
+                        : ($"El servidor confirmó la operación. Consulte para actualizar los datos. {Mensaje}").TrimEnd());
                 }
             }
             finally

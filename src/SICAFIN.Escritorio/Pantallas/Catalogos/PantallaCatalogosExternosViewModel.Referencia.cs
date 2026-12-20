@@ -97,7 +97,7 @@ public sealed partial class PantallaCatalogosExternosViewModel
                 .ConsultarNormasYObligacionesAsync(new ConsultarNormasYObligacionesSolicitud { SoloVigentes = true, NormaId = norma.NormaId },
                     deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: ct);
             var respuesta = await llamada.ResponseAsync;
-            if (!ct.IsCancellationRequested && VersionSesion == version && MostrarReferencia && MostrarPolitica)
+            if (!ct.IsCancellationRequested && EsSesionVigente(version) && MostrarReferencia && MostrarPolitica && NormaReferencia == norma)
             {
                 if (!respuesta.Exito || respuesta.Error is not null)
                 {
@@ -126,11 +126,12 @@ public sealed partial class PantallaCatalogosExternosViewModel
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
         }
-        catch (RpcException)
+        catch (RpcException error)
         {
-            if (!ct.IsCancellationRequested && VersionSesion == version && MostrarReferencia && MostrarPolitica)
+            if (!ct.IsCancellationRequested && EsSesionVigente(version) && MostrarReferencia && MostrarPolitica && NormaReferencia == norma)
             {
                 AvisoArticulosReferencia = "No se pudo consultar el catálogo de artículos. Reintente.";
+                NotificarErrorSesion(error.Trailers.GetValue("codigo-error"));
             }
         }
     }
@@ -342,6 +343,9 @@ public sealed partial class PantallaCatalogosExternosViewModel
     private void LimpiarReferencia()
     {
         MostrarReferencia = false;
+        ConsultarNormasReferenciaCommand.Cancel();
+        NormaReferencia = null;
+        NormasReferencia = [];
         TipoReferencia = SoporteReferencia = null;
         NivelReferencia = NombreReferencia = EjemploReferencia = TipoRegistroReferencia =
             EventoReferencia = AniosReferencia = null;

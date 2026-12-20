@@ -116,6 +116,10 @@ public sealed class ConsultarGobiernoEscritorioPruebas
             vm.ConfirmaActaFirmada = true;
 
             await vm.BuscarResolucionesCommand.ExecuteAsync(null);
+            transporte.SinCoincidencias = true;
+            vm.BusquedaResoluciones = "sin coincidencias";
+            await vm.BuscarResolucionesCommand.ExecuteAsync(null);
+            Assert.True(vm.PaginadorResoluciones.Vacio);
             vm.DesconectarSelector();
 
             Assert.Equal(sesionId, vm.SesionId);
@@ -193,6 +197,8 @@ public sealed class ConsultarGobiernoEscritorioPruebas
         public List<IMessage> ConsultasSesiones { get; } = [];
         public bool DenegarSegundaConsultaSesiones { get; init; }
 
+        public bool SinCoincidencias { get; set; }
+
         private readonly string _sesionId = Guid.CreateVersion7().ToString("D");
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
@@ -225,6 +231,11 @@ public sealed class ConsultarGobiernoEscritorioPruebas
             }
 
             var respSes = ContratosGrpcPrueba.Crear("Gobierno.ConsultarSesionesYResolucionesRespuesta", ("exito", true));
+            if (SinCoincidencias)
+            {
+                return ContratosGrpcPrueba.Enmarcar(respSes);
+            }
+
             for (var i = 0; i < 9; i++)
             {
                 var sesId = _sesionId;
