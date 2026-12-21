@@ -13,4 +13,7 @@ public interface IPantalla
 
     /// <summary>Permisos requeridos para habilitar la pantalla al usuario autenticado.</summary>
     IReadOnlyList<string> Permisos { get; }
+
+    /// <summary>Indica que esta pantalla es el acceso principal de su sección.</summary>
+    bool EsAccesoPrincipalDeSeccion => false;
 }

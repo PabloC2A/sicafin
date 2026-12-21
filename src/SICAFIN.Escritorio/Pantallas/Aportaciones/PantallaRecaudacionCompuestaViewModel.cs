@@ -334,7 +334,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                 TablaPoliticas.Cargar(r.Politicas.Select(static p => new FilaTexto(
                     p.Codigo,
                     $"v{p.NumeroVersion}",
-                    FormatearDolares(p.MontoReferencialCentavos),
+                    FormatosOperativos.FormatearDolares(p.MontoReferencialCentavos),
                     p.Periodicidad,
                     $"{p.VigenteDesde} · {p.CantidadReglas.ToString(CultureInfo.InvariantCulture)} regla(s)")));
                 PoliticasDisponibles.Clear();
@@ -342,7 +342,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                 {
                     PoliticasDisponibles.Add(new OpcionRecaudacionCatalogo(
                         p.PoliticaCuotaId,
-                        $"{p.Codigo} (v{p.NumeroVersion} · {FormatearDolares(p.MontoReferencialCentavos)} · {p.Periodicidad})"));
+                        $"{p.Codigo} (v{p.NumeroVersion} · {FormatosOperativos.FormatearDolares(p.MontoReferencialCentavos)} · {p.Periodicidad})"));
                 }
 
                 if (PoliticasDisponibles.Count > 0)
@@ -437,7 +437,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                 var d = r.Datos;
                 ResumenRecaudacion = d is null
                     ? "Recaudación compuesta confirmada."
-                    : $"Transacción {d.TransaccionId} · Asiento {d.AsientoId} · Total {FormatearDolares(d.MontoTotalCentavos)} · {d.Aplicaciones.Count} destino(s) aplicados.";
+                    : $"Transacción {d.TransaccionId} · Asiento {d.AsientoId} · Total {FormatosOperativos.FormatearDolares(d.MontoTotalCentavos)} · {d.Aplicaciones.Count} destino(s) aplicados.";
                 AvisarExito(ResumenRecaudacion);
             },
             ct);
@@ -457,15 +457,15 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                 TablaProductosAportacion.Cargar(r.Productos.Select(static p => new FilaTexto(
                     p.Codigo,
                     p.Nombre,
-                    FormatearDolares(p.ValorNominalCentavos),
-                    FormatearDolares(p.AportePeriodicoCentavos),
+                    FormatosOperativos.FormatearDolares(p.ValorNominalCentavos),
+                    FormatosOperativos.FormatearDolares(p.AportePeriodicoCentavos),
                     $"{p.Periodicidad} · {p.Estado}")));
                 ProductosAportacionDisponibles.Clear();
                 foreach (var p in r.Productos)
                 {
                     ProductosAportacionDisponibles.Add(new OpcionRecaudacionCatalogo(
                         p.ProductoAportacionId,
-                        $"{p.Codigo} — {p.Nombre} ({FormatearDolares(p.ValorNominalCentavos)})"));
+                        $"{p.Codigo} — {p.Nombre} ({FormatosOperativos.FormatearDolares(p.ValorNominalCentavos)})"));
                 }
 
                 if (ProductosAportacionDisponibles.Count > 0)
@@ -542,7 +542,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                 var c = r.Datos;
                 ResumenCuentaAportaciones = c is null
                     ? "Sin cuenta de aportaciones registrada."
-                    : $"Cuenta {c.NumeroCuenta} ({c.Estado}) · Capital {FormatearDolares(c.CapitalAportadoCentavos)} · Certificados: {c.CertificadosEmitidos} · Remanente: {FormatearDolares(c.RemanentePendienteCentavos)}.";
+                    : $"Cuenta {c.NumeroCuenta} ({c.Estado}) · Capital {FormatosOperativos.FormatearDolares(c.CapitalAportadoCentavos)} · Certificados: {c.CertificadosEmitidos} · Remanente: {FormatosOperativos.FormatearDolares(c.RemanentePendienteCentavos)}.";
                 AvisarExito(ResumenCuentaAportaciones);
             },
             "No se pudo consultar la cuenta de aportaciones.",
@@ -625,14 +625,14 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                     f.Codigo,
                     f.Nombre,
                     f.Modalidad,
-                    FormatearDolares(f.SaldoDisponibleCentavos),
-                    $"{FormatearDolares(f.ContribucionPeriodicaCentavos)} · {(f.Devolutivo ? "Devolutivo" : "No devolutivo")}")));
+                    FormatosOperativos.FormatearDolares(f.SaldoDisponibleCentavos),
+                    $"{FormatosOperativos.FormatearDolares(f.ContribucionPeriodicaCentavos)} · {(f.Devolutivo ? "Devolutivo" : "No devolutivo")}")));
                 FondosDisponibles.Clear();
                 foreach (var f in r.Fondos)
                 {
                     FondosDisponibles.Add(new OpcionRecaudacionCatalogo(
                         f.FondoId,
-                        $"{f.Codigo} — {f.Nombre} ({FormatearDolares(f.SaldoDisponibleCentavos)})"));
+                        $"{f.Codigo} — {f.Nombre} ({FormatosOperativos.FormatearDolares(f.SaldoDisponibleCentavos)})"));
                 }
 
                 if (FondosDisponibles.Count > 0)
@@ -712,7 +712,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                 deadline: Plazo(20),
                 cancellationToken: token),
             static r => r.Exito ? null : r.Error,
-            r => AvisarExito($"Ingreso al fondo registrado · Saldo resultante: {FormatearDolares(r.Datos?.SaldoResultanteCentavos ?? 0)}."),
+            r => AvisarExito($"Ingreso al fondo registrado · Saldo resultante: {FormatosOperativos.FormatearDolares(r.Datos?.SaldoResultanteCentavos ?? 0)}."),
             ct);
     }
 
@@ -744,7 +744,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                 deadline: Plazo(20),
                 cancellationToken: token),
             static r => r.Exito ? null : r.Error,
-            r => AvisarExito($"Beneficio pagado · Saldo resultante del fondo: {FormatearDolares(r.Datos?.SaldoResultanteCentavos ?? 0)}."),
+            r => AvisarExito($"Beneficio pagado · Saldo resultante del fondo: {FormatosOperativos.FormatearDolares(r.Datos?.SaldoResultanteCentavos ?? 0)}."),
             ct);
     }
 
@@ -763,7 +763,4 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
         centavos = 0;
         return false;
     }
-
-    private static string FormatearDolares(long centavos) =>
-        FormatosOperativos.FormatearDolares(centavos);
 }

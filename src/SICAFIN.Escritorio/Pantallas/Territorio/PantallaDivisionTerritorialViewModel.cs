@@ -209,7 +209,7 @@ public sealed partial class PantallaDivisionTerritorialViewModel : PantallaOpera
     {
         if (PuedeEscribir)
         {
-            AbrirDrawerFlotante(new FormularioDivisionTerritorial(this));
+            AbrirModalFlotante(new FormularioDivisionTerritorial(this), 680);
         }
     }
 

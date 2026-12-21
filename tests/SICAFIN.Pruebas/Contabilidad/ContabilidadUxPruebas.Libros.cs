@@ -33,7 +33,7 @@ public sealed partial class ContabilidadUxPruebas
             new(id, "AS-000012", "2026-12-01", "AJUSTE", "PENDIENTE_APROBACION", "$ 2.345.678,90", "$ 2.345.678,90"),
         ]);
         cierres.PaginadorSocios.RefrescarFuente([
-            new(id, "$ 2.345.678,90", "$ 1.234,56"),
+            new(1, id, "$ 2.345.678,90", "$ 1.234,56"),
         ]);
         VerificarAnchoConsulta(new PantallaContabilidad { DataContext = matriz }, ancho);
         VerificarAnchoConsulta(new PantallaAsientosContables { DataContext = asientos }, ancho);

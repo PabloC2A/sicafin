@@ -7,6 +7,7 @@
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:exp="using:SICAFIN.Escritorio.Controles.Exportacion"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaReportesContables"
              x:DataType="pan:PantallaReportesContablesViewModel">
@@ -21,12 +22,7 @@
       <diseno:EncabezadoPagina
                                Titulo="Reportes contables y exportación"
                                RutaNavegacion="Inicio › Reportes › Reportes contables y exportación"
-                               Subtitulo="Consulta balances, mayor, diario, flujo de efectivo y presupuesto desde el servidor con exportación PDF y Excel.">
-        <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
-        </diseno:EncabezadoPagina.AccionesAdicionales>
-      </diseno:EncabezadoPagina>
+                               Subtitulo="Consulta balances, mayor, diario, flujo de efectivo y presupuesto desde el servidor con exportación PDF y Excel." />
       <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando solicitud" AutomationProperties.LiveSetting="Polite" />
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Reportes básicos" IsVisible="{Binding PuedeBasicos}">
@@ -61,19 +57,17 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Cuenta contable (opcional)" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}"
-                              SelectedItem="{Binding CuentaBasicoSeleccionada}"
-                              HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
-                              AutomationProperties.Name="Cuenta contable del reporte básico (opcional)" />
+                    <form:SelectorBuscable Elementos="{Binding CuentasContablesDisponibles}"
+                                           ElementoSeleccionado="{Binding CuentaBasicoSeleccionada, Mode=TwoWay}"
+                                           PropiedadEtiqueta="Etiqueta"
+                                           MarcadorPosicion="Buscar cuenta contable (opcional)"
+                                           AutomationProperties.Name="Cuenta contable del reporte básico (opcional)" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <WrapPanel HorizontalAlignment="Right" ItemSpacing="16" LineSpacing="8">
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8">
                   <Button Classes="boton-primario" Content="Consultar" Command="{Binding ConsultarBasicoCommand}" />
-                  <WrapPanel ItemSpacing="8" LineSpacing="8">
-                    <Button Classes="boton-secundario" Content="Exportar PDF" Command="{Binding ExportarBasicoPdfCommand}" />
-                    <Button Classes="boton-secundario" Content="Exportar Excel" Command="{Binding ExportarBasicoExcelCommand}" />
-                  </WrapPanel>
+                    <exp:BotonExportacion Classes="boton-secundario" Content="Exportar PDF" Command="{Binding ExportarBasicoPdfCommand}" Clave="basico-pdf" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar reporte básico PDF" />
+                    <exp:BotonExportacion Classes="boton-secundario" Content="Exportar Excel" Command="{Binding ExportarBasicoExcelCommand}" Clave="basico-excel" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar reporte básico Excel" />
                 </WrapPanel>
                 <SelectableTextBlock Text="{Binding ResumenBasico}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenBasico, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -144,12 +138,10 @@
                     </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <WrapPanel HorizontalAlignment="Right" ItemSpacing="16" LineSpacing="8">
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8">
                   <Button Classes="boton-primario" Content="Consultar" Command="{Binding ConsultarOtroCommand}" />
-                  <WrapPanel ItemSpacing="8" LineSpacing="8">
-                    <Button Classes="boton-secundario" Content="Exportar PDF" Command="{Binding ExportarOtroPdfCommand}" />
-                    <Button Classes="boton-secundario" Content="Exportar Excel" Command="{Binding ExportarOtroExcelCommand}" />
-                  </WrapPanel>
+                    <exp:BotonExportacion Classes="boton-secundario" Content="Exportar PDF" Command="{Binding ExportarOtroPdfCommand}" Clave="otro-pdf" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar otro reporte PDF" />
+                    <exp:BotonExportacion Classes="boton-secundario" Content="Exportar Excel" Command="{Binding ExportarOtroExcelCommand}" Clave="otro-excel" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar otro reporte Excel" />
                 </WrapPanel>
                 <SelectableTextBlock Text="{Binding ResumenOtro}" TextWrapping="Wrap"
                                      IsVisible="{Binding ResumenOtro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
@@ -211,21 +203,19 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Cuenta contable (opcional)" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding CuentasContablesDisponibles}"
-                              SelectedItem="{Binding CuentaStreamingSeleccionada}"
-                              HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionCuentaContableCatalogo}"
-                              AutomationProperties.Name="Cuenta contable de la vista previa (opcional)" />
+                    <form:SelectorBuscable Elementos="{Binding CuentasContablesDisponibles}"
+                                           ElementoSeleccionado="{Binding CuentaStreamingSeleccionada, Mode=TwoWay}"
+                                           PropiedadEtiqueta="Etiqueta"
+                                           MarcadorPosicion="Buscar cuenta contable (opcional)"
+                                           AutomationProperties.Name="Cuenta contable de la vista previa (opcional)" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <WrapPanel HorizontalAlignment="Right" ItemSpacing="16" LineSpacing="8">
+                <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8">
                   <Button Classes="boton-primario" Content="Vista previa" Command="{Binding ConsultarStreamingCommand}" />
-                  <WrapPanel ItemSpacing="8" LineSpacing="8">
-                    <Button Classes="boton-secundario" Content="Exportar PDF" HorizontalAlignment="Stretch" Command="{Binding ExportarStreamingPdfCommand}" />
-                    <Button Classes="boton-secundario" Content="Exportar Excel" HorizontalAlignment="Stretch" Command="{Binding ExportarStreamingExcelCommand}" />
+                    <exp:BotonExportacion Classes="boton-secundario" Content="Exportar PDF" HorizontalAlignment="Stretch" Command="{Binding ExportarStreamingPdfCommand}" Clave="stream-pdf" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar vista previa PDF" />
+                    <exp:BotonExportacion Classes="boton-secundario" Content="Exportar Excel" HorizontalAlignment="Stretch" Command="{Binding ExportarStreamingExcelCommand}" Clave="stream-excel" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar vista previa Excel" />
                     <Button Classes="boton-secundario" Content="Abrir" Command="{Binding AbrirStreamingCommand}" IsEnabled="{Binding TieneArchivoStreaming}" />
                     <Button Classes="boton-secundario" Content="Imprimir" Command="{Binding ImprimirStreamingCommand}" />
-                  </WrapPanel>
                 </WrapPanel>
               </StackPanel>
             </Border>

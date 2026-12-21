@@ -16,6 +16,20 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Datos de FilaErrorContable.</summary>
 public sealed record FilaErrorContable(long Fila, string Codigo, string Mensaje);
 
+/// <summary>Concepto de nómina registrado en la sesión actual.</summary>
+public sealed record FilaConceptoSesionTabla(
+    string Codigo,
+    string Nombre,
+    string Tipo,
+    string Calculo,
+    string VigenteDesde);
+
+/// <summary>Contenedor del cajón lateral para crear cuentas contables.</summary>
+public sealed record PanelFormularioCuentaContable(PantallaContabilidadViewModel Pantalla);
+
+/// <summary>Contenedor del cajón lateral para configurar reglas de matriz contable.</summary>
+public sealed record PanelFormularioMatrizContable(PantallaContabilidadViewModel Pantalla);
+
 /// <summary>Opción de un formulario contable.</summary>
 public sealed record OpcionContable(string Codigo, string Nombre);
 
@@ -372,6 +386,8 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         Errores = [];
         RegistrosId = [];
         EvidenciaAprobacion = null;
+        _conceptosSesion.Clear();
+        PaginadorConceptosSesion.RefrescarFuente(_conceptosSesion);
     }
     private void Cancelar()
     {
@@ -544,7 +560,7 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         return respuesta;
     }
 
-    private void Procesar(ResultadoComandoEscritura<ContabilidadRespuesta> resultado)
+    private void Procesar(ResultadoComandoEscritura<ContabilidadRespuesta> resultado, string operacion)
     {
         if (resultado.Estado != EstadoComandoEscritura.Confirmado || resultado.Valor is not { } respuesta)
         {
@@ -566,6 +582,12 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         }
         else if (RegistrosId.Count > 0)
         {
+            CerrarFormularioFlotanteAlExito();
+            if (operacion == "MantenerConceptoNomina")
+            {
+                RegistrarConceptoEnSesion();
+            }
+
             PublicarAviso(TipoNotificacion.Exito, "Operación registrada.");
             _planModificadoPendienteReconsulta = true;
         }

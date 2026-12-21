@@ -32,6 +32,9 @@ public sealed partial class PantallaConsultarTraduccionViewModel(CanalServicio c
     [ObservableProperty]
     public partial TraducirCodigoExternoRespuesta? Resultado { get; private set; }
 
+    [ObservableProperty]
+    public partial bool SinCoincidencias { get; private set; }
+
     protected override void OnPropertyChanged(PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(ListaInterna) or nameof(ValorInterno) or nameof(FechaHecho)
@@ -40,6 +43,7 @@ public sealed partial class PantallaConsultarTraduccionViewModel(CanalServicio c
             // Una respuesta de filtros anteriores no debe reaparecer al terminar una consulta lenta.
             ConsultarCommand.Cancel();
             Resultado = null;
+            SinCoincidencias = false;
             Mensaje = null;
         }
 
@@ -55,6 +59,7 @@ public sealed partial class PantallaConsultarTraduccionViewModel(CanalServicio c
         }
 
         Resultado = null;
+        SinCoincidencias = false;
         Mensaje = null;
         var lista = ListaInterna?.Trim();
         var valor = ValorInterno?.Trim();
@@ -79,13 +84,14 @@ public sealed partial class PantallaConsultarTraduccionViewModel(CanalServicio c
             CatalogoNumero = NumeroCatalogo?.Trim() ?? string.Empty,
         };
 
+        var version = VersionSesion;
         Ocupado = true;
         try
         {
             using var llamada = Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
                 .TraducirCodigoExternoAsync(solicitud, deadline: Canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), cancellationToken: ct);
             var respuesta = await llamada.ResponseAsync;
-            if (ct.IsCancellationRequested)
+            if (ct.IsCancellationRequested || VersionSesion != version)
             {
                 return;
             }
@@ -99,6 +105,7 @@ public sealed partial class PantallaConsultarTraduccionViewModel(CanalServicio c
             }
             else if (!respuesta.Encontrado)
             {
+                SinCoincidencias = true;
                 Mensaje = "No encontramos una homologación para esa fecha.";
             }
             else
@@ -132,5 +139,6 @@ public sealed partial class PantallaConsultarTraduccionViewModel(CanalServicio c
     {
         ListaInterna = ValorInterno = FechaHecho = CodigoEnte = NumeroCatalogo = string.Empty;
         Resultado = null;
+        SinCoincidencias = false;
     }
 }

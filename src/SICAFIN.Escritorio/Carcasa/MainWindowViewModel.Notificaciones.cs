@@ -95,26 +95,28 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void CerrarNotificacion() => LimpiarNotificacion();
 
-    private void AlEmitirAvisoPantalla(PantallaEscrituraViewModel pantalla, AvisoPantalla aviso)
-    {
+    private void AlEmitirAvisoPantalla(PantallaEscrituraViewModel pantalla, AvisoPantalla aviso) =>
+        EjecutarEnHiloUi(() => NotificarAvisoDePantallaActiva(pantalla, aviso));
+
+    private void AlEmitirErrorDeVista(PantallaEscrituraViewModel pantalla, AvisoPantalla aviso) =>
         EjecutarEnHiloUi(() =>
         {
-            if (aviso.SoloEnVista || Volatile.Read(ref _liberado) != 0
-                || (!ReferenceEquals(PantallaActiva, pantalla) && !ReferenceEquals(_bajaContextual, pantalla)))
+            if (PresentaErrorEnModal(pantalla))
             {
-                return;
+                NotificarAvisoDePantallaActiva(pantalla, aviso);
             }
-
-            if (aviso.Tipo == TipoNotificacion.Error
-                && string.Equals(pantalla.MensajeErrorActual, aviso.Mensaje, StringComparison.Ordinal)
-                && PresentaErrorEnModal(pantalla))
-            {
-                return;
-            }
-
-            var mensaje = string.IsNullOrWhiteSpace(aviso.Codigo) ? aviso.Mensaje : $"{aviso.Mensaje} ({aviso.Codigo})";
-            MostrarNotificacion(aviso.Tipo, mensaje);
         });
+
+    private void NotificarAvisoDePantallaActiva(PantallaEscrituraViewModel pantalla, AvisoPantalla aviso)
+    {
+        if (Volatile.Read(ref _liberado) != 0
+            || (!ReferenceEquals(PantallaActiva, pantalla) && !ReferenceEquals(_bajaContextual, pantalla)))
+        {
+            return;
+        }
+
+        var mensaje = string.IsNullOrWhiteSpace(aviso.Codigo) ? aviso.Mensaje : $"{aviso.Mensaje} ({aviso.Codigo})";
+        MostrarNotificacion(aviso.Tipo, mensaje);
     }
 
     private bool PresentaErrorEnModal(PantallaEscrituraViewModel pantalla) =>

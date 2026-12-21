@@ -1,10 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
-             xmlns:kpi="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaFactoresRiesgo"
              x:DataType="pan:PantallaFactoresRiesgoViewModel">
@@ -17,9 +17,6 @@
                                ComandoAccionPrimaria="{Binding AbrirModalRegistroCommand}"
                                MostrarAccionPrimaria="{Binding PuedeEditar}" />
       <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando factores de riesgo" AutomationProperties.LiveSetting="Polite" />
-      <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="12" RowSpacing="12">
-        <kpi:TarjetaKpi Etiqueta="Factores consultados" Valor="{Binding PaginadorFactores.TotalRegistros}" Subtexto="Resultados de la consulta actual" />
-      </diseno:GrillaCamposAdaptativa>
       <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                            TextoBusqueda="{Binding BusquedaElementos, Mode=TwoWay}"
                            MarcadorBusqueda="Buscar factores por descripción…"
@@ -31,11 +28,12 @@
           <tablas:TablaEstandar x:Name="TablaFactoresRiesgo" AnchoMinimoContenido="860"
                                 IsVisible="{Binding !PaginadorFactores.Vacio}">
             <tablas:TablaEstandar.Encabezado>
-              <Grid ColumnDefinitions="150,*,178,96" ColumnSpacing="12">
+              <Grid ColumnDefinitions="150,*,178,96,88" ColumnSpacing="12">
                 <TextBlock Grid.Column="0" Text="DIMENSIÓN" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="1" Text="DESCRIPCIÓN" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="2" Text="PESO (MILLONÉSIMAS)" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                 <TextBlock Grid.Column="3" Text="VERSIÓN" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                <TextBlock Grid.Column="4" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
               </Grid>
             </tablas:TablaEstandar.Encabezado>
             <tablas:TablaEstandar.Filas>
@@ -43,11 +41,36 @@
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="pan:FilaFactorRiesgoTabla">
                     <Border Classes="fila-datos">
-                      <Grid ColumnDefinitions="150,*,178,96" ColumnSpacing="12">
+                      <Grid ColumnDefinitions="150,*,178,96,88" ColumnSpacing="12">
                         <TextBlock Grid.Column="0" Text="{Binding Dimension}" FontWeight="SemiBold" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding Descripcion}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Descripcion}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="2" Classes="entidad-mono" Text="{Binding PesoMillonesimas}" VerticalAlignment="Center" TextAlignment="Right" />
                         <TextBlock Grid.Column="3" Classes="entidad-mono" Text="{Binding Version}" VerticalAlignment="Center" TextAlignment="Right" />
+                        <StackPanel Grid.Column="4" HorizontalAlignment="Center" VerticalAlignment="Center">
+                          <Button Classes="boton-accion-fila" ToolTip.Tip="Ver detalle"
+                                  AutomationProperties.Name="Ver detalle">
+                            <material:MaterialIcon Kind="EyeOutline" Width="18" Height="18" />
+                            <Button.Flyout>
+                              <Flyout Content="{Binding}">
+                                <Flyout.ContentTemplate>
+                                  <DataTemplate x:DataType="pan:FilaFactorRiesgoTabla">
+                                    <StackPanel MaxWidth="420" Spacing="8">
+                                      <TextBlock Text="Detalle del registro" FontWeight="SemiBold" />
+                                      <TextBlock Text="Dimensión" FontWeight="SemiBold" />
+                                      <TextBlock Text="{Binding Dimension}" TextWrapping="Wrap" />
+                                      <TextBlock Text="Descripción" FontWeight="SemiBold" />
+                                      <TextBlock Text="{Binding Descripcion}" TextWrapping="Wrap" />
+                                      <TextBlock Text="Peso (millonésimas)" FontWeight="SemiBold" />
+                                      <TextBlock Text="{Binding PesoMillonesimas}" TextWrapping="Wrap" />
+                                      <TextBlock Text="Versión" FontWeight="SemiBold" />
+                                      <TextBlock Text="{Binding Version}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                  </DataTemplate>
+                                </Flyout.ContentTemplate>
+                              </Flyout>
+                            </Button.Flyout>
+                          </Button>
+                        </StackPanel>
                       </Grid>
                     </Border>
                   </DataTemplate>
@@ -60,7 +83,7 @@
           </tablas:TablaEstandar>
           <prim:EstadoVacio Icono="BandejaVacia"
                             Titulo="Sin factores consultados"
-                            Mensaje="Consulte para listar los factores de riesgo registrados en el servidor."
+                            Mensaje="No hay registros para la consulta actual."
                             MostrarAccion="False">
             <prim:EstadoVacio.IsVisible>
               <MultiBinding Converter="{x:Static BoolConverters.And}">

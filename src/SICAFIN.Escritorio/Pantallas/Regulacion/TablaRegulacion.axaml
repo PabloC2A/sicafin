@@ -18,7 +18,8 @@
         </Grid>
       </tablas:TablaEstandar.Encabezado>
       <tablas:TablaEstandar.Filas>
-        <ListBox Classes="tabla-virtualizada" AutomationProperties.Name="Registros de regulación"
+        <ListBox Classes="tabla-virtualizada" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                 AutomationProperties.Name="Registros de regulación"
                  ItemsSource="{Binding Paginador.Elementos}"
                  SelectedItem="{Binding Seleccionada, Mode=TwoWay}">
           <ListBox.ItemTemplate>

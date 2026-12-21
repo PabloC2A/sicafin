@@ -1,0 +1,86 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PanelLiquidarRolPagos"
+             x:DataType="pan:FormularioLiquidarRolPagos">
+  <dialogos:DialogoFormulario Classes="formulario-lateral"
+                              Titulo="Liquidar rol de pagos"
+                              Subtitulo="Verifique el período contable y agregue ajustes manuales opcionales antes de liquidar."
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              ComandoAceptar="{Binding Pantalla.LiquidarRolDePagosCommand}"
+                              TextoAceptar="Liquidar rol de pagos"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="14" IsEnabled="{Binding Pantalla.PuedeOperarNomina}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Período contable" Classes="etiqueta-campo" />
+          <Border Classes="resumen-operacion">
+            <TextBlock Text="{Binding Pantalla.ResumenPeriodoNomina}" TextWrapping="Wrap" />
+          </Border>
+        </StackPanel>
+        <Expander Header="Referencia avanzada del período">
+          <TextBox Text="{Binding Pantalla.PeriodoNominaId, Mode=TwoWay}"
+                   AutomationProperties.Name="Identificador del período contable"
+                   PlaceholderText="Identificador del período contable" />
+        </Expander>
+
+        <TextBlock Text="Preparar ajustes por concepto (opcional)" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <Expander Header="Referencias avanzadas del ajuste">
+          <diseno:GrillaCamposAdaptativa AnchoColapso="500" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
+            <StackPanel Spacing="4">
+              <TextBlock x:Name="EtiquetaEmpleadoAjusteId" Text="Identificador del empleado" Classes="etiqueta-campo" />
+              <TextBox Text="{Binding Pantalla.EmpleadoAjusteId, Mode=TwoWay}"
+                       AutomationProperties.LabeledBy="{Binding #EtiquetaEmpleadoAjusteId}" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock x:Name="EtiquetaConceptoAjusteId" Text="Identificador del concepto de nómina" Classes="etiqueta-campo" />
+              <TextBox Text="{Binding Pantalla.ConceptoAjusteId, Mode=TwoWay}"
+                       AutomationProperties.LabeledBy="{Binding #EtiquetaConceptoAjusteId}" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock x:Name="EtiquetaValorAjusteTexto" Text="Valor del ajuste (USD)" Classes="etiqueta-campo" />
+              <TextBox Text="{Binding Pantalla.ValorAjusteTexto, Mode=TwoWay}"
+                       AutomationProperties.LabeledBy="{Binding #EtiquetaValorAjusteTexto}" />
+            </StackPanel>
+          </diseno:GrillaCamposAdaptativa>
+        </Expander>
+
+        <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
+          <Button Classes="boton-secundario" Content="Quitar ajuste" Command="{Binding Pantalla.QuitarAjusteNominaCommand}" />
+          <Button Classes="boton-secundario" Content="Agregar ajuste" Command="{Binding Pantalla.AgregarAjusteNominaCommand}" />
+        </WrapPanel>
+
+        <tablas:TablaEstandar x:Name="TablaAjustesNomina" AnchoMinimoContenido="500" IsVisible="{Binding Pantalla.AjustesManuales.Count}">
+          <tablas:TablaEstandar.Encabezado>
+            <Grid ColumnDefinitions="*,*,120" ColumnSpacing="8">
+              <TextBlock Text="EMPLEADO" Classes="encabezado-lista-entidad" />
+              <TextBlock Grid.Column="1" Text="CONCEPTO" Classes="encabezado-lista-entidad" />
+              <TextBlock Grid.Column="2" Text="VALOR" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+            </Grid>
+          </tablas:TablaEstandar.Encabezado>
+          <tablas:TablaEstandar.Filas>
+            <ListBox Classes="tabla-virtualizada"
+                     ItemsSource="{Binding Pantalla.AjustesManuales}"
+                     SelectedItem="{Binding Pantalla.AjusteSeleccionado, Mode=TwoWay}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="pan:FilaAjusteNominaEntrada">
+                  <Border Classes="fila-datos">
+                    <Grid ColumnDefinitions="*,*,120" ColumnSpacing="8">
+                      <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding EmpleadoReferencia}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding ConceptoReferencia}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="2" Text="{Binding ValorTexto}" TextAlignment="Right" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </tablas:TablaEstandar.Filas>
+        </tablas:TablaEstandar>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

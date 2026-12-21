@@ -28,25 +28,42 @@ public sealed class DivisionTerritorialPresentacionPruebas
             AsistentePresentacionAvalonia.EnVentana(vista, () =>
             {
                 var pestanas = vista.GetVisualDescendants().OfType<TabControl>().Single();
-                Assert.Equal(4, pestanas.ItemCount);
+                Assert.Equal(3, pestanas.ItemCount);
                 for (var indice = 0; indice < pestanas.ItemCount; indice++)
                 {
                     pestanas.SelectedIndex = indice;
                     Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-                    var tabla = vista.GetVisualDescendants().OfType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>()
-                        .Single(t => t.IsEffectivelyVisible);
-                    Assert.True(tabla.Bounds.Width > 0 && tabla.Bounds.Width <= ancho);
-                    Assert.Single(tabla.GetVisualDescendants().OfType<ListBox>().Single().Items);
-                    var editar = Assert.Single(tabla.GetVisualDescendants().OfType<Button>(),
-                        boton => AutomationProperties.GetName(boton) == "Editar registro territorial");
-                    Assert.Equal("Editar registro territorial", ToolTip.GetTip(editar));
+                    var tablas = vista.GetVisualDescendants().OfType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>()
+                        .Where(tabla => tabla.IsEffectivelyVisible).ToArray();
+                    Assert.Equal(indice == 0 ? 2 : 1, tablas.Length);
+
                     if (indice == 0)
                     {
-                        editar.Command!.Execute(editar.CommandParameter);
-                        Assert.True(modelo.FormularioFlotanteEsLateral);
-                        Assert.Equal("01", modelo.ProvinciaId);
-                        Assert.Equal("Pichincha", modelo.ProvinciaNombre);
-                        modelo.CerrarFormularioFlotanteCommand.Execute(null);
+                        Grid grilla = Assert.IsAssignableFrom<Grid>(vista.FindControl<Grid>("CatalogosBreves"));
+                        Assert.Equal(ancho == 1560 ? 2 : 1, grilla.ColumnDefinitions.Count);
+                        Assert.Equal(ancho == 1560 ? 1 : 2, grilla.RowDefinitions.Count);
+                        Assert.InRange(Math.Abs(tablas[0].Bounds.Width - tablas[1].Bounds.Width), 0, 1);
+                    }
+
+                    foreach (var tabla in tablas)
+                    {
+                        Assert.InRange(tabla.Bounds.Width, 1, ancho);
+                        Assert.Single(Assert.Single(tabla.GetVisualDescendants().OfType<ListBox>()).Items);
+                        var editar = Assert.Single(tabla.GetVisualDescendants().OfType<Button>(),
+                            boton => AutomationProperties.GetName(boton) == "Editar registro territorial");
+                        Assert.Equal("Editar registro territorial", ToolTip.GetTip(editar));
+                        Assert.Contains("boton-accion-fila", editar.Classes);
+                        Assert.Contains(tabla.GetVisualDescendants().OfType<TextBlock>(),
+                            encabezado => encabezado.Text == "ACCIONES" && encabezado.Classes.Contains("encabezado-lista-entidad"));
+                        if (tabla == tablas[0] && indice == 0)
+                        {
+                            editar.Command!.Execute(editar.CommandParameter);
+                            Assert.True(modelo.MostrarFormularioFlotante);
+                            Assert.False(modelo.FormularioFlotanteEsLateral);
+                            Assert.Equal("01", modelo.ProvinciaId);
+                            Assert.Equal("Pichincha", modelo.ProvinciaNombre);
+                            modelo.CerrarFormularioFlotanteCommand.Execute(null);
+                        }
                     }
                 }
             }, ancho, 900);

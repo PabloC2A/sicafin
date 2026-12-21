@@ -47,6 +47,10 @@ public sealed partial class PantallaCatalogosExternosViewModel
         ArticuloReferencia = null;
         ArticulosReferencia = [];
         AvisoArticulosReferencia = null;
+        if (value is not null && MostrarReferencia && MostrarPolitica && PuedeEditar && ConsultarArticulosReferenciaCommand.CanExecute(null))
+        {
+            ConsultarArticulosReferenciaCommand.Execute(null);
+        }
     }
 
     [RelayCommand]
@@ -129,6 +133,10 @@ public sealed partial class PantallaCatalogosExternosViewModel
         ArticuloReferencia = null;
         ArticulosReferencia = [];
         AvisoArticulosReferencia = null;
+        if (value?.Codigo == TipoPolitica && MostrarReferencia && PuedeEditar && ConsultarNormasReferenciaCommand.CanExecute(null))
+        {
+            ConsultarNormasReferenciaCommand.Execute(null);
+        }
     }
 
     public bool MostrarJerarquia => TipoReferencia?.Codigo == TipoJerarquia;
@@ -310,7 +318,7 @@ public sealed partial class PantallaCatalogosExternosViewModel
         {
             LimpiarReferencia();
             PublicarAviso(TipoNotificacion.Exito, Guid.TryParseExact(registro, "D", out _)
-                ? $"Política de retención registrada. Identificador: {registro}."
+                ? "Política de retención registrada correctamente."
                 : $"Jerarquía normativa registrada. Nivel: {registro}.");
         }
         else

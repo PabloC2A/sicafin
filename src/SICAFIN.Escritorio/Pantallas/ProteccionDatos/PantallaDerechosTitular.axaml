@@ -5,6 +5,7 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:exp="using:SICAFIN.Escritorio.Controles.Exportacion"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaDerechosTitular"
              x:DataType="pan:PantallaDerechosTitularViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -113,8 +114,8 @@
                 </WrapPanel>
                 <form:CampoTexto Etiqueta="Detalle de excepción legal" Texto="{Binding DetalleExcepcionLegal}" />
                 <WrapPanel>
-                  <Button Classes="boton-primario" Content="Exportar portabilidad" Command="{Binding ExportarPortabilidadCommand}" Margin="0,0,8,4" />
-                  <Button Classes="boton-secundario" Content="Guardar archivo local" Command="{Binding GuardarExportacionCommand}"
+                  <exp:BotonExportacion Classes="boton-primario" Content="Exportar portabilidad" Command="{Binding ExportarPortabilidadCommand}" Clave="derechos-portabilidad" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar datos de portabilidad" Margin="0,0,8,4" />
+                  <exp:BotonExportacion Classes="boton-secundario" Content="Guardar archivo local" Command="{Binding GuardarExportacionCommand}" Clave="derechos-guardar" Confirmacion="{Binding ConfirmacionExportacion}"
                           IsVisible="{Binding TieneArchivoExportado}" Margin="0,0,0,4" />
                 </WrapPanel>
                 <SelectableTextBlock Text="{Binding ResumenExportacion}" TextWrapping="Wrap"

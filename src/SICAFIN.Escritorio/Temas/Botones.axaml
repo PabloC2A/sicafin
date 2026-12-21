@@ -315,4 +315,31 @@
     <Setter Property="MinHeight" Value="40" />
     <Setter Property="CornerRadius" Value="6" />
   </Style>
+  <Style Selector="Button.boton-exportacion /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.18" />
+        <BrushTransition Property="BorderBrush" Duration="0:0:0.18" />
+        <ThicknessTransition Property="BorderThickness" Duration="0:0:0.18" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.boton-exportacion:exportando">
+    <Style.Animations>
+      <Animation Duration="0:0:0.7"
+                 IterationCount="Infinite"
+                 PlaybackDirection="Alternate">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="0.95" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="0.62" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="Button.boton-exportacion:confirmada /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource ColorExitoOscuro}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
 </Styles>

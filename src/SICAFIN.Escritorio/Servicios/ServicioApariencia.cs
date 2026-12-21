@@ -27,6 +27,7 @@ internal interface IAlmacenPreferenciaApariencia
 /// <summary>Preferencia local de apariencia del equipo; no modifica la sesión ni los datos financieros.</summary>
 public sealed partial class ServicioApariencia : IServicioApariencia
 {
+    private readonly Lock _cicloVida = new();
     private readonly IAlmacenPreferenciaApariencia? _almacen;
     private readonly IDetectorTemaSistema _detectorTemaSistema;
     private int _liberado;
@@ -71,15 +72,23 @@ public sealed partial class ServicioApariencia : IServicioApariencia
             return;
         }
 
-        if (_platformSettings is null && AdaptadorUiAvalonia.ObtenerPlatformSettings(out var contextoUi) is { } settings)
+        lock (_cicloVida)
         {
-            _contextoUi = contextoUi;
-            _platformSettings = settings;
-            settings.ColorValuesChanged += AlCambiarColoresSistema;
-        }
-        else if (_contextoUi is null)
-        {
-            _contextoUi = AdaptadorUiAvalonia.CapturarContextoUiSiActivo();
+            if (Volatile.Read(ref _liberado) != 0)
+            {
+                return;
+            }
+
+            if (_platformSettings is null && AdaptadorUiAvalonia.ObtenerPlatformSettings(out var contextoUi) is { } settings)
+            {
+                _contextoUi = contextoUi;
+                _platformSettings = settings;
+                settings.ColorValuesChanged += AlCambiarColoresSistema;
+            }
+            else if (_contextoUi is null)
+            {
+                _contextoUi = AdaptadorUiAvalonia.CapturarContextoUiSiActivo();
+            }
         }
 
         var tema = Modo switch
@@ -94,15 +103,25 @@ public sealed partial class ServicioApariencia : IServicioApariencia
             return;
         }
 
-        if (Modo == ModoApariencia.Sistema)
+        IDisposable? vigilanteAnterior;
+        lock (_cicloVida)
         {
-            _vigilanteSistema ??= _detectorTemaSistema.ObservarCambios(NotificarCambioSistemaEnUi);
-        }
-        else
-        {
-            _vigilanteSistema?.Dispose();
+            if (Volatile.Read(ref _liberado) != 0)
+            {
+                return;
+            }
+
+            if (Modo == ModoApariencia.Sistema)
+            {
+                _vigilanteSistema ??= _detectorTemaSistema.ObservarCambios(NotificarCambioSistemaEnUi);
+                return;
+            }
+
+            vigilanteAnterior = _vigilanteSistema;
             _vigilanteSistema = null;
         }
+
+        vigilanteAnterior?.Dispose();
     }
 
     /// <inheritdoc />
@@ -141,13 +160,23 @@ public sealed partial class ServicioApariencia : IServicioApariencia
             return;
         }
 
-        _vigilanteSistema?.Dispose();
-        _vigilanteSistema = null;
-        if (_platformSettings is not null)
+        IDisposable? vigilante;
+        IPlatformSettings? settings;
+        lock (_cicloVida)
         {
-            _platformSettings.ColorValuesChanged -= AlCambiarColoresSistema;
+            vigilante = _vigilanteSistema;
+            settings = _platformSettings;
+            _vigilanteSistema = null;
             _platformSettings = null;
+            _contextoUi = null;
         }
+
+        if (settings is not null)
+        {
+            settings.ColorValuesChanged -= AlCambiarColoresSistema;
+        }
+
+        vigilante?.Dispose();
     }
 
     internal static ThemeVariant ResolverTemaSistema(bool? appsUsaTemaClaro, PlatformThemeVariant? temaPlataforma) =>
@@ -161,8 +190,21 @@ public sealed partial class ServicioApariencia : IServicioApariencia
             "SICAFIN",
             "apariencia.json");
 
-    private void NotificarCambioSistemaEnUi() =>
-        AdaptadorUiAvalonia.EjecutarEnContextoOActual(_contextoUi, ActualizarTemaSistema);
+    private void NotificarCambioSistemaEnUi()
+    {
+        SynchronizationContext? contexto;
+        lock (_cicloVida)
+        {
+            if (Volatile.Read(ref _liberado) != 0)
+            {
+                return;
+            }
+
+            contexto = _contextoUi;
+        }
+
+        AdaptadorUiAvalonia.EjecutarEnContextoOActual(contexto, ActualizarTemaSistema);
+    }
 
     private void AlCambiarColoresSistema(object? sender, PlatformColorValues e) =>
         NotificarCambioSistemaEnUi();
@@ -190,7 +232,13 @@ public sealed partial class ServicioApariencia : IServicioApariencia
             Trace.TraceWarning("No se pudo consultar el tema del sistema Windows: {0}", ex.GetType().Name);
         }
 
-        return ResolverTemaSistema(appsUsaTemaClaro, _platformSettings?.GetColorValues().ThemeVariant);
+        IPlatformSettings? settings;
+        lock (_cicloVida)
+        {
+            settings = _platformSettings;
+        }
+
+        return ResolverTemaSistema(appsUsaTemaClaro, settings?.GetColorValues().ThemeVariant);
     }
 
     private sealed record PreferenciaApariencia(string? Modo, string? Mode = null);

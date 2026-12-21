@@ -31,6 +31,9 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
     public partial bool SoloActivos { get; set; }
 
     [ObservableProperty]
+    public partial string TextoBusqueda { get; set; } = string.Empty;
+
+    [ObservableProperty]
     public partial IReadOnlyList<FilaProductoAhorro> Productos { get; private set; } = [];
 
     /// <summary>Paginación local de los productos consultados.</summary>
@@ -74,7 +77,36 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
     }
 
     partial void OnProductosChanged(IReadOnlyList<FilaProductoAhorro> value) =>
-        PaginadorProductos.RefrescarFuente(value);
+        AplicarFiltroLocal();
+
+    partial void OnTextoBusquedaChanged(string value) =>
+        AplicarFiltroLocal();
+
+    private void AplicarFiltroLocal()
+    {
+        var texto = TextoBusqueda.Trim();
+        var filtrados = texto.Length == 0
+            ? Productos
+            : Productos.Where(p =>
+                p.Codigo.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                || p.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase)).ToArray();
+        PaginadorProductos.RefrescarFuente(filtrados);
+    }
+
+    private bool _suprimirAvisoConsulta;
+
+    private async Task ConsultarSilenciosoAsync(CancellationToken ct)
+    {
+        _suprimirAvisoConsulta = true;
+        try
+        {
+            await ConsultarAsync(ct);
+        }
+        finally
+        {
+            _suprimirAvisoConsulta = false;
+        }
+    }
 
     [RelayCommand]
     private async Task ConsultarAsync(CancellationToken ct)
@@ -85,8 +117,12 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
         }
 
         var soloActivos = SoloActivos;
-        Productos = [];
-        Mensaje = null;
+        var silencioso = _suprimirAvisoConsulta;
+        if (!silencioso)
+        {
+            Productos = [];
+            Mensaje = null;
+        }
         Ocupado = true;
         try
         {
@@ -101,19 +137,25 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
 
             if (respuesta.Error is { } error)
             {
-                PublicarAviso(TipoNotificacion.Error, string.IsNullOrWhiteSpace(error.Mensaje) ? "No se pudo consultar los productos de ahorro." : error.Mensaje, error.Codigo);
-                NotificarErrorSesion(error.Codigo);
+                if (!silencioso)
+                {
+                    PublicarAviso(TipoNotificacion.Error, string.IsNullOrWhiteSpace(error.Mensaje) ? "No se pudo consultar los productos de ahorro." : error.Mensaje, error.Codigo);
+                    NotificarErrorSesion(error.Codigo);
+                }
                 return;
             }
 
             Productos = respuesta.Productos.Select(Mapear).ToArray();
-            Mensaje = Productos.Count == 0
-                ? (soloActivos ? "No encontramos productos de ahorro activos." : "No encontramos productos de ahorro.")
-                : null;
+            if (!silencioso)
+            {
+                Mensaje = Productos.Count == 0
+                    ? (soloActivos ? "No encontramos productos de ahorro activos." : "No encontramos productos de ahorro.")
+                    : null;
+            }
         }
         catch (RpcException error)
         {
-            if (!ct.IsCancellationRequested)
+            if (!ct.IsCancellationRequested && !silencioso)
             {
                 PublicarAviso(TipoNotificacion.Error, "No se pudo consultar. Compruebe la conexión e intente nuevamente.");
                 NotificarErrorSesion(error.Trailers.GetValue("codigo-error"));
@@ -133,6 +175,7 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
     {
         CancelarOperaciones();
         SoloActivos = false;
+        TextoBusqueda = string.Empty;
     }
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
@@ -209,14 +252,12 @@ public sealed partial class PantallaNormativaViewModel(CanalServicio canal) : Pa
             : "Sin tasas registradas";
 
         return new FilaProductoAhorro(
-            producto.Codigo, producto.Nombre, estado, FormatearUsd(producto.MontoMinimoAperturaCentavos),
-            condiciones is null ? "No informado" : FormatearUsd(condiciones.SaldoMinimoCentavos), tasas,
+            producto.Codigo, producto.Nombre, estado, FormatosOperativos.FormatearDolares(producto.MontoMinimoAperturaCentavos),
+            condiciones is null ? "No informado" : FormatosOperativos.FormatearDolares(condiciones.SaldoMinimoCentavos), tasas,
             Guid.TryParseExact(producto.ProductoId, "D", out var productoId) ? productoId : Guid.Empty, producto.Estado,
             Guid.TryParseExact(condiciones?.VersionProductoId, "D", out var versionProductoId) ? versionProductoId : Guid.Empty,
             Guid.TryParseExact(producto.EvaluacionRiesgoId, "D", out var evaluacionId) && evaluacionId != Guid.Empty);
     }
-
-    private static string FormatearUsd(long centavos) => FormatosOperativos.FormatearDolares(centavos);
 
     private static string FormatearTasa(TasaAhorroDatos tasa)
     {

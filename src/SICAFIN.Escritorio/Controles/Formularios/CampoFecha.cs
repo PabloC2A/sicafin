@@ -4,6 +4,8 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace SICAFIN.Escritorio.Controles.Formularios;
 
@@ -11,6 +13,14 @@ namespace SICAFIN.Escritorio.Controles.Formularios;
 public sealed class CampoFecha : CalendarDatePicker
 {
     private TextBox? _entrada;
+    private Calendar? _calendario;
+    private CalendarMode _modoNavegacion = CalendarMode.Month;
+    private bool _navegacionPendiente;
+    private bool _interaccionCalendarioPendiente;
+    private bool _partesConectadas;
+    private bool _adjunto;
+    private int _generacionPlantilla;
+    private int _tokenNavegacion;
     private string _ultimoTexto = string.Empty;
 
     /// <summary>Inicializa el formato del escritorio institucional ecuatoriano.</summary>
@@ -28,15 +38,54 @@ public sealed class CampoFecha : CalendarDatePicker
     /// <inheritdoc />
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
-        if (_entrada is not null)
+        DesconectarPartes();
+        _generacionPlantilla++;
+        base.OnApplyTemplate(e);
+        _calendario = e.NameScope.Find<Calendar>("PART_Calendar");
+        var popup = e.NameScope.Find<Popup>("PART_Popup");
+        if (popup is not null)
         {
-            _entrada.TextChanged -= AlCambiarTexto;
-            _entrada.RemoveHandler(TextInputEvent, AlIngresarTexto);
-            _entrada.RemoveHandler(KeyDownEvent, AlPulsarTecla);
+            popup.ShouldUseOverlayLayer = true;
+            popup.IsLightDismissEnabled = true;
+        }
+        _entrada = e.NameScope.Find<TextBox>("PART_TextBox");
+        ConectarPartes();
+    }
+
+    /// <inheritdoc />
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        _adjunto = false;
+        _generacionPlantilla++;
+        _navegacionPendiente = false;
+        _interaccionCalendarioPendiente = false;
+        _tokenNavegacion++;
+        DesconectarPartes();
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    /// <inheritdoc />
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _adjunto = true;
+        ConectarPartes();
+    }
+
+    private void ConectarPartes()
+    {
+        if (!_adjunto || _partesConectadas)
+        {
+            return;
         }
 
-        base.OnApplyTemplate(e);
-        _entrada = e.NameScope.Find<TextBox>("PART_TextBox");
+        CalendarClosed += AlCerrarCalendario;
+        if (_calendario is not null)
+        {
+            _calendario.AddHandler(PointerReleasedEvent, AlLiberarCalendario, RoutingStrategies.Tunnel, handledEventsToo: true);
+            _calendario.AddHandler(KeyDownEvent, AlPulsarTeclaCalendario, RoutingStrategies.Tunnel, handledEventsToo: true);
+            _calendario.DisplayModeChanged += AlCambiarModoCalendario;
+        }
         if (_entrada is not null)
         {
             _ultimoTexto = _entrada.Text ?? string.Empty;
@@ -44,20 +93,100 @@ public sealed class CampoFecha : CalendarDatePicker
             _entrada.AddHandler(TextInputEvent, AlIngresarTexto, RoutingStrategies.Tunnel);
             _entrada.AddHandler(KeyDownEvent, AlPulsarTecla, RoutingStrategies.Tunnel);
         }
+
+        _partesConectadas = true;
     }
 
-    /// <inheritdoc />
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    private void DesconectarPartes()
     {
+        if (!_partesConectadas)
+        {
+            return;
+        }
+
+        CalendarClosed -= AlCerrarCalendario;
+        if (_calendario is not null)
+        {
+            _calendario.RemoveHandler(PointerReleasedEvent, AlLiberarCalendario);
+            _calendario.RemoveHandler(KeyDownEvent, AlPulsarTeclaCalendario);
+            _calendario.DisplayModeChanged -= AlCambiarModoCalendario;
+        }
         if (_entrada is not null)
         {
             _entrada.TextChanged -= AlCambiarTexto;
             _entrada.RemoveHandler(TextInputEvent, AlIngresarTexto);
             _entrada.RemoveHandler(KeyDownEvent, AlPulsarTecla);
-            _entrada = null;
         }
 
-        base.OnDetachedFromVisualTree(e);
+        _partesConectadas = false;
+    }
+
+    private void AlLiberarCalendario(object? sender, PointerReleasedEventArgs e)
+    {
+        _navegacionPendiente = false;
+        _interaccionCalendarioPendiente = true;
+        LimpiarInteraccionPendienteAlFinalizarEvento();
+    }
+
+    private void AlPulsarTeclaCalendario(object? sender, KeyEventArgs e)
+    {
+        _navegacionPendiente = false;
+        _interaccionCalendarioPendiente = true;
+        LimpiarInteraccionPendienteAlFinalizarEvento();
+    }
+
+    private void LimpiarInteraccionPendienteAlFinalizarEvento()
+    {
+        var generation = _generacionPlantilla;
+        var calendarioActual = _calendario;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_generacionPlantilla == generation && ReferenceEquals(_calendario, calendarioActual))
+            {
+                _interaccionCalendarioPendiente = false;
+            }
+        });
+    }
+
+    private void AlCambiarModoCalendario(object? sender, CalendarModeChangedEventArgs e)
+    {
+        if (sender is Calendar calendario && IsDropDownOpen && _interaccionCalendarioPendiente)
+        {
+            _modoNavegacion = calendario.DisplayMode;
+            _navegacionPendiente = true;
+            _interaccionCalendarioPendiente = false;
+            var tokenNavegacion = ++_tokenNavegacion;
+            var generation = _generacionPlantilla;
+            var calendarioActual = calendario;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_generacionPlantilla == generation && _tokenNavegacion == tokenNavegacion && ReferenceEquals(_calendario, calendarioActual) && IsDropDownOpen)
+                {
+                    _navegacionPendiente = false;
+                }
+            });
+        }
+    }
+
+    private void AlCerrarCalendario(object? sender, EventArgs e)
+    {
+        if (!_navegacionPendiente || _calendario is null)
+        {
+            return;
+        }
+
+        _navegacionPendiente = false;
+        var tokenNavegacion = ++_tokenNavegacion;
+        var generation = _generacionPlantilla;
+        var calendarioActual = _calendario;
+        SetCurrentValue(IsDropDownOpenProperty, true);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_adjunto && _generacionPlantilla == generation && _tokenNavegacion == tokenNavegacion && IsDropDownOpen && ReferenceEquals(_calendario, calendarioActual))
+            {
+                calendarioActual!.DisplayMode = _modoNavegacion;
+            }
+        });
     }
 
     private static void AlIngresarTexto(object? sender, TextInputEventArgs e)

@@ -28,6 +28,7 @@ public sealed partial class PantallaSociosViewModel : PantallaEscrituraViewModel
     }
 
     public string Titulo => "Lista de socios";
+    public bool EsAccesoPrincipalDeSeccion => true;
     public string Modulo => "Socios";
     public IReadOnlyList<string> Permisos { get; } =
     [

@@ -72,9 +72,9 @@ public sealed class NormativaEscritorioPruebas
                 CambiarTexto("SaldoMinimoAhorro", "5.01");
                 CambiarTexto("TasaInicialAhorro", "4,01234");
                 var resolucion = transporte.ResolucionCatalogoId;
-                var selectorResolucion = Assert.Single(ventana.GetVisualDescendants().OfType<ComboBox>(), c => c.Name == "ResolucionProductoAhorro");
+                var selectorResolucion = Assert.Single(ventana.GetVisualDescendants().OfType<SelectorBuscable>(), c => c.Name == "ResolucionProductoAhorro");
                 Assert.NotEmpty(pantalla.ResolucionesDisponibles);
-                selectorResolucion.SelectedIndex = 0;
+                selectorResolucion.ElementoSeleccionado = pantalla.ResolucionesDisponibles[0];
                 Assert.Single(ventana.GetVisualDescendants().OfType<CampoFecha>(), f => f.Name == "VigenciaProductoAhorro")
                     .SelectedDate = new DateTime(2026, 11, 28);
                 var guardar = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), b => b.Name == "GuardarProductoAhorro");
@@ -215,7 +215,7 @@ public sealed class NormativaEscritorioPruebas
                 Assert.Equal(drawer, Visible<CapaDialogo>("SuperficieAccionAhorro").Lateral);
                 Assert.False(Visible<Button>("MenuAdministracion").IsEffectivelyEnabled);
                 var resolucion = transporte.ResolucionCatalogoId;
-                Visible<ComboBox>("ResolucionAccionAhorro").SelectedIndex = 0;
+                Visible<SelectorBuscable>("ResolucionAccionAhorro").ElementoSeleccionado = pantalla.ResolucionesDisponibles[0];
                 var aceptar = Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("ConfirmarAccionAhorro").Command);
                 if (drawer)
                 {

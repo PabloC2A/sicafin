@@ -20,7 +20,7 @@ public sealed class NavegacionPruebas
     public async Task CatalogoPantallas_DescubrePantallasYMainWindowMuestraLaSeleccionada()
     {
         using var canal = new CanalServicio(new SocketsHttpHandler());
-        var catalogoDescubierto = new CatalogoPantallas(canal, typeof(NavegacionPruebas).Assembly);
+        var catalogoDescubierto = new CatalogoPantallas(canal, static canal => new ComposicionPruebas.PantallaPruebaComposicion(canal));
         var pantalla = catalogoDescubierto.Pantallas.OfType<ComposicionPruebas.PantallaPruebaComposicion>().Single();
         var catalogo = new CatalogoPantallas([pantalla]);
         using var modelo = new MainWindowViewModel(catalogo, canal);
@@ -46,7 +46,7 @@ public sealed class NavegacionPruebas
     {
         using var composicion = new Composicion(
             new SocketsHttpHandler(),
-            ensambladosAdicionales: typeof(NavegacionPruebas).Assembly);
+            fabricasAdicionales: [static canal => new ComposicionPruebas.PantallaPruebaComposicion(canal)]);
         var pantallaOperativa = composicion.Catalogo.Pantallas
             .OfType<ComposicionPruebas.PantallaPruebaComposicion>()
             .Single();
@@ -63,7 +63,7 @@ public sealed class NavegacionPruebas
     public void CatalogoPantallas_InyectaCanalServicioEnPantallasConConstructor()
     {
         using var canal = new CanalServicio(new SocketsHttpHandler());
-        var catalogo = new CatalogoPantallas(canal, typeof(NavegacionPruebas).Assembly);
+        var catalogo = new CatalogoPantallas(canal, static canal => new ComposicionPruebas.PantallaPruebaComposicion(canal));
         var pantalla = catalogo.Pantallas.OfType<ComposicionPruebas.PantallaPruebaComposicion>().Single();
 
         Assert.Same(canal, pantalla.Canal);
@@ -112,7 +112,7 @@ public sealed class NavegacionPruebas
             new SocketsHttpHandler(),
             new OpcionesCanalServicio { MaximoIntentosEscritura = 1 },
             calculadorEspera: _ => TimeSpan.Zero);
-        var catalogo = new CatalogoPantallas(canal, typeof(NavegacionPruebas).Assembly);
+        var catalogo = new CatalogoPantallas(canal, static canal => new ComposicionPruebas.PantallaPruebaComposicion(canal));
 
         await SesionAvalonia.EjecutarAsync(async () =>
         {
@@ -217,7 +217,7 @@ public sealed class NavegacionPruebas
         using var composicion = new Composicion(
             new SocketsHttpHandler(),
             new OpcionesCanalServicio { MaximoIntentosEscritura = 1 },
-            typeof(NavegacionPruebas).Assembly);
+            fabricasAdicionales: static canal => new ComposicionPruebas.PantallaPruebaComposicion(canal));
 
         var campoEvento = typeof(CanalServicio).GetField(
             nameof(CanalServicio.EstadoCambiado),

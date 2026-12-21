@@ -65,18 +65,66 @@ public sealed class TablasRegulacionUxPruebas
         using var manual = new PantallaManualCreditoViewModel(canal);
         using var normas = new PantallaNormasYAlertasViewModel(canal);
         using var parametros = new PantallaParametrosYFeriadosViewModel(canal);
+        using var paramInst = new PantallaParametrosInstitucionalesViewModel(canal);
+        using var paramNorm = new PantallaParametrosNormativosViewModel(canal);
+        using var feriados = new PantallaCalendarioFeriadosViewModel(canal);
         using var riesgo = new PantallaPoliticasRiesgoViewModel(canal);
-        VerificarPantalla(new PantallaCanalesPago { DataContext = canales }, ancho, 1, canales.TablaCanales);
+        VerificarPantallaCanales(new PantallaCanalesPago { DataContext = canales }, ancho, canales);
         VerificarPantalla(new PantallaManualCredito { DataContext = manual }, ancho, 3,
             manual.TablaNiveles, manual.TablaRequisitos, manual.TablaHistorial);
-        VerificarPantalla(new PantallaNormasYAlertas { DataContext = normas }, ancho, 4,
-            normas.TablaNormas, normas.TablaArticulos, normas.TablaObligaciones, normas.TablaAlertas);
+        VerificarPantallaNormas(new PantallaNormasYAlertas { DataContext = normas }, ancho, normas);
         VerificarPantalla(new PantallaParametrosYFeriados { DataContext = parametros }, ancho, 3,
             parametros.TablaParametrosInstitucionales, parametros.TablaParametros, parametros.TablaFeriados);
+        VerificarPantalla(new PantallaParametrosInstitucionales { DataContext = paramInst }, ancho, 1,
+            paramInst.TablaParametrosInstitucionales);
+        VerificarPantalla(new PantallaParametrosNormativos { DataContext = paramNorm }, ancho, 1,
+            paramNorm.TablaParametros);
+        VerificarPantallaFeriados(new PantallaCalendarioFeriados { DataContext = feriados }, ancho, feriados);
         VerificarPantalla(new PantallaPoliticasRiesgo { DataContext = riesgo }, ancho, 3,
             riesgo.TablaBandas, riesgo.TablaProvisiones, riesgo.TablaReglas);
         return Task.CompletedTask;
     });
+
+    private static void VerificarPantallaNormas(Control vista, int ancho, PantallaNormasYAlertasViewModel normas)
+    {
+        VerificarPantalla(vista, ancho, 3, normas.TablaNormas, normas.TablaObligaciones, normas.TablaAlertas);
+        normas.TablaArticulos.Cargar([new FilaTexto("Art. 1", "Resumen", "Vigente", "Expreso", string.Empty, Guid.CreateVersion7().ToString("D"))]);
+        var vistaArticulos = new PantallaNormasYAlertas { DataContext = normas };
+        AsistentePresentacionAvalonia.EnVentana(vistaArticulos, () =>
+        {
+            var pestañas = vistaArticulos.GetVisualDescendants().OfType<TabControl>().First();
+            pestañas.SelectedIndex = 0;
+            vistaArticulos.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            var tablaArticulos = Assert.Single(vistaArticulos.GetVisualDescendants().OfType<TablaEstandar>(), t => t.Name == "TablaArticulosNorma");
+            Assert.True(tablaArticulos.IsEffectivelyVisible);
+        }, ancho);
+    }
+
+    private static void VerificarPantallaCanales(Control vista, int ancho, PantallaCanalesPagoViewModel canales)
+    {
+        canales.PaginadorCanales.RefrescarFuente([new FilaCanalPago(Guid.CreateVersion7().ToString("D"), "VENTANILLA", "1. Mora → 2. Interés → 3. Capital", string.Empty, "MORA, INTERES, CAPITAL")]);
+        AsistentePresentacionAvalonia.EnVentana(vista, () =>
+        {
+            vista.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            var tabla = Assert.Single(vista.GetVisualDescendants().OfType<TablaEstandar>());
+            Assert.True(tabla.IsEffectivelyVisible);
+            Assert.Contains(tabla.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "ACCIONES");
+        }, ancho);
+    }
+
+    private static void VerificarPantallaFeriados(Control vista, int ancho, PantallaCalendarioFeriadosViewModel feriados)
+    {
+        feriados.TablaFeriados.Cargar([new FilaTexto("01/01/2027", "Año Nuevo", "Nacional", "01/01/2027", "Sin término", Guid.CreateVersion7().ToString("D"))]);
+        AsistentePresentacionAvalonia.EnVentana(vista, () =>
+        {
+            vista.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            var tabla = Assert.Single(vista.GetVisualDescendants().OfType<TablaEstandar>(), t => t.Name == "TablaFeriadosCalendario");
+            Assert.True(tabla.IsEffectivelyVisible);
+        }, ancho);
+    }
 
     private static void VerificarPantalla(Control vista, int ancho, int esperadas, params TablaTextoViewModel[] tablas)
     {

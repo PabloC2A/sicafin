@@ -81,10 +81,16 @@ public abstract class PantallaOperativaViewModel(CanalServicio canal) : Pantalla
     /// <summary>Guarda en disco un archivo generado por el servidor, solicitando el destino al usuario.</summary>
     protected async Task GuardarArchivoAsync(string nombreSugerido, byte[] datos, CancellationToken ct)
     {
+        _ = await GuardarArchivoConResultadoAsync(nombreSugerido, datos, ct);
+    }
+
+    /// <summary>Guarda un archivo e indica si el destino confirmó la escritura.</summary>
+    protected async Task<bool> GuardarArchivoConResultadoAsync(string nombreSugerido, byte[] datos, CancellationToken ct)
+    {
         if (_guardador is not { } guardador)
         {
             PublicarAviso(TipoNotificacion.Error, "El selector de destino no está disponible.");
-            return;
+            return false;
         }
 
         try
@@ -92,11 +98,15 @@ public abstract class PantallaOperativaViewModel(CanalServicio canal) : Pantalla
             if (await guardador(nombreSugerido, datos, ct))
             {
                 PublicarAviso(TipoNotificacion.Exito, $"Archivo guardado: {nombreSugerido}.");
+                return true;
             }
+
+            return false;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException)
         {
             PublicarAviso(TipoNotificacion.Error, "No se pudo guardar el archivo en el destino elegido.");
+            return false;
         }
     }
 

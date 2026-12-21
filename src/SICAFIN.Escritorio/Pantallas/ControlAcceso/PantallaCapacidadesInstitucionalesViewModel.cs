@@ -12,6 +12,9 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario modal para configurar una capacidad institucional.</summary>
 public sealed record FormularioCapacidadInstitucional(PantallaCapacidadesInstitucionalesViewModel Pantalla);
 
+/// <summary>Valor exacto del contrato y etiqueta visible para una opción de capacidad.</summary>
+public sealed record OpcionCapacidadInstitucional(string Codigo, string Etiqueta);
+
 /// <summary>Administración de capacidades institucionales habilitadas para la caja de ahorro o comunal.</summary>
 public sealed partial class PantallaCapacidadesInstitucionalesViewModel : PantallaOperativaViewModel, IPantalla
 {
@@ -60,14 +63,21 @@ public sealed partial class PantallaCapacidadesInstitucionalesViewModel : Pantal
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient Cliente =>
         Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
 
-    public IReadOnlyList<string> EstadosDisponibles { get; } = ["ACTIVA", "SOLO_CONSULTA", "DESHABILITADA"];
-    public IReadOnlyList<string> ModalidadesDisponibles { get; } = ["INTERNA", "EXTERNA"];
+    public IReadOnlyList<OpcionCapacidadInstitucional> EstadosDisponibles { get; } =
+        [new("ACTIVA", "Activa"), new("SOLO_CONSULTA", "Solo consulta"), new("DESHABILITADA", "Deshabilitada")];
+    public IReadOnlyList<OpcionCapacidadInstitucional> ModalidadesDisponibles { get; } =
+        [new("INTERNA", "Interna"), new("EXTERNA", "Externa")];
 
     public TablaTextoViewModel TablaCapacidades { get; } = new("CÓDIGO", "CAPACIDAD", "CATEGORÍA", "ESTADO", "MODALIDAD");
 
     [ObservableProperty] public partial string CodigoSeleccionado { get; set; } = string.Empty;
     [ObservableProperty] public partial string NombreSeleccionado { get; set; } = string.Empty;
-    [ObservableProperty] public partial string CategoriaSeleccionada { get; set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CategoriaVisible))]
+    public partial string CategoriaSeleccionada { get; set; } = string.Empty;
+
+    /// <summary>Descripción de categoría sin exponer el código de contrato.</summary>
+    public string CategoriaVisible => EtiquetaVisible(CategoriaSeleccionada);
     [ObservableProperty] public partial bool PuedeDeshabilitarSeleccionada { get; set; }
     [ObservableProperty] public partial bool PermiteExternaSeleccionada { get; set; }
     [ObservableProperty] public partial string EstadoSeleccionado { get; set; } = "ACTIVA";
@@ -96,9 +106,9 @@ public sealed partial class PantallaCapacidadesInstitucionalesViewModel : Pantal
                 TablaCapacidades.Cargar(r.Capacidades.Select(c => new FilaTexto(
                     c.Codigo,
                     c.Nombre,
-                    c.Categoria,
-                    c.Estado,
-                    c.Modalidad,
+                    EtiquetaVisible(c.Categoria),
+                    EtiquetaVisible(c.Estado),
+                    EtiquetaVisible(c.Modalidad),
                     c.Codigo)));
                 AvisarExito($"Se cargaron {r.Capacidades.Count} capacidades institucionales.");
             },
@@ -150,10 +160,16 @@ public sealed partial class PantallaCapacidadesInstitucionalesViewModel : Pantal
                     _porCodigo[r.Capacidad.Codigo] = r.Capacidad;
                 }
 
-                AvisarExito($"Capacidad {CodigoSeleccionado} actualizada a {EstadoSeleccionado} ({ModalidadSeleccionada}).");
+                AvisarExito($"Capacidad {CodigoSeleccionado} actualizada a {EtiquetaVisible(EstadoSeleccionado)} ({EtiquetaVisible(ModalidadSeleccionada)}).");
                 CerrarFormularioFlotanteAlExito();
                 _ = CargarCapacidadesAsync(CancellationToken.None);
             },
             ct);
+    }
+
+    private static string EtiquetaVisible(string codigo)
+    {
+        var texto = codigo.Replace('_', ' ').Trim().ToLower(CultureInfo.CurrentCulture);
+        return texto.Length == 0 ? "—" : char.ToUpper(texto[0], CultureInfo.CurrentCulture) + texto[1..];
     }
 }

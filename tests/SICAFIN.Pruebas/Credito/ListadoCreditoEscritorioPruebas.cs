@@ -44,18 +44,23 @@ public sealed class ListadoCreditoEscritorioPruebas
         Assert.Equal("Nueva", modelo.Busqueda);
         Assert.False(modelo.Cargando);
         Assert.Empty(modelo.ErrorListado);
+        Assert.Equal(8, transporte.TamanoPagina);
     }
 
     private sealed class TransporteListado : HttpMessageHandler
     {
+        public int TamanoPagina { get; private set; }
+
         public TaskCompletionSource Iniciada { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Cancelada { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             using var registro = cancellationToken.Register(() => Cancelada.TrySetResult());
+            byte[] cuerpo = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
+            TamanoPagina = ListarCreditoYSolicitudesPeticion.Parser.ParseFrom(cuerpo[5..]).TamanoPagina;
             Iniciada.TrySetResult();
-            await Cancelada.Task.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
+            await Cancelada.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             return ContratosGrpcPrueba.Enmarcar(new ListarCreditoYSolicitudesRespuesta
             {
                 Exito = true,

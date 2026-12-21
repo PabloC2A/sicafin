@@ -171,7 +171,7 @@
           <SolidColorBrush x:Key="CalendarViewOutOfScopeBackground" Color="#F4F7FA" />
           <SolidColorBrush x:Key="CalendarViewOutOfScopeForeground" Color="#546A76" />
           <SolidColorBrush x:Key="CalendarViewBlackoutForeground" Color="#546A76" />
-          <SolidColorBrush x:Key="CalendarViewTodayForeground" Color="#123042" />
+          <SolidColorBrush x:Key="CalendarViewTodayForeground" Color="#FFFFFF" />
           <SolidColorBrush x:Key="CalendarViewHoverBorderBrush" Color="#1B4965" />
           <SolidColorBrush x:Key="CalendarViewPressedBorderBrush" Color="#1B4965" />
           <SolidColorBrush x:Key="CalendarViewSelectedBorderBrush" Color="#5DC1B9" />
@@ -365,7 +365,7 @@
           <SolidColorBrush x:Key="CalendarViewOutOfScopeBackground" Color="#1D303E" />
           <SolidColorBrush x:Key="CalendarViewOutOfScopeForeground" Color="#A8BBC8" />
           <SolidColorBrush x:Key="CalendarViewBlackoutForeground" Color="#A8BBC8" />
-          <SolidColorBrush x:Key="CalendarViewTodayForeground" Color="#E4EDF2" />
+          <SolidColorBrush x:Key="CalendarViewTodayForeground" Color="#123042" />
           <SolidColorBrush x:Key="CalendarViewHoverBorderBrush" Color="#5DC1B9" />
           <SolidColorBrush x:Key="CalendarViewPressedBorderBrush" Color="#94CADB" />
           <SolidColorBrush x:Key="CalendarViewSelectedBorderBrush" Color="#5DC1B9" />

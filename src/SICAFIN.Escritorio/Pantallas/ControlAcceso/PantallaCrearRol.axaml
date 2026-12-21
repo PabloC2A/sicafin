@@ -56,15 +56,18 @@
               </StackPanel>
 
               <StackPanel Spacing="6">
-                <TextBlock x:Name="EtiquetaIncompatibles" Text="Roles incompatibles (opcional)" Classes="etiqueta-campo" />
-                <TextBlock Text="Escriba el identificador de cada rol incompatible, uno por línea."
-                           Classes="ayuda-campo" TextWrapping="Wrap" />
-                <TextBox x:Name="CampoIncompatibles"
-                         Text="{Binding IncompatiblesTexto, Mode=TwoWay}"
-                         AcceptsReturn="True"
-                         TextWrapping="Wrap"
-                         MinHeight="110"
-                         AutomationProperties.LabeledBy="{Binding #EtiquetaIncompatibles}" />
+                <TextBlock Text="Roles incompatibles (opcional)" Classes="etiqueta-campo" />
+                <TextBlock Text="{Binding MensajeRolesIncompatibles}" Classes="ayuda-campo" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding OpcionesRolesIncompatibles}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="pan:RolIncompatibleOpcion">
+                      <CheckBox Content="{Binding Nombre}" IsChecked="{Binding Seleccionado, Mode=TwoWay}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="Sin permisos coincidentes."
+                           Classes="texto-secundario"
+                           IsVisible="{Binding SinPermisosFiltrados}" />
               </StackPanel>
             </StackPanel>
           </Border>
@@ -143,12 +146,6 @@
                          TextWrapping="Wrap"
                          ToolTip.Tip="{Binding RolSeleccionado.Nombre}"  AutomationProperties.HeadingLevel="2"/>
 
-              <StackPanel Spacing="4" IsVisible="{Binding RolSeleccionado, Converter={x:Static ObjectConverters.IsNotNull}}">
-                <TextBlock Text="Identificador del rol" Classes="etiqueta-campo" />
-                <SelectableTextBlock x:Name="IdentificadorRolSeleccionado" Text="{Binding RolSeleccionado.RolId}"
-                                     Classes="entidad-mono" TextWrapping="Wrap" />
-              </StackPanel>
-
               <ui:FAInfoBar Severity="Warning"
                             IsOpen="{Binding MostrarFormulario}"
                             IsClosable="False"
@@ -156,16 +153,39 @@
                             Message="Cada rol debe declarar explícitamente sus permisos y los roles incompatibles exigidos por norma." />
 
               <StackPanel Spacing="12" IsVisible="{Binding MostrarFormulario}">
-                <TextBlock x:Name="EtiquetaPermisos" Text="Permisos y topes en centavos *" Classes="etiqueta-campo" />
-                <TextBlock Text="Escriba un permiso por línea: código del permiso, punto y coma y tope en centavos, sin decimales."
-                           Classes="ayuda-campo" TextWrapping="Wrap" />
-
-                <TextBox x:Name="CampoPermisos"
-                         Text="{Binding PermisosTexto, Mode=TwoWay}"
-                         AcceptsReturn="True"
-                         TextWrapping="Wrap"
-                         MinHeight="180"
-                         AutomationProperties.LabeledBy="{Binding #EtiquetaPermisos}" />
+                <TextBlock Text="Permisos y topes opcionales" Classes="etiqueta-campo" />
+                <TextBox Text="{Binding BusquedaPermisos, Mode=TwoWay}"
+                         PlaceholderText="Buscar permisos por módulo o nombre"
+                         AutomationProperties.Name="Buscar permisos" />
+                <TextBlock Text="{Binding CantidadPermisosSeleccionados, StringFormat='Permisos seleccionados: {0}'}"
+                           Classes="texto-secundario" />
+                <ItemsControl ItemsSource="{Binding GruposPermisos}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="pan:GrupoPermisosRol">
+                      <StackPanel Spacing="6" Margin="0,6">
+                        <TextBlock Text="{Binding Nombre}" Classes="etiqueta-campo" />
+                        <ItemsControl ItemsSource="{Binding Permisos}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="pan:PermisoRolOpcion">
+                              <Grid ColumnDefinitions="*,180" ColumnSpacing="12" Margin="0,3">
+                                <CheckBox Grid.Column="0" Content="{Binding Nombre}"
+                                          IsChecked="{Binding Seleccionado, Mode=TwoWay}"
+                                          AutomationProperties.Name="{Binding Nombre}" />
+                                <TextBox Grid.Column="1" Text="{Binding MontoLimiteTexto, Mode=TwoWay}"
+                                         IsVisible="{Binding Seleccionado}"
+                                         PlaceholderText="Límite (centavos, opcional)"
+                                         AutomationProperties.Name="Tope opcional en centavos" />
+                              </Grid>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="Sin permisos coincidentes."
+                           Classes="texto-secundario"
+                           IsVisible="{Binding SinPermisosFiltrados}" />
 
                 <WrapPanel x:Name="AccionesNuevoRol" HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
                   <Button AutomationProperties.Name="Cancelar"
@@ -219,9 +239,12 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <TextBlock Text="Sin permisos coincidentes."
+                           Classes="texto-secundario"
+                           IsVisible="{Binding SinPermisosFiltrados}" />
                 <StackPanel Spacing="4" IsVisible="{Binding RolSeleccionado.Incompatibilidades, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <TextBlock Text="Identificadores de roles incompatibles" Classes="leyenda-campo" />
-                  <SelectableTextBlock Text="{Binding RolSeleccionado.Incompatibilidades}" TextWrapping="Wrap" Classes="entidad-mono" />
+                  <TextBlock Text="Roles incompatibles" Classes="leyenda-campo" />
+                  <SelectableTextBlock Text="{Binding RolSeleccionado.Incompatibilidades}" TextWrapping="Wrap" />
                 </StackPanel>
                 <TextBlock Text="Sin roles incompatibles declarados."
                            Classes="texto-secundario"

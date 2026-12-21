@@ -1,0 +1,145 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaSelladoYMigracionBase"
+             x:DataType="pan:PantallaSelladoYMigracionBaseViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Sellado y migración de base"
+                               RutaNavegacion="Inicio › Administración › Sistema › Operación técnica › Sellado y migración de base"
+                               Subtitulo="Consulte o emita sellos criptográficos de la bitácora y ejecute migraciones controladas del esquema."
+                               TextoAccionPrimaria="Emitir sello"
+                               ComandoAccionPrimaria="{Binding AbrirModalSelloBitacoraCommand}"
+                               MostrarAccionPrimaria="{Binding PuedeSellarBitacora}" />
+      <ui:FAProgressRing Width="22" Height="22" HorizontalAlignment="Left"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Procesando la operación actual"
+                         AutomationProperties.LiveSetting="Polite" />
+      <Border Classes="banner-informativo">
+        <TextBlock Text="Área técnica exclusiva para administración. Cada proceso modifica bitácora o esquema y solicita confirmación previa."
+                   TextWrapping="Wrap" />
+      </Border>
+
+      <StackPanel Spacing="16" IsVisible="{Binding PuedeSellarBitacora}">
+        <ui:FAInfoBar IsOpen="{Binding ErrorConsultaSellos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                      Severity="Error" IsClosable="False"
+                      Title="No se pudo consultar los sellos"
+                      AutomationProperties.LiveSetting="Polite">
+          <SelectableTextBlock Text="{Binding ErrorConsultaSellos}" TextWrapping="Wrap" />
+          <ui:FAInfoBar.ActionButton>
+            <Button Content="Reintentar consulta de sellos" Command="{Binding ConsultarSellosCommand}"
+                    IsVisible="{Binding PuedeSellarBitacora}"
+                    AutomationProperties.Name="Reintentar carga de sellos" />
+          </ui:FAInfoBar.ActionButton>
+        </ui:FAInfoBar>
+
+        <diseno:GrillaCamposAdaptativa AnchoMinimoColumna="220" ColumnasMaximas="2" ColumnSpacing="12" RowSpacing="12">
+          <tarjetas:TarjetaKpi Etiqueta="Sellos en la consulta" Valor="{Binding CantidadSellosVisible}" />
+          <tarjetas:TarjetaKpi Etiqueta="Rango de fechas" Valor="{Binding RangoFechasSellosVisible}" />
+        </diseno:GrillaCamposAdaptativa>
+
+        <Border Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Consultar sellos de bitácora" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <form:CampoBusqueda Grid.Column="0"
+                                  TextoBusqueda="{Binding FiltroFechaSellos, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}}"
+                                  LongitudMaxima="10"
+                                  MarcadorPosicion="Fecha (DD/MM/AAAA, vacío para todos)"
+                                  MostrarBotonLimpiar="False"
+                                  ComandoBuscar="{Binding ConsultarSellosCommand}" />
+              <Button Grid.Column="1" Classes="boton-secundario" Content="Limpiar"
+                      Command="{Binding LimpiarFiltroSellosCommand}"
+                      IsVisible="{Binding FiltroFechaSellos, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="ResultadoSellos" Classes="tarjeta">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Sellos registrados en bitácora" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <tablas:TablaEstandar AnchoMinimoContenido="560" IsVisible="{Binding TablaSellos.Paginador.HayResultados}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="130,*,120,96" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Text="FECHA" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="1" Text="RANGO DE EVENTOS" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="2" Text="CANTIDAD" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                  <TextBlock Grid.Column="3" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                         ItemsSource="{Binding TablaSellos.Paginador.Elementos}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaTexto">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="130,*,120,96" ColumnSpacing="12">
+                          <TextBlock Grid.Column="0" Text="{Binding C1}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding C2}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="2" Text="{Binding C3}" VerticalAlignment="Center" TextAlignment="Right" />
+                          <Button Grid.Column="3" Classes="boton-accion-fila" HorizontalAlignment="Center"
+                                  ToolTip.Tip="Ver detalle del sello"
+                                  AutomationProperties.Name="Ver detalle del sello"
+                                  Command="{Binding $parent[pan:PantallaSelladoYMigracionBase].((pan:PantallaSelladoYMigracionBaseViewModel)DataContext).VerDetalleSelloCommand}"
+                                  CommandParameter="{Binding}">
+                            <material:MaterialIcon Kind="EyeOutline" Width="18" Height="18" />
+                          </Button>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding TablaSellos.Paginador}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <Panel IsVisible="{Binding ErrorConsultaSellos, Converter={x:Static StringConverters.IsNullOrEmpty}}">
+              <prim:EstadoVacio Titulo="Sin sellos para mostrar"
+                              Mensaje="Emita un sello o ajuste la fecha de consulta para revisar la cadena de bitácora."
+                              IsVisible="{Binding TablaSellos.Paginador.Vacio}"
+                              MostrarAccion="False" />
+            </Panel>
+            <StackPanel Spacing="4" IsVisible="{Binding HashSelloSeleccionado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <TextBlock Text="Hash raíz del sello seleccionado" Classes="etiqueta-campo" />
+              <SelectableTextBlock Text="{Binding HashSelloSeleccionado}" TextWrapping="Wrap"
+                                   AutomationProperties.Name="Hash raíz del sello seleccionado; texto seleccionable para copiar" />
+            </StackPanel>
+            <SelectableTextBlock Text="{Binding ResumenSello}" TextWrapping="Wrap"
+                                 IsVisible="{Binding ResumenSello, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <Border Classes="tarjeta" IsVisible="{Binding PuedeMigrarBase}">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Actualizar versión y migrar base de datos" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <Border Classes="banner-informativo">
+            <TextBlock Text="Genere un respaldo cifrado antes de ejecutar cualquier migración de esquema SQLite."
+                       TextWrapping="Wrap" />
+          </Border>
+          <diseno:GrillaCamposAdaptativa AnchoColapso="640" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+            <form:CampoTexto Etiqueta="Versión objetivo de esquema *" Texto="{Binding VersionObjetivoTexto}" />
+            <Button VerticalAlignment="Bottom" HorizontalAlignment="Right"
+                    Classes="boton-primario" Content="Actualizar versión y migrar"
+                    Command="{Binding SolicitarMigracionCommand}" />
+          </diseno:GrillaCamposAdaptativa>
+          <SelectableTextBlock Text="{Binding ResumenMigracion}" TextWrapping="Wrap"
+                               IsVisible="{Binding ResumenMigracion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <StackPanel Spacing="8" IsVisible="{Binding TablaEjecucionesMigracion.Paginador.HayResultados}">
+            <TextBlock Text="Migraciones ejecutadas en esta sesión" Classes="etiqueta-campo" />
+            <tablas:TablaTexto DataContext="{Binding TablaEjecucionesMigracion}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

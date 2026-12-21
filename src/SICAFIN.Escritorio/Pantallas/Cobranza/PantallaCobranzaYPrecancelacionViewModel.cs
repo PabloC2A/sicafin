@@ -14,6 +14,9 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario lateral para registrar una gestión de cobranza sin cargo al socio.</summary>
 public sealed record FormularioRegistrarGestionCobranza(PantallaCobranzaYPrecancelacionViewModel Pantalla);
 
+/// <summary>Formulario lateral de diferimiento vinculado al crédito de la fila seleccionada.</summary>
+public sealed record FormularioDiferimientoExtraordinario(PantallaCobranzaYPrecancelacionViewModel Pantalla);
+
 /// <summary>Fila de cartera vencida retornada por ConsultarMora.</summary>
 public sealed record FilaCreditoMoraTabla(
     string CreditoId,
@@ -204,7 +207,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
         ? $"Operación {cred.NumeroOperacion} · {cred.NombreSocio} ({cred.EstadoCarteraVisible})"
         : !string.IsNullOrWhiteSpace(CreditoGestionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
             ? "Crédito seleccionado desde la sesión."
-            : "Seleccione un crédito en la tabla de mora o presione Precargar desde sesión.";
+            : "Seleccione un crédito en la tabla de mora.";
 
     private static string EtiquetaOpcion(IReadOnlyList<OpcionCobranza> opciones, string? codigo) =>
         opciones.FirstOrDefault(opcion => string.Equals(opcion.Codigo, codigo, StringComparison.Ordinal))?.Etiqueta
@@ -229,10 +232,10 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
         ? $"Operación {cred.NumeroOperacion} · {cred.NombreSocio}"
         : !string.IsNullOrWhiteSpace(CreditoDiferimientoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
             ? "Crédito vinculado desde la sesión."
-            : "Seleccione un crédito en Mora o presione Precargar desde sesión.";
+            : "Seleccione un crédito de la cartera en mora.";
 
     public string ResumenMedidaDiferimiento => string.IsNullOrWhiteSpace(MedidaDiferimientoId)
-        ? "Sin medida de alivio vinculada."
+        ? "Esta sesión no tiene una medida de alivio vinculada. No se puede aplicar el diferimiento sin ella."
         : "Medida de alivio institucional vinculada.";
 
     public string ResumenArchivoEvidenciaDiferimiento => string.IsNullOrWhiteSpace(ArchivoEvidenciaDiferimientoId)
@@ -264,7 +267,22 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
+        var versionSesion = VersionSesion;
+        if (PuedeConsultarMora)
+        {
+            FiltroCreditoMoraId = string.Empty;
+            await ConsultarMoraCommand.ExecuteAsync(null);
+            if (!EsSesionVigente(versionSesion) || !PuedeConsultarMora || UsuarioActualId is null)
+            {
+                return;
+            }
+        }
+
         var (_, resoluciones, _) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        if (!EsSesionVigente(versionSesion) || UsuarioActualId is null)
+        {
+            return;
+        }
         ResolucionesDisponibles.Clear();
         ResolucionesDisponibles.Add(new OpcionResolucionOrganoCatalogo(string.Empty, "Seleccione una resolución vigente"));
         foreach (var res in resoluciones)
@@ -278,6 +296,10 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
         }
 
         var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        if (!EsSesionVigente(versionSesion) || UsuarioActualId is null)
+        {
+            return;
+        }
         SupervisoresDisponibles.Clear();
         SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
         foreach (var usuario in usuarios)
@@ -289,6 +311,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
         {
             SupervisorPrecancelacionSeleccionado = SupervisoresDisponibles[0];
         }
+
     }
 
     /// <inheritdoc />
@@ -320,13 +343,9 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
 
         if (!PuedeVerCobranza && PuedeVerPrecancelacion)
         {
-            IndicePestana = 2;
+            IndicePestana = 1;
         }
-        else if (IndicePestana == 1 && !PuedeGestionarCobranza)
-        {
-            IndicePestana = PuedeVerCobranza ? 0 : 2;
-        }
-        else if (IndicePestana == 2 && !PuedeVerPrecancelacion && PuedeVerCobranza)
+        else if (IndicePestana == 1 && !PuedeVerPrecancelacion && PuedeVerCobranza)
         {
             IndicePestana = 0;
         }
@@ -388,6 +407,34 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     }
 
     [RelayCommand]
+    private void AbrirGestionDeFila(FilaCreditoMoraTabla? fila)
+    {
+        if (fila is null || Ocupado || !PuedeEditar || !PuedeGestionarCobranza || !FilaPerteneceACarteraVigente(fila))
+        {
+            return;
+        }
+
+        CreditoMoraSeleccionado = fila;
+        AbrirDrawerFlotante(new FormularioRegistrarGestionCobranza(this));
+    }
+
+    [RelayCommand]
+    private void AbrirDiferimientoExtraordinario(FilaCreditoMoraTabla? fila)
+    {
+        if (fila is null || Ocupado || !PuedeEditar || !PuedeGestionarCobranza || !FilaPerteneceACarteraVigente(fila))
+        {
+            return;
+        }
+
+        CreditoMoraSeleccionado = fila;
+        AbrirDrawerFlotante(new FormularioDiferimientoExtraordinario(this));
+    }
+
+    private bool FilaPerteneceACarteraVigente(FilaCreditoMoraTabla fila) =>
+        _creditosMora.Any(actual => ReferenceEquals(actual, fila)
+            && string.Equals(actual.CreditoId, fila.CreditoId, StringComparison.OrdinalIgnoreCase));
+
+    [RelayCommand]
     private void PrecargarDesdeSesion()
     {
         if (Canal.Operativo.UltimoCreditoId is { Length: > 0 } creditoId)
@@ -418,9 +465,12 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
         }
     }
 
+    [ObservableProperty] public partial string? ErrorCargaMora { get; private set; }
+
     [RelayCommand]
     private async Task ConsultarMoraAsync(CancellationToken ct)
     {
+        ErrorCargaMora = null;
         if (!FormatosOperativos.TryParseUuidOpcional(FiltroCreditoMoraId, out var creditoId))
         {
             PublicarAviso(TipoNotificacion.Error, "El identificador del crédito a filtrar es inválido.");
@@ -474,7 +524,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
             LimpiarResultadosMora,
             () => _creditosMora.Count > 0,
             "No se pudo consultar la cartera en mora.",
-            ct);
+            ct, mostrarErrorEnVista: aviso => ErrorCargaMora = aviso);
     }
 
     [RelayCommand]
@@ -581,6 +631,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
 
     private void LimpiarResultadosMora()
     {
+        ErrorCargaMora = null;
         _creditosMora.Clear();
         TotalCreditosEnMora = 0;
         TotalEtapaJudicial = 0;

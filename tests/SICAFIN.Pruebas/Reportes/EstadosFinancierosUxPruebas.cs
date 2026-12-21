@@ -13,6 +13,24 @@ namespace SICAFIN.Pruebas.Reportes;
 [Trait("Categoria", "Escritorio")]
 public sealed class EstadosFinancierosUxPruebas
 {
+    [Fact]
+    public void AbrirEmisionActualizaElPeriodoVinculadoALaSesion()
+    {
+        using var canal = new CanalServicio(new HttpClientHandler());
+        using var modelo = new PantallaEstadosFinancierosViewModel(canal);
+        modelo.CambiarUsuario(Guid.CreateVersion7());
+        modelo.PeriodoEmisionId = Guid.CreateVersion7().ToString("D");
+        var periodo = Guid.CreateVersion7().ToString("D");
+        canal.Operativo.UltimoPeriodoContableId = periodo;
+
+        modelo.AbrirFormularioEmisionCommand.Execute(null);
+
+        Assert.IsType<FormularioEmitirEstadoFinanciero>(modelo.ModeloFormularioFlotante);
+        Assert.Equal(periodo, modelo.PeriodoEmisionId);
+        Assert.Contains("período contable vinculado", modelo.ResumenPeriodoEmision, StringComparison.Ordinal);
+        Assert.DoesNotContain(periodo, modelo.ResumenPeriodoEmision, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Theory]
     [InlineData(620)]
     [InlineData(1080)]
@@ -49,9 +67,14 @@ public sealed class EstadosFinancierosUxPruebas
                 Assert.Equal(1, modelo.TotalEstados);
                 Assert.Contains(vista.GetVisualDescendants().OfType<Button>(),
                     b => b.IsEffectivelyVisible && Equals(b.CommandParameter, fila));
-                modelo.AbrirAccionFilaCommand.Execute(fila);
-                Assert.Equal(1, modelo.IndicePestana);
+                modelo.AbrirFormularioFirmaCommand.Execute(fila);
+                Assert.True(modelo.MostrarFormularioFlotante);
+                var formulario = Assert.IsType<FormularioFirmarEstadoFinanciero>(modelo.ModeloFormularioFlotante);
+                Assert.Same(fila, formulario.Estado);
                 Assert.Equal(id, modelo.ReporteFirmarId);
+                modelo.AbrirFormularioReemplazoCommand.Execute(fila);
+                Assert.IsType<FormularioReemplazarEstadoFinanciero>(modelo.ModeloFormularioFlotante);
+                Assert.Same(fila, Assert.IsType<FormularioReemplazarEstadoFinanciero>(modelo.ModeloFormularioFlotante).Estado);
                 Assert.Equal(0, transporte.Llamadas);
             }
             finally { ventana.Close(); }
@@ -73,16 +96,27 @@ public sealed class EstadosFinancierosUxPruebas
             canal.EstablecerSesion("sesion-estados-ux");
             using var modelo = new PantallaEstadosFinancierosViewModel(canal);
             modelo.CambiarUsuario(Guid.CreateVersion7());
-            modelo.ReporteFirmarId = Guid.CreateVersion7().ToString("D");
-            modelo.RepresentanteDignatarioId = Guid.CreateVersion7().ToString("D");
-            modelo.EmisionAnteriorId = modelo.ReporteFirmarId;
+            var estadoId = Guid.CreateVersion7().ToString("D");
+            modelo.RegistrarEstadoEnSesion(new EstadoFinancieroEmitidoDatos
+            {
+                ReporteEmitidoId = estadoId,
+                PeriodoContableId = Guid.CreateVersion7().ToString("D"),
+                TipoEstado = "SITUACION_FINANCIERA",
+                Estado = "VALIDADO",
+                FechaCorte = "2026-12-31",
+                Version = 1,
+            });
+            var fila = Assert.Single(modelo.PaginadorEstados.Elementos);
             var reemplazo = campo is "anterior" or "archivo";
             if (reemplazo)
             {
+                modelo.AbrirFormularioReemplazoCommand.Execute(fila);
                 modelo.ReemplazarEstadoFinancieroCommand.Execute(null);
             }
             else
             {
+                modelo.AbrirFormularioFirmaCommand.Execute(fila);
+                modelo.RepresentanteDignatarioId = Guid.CreateVersion7().ToString("D");
                 modelo.FirmarEstadoFinancieroCommand.Execute(null);
             }
 

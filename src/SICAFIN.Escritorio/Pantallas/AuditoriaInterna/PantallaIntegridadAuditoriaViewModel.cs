@@ -37,9 +37,6 @@ public sealed partial class PantallaIntegridadAuditoriaViewModel : PantallaOpera
     private void SeleccionarEvidencia(FilaTexto fila) =>
         DetalleEvidencia = fila.Id is not null && _evidencia.TryGetValue(fila.Id, out var detalle) ? detalle : string.Empty;
 
-    private static string Referencia(string id) => string.IsNullOrWhiteSpace(id)
-        ? "Sin referencia" : $"Ref. {id[..Math.Min(8, id.Length)]}";
-
     /// <inheritdoc />
     public string Titulo => "Verificación de bitácora y documentos";
 
@@ -137,12 +134,12 @@ public sealed partial class PantallaIntegridadAuditoriaViewModel : PantallaOpera
                 _evidencia.Clear();
                 foreach (var sello in d.Sellos)
                 {
-                    _evidencia[sello.SelloId] = $"Sello {Referencia(sello.SelloId)} · Eventos {sello.EventoDesde}–{sello.EventoHasta}\n"
+                    _evidencia[sello.SelloId] = $"Sello {FormatosOperativos.FormatearReferencia(sello.SelloId)} · Eventos {sello.EventoDesde}–{sello.EventoHasta}\n"
                         + $"Raíz esperada: {sello.HashRaizEsperado}\nRaíz calculada: {sello.HashRaizCalculado}\n{sello.Motivo}";
                 }
                 foreach (var doc in d.Documentos)
                 {
-                    _evidencia[doc.ArchivoId] = $"{doc.Nombre} · {Referencia(doc.ArchivoId)}\n"
+                    _evidencia[doc.ArchivoId] = $"{doc.Nombre} · {FormatosOperativos.FormatearReferencia(doc.ArchivoId)}\n"
                         + $"Huella esperada: {doc.HuellaEsperada}\nHuella calculada: {doc.HuellaCalculada}\n"
                         + $"Tamaño esperado: {doc.TamanoEsperadoBytes} bytes · Calculado: {(doc.HasTamanoCalculadoBytes ? doc.TamanoCalculadoBytes.ToString(CultureInfo.InvariantCulture) : "No disponible")}\n{doc.Motivo}";
                 }
@@ -151,14 +148,14 @@ public sealed partial class PantallaIntegridadAuditoriaViewModel : PantallaOpera
                     _evidencia[inc.EventoId.ToString(CultureInfo.InvariantCulture)] = $"Evento {inc.EventoId}: {inc.Motivo}";
                 }
                 TablaSellos.Cargar(d.Sellos.Select(s => new FilaTexto(
-                    Referencia(s.SelloId),
+                    FormatosOperativos.FormatearReferencia(s.SelloId),
                     FechaVisible.Formatear(s.Fecha),
                     s.CantidadEventos.ToString(CultureInfo.InvariantCulture),
                     s.Integro ? "Sí" : "No",
                     s.Motivo,
                     s.SelloId)));
                 TablaDocumentos.Cargar(d.Documentos.Select(doc => new FilaTexto(
-                    Referencia(doc.ArchivoId),
+                    FormatosOperativos.FormatearReferencia(doc.ArchivoId),
                     doc.Nombre,
                     doc.ExisteEnDisco ? "Existe" : "Falta",
                     doc.Integro ? "Sí" : "No",

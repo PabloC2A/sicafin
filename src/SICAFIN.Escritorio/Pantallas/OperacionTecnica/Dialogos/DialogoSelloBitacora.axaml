@@ -25,17 +25,11 @@
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Política de retención" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.PoliticasSello}"
-                      SelectedItem="{Binding Pantalla.PoliticaSelloSeleccionada, Mode=TwoWay}"
-                      PlaceholderText="Política de retención"
-                      AutomationProperties.Name="Política de retención"
-                      HorizontalAlignment="Stretch">
-              <ComboBox.ItemTemplate>
-                <DataTemplate x:DataType="pres:OpcionPoliticaRetencion">
-                  <TextBlock Text="{Binding Etiqueta}" />
-                </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
+            <form:SelectorBuscable Elementos="{Binding Pantalla.PoliticasSello}"
+                                   ElementoSeleccionado="{Binding Pantalla.PoliticaSelloSeleccionada, Mode=TwoWay}"
+                                   PropiedadEtiqueta="Etiqueta"
+                                   MarcadorPosicion="Seleccione o busque una política de retención"
+                                   AutomationProperties.Name="Política de retención" />
           </StackPanel>
           <form:CampoTexto Etiqueta="Evento desde (opcional)" Texto="{Binding Pantalla.SelloEventoDesdeTexto}" />
           <form:CampoTexto Etiqueta="Evento hasta (opcional)" Texto="{Binding Pantalla.SelloEventoHastaTexto}" />

@@ -140,8 +140,12 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
     private Task DescargarExcelAsync(CancellationToken cancelacion = default) =>
         DescargarAsync(FormatoSalidaProto.Excel, cancelacion);
 
+    [ObservableProperty]
+    public partial string ConfirmacionExportacion { get; private set; } = string.Empty;
+
     private async Task DescargarAsync(FormatoSalidaProto formato, CancellationToken cancelacion)
     {
+        ConfirmacionExportacion = string.Empty;
         try
         {
             var destino = await _elegirDestino(formato);
@@ -151,6 +155,7 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
             }
 
             await ExportarAsync(formato, destino, cancelacion);
+            ConfirmacionExportacion = formato == FormatoSalidaProto.Pdf ? "preview-pdf" : "preview-excel";
         }
         catch (OperationCanceledException) when (cancelacion.IsCancellationRequested)
         {

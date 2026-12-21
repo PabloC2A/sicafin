@@ -34,6 +34,7 @@ public sealed partial class PantallaEstructurasReporteViewModel
             catalogoId));
         OrdenCampoTexto = (orden + 1).ToString(CultureInfo.InvariantCulture);
         NombreCampo = DominioCampo = OrigenCampo = CatalogoCampoId = string.Empty;
+        CatalogoCampoSeleccionado = CatalogosDisponibles.FirstOrDefault();
     }
 
     [RelayCommand]
@@ -69,6 +70,7 @@ public sealed partial class PantallaEstructurasReporteViewModel
                 ? CuentaReglaSeleccionada.Etiqueta : FilaValorReglaEntrada.ReferenciaCorta(cuentaId.ToString("D"))
         });
         DescripcionRegla = CuentaReglaId = FiltroRegla = string.Empty;
+        CuentaReglaSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
         ToleranciaReglaTexto = "0.00";
     }
 

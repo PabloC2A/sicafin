@@ -4,6 +4,7 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:exp="using:SICAFIN.Escritorio.Controles.Exportacion"
              xmlns:kpi="using:SICAFIN.Escritorio.Controles.Tarjetas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaHistorialAuditoria"
              x:DataType="pan:PantallaHistorialAuditoriaViewModel">
@@ -33,7 +34,7 @@
           <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6">
             <Button Classes="boton-primario" Content="Consultar historial" Command="{Binding ConsultarHistorialCommand}" />
             <Button Content="Verificar integridad de cadena" Command="{Binding VerificarIntegridadCommand}" />
-            <Button Content="Exportar CSV" Command="{Binding ExportarCsvCommand}" />
+            <exp:BotonExportacion Content="Exportar CSV" Command="{Binding ExportarCsvCommand}" Clave="auditoria-csv" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar historial de auditoría CSV" />
           </WrapPanel>
           <SelectableTextBlock Text="{Binding EstadoIntegridadTexto}" TextWrapping="Wrap"
                                IsVisible="{Binding EstadoIntegridadTexto, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />

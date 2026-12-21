@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:exp="using:SICAFIN.Escritorio.Controles.Exportacion"
              x:Class="SICAFIN.Escritorio.Pantallas.VistaPreviaReporte"
              x:DataType="vm:VistaPreviaReporteViewModel">
   <UserControl.Resources>
@@ -28,8 +29,8 @@
     <TextBlock Grid.Row="3" Text="{Binding Mensaje}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
     <WrapPanel Grid.Row="4" ItemSpacing="8" LineSpacing="8">
       <Button Content="Consultar reporte" Command="{Binding ConsultarCommand}" />
-      <Button Content="Descargar PDF" Command="{Binding DescargarPdfCommand}" />
-      <Button Content="Descargar Excel" Command="{Binding DescargarExcelCommand}" />
+      <exp:BotonExportacion Content="Descargar PDF" Command="{Binding DescargarPdfCommand}" Clave="preview-pdf" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Descargar reporte PDF" />
+      <exp:BotonExportacion Content="Descargar Excel" Command="{Binding DescargarExcelCommand}" Clave="preview-excel" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Descargar reporte Excel" />
       <Button Content="Abrir" Command="{Binding AbrirCommand}" />
       <Button Content="Imprimir" Command="{Binding ImprimirCommand}" />
     </WrapPanel>

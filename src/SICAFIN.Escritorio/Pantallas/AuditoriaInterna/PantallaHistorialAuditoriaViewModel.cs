@@ -27,7 +27,7 @@ public sealed partial class PantallaHistorialAuditoriaViewModel : PantallaOperat
         DetalleSeleccionado =
             $"Operación: {e.Modulo} · {e.Operacion} ({EtiquetaResultado(e.Resultado)})\n"
             + $"Actor: {e.NombreUsuario} | Dispositivo: {e.Dispositivo} ({e.Ip})\n"
-            + $"Entidad: {e.Entidad} · {Referencia(e.RecursoId)} | Fecha UTC: {e.FechaHoraUtc}\n"
+            + $"Entidad: {e.Entidad} · {FormatosOperativos.FormatearReferencia(e.RecursoId)} | Fecha UTC: {e.FechaHoraUtc}\n"
             + (string.IsNullOrWhiteSpace(e.ReferenciaAutorizacion) ? string.Empty : $"Autorización externa: {e.ReferenciaAutorizacion}\n")
             + (string.IsNullOrWhiteSpace(e.ComprobanteCodigo) ? string.Empty : $"Comprobante contable: {e.ComprobanteCodigo}\n")
             + (string.IsNullOrWhiteSpace(e.Motivo) ? string.Empty : $"Motivo: {e.Motivo}\n")
@@ -51,9 +51,6 @@ public sealed partial class PantallaHistorialAuditoriaViewModel : PantallaOperat
         _ => "No especificado"
     };
 
-    private static string Referencia(string id) => string.IsNullOrWhiteSpace(id)
-        ? "Sin referencia" : $"Ref. {id[..Math.Min(8, id.Length)]}";
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SinEventos))]
     public partial bool HistorialConsultado { get; private set; }
@@ -68,6 +65,7 @@ public sealed partial class PantallaHistorialAuditoriaViewModel : PantallaOperat
     [ObservableProperty] public partial string ResultadoFiltro { get; set; } = "Todos";
     [ObservableProperty] public partial string EstadoIntegridadTexto { get; private set; } = string.Empty;
     [ObservableProperty] public partial string DetalleSeleccionado { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string ConfirmacionExportacion { get; private set; } = string.Empty;
 
     [RelayCommand]
     private Task ConsultarHistorialAsync(CancellationToken ct)
@@ -136,6 +134,7 @@ public sealed partial class PantallaHistorialAuditoriaViewModel : PantallaOperat
     [RelayCommand]
     private async Task ExportarCsvAsync(CancellationToken ct)
     {
+        ConfirmacionExportacion = string.Empty;
         string? contenidoCsv = null;
         await LeerAsync(
             token => Cliente.ExportarHistorialAuditoriaCsvAsync(
@@ -152,7 +151,10 @@ public sealed partial class PantallaHistorialAuditoriaViewModel : PantallaOperat
         {
             var bytes = Encoding.UTF8.GetBytes(contenidoCsv);
             var nombre = $"historial-auditoria-{Canal.Reloj.GetUtcNow():yyyyMMdd-HHmmss}.csv";
-            await GuardarArchivoAsync(nombre, bytes, ct);
+            if (await GuardarArchivoConResultadoAsync(nombre, bytes, ct))
+            {
+                ConfirmacionExportacion = "auditoria-csv";
+            }
         }
     }
 

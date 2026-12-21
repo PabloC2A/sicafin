@@ -1,20 +1,20 @@
-﻿using System.Globalization;
+﻿using System.Collections.Frozen;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Presenta referencias cuando el contrato no entrega un número comercial.</summary>
 internal static class ReferenciaAuditoria
 {
-    internal static string Corta(string? id) => string.IsNullOrWhiteSpace(id)
-        ? "Sin referencia"
-        : $"Ref. {id[..Math.Min(8, id.Length)]}";
+    private static readonly FrozenDictionary<string, string> Etiquetas = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["CRITICO"] = "Crítico",
+        ["EN_CURSO"] = "En curso",
+        ["INTEGRIDAD_VALIDADA"] = "Integridad validada",
+    }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
+
+    internal static string Corta(string? id) => FormatosOperativos.FormatearReferencia(id);
 
     internal static string Etiqueta(string? valor) => string.IsNullOrWhiteSpace(valor)
         ? "Sin informar"
-        : valor.ToUpperInvariant() switch
-        {
-            "CRITICO" => "Crítico",
-            "EN_CURSO" => "En curso",
-            _ => CultureInfo.GetCultureInfo("es-EC").TextInfo.ToTitleCase(valor.Replace('_', ' ').ToLowerInvariant()),
-        };
+        : Etiquetas.TryGetValue(valor, out var etiqueta) ? etiqueta : FormatosOperativos.HumanizarCodigo(valor);
 }

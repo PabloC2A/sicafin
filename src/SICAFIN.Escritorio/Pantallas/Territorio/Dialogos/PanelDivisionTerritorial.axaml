@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -6,7 +6,7 @@
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelDivisionTerritorial"
              x:DataType="pan:FormularioDivisionTerritorial">
-  <dialogos:DialogoFormulario Classes="formulario-lateral"
+  <dialogos:DialogoFormulario
                               Titulo="Registrar o actualizar catálogo territorial"
                               Subtitulo="Seleccione el tipo de registro INEC o relación familiar y complete sus datos."
                               TextoAceptar="Guardar elemento"

@@ -23,11 +23,11 @@
         <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.ResolucionesDisponibles}"
-                      SelectedItem="{Binding Pantalla.ResolucionAprobacionSeleccionada}"
-                      HorizontalAlignment="Stretch"
-                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
-                      AutomationProperties.Name="Resolución aprobatoria" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.ResolucionesDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.ResolucionAprobacionSeleccionada, Mode=TwoWay}"
+                                   PropiedadEtiqueta="Etiqueta"
+                                   MarcadorPosicion="Seleccione o busque una resolución"
+                                   AutomationProperties.Name="Resolución aprobatoria" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock x:Name="EtiquetaDesdeManual" Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
@@ -52,11 +52,11 @@
             <Border Classes="resumen-operacion">
               <TextBlock Text="{Binding Pantalla.ResumenArchivo}" TextWrapping="Wrap" />
             </Border>
-            <ComboBox ItemsSource="{Binding Pantalla.ArchivosDisponibles}"
-                      SelectedItem="{Binding Pantalla.ArchivoSeleccionado}"
-                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaManualCreditoViewModel+OpcionArchivoManual}"
-                      PlaceholderText="Selecciona un archivo del historial"
-                      HorizontalAlignment="Stretch" AutomationProperties.Name="Archivo existente del historial" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.ArchivosDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.ArchivoSeleccionado, Mode=TwoWay}"
+                                   PropiedadEtiqueta="Etiqueta"
+                                   MarcadorPosicion="Seleccione un archivo del historial"
+                                   AutomationProperties.Name="Archivo existente del historial" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Clasificación del archivo adjunto" Classes="etiqueta-campo" />

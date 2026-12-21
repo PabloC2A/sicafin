@@ -192,8 +192,8 @@ public sealed class RemediacionOla0EscritorioS03Pruebas
         var codeBehind = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\AuditoriaInterna\PantallaHistorialAuditoria.axaml.cs"));
         var vmSrc = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\AuditoriaInterna\PantallaHistorialAuditoriaViewModel.cs"));
         Assert.Contains("ConexionArchivos.Enlazar(this)", codeBehind, StringComparison.Ordinal);
-        Assert.Contains("await GuardarArchivoAsync(", vmSrc, StringComparison.Ordinal);
-        Assert.DoesNotContain("_ = GuardarArchivoAsync(", vmSrc, StringComparison.Ordinal);
+        Assert.Contains("await GuardarArchivoConResultadoAsync(", vmSrc, StringComparison.Ordinal);
+        Assert.DoesNotContain("_ = GuardarArchivo", vmSrc, StringComparison.Ordinal);
 
         using var handler = new CountingHttpHandler();
         using var canal = new CanalServicio(handler);

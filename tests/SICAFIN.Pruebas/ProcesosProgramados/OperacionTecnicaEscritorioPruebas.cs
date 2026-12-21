@@ -25,10 +25,10 @@ public sealed class OperacionTecnicaEscritorioPruebas
             using var transporte = new TransporteTecnicoCompleto();
             using var comp = new Composicion(transporte);
             await AutenticarAsync(comp);
-            var op = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaOperacionTecnicaViewModel>());
+            var op = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaSelladoYMigracionBaseViewModel>());
             comp.ModeloPrincipal.AbrirPantallaCommand.Execute(op);
             await op.ConsultarSellosCommand.ExecuteAsync(null);
-            var vista = new PantallaOperacionTecnica { DataContext = op };
+            var vista = new PantallaSelladoYMigracionBase { DataContext = op };
             AsistentePresentacionAvalonia.EnVentana(vista, () =>
             {
                 var tabla = Assert.Single(vista.GetVisualDescendants()
@@ -37,8 +37,10 @@ public sealed class OperacionTecnicaEscritorioPruebas
                 Assert.Single(tabla.GetVisualDescendants().OfType<ListBox>().Single().Items);
                 Assert.Contains(vista.GetVisualDescendants().OfType<SICAFIN.Escritorio.Controles.Tarjetas.TarjetaKpi>(), kpi => kpi.Valor == "1");
                 Assert.Contains(vista.GetVisualDescendants().OfType<SICAFIN.Escritorio.Controles.Tarjetas.TarjetaKpi>(), kpi => kpi.Valor == "01/12/2026");
+                Assert.Contains(tabla.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "ACCIONES");
                 var detalle = Assert.Single(tabla.GetVisualDescendants().OfType<Button>(),
                     boton => Avalonia.Automation.AutomationProperties.GetName(boton) == "Ver detalle del sello");
+                Assert.Contains("boton-accion-fila", detalle.Classes);
                 Assert.Equal("Ver detalle del sello", ToolTip.GetTip(detalle));
                 detalle.Command!.Execute(detalle.CommandParameter);
                 Dispatcher.UIThread.RunJobs();
@@ -54,7 +56,7 @@ public sealed class OperacionTecnicaEscritorioPruebas
             using var transporte = new TransporteTecnicoCompleto();
             using var comp = new Composicion(transporte);
             await AutenticarAsync(comp);
-            var op = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaOperacionTecnicaViewModel>());
+            var op = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaSelladoYMigracionBaseViewModel>());
             comp.ModeloPrincipal.AbrirPantallaCommand.Execute(op);
             await op.ConsultarSellosCommand.ExecuteAsync(null);
             op.VerDetalleSelloCommand.Execute(Assert.Single(op.TablaSellos.Paginador.Elementos));
@@ -79,7 +81,8 @@ public sealed class OperacionTecnicaEscritorioPruebas
 
             await AutenticarAsync(compAdmin);
 
-            var op = Assert.Single(compAdmin.ModeloPrincipal.Pantallas.OfType<PantallaOperacionTecnicaViewModel>());
+            var op = Assert.Single(compAdmin.ModeloPrincipal.Pantallas.OfType<PantallaSelladoYMigracionBaseViewModel>());
+            Assert.DoesNotContain(compAdmin.ModeloPrincipal.Pantallas, p => p is PantallaProcesosFinancierosViewModel or PantallaCuentasGrupoYCumplimientoViewModel);
             Assert.True(op.PuedeSellarBitacora);
             Assert.True(op.PuedeMigrarBase);
             Assert.False(op.PuedeMarcarInactivas);
@@ -125,46 +128,55 @@ public sealed class OperacionTecnicaEscritorioPruebas
             using var comp = new Composicion(transporte);
             await AutenticarAsync(comp);
 
-            var op = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaOperacionTecnicaViewModel>());
-            comp.ModeloPrincipal.AbrirPantallaCommand.Execute(op);
+            var sellado = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaSelladoYMigracionBaseViewModel>());
+            var financieros = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaProcesosFinancierosViewModel>());
+            var cumplimiento = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaCuentasGrupoYCumplimientoViewModel>());
 
             Task ConfirmarAsync() =>
                 comp.ModeloPrincipal.ConfirmacionCreditoActiva!.ConfirmarOperacionCommand.ExecuteAsync(null);
 
-            await op.ConsultarSellosCommand.ExecuteAsync(null);
-            op.SelloFecha = "2026-12-01";
-            op.SolicitarSelladoCommand.Execute(null);
+            comp.ModeloPrincipal.AbrirPantallaCommand.Execute(sellado);
+            await sellado.ConsultarSellosCommand.ExecuteAsync(null);
+            sellado.SelloFecha = "2026-12-01";
+            sellado.SolicitarSelladoCommand.Execute(null);
             await ConfirmarAsync();
 
-            op.DevengoFecha = "2026-12-01";
-            op.SolicitarDevengoCommand.Execute(null);
+            sellado.VersionObjetivoTexto = "4";
+            sellado.SolicitarMigracionCommand.Execute(null);
+            await ConfirmarAsync();
+            Assert.Single(sellado.TablaEjecucionesMigracion.Paginador.Elementos);
+
+            comp.ModeloPrincipal.AbrirPantallaCommand.Execute(financieros);
+            financieros.DevengoFecha = "2026-12-01";
+            financieros.SolicitarDevengoCommand.Execute(null);
             await ConfirmarAsync();
 
-            op.CapitalizacionFecha = "2026-12-31";
-            op.SolicitarCapitalizacionCommand.Execute(null);
+            financieros.CapitalizacionFecha = "2026-12-31";
+            financieros.SolicitarCapitalizacionCommand.Execute(null);
             await ConfirmarAsync();
 
-            op.MoraFechaCorte = "2026-12-01";
-            op.SolicitarMoraYDebitoCommand.Execute(null);
+            financieros.MoraFechaCorte = "2026-12-01";
+            financieros.SolicitarMoraYDebitoCommand.Execute(null);
+            await ConfirmarAsync();
+            Assert.Equal(3, financieros.TablaEjecucionesFinancieras.Paginador.TotalRegistros);
+            Assert.Equal("3", financieros.CantidadProcesosFinancierosVisible);
+            Assert.Equal("Mora y débitos", financieros.UltimoProcesoFinancieroVisible);
+
+            comp.ModeloPrincipal.AbrirPantallaCommand.Execute(cumplimiento);
+            cumplimiento.InactivasFechaCorte = "2026-12-01";
+            cumplimiento.SolicitarCuentasInactivasCommand.Execute(null);
             await ConfirmarAsync();
 
-            op.InactivasFechaCorte = "2026-12-01";
-            op.SolicitarCuentasInactivasCommand.Execute(null);
+            cumplimiento.GrupoFechaCorte = "2026-12-31";
+            cumplimiento.ActivosTotalesTexto = "150000.00";
+            cumplimiento.SolicitarReclasificacionGrupoCommand.Execute(null);
             await ConfirmarAsync();
 
-            op.GrupoFechaCorte = "2026-12-31";
-            op.ActivosTotalesTexto = "150000.00";
-            op.SolicitarReclasificacionGrupoCommand.Execute(null);
+            cumplimiento.ReglasFechaCorte = "2026-12-31";
+            cumplimiento.ValoresMedidosTexto = "REG_CAP=12";
+            cumplimiento.SolicitarEvaluacionReglasCommand.Execute(null);
             await ConfirmarAsync();
-
-            op.ReglasFechaCorte = "2026-12-31";
-            op.ValoresMedidosTexto = "REG_CAP=12";
-            op.SolicitarEvaluacionReglasCommand.Execute(null);
-            await ConfirmarAsync();
-
-            op.VersionObjetivoTexto = "4";
-            op.SolicitarMigracionCommand.Execute(null);
-            await ConfirmarAsync();
+            Assert.Equal(3, cumplimiento.TablaEjecucionesCumplimiento.Paginador.TotalRegistros);
 
             string[] rpcEsperados =
             [
@@ -192,7 +204,7 @@ public sealed class OperacionTecnicaEscritorioPruebas
             using var transporte = new TransporteTecnicoCompleto();
             using var comp = new Composicion(transporte);
             await AutenticarAsync(comp);
-            var op = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaOperacionTecnicaViewModel>());
+            var op = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaCuentasGrupoYCumplimientoViewModel>());
             comp.ModeloPrincipal.AbrirPantallaCommand.Execute(op);
             op.GrupoFechaCorte = "2026-12-31";
             op.AsientoCierreId = Guid.CreateVersion7().ToString("D");
@@ -218,7 +230,7 @@ public sealed class OperacionTecnicaEscritorioPruebas
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
 
-                var op = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaOperacionTecnicaViewModel>());
+                var op = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaSelladoYMigracionBaseViewModel>());
                 comp.ModeloPrincipal.AbrirPantallaCommand.Execute(op);
                 Dispatcher.UIThread.RunJobs();
 

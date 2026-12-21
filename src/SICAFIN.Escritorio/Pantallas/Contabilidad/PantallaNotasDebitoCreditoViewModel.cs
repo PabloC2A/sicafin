@@ -44,6 +44,8 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
 
     public PaginadorLista<FilaNotaContableTabla> PaginadorNotas { get; } = new(8);
 
+    [ObservableProperty] public partial string TextoBusqueda { get; set; } = string.Empty;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenCuentaAhorro))]
     public partial string CuentaAhorroId { get; set; } = string.Empty;
@@ -103,7 +105,7 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
         ? $"Cuenta N.º {NumeroCuenta.Trim()}"
         : !string.IsNullOrWhiteSpace(CuentaAhorroId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimaCuentaAhorroId)
             ? "Cuenta de ahorro vinculada desde la sesión."
-            : "Ingrese el número de cuenta o presione Precargar desde sesión.";
+            : "Ingrese el número de cuenta de ahorro.";
 
     public string ResumenAprobacionNota => !string.IsNullOrWhiteSpace(SolicitudAprobacionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimaSolicitudAprobacionId)
         ? "Solicitud de doble firma vinculada desde la sesión."
@@ -112,8 +114,28 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
     partial void OnSupervisorSeleccionadoChanged(OpcionUsuarioCatalogo? value) =>
         AprobadoPor = value?.UsuarioId ?? string.Empty;
 
+    partial void OnTextoBusquedaChanged(string value) => AplicarFiltroNotas();
+
+    [RelayCommand]
+    private void LimpiarBusquedaNotas() => TextoBusqueda = string.Empty;
+
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
+        if (string.IsNullOrWhiteSpace(CuentaAhorroId) && Canal.Operativo.UltimaCuentaAhorroId is { Length: > 0 } cuentaId)
+        {
+            CuentaAhorroId = cuentaId;
+        }
+
+        if (string.IsNullOrWhiteSpace(NumeroCuenta) && Canal.Operativo.UltimoNumeroCuenta is { Length: > 0 } numero)
+        {
+            NumeroCuenta = numero;
+        }
+
+        if (string.IsNullOrWhiteSpace(SolicitudAprobacionId) && Canal.Operativo.UltimaSolicitudAprobacionId is { Length: > 0 } solId)
+        {
+            SolicitudAprobacionId = solId;
+        }
+
         var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
         SupervisoresDisponibles.Clear();
         SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
@@ -256,7 +278,7 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
                     FormatosOperativos.FormatearDolares(r.Monto?.Centavos ?? 0),
                     FormatosOperativos.FormatearDolares(r.SaldoResultante?.Centavos ?? 0),
                     r.FechaContable));
-                PaginadorNotas.RefrescarFuente(_notas);
+                AplicarFiltroNotas();
 
                 var alertasTexto = r.Alertas.Count > 0
                     ? "\nAlertas: " + string.Join(" | ", r.Alertas.Select(a => $"{a.Mensaje}"))
@@ -268,8 +290,26 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
             },
             ct);
 
+    private void AplicarFiltroNotas()
+    {
+        var termino = TextoBusqueda.Trim();
+        if (termino.Length == 0)
+        {
+            PaginadorNotas.RefrescarFuente(_notas);
+            return;
+        }
+
+        var filtradas = _notas.Where(n =>
+            n.Comprobante.Contains(termino, StringComparison.OrdinalIgnoreCase)
+            || n.NumeroAsiento.Contains(termino, StringComparison.OrdinalIgnoreCase)
+            || n.NumeroCuenta.Contains(termino, StringComparison.OrdinalIgnoreCase)
+            || n.TipoNota.Contains(termino, StringComparison.OrdinalIgnoreCase)).ToList();
+        PaginadorNotas.RefrescarFuente(filtradas);
+    }
+
     protected override void LimpiarFormulario()
     {
+        TextoBusqueda = string.Empty;
         CancelarConfirmacion();
         CuentaAhorroId = NumeroCuenta = MontoTexto = Motivo = DocumentoSoporte =
             SolicitudAprobacionId = AprobadoPor = ResumenNota = string.Empty;

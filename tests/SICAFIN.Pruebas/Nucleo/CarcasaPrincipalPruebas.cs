@@ -2,6 +2,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -9,6 +10,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentAvalonia.UI.Controls;
 using SICAFIN.Escritorio;
+using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Controles.Diseno;
 using SICAFIN.Escritorio.Controles.Navegacion;
 using SICAFIN.Escritorio.Controles.Primitivos;
@@ -37,7 +39,7 @@ public sealed class CarcasaPrincipalPruebas
 
 
     [Fact]
-    public Task Avisos_ConEditorDeAhorroAbierto_SoloOmiteErrorQueSeMuestraEnElEditor() =>
+    public Task Avisos_ConEditorDeAhorroAbierto_PublicaErrorSinCerrarElEditor() =>
         SesionAvalonia.Ejecutar(() =>
         {
             using var canal = new CanalServicio(new SocketsHttpHandler());
@@ -52,9 +54,10 @@ public sealed class CarcasaPrincipalPruebas
 
             normativa.NuevoProductoCommand.Execute(null);
             Assert.True(normativa.MostrarEditorProducto);
-            normativa.PublicarAviso(TipoNotificacion.Error, "El código es obligatorio.");
+            normativa.PublicarAviso(TipoNotificacion.Error, "El código es obligatorio.", "E-AHO-CODIGO");
             Assert.Equal("El código es obligatorio.", normativa.MensajeErrorActual);
-            Assert.Empty(principal.MensajeNotificacion);
+            Assert.Equal("El código es obligatorio. (E-AHO-CODIGO)", principal.MensajeNotificacion);
+            Assert.True(normativa.MostrarEditorProducto);
 
             foreach (var tipo in new[] { TipoNotificacion.Exito, TipoNotificacion.Advertencia, TipoNotificacion.Informacion })
             {
@@ -254,24 +257,78 @@ public sealed class CarcasaPrincipalPruebas
 
     [Fact]
     [Trait("Criterio", "U-00/CA-6")]
-    public void MainWindowViewModel_EstadoDeUsuarioYBanner_ReflejanPropiedadesDePresentacion()
-    {
-        var modelo = new MainWindowViewModel();
+    public Task MainWindowViewModel_EstadoDeUsuarioYBanner_ReflejanPropiedadesDePresentacion() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            using var modelo = new MainWindowViewModel();
 
-        Assert.Equal("S", modelo.InicialUsuario);
-        Assert.Equal("Sin sesión activa", modelo.EtiquetaUsuario);
-        Assert.Equal("Acceso al sistema", modelo.SubtituloUsuario);
-        Assert.False(modelo.MostrarBannerEstado);
+            Assert.Equal("S", modelo.InicialUsuario);
+            Assert.Equal("Sin sesión activa", modelo.EtiquetaUsuario);
+            Assert.Equal("Acceso al sistema", modelo.SubtituloUsuario);
+            Assert.False(modelo.MostrarBannerEstado);
 
-        modelo.EstaAutenticado = true;
-        modelo.UsuarioAutenticado = "denis";
-        modelo.MensajeEstado = "Verificación pendiente";
+            modelo.EstaAutenticado = true;
+            modelo.UsuarioAutenticado = "denis";
+            modelo.MensajeEstado = "Verificación pendiente";
 
-        Assert.Equal("D", modelo.InicialUsuario);
-        Assert.Equal("denis", modelo.EtiquetaUsuario);
-        Assert.Equal("Sesión vigente", modelo.SubtituloUsuario);
-        Assert.True(modelo.MostrarBannerEstado);
-    }
+            Assert.Equal("D", modelo.InicialUsuario);
+            Assert.Equal("denis", modelo.EtiquetaUsuario);
+            Assert.Equal("Sesión vigente", modelo.SubtituloUsuario);
+            Assert.True(modelo.MostrarBannerEstado);
+
+            modelo.ManejarErrorSesion("E-SEG-SESION-VENCIDA");
+
+            Assert.False(modelo.EstaAutenticado);
+            Assert.False(modelo.MostrarBannerEstado);
+            Assert.Equal(TipoNotificacion.Error, modelo.TipoNotificacionActual);
+            Assert.Contains("Su sesión expiró", modelo.MensajeNotificacion);
+            Assert.True(modelo.HayNotificacionAbierta);
+            return true;
+        });
+
+    [Fact]
+    public Task DialogoFormulario_ReemiteNotificacionSiElUsuarioReintentaConElMismoErrorTrasCerrarla() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            using var principal = new MainWindowViewModel();
+            var dialogo = new DialogoFormulario
+            {
+                Titulo = "Validación",
+                MensajeError = "Complete los campos obligatorios.",
+            };
+            var ventana = new Window
+            {
+                DataContext = principal,
+                Content = dialogo,
+                Width = 640,
+                Height = 480,
+            };
+
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.True(principal.HayNotificacionAbierta);
+                Assert.Equal("Complete los campos obligatorios.", principal.MensajeNotificacion);
+
+                principal.LimpiarNotificacion();
+                Assert.False(principal.HayNotificacionAbierta);
+
+                var botonAceptar = Assert.IsType<Button>(dialogo.FindControl<Button>("BotonAceptar"));
+                botonAceptar.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.True(principal.HayNotificacionAbierta);
+                Assert.Equal(TipoNotificacion.Error, principal.TipoNotificacionActual);
+                Assert.Equal("Complete los campos obligatorios.", principal.MensajeNotificacion);
+                return true;
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
 
     [Fact]
     [Trait("Criterio", "U-00/CA-6")]

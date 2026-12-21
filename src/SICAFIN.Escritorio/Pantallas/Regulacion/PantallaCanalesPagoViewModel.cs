@@ -3,17 +3,36 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Regulacion;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Modal para crear o editar la configuración de un canal de pago.</summary>
+public sealed record FormularioConfigurarCanalPago(PantallaCanalesPagoViewModel Pantalla);
+
+/// <summary>Panel lateral para validar descuentos por rol de pagos.</summary>
+public sealed record FormularioValidarDescuentoRol(PantallaCanalesPagoViewModel Pantalla);
+
+/// <summary>Fila tipada de canal de pago con datos para precargar edición.</summary>
+public sealed record FilaCanalPago(
+    string CanalId,
+    string Codigo,
+    string OrdenImputacionVisible,
+    string ProductoId,
+    string OrdenImputacionEdicion);
+
 /// <summary>Configuración de canales de pago, orden de imputación y validación de descuento en rol.</summary>
-public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
-    : PantallaOperativaViewModel(canal), IPantalla
+public sealed partial class PantallaCanalesPagoViewModel : PantallaOperativaViewModel, IPantalla
 {
-    /// <inheritdoc />
+    public PantallaCanalesPagoViewModel(CanalServicio canal) : base(canal)
+    {
+        BuscadorSocio = new BuscadorSocioPredictivoViewModel(canal, SeleccionarSocioAsync, BuscarTextoSocioAsync);
+    }
+
     /// <inheritdoc />
     public string Titulo => "Canales de pago";
 
@@ -23,14 +42,17 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.ConfigurarCanalesDePago];
 
-
     private int _versionBusqueda;
     private CancellationTokenSource? _busqueda;
+    private List<FilaCanalPago> _canalesConsultados = [];
+    private bool _suprimirAvisoConsulta;
 
     private ServicioNormasYParametros.ServicioNormasYParametrosClient Cliente =>
         Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();
 
+    public BuscadorSocioPredictivoViewModel BuscadorSocio { get; }
     public TablaTextoViewModel TablaCanales { get; } = new("CÓDIGO", "IMPUTACIÓN");
+    public PaginadorLista<FilaCanalPago> PaginadorCanales { get; } = new(8);
     public ObservableCollection<OpcionFiltroProductoCanal> ProductosFiltroDisponibles { get; } =
         [new OpcionFiltroProductoCanal(string.Empty, "Todos los productos")];
     public ObservableCollection<OpcionProductoCreditoCatalogo> ProductosDisponibles { get; } = [];
@@ -39,6 +61,7 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
     // Consulta
     [ObservableProperty] public partial string FiltroProductoId { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionFiltroProductoCanal? FiltroProductoSeleccionado { get; set; }
+    [ObservableProperty] public partial string TextoBusqueda { get; set; } = string.Empty;
 
     // Configurar canal
     [ObservableProperty] public partial string CodigoCanal { get; set; } = string.Empty;
@@ -66,14 +89,27 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
     [ObservableProperty] public partial string ResumenValidacionRol { get; private set; } = string.Empty;
 
     public string ResumenSocio => string.IsNullOrWhiteSpace(SocioId)
-        ? "Sin socio vinculado. Busca por cédula o RUC."
+        ? "Sin socio vinculado. Busque en el padrón predictivo."
         : string.IsNullOrWhiteSpace(NombreSocioEncontrado)
-            ? "Socio vinculado desde la sesión."
+            ? "Socio vinculado."
             : NombreSocioEncontrado;
 
     public string ResumenAutorizacionArchivo => string.IsNullOrWhiteSpace(AutorizacionArchivoId)
         ? "Sin archivo de autorización escrita vinculado."
         : "Archivo de autorización vinculado.";
+
+    partial void OnTextoBusquedaChanged(string value) => AplicarFiltroCanales();
+
+    private void AplicarFiltroCanales()
+    {
+        var texto = TextoBusqueda.Trim();
+        var filtrados = texto.Length == 0
+            ? _canalesConsultados
+            : _canalesConsultados.Where(c =>
+                c.Codigo.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                || c.OrdenImputacionVisible.Contains(texto, StringComparison.OrdinalIgnoreCase)).ToList();
+        PaginadorCanales.RefrescarFuente(filtrados);
+    }
 
     partial void OnFiltroProductoSeleccionadoChanged(OpcionFiltroProductoCanal? value)
     {
@@ -106,6 +142,76 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
         _versionBusqueda++;
         _busqueda?.Cancel();
         SocioId = NombreSocioEncontrado = ResumenValidacionRol = string.Empty;
+    }
+
+    private Task SeleccionarSocioAsync(OpcionBusquedaSocio opcion)
+    {
+        if (string.IsNullOrWhiteSpace(opcion.SocioId))
+        {
+            PublicarAviso(TipoNotificacion.Advertencia, "La persona seleccionada no es un socio activo.");
+            return Task.CompletedTask;
+        }
+
+        SocioId = opcion.SocioId;
+        NombreSocioEncontrado = opcion.NombreCompleto;
+        BuscadorSocio.Texto = opcion.NombreCompleto;
+        AvisarExito($"Socio seleccionado: {opcion.NombreCompleto}.");
+        return Task.CompletedTask;
+    }
+
+    private Task BuscarTextoSocioAsync(string texto)
+    {
+        IdentificacionSocioBusqueda = texto;
+        return string.IsNullOrWhiteSpace(texto) ? Task.CompletedTask : BuscarSocioCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand]
+    private void AbrirNuevoCanal()
+    {
+        if (!PuedeEscribir)
+        {
+            return;
+        }
+
+        CodigoCanal = string.Empty;
+        OrdenImputacionTexto = "MORA, INTERES, CAPITAL";
+        ProductoSeleccionado = ProductosDisponibles.FirstOrDefault(x => string.Equals(x.ProductoId, ProductoId, StringComparison.OrdinalIgnoreCase))
+            ?? ProductosDisponibles.FirstOrDefault();
+        ResolucionSeleccionada = ResolucionesDisponibles.FirstOrDefault(x => string.Equals(x.ResolucionId, ResolucionId, StringComparison.OrdinalIgnoreCase))
+            ?? ResolucionesDisponibles.FirstOrDefault();
+        AbrirModalFlotante(new FormularioConfigurarCanalPago(this), 640);
+    }
+
+    [RelayCommand]
+    private void EditarCanal(FilaCanalPago? fila)
+    {
+        if (!PuedeEscribir || fila is null)
+        {
+            return;
+        }
+
+        CodigoCanal = fila.Codigo;
+        OrdenImputacionTexto = fila.OrdenImputacionEdicion;
+        if (!string.IsNullOrWhiteSpace(fila.ProductoId))
+        {
+            ProductoId = fila.ProductoId;
+            ProductoSeleccionado = ProductosDisponibles.FirstOrDefault(x => string.Equals(x.ProductoId, fila.ProductoId, StringComparison.OrdinalIgnoreCase))
+                ?? ProductosDisponibles.FirstOrDefault();
+        }
+        ResolucionSeleccionada = ResolucionesDisponibles.FirstOrDefault(x => string.Equals(x.ResolucionId, ResolucionId, StringComparison.OrdinalIgnoreCase))
+            ?? ResolucionesDisponibles.FirstOrDefault();
+        AbrirModalFlotante(new FormularioConfigurarCanalPago(this), 640);
+    }
+
+    [RelayCommand]
+    private void AbrirValidarRol()
+    {
+        if (!PuedeEscribir)
+        {
+            return;
+        }
+
+        AbrirDrawerFlotante(new FormularioValidarDescuentoRol(this));
     }
 
     [RelayCommand(AllowConcurrentExecutions = true)]
@@ -170,6 +276,19 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
         }
     }
 
+    private async Task ConsultarCanalesSilenciosoAsync(CancellationToken ct)
+    {
+        _suprimirAvisoConsulta = true;
+        try
+        {
+            await ConsultarCanalesAsync(ct);
+        }
+        finally
+        {
+            _suprimirAvisoConsulta = false;
+        }
+    }
+
     [RelayCommand]
     private Task ConsultarCanalesAsync(CancellationToken ct)
     {
@@ -179,6 +298,7 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
             return Task.CompletedTask;
         }
 
+        var anunciar = !_suprimirAvisoConsulta;
         return LeerAsync(
             token => Cliente.ConsultarCanalesPagoAsync(
                 new ConsultarCanalesPagoSolicitud { ProductoId = producto },
@@ -188,15 +308,33 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
             static r => r.Error,
             r =>
             {
-                TablaCanales.Cargar(r.Canales.Select(c => new FilaTexto(
-                    c.Codigo,
-                    string.Join(" → ", c.OrdenImputacion.OrderBy(o => o.Orden).Select(o => $"{o.Orden}. {EtiquetasRegulacion.Visible(o.Componente)}")),
-                    Id: c.CanalId)));
-                AvisarExito($"Se encontraron {r.Canales.Count} canal(es) de pago.");
+                _canalesConsultados = r.Canales.Select(c =>
+                {
+                    var ordenados = c.OrdenImputacion.OrderBy(o => o.Orden).ToArray();
+                    return new FilaCanalPago(
+                        c.CanalId,
+                        c.Codigo,
+                        string.Join(" → ", ordenados.Select(o => $"{o.Orden}. {EtiquetasRegulacion.Visible(o.Componente)}")),
+                        ordenados.FirstOrDefault()?.ProductoId ?? string.Empty,
+                        ordenados.Length == 0 ? "MORA, INTERES, CAPITAL" : string.Join(", ", ordenados.Select(o => o.Componente)));
+                }).ToList();
+                AplicarFiltroCanales();
+                TablaCanales.Cargar(_canalesConsultados.Select(c => new FilaTexto(c.Codigo, c.OrdenImputacionVisible, Id: c.CanalId)));
+                if (anunciar)
+                {
+                    AvisarExito($"Se encontraron {r.Canales.Count} canal(es) de pago.");
+                }
             },
             "No se pudieron consultar los canales de pago.",
             ct,
-            TablaCanales.Limpiar);
+            LimpiarCanales);
+    }
+
+    private void LimpiarCanales()
+    {
+        _canalesConsultados.Clear();
+        PaginadorCanales.RefrescarFuente([]);
+        TablaCanales.Limpiar();
     }
 
     [RelayCommand]
@@ -211,7 +349,7 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
             || !FormatosOperativos.TryParseUuid(ProductoId, out var producto)
             || !FormatosOperativos.TryParseUuid(ResolucionId, out var resolucion))
         {
-            AvisarError("Verifique código del canal, identificador del producto y identificador de la resolución.");
+            AvisarError("Verifique código del canal, producto de crédito y resolución aprobatoria.");
             return;
         }
 
@@ -239,6 +377,7 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
             });
         }
 
+        var guardado = false;
         await EscribirAsync(
             "D12.ConfigurarCanalPago",
             (id, token) =>
@@ -249,10 +388,16 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
             static r => r.Exito && r.Canal is not null ? null : ErrorPorDefecto(r.Error, "No se pudo configurar el canal de pago."),
             r =>
             {
+                guardado = true;
                 ResumenCanal = $"Canal {r.Canal.Codigo} configurado con {r.Canal.OrdenImputacion.Count} posición(es).";
+                CerrarFormularioFlotanteAlExito();
                 AvisarExito("Canal de pago configurado.");
             },
             ct);
+        if (guardado && !ct.IsCancellationRequested)
+        {
+            await ConsultarCanalesSilenciosoAsync(ct);
+        }
     }
 
     [RelayCommand]
@@ -268,7 +413,7 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
             || !FormatosOperativos.TryParseCentavos(RemuneracionTexto, out var remuneracion)
             || !FormatosOperativos.TryParseCentavos(DescuentoSolicitadoTexto, out var descuento))
         {
-            AvisarError("Verifique identificador del socio, identificador del archivo de autorización escrita, remuneración y descuento solicitado.");
+            AvisarError("Verifique socio, archivo de autorización escrita, remuneración y descuento solicitado.");
             return;
         }
 
@@ -292,6 +437,7 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
             {
                 var v = r.Validacion;
                 ResumenValidacionRol = $"Validado el {FechaVisible.Formatear(v.FechaEvaluacion)} · Tope permitido {FormatosOperativos.FormatearDolares(v.DescuentoMaximoPermitidoCentavos)} ({FormatosOperativos.FormatearPorcentaje(v.PorcentajeMaximoMillonesimas)}).";
+                CerrarFormularioFlotanteAlExito();
                 AvisarExito("Descuento por rol de pagos validado.");
             },
             ct);
@@ -302,13 +448,14 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
     private void InvalidarCanales()
     {
         CancelarConsultaActiva(ConsultarCanalesCommand);
-        TablaCanales.Limpiar();
+        LimpiarCanales();
     }
 
     protected override void AlCambiarUsuario()
     {
         _versionBusqueda++;
         _busqueda?.Cancel();
+        BuscadorSocio.Texto = string.Empty;
         base.AlCambiarUsuario();
         CancelarConsultaActiva(ConsultarCanalesCommand);
     }
@@ -323,14 +470,15 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
 
     protected override void LimpiarFormulario()
     {
-        FiltroProductoId = CodigoCanal = ProductoId = ResolucionId = ResumenCanal =
+        FiltroProductoId = TextoBusqueda = CodigoCanal = ProductoId = ResolucionId = ResumenCanal =
             SocioId = IdentificacionSocioBusqueda = NombreSocioEncontrado =
             AutorizacionArchivoId = RemuneracionTexto = DescuentoSolicitadoTexto = ResumenValidacionRol = string.Empty;
+        BuscadorSocio.Texto = string.Empty;
         OrdenImputacionTexto = "MORA, INTERES, CAPITAL";
         FiltroProductoSeleccionado = ProductosFiltroDisponibles.FirstOrDefault();
         ProductoSeleccionado = null;
         ResolucionSeleccionada = null;
-        TablaCanales.Limpiar();
+        LimpiarCanales();
     }
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
@@ -380,7 +528,7 @@ public sealed partial class PantallaCanalesPagoViewModel(CanalServicio canal)
 
         if (ConsultarCanalesCommand.CanExecute(null))
         {
-            await ConsultarCanalesCommand.ExecuteAsync(null);
+            await ConsultarCanalesSilenciosoAsync(ct);
         }
 
         var aviso = avisoProductos ?? avisoOrganos;

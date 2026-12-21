@@ -170,8 +170,8 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public partial bool CapturaHabilitada { get; set; } = true;
 
     /// <summary>Indica si debe mostrarse la franja operativa de estado o verificación pendiente.</summary>
-    public bool MostrarBannerEstado =>
-        !string.IsNullOrWhiteSpace(MensajeEstado) || PuedeVerificarCaptura || RequiereCuentaDeCaptura;
+    public bool MostrarBannerEstado => EstaAutenticado
+        && (!string.IsNullOrWhiteSpace(MensajeEstado) || PuedeVerificarCaptura || RequiereCuentaDeCaptura);
 
     /// <summary>Mantiene disponibles el acceso y la verificación sin habilitar nuevas capturas.</summary>
     public bool ContenidoHabilitado => CapturaHabilitada || PantallaActiva is PantallaAdministracionViewModel or PantallaEscrituraViewModel;
@@ -207,6 +207,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (_pantallaObservada is not null)
         {
             _pantallaObservada.AvisoEmitido -= AlEmitirAvisoPantalla;
+            _pantallaObservada.ErrorDeVistaEmitido -= AlEmitirErrorDeVista;
             _pantallaObservada = null;
         }
 
@@ -216,6 +217,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             _pantallaObservada = pantallaEscritura;
             _pantallaObservada.AvisoEmitido += AlEmitirAvisoPantalla;
+            _pantallaObservada.ErrorDeVistaEmitido += AlEmitirErrorDeVista;
         }
     }
 
@@ -233,6 +235,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (_pantallaObservada is not null)
         {
             _pantallaObservada.AvisoEmitido -= AlEmitirAvisoPantalla;
+            _pantallaObservada.ErrorDeVistaEmitido -= AlEmitirErrorDeVista;
             _pantallaObservada = null;
         }
 

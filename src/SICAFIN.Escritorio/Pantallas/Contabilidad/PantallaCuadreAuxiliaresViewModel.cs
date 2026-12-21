@@ -46,10 +46,21 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
     [NotifyPropertyChangedFor(nameof(ResumenPeriodoCuadre))]
     public partial string PeriodoContableId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCuadre { get; private set; } = string.Empty;
+    [ObservableProperty] public partial int CantidadConDiferencias { get; private set; }
 
     public string ResumenPeriodoCuadre => !string.IsNullOrWhiteSpace(PeriodoContableId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoPeriodoContableId)
         ? "Período contable vinculado desde la sesión."
         : "Opcional: si ingresa fecha de corte, el servidor identifica el período.";
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(PeriodoContableId) && Canal.Operativo.UltimoPeriodoContableId is { Length: > 0 } periodoId)
+        {
+            PeriodoContableId = periodoId;
+        }
+
+        return Task.CompletedTask;
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion()
@@ -108,7 +119,7 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
                 foreach (var p in r.Partidas)
                 {
                     _partidas.Add(new FilaDiferenciaAuxiliarTabla(
-                        p.Auxiliar,
+                        TraducirAuxiliar(p.Auxiliar),
                         p.CodigoCuenta,
                         p.NombreCuenta,
                         FormatosOperativos.FormatearDolares(p.SaldoAuxiliar?.Centavos ?? 0),
@@ -118,6 +129,7 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
                         p.FuenteMayor));
                 }
 
+                CantidadConDiferencias = _partidas.Count(static p => p.Cuadra != "Sí");
                 PaginadorPartidas.RefrescarFuente(_partidas);
                 ResumenCuadre =
                     $"Corte {FechaVisible.Formatear(r.FechaCorte)} · Integridad aprobada: {(r.IntegridadAprobada ? "Sí" : "No")} · Auxiliares cuadrados: {(r.AuxiliaresCuadrados ? "Sí" : "No")} · " +
@@ -159,9 +171,32 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
         LimpiarResultados();
     }
 
+    private static string TraducirAuxiliar(string? codigo)
+    {
+        if (string.IsNullOrWhiteSpace(codigo))
+        {
+            return "—";
+        }
+
+        return codigo.Trim().ToUpperInvariant() switch
+        {
+            "AHORRO" or "AHORROS" => "Ahorros",
+            "CREDITO" or "CREDITOS" or "CARTERA" => "Cartera de crédito",
+            "APORTACION" or "APORTACIONES" => "Aportaciones",
+            "CAJA" or "CAJAS" => "Caja",
+            "ACTIVOS_FIJOS" => "Activos fijos",
+            "DEPRECIACION_ACUMULADA" => "Depreciación acumulada",
+            "INVERSIONES" => "Inversiones",
+            "OBLIGACIONES" => "Obligaciones",
+            "TESORERIA" => "Tesorería",
+            var otro => char.ToUpperInvariant(otro.Replace('_', ' ').ToLowerInvariant()[0]) + otro.Replace('_', ' ').ToLowerInvariant()[1..],
+        };
+    }
+
     private void LimpiarResultados()
     {
         _partidas.Clear();
+        CantidadConDiferencias = 0;
         ResumenCuadre = string.Empty;
         PaginadorPartidas.RefrescarFuente(_partidas);
     }

@@ -54,7 +54,7 @@ public sealed class ResolucionEscritorioPruebas
             Assert.False(captura.ConfirmaActaFirmada);
 
             using var diferido = new LecturaDiferida();
-            var cargar = captura.CargarActaAsync("anterior.bin", diferido, CancellationToken.None);
+            var cargar = captura.CargarActaAsync("anterior.bin", diferido, TestContext.Current.CancellationToken);
             await diferido.Iniciada;
             captura.CambiarUsuario(Guid.CreateVersion7());
             captura.SesionId = Guid.CreateVersion7().ToString("D");
@@ -118,11 +118,11 @@ public sealed class ResolucionEscritorioPruebas
             const int maximo = 20 * 1024 * 1024;
             var bytes = new byte[maximo + 1];
             using var justo = new MemoryStream(bytes, 0, maximo, writable: false);
-            await captura.CargarActaAsync("valida.bin", justo, CancellationToken.None);
+            await captura.CargarActaAsync("valida.bin", justo, TestContext.Current.CancellationToken);
             Assert.Equal("valida.bin", captura.NombreActa);
             captura.ConfirmaActaFirmada = true;
             using var excedido = new MemoryStream(bytes, writable: false);
-            await captura.CargarActaAsync("excedida.bin", excedido, CancellationToken.None);
+            await captura.CargarActaAsync("excedida.bin", excedido, TestContext.Current.CancellationToken);
             Assert.Contains("20 MiB", captura.Mensaje, StringComparison.Ordinal);
             Assert.Null(captura.NombreActa);
             Assert.False(captura.ConfirmaActaFirmada);
@@ -260,7 +260,7 @@ public sealed class ResolucionEscritorioPruebas
     {
         using var flujo = new MemoryStream(datos, writable: false);
         var metodo = pantalla.GetType().GetMethod("CargarActaAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        await (Task)metodo.Invoke(pantalla, [nombre, flujo, CancellationToken.None])!;
+        await (Task)metodo.Invoke(pantalla, [nombre, flujo, TestContext.Current.CancellationToken])!;
     }
 
     private sealed class LecturaDiferida() : MemoryStream([1, 2, 3], writable: false)

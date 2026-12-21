@@ -143,7 +143,7 @@ public sealed class ConsultarUsuariosEscritorioPruebas
             SolicitudRecibida.TrySetResult();
             if (EsperarRespuesta)
             {
-                await LiberarRespuesta.Task.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
+                await LiberarRespuesta.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             }
 
             var respuesta = ContratosGrpcPrueba.Crear("ControlAcceso.ConsultarUsuariosRespuesta", ("exito", true));

@@ -81,7 +81,9 @@ public sealed partial class MainWindowViewModel
         ["Usuarios"] = "Administración",
         ["Organización"] = "Administración",
         ["Sistema"] = "Administración",
+        ["Parámetros y feriados"] = "Sistema",
         ["Catálogos"] = "Sistema",
+        ["Operación técnica"] = "Sistema",
         ["Productos"] = "Administración",
     };
 
@@ -194,6 +196,7 @@ public sealed partial class MainWindowViewModel
                 DesvincularBajaContextual();
                 _bajaContextual = baja;
                 baja.AvisoEmitido += AlEmitirAvisoPantalla;
+                baja.ErrorDeVistaEmitido += AlEmitirErrorDeVista;
                 baja.PropertyChanged += AlCambiarBajaContextual;
 
                 var abierta = false;
@@ -244,6 +247,7 @@ public sealed partial class MainWindowViewModel
         {
             baja.PropertyChanged -= AlCambiarBajaContextual;
             baja.AvisoEmitido -= AlEmitirAvisoPantalla;
+            baja.ErrorDeVistaEmitido -= AlEmitirErrorDeVista;
             _bajaContextual = null;
         }
     }

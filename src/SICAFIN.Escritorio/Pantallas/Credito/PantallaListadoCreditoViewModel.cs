@@ -86,7 +86,7 @@ public sealed record FilaListadoCredito(string CreditoId, string SolicitudId, st
 /// <summary>Consulta paginada de créditos y solicitudes sin operaciones de escritura.</summary>
 public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla, IPaginable
 {
-    private const int TamanoPagina = 20;
+    private const int TamanoPagina = PaginadorLista<FilaListadoCredito>.TamanoPaginaPredeterminado;
     private int _consulta;
     private CancellationTokenSource? _consultaCts;
     public string Titulo => "Listado de créditos";

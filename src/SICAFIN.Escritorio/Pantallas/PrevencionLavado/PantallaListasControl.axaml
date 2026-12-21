@@ -1,13 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
-             xmlns:kpi="using:SICAFIN.Escritorio.Controles.Tarjetas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaListasControl"
              x:DataType="pan:PantallaListasControlViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -19,9 +19,6 @@
                                ComandoAccionPrimaria="{Binding AbrirModalRegistroCommand}"
                                MostrarAccionPrimaria="{Binding PuedeEditar}" />
       <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando listas de control" AutomationProperties.LiveSetting="Polite" />
-      <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="12" RowSpacing="12">
-        <kpi:TarjetaKpi Etiqueta="Versiones consultadas" Valor="{Binding PaginadorListas.TotalRegistros}" Subtexto="Resultados de la consulta actual" />
-      </diseno:GrillaCamposAdaptativa>
       <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                            TextoBusqueda="{Binding BusquedaElementos, Mode=TwoWay}"
                            MarcadorBusqueda="Buscar listas por fuente…"
@@ -33,9 +30,10 @@
           <tablas:TablaEstandar x:Name="TablaListasControl" AnchoMinimoContenido="720"
                                 IsVisible="{Binding !PaginadorListas.Vacio}">
             <tablas:TablaEstandar.Encabezado>
-              <Grid ColumnDefinitions="*,172" ColumnSpacing="12">
+              <Grid ColumnDefinitions="*,172,88" ColumnSpacing="12">
                 <TextBlock Grid.Column="0" Text="FUENTE" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="1" Text="FECHA DE VERSIÓN" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                <TextBlock Grid.Column="2" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
               </Grid>
             </tablas:TablaEstandar.Encabezado>
             <tablas:TablaEstandar.Filas>
@@ -43,9 +41,30 @@
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="pan:FilaListaControlTabla">
                     <Border Classes="fila-datos">
-                      <Grid ColumnDefinitions="*,172" ColumnSpacing="12">
+                      <Grid ColumnDefinitions="*,172,88" ColumnSpacing="12">
                         <TextBlock Grid.Column="0" Text="{Binding Fuente}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Fuente}" FontSize="{DynamicResource TamanoTextoDenso}" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding FechaVersion, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" TextAlignment="Right" />
+                        <StackPanel Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                          <Button Classes="boton-accion-fila" ToolTip.Tip="Ver detalle"
+                                  AutomationProperties.Name="Ver detalle">
+                            <material:MaterialIcon Kind="EyeOutline" Width="18" Height="18" />
+                            <Button.Flyout>
+                              <Flyout Content="{Binding}">
+                                <Flyout.ContentTemplate>
+                                  <DataTemplate x:DataType="pan:FilaListaControlTabla">
+                                    <StackPanel MaxWidth="420" Spacing="8">
+                                      <TextBlock Text="Detalle del registro" FontWeight="SemiBold" />
+                                      <TextBlock Text="Fuente" FontWeight="SemiBold" />
+                                      <TextBlock Text="{Binding Fuente}" TextWrapping="Wrap" />
+                                      <TextBlock Text="Fecha de versión" FontWeight="SemiBold" />
+                                      <TextBlock Text="{Binding FechaVersion, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                  </DataTemplate>
+                                </Flyout.ContentTemplate>
+                              </Flyout>
+                            </Button.Flyout>
+                          </Button>
+                        </StackPanel>
                       </Grid>
                     </Border>
                   </DataTemplate>
@@ -58,7 +77,7 @@
           </tablas:TablaEstandar>
           <prim:EstadoVacio Icono="BandejaVacia"
                             Titulo="Sin listas consultadas"
-                            Mensaje="Consulte para listar las fuentes y fechas de versión registradas."
+                            Mensaje="No hay registros para la consulta actual."
                             MostrarAccion="False">
             <prim:EstadoVacio.IsVisible>
               <MultiBinding Converter="{x:Static BoolConverters.And}">

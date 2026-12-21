@@ -4,8 +4,8 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
-             xmlns:kpi="using:SICAFIN.Escritorio.Controles.Tarjetas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaSenalesAlerta"
              x:DataType="pan:PantallaSenalesAlertaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -17,9 +17,6 @@
                                ComandoAccionPrimaria="{Binding AbrirModalRegistroCommand}"
                                MostrarAccionPrimaria="{Binding PuedeEditar}" />
       <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando señales de alerta" AutomationProperties.LiveSetting="Polite" />
-      <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="12" RowSpacing="12">
-        <kpi:TarjetaKpi Etiqueta="Señales consultadas" Valor="{Binding PaginadorSenales.TotalRegistros}" Subtexto="Resultados de la consulta actual" />
-      </diseno:GrillaCamposAdaptativa>
       <diseno:BarraFiltros Modo="Explicito" IsEnabled="{Binding PuedeEditar}"
                            TextoBusqueda="{Binding BusquedaElementos, Mode=TwoWay}"
                            MarcadorBusqueda="Buscar señales por código, descripción o tipología…"
@@ -31,10 +28,11 @@
           <tablas:TablaEstandar x:Name="TablaSenalesAlerta" AnchoMinimoContenido="860"
                                 IsVisible="{Binding !PaginadorSenales.Vacio}">
             <tablas:TablaEstandar.Encabezado>
-              <Grid ColumnDefinitions="132,2*,*" ColumnSpacing="12">
+              <Grid ColumnDefinitions="132,2*,*,88" ColumnSpacing="12">
                 <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="1" Text="DESCRIPCIÓN" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="2" Text="TIPOLOGÍA" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="3" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
               </Grid>
             </tablas:TablaEstandar.Encabezado>
             <tablas:TablaEstandar.Filas>
@@ -42,10 +40,33 @@
                 <ListBox.ItemTemplate>
                   <DataTemplate x:DataType="pan:FilaSenalAlertaTabla">
                     <Border Classes="fila-datos">
-                      <Grid ColumnDefinitions="132,2*,*" ColumnSpacing="12">
+                      <Grid ColumnDefinitions="132,2*,*,88" ColumnSpacing="12">
                         <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Codigo}" FontWeight="Bold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Codigo}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding Descripcion}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Descripcion}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="2" Text="{Binding Tipologia}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Tipologia}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="3" HorizontalAlignment="Center" VerticalAlignment="Center">
+                          <Button Classes="boton-accion-fila" ToolTip.Tip="Ver detalle"
+                                  AutomationProperties.Name="Ver detalle">
+                            <material:MaterialIcon Kind="EyeOutline" Width="18" Height="18" />
+                            <Button.Flyout>
+                              <Flyout Content="{Binding}">
+                                <Flyout.ContentTemplate>
+                                  <DataTemplate x:DataType="pan:FilaSenalAlertaTabla">
+                                    <StackPanel MaxWidth="420" Spacing="8">
+                                      <TextBlock Text="Detalle del registro" FontWeight="SemiBold" />
+                                      <TextBlock Text="Código" FontWeight="SemiBold" />
+                                      <TextBlock Text="{Binding Codigo}" TextWrapping="Wrap" />
+                                      <TextBlock Text="Descripción" FontWeight="SemiBold" />
+                                      <TextBlock Text="{Binding Descripcion}" TextWrapping="Wrap" />
+                                      <TextBlock Text="Tipología" FontWeight="SemiBold" />
+                                      <TextBlock Text="{Binding Tipologia}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                  </DataTemplate>
+                                </Flyout.ContentTemplate>
+                              </Flyout>
+                            </Button.Flyout>
+                          </Button>
+                        </StackPanel>
                       </Grid>
                     </Border>
                   </DataTemplate>
@@ -58,7 +79,7 @@
           </tablas:TablaEstandar>
           <prim:EstadoVacio Icono="BandejaVacia"
                             Titulo="Sin señales consultadas"
-                            Mensaje="Consulte para listar las definiciones de señales de alerta registradas."
+                            Mensaje="No hay registros para la consulta actual."
                             MostrarAccion="False">
             <prim:EstadoVacio.IsVisible>
               <MultiBinding Converter="{x:Static BoolConverters.And}">

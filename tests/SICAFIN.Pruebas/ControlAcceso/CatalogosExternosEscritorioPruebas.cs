@@ -161,10 +161,10 @@ public sealed class CatalogosExternosEscritorioPruebas
                     .ToDictionary(c => c.Name!);
                 var vista = Assert.Single(ventana.GetVisualDescendants().OfType<PantallaCargarCatalogo>(), c => c.IsEffectivelyVisible);
                 AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
-                    "Código del ente", "Nombre del ente", "Número de catálogo", "Nombre de catálogo",
-                    "Versión de fuente", "Valores", "Homologaciones", "Lista interna", "Valor interno");
-                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Vigente desde");
-                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Fecha del hecho");
+                    "Código del ente *", "Nombre del ente *", "Número de catálogo *", "Nombre de catálogo *",
+                    "Versión de fuente *", "Valores *", "Homologaciones *", "Lista interna *", "Valor interno *");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Vigente desde *");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Fecha del hecho *");
                 controles["EnteCodigo"].Text = "SEPS";
                 controles["EnteNombre"].Text = "Ente de prueba";
                 controles["Numero"].Text = "018";
@@ -238,8 +238,8 @@ public sealed class CatalogosExternosEscritorioPruebas
                     .ToDictionary(c => c.Name!);
                 var vista = Assert.Single(ventana.GetVisualDescendants().OfType<PantallaConsultarTraduccion>(), c => c.IsEffectivelyVisible);
                 AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(vista,
-                    "Lista interna", "Código interno", "Código del ente (opcional)", "Número de catálogo (opcional)");
-                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Fecha del hecho");
+                    "Lista interna *", "Código interno *", "Código del ente (opcional)", "Número de catálogo (opcional)");
+                AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<CampoFecha>(vista, "Fecha del hecho *");
                 var boton = Assert.Single(vista.GetVisualDescendants().OfType<Button>(), c => c.Name == "ConsultarTraduccion");
                 Assert.Equal(Avalonia.Layout.HorizontalAlignment.Right, boton.HorizontalAlignment);
                 var consultar = Assert.IsAssignableFrom<IAsyncRelayCommand>(boton.Command);
@@ -345,8 +345,13 @@ public sealed class CatalogosExternosEscritorioPruebas
                 Assert.Equal("Tipo de tabla de referencia",
                     Avalonia.Automation.AutomationProperties.GetName(Visible<ComboBox>("TipoReferencia")));
                 AsistentePresentacionAvalonia.VerificarEtiquetasVinculadas(modal, politica
-                    ? ["Tipo de registro *", "Evento de inicio *", "Plazo en años *", "Norma vigente *", "Artículo normativo *"]
+                    ? ["Tipo de registro *", "Evento de inicio *", "Plazo en años *"]
                     : ["Nivel *", "Nombre *", "Ejemplo *"]);
+                if (politica)
+                {
+                    AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<SelectorBuscable>(modal, "Norma vigente *");
+                    AsistentePresentacionAvalonia.VerificarEtiquetaVinculada<SelectorBuscable>(modal, "Artículo normativo *");
+                }
                 var grilla = Visible<GrillaCamposAdaptativa>(politica ? "CamposPoliticaReferencia" : "CamposJerarquiaReferencia");
                 Assert.Equal(2, grilla.ColumnDefinitions.Count);
                 string articulo = transporte.ArticuloId;
@@ -374,10 +379,10 @@ public sealed class CatalogosExternosEscritorioPruebas
                 {
                     await Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("ConsultarNormasReferencia").Command).ExecuteAsync(null);
                     Dispatcher.UIThread.RunJobs();
-                    Visible<ComboBox>("NormaReferencia").SelectedIndex = 0;
+                    Visible<SelectorBuscable>("NormaReferencia").ElementoSeleccionado = Assert.Single(pantalla.NormasReferencia);
                     await Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("ConsultarArticulosReferencia").Command).ExecuteAsync(null);
                     Dispatcher.UIThread.RunJobs();
-                    Visible<ComboBox>("ArticuloReferencia").SelectedIndex = 0;
+                    Visible<SelectorBuscable>("ArticuloReferencia").ElementoSeleccionado = Assert.Single(pantalla.ArticulosReferencia);
                 }
                 else
                 {
@@ -409,7 +414,8 @@ public sealed class CatalogosExternosEscritorioPruebas
                     Assert.Equal(0, Campo(retencion, "anios"));
                     Assert.Equal(articulo, Campo(retencion, "articulo_id"));
                     Assert.Equal(string.Empty, Campo(retencion, "politica_retencion_id"));
-                    Assert.Contains(transporte.PoliticaId, pantalla.Mensaje, StringComparison.Ordinal);
+                    Assert.Contains("Política de retención registrada", pantalla.Mensaje, StringComparison.Ordinal);
+                    Assert.DoesNotContain(transporte.PoliticaId, pantalla.Mensaje, StringComparison.Ordinal);
                 }
                 else
                 {

@@ -67,9 +67,6 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
 
     private long _versionSeleccion;
 
-    private static string Referencia(string id) => string.IsNullOrWhiteSpace(id)
-        ? "Sin referencia" : $"Ref. {id.Replace("-", string.Empty, StringComparison.Ordinal)[..Math.Min(8, id.Replace("-", string.Empty, StringComparison.Ordinal).Length)].ToUpperInvariant()}";
-
     partial void OnIncidenteIdChanged(string value)
     {
         _versionSeleccion++;
@@ -140,7 +137,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
                 TotalDatosPersonales = r.Incidentes.Count(i => i.AfectaDatosPersonales);
                 TotalTitulares = r.Incidentes.Sum(i => i.TitularesAfectados);
                 TablaIncidentes.Cargar(r.Incidentes.Select(i => new FilaTexto(
-                    Referencia(i.IncidenteId),
+                    FormatosOperativos.FormatearReferencia(i.IncidenteId, FormatosOperativos.EstiloReferencia.PrefijoCompacto),
                     OpcionContrato.EtiquetaDe(TiposIncidente, i.Tipo),
                     FechaVisible.Formatear(i.DetectadoUtc),
                     i.AfectaDatosPersonales ? "Sí" : "No",
@@ -347,7 +344,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
         var evidencia = EvidenciasCierreTexto;
         Confirmar(
             "Cerrar incidente de seguridad",
-            $"Se cerrará el incidente {Referencia(solicitud.IncidenteId)} con sus medidas correctivas definitivas.",
+            $"Se cerrará el incidente {FormatosOperativos.FormatearReferencia(solicitud.IncidenteId, FormatosOperativos.EstiloReferencia.PrefijoCompacto)} con sus medidas correctivas definitivas.",
             "Cerrar incidente",
             ct => _versionSeleccion != version || !PuedeEscribir ||
                   IncidenteId != solicitud.IncidenteId || MedidasCorrectivasCierre != medidas || EvidenciasCierreTexto != evidencia
@@ -367,7 +364,7 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
     {
         Canal.Operativo.UltimoIncidenteSeguridadId = i.IncidenteId;
         IncidenteId = i.IncidenteId;
-        ResumenIncidente = $"Incidente {Referencia(i.IncidenteId)} · Límite autoridad {FechaVisible.Formatear(i.FechaLimiteAutoridades)} (en plazo: {(i.AutoridadEnPlazo ? "Sí" : "No")}) · Límite titulares {FechaVisible.Formatear(i.FechaLimiteTitulares)} · Riesgo improbable: {(i.RiesgoImprobable ? "Sí" : "No")}.";
+        ResumenIncidente = $"Incidente {FormatosOperativos.FormatearReferencia(i.IncidenteId, FormatosOperativos.EstiloReferencia.PrefijoCompacto)} · Límite autoridad {FechaVisible.Formatear(i.FechaLimiteAutoridades)} (en plazo: {(i.AutoridadEnPlazo ? "Sí" : "No")}) · Límite titulares {FechaVisible.Formatear(i.FechaLimiteTitulares)} · Riesgo improbable: {(i.RiesgoImprobable ? "Sí" : "No")}.";
         AvisarExito(aviso);
     }
 
@@ -401,6 +398,6 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
     /// <summary>Resumen de la referencia usada en la operación.</summary>
     public string ResumenIncidenteSeleccionado => string.IsNullOrWhiteSpace(IncidenteId)
         ? "Seleccione un incidente en la tabla."
-        : $"Incidente seleccionado · {Referencia(IncidenteId)}.";
+        : $"Incidente seleccionado · {FormatosOperativos.FormatearReferencia(IncidenteId, FormatosOperativos.EstiloReferencia.PrefijoCompacto)}.";
 
 }

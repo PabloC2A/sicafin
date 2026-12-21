@@ -37,16 +37,34 @@ public sealed class AhorrosAvaloniaUxPruebas
             esperaEstadoVacio: true);
 
     [Fact]
-    public Task PantallaNormativa_UsaProgresoKpiYNotificacionFlotanteConSeveridad() =>
-        VerificarPantallaBaseAsync(
-            canal => new PantallaNormativaViewModel(canal),
-            () => new PantallaNormativa(),
-            "Productos consultados",
-            IconoSicafin.Ahorros,
-            esperaEstadoVacio: false);
+    public Task PantallaNormativa_UsaProgresoYTablaSinKpiSolitario() =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            using var canal = new CanalServicio(new HttpClientHandler());
+            using var modelo = new PantallaNormativaViewModel(canal);
+            var vista = new PantallaNormativa { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1100, Height = 760 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                Assert.Empty(vista.GetLogicalDescendants().OfType<ProgressBar>());
+                var anillo = Assert.Single(vista.GetLogicalDescendants().OfType<FAProgressRing>());
+                Assert.False(anillo.IsActive);
+                Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(anillo)));
+                Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(anillo));
+                Assert.Empty(vista.GetVisualDescendants().OfType<SICAFIN.Escritorio.Controles.Tarjetas.TarjetaKpi>());
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
+        });
 
     [Fact]
-    public Task EditorProductoAhorro_MuestraErrorComoFAInfoBarYProgreso() =>
+    public Task EditorProductoAhorro_UsaDialogoFormularioSinFAInfoBarYProgreso() =>
         SesionAvalonia.EjecutarAsync(() =>
         {
             using var canal = new CanalServicio(new HttpClientHandler());
@@ -63,23 +81,11 @@ public sealed class AhorrosAvaloniaUxPruebas
                 Assert.False(anillo.IsActive);
                 Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(anillo)));
                 Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(anillo));
-
-                var aviso = Assert.Single(vista.GetLogicalDescendants().OfType<FAInfoBar>());
-                Assert.False(aviso.IsOpen);
-                var texto = Assert.Single(vista.GetLogicalDescendants().OfType<SelectableTextBlock>(),
-                    control => control.Name == "ErrorProductoAhorro");
+                Assert.Empty(vista.GetVisualDescendants().OfType<FAInfoBar>());
 
                 modelo.PublicarAviso(TipoNotificacion.Error, "El código es obligatorio.");
                 Dispatcher.UIThread.RunJobs();
-
-                Assert.True(aviso.IsOpen);
-                Assert.Equal(FAInfoBarSeverity.Error, aviso.Severity);
-                Assert.Equal("El código es obligatorio.", texto.Text);
-                Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(aviso));
-
-                modelo.PublicarAviso(TipoNotificacion.Informacion, "Aviso no bloqueante.");
-                Dispatcher.UIThread.RunJobs();
-                Assert.False(aviso.IsOpen);
+                Assert.Equal("El código es obligatorio.", modelo.MensajeErrorActual);
             }
             finally
             {

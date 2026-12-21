@@ -52,7 +52,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        VolverAlAcceso("Su sesión expiró o dejó de ser válida; inicie sesión nuevamente.");
+        VolverAlAcceso(null, (TipoNotificacion.Error, "Sesión finalizada", "Su sesión expiró o dejó de ser válida; inicie sesión nuevamente."));
     }
 
     [RelayCommand]
@@ -60,7 +60,7 @@ public sealed partial class MainWindowViewModel
     {
         if (RequiereCuentaDeCaptura)
         {
-            VolverAlAcceso("Inicie sesión con la cuenta que inició la operación pendiente.");
+            VolverAlAcceso(null, (TipoNotificacion.Error, "Verificación pendiente", "Inicie sesión con la cuenta que inició la operación pendiente."));
         }
     }
 

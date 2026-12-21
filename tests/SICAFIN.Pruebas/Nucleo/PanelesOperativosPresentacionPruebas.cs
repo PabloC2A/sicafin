@@ -121,16 +121,19 @@ public sealed class PanelesOperativosPresentacionPruebas
                         vista, "Vigente desde (DD/MM/AAAA) *");
                 }
 
-                if (tipo is "orden" or "ros" or "manual")
+                if (tipo is "orden" or "ros")
                 {
-                    var nombreSelector = tipo switch
-                    {
-                        "orden" => "Política de retención documental",
-                        "ros" => "Sesión de comité (opcional)",
-                        _ => "Resolución aprobatoria",
-                    };
+                    var nombreSelector = tipo == "orden"
+                        ? "Política de retención documental"
+                        : "Sesión de comité (opcional)";
                     Assert.Single(vista.GetVisualDescendants().OfType<ComboBox>(),
                         selector => selector.IsEffectivelyVisible && AutomationProperties.GetName(selector) == nombreSelector);
+                }
+
+                if (tipo == "manual")
+                {
+                    Assert.Single(vista.GetVisualDescendants().OfType<SICAFIN.Escritorio.Controles.Formularios.SelectorBuscable>(),
+                        selector => selector.IsEffectivelyVisible && AutomationProperties.GetName(selector) == "Resolución aprobatoria");
                 }
 
                 if (tipo is "ros" or "norma" or "manual")

@@ -20,6 +20,8 @@
                   Command="{Binding ConsultarCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
+      <TextBlock Classes="texto-secundario" TextWrapping="Wrap"
+                 Text="Catálogo normativo cerrado (Art. 316). Solo se puede configurar los tipos vigentes del catálogo." />
       <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando solicitud" AutomationProperties.LiveSetting="Polite" />
       <diseno:GrillaCamposAdaptativa IsVisible="{Binding ConsultaRealizada}" AnchoMinimoColumna="220"
                                     ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="12">
@@ -54,16 +56,16 @@
         <Border Classes="tarjeta" IsVisible="{Binding PaginadorTipos.HayResultados}">
           <StackPanel Spacing="12">
             <TextBlock Text="Tipos registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <tablas:TablaEstandar AnchoMinimoContenido="860">
+            <tablas:TablaEstandar AnchoMinimoContenido="920">
               <tablas:TablaEstandar.Encabezado>
-                <Grid ColumnDefinitions="2*,125,110,85,125,165,48" ColumnSpacing="12">
+                <Grid ColumnDefinitions="166,1.1*,1*,84,112,146,88" ColumnSpacing="18">
                   <TextBlock Text="CÓDIGO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="MÓDULO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="2" Text="NATURALEZA" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="3" Text="EFECTIVO" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                   <TextBlock Grid.Column="4" Text="NORMATIVA" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                   <TextBlock Grid.Column="5" Text="DOBLE FIRMA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
-                  <TextBlock Grid.Column="6" Text="ACCIÓN" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+                  <TextBlock Grid.Column="6" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
               <tablas:TablaEstandar.Filas>
@@ -71,7 +73,7 @@
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaTipoTransaccion">
                       <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="2*,125,110,85,125,165,48" ColumnSpacing="12">
+                        <Grid ColumnDefinitions="166,1.1*,1*,84,112,146,88" ColumnSpacing="18">
                           <TextBlock Text="{Binding Codigo}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="1" Text="{Binding ModuloEtiqueta}" TextWrapping="Wrap" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="2" Text="{Binding Naturaleza}" TextWrapping="Wrap" VerticalAlignment="Center" />

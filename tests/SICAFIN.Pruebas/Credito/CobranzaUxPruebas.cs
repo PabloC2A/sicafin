@@ -71,13 +71,36 @@ public sealed class CobranzaUxPruebas
         var xaml = File.ReadAllText(ruta);
         Assert.DoesNotContain("<ProgressBar", xaml, StringComparison.Ordinal);
         Assert.Contains("FAProgressRing", xaml, StringComparison.Ordinal);
-        Assert.DoesNotContain("FAInfoBar", xaml, StringComparison.Ordinal);
+        Assert.Contains("FAInfoBar", xaml, StringComparison.Ordinal);
+        Assert.Contains("Content=\"Reintentar\"", xaml, StringComparison.Ordinal);
         Assert.Contains("GrillaCamposAdaptativa ColumnasMaximas=\"3\"", xaml, StringComparison.Ordinal);
-        Assert.Equal(2, Contar(xaml, "ColumnDefinitions=\"150,*,105,105,55,65,95,105\""));
+        Assert.Equal(2, Contar(xaml, "ColumnDefinitions=\"130,*,100,100,48,58,90,100,150\""));
         Assert.DoesNotContain("Text=\"{Binding EstadoCartera}\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Text=\"{Binding EtapaSugerida}\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("BarraFiltros", xaml, StringComparison.Ordinal);
-        Assert.Contains("Consultar crédito seleccionado en la sesión", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Consultar crédito seleccionado en la sesión", xaml, StringComparison.Ordinal);
+        Assert.Contains("ACCIONES", xaml, StringComparison.Ordinal);
+        Assert.Contains("AbrirDiferimientoExtraordinarioCommand", xaml, StringComparison.Ordinal);
+        Assert.Contains("boton-accion-fila", xaml, StringComparison.Ordinal);
+        Assert.Contains("1. Calcular liquidación", xaml, StringComparison.Ordinal);
+        Assert.Contains("2. Confirmar precancelación", xaml, StringComparison.Ordinal);
+        Assert.Contains("IsEnabled=\"{Binding TieneSimulacionVigente}\"", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Precargar desde sesión", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Consultar crédito seleccionado en la sesión", xaml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void DiferimientoSeAbreComoFormularioContextualSinIdentificadoresCrudos()
+    {
+        var raiz = BuscarRaizRepositorio();
+        var ruta = Path.Combine(raiz, "src", "SICAFIN.Escritorio", "Pantallas", "Cobranza", "Dialogos", "DialogoDiferimientoExtraordinario.axaml");
+        var xaml = File.ReadAllText(ruta);
+
+        Assert.Contains("FormularioDiferimientoExtraordinario", xaml, StringComparison.Ordinal);
+        Assert.Contains("Pantalla.ResumenCreditoDiferimiento", xaml, StringComparison.Ordinal);
+        Assert.Contains("Pantalla.DiferirCreditoCommand", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("CreditoDiferimientoId", xaml, StringComparison.Ordinal);
+        Assert.DoesNotContain("ResolucionDiferimientoId", xaml, StringComparison.Ordinal);
     }
 
     private static int Contar(string texto, string buscado) =>

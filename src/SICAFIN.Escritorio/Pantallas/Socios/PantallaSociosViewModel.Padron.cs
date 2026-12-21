@@ -24,7 +24,7 @@ public sealed record FilaPadronSocio(PadronSocioResumen Socio)
 }
 public sealed partial class PantallaSociosViewModel : IPaginable
 {
-    private const int TamanoPaginaPadron = 20;
+    private const int TamanoPaginaPadron = PaginadorLista<FilaPadronSocio>.TamanoPaginaPredeterminado;
     private string _busquedaAplicada = string.Empty;
     private string _estadoAplicado = string.Empty;
     private bool _suprimirConsultaEstado;

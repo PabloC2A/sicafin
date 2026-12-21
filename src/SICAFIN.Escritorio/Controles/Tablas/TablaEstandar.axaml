@@ -1,15 +1,17 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="SICAFIN.Escritorio.Controles.Tablas.TablaEstandar"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             x:DataType="tablas:TablaEstandar"
              x:Name="Raiz">
   <Border Classes="superficie-tabla"
           ClipToBounds="True">
-    <Grid RowDefinitions="*,Auto">
-      <!-- Encabezado fijo y filas virtualizadas compartiendo ancho horizontal; el pie queda fijo. -->
+    <Grid RowDefinitions="Auto,Auto">
+      <!-- El encabezado y las filas comparten el desplazamiento horizontal; la página se desplaza en vertical. -->
       <ScrollViewer x:Name="VisorTabla"
                     HorizontalScrollBarVisibility="Auto"
                     VerticalScrollBarVisibility="Disabled">
-        <Grid RowDefinitions="Auto,*"
+        <Grid RowDefinitions="Auto,Auto"
               Width="{Binding #Raiz.AnchoContenido}"
               MinWidth="{Binding #Raiz.AnchoMinimoContenido}">
           <Border Grid.Row="0" Classes="encabezado-tabla-estandar">

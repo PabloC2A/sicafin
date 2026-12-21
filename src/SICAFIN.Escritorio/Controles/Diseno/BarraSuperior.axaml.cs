@@ -8,7 +8,6 @@ using FluentAvalonia.UI.Controls;
 using Material.Icons;
 using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Navegacion;
-using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Presentacion;
 
 namespace SICAFIN.Escritorio.Controles.Diseno;
@@ -97,10 +96,10 @@ public sealed partial class BarraSuperior : UserControl
             return;
         }
 
-        PoblarMenuInstitucion(_modelo);
-        PoblarMenuContabilidad(_modelo);
+        PoblarMenu(_modelo, "MenuInstitucion", "Institución");
+        PoblarMenu(_modelo, "MenuContabilidad", "Contabilidad");
         PoblarMenuReportes(_modelo);
-        PoblarMenuAdministracion(_modelo);
+        PoblarMenu(_modelo, "MenuAdministracion", "Administración");
         PoblarMenuCuenta(_modelo);
     }
 
@@ -109,26 +108,15 @@ public sealed partial class BarraSuperior : UserControl
 
     private void LimpiarMenu(string nombreBoton) => ObtenerFlyout(nombreBoton)?.Items.Clear();
 
-    private void PoblarMenuInstitucion(MainWindowViewModel modelo)
+    private void PoblarMenu(MainWindowViewModel modelo, string boton, string seccion)
     {
-        if (ObtenerFlyout("MenuInstitucion") is not { } flyout)
+        if (ObtenerFlyout(boton) is not { } flyout)
         {
             return;
         }
 
         flyout.Items.Clear();
-        PoblarRamas(flyout, "Institución", modelo);
-    }
-
-    private void PoblarMenuContabilidad(MainWindowViewModel modelo)
-    {
-        if (ObtenerFlyout("MenuContabilidad") is not { } flyout)
-        {
-            return;
-        }
-
-        flyout.Items.Clear();
-        PoblarRamas(flyout, "Contabilidad", modelo);
+        PoblarRamas(flyout, seccion, modelo);
     }
 
     private void PoblarMenuReportes(MainWindowViewModel modelo)
@@ -152,17 +140,6 @@ public sealed partial class BarraSuperior : UserControl
         {
             flyout.Items.Add(CrearRama(acceso, modelo));
         }
-    }
-
-    private void PoblarMenuAdministracion(MainWindowViewModel modelo)
-    {
-        if (ObtenerFlyout("MenuAdministracion") is not { } flyout)
-        {
-            return;
-        }
-
-        flyout.Items.Clear();
-        PoblarRamas(flyout, "Administración", modelo);
     }
 
     private void PoblarMenuCuenta(MainWindowViewModel modelo)
@@ -208,18 +185,17 @@ public sealed partial class BarraSuperior : UserControl
         submenu.Items.Add(CrearItem($"Ver {acceso.Titulo}", acceso.Icono, modelo.AbrirSeccionCommand, acceso.Titulo));
         submenu.Items.Add(new FAMenuFlyoutSeparator());
 
-        var separadorSociosAgregado = false;
+        var accesoAnteriorEsPrincipal = false;
         foreach (var hijo in hijos)
         {
-            if (string.Equals(acceso.Titulo, "Socios", StringComparison.Ordinal)
-                && !separadorSociosAgregado
-                && hijo.Pantalla is not PantallaSociosViewModel)
+            var esPrincipal = hijo.Pantalla?.EsAccesoPrincipalDeSeccion == true;
+            if (accesoAnteriorEsPrincipal && !esPrincipal)
             {
                 submenu.Items.Add(new FAMenuFlyoutSeparator());
-                separadorSociosAgregado = true;
             }
 
             submenu.Items.Add(CrearRama(hijo, modelo));
+            accesoAnteriorEsPrincipal = esPrincipal;
         }
 
         return submenu;

@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoReformarPresupuesto"
+             x:DataType="pan:FormularioReformarPresupuesto">
+  <dialogos:DialogoFormulario Titulo="Reformar partida presupuestaria"
+                              Subtitulo="Actualice el valor asignado para la cuenta y mes seleccionados con respaldo de resolución."
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              ComandoAceptar="{Binding Pantalla.ReformarPresupuestoCommand}"
+                              TextoAceptar="Aplicar reforma"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="14" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <Border Classes="resumen-operacion">
+          <TextBlock Text="{Binding Pantalla.ResumenEjercicioReforma}" TextWrapping="Wrap" />
+        </Border>
+        <diseno:GrillaCamposAdaptativa AnchoColapso="440" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Resolución de reforma *" Classes="etiqueta-campo" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.ResolucionesDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.ResolucionReformaSeleccionada, Mode=TwoWay}"
+                                   PropiedadEtiqueta="Etiqueta"
+                                   MarcadorPosicion="Seleccione o busque una resolución"
+                                   AutomationProperties.Name="Resolución de reforma" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Cuenta contable *" Classes="etiqueta-campo" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.CuentasContablesDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.CuentaReformaSeleccionada, Mode=TwoWay}"
+                                   PropiedadEtiqueta="Etiqueta"
+                                   MarcadorPosicion="Seleccione o busque una cuenta"
+                                   AutomationProperties.Name="Cuenta contable" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Mes (1-12) *" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding Pantalla.MesReformaTexto, Mode=TwoWay}"
+                     AutomationProperties.Name="Mes (1-12)" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Nuevo valor (USD) *" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding Pantalla.NuevoValorReformaTexto, Mode=TwoWay}"
+                     PlaceholderText="0.00"
+                     AutomationProperties.Name="Nuevo valor (USD)" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="EtiquetaMotivoReforma" Text="Motivo de la reforma *" Classes="etiqueta-campo" />
+          <TextBox Text="{Binding Pantalla.MotivoReforma, Mode=TwoWay}"
+                   PlaceholderText="Describa el motivo de la reforma presupuestaria"
+                   AutomationProperties.LabeledBy="{Binding #EtiquetaMotivoReforma}" />
+        </StackPanel>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

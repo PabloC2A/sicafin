@@ -68,7 +68,7 @@
           </Grid>
         </tablas:TablaEstandar.Encabezado>
         <tablas:TablaEstandar.Filas>
-          <ListBox ItemsSource="{Binding Filas}" Classes="tabla-virtualizada" MaxHeight="440" KeyDown="AlPresionarFila">
+          <ListBox ItemsSource="{Binding Filas}" Classes="tabla-virtualizada" KeyDown="AlPresionarFila">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="pan:FilaListadoCredito">
                 <Border Classes="fila-datos" DoubleTapped="AlAbrirFila">

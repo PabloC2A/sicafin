@@ -277,9 +277,10 @@ public sealed class SeguridadEscritorioPruebas
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(crearRolVm.MostrarFormulario);
                 Assert.Contains(vistaCrearRol.GetLogicalDescendants().OfType<TextBlock>(),
-                    texto => texto.Text == "Escriba un permiso por línea: código del permiso, punto y coma y tope en centavos, sin decimales.");
+                    texto => texto.Text == "Permisos y topes opcionales");
                 Assert.DoesNotContain(vistaCrearRol.GetLogicalDescendants().OfType<TextBlock>(),
                     texto => texto.Text?.Contains("Ejemplo: d13.", StringComparison.OrdinalIgnoreCase) == true);
+                Assert.DoesNotContain(vistaCrearRol.GetVisualDescendants().OfType<TextBox>(), entrada => entrada.AcceptsReturn && entrada.IsEffectivelyVisible);
                 Assert.Same(crearRolVm.CrearCommand, Assert.IsType<Button>(vistaCrearRol.FindControl<Button>("BotonCrearRol")).Command);
                 Assert.Single(vistaCrearRol.GetLogicalDescendants().OfType<EtiquetaIcono>());
 
@@ -710,10 +711,21 @@ public sealed class SeguridadEscritorioPruebas
                     Assert.Equal("1101", contabilidad.Cuenta.Codigo);
                     var encabezado = Assert.Single(ventana.GetVisualDescendants().OfType<EncabezadoPagina>());
                     Assert.Equal("Cuentas contables", encabezado.Titulo);
-                    var formulario = Assert.Single(ventana.GetVisualDescendants().OfType<Border>(),
-                        b => b.IsEffectivelyVisible && b.Name is "FormularioCuenta" or "FormularioMatriz" or "FormularioNomina" or "FormularioImportacion");
                     Assert.Equal(seccion, contabilidad.SeccionActiva);
-                    Assert.Equal($"Formulario{seccion}", formulario.Name);
+                    if (seccion is SeccionContable.Nomina or SeccionContable.Importacion)
+                    {
+                        var formulario = Assert.Single(ventana.GetVisualDescendants().OfType<Border>(),
+                            b => b.IsEffectivelyVisible && b.Name is "FormularioNomina" or "FormularioImportacion");
+                        Assert.Equal($"Formulario{seccion}", formulario.Name);
+                    }
+                    else
+                    {
+                        var comandoEsperado = seccion == SeccionContable.Cuenta
+                            ? contabilidad.AbrirFormularioCuentaCommand
+                            : contabilidad.AbrirFormularioMatrizCommand;
+                        Assert.Contains(ventana.GetVisualDescendants().OfType<Button>(),
+                            b => b.IsEffectivelyVisible && ReferenceEquals(b.Command, comandoEsperado));
+                    }
                 }
 
                 modelo.PantallaActiva = usuariosVm;
@@ -811,13 +823,21 @@ public sealed class SeguridadEscritorioPruebas
                 Ocupado = true,
             };
 
-            var ventana = new Window { Width = 900, Height = 700, Content = dialogo };
+            var principal = new MainWindowViewModel();
+            var ventana = new Window { Width = 900, Height = 700, Content = dialogo, DataContext = principal };
             try
             {
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
 
-                Assert.True(Assert.IsType<Border>(dialogo.FindControl<Border>("AlertaError")).IsVisible);
+                Assert.Null(dialogo.FindControl<Border>("AlertaError"));
+                Assert.True(dialogo.IsVisible);
+                Assert.True(principal.HayNotificacionAbierta);
+                Assert.Equal("Error de prueba", principal.MensajeNotificacion);
+                dialogo.MensajeError = "Error de la operación.";
+                principal.MostrarNotificacion(TipoNotificacion.Error, "Error de la operación. (E-PRUEBA)");
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal("Error de la operación. (E-PRUEBA)", principal.MensajeNotificacion);
                 Assert.True(Assert.IsType<StackPanel>(dialogo.FindControl<StackPanel>("FilaOcupado")).IsVisible);
                 Assert.Single(dialogo.GetLogicalDescendants().OfType<FAProgressRing>());
                 Assert.Empty(dialogo.GetLogicalDescendants().OfType<ProgressBar>());
@@ -837,7 +857,7 @@ public sealed class SeguridadEscritorioPruebas
     [Trait("Criterio", "U-00/CA-6")]
     public async Task MainWindow_NotificacionFlotante_MuestraClasificaYCierraAutomaticamente()
     {
-        var reloj = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 15, 0, 0, TimeSpan.Zero));
         using var servidor = new ServidorGrpcSimulado()
             .Registrar<CrearRolSolicitud, CrearRolRespuesta>(
                 "/CrearRol",
@@ -869,7 +889,7 @@ public sealed class SeguridadEscritorioPruebas
                 var tarjeta = Assert.IsType<Border>(ventana.FindControl<Border>("NotificacionFlotante"));
                 Assert.False(tarjeta.IsVisible);
 
-                rolesVm.PublicarAviso(TipoNotificacion.Exito, "Rol creado. Identificador: abc");
+                rolesVm.PublicarAviso(TipoNotificacion.Exito, "Rol creado correctamente.");
                 Dispatcher.UIThread.RunJobs();
 
                 Assert.True(modelo.HayNotificacionAbierta);
@@ -878,14 +898,13 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Equal("Operación exitosa", modelo.TituloNotificacion);
                 var paginaRol = Assert.Single(ventana.GetVisualDescendants().OfType<PantallaCrearRol>());
                 Assert.Null(paginaRol.FindControl<SelectableTextBlock>("ResultadoOperacion"));
-                Assert.Equal("Rol creado. Identificador: abc", modelo.MensajeNotificacion);
+                Assert.Equal("Rol creado correctamente.", modelo.MensajeNotificacion);
 
                 const string rolId = "8c87f77b-deed-55a2-ac01-f70f80e03581";
                 rolesVm.RolSeleccionado = new FilaRolTabla(rolId, "Rol de prueba", 0, []);
                 Dispatcher.UIThread.RunJobs();
-                var identificador = Assert.IsType<SelectableTextBlock>(paginaRol.FindControl<SelectableTextBlock>("IdentificadorRolSeleccionado"));
-                Assert.Equal(rolId, identificador.Text);
-                Assert.True(identificador.IsEffectivelyVisible);
+                Assert.Null(paginaRol.FindControl<SelectableTextBlock>("IdentificadorRolSeleccionado"));
+                Assert.DoesNotContain(paginaRol.GetVisualDescendants().OfType<TextBlock>(), texto => texto.Text == rolId);
 
                 modelo.CerrarNotificacionCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();

@@ -51,7 +51,7 @@
                   <Button HorizontalAlignment="Right" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar parámetros institucionales"
                           Command="{Binding ConsultarParametrosInstitucionalesCommand}" />
                 </diseno:GrillaCamposAdaptativa>
-                <reg:TablaRegulacion Columnas="*,150,110,115,115" ColumnaNumerica="1" DataContext="{Binding TablaParametrosInstitucionales}" />
+                <reg:TablaRegulacion Columnas="1.4*,140,145,120,120" ColumnaNumerica="1" DataContext="{Binding TablaParametrosInstitucionales}" />
               </StackPanel>
             </Border>
           </StackPanel>
@@ -82,7 +82,7 @@
                   <Button Grid.Column="1" Classes="boton-primario" Content="Versionar parámetro"
                           Command="{Binding AbrirModalVersionarParametroCommand}" IsEnabled="{Binding PuedeEscribir}" />
                 </Grid>
-                <reg:TablaRegulacion Columnas="*,150,110,115,115" ColumnaNumerica="1" DataContext="{Binding TablaParametros}" />
+                <reg:TablaRegulacion Columnas="1.4*,140,145,120,120" ColumnaNumerica="1" DataContext="{Binding TablaParametros}" />
               </StackPanel>
             </Border>
           </StackPanel>
@@ -105,11 +105,11 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Norma de respaldo *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding NormasDisponibles}"
-                              SelectedItem="{Binding TasaMaxNormaSeleccionada}"
-                              HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionNormaCatalogo}"
-                              AutomationProperties.Name="Norma de tasa máxima" />
+                    <form:SelectorBuscable Elementos="{Binding NormasDisponibles}"
+                                           ElementoSeleccionado="{Binding TasaMaxNormaSeleccionada, Mode=TwoWay}"
+                                           PropiedadEtiqueta="Etiqueta"
+                                           MarcadorPosicion="Buscar norma de respaldo…"
+                                           AutomationProperties.Name="Norma de tasa máxima" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Artículo normativo (opcional)" Classes="etiqueta-campo" />
@@ -129,11 +129,11 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Norma aplicable *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding NormasDisponibles}"
-                              SelectedItem="{Binding AlivioNormaSeleccionada}"
-                              HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionNormaCatalogo}"
-                              AutomationProperties.Name="Norma de medida de alivio" />
+                    <form:SelectorBuscable Elementos="{Binding NormasDisponibles}"
+                                           ElementoSeleccionado="{Binding AlivioNormaSeleccionada, Mode=TwoWay}"
+                                           PropiedadEtiqueta="Etiqueta"
+                                           MarcadorPosicion="Buscar norma aplicable…"
+                                           AutomationProperties.Name="Norma de medida de alivio" />
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Código reporte *" Texto="{Binding AlivioCodigoReporte}" />
                   <StackPanel Spacing="4">

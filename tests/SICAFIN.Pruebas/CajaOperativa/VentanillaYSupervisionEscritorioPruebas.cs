@@ -107,12 +107,12 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             socios.AdmisionPoliticaRetencionId = Guid.CreateVersion7().ToString("D");
             await using (var s = new MemoryStream(Encoding.UTF8.GetBytes("solicitud-pdf")))
             {
-                await socios.CargarSolicitudAdmisionAsync("solicitud.pdf", s, CancellationToken.None);
+                await socios.CargarSolicitudAdmisionAsync("solicitud.pdf", s, TestContext.Current.CancellationToken);
             }
 
             await using (var ev = new MemoryStream(Encoding.UTF8.GetBytes("evidencia-pdf")))
             {
-                await socios.CargarEvidenciaAdmisionAsync("evidencia.pdf", ev, CancellationToken.None);
+                await socios.CargarEvidenciaAdmisionAsync("evidencia.pdf", ev, TestContext.Current.CancellationToken);
             }
 
             await socios.AdmitirSocioCommand.ExecuteAsync(null);
@@ -238,7 +238,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             sup.PoliticaRetencionId = Guid.CreateVersion7().ToString("D");
             await using (var s = new MemoryStream(Encoding.UTF8.GetBytes("acta-sorpresiva")))
             {
-                await sup.CargarActaSorpresivaAsync("acta-sorpresiva.pdf", s, CancellationToken.None);
+                await sup.CargarActaSorpresivaAsync("acta-sorpresiva.pdf", s, TestContext.Current.CancellationToken);
             }
 
             await sup.CerrarArqueoSorpresivoCommand.ExecuteAsync(null);
@@ -260,7 +260,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             turnos.PoliticaRetencionId = Guid.CreateVersion7().ToString("D");
             await using (var s = new MemoryStream(Encoding.UTF8.GetBytes("acta-cierre")))
             {
-                await turnos.CargarActaAsync("acta-cierre.pdf", s, CancellationToken.None);
+                await turnos.CargarActaAsync("acta-cierre.pdf", s, TestContext.Current.CancellationToken);
             }
 
             await turnos.CerrarTurnoConArqueoCommand.ExecuteAsync(null);
@@ -285,7 +285,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             turnos.TurnoCierreId = transporte.TurnoId;
             turnos.PoliticaRetencionId = Guid.CreateVersion7().ToString("D");
             await using var acta = new MemoryStream(Encoding.UTF8.GetBytes("acta-prueba"));
-            await turnos.CargarActaAsync("acta.pdf", acta, CancellationToken.None);
+            await turnos.CargarActaAsync("acta.pdf", acta, TestContext.Current.CancellationToken);
             turnos.Denominaciones[0].CantidadTexto = cantidad;
 
             using var supervision = new PantallaSupervisionCajaViewModel(canal);
@@ -294,7 +294,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             supervision.TestigoSorpresivoId = Guid.CreateVersion7().ToString("D");
             supervision.PoliticaRetencionId = Guid.CreateVersion7().ToString("D");
             await using var actaSorpresiva = new MemoryStream(Encoding.UTF8.GetBytes("acta-prueba"));
-            await supervision.CargarActaSorpresivaAsync("acta.pdf", actaSorpresiva, CancellationToken.None);
+            await supervision.CargarActaSorpresivaAsync("acta.pdf", actaSorpresiva, TestContext.Current.CancellationToken);
             supervision.Denominaciones[0].CantidadTexto = cantidad;
 
             await turnos.CalcularArqueoCommand.ExecuteAsync(null);

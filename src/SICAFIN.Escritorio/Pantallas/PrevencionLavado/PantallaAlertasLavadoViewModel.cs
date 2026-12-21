@@ -80,13 +80,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
 
     public string ResumenAlertaLavado => string.IsNullOrWhiteSpace(AlertaLavadoId)
         ? "Sin alerta seleccionada. Elige una fila de la tabla o usa Precargar desde sesión."
-        : $"Alerta de lavado seleccionada (referencia {ReferenciaHumana(AlertaLavadoId)}).";
-
-    private static string ReferenciaHumana(string identificador)
-    {
-        var compacto = identificador.Replace("-", string.Empty, StringComparison.Ordinal).Trim();
-        return compacto.Length <= 8 ? compacto : $"{compacto[..8].ToUpperInvariant()}…";
-    }
+        : $"Alerta de lavado seleccionada (referencia {FormatosOperativos.FormatearReferencia(AlertaLavadoId, FormatosOperativos.EstiloReferencia.CompactaConElipsis)}).";
 
     [RelayCommand]
     private void PrecargarDesdeSesion() =>
@@ -111,7 +105,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
                 AlertasAbiertasConsulta = r.Alertas.Count(a => a.Estado == "ABIERTA");
                 AlertasEnRevisionConsulta = r.Alertas.Count(a => a.Estado == "EN_REVISION");
                 TablaAlertas.Cargar(r.Alertas.Select(a => new FilaTexto(
-                    $"Alerta {ReferenciaHumana(a.AlertaLavadoId)}",
+                    $"Alerta {FormatosOperativos.FormatearReferencia(a.AlertaLavadoId, FormatosOperativos.EstiloReferencia.CompactaConElipsis)}",
                     FechaVisible.Formatear(a.Fecha),
                     FormatosOperativos.FormatearDolares(a.Monto?.Centavos ?? 0),
                     EtiquetaPrevencion.DeCodigo(a.Estado),
@@ -160,7 +154,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
             r =>
             {
                 Canal.Operativo.UltimaAlertaLavadoId = r.AlertaLavadoId;
-                ResumenAlerta = $"Alerta de referencia {ReferenciaHumana(r.AlertaLavadoId)} · Estado {EtiquetaPrevencion.DeCodigo(r.Estado)} · Revisión {FechaVisible.Formatear(r.FechaRevision)}.";
+                ResumenAlerta = $"Alerta de referencia {FormatosOperativos.FormatearReferencia(r.AlertaLavadoId, FormatosOperativos.EstiloReferencia.CompactaConElipsis)} · Estado {EtiquetaPrevencion.DeCodigo(r.Estado)} · Revisión {FechaVisible.Formatear(r.FechaRevision)}.";
                 AvisarExito("Revisión de alerta registrada.");
             },
             ct);
@@ -191,7 +185,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
 
         Confirmar(
             "Cerrar alerta de lavado",
-            $"Se cerrará la alerta de referencia {ReferenciaHumana(solicitud.AlertaLavadoId)} con decisión {decision.Etiqueta}.",
+            $"Se cerrará la alerta de referencia {FormatosOperativos.FormatearReferencia(solicitud.AlertaLavadoId, FormatosOperativos.EstiloReferencia.CompactaConElipsis)} con decisión {decision.Etiqueta}.",
             "Cerrar alerta",
             ct =>
             {
@@ -213,7 +207,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
                     r =>
                     {
                         Canal.Operativo.UltimaAlertaLavadoId = r.AlertaLavadoId;
-                        ResumenAlerta = $"Alerta de referencia {ReferenciaHumana(r.AlertaLavadoId)} · Estado {EtiquetaPrevencion.DeCodigo(r.Estado)} · Decisión {EtiquetaPrevencion.DeCodigo(r.Decision)} · Plazo ROS {r.PlazoRosDiasTermino} día(s) término.";
+                        ResumenAlerta = $"Alerta de referencia {FormatosOperativos.FormatearReferencia(r.AlertaLavadoId, FormatosOperativos.EstiloReferencia.CompactaConElipsis)} · Estado {EtiquetaPrevencion.DeCodigo(r.Estado)} · Decisión {EtiquetaPrevencion.DeCodigo(r.Decision)} · Plazo ROS {r.PlazoRosDiasTermino} día(s) término.";
                         AvisarExito("Alerta cerrada.");
                     },
                     ct);

@@ -29,13 +29,12 @@
         </Border>
         <StackPanel Spacing="4">
           <TextBlock Text="Resolución aprobada *" Classes="etiqueta-campo" TextWrapping="Wrap" />
-          <ComboBox x:Name="ResolucionAccionAhorro"
-                    ItemsSource="{Binding ResolucionesDisponibles}"
-                    SelectedItem="{Binding ResolucionCambioSeleccionada, Mode=TwoWay}"
-                    DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
-                    HorizontalAlignment="Stretch"
-                    PlaceholderText="Seleccione una resolución..."
-                    AutomationProperties.Name="Resolución aprobada" />
+          <form:SelectorBuscable x:Name="ResolucionAccionAhorro"
+                                 Elementos="{Binding ResolucionesDisponibles}"
+                                 ElementoSeleccionado="{Binding ResolucionCambioSeleccionada, Mode=TwoWay}"
+                                 PropiedadEtiqueta="Etiqueta"
+                                 MarcadorPosicion="Seleccione o busque una resolución aprobada"
+                                 AutomationProperties.Name="Resolución aprobada" />
         </StackPanel>
         <StackPanel IsVisible="{Binding EsRetiro}" Spacing="4">
           <CheckBox x:Name="IndicarFechaRetiroAhorro" Content="Indicar fecha de fin de vigencia"
@@ -85,12 +84,11 @@
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Resolución de evaluación (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
-            <ComboBox ItemsSource="{Binding ResolucionesEvaluacionDisponibles}"
-                      SelectedItem="{Binding ResolucionEvaluacionSeleccionada, Mode=TwoWay}"
-                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
-                      HorizontalAlignment="Stretch"
-                      PlaceholderText="Usar la misma resolución de activación"
-                      AutomationProperties.Name="Resolución de evaluación" />
+            <form:SelectorBuscable Elementos="{Binding ResolucionesEvaluacionDisponibles}"
+                                   ElementoSeleccionado="{Binding ResolucionEvaluacionSeleccionada, Mode=TwoWay}"
+                                   PropiedadEtiqueta="Etiqueta"
+                                   MarcadorPosicion="Usar la misma resolución de activación"
+                                   AutomationProperties.Name="Resolución de evaluación" />
             <TextBlock Text="Si no elige otra resolución, el servicio usa la resolución de activación." Classes="ayuda-campo" TextWrapping="Wrap" />
           </StackPanel>
         </StackPanel>

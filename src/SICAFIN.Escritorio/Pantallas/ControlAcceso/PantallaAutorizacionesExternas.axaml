@@ -28,17 +28,17 @@
                    Classes="texto-secundario"
                    VerticalAlignment="Center" />
       </StackPanel>
+      <diseno:BarraFiltros Modo="Explicito"
+                           TextoBusqueda="{Binding FiltroReferencia, Mode=TwoWay}"
+                           MarcadorBusqueda="Buscar por referencia…"
+                           ComandoBuscar="{Binding ListarAutorizacionesCommand}"
+                           ComandoLimpiar="{Binding LimpiarBusquedaCommand}" />
+
       <Border Classes="tarjeta">
         <StackPanel Spacing="12">
           <TextBlock Text="Referencias registradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-          <TextBlock Text="Consulte actas, oficios o resoluciones por referencia o emisor; registre una nueva cuando corresponda."
+          <TextBlock Text="Consulte las actas, oficios o resoluciones registradas por referencia."
                      Classes="texto-secundario" TextWrapping="Wrap" />
-          <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-            <form:CampoTexto Etiqueta="Buscar por referencia o emisor" Texto="{Binding FiltroReferencia}" />
-            <Button HorizontalAlignment="Left" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Buscar"
-                    AutomationProperties.Name="Buscar autorizaciones externas"
-                    Command="{Binding ListarAutorizacionesCommand}" />
-          </diseno:GrillaCamposAdaptativa>
           <tablas:TablaTexto DataContext="{Binding TablaAutorizaciones}" />
         </StackPanel>
       </Border>

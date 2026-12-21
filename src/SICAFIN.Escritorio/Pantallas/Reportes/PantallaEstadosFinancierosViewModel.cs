@@ -11,6 +11,8 @@ using SICAFIN.Escritorio.Servicios;
 namespace SICAFIN.Escritorio.Pantallas;
 
 public sealed record FormularioEmitirEstadoFinanciero(PantallaEstadosFinancierosViewModel Pantalla);
+public sealed record FormularioFirmarEstadoFinanciero(PantallaEstadosFinancierosViewModel Pantalla, FilaEstadoFinancieroTabla Estado);
+public sealed record FormularioReemplazarEstadoFinanciero(PantallaEstadosFinancierosViewModel Pantalla, FilaEstadoFinancieroTabla Estado);
 
 /// <summary>Estado financiero emitido durante la sesión operativa.</summary>
 public sealed record FilaEstadoFinancieroTabla(
@@ -101,7 +103,6 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
     }
     public ObservableCollection<OpcionUsuarioCatalogo> UsuariosDisponibles { get; } = [];
 
-    [ObservableProperty] public partial int IndicePestana { get; set; }
     [ObservableProperty] public partial FilaEstadoFinancieroTabla? EstadoSeleccionado { get; set; }
     [ObservableProperty] public partial OpcionUsuarioCatalogo? ContadorUsuarioSeleccionado { get; set; }
 
@@ -139,10 +140,9 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
 
     [ObservableProperty] public partial string ResumenFirmaReemplazo { get; private set; } = string.Empty;
 
-    public string ResumenPeriodoEmision => FormatearResumen(
-        PeriodoEmisionId,
-        "Sin período contable vinculado. Usa Precargar desde sesión.",
-        "Período contable");
+    public string ResumenPeriodoEmision => string.IsNullOrWhiteSpace(PeriodoEmisionId)
+        ? "No hay un período contable en esta sesión. Abra el período correspondiente en Contabilidad y vuelva aquí."
+        : "Se usará el período contable vinculado a esta sesión.";
 
     public string ResumenArchivoEmision => FormatearResumen(
         ArchivoEmisionId,
@@ -151,7 +151,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
 
     public string ResumenReporteFirmar => FormatearResumen(
         ReporteFirmarId,
-        "Sin estado financiero seleccionado. Elige uno emitido o usa Precargar desde sesión.",
+        "Seleccione un estado financiero emitido desde la tabla.",
         "Estado emitido");
 
     public string ResumenRepresentanteDignatario => FormatearResumen(
@@ -161,7 +161,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
 
     public string ResumenEmisionAnterior => FormatearResumen(
         EmisionAnteriorId,
-        "Sin emisión anterior seleccionada. Elige una fila o usa Precargar desde sesión.",
+        "Seleccione una emisión anterior desde la tabla.",
         "Emisión anterior");
 
     public string ResumenArchivoReemplazo => FormatearResumen(
@@ -185,6 +185,12 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
         if (UsuarioActualId is null)
         {
             return;
+        }
+
+        if (string.IsNullOrWhiteSpace(PeriodoEmisionId)
+            && Canal.Operativo.UltimoPeriodoContableId is { Length: > 0 } periodoId)
+        {
+            PeriodoEmisionId = periodoId;
         }
 
         var (usuarios, aviso) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
@@ -224,20 +230,54 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
             return;
         }
 
-        EstadoSeleccionado = fila;
-        ReporteFirmarId = EmisionAnteriorId = fila.ReporteEmitidoId;
-        IndicePestana = 1;
+        AbrirFormularioFirma(fila);
     }
+
+    [RelayCommand]
+    private void AbrirFormularioFirma(FilaEstadoFinancieroTabla? fila)
+    {
+        if (!PuedeEditar || Ocupado || !FilaVigente(fila))
+        {
+            return;
+        }
+
+        EstadoSeleccionado = fila;
+        ReporteFirmarId = fila!.ReporteEmitidoId;
+        if (Canal.Operativo.UltimoDignatarioId is { Length: > 0 } dignatarioId)
+        {
+            RepresentanteDignatarioId = dignatarioId;
+        }
+
+        AbrirModalFlotante(new FormularioFirmarEstadoFinanciero(this, fila), 640);
+    }
+
+    [RelayCommand]
+    private void AbrirFormularioReemplazo(FilaEstadoFinancieroTabla? fila)
+    {
+        if (!PuedeEditar || Ocupado || !FilaVigente(fila))
+        {
+            return;
+        }
+
+        EstadoSeleccionado = fila;
+        EmisionAnteriorId = fila!.ReporteEmitidoId;
+        AbrirModalFlotante(new FormularioReemplazarEstadoFinanciero(this, fila), 640);
+    }
+
+    private bool FilaVigente(FilaEstadoFinancieroTabla? fila) => fila is not null
+        && _estados.Any(estado => string.Equals(estado.ReporteEmitidoId, fila.ReporteEmitidoId, StringComparison.OrdinalIgnoreCase));
 
     private static string Normalizar(string? valor) =>
         Guid.TryParse(valor, out var id) ? id.ToString("D") : (valor ?? string.Empty).Trim();
 
     private string ContextoFirma() => string.Join("|",
-        Normalizar(ReporteFirmarId), Normalizar(Canal.Operativo.UltimoReporteEmitidoId),
+        Normalizar(ReporteFirmarId), Normalizar(EstadoSeleccionado?.ReporteEmitidoId),
+        Normalizar(Canal.Operativo.UltimoReporteEmitidoId),
         Normalizar(RepresentanteDignatarioId), Normalizar(ContadorUsuarioId));
 
     private string ContextoReemplazo() => string.Join("|",
-        Normalizar(EmisionAnteriorId), Normalizar(Canal.Operativo.UltimoReporteEmitidoId),
+        Normalizar(EmisionAnteriorId), Normalizar(EstadoSeleccionado?.ReporteEmitidoId),
+        Normalizar(Canal.Operativo.UltimoReporteEmitidoId),
         Normalizar(ArchivoReemplazoId));
 
     [RelayCommand]
@@ -264,6 +304,9 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
     {
         if (PuedeEditar && !Ocupado)
         {
+            PeriodoEmisionId = Guid.TryParse(Canal.Operativo.UltimoPeriodoContableId, out var periodoId)
+                ? periodoId.ToString("D")
+                : string.Empty;
             AbrirModalFlotante(new FormularioEmitirEstadoFinanciero(this), 720);
         }
     }
@@ -354,7 +397,8 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
     [RelayCommand]
     private void FirmarEstadoFinanciero()
     {
-        if (!PuedeEditar)
+        if (!PuedeEditar || !FilaVigente(EstadoSeleccionado)
+            || !string.Equals(ReporteFirmarId, EstadoSeleccionado?.ReporteEmitidoId, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
@@ -376,13 +420,16 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
         };
 
         var contexto = ContextoFirma();
+        CerrarFormularioFlotanteAlExito();
         PrepararConfirmacion(
             "Confirmar firma de estado financiero",
             "Se registrarán las firmas del representante y del contador sobre el reporte emitido.",
             $"Estado: {ResumenReporteFirmar}\nRepresentante: {ResumenRepresentanteDignatario}\nContador: {ContadorUsuarioSeleccionado?.Etiqueta ?? "Sin asignar"}",
             "Firmar estado",
             token => EnviarFirmaAsync(solicitud, token),
-            () => UsuarioActualId is not null && PuedeEditar && contexto == ContextoFirma());
+            () => UsuarioActualId is not null && PuedeEditar && FilaVigente(EstadoSeleccionado)
+                && string.Equals(ReporteFirmarId, EstadoSeleccionado?.ReporteEmitidoId, StringComparison.OrdinalIgnoreCase)
+                && contexto == ContextoFirma());
     }
 
     private Task EnviarFirmaAsync(FirmarEstadoFinancieroSolicitud solicitud, CancellationToken ct) =>
@@ -400,6 +447,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
             {
                 RegistrarEstadoEnSesion(r.EstadoFinanciero!);
                 ResumenFirmaReemplazo = $"Firmado {EtiquetaTipo(r.EstadoFinanciero!.TipoEstado)} · {EtiquetaEstado(r.EstadoFinanciero.Estado)}";
+                CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, "Estado financiero firmado correctamente.");
             },
             ct);
@@ -407,7 +455,8 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
     [RelayCommand]
     private void ReemplazarEstadoFinanciero()
     {
-        if (!PuedeEditar)
+        if (!PuedeEditar || !FilaVigente(EstadoSeleccionado)
+            || !string.Equals(EmisionAnteriorId, EstadoSeleccionado?.ReporteEmitidoId, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
@@ -427,13 +476,16 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
         };
 
         var contexto = ContextoReemplazo();
+        CerrarFormularioFlotanteAlExito();
         PrepararConfirmacion(
             "Confirmar reemplazo de estado financiero",
             "Esta acción genera una nueva versión del estado financiero sustituyendo la emisión anterior.",
             $"Emisión anterior: {ResumenEmisionAnterior}\nArchivo: {ResumenArchivoReemplazo}",
             "Reemplazar emisión",
             token => EnviarReemplazoAsync(solicitud, token),
-            () => UsuarioActualId is not null && PuedeEditar && contexto == ContextoReemplazo());
+            () => UsuarioActualId is not null && PuedeEditar && FilaVigente(EstadoSeleccionado)
+                && string.Equals(EmisionAnteriorId, EstadoSeleccionado?.ReporteEmitidoId, StringComparison.OrdinalIgnoreCase)
+                && contexto == ContextoReemplazo());
     }
 
     private Task EnviarReemplazoAsync(ReemplazarEstadoFinancieroSolicitud solicitud, CancellationToken ct) =>
@@ -451,6 +503,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
             {
                 RegistrarEstadoEnSesion(r.EstadoFinanciero!);
                 ResumenFirmaReemplazo = $"Nueva versión {r.EstadoFinanciero!.Version} de {EtiquetaTipo(r.EstadoFinanciero.TipoEstado)}.";
+                CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, $"Estado financiero reemplazado (v{r.EstadoFinanciero.Version}).");
             },
             ct);

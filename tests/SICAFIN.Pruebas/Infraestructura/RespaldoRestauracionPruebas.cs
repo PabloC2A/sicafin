@@ -96,7 +96,7 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
         var fabricaOrigen = Fabrica(rutaOrigen, clave);
         Assert.Equal(EstadoArranque.Operativo, fabricaOrigen.VerificarArranque().Estado);
 
-        var reloj = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 15, 0, 0, TimeSpan.Zero));
         var respaldo = new RespaldoBase(fabricaOrigen, reloj);
         var rutaCopia = Path.Combine(CarpetaTemporal, "ca5-copia.db");
 
@@ -176,7 +176,7 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
                 """);
         }
 
-        var reloj = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 15, 0, 0, TimeSpan.Zero));
         var respaldo = new RespaldoBase(fabricaOrigen, reloj);
         var rutaCopia = Path.Combine(CarpetaTemporal, "ca6-copia.db");
         var copia = await respaldo.GenerarCopia(rutaCopia, TestContext.Current.CancellationToken);
@@ -356,7 +356,7 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
         var ruta = CrearCopiaCifrada("migracion-respaldo-caducado.db", clave, versionInicial);
         var fabrica = Fabrica(ruta, clave);
         Assert.Equal(EstadoArranque.Restringido, fabrica.VerificarArranque().Estado);
-        var reloj = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 15, 0, 0, TimeSpan.Zero));
         var respaldo = new RespaldoBase(fabrica, reloj);
         var copia = await respaldo.GenerarCopia(Path.Combine(CarpetaTemporal, "migracion-caducada-copia.db"), TestContext.Current.CancellationToken);
         Assert.True(copia.EsExito, copia.EsFallo ? copia.Error.Mensaje : string.Empty);
@@ -883,7 +883,7 @@ public sealed class RespaldoRestauracionPruebas : BaseDePrueba
 
         // La base sigue abriendo con claveTercera (se revirtió la clave tras fallar la escritura).
         var arranqueTrasFallo = fabricaDesdeJson.VerificarArranque();
-        Assert.True(arranqueTrasFallo.Estado == EstadoArranque.Operativo, string.Join(" | ", arranqueTrasFallo.Fallas));
+        Assert.Equal(EstadoArranque.Operativo, arranqueTrasFallo.Estado);
         Assert.Throws<ErrorConexion>(() => FabricaConexiones.IntentarAbrirConClave(rutaBase, claveCuartaFallida));
     }
 

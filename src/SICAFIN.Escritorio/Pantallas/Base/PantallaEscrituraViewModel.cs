@@ -74,17 +74,24 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
 
     internal event Action<PantallaEscrituraViewModel, AvisoPantalla>? AvisoEmitido;
 
-    internal void PublicarAviso(TipoNotificacion tipo, string? mensaje, string? codigo = null, bool soloEnVista = false)
+    internal event Action<PantallaEscrituraViewModel, AvisoPantalla>? ErrorDeVistaEmitido;
+
+    internal void PublicarAviso(TipoNotificacion tipo, string? mensaje, string? codigo = null)
+    {
+        ActualizarAvisoEnVista(tipo, mensaje);
+        if (!string.IsNullOrWhiteSpace(mensaje))
+        {
+            AvisoEmitido?.Invoke(this, new AvisoPantalla(tipo, mensaje, codigo));
+        }
+    }
+
+    private void ActualizarAvisoEnVista(TipoNotificacion tipo, string? mensaje)
     {
         _tipoMensaje = tipo;
         SetProperty(ref _mensaje, mensaje, nameof(Mensaje));
         OnPropertyChanged(nameof(TipoMensajeActual));
         OnPropertyChanged(nameof(MensajeErrorActual));
         OnPropertyChanged(nameof(MensajeInformativoActual));
-        if (!string.IsNullOrWhiteSpace(mensaje))
-        {
-            AvisoEmitido?.Invoke(this, new AvisoPantalla(tipo, mensaje, codigo, soloEnVista));
-        }
     }
 
     /// <summary>Indica que se está enviando o verificando.</summary>
@@ -486,8 +493,16 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
             detalle = $"{mensajeConfirmacionPrevio} {detalle}";
         }
 
-        mostrarErrorEnVista?.Invoke(detalle);
-        PublicarAviso(TipoNotificacion.Error, detalle, codigo, soloEnVista: mostrarErrorEnVista is not null);
+        if (mostrarErrorEnVista is null)
+        {
+            PublicarAviso(TipoNotificacion.Error, detalle, codigo);
+        }
+        else
+        {
+            mostrarErrorEnVista(detalle);
+            ActualizarAvisoEnVista(TipoNotificacion.Error, detalle);
+            ErrorDeVistaEmitido?.Invoke(this, new AvisoPantalla(TipoNotificacion.Error, detalle, codigo));
+        }
 
         NotificarErrorSesion(codigo);
     }

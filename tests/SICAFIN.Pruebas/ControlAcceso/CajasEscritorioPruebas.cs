@@ -28,6 +28,47 @@ public sealed class CajasEscritorioPruebas
     private const string Permiso = "d13.configurar_cajas_y_tipos_de_transaccion";
 
     [Fact]
+    public Task Cajas_NuevaCajaAbreModalCentradoYLaTablaUsaReferenciaLegible()
+        => SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new Transporte("ADMINISTRADOR_SISTEMA", true, false);
+            using var composicion = new Composicion(transporte);
+            await EntrarAsync(composicion);
+            var modelo = Assert.Single(composicion.ModeloPrincipal.Pantallas.OfType<PantallaCajasViewModel>());
+            var vista = new PantallaCajas { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 1200, Height = 760 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                await modelo.ConsultarCommand.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.Equal(8, modelo.PaginadorCajas.Elementos.Count);
+                Assert.All(modelo.PaginadorCajas.Elementos, fila =>
+                {
+                    Assert.StartsWith("Referencia corta", fila.Referencia, StringComparison.Ordinal);
+                    Assert.DoesNotContain(fila.CajaId, fila.Referencia, StringComparison.Ordinal);
+                    Assert.DoesNotContain(fila.OficinaId, fila.Oficina, StringComparison.Ordinal);
+                });
+                Assert.False(modelo.MostrarFormularioFlotante);
+                Assert.Single(vista.GetVisualDescendants().OfType<Button>(), button => button.Name == "NuevaCaja")
+                    .Command!.Execute(null);
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.True(modelo.MostrarFormularioFlotante);
+                Assert.False(modelo.FormularioFlotanteEsLateral);
+                Assert.IsType<FormularioCaja>(modelo.ModeloFormularioFlotante);
+                Assert.Contains(vista.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "ACCIONES");
+                Assert.DoesNotContain(vista.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "ACCIÓN");
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    [Fact]
     public Task Cajas_NoMuestraElEstadoVacioMientrasEsperaLaConsulta() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {
@@ -231,7 +272,7 @@ public sealed class CajasEscritorioPruebas
                 Dispatcher.UIThread.RunJobs();
                 var drawer = Assert.Single(ventana.GetVisualDescendants().OfType<CapaDialogo>(), d => d.Name == "PanelFormularioFlotante");
                 Assert.True(drawer.IsVisible);
-                Assert.True(drawer.Lateral);
+                Assert.False(drawer.Lateral);
                 Assert.True(tabla.IsVisible);
                 Assert.Contains(ventana.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "Oficina institucional");
                 Assert.Single(ventana.GetVisualDescendants().OfType<ComboBox>(), c => c.Name == "TipoCaja").SelectedIndex = 1;

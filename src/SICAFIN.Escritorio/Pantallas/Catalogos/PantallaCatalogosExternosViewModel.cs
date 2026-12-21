@@ -49,9 +49,14 @@ public sealed partial class PantallaCatalogosExternosViewModel(CanalServicio can
     partial void OnCodigoEnteChanged(string value)
     {
         CancelarConsultaActiva(ConsultarCommand);
-        Catalogos = [];
         ErrorConsulta = null;
-        MensajeCatalogosVacios = MensajeSinConsulta;
+    }
+
+    [RelayCommand]
+    private Task LimpiarFiltroAsync()
+    {
+        CodigoEnte = string.Empty;
+        return ConsultarCommand.CanExecute(null) ? ConsultarCommand.ExecuteAsync(null) : Task.CompletedTask;
     }
 
     [RelayCommand]

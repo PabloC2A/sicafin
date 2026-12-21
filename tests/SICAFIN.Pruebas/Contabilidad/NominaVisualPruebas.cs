@@ -27,6 +27,9 @@ public sealed class NominaVisualPruebas
             .ConstruirContextoSesion());
         Assert.True(modelo.PuedeOperarNomina);
         modelo.AjustesManuales.Add(new(Guid.CreateVersion7().ToString(), Guid.CreateVersion7().ToString(), 123456789, "$ 1.234.567,89"));
+        modelo.PaginadorRolesSesion.RefrescarFuente([
+            new(Guid.CreateVersion7().ToString("D"), "2026-11", "LIQUIDADO", "$ 1.234.567,89", "$ 100.000,00", "$ 1.134.567,89"),
+        ]);
         modelo.PaginadorDetalles.RefrescarFuente([
             new("Ref. 12345678", "SUELDO_BASE", "Ingreso", "$ 1.234.567,89", "$ 1.234.567,89"),
         ]);
@@ -41,6 +44,15 @@ public sealed class NominaVisualPruebas
                 Assert.True(tabla.AnchoContenido >= tabla.AnchoMinimoContenido);
                 Assert.Single(tabla.GetVisualDescendants().OfType<ListBox>().Single().Items);
             }
+            Dispatcher.UIThread.RunJobs();
+        }, ancho, 900);
+
+        var drawer = new PanelLiquidarRolPagos { DataContext = new FormularioLiquidarRolPagos(modelo) };
+        AsistentePresentacionAvalonia.EnVentana(drawer, () =>
+        {
+            var tablaAjustes = Assert.IsType<TablaEstandar>(drawer.FindControl<TablaEstandar>("TablaAjustesNomina"));
+            Assert.True(tablaAjustes.IsEffectivelyVisible);
+            Assert.Single(tablaAjustes.GetVisualDescendants().OfType<ListBox>().Single().Items);
             Dispatcher.UIThread.RunJobs();
         }, ancho, 900);
         return Task.CompletedTask;

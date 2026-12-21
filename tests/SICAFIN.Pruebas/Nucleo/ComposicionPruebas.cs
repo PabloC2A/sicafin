@@ -78,7 +78,7 @@ public sealed class ComposicionPruebas : IDisposable
     {
         using var composicion = new Composicion(
             new SocketsHttpHandler(),
-            ensambladosAdicionales: typeof(ComposicionPruebas).Assembly);
+            fabricasAdicionales: [static canal => new ComposicionPruebas.PantallaPruebaComposicion(canal)]);
 
         Assert.NotNull(composicion.Canal);
         Assert.NotNull(composicion.Catalogo);
@@ -131,7 +131,7 @@ public sealed class ComposicionPruebas : IDisposable
             }
             """);
 
-        using var composicion = Composicion.CrearDesdeConfiguracion(rutaConfig, typeof(ComposicionPruebas).Assembly);
+        using var composicion = Composicion.CrearDesdeConfiguracion(rutaConfig, static canal => new ComposicionPruebas.PantallaPruebaComposicion(canal));
         Assert.NotNull(composicion.Canal);
 
         // Archivo faltante y archivos inválidos lanzan InvalidOperationException con mensaje claro.

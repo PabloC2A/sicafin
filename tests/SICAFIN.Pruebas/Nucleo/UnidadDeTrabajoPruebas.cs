@@ -299,7 +299,7 @@ public sealed class UnidadDeTrabajoPruebas : BaseDePrueba
         // Incluso un reintento directo hacia Confirmar sin lectura previa devuelve el mismo resultado original.
         await using (var txDirecto = await uow.Iniciar(ct))
         {
-            var directo = await txDirecto.Confirmar(comandoId, "CrearConcurrente", "reg_parametro_normativo", Guid.CreateVersion7().ToString("D"), Guid.NewGuid(), ct);
+            var directo = await txDirecto.Confirmar(comandoId, "CrearConcurrente", "reg_parametro_normativo", Guid.CreateVersion7().ToString("D"), Guid.CreateVersion7(), ct);
             Assert.True(directo.EsExito);
             Assert.Equal(resultados[0].Valor, directo.Valor);
         }

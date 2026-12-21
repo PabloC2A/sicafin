@@ -3,8 +3,8 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
-             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:material="using:Material.Icons.Avalonia"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaNormativa"
@@ -22,25 +22,28 @@
           </Button>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
-      <WrapPanel IsEnabled="{Binding PuedeEditar}" Orientation="Horizontal">
-        <CheckBox x:Name="SoloActivos" Content="Solo activos" Margin="0,0,16,0"
-                  IsChecked="{Binding SoloActivos, Mode=TwoWay}" />
-        <Button x:Name="ConsultarAhorro" Classes="boton-secundario" Command="{Binding ConsultarCommand}"
-                AutomationProperties.Name="Consultar productos">
-          <prim:EtiquetaIcono Icono="Refresh" Texto="Consultar productos" TamanoIcono="16" />
-        </Button>
-      </WrapPanel>
+      <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+          <form:CampoBusqueda Grid.Column="0"
+                              TextoBusqueda="{Binding TextoBusqueda, Mode=TwoWay}"
+                              MarcadorPosicion="Buscar por código o nombre de producto…"
+                              MostrarBotonLimpiar="True"
+                              ComandoBuscar="{Binding ConsultarCommand}" />
+          <CheckBox x:Name="SoloActivos" Grid.Column="1" VerticalAlignment="Center" Content="Solo activos"
+                    IsChecked="{Binding SoloActivos, Mode=TwoWay}" />
+          <Button x:Name="ConsultarAhorro" Grid.Column="2" Classes="boton-secundario" Command="{Binding ConsultarCommand}"
+                  AutomationProperties.Name="Consultar productos">
+            <prim:EtiquetaIcono Icono="Refresh" Texto="Consultar productos" TamanoIcono="16" />
+          </Button>
+        </Grid>
+      </Border>
       <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"
                          AutomationProperties.Name="Procesando normativa de ahorros" AutomationProperties.LiveSetting="Polite"
                          HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
-      <diseno:GrillaCamposAdaptativa AnchoMinimoColumna="220" ColumnasMaximas="4" ColumnSpacing="12" RowSpacing="12">
-        <tarjetas:TarjetaKpi Icono="Ahorros" Etiqueta="Productos consultados"
-                             Valor="{Binding PaginadorProductos.TotalRegistros}" />
-      </diseno:GrillaCamposAdaptativa>
-      <tablas:TablaEstandar AnchoMinimoContenido="900"
+      <tablas:TablaEstandar AnchoMinimoContenido="960"
                             IsVisible="{Binding PaginadorProductos.HayResultados}">
       <tablas:TablaEstandar.Encabezado>
-        <Grid ColumnDefinitions="2.3*,110,100,110,2*,185" ColumnSpacing="12">
+        <Grid ColumnDefinitions="1.5*,115,115,125,2.2*,160" ColumnSpacing="12">
           <TextBlock Text="PRODUCTO" Classes="encabezado-lista-entidad" />
           <TextBlock Grid.Column="1" Text="ESTADO" Classes="encabezado-lista-entidad" HorizontalAlignment="Center" />
           <TextBlock Grid.Column="2" Text="APERTURA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
@@ -54,7 +57,7 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="pan:FilaProductoAhorro">
               <Border Classes="fila-datos">
-                <Grid ColumnDefinitions="2.3*,110,100,110,2*,185" ColumnSpacing="12">
+                <Grid ColumnDefinitions="1.5*,115,115,125,2.2*,160" ColumnSpacing="12">
                   <StackPanel Spacing="4" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Codigo}" Classes="texto-secundario" TextWrapping="Wrap" />
@@ -103,6 +106,13 @@
         <tablas:PaginacionControl DataContext="{Binding PaginadorProductos}" />
       </tablas:TablaEstandar.Pie>
       </tablas:TablaEstandar>
+      <Panel IsVisible="{Binding !Ocupado}">
+        <prim:EstadoVacio Icono="Ahorros"
+                          Titulo="Sin productos de ahorro para mostrar"
+                          Mensaje="Registre un nuevo producto o ajuste los filtros de búsqueda."
+                          IsVisible="{Binding PaginadorProductos.Vacio}"
+                          MostrarAccion="False" />
+      </Panel>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

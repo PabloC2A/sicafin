@@ -5,7 +5,7 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelCaja"
              x:DataType="pan:FormularioCaja">
-  <dialogos:DialogoFormulario Classes="formulario-lateral"
+  <dialogos:DialogoFormulario
                               Titulo="{Binding Pantalla.TituloFormulario}"
                               Subtitulo="La caja se asocia a la oficina institucional que se muestra en la pantalla."
                               TextoAceptar="{Binding Pantalla.TextoGuardar}"

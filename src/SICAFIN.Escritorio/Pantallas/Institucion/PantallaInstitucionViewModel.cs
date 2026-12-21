@@ -6,6 +6,7 @@ using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -188,12 +189,23 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
     [ObservableProperty]
     public partial string ResumenInstitucion { get; private set; } = string.Empty;
 
+    [ObservableProperty]
+    public partial string TextoOficinaFicha { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string TextoCodigoSepsOficinaFicha { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string TextoVinculoVigenteFicha { get; private set; } = string.Empty;
+
     /// <summary>Datos rotulados de la ficha y del historial.</summary>
     [ObservableProperty]
     public partial IReadOnlyList<DatoInstitucionalVisible> Ficha { get; private set; } = [];
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TieneHistorial))]
     public partial IReadOnlyList<VinculoInstitucionalVisible> Historial { get; private set; } = [];
+    /// <summary>Paginador de ocho vínculos por página.</summary>
+    public PaginadorLista<VinculoInstitucionalVisible> PaginadorHistorial { get; } = new();
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MostrarFormularioVinculo))]
     public partial bool MostrarCambioVinculo { get; set; }
@@ -218,7 +230,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         DireccionOficina = Direccion;
         ReferenciaOficina = Referencia;
         AutorizacionOficina = ExhibeAutorizacion;
-        AbrirDrawerFlotante(new FormularioOficinaInstitucional(this));
+        AbrirModalFlotante(new FormularioOficinaInstitucional(this), 720);
     }
 
     [RelayCommand]
@@ -230,7 +242,8 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         }
 
         LimpiarVinculo();
-        MostrarCambioVinculo = true;
+        MostrarCambioVinculo = false;
+        AbrirModalFlotante(new FormularioVinculoInstitucional(this), 720);
     }
 
     [RelayCommand]
@@ -243,7 +256,11 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
 
         LimpiarVinculo();
         MostrarCambioVinculo = false;
+        CerrarFormularioFlotanteAlExito();
     }
+
+    partial void OnHistorialChanged(IReadOnlyList<VinculoInstitucionalVisible> value) =>
+        PaginadorHistorial.RefrescarFuente(value);
 
     public bool TieneHistorial => Historial.Count > 0;
 
@@ -298,7 +315,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         Consultado = false;
         Configurada = false;
         ErrorConsultaInstitucional = string.Empty;
-        MensajeHistorial = ResumenInstitucion = string.Empty;
+        MensajeHistorial = ResumenInstitucion = TextoOficinaFicha = TextoCodigoSepsOficinaFicha = TextoVinculoVigenteFicha = string.Empty;
         Ficha = [];
         Historial = [];
         MostrarCambioVinculo = false;
@@ -449,6 +466,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
             Consultado = true;
             Configurada = false;
             _institucionId = _oficinaId = string.Empty;
+            TextoOficinaFicha = TextoCodigoSepsOficinaFicha = TextoVinculoVigenteFicha = string.Empty;
             Ficha = [];
             Historial = [];
             MostrarCambioVinculo = false;
@@ -473,6 +491,9 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         Ruc = institucion.Ruc;
         Denominacion = institucion.Denominacion;
         ResolucionSeps = institucion.ResolucionSeps;
+        TipoEntidad = TiposEntidad.FirstOrDefault(opcion => opcion.Valor == institucion.TipoEntidad);
+        EstadoJuridico = EstadosJuridicos.FirstOrDefault(opcion => opcion.Valor == institucion.EstadoJuridico);
+        EstadoRegularizacion = EstadosRegularizacion.FirstOrDefault(opcion => opcion.Valor == institucion.EstadoRegularizacion);
         if (operacion != OperacionVinculo && oficina is not null)
         {
             ParroquiaId = oficina.ParroquiaId;
@@ -492,6 +513,9 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
         ResumenInstitucion = $"{Denominacion} · RUC {Ruc}\n{tipoCaja} · Resolución SEPS {ResolucionSeps}\nVínculo vigente: {textoVinculo}";
         static string Visible(string? valor) => string.IsNullOrWhiteSpace(valor) ? "No registrado" : valor;
         static string SiNo(bool valor) => valor ? "Sí" : "No";
+        TextoOficinaFicha = oficina is null ? "No registrada" : Visible(oficina.Direccion);
+        TextoCodigoSepsOficinaFicha = Visible(oficina?.CodigoSeps);
+        TextoVinculoVigenteFicha = textoVinculo;
         Ficha =
         [
             new("Denominación", Visible(institucion.Denominacion)),
@@ -724,7 +748,7 @@ public sealed partial class PantallaInstitucionViewModel : PantallaEscrituraView
             _ => confirmada = true, ct);
         if (confirmada && generacion == _generacion)
         {
-            if (operacion == OperacionOficina)
+            if (operacion is OperacionOficina or OperacionVinculo)
             {
                 CerrarFormularioFlotanteAlExito();
             }
@@ -822,3 +846,6 @@ public sealed record VinculoInstitucionalVisible(string Tipo, string Entidad, st
 
 /// <summary>Contexto del formulario lateral de oficina.</summary>
 public sealed record FormularioOficinaInstitucional(PantallaInstitucionViewModel Pantalla);
+
+/// <summary>Contexto del modal centrado para cambiar el vínculo común.</summary>
+public sealed record FormularioVinculoInstitucional(PantallaInstitucionViewModel Pantalla);

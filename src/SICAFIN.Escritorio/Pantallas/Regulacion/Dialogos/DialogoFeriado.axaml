@@ -8,15 +8,17 @@
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoFeriado"
              x:DataType="pan:FormularioFeriado">
-  <dialogos:DialogoFormulario Titulo="Gestionar feriado del calendario"
-                              Subtitulo="Registre un nuevo feriado, corrija el feriado seleccionado o programe su baja."
+  <dialogos:DialogoFormulario Titulo="{Binding Pantalla.TituloModalFeriado}"
+                              Subtitulo="{Binding Pantalla.SubtituloModalFeriado}"
                               MostrarBotonAceptar="False"
                               ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
                               MensajeError="{Binding Pantalla.MensajeErrorActual}"
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="16" IsEnabled="{Binding Pantalla.PuedeEscribir}">
-        <ComboBox ItemsSource="{Binding Pantalla.AccionesFeriado}" SelectedItem="{Binding Pantalla.AccionFeriado}" HorizontalAlignment="Stretch" AutomationProperties.Name="Operación de feriado" />
+        <ComboBox ItemsSource="{Binding Pantalla.AccionesFeriado}" SelectedItem="{Binding Pantalla.AccionFeriado}"
+                  IsVisible="{Binding Pantalla.MostrarSelectorAccionFeriado}"
+                  HorizontalAlignment="Stretch" AutomationProperties.Name="Operación de feriado" />
         <StackPanel Spacing="12" IsVisible="{Binding Pantalla.EsAltaOCorreccionFeriado}">
           <TextBlock Text="Registrar o corregir feriado" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
           <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
@@ -45,11 +47,11 @@
             </StackPanel>
             <StackPanel Spacing="4">
               <TextBlock Text="Norma de respaldo (opcional)" Classes="etiqueta-campo" />
-              <ComboBox ItemsSource="{Binding Pantalla.NormasOpcionalesDisponibles}"
-                        SelectedItem="{Binding Pantalla.FeriadoNormaSeleccionada}"
-                        HorizontalAlignment="Stretch"
-                        DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionNormaCatalogo}"
-                        AutomationProperties.Name="Norma del feriado (opcional)" />
+              <form:SelectorBuscable Elementos="{Binding Pantalla.NormasOpcionalesDisponibles}"
+                                     ElementoSeleccionado="{Binding Pantalla.FeriadoNormaSeleccionada, Mode=TwoWay}"
+                                     PropiedadEtiqueta="Etiqueta"
+                                     MarcadorPosicion="Buscar norma de respaldo (opcional)…"
+                                     AutomationProperties.Name="Norma del feriado (opcional)" />
             </StackPanel>
             <StackPanel Spacing="4" IsVisible="{Binding Pantalla.EsCorreccionFeriado}">
               <TextBlock Text="Feriado anterior (solo corregir)" Classes="etiqueta-campo" />

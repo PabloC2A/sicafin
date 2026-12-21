@@ -3,6 +3,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Contratos.Reportes;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
@@ -21,6 +22,8 @@ public sealed record FilaEstructuraCatalogoTabla(
     int CantidadCampos,
     int CantidadReglasCuadre)
 {
+    public string EnteId { get; init; } = string.Empty;
+
     public string FormatoVisible => Formato switch { "ZIP_XML_MD5" => "ZIP · XML y MD5", "XML_UAFE" => "XML UAFE", "ZIP" => "ZIP", _ => "Otro formato" };
 }
 
@@ -55,6 +58,11 @@ public sealed record FilaValorReglaEntrada(
     internal static string ReferenciaCorta(string? id) => string.IsNullOrWhiteSpace(id) ? "Sin referencia" : $"Ref. {id.Trim()[..Math.Min(8, id.Trim().Length)]}";
 }
 
+/// <summary>Resultado confirmado durante la sesión actual.</summary>
+public sealed record FilaResultadoEstructuraSesion(string Tipo, string Referencia, string Fecha, string Resultado);
+public sealed record OpcionEnteRegulador(string Id, string Etiqueta);
+public sealed record OpcionCatalogoEstructura(string Id, string Etiqueta);
+
 /// <summary>Resultado de validación de cuadre devuelto al preparar una estructura.</summary>
 public sealed record FilaResultadoCuadreTabla(
     string ReglaCuadreId,
@@ -83,6 +91,7 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
         ValoresReglaEntrada.CollectionChanged += (_, _) => InvalidarPreparacion();
     }
     private readonly List<FilaEstructuraCatalogoTabla> _estructuras = [];
+    public ObservableCollection<FilaEstructuraCatalogoTabla> EstructurasDisponibles { get; } = [];
     private readonly List<FilaResultadoCuadreTabla> _resultadosCuadre = [];
     private Func<string, byte[], CancellationToken, Task<bool>>? _guardarArchivo;
     private byte[]? _archivoGeneradoBytes;
@@ -125,13 +134,19 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
     public ObservableCollection<FilaValorReglaEntrada> ValoresReglaEntrada { get; } = [];
     public PaginadorLista<FilaEstructuraCatalogoTabla> PaginadorEstructuras { get; } = new(8);
     public PaginadorLista<FilaResultadoCuadreTabla> PaginadorCuadres { get; } = new(8);
+    public ObservableCollection<FilaResultadoEstructuraSesion> ResultadosSesion { get; } = [];
+    public PaginadorLista<FilaResultadoEstructuraSesion> PaginadorResultadosSesion { get; } = new(8);
     public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } = [];
+    public ObservableCollection<OpcionEnteRegulador> EntesDisponibles { get; } = [];
+    public ObservableCollection<OpcionCatalogoEstructura> CatalogosDisponibles { get; } = [];
 
     [ObservableProperty] public partial int IndicePestana { get; set; }
     [ObservableProperty] public partial bool PuedeListar { get; private set; } = true;
     [ObservableProperty] public partial bool PuedeConfigurar { get; private set; } = true;
     [ObservableProperty] public partial bool PuedePrepararYEnviar { get; private set; } = true;
     [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaReglaSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionEnteRegulador? EnteSeleccionado { get; set; }
+    [ObservableProperty] public partial OpcionCatalogoEstructura? CatalogoCampoSeleccionado { get; set; }
 
     // --- Tab 0: Catálogo ---
     [ObservableProperty] public partial string FiltroCodigo { get; set; } = string.Empty;
@@ -219,10 +234,14 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
     public string ResumenEnte => FormatearResumenOpcional(EnteId, "Sin ente regulador vinculado.", "Ente regulador");
     public string ResumenRequiereEstructura => FormatearResumenOpcional(RequiereEstructuraId, "Sin estructura previa requerida (opcional). Elige una fila del catálogo.", "Estructura requerida");
     public string ResumenCatalogoCampo => FormatearResumenOpcional(CatalogoCampoId, "Sin catálogo de campo vinculado (opcional).", "Catálogo vinculado");
-    public string ResumenPeriodoPreparar => FormatearResumenOpcional(PeriodoPrepararId, "Sin período contable vinculado. Usa Precargar desde sesión.", "Período contable");
+    public string ResumenPeriodoPreparar => string.IsNullOrWhiteSpace(PeriodoPrepararId)
+        ? "No hay un período contable en esta sesión. Abra el período correspondiente en Contabilidad y vuelva aquí."
+        : "Se usará el período contable vinculado a esta sesión.";
     public string ResumenReemplazaEmision => FormatearResumenOpcional(ReemplazaEmisionId, "Sin emisión anterior a reemplazar (opcional).", "Emisión reemplazada");
     public string ResumenReglaValor => FormatearResumenOpcional(ReglaValorId, "Sin regla de cuadre vinculada (opcional).", "Regla de cuadre");
-    public string ResumenReporteEnvio => FormatearResumenOpcional(ReporteEnvioId, "Sin reporte emitido seleccionado. Usa Precargar desde sesión.", "Reporte emitido");
+    public string ResumenReporteEnvio => string.IsNullOrWhiteSpace(ReporteEnvioId)
+        ? "Genere el archivo de la estructura antes de registrar su envío."
+        : FormatearResumenOpcional(ReporteEnvioId, string.Empty, "Emisión preparada");
     public string ResumenAcuseArchivo => FormatearResumenOpcional(AcuseArchivoId, "Sin archivo de acuse adjunto (opcional).", "Archivo de acuse");
 
     private static string FormatearResumenOpcional(string valor, string vacio, string etiqueta) =>
@@ -289,7 +308,11 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
 
     private void InvalidarCatalogo()
     {
-        CancelarConsultaActiva(ListarEstructurasCommand);
+        if (ListarEstructurasCommand.IsRunning)
+        {
+            CancelarConsultaActiva(ListarEstructurasCommand);
+        }
+
         LimpiarCatalogo();
     }
 
@@ -301,6 +324,22 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
         }
     }
 
+    partial void OnEnteSeleccionadoChanged(OpcionEnteRegulador? value)
+    {
+        if (value is not null)
+        {
+            EnteId = value.Id;
+        }
+    }
+
+    partial void OnCatalogoCampoSeleccionadoChanged(OpcionCatalogoEstructura? value)
+    {
+        if (value is not null)
+        {
+            CatalogoCampoId = value.Id;
+        }
+    }
+
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
         if (UsuarioActualId is null)
@@ -308,7 +347,13 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
             return;
         }
 
+        var versionSesion = VersionSesion;
         var (cuentas, aviso) = await ConsultasRapidasCanal.ListarCuentasContablesAsync(Canal, Plazo(), ct);
+        if (!EsSesionVigente(versionSesion))
+        {
+            return;
+        }
+
         CuentasContablesDisponibles.Clear();
         CuentasContablesDisponibles.Add(new OpcionCuentaContableCatalogo(string.Empty, "Sin cuenta contable vinculada"));
         foreach (var cuenta in cuentas)
@@ -324,12 +369,86 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
         {
             PublicarAviso(TipoNotificacion.Advertencia, aviso);
         }
+
+        if (PuedeListar)
+        {
+            await ListarEstructurasCommand.ExecuteAsync(null);
+        }
+
+        if (EsSesionVigente(versionSesion) && PuedeConfigurar)
+        {
+            await CargarCatalogosConfiguracionAsync(ct);
+        }
+    }
+
+    [ObservableProperty] public partial string? ErrorCargaCatalogosConfiguracion { get; private set; }
+
+    [RelayCommand]
+    private async Task CargarCatalogosConfiguracionAsync(CancellationToken ct)
+    {
+        ErrorCargaCatalogosConfiguracion = null;
+        var versionSesion = VersionSesion;
+        await EjecutarConsultaAsync(
+            () => PuedeConfigurar && UsuarioActualId is not null && !Ocupado,
+            async token =>
+            {
+                using var llamada = Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>()
+                    .ListarCatalogosExternosAsync(new ListarCatalogosExternosSolicitud { IncluirValores = false },
+                        deadline: Plazo(), cancellationToken: token);
+                return await llamada.ResponseAsync.ConfigureAwait(false);
+            },
+            static r => r.Exito,
+            static r => r.Error,
+            r =>
+            {
+                if (!EsSesionVigente(versionSesion))
+                {
+                    return;
+                }
+                EntesDisponibles.Clear();
+                EntesDisponibles.Add(new OpcionEnteRegulador(string.Empty, "Seleccione un ente regulador"));
+                foreach (var ente in r.Entes.Where(x => !string.IsNullOrWhiteSpace(x.EnteId)))
+                {
+                    EntesDisponibles.Add(new OpcionEnteRegulador(ente.EnteId, $"{ente.Codigo} · {ente.Nombre}"));
+                }
+                CatalogosDisponibles.Clear();
+                CatalogosDisponibles.Add(new OpcionCatalogoEstructura(string.Empty, "Sin catálogo de campo (opcional)"));
+                foreach (var catalogo in r.Catalogos.Where(x => !string.IsNullOrWhiteSpace(x.CatalogoId)))
+                {
+                    CatalogosDisponibles.Add(new OpcionCatalogoEstructura(catalogo.CatalogoId, $"{catalogo.EnteCodigo} · {catalogo.Nombre}"));
+                }
+                EnteSeleccionado = EntesDisponibles.FirstOrDefault(x => x.Id == EnteId);
+                CatalogoCampoSeleccionado = CatalogosDisponibles.FirstOrDefault(x => x.Id == CatalogoCampoId);
+            },
+            () => { },
+            () => EntesDisponibles.Count > 0,
+            "No se pudieron cargar entes reguladores y catálogos disponibles.", ct,
+            mostrarErrorEnVista: detalle =>
+            {
+                ErrorCargaCatalogosConfiguracion = "El catálogo completo no está disponible para esta sesión. Puede usar entes de estructuras ya listadas; para otras opciones, consulte al administrador.";
+                EntesDisponibles.Clear();
+                EntesDisponibles.Add(new OpcionEnteRegulador(string.Empty, "Seleccione un ente regulador"));
+                foreach (var fila in _estructuras.Where(fila => Guid.TryParse(fila.EnteId, out _)).DistinctBy(fila => fila.EnteId))
+                {
+                    EntesDisponibles.Add(new OpcionEnteRegulador(fila.EnteId,
+                        $"Ente de la estructura {fila.Codigo} · versión {fila.VersionManual}"));
+                }
+
+                EnteSeleccionado = EntesDisponibles.FirstOrDefault(ente => ente.Id == EnteId);
+                CatalogosDisponibles.Clear();
+                CatalogoCampoSeleccionado = null;
+            });
     }
 
     /// <inheritdoc />
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
+        EntesDisponibles.Clear();
+        CatalogosDisponibles.Clear();
+        ErrorCargaCatalogosConfiguracion = null;
+        ResultadosSesion.Clear();
+        PaginadorResultadosSesion.RefrescarFuente(ResultadosSesion);
         var puedeConfigurar = sesion.TieneCapacidad(CatalogoPermisos.ConfigurarEstructurasDeReporte);
         var puedePreparar = sesion.TieneCapacidad(CatalogoPermisos.GenerarEstructuraYRegistrarSuEnvioManual);
         var puedeListar = sesion.TieneCapacidad(CatalogoPermisos.EstructurasReporteLectura) || puedeConfigurar || puedePreparar;
@@ -346,6 +465,13 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
 
     internal void ConectarGuardador(Func<string, byte[], CancellationToken, Task<bool>> guardador) =>
         _guardarArchivo = guardador;
+
+    internal void RegistrarResultadoSesion(string tipo, string referencia, string resultado)
+    {
+        ResultadosSesion.Insert(0, new FilaResultadoEstructuraSesion(
+            tipo, referencia, DateTimeOffset.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), resultado));
+        PaginadorResultadosSesion.RefrescarFuente(ResultadosSesion);
+    }
 
     partial void OnEstructuraSeleccionadaChanged(FilaEstructuraCatalogoTabla? value)
     {
@@ -364,23 +490,27 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
             CodigoEstructuraPreparar = string.Empty;
     }
 
-    [RelayCommand]
-    private void PrecargarDesdeSesion()
+    partial void OnIndicePestanaChanged(int value)
     {
-        if (Canal.Operativo.UltimoPeriodoContableId is { Length: > 0 } periodoId)
+        if (value == 2)
         {
-            PeriodoPrepararId = periodoId;
-        }
-
-        if (Canal.Operativo.UltimoReporteEmitidoId is { Length: > 0 } reporteId)
-        {
-            ReporteEnvioId = reporteId;
+            VincularPeriodoDeSesion();
         }
     }
+
+    private void VincularPeriodoDeSesion()
+    {
+        PeriodoPrepararId = Guid.TryParse(Canal.Operativo.UltimoPeriodoContableId, out var periodoId)
+            ? periodoId.ToString("D")
+            : string.Empty;
+    }
+
+    [ObservableProperty] public partial string? ErrorCargaEstructuras { get; private set; }
 
     [RelayCommand]
     private async Task ListarEstructurasAsync(CancellationToken ct)
     {
+        ErrorCargaEstructuras = null;
         if (!FormatosOperativos.TryParseFechaIsoOpcional(FechaReferenciaCatalogo, out var fechaRef))
         {
             PublicarAviso(TipoNotificacion.Error, "La fecha de referencia debe usar formato DD/MM/AAAA.");
@@ -419,16 +549,24 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
                         e.Aplicabilidad,
                         e.VigenteDesde,
                         e.CantidadCampos,
-                        e.CantidadReglasCuadre));
+                        e.CantidadReglasCuadre)
+                    {
+                        EnteId = e.EnteId,
+                    });
                 }
 
                 PaginadorEstructuras.RefrescarFuente(_estructuras);
+                EstructurasDisponibles.Clear();
+                foreach (var estructura in _estructuras)
+                {
+                    EstructurasDisponibles.Add(estructura);
+                }
                 NotificarCatalogo();
             },
             LimpiarCatalogo,
             () => _estructuras.Count > 0,
             "No se pudo listar el catálogo de estructuras.",
-            ct);
+            ct, mostrarErrorEnVista: aviso => ErrorCargaEstructuras = aviso);
     }
 
     [RelayCommand]
@@ -436,12 +574,14 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
     {
         FiltroCodigo = FechaReferenciaCatalogo = string.Empty;
         SoloVigentes = true;
-        LimpiarCatalogo();
+        InvalidarCatalogo();
     }
 
     private void LimpiarCatalogo()
     {
+        ErrorCargaEstructuras = null;
         _estructuras.Clear();
+        EstructurasDisponibles.Clear();
         EstructuraSeleccionada = null;
         PaginadorEstructuras.RefrescarFuente(_estructuras);
         NotificarCatalogo();
@@ -474,6 +614,8 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
         LongitudCampoTexto = "50";
         CampoObligatorio = true;
         ToleranciaReglaTexto = "0.00";
+        EnteSeleccionado = EntesDisponibles.FirstOrDefault(opcion => string.IsNullOrEmpty(opcion.Id));
+        CatalogoCampoSeleccionado = CatalogosDisponibles.FirstOrDefault(opcion => string.IsNullOrEmpty(opcion.Id));
         CampoSeleccionado = null;
         ReglaSeleccionada = null;
         CuentaReglaSeleccionada = CuentasContablesDisponibles.FirstOrDefault();

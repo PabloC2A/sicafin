@@ -112,14 +112,13 @@
                 <TextBlock Grid.Column="3" Classes="encabezado-lista-entidad" Text="DOCUMENTO" />
                 <TextBlock Grid.Column="4" Classes="encabezado-lista-entidad" Text="CONTACTO" />
                 <TextBlock Grid.Column="5" Classes="encabezado-lista-entidad" Text="ESTADO" HorizontalAlignment="Center" />
-                <TextBlock Grid.Column="6" Classes="encabezado-lista-entidad" Text="FICHA" HorizontalAlignment="Center" />
+                <TextBlock Grid.Column="6" Classes="encabezado-lista-entidad" Text="ACCIONES" HorizontalAlignment="Center" />
               </Grid>
             </tablas:TablaEstandar.Encabezado>
             <tablas:TablaEstandar.Filas>
               <ListBox Classes="tabla-virtualizada"
                        ItemsSource="{Binding FilasPadron}"
-                       SelectedItem="{Binding FilaPadronSeleccionada, Mode=TwoWay}"
-                       MaxHeight="440">
+                       SelectedItem="{Binding FilaPadronSeleccionada, Mode=TwoWay}">
                 <ListBox.KeyBindings>
                   <KeyBinding Gesture="Enter" Command="{Binding AbrirFichaSeleccionadaCommand}" />
                 </ListBox.KeyBindings>

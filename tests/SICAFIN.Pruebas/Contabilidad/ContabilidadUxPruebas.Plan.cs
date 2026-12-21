@@ -39,7 +39,7 @@ public sealed partial class ContabilidadUxPruebas
                 Assert.NotNull(boton!.Command);
                 var xaml = File.ReadAllText(Path.Combine(BuscarRaizRepositorio(), "src", "SICAFIN.Escritorio", "Pantallas", "Contabilidad", "PantallaContabilidad.axaml"));
                 Assert.Contains("AutomationProperties.Name=\"Usar esta cuenta como cuenta padre\"", xaml, StringComparison.Ordinal);
-                Assert.Contains("ColumnDefinitions=\"118,*,62,94,110,166,44\"", xaml, StringComparison.Ordinal);
+                Assert.Contains("ColumnDefinitions=\"112,1.6*,62,96,112,155,88\"", xaml, StringComparison.Ordinal);
                 Assert.Contains("AutomationProperties.Name=\"Procesando operación contable\"", xaml, StringComparison.Ordinal);
                 Assert.NotNull(modelo.UsarCuentaComoPadreFilaCommand);
                 Assert.True(ancho >= 620);

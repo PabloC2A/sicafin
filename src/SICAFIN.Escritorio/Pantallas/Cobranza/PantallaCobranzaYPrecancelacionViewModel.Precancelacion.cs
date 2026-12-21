@@ -49,7 +49,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel
                     $"Operación {s.NumeroOperacion} · Corte {FechaVisible.Formatear(s.FechaCorte)} · Modalidad {(s.Total ? "Total" : $"Parcial ({EtiquetaOpcion(OpcionesRecalculo, s.Recalculo)})")}\n" +
                     $"Capital anterior: {FormatosOperativos.FormatearDolares(s.CapitalPendienteAnterior?.Centavos ?? 0)} · Capital abonado: {FormatosOperativos.FormatearDolares(s.CapitalAbonado?.Centavos ?? 0)} · Saldo resultante: {FormatosOperativos.FormatearDolares(s.CapitalPendienteResultante?.Centavos ?? 0)}\n" +
                     $"Interés devengado: {FormatosOperativos.FormatearDolares(s.InteresDevengadoAlCorte?.Centavos ?? 0)} · Mora: {FormatosOperativos.FormatearDolares(s.MoraPendiente?.Centavos ?? 0)} · Penalidad: {FormatosOperativos.FormatearDolares(s.Penalidad?.Centavos ?? 0)}\n" +
-                    $"Total a pagar: {FormatosOperativos.FormatearDolares(s.TotalAPagar?.Centavos ?? 0)} · Cuotas: {s.CuotasPendientesAnteriores} → {s.CuotasPendientesResultantes} · Vencimiento: {s.NuevaFechaVencimiento}";
+                    $"Total a pagar: {FormatosOperativos.FormatearDolares(s.TotalAPagar?.Centavos ?? 0)} · Cuotas: {s.CuotasPendientesAnteriores} → {s.CuotasPendientesResultantes} · Vencimiento: {FechaVisible.Formatear(s.NuevaFechaVencimiento)}";
                 PublicarAviso(TipoNotificacion.Informacion,
                     $"Simulación lista ({s.NumeroOperacion}): total a pagar {FormatosOperativos.FormatearDolares(s.TotalAPagar?.Centavos ?? 0)}.");
             },

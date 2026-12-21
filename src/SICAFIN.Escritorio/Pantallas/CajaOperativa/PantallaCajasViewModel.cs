@@ -99,7 +99,7 @@ public sealed partial class PantallaCajasViewModel : PantallaEscrituraViewModel,
         {
             Mensaje = null;
             MostrarFormulario = true;
-            AbrirDrawerFlotante(new FormularioCaja(this));
+            AbrirModalFlotante(new FormularioCaja(this), 680);
         }
     }
 
@@ -117,7 +117,7 @@ public sealed partial class PantallaCajasViewModel : PantallaEscrituraViewModel,
         CajaEnEdicion = fila;
         Mensaje = null;
         MostrarFormulario = true;
-        AbrirDrawerFlotante(new FormularioCaja(this));
+        AbrirModalFlotante(new FormularioCaja(this), 680);
     }
 
     [RelayCommand]
@@ -296,10 +296,17 @@ public sealed partial class PantallaCajasViewModel : PantallaEscrituraViewModel,
     }
 
     private FilaCaja Mapear(CajaDatosContrato caja, OficinaDatosContrato oficina) =>
-        new(caja.CajaId, TiposCaja.FirstOrDefault(tipo => tipo.Codigo == caja.Tipo)?.Etiqueta ?? "No informado",
-            caja.OficinaId == oficina.OficinaId && !string.IsNullOrWhiteSpace(oficina.CodigoSeps) ? oficina.CodigoSeps : caja.OficinaId,
+        new(caja.CajaId, CrearReferenciaCorta(caja.CajaId), TiposCaja.FirstOrDefault(tipo => tipo.Codigo == caja.Tipo)?.Etiqueta ?? "No informado",
+            caja.OficinaId == oficina.OficinaId && !string.IsNullOrWhiteSpace(oficina.CodigoSeps)
+                ? $"Oficina · {oficina.CodigoSeps}"
+                : "Otra oficina (referencia no disponible)",
             caja.LimiteEfectivo is { } limite ? FormatosOperativos.FormatearDolares(limite.Centavos) : "No informado",
             caja.OficinaId, caja.Tipo, caja.LimiteEfectivo?.Centavos, caja.OficinaId == oficina.OficinaId);
+
+    private static string CrearReferenciaCorta(string cajaId) =>
+        Guid.TryParseExact(cajaId, "D", out var id) && id != Guid.Empty
+            ? $"Referencia corta · {id.ToString("N")[^8..].ToUpperInvariant()}"
+            : "Referencia no disponible";
 
     private ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient Cliente() =>
         Canal.Cliente<ServicioSeguridadYAdministracion.ServicioSeguridadYAdministracionClient>();
@@ -309,7 +316,7 @@ public sealed partial class PantallaCajasViewModel : PantallaEscrituraViewModel,
 public sealed record OpcionTipoCaja(TipoCajaContrato Codigo, string Etiqueta);
 
 /// <summary>Datos de la caja para la tabla de configuración.</summary>
-public sealed record FilaCaja(string CajaId, string Tipo, string Oficina, string Limite, string OficinaId,
+public sealed record FilaCaja(string CajaId, string Referencia, string Tipo, string Oficina, string Limite, string OficinaId,
     TipoCajaContrato TipoCodigo, long? LimiteCentavos, bool EsOficinaInstitucional)
 {
     public bool PuedeEditarCaja => EsOficinaInstitucional && LimiteCentavos is >= 0 &&

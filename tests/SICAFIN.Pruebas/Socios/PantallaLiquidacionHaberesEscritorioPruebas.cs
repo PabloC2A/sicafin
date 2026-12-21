@@ -170,7 +170,7 @@ public sealed class PantallaLiquidacionHaberesEscritorioPruebas
                 principal.LimpiarNotificacion();
                 baja.PublicarAviso(TipoNotificacion.Error, "Compruebe la causa.");
                 Assert.Equal("Compruebe la causa.", baja.MensajeErrorActual);
-                Assert.Empty(principal.MensajeNotificacion);
+                Assert.Equal("Compruebe la causa.", principal.MensajeNotificacion);
                 baja.CerrarFormularioFlotanteCommand.Execute(null);
                 Assert.Same(padron, principal.FormularioFlotanteActivo);
             }

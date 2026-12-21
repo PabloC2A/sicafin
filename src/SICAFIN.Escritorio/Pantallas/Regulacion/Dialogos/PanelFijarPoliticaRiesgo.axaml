@@ -9,18 +9,18 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PanelFijarPoliticaRiesgo"
              x:DataType="pan:FormularioFijarPoliticaRiesgo">
   <dialogos:DialogoFormulario Classes="formulario-lateral"
-                              Titulo="Fijar política de riesgo o cumplimiento"
+                              Titulo="Registrar política o regla"
                               Subtitulo="Registre una banda de calificación, política de provisión o regla de cumplimiento."
-                              TextoAceptar="Fijar política"
+                              TextoAceptar="Guardar política"
                               ComandoAceptar="{Binding Pantalla.FijarPoliticaCommand}"
                               ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
                               MensajeError="{Binding Pantalla.MensajeErrorActual}"
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
-        <StackPanel Spacing="4">
-          <TextBlock Text="{Binding Pantalla.Referencias.Aviso}" TextWrapping="Wrap" IsVisible="{Binding Pantalla.Referencias.Aviso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          <Button Content="Recargar catálogos" Command="{Binding Pantalla.Referencias.RecargarCommand}" />
+        <StackPanel Spacing="4" IsVisible="{Binding Pantalla.Referencias.Aviso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Text="{Binding Pantalla.Referencias.Aviso}" TextWrapping="Wrap" />
+          <Button Classes="boton-secundario" Content="Recargar catálogos" Command="{Binding Pantalla.Referencias.RecargarCommand}" />
         </StackPanel>
         <TextBlock Text="Tipo y resolución" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
         <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">

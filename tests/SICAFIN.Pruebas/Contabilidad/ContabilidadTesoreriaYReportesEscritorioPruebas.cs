@@ -86,7 +86,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             using var modelo = new PantallaAsientosContablesViewModel(canal);
             modelo.DebeLineaTexto = "21.50";
             modelo.HaberLineaTexto = "7.25";
-            var vista = new PantallaAsientosContables { DataContext = modelo };
+            var vista = new PanelAsientoManual { DataContext = new FormularioAsientoManual(modelo) };
             var ventana = new Window { Content = vista, Width = 1200, Height = 760 };
             try
             {
@@ -481,7 +481,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             // --- D10 + Comun Reportes (13 RPCs) ---
             string? nombreGuardado = null;
             byte[]? bytesGuardados = null;
-            var rutaTemp = Path.Combine(Path.GetTempPath(), $"sicafin-f4-{Guid.NewGuid():N}.pdf");
+            var rutaTemp = Path.Combine(Path.GetTempPath(), $"sicafin-f4-{Guid.CreateVersion7():N}.pdf");
             try
             {
                 using var reportesVm = new PantallaReportesContablesViewModel(canal);
@@ -520,9 +520,13 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 estadosVm.AbrirFormularioEmisionCommand.Execute(null);
                 await estadosVm.EmitirJuegoEstadosCommand.ExecuteAsync(null);
                 Assert.False(estadosVm.MostrarFormularioFlotante);
+                Assert.NotEmpty(estadosVm.PaginadorEstados.Elementos);
+                var estado = estadosVm.PaginadorEstados.Elementos[0];
+                estadosVm.AbrirFormularioFirmaCommand.Execute(estado);
                 estadosVm.RepresentanteDignatarioId = Guid.CreateVersion7().ToString("D");
                 estadosVm.FirmarEstadoFinancieroCommand.Execute(null);
                 await estadosVm.ConfirmarOperacionCommand.ExecuteAsync(null);
+                estadosVm.AbrirFormularioReemplazoCommand.Execute(estado);
                 estadosVm.ReemplazarEstadoFinancieroCommand.Execute(null);
                 await estadosVm.ConfirmarOperacionCommand.ExecuteAsync(null);
 
@@ -636,7 +640,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             using var transporte = new TransporteContabilidadTesoreriaYReportes();
             using var canal = new CanalServicio(transporte);
             using var asientos = new PantallaAsientosContablesViewModel(canal) { FechaAsiento = "2026-03-07" };
-            var vistaAsientos = new PantallaAsientosContables { DataContext = asientos };
+            var vistaAsientos = new PanelAsientoManual { DataContext = new FormularioAsientoManual(asientos) };
             var ventanaAsientos = new Window { Content = vistaAsientos, Width = 1000, Height = 750 };
             ventanaAsientos.Show();
             try
@@ -776,9 +780,9 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 notas.RegistrarNotaCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();
                 Assert.NotNull(notas.MensajeErrorActual);
-                Assert.Contains(modalNota.GetVisualDescendants().OfType<SelectableTextBlock>(),
-                    texto => texto.IsEffectivelyVisible && texto.Text == notas.MensajeErrorActual);
-                Assert.False(comp.ModeloPrincipal.HayNotificacionAbierta);
+                Assert.True(comp.ModeloPrincipal.HayNotificacionAbierta);
+                Assert.True(comp.ModeloPrincipal.EsNotificacionError);
+                Assert.Contains(notas.MensajeErrorActual, comp.ModeloPrincipal.MensajeNotificacion, StringComparison.Ordinal);
 
                 notas.CerrarFormularioFlotanteCommand.Execute(null);
                 Dispatcher.UIThread.RunJobs();

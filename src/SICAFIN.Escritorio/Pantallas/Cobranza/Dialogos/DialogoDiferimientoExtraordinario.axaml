@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoDiferimientoExtraordinario"
+             x:DataType="pan:FormularioDiferimientoExtraordinario">
+  <dialogos:DialogoFormulario Classes="formulario-lateral"
+                              Titulo="Aplicar diferimiento extraordinario"
+                              Subtitulo="Revise el crédito vinculado y registre la resolución y evidencias requeridas."
+                              TextoAceptar="Aplicar diferimiento"
+                              ComandoAceptar="{Binding Pantalla.DiferirCreditoCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Crédito seleccionado" Classes="etiqueta-campo" />
+          <Border Classes="resumen-operacion"><TextBlock Text="{Binding Pantalla.ResumenCreditoDiferimiento}" TextWrapping="Wrap" /></Border>
+        </StackPanel>
+        <StackPanel Spacing="4">
+          <TextBlock Text="Medida de alivio" Classes="etiqueta-campo" />
+          <Border Classes="resumen-operacion"><TextBlock Text="{Binding Pantalla.ResumenMedidaDiferimiento}" TextWrapping="Wrap" /></Border>
+        </StackPanel>
+        <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Días de diferimiento (1 a 90)" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding Pantalla.DiasDiferimientoTexto}" PlaceholderText="30" AutomationProperties.Name="Días de diferimiento (1 a 90)" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Resolución del órgano" Classes="etiqueta-campo" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.ResolucionesDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.ResolucionDiferimientoSeleccionada, Mode=TwoWay}"
+                                   PropiedadEtiqueta="Etiqueta"
+                                   MarcadorPosicion="Seleccione o busque una resolución"
+                                   AutomationProperties.Name="Resolución del órgano" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Archivo de evidencia (opcional)" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion"><TextBlock Text="{Binding Pantalla.ResumenArchivoEvidenciaDiferimiento}" TextWrapping="Wrap" /></Border>
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <CheckBox Content="Evaluación de afectación financiera realizada" IsChecked="{Binding Pantalla.EvaluacionAfectacionRealizada}" />
+        <CheckBox Content="Tabla de amortización informada al deudor" IsChecked="{Binding Pantalla.TablaInformadaAlDeudor}" />
+        <CheckBox Content="Aceptación escrita del deudor registrada" IsChecked="{Binding Pantalla.AceptacionEscritaDeudor}" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

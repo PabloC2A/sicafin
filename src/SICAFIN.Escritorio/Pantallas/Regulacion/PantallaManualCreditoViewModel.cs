@@ -19,6 +19,9 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     : PantallaOperativaViewModel(canal), IPantalla
 {
     private ArchivoDigitalCargado? _archivo;
+    private readonly Dictionary<string, string> _nombresOrganos = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _nombresProductos = new(StringComparer.OrdinalIgnoreCase);
+    private bool _suprimirAvisoConsulta;
 
     /// <inheritdoc />
     public string Titulo => "Manual de crédito";
@@ -175,6 +178,29 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     }
 
     [RelayCommand]
+    private void LimpiarFechaReferencia()
+    {
+        FechaReferencia = string.Empty;
+        if (ConsultarManualCommand.CanExecute(null))
+        {
+            ConsultarManualCommand.Execute(null);
+        }
+    }
+
+    private async Task ConsultarManualSilenciosoAsync(CancellationToken ct)
+    {
+        _suprimirAvisoConsulta = true;
+        try
+        {
+            await ConsultarManualAsync(ct);
+        }
+        finally
+        {
+            _suprimirAvisoConsulta = false;
+        }
+    }
+
+    [RelayCommand]
     private Task ConsultarManualAsync(CancellationToken ct)
     {
         if (!FormatosOperativos.TryParseFechaIsoOpcional(FechaReferencia, out var fecha))
@@ -183,6 +209,7 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
             return Task.CompletedTask;
         }
 
+        var anunciar = !_suprimirAvisoConsulta;
         return LeerAsync(
             token => Cliente.ConsultarManualCreditoAsync(
                 new ConsultarManualCreditoSolicitud { FechaReferencia = fecha },
@@ -201,10 +228,10 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
                         FormatosOperativos.FormatearDolares(n.MontoDesdeCentavos),
                         n.HasMontoHastaCentavos ? FormatosOperativos.FormatearDolares(n.MontoHastaCentavos) : "Sin límite",
                         EtiquetasRegulacion.Visible(n.RiesgoMax),
-                        Referencia(n.OrganoId),
+                        NombreOrgano(n.OrganoId),
                         n.FirmasRequeridas.ToString(CultureInfo.InvariantCulture))));
                     TablaRequisitos.Cargar(v.RequisitosDocumentales.Select(req => new FilaTexto(
-                        Referencia(req.ProductoId),
+                        NombreProducto(req.ProductoId),
                         req.Documento,
                         req.Obligatorio ? "Sí" : "No",
                         req.AplicaGarante ? "Sí" : "No")));
@@ -220,12 +247,15 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
                 TablaHistorial.Cargar(m.HistorialVersiones.Select(h => new FilaTexto(
                     $"v{h.Version}",
                     FechaVisible.Formatear(h.VigenteDesde),
-                    Referencia(h.ResolucionAprobacionId),
-                    Referencia(h.ArchivoId),
+                    NombreResolucion(h.ResolucionAprobacionId),
+                    string.IsNullOrWhiteSpace(h.ArchivoId) ? "Sin archivo" : "Archivo adjunto",
                     FechaVisible.Formatear(h.FechaEnvioSeps),
                     h.VersionManualId)));
                 NotificarIndicadores();
-                AvisarExito("Manual de crédito consultado.");
+                if (anunciar)
+                {
+                    AvisarExito("Manual de crédito consultado.");
+                }
             },
             "No se pudo consultar el manual de crédito.",
             ct,
@@ -291,6 +321,7 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
             };
         }
 
+        var versionado = false;
         await EscribirAsync(
             "D12.VersionarManualCredito",
             (id, token) =>
@@ -301,12 +332,17 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
             static r => r.Exito && r.VersionManual is not null ? null : ErrorPorDefecto(r.Error, "No se pudo versionar el manual de crédito."),
             r =>
             {
+                versionado = true;
                 QuitarArchivoManual();
                 ResumenManual = $"Nueva versión v{r.VersionManual.Version} vigente desde {FechaVisible.Formatear(r.VersionManual.VigenteDesde)}.";
                 CerrarFormularioFlotanteAlExito();
                 AvisarExito("Nueva versión del manual de crédito registrada.");
             },
             ct);
+        if (versionado && !ct.IsCancellationRequested)
+        {
+            await ConsultarManualSilenciosoAsync(ct);
+        }
     }
 
     private static bool TryParsearNiveles(string texto, out List<NivelAprobacionDatos> lista)
@@ -391,9 +427,18 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
         NotificarIndicadores();
     }
 
-    private static string Referencia(string? id) => string.IsNullOrWhiteSpace(id)
-        ? "Sin referencia"
-        : $"Ref. {id[..Math.Min(8, id.Length)]}";
+    private string NombreOrgano(string? id) => string.IsNullOrWhiteSpace(id)
+        ? "Sin órgano"
+        : _nombresOrganos.TryGetValue(id, out var nombre) ? nombre : "Órgano registrado";
+
+    private string NombreProducto(string? id) => string.IsNullOrWhiteSpace(id)
+        ? "Sin producto"
+        : _nombresProductos.TryGetValue(id, out var nombre) ? nombre : "Producto registrado";
+
+    private string NombreResolucion(string? id) => string.IsNullOrWhiteSpace(id)
+        ? "Sin resolución"
+        : ResolucionesDisponibles.FirstOrDefault(r => string.Equals(r.ResolucionId, id, StringComparison.OrdinalIgnoreCase))?.Etiqueta
+            ?? "Resolución registrada";
 
     partial void OnFechaReferenciaChanged(string value) => InvalidarManual();
 
@@ -436,8 +481,9 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
         }
 
         var organosTask = ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
-        var consultaTask = ConsultarManualCommand.CanExecute(null) ? ConsultarManualCommand.ExecuteAsync(null) : Task.CompletedTask;
-        await Task.WhenAll(organosTask, consultaTask);
+        var nombresOrganosTask = ConsultasRapidasCanal.ListarOrganosAsync(Canal, Plazo(), ct);
+        var productosTask = ConsultasRapidasCanal.ListarProductosCreditoActivosAsync(Canal, Plazo(), ct);
+        await Task.WhenAll(organosTask, nombresOrganosTask, productosTask);
 
         var (_, resoluciones, aviso) = await organosTask;
         ResolucionesDisponibles.Clear();
@@ -446,9 +492,28 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
             ResolucionesDisponibles.Add(resolucion);
         }
 
+        _nombresOrganos.Clear();
+        var (organos, _) = await nombresOrganosTask;
+        foreach (var organo in organos)
+        {
+            _nombresOrganos[organo.OrganoId] = organo.Etiqueta;
+        }
+
+        _nombresProductos.Clear();
+        var (productos, _) = await productosTask;
+        foreach (var producto in productos)
+        {
+            _nombresProductos[producto.ProductoId] = producto.Nombre;
+        }
+
         ResolucionAprobacionSeleccionada = !string.IsNullOrWhiteSpace(ResolucionAprobacionId)
             ? ResolucionesDisponibles.FirstOrDefault(x => string.Equals(x.ResolucionId, ResolucionAprobacionId, StringComparison.OrdinalIgnoreCase))
             : ResolucionesDisponibles.FirstOrDefault();
+
+        if (ConsultarManualCommand.CanExecute(null))
+        {
+            await ConsultarManualSilenciosoAsync(ct);
+        }
 
         if (!string.IsNullOrWhiteSpace(aviso))
         {

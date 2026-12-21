@@ -1,4 +1,6 @@
 ﻿using System.Collections.ObjectModel;
+using System.Globalization;
+using Avalonia.Data.Converters;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
@@ -10,15 +12,40 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Convierte el código de base de reparto a una etiqueta legible sin modificar el valor enlazado.</summary>
+public sealed class EtiquetaBaseRepartoConverter : IValueConverter
+{
+    public static EtiquetaBaseRepartoConverter Instancia { get; } = new();
+
+    public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        (value as string)?.Trim().ToUpperInvariant() switch
+        {
+            "AHORRO_PROMEDIO" => "Ahorro promedio",
+            "INTERESES_PAGADOS" => "Intereses pagados",
+            "OPERACIONES" => "Operaciones",
+            var otro when !string.IsNullOrWhiteSpace(otro) => char.ToUpperInvariant(otro.Replace('_', ' ').ToLowerInvariant()[0]) + otro.Replace('_', ' ').ToLowerInvariant()[1..],
+            _ => value,
+        };
+
+    public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Cierre mensual de período registrado durante la sesión.</summary>
+public sealed record FilaCierrePeriodoSesionTabla(
+    string Periodo,
+    string FechaCorte,
+    int SaldosCongelados,
+    string SiguienteMes);
+
 /// <summary>Participación individual por socio en la propuesta o aprobación de cierre anual.</summary>
 public sealed record FilaExcedenteSocioTabla(
+    int Indice,
     string SocioId,
     string BaseSocio,
     string Valor)
 {
-    public string ReferenciaVisible => Guid.TryParse(SocioId, out var id)
-        ? $"Ref. {id.ToString("N")[^8..].ToUpperInvariant()}"
-        : "Socio";
+    public string ReferenciaVisible => $"Socio #{Indice}";
 }
 
 /// <summary>Cierre de período mensual y cierre anual de ejercicio con apertura del siguiente.</summary>
@@ -26,6 +53,7 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
     : PantallaConConfirmacionViewModel(canal), IPantalla
 {
     private readonly List<FilaExcedenteSocioTabla> _socios = [];
+    private readonly List<FilaCierrePeriodoSesionTabla> _cierresSesion = [];
     private PropuestaCierreVigente? _propuestaVigente;
 
     /// <inheritdoc />
@@ -48,6 +76,7 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
         [new OpcionResolucionOrganoCatalogo(string.Empty, "Sin resolución vinculada")];
 
     public PaginadorLista<FilaExcedenteSocioTabla> PaginadorSocios { get; } = new(8);
+    public PaginadorLista<FilaCierrePeriodoSesionTabla> PaginadorCierresSesion { get; } = new(8);
 
     [ObservableProperty] public partial int IndicePestana { get; set; }
     [ObservableProperty] public partial bool PuedeCerrarPeriodo { get; private set; } = true;
@@ -74,15 +103,16 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
     [ObservableProperty] public partial string DirectorioRespaldoEjercicio { get; set; } = string.Empty;
     [ObservableProperty] public partial bool TienePropuestaVigente { get; private set; }
     [ObservableProperty] public partial string ResumenPropuestaEjercicio { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string TotalDistribuibleTexto { get; private set; } = "$ 0.00";
     [ObservableProperty] public partial string ResumenAprobacionEjercicio { get; private set; } = string.Empty;
 
     public string ResumenPeriodoCierre => !string.IsNullOrWhiteSpace(PeriodoCierreId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoPeriodoContableId)
         ? "Período contable activo listo para cierre."
-        : "Consulte un período o presione Precargar desde sesión.";
+        : "No hay período activo vinculado en la sesión todavía.";
 
     public string ResumenEjercicioCierre => !string.IsNullOrWhiteSpace(EjercicioId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoEjercicioId)
         ? "Ejercicio contable vinculado desde la sesión."
-        : "Cierre primero el último período o presione Precargar desde sesión.";
+        : "Cierre primero el último período para vincular el ejercicio.";
 
     public string ResumenAuditoriaControl => string.IsNullOrWhiteSpace(AuditoriaControlId)
         ? "Sin auditoría de control vinculada (opcional)."
@@ -98,6 +128,16 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
+        if (string.IsNullOrWhiteSpace(PeriodoCierreId) && Canal.Operativo.UltimoPeriodoContableId is { Length: > 0 } periodoId)
+        {
+            PeriodoCierreId = periodoId;
+        }
+
+        if (string.IsNullOrWhiteSpace(EjercicioId) && Canal.Operativo.UltimoEjercicioId is { Length: > 0 } ejercicioId)
+        {
+            EjercicioId = ejercicioId;
+        }
+
         var (_, resoluciones, _) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
         ResolucionesDisponibles.Clear();
         ResolucionesDisponibles.Add(new OpcionResolucionOrganoCatalogo(string.Empty, "Sin resolución vinculada"));
@@ -203,7 +243,13 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
                     : r.SiguientePeriodoContableId;
                 ResumenCierrePeriodo =
                     $"Período {r.Anio}-{r.Mes:D2} · Corte {FechaVisible.Formatear(r.FechaCorte)} · Saldos congelados: {r.CantidadSaldosCongelados} · " +
-                    $"Siguiente período: mes {r.SiguienteMes} · Huella {r.HuellaRespaldoSha256}";
+                    $"Siguiente período: mes {r.SiguienteMes}";
+                _cierresSesion.Insert(0, new FilaCierrePeriodoSesionTabla(
+                    $"{r.Anio}-{r.Mes:D2}",
+                    FechaVisible.Formatear(r.FechaCorte),
+                    r.CantidadSaldosCongelados,
+                    $"Mes {r.SiguienteMes}"));
+                PaginadorCierresSesion.RefrescarFuente(_cierresSesion);
                 PublicarAviso(TipoNotificacion.Exito, $"Período {r.Anio}-{r.Mes:D2} cerrado.");
             },
             ct);
@@ -242,14 +288,17 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
                 _propuestaVigente = new PropuestaCierreVigente(r, ejercicioId, baseReparto, pctReserva);
                 TienePropuestaVigente = true;
                 _socios.Clear();
+                var indice = 1;
                 foreach (var s in r.Socios)
                 {
                     _socios.Add(new FilaExcedenteSocioTabla(
+                        indice++,
                         s.SocioId,
                         FormatosOperativos.FormatearDolares(s.BaseSocio?.Centavos ?? 0),
                         FormatosOperativos.FormatearDolares(s.Valor?.Centavos ?? 0)));
                 }
 
+                TotalDistribuibleTexto = FormatosOperativos.FormatearDolares(r.MontoDistribuible?.Centavos ?? 0);
                 PaginadorSocios.RefrescarFuente(_socios);
                 ResumenPropuestaEjercicio =
                     $"Ejercicio {r.Anio} · {(r.EsExcedente ? "Excedente" : "Pérdida/Resultado")}: {FormatosOperativos.FormatearDolares(r.Resultado?.Centavos ?? 0)} · " +
@@ -389,6 +438,7 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
         _propuestaVigente = null;
         TienePropuestaVigente = false;
         ResumenPropuestaEjercicio = string.Empty;
+        TotalDistribuibleTexto = "$ 0.00";
         _socios.Clear();
         PaginadorSocios.RefrescarFuente(_socios);
     }
@@ -413,6 +463,8 @@ public sealed partial class PantallaCierresContablesViewModel(CanalServicio cana
             DirectorioRespaldoEjercicio = ResumenAprobacionEjercicio = string.Empty;
         BaseReparto = "AHORRO_PROMEDIO";
         ResolucionAsambleaSeleccionada = ResolucionesDisponibles.FirstOrDefault();
+        _cierresSesion.Clear();
+        PaginadorCierresSesion.RefrescarFuente(_cierresSesion);
         InvalidarPropuesta();
     }
 

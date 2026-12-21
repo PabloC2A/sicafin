@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoRevisarAsiento"
+             x:DataType="pan:FormularioRevisarAsiento">
+  <dialogos:DialogoFormulario Titulo="Revisar asiento manual"
+                              Subtitulo="Apruebe el comprobante cuadrado o rechácelo indicando el motivo."
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}"
+                              MostrarBotonAceptar="False">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="14" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <Border Classes="banner-informativo">
+          <TextBlock Text="{Binding Pantalla.ResumenAsientoRevision}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        </Border>
+        <StackPanel Spacing="4">
+          <TextBlock Text="Arqueo de caja (opcional)" Classes="etiqueta-campo" />
+          <Border Classes="resumen-operacion">
+            <TextBlock Text="{Binding Pantalla.ResumenArqueoRevision}" TextWrapping="Wrap" />
+          </Border>
+        </StackPanel>
+        <diseno:GrillaCamposAdaptativa AnchoColapso="420" ColumnasMaximas="1" ColumnSpacing="12" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaExcepcionRevision" Text="Justificación de excepción" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <TextBox Text="{Binding Pantalla.JustificacionExcepcion, Mode=TwoWay}"
+                     PlaceholderText="Complete solo si no hay segunda persona"
+                     AutomationProperties.LabeledBy="{Binding #EtiquetaExcepcionRevision}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaMotivoRevision" Text="Motivo de rechazo" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <TextBox Text="{Binding Pantalla.MotivoRechazo, Mode=TwoWay}"
+                     PlaceholderText="Obligatorio únicamente al rechazar"
+                     AutomationProperties.LabeledBy="{Binding #EtiquetaMotivoRevision}" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+    <dialogos:DialogoFormulario.AccionesAdicionales>
+      <WrapPanel x:Name="AccionesRevisionAsiento" ItemSpacing="10" LineSpacing="8">
+        <Button Classes="boton-secundario" Content="Rechazar asiento"
+                Command="{Binding Pantalla.RechazarAsientoManualCommand}" />
+        <Button Classes="boton-primario" Content="Aprobar asiento"
+                Command="{Binding Pantalla.AprobarAsientoManualCommand}" />
+      </WrapPanel>
+    </dialogos:DialogoFormulario.AccionesAdicionales>
+  </dialogos:DialogoFormulario>
+</UserControl>

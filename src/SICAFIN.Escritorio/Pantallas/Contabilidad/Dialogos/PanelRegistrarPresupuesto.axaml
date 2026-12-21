@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PanelRegistrarPresupuesto"
+             x:DataType="pan:FormularioRegistrarPresupuesto">
+  <dialogos:DialogoFormulario Classes="formulario-lateral"
+                              Titulo="Registrar presupuesto anual"
+                              Subtitulo="Seleccione la resolución aprobatoria y agregue las partidas por cuenta y mes."
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              ComandoAceptar="{Binding Pantalla.RegistrarPresupuestoCommand}"
+                              TextoAceptar="Registrar presupuesto"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="14" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="500" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Ejercicio contable" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenEjercicioRegistro}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Resolución de aprobación *" Classes="etiqueta-campo" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.ResolucionesDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.ResolucionRegistroSeleccionada, Mode=TwoWay}"
+                                   PropiedadEtiqueta="Etiqueta"
+                                   MarcadorPosicion="Seleccione o busque una resolución"
+                                   AutomationProperties.Name="Resolución de aprobación" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+
+        <TextBlock Text="Agregar partida presupuestaria" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="500" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Cuenta contable *" Classes="etiqueta-campo" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.CuentasContablesDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.CuentaPartidaSeleccionada, Mode=TwoWay}"
+                                   PropiedadEtiqueta="Etiqueta"
+                                   MarcadorPosicion="Seleccione o busque cuenta"
+                                   AutomationProperties.Name="Cuenta contable de la partida" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Mes (1-12) *" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding Pantalla.MesPartidaTexto, Mode=TwoWay}"
+                     PlaceholderText="1"
+                     AutomationProperties.Name="Mes (1-12)" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Valor (USD) *" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding Pantalla.ValorPartidaTexto, Mode=TwoWay}"
+                     PlaceholderText="0.00"
+                     AutomationProperties.Name="Valor (USD)" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+
+        <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
+          <Button Classes="boton-secundario" Content="Quitar partida" Command="{Binding Pantalla.QuitarPartidaPresupuestoCommand}" />
+          <Button Classes="boton-secundario" Content="Agregar partida" Command="{Binding Pantalla.AgregarPartidaPresupuestoCommand}" />
+        </WrapPanel>
+
+        <TextBlock Text="Partidas preparadas"
+                   Classes="etiqueta-campo"
+                   IsVisible="{Binding Pantalla.PartidasEntrada.Count}" />
+        <ListBox Classes="tabla-virtualizada"
+                 ItemsSource="{Binding Pantalla.PartidasEntrada}"
+                 SelectedItem="{Binding Pantalla.PartidaSeleccionada, Mode=TwoWay}"
+                 IsVisible="{Binding Pantalla.PartidasEntrada.Count}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="pan:FilaPartidaPresupuestoEntrada">
+              <Border Classes="fila-datos">
+                <Grid ColumnDefinitions="*,80,140" ColumnSpacing="8">
+                  <TextBlock Grid.Column="0" Text="{Binding CuentaMostrar}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CuentaMostrar}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Mes}" />
+                  <TextBlock Grid.Column="2" Classes="entidad-mono" Text="{Binding ValorTexto}" TextAlignment="Right" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

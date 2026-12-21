@@ -101,9 +101,6 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     [ObservableProperty] public partial int Vencidas { get; private set; }
     [ObservableProperty] public partial bool TieneResumenSolicitudes { get; private set; }
 
-    private static string Referencia(string id) =>
-        Guid.TryParse(id, out var valor) ? $"Ref. {valor:N}"[..13] : "Referencia no disponible";
-
     private void SeleccionarSolicitud(string id)
     {
         _versionExportacion++;
@@ -156,6 +153,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TieneArchivoExportado))]
     public partial string ResumenExportacion { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string ConfirmacionExportacion { get; private set; } = string.Empty;
 
     /// <summary>Indica si hay un paquete de portabilidad listo para guardar en disco.</summary>
     public bool TieneArchivoExportado => _bytesExportados.Length > 0;
@@ -246,13 +244,13 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
 
                 foreach (var solicitud in r.Solicitudes)
                 {
-                    _etiquetasSolicitud[solicitud.SolicitudDerechoId] = Referencia(solicitud.SolicitudDerechoId);
+                    _etiquetasSolicitud[solicitud.SolicitudDerechoId] = FormatosOperativos.FormatearReferencia(solicitud.SolicitudDerechoId, FormatosOperativos.EstiloReferencia.UuidMinusculas);
                     _derechosSolicitud[solicitud.SolicitudDerechoId] = solicitud.Derecho;
                 }
                 TablaSolicitudes.Cargar(r.Solicitudes.Select(s => new FilaTexto(
-                    Referencia(s.SolicitudDerechoId),
+                    FormatosOperativos.FormatearReferencia(s.SolicitudDerechoId, FormatosOperativos.EstiloReferencia.UuidMinusculas),
                     s.SocioId == FiltroSocioId && !string.IsNullOrWhiteSpace(NombreFiltroSocio)
-                        ? NombreFiltroSocio : Referencia(s.SocioId),
+                        ? NombreFiltroSocio : FormatosOperativos.FormatearReferencia(s.SocioId, FormatosOperativos.EstiloReferencia.UuidMinusculas),
                     OpcionContrato.EtiquetaDe(Derechos, s.Derecho),
                     FechaVisible.Formatear(s.FechaLimite),
                     OpcionContrato.EtiquetaDe(Resultados, s.Resultado, "Pendiente"),
@@ -310,7 +308,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
                 Canal.Operativo.UltimaSolicitudDerechoId = s.SolicitudDerechoId;
                 SeleccionarSolicitud(s.SolicitudDerechoId);
                 CerrarFormularioFlotanteAlExito();
-                AvisarExito($"Solicitud {Referencia(s.SolicitudDerechoId)} registrada. Fecha límite LOPDP: {FechaVisible.Formatear(s.FechaLimite)}.");
+                AvisarExito($"Solicitud {FormatosOperativos.FormatearReferencia(s.SolicitudDerechoId, FormatosOperativos.EstiloReferencia.UuidMinusculas)} registrada. Fecha límite LOPDP: {FechaVisible.Formatear(s.FechaLimite)}.");
             },
             ct);
     }
@@ -372,6 +370,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     [RelayCommand]
     private Task ExportarPortabilidadAsync()
     {
+        ConfirmacionExportacion = string.Empty;
         if (!PuedeEscribir)
         {
             return Task.CompletedTask;
@@ -427,7 +426,8 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
                 _nombreExportado = string.IsNullOrWhiteSpace(r.NombreArchivo) ? "portabilidad.dat" : r.NombreArchivo;
                 _bytesExportados = r.Contenido.ToByteArray();
                 OnPropertyChanged(nameof(TieneArchivoExportado));
-                ResumenExportacion = $"Exportado {_nombreExportado} ({r.TipoContenido}) · SHA-256 {r.HuellaSha256} · Acceso {Referencia(r.AccesoDatoId)}.";
+                ResumenExportacion = $"Exportado {_nombreExportado} ({r.TipoContenido}) · SHA-256 {r.HuellaSha256} · Acceso {FormatosOperativos.FormatearReferencia(r.AccesoDatoId, FormatosOperativos.EstiloReferencia.UuidMinusculas)}.";
+                ConfirmacionExportacion = "derechos-portabilidad";
                 AvisarExito("Archivo de portabilidad generado y listo para guardar.");
             },
             ct),
@@ -437,10 +437,15 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     }
 
     [RelayCommand]
-    private Task GuardarExportacionAsync(CancellationToken ct) =>
-        _bytesExportados.Length == 0
-            ? Task.CompletedTask
-            : GuardarArchivoAsync(_nombreExportado, _bytesExportados, ct);
+    private async Task GuardarExportacionAsync(CancellationToken ct)
+    {
+        ConfirmacionExportacion = string.Empty;
+        if (_bytesExportados.Length > 0
+            && await GuardarArchivoConResultadoAsync(_nombreExportado, _bytesExportados, ct))
+        {
+            ConfirmacionExportacion = "derechos-guardar";
+        }
+    }
 
     protected override void AlCambiarUsuario()
     {
@@ -503,7 +508,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     /// <summary>Persona vinculada al formulario.</summary>
     public string ResumenSocio => !string.IsNullOrWhiteSpace(NombreSocioEncontrado)
         ? NombreSocioEncontrado
-        : string.IsNullOrWhiteSpace(SocioId) ? "Busque por identificación." : $"Socio seleccionado · {Referencia(SocioId)}";
+        : string.IsNullOrWhiteSpace(SocioId) ? "Busque por identificación." : $"Socio seleccionado · {FormatosOperativos.FormatearReferencia(SocioId, FormatosOperativos.EstiloReferencia.UuidMinusculas)}";
 
     partial void OnIdentificacionSocioBusquedaChanged(string value)
     {
@@ -592,7 +597,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
         : $"Solicitud para exportar: {EtiquetaSolicitud(ExpSolicitudDerechoId)}.";
 
     private string EtiquetaSolicitud(string id) =>
-        _etiquetasSolicitud.GetValueOrDefault(id) ?? Referencia(id);
+        _etiquetasSolicitud.GetValueOrDefault(id) ?? FormatosOperativos.FormatearReferencia(id, FormatosOperativos.EstiloReferencia.UuidMinusculas);
 
 
     /// <summary>Ofrece la referencia manual si la consulta no está disponible.</summary>

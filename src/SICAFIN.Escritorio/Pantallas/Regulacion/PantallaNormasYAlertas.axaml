@@ -8,6 +8,9 @@
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:material="using:Material.Icons.Avalonia"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaNormasYAlertas"
              x:DataType="pan:PantallaNormasYAlertasViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -17,12 +20,8 @@
                                RutaNavegacion="Inicio › Administración › Sistema › Normas y alertas de cumplimiento"
                                Subtitulo="Registra normas y obligaciones de reporte, deroga artículos y gestiona alertas de cumplimiento.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <WrapPanel ItemSpacing="8" LineSpacing="6">
-            <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
-            <Button Classes="boton-primario" Content="Registrar norma"
-                    Command="{Binding AbrirRegistrarNormaCommand}" IsEnabled="{Binding PuedeEditar}" />
-          </WrapPanel>
+          <Button Classes="boton-primario" Content="Registrar norma"
+                  Command="{Binding AbrirRegistrarNormaCommand}" IsEnabled="{Binding PuedeEditar}" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left"
@@ -52,11 +51,11 @@
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Norma (carga artículos)" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding NormasDisponibles}"
-                              SelectedItem="{Binding FiltroNormaSeleccionada}"
-                              HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionNormaCatalogo}"
-                              AutomationProperties.Name="Norma para filtrar artículos" />
+                    <form:SelectorBuscable Elementos="{Binding NormasDisponibles}"
+                                           ElementoSeleccionado="{Binding FiltroNormaSeleccionada, Mode=TwoWay}"
+                                           PropiedadEtiqueta="Etiqueta"
+                                           MarcadorPosicion="Buscar norma para cargar artículos…"
+                                           AutomationProperties.Name="Norma para filtrar artículos" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock x:Name="EtiquetaFechaReferenciaNormas" Text="Fecha de referencia (DD/MM/AAAA)" Classes="etiqueta-campo" />
@@ -80,7 +79,54 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Artículos de la norma seleccionada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <reg:TablaRegulacion Columnas="105,*,115,130,125" DataContext="{Binding TablaArticulos}" />
+                <tablas:TablaEstandar x:Name="TablaArticulosNorma"
+                                      AnchoMinimoContenido="760"
+                                      IsVisible="{Binding !TablaArticulos.Paginador.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="105,*,115,130,125,92" ColumnSpacing="12">
+                      <TextBlock Grid.Column="0" Text="ARTÍCULO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="RESUMEN" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="ÁMBITO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="DEROGADO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="5" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada"
+                             ItemsSource="{Binding TablaArticulos.Paginador.Elementos}"
+                             SelectedItem="{Binding TablaArticulos.Seleccionada, Mode=TwoWay}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaTexto">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="105,*,115,130,125,92" ColumnSpacing="12">
+                              <TextBlock Grid.Column="0" Text="{Binding C1}" VerticalAlignment="Center" Classes="entidad-mono" />
+                              <TextBlock Grid.Column="1" Text="{Binding C2}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C2}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Text="{Binding C3}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="3" Text="{Binding C4}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="4" Text="{Binding C5}" VerticalAlignment="Center" Classes="entidad-mono" />
+                              <Button Grid.Column="5"
+                                      Classes="boton-accion-fila"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      AutomationProperties.Name="Derogar artículo"
+                                      ToolTip.Tip="Derogar artículo"
+                                      IsVisible="{Binding $parent[pan:PantallaNormasYAlertas].((pan:PantallaNormasYAlertasViewModel)DataContext).PuedeEditar}"
+                                      CommandParameter="{Binding}"
+                                      Command="{Binding $parent[pan:PantallaNormasYAlertas].((pan:PantallaNormasYAlertasViewModel)DataContext).AbrirDerogarArticuloCommand}">
+                                <material:MaterialIcon Kind="FileCancelOutline" Width="18" Height="18" Foreground="{DynamicResource ColorError}" />
+                              </Button>
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding TablaArticulos.Paginador}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+                <prim:EstadoVacio Titulo="Sin registros para mostrar" IsVisible="{Binding TablaArticulos.Paginador.Vacio}" />
               </StackPanel>
             </Border>
 
@@ -88,34 +134,6 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="Obligaciones de reporte" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <reg:TablaRegulacion Columnas="130,*,110,115,140" DataContext="{Binding TablaObligaciones}" />
-              </StackPanel>
-            </Border>
-
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Derogar artículo normativo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Artículo a derogar *" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenDerogarArticulo}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha derogación (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaDerogacion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha derogación" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Norma derogatoria (opcional)" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding NormasDisponibles}"
-                              SelectedItem="{Binding DerogarNormaSeleccionada}"
-                              HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionNormaCatalogo}"
-                              AutomationProperties.Name="Norma derogatoria (opcional)" />
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Derogar artículo"
-                        Command="{Binding SolicitarDerogacionCommand}" />
               </StackPanel>
             </Border>
           </StackPanel>

@@ -241,7 +241,7 @@
             ZIndex="1200"
             AutomationProperties.Name="{Binding TituloNotificacion}"
             AutomationProperties.HelpText="{Binding MensajeNotificacion}"
-            AutomationProperties.LiveSetting="Assertive"
+            AutomationProperties.LiveSetting="Polite"
             HorizontalAlignment="Right"
             VerticalAlignment="Top"
             Margin="16,96,16,0"

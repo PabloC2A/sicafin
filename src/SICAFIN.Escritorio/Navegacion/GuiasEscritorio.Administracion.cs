@@ -138,6 +138,46 @@ internal static partial class GuiasEscritorio
                 "Pulse Registrar señal después de comprobar los datos. Esta acción guarda una definición: no genera alertas ni revisa personas.")
         ]),
 
+        [typeof(PantallaParametrosInstitucionalesViewModel)] = new("Consultar y versionar parámetros institucionales", "sistema parámetro institucional vigencia código unidad",
+        [
+            new("Filtre por código si lo necesita",
+                "Al abrir la pantalla se muestran las versiones registradas. Use la barra de búsqueda para acotar por código de parámetro."),
+            new("Revise valor y vigencia",
+                "Compare valor, unidad y rango de fechas desde y hasta antes de registrar un cambio."),
+            new("Registre una nueva versión",
+                "Pulse Nuevo parámetro, complete los campos obligatorios y confirme el guardado en el formulario.")
+        ]),
+
+        [typeof(PantallaParametrosNormativosViewModel)] = new("Consultar y versionar parámetros normativos", "sistema parámetro normativo vigencia artículo",
+        [
+            new("Ajuste la fecha de consulta",
+                "Al ingresar se listan los parámetros vigentes. Cambie el código o la fecha de consulta y pulse Consultar parámetros."),
+            new("Verifique el respaldo normativo",
+                "Antes de versionar un parámetro, compruebe que la unidad, el valor y el artículo de respaldo coincidan con la norma."),
+            new("Guarde la nueva vigencia",
+                "Pulse Versionar parámetro para abrir el formulario, revise los datos y confirme la operación.")
+        ]),
+
+        [typeof(PantallaTasasAlivioRequisitosViewModel)] = new("Configurar tasas máximas, alivio y requisitos", "sistema tasa máxima alivio requisito cargo segmento norma",
+        [
+            new("Seleccione el bloque a configurar",
+                "Elija entre tasa efectiva máxima por segmento, medida de alivio financiero o requisito de cargo."),
+            new("Busque la norma de respaldo",
+                "Use el selector buscable para encontrar rápidamente la norma aplicable escribiendo parte de su número o título."),
+            new("Compruebe fechas y confirme",
+                "Verifique las vigencias y los datos requeridos antes de pulsar el botón de registro de cada tarjeta.")
+        ]),
+
+        [typeof(PantallaCalendarioFeriadosViewModel)] = new("Administrar el calendario de feriados", "sistema feriado calendario hábil vigencia",
+        [
+            new("Consulte los feriados vigentes",
+                "Al abrir se carga el calendario activo. Filtre por año, fecha de referencia o solo vigentes si requiere acotar."),
+            new("Agregue un nuevo feriado",
+                "Pulse Agregar feriado para abrir el formulario de alta, complete fecha, nombre, ámbito y vigencia."),
+            new("Edite o dé de baja desde la tabla",
+                "Use los iconos de la columna Acciones en cada fila para editar un feriado o programar su baja con la fila precargada.")
+        ]),
+
         [typeof(PantallaParametrosYFeriadosViewModel)] = new("Consultar parámetros y registrar cambios de calendario", "sistema parámetro vigencia tasa alivio segmento feriado calendario",
         [
             new("Consulte los parámetros vigentes",
@@ -168,14 +208,34 @@ internal static partial class GuiasEscritorio
                 "En Alertas de cumplimiento, filtre por estado o responsable, y seleccione la alerta. Revise evidencia y acción correctiva; documente la justificación antes de confirmar un cierre.")
         ]),
 
-        [typeof(PantallaOperacionTecnicaViewModel)] = new("Revisar procesos técnicos de la caja", "sistema administración bitácora sellado devengo capitalización migración esquema",
+        [typeof(PantallaSelladoYMigracionBaseViewModel)] = new("Sellar la bitácora y migrar el esquema", "sistema administración bitácora sellado hash migración esquema respaldo",
         [
-            new("Identifique el proceso y su efecto",
-                "Use Sellado de bitácora, Procesos financieros, Cuentas, grupo y cumplimiento o Migración de base según la operación prevista. Consulte los sellos existentes antes de preparar otro."),
-            new("Compruebe los datos del proceso",
-                "Revise el corte, las referencias y el alcance que muestra el formulario. Si usa Precargar desde sesión, verifique los datos; si prepara una migración, compruebe el respaldo cifrado."),
-            new("Lea la confirmación antes de decidir",
-                "Confirme solamente el proceso que revisó y para el que tiene autorización. Compruebe el mensaje de resultado antes de considerar otra ejecución.")
+            new("Revise los sellos existentes",
+                "Al abrir la pantalla se cargan los sellos de bitácora disponibles. Filtre por fecha o pulse el icono de detalle para consultar el hash raíz."),
+            new("Emita un nuevo sello desde el botón principal",
+                "Pulse Emitir sello para abrir el formulario flotante, indique fecha o rango de eventos opcional y elija la política de retención."),
+            new("Verifique el respaldo antes de migrar",
+                "En la tarjeta de migración, ingrese la versión objetivo únicamente después de contar con un respaldo cifrado verificado.")
+        ]),
+
+        [typeof(PantallaProcesosFinancierosViewModel)] = new("Ejecutar procesos financieros por lote", "sistema administración devengo capitalización intereses mora débitos",
+        [
+            new("Elija el proceso y la fecha de corte",
+                "Complete la fecha requerida en la tarjeta de devengo diario, capitalización mensual o generación de mora y débitos."),
+            new("Confirme el efecto antes de ejecutar",
+                "Revise el resumen en el diálogo de confirmación antes de autorizar cambios sobre saldos o cuotas vencidas."),
+            new("Verifique el resultado en la sesión",
+                "Compruebe las cifras registradas en la tabla de ejecuciones de esta sesión antes de lanzar otro proceso.")
+        ]),
+
+        [typeof(PantallaCuentasGrupoYCumplimientoViewModel)] = new("Evaluar cuentas, grupo normativo y reglas", "sistema administración cuentas inactivas reclasificación grupo cumplimiento alertas",
+        [
+            new("Defina la fecha de corte del proceso",
+                "Use la tarjeta de cuentas inactivas, reclasificación de grupo o evaluación de reglas según la operación requerida."),
+            new("Seleccione el responsable cuando evalúe reglas",
+                "Elija el momento y, si corresponde, busque al responsable de la alerta y registre los valores medidos antes de ejecutar."),
+            new("Revise evaluaciones y ejecuciones recientes",
+                "Consulte el detalle en la tabla de evaluaciones y el resumen en las ejecuciones registradas en esta sesión.")
         ]),
 
         [typeof(PantallaNormativaViewModel)] = new("Consultar y gestionar productos de ahorro", "administración producto ahorro tasa saldo mínimo vigencia",

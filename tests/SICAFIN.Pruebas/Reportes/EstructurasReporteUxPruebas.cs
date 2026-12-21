@@ -2,6 +2,8 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using SICAFIN.Contratos.Contabilidad;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Controles.Tablas;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
@@ -12,6 +14,48 @@ namespace SICAFIN.Pruebas.Reportes;
 [Trait("Categoria", "Escritorio")]
 public sealed class EstructurasReporteUxPruebas
 {
+    [Fact]
+    public Task FlujoGuiadoNoDependeDePrecargaManual() => SesionAvalonia.EjecutarAsync(() =>
+    {
+        using var canal = new CanalServicio(new HttpClientHandler());
+        using var modelo = new PantallaEstructurasReporteViewModel(canal);
+        var periodoId = Guid.CreateVersion7().ToString("D");
+        canal.Operativo.UltimoPeriodoContableId = periodoId;
+        var vista = new PantallaEstructurasReporte { DataContext = modelo };
+
+        var ventana = new Window { Content = vista, Width = 1080, Height = 900 };
+        try
+        {
+            ventana.Show();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Single(vista.GetVisualDescendants().OfType<TabControl>()).SelectedIndex = 2;
+            ventana.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            var textos = vista.GetVisualDescendants().OfType<TextBlock>().Select(x => x.Text).ToArray();
+            Assert.DoesNotContain(textos, x => x?.Contains("Precargar desde sesión", StringComparison.OrdinalIgnoreCase) == true);
+            Assert.Contains(textos, x => x?.Contains("2. Preparar y generar", StringComparison.Ordinal) == true);
+            Assert.Contains(textos, x => x?.Contains("3. Registrar el envío", StringComparison.Ordinal) == true);
+            Assert.Equal(periodoId, modelo.PeriodoPrepararId);
+            Assert.DoesNotContain(textos, x => x?.Contains(periodoId, StringComparison.OrdinalIgnoreCase) == true);
+        }
+        finally { ventana.Close(); }
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ResultadoConfirmadoPermaneceAlCambiarSeleccion()
+    {
+        using var canal = new CanalServicio(new HttpClientHandler());
+        using var modelo = new PantallaEstructurasReporteViewModel(canal);
+        modelo.RegistrarResultadoSesion("Archivo generado", "C01", "Preparación confirmada");
+        modelo.CodigoEstructuraPreparar = "C02";
+        var resultado = Assert.Single(modelo.PaginadorResultadosSesion.Elementos);
+        Assert.Equal("C01", resultado.Referencia);
+        Assert.Equal("Archivo generado", resultado.Tipo);
+        Assert.Equal("Preparación confirmada", resultado.Resultado);
+        return Task.CompletedTask;
+    }
+
     [Theory]
     [InlineData(620)]
     [InlineData(1080)]
@@ -78,10 +122,45 @@ public sealed class EstructurasReporteUxPruebas
         Assert.False(modelo.TieneArchivoGenerado);
         Assert.Empty(modelo.ResumenPreparacion);
         Assert.Empty(modelo.ReporteEnvioId);
+        Assert.Equal("C01", Assert.Single(modelo.ResultadosSesion).Referencia);
+    });
+
+    [Fact]
+    public Task AlAbrirCargaLasEstructurasYLosSelectoresReales() => SesionAvalonia.EjecutarAsync(async () =>
+    {
+        using var transporte = new TransporteEstructuras();
+        using var canal = new CanalServicio(transporte);
+        canal.EstablecerSesion("sesion-catalogos-fase6");
+        using var modelo = new PantallaEstructurasReporteViewModel(canal);
+        modelo.CambiarUsuario(Guid.CreateVersion7());
+        modelo.EstablecerAutorizacion(true, true, true);
+        var cargado = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        modelo.CatalogosDisponibles.CollectionChanged += (_, _) =>
+        {
+            if (modelo.CatalogosDisponibles.Count == 2)
+            {
+                cargado.TrySetResult();
+            }
+        };
+
+        modelo.NotificarApertura();
+        await cargado.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        Assert.Equal("C01", Assert.Single(modelo.EstructurasDisponibles).Codigo);
+        var ente = Assert.Single(modelo.EntesDisponibles, opcion => opcion.Id == transporte.EnteId);
+        var catalogo = Assert.Single(modelo.CatalogosDisponibles, opcion => opcion.Id == transporte.CatalogoId);
+        Assert.Equal("REG · Ente de prueba", ente.Etiqueta);
+        Assert.Equal("REG · Catálogo de prueba", catalogo.Etiqueta);
+        modelo.EnteSeleccionado = ente;
+        modelo.CatalogoCampoSeleccionado = catalogo;
+        Assert.Equal(ente.Id, modelo.EnteId);
+        Assert.Equal(catalogo.Id, modelo.CatalogoCampoId);
     });
 
     private sealed class TransporteEstructuras : HttpMessageHandler
     {
+        public string EnteId { get; } = Guid.CreateVersion7().ToString("D");
+        public string CatalogoId { get; } = Guid.CreateVersion7().ToString("D");
         public bool DemorarPreparacion { get; init; }
         public TaskCompletionSource Inicio { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Responder { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -89,6 +168,19 @@ public sealed class EstructurasReporteUxPruebas
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var metodo = request.RequestUri!.Segments.Last();
+            if (metodo == "ConsultarPlanCuentas")
+            {
+                return ContratosGrpcPrueba.Enmarcar(new ConsultarPlanCuentasRespuesta { Exito = true });
+            }
+
+            if (metodo == "ListarCatalogosExternos")
+            {
+                var respuesta = new ListarCatalogosExternosRespuesta { Exito = true };
+                respuesta.Entes.Add(new EnteReguladorDatosContrato { EnteId = EnteId, Codigo = "REG", Nombre = "Ente de prueba" });
+                respuesta.Catalogos.Add(new CatalogoExternoDatosContrato { CatalogoId = CatalogoId, EnteCodigo = "REG", Nombre = "Catálogo de prueba" });
+                return ContratosGrpcPrueba.Enmarcar(respuesta);
+            }
+
             if (metodo == "ListarEstructurasReporte")
             {
                 var respuesta = ContratosGrpcPrueba.Crear("Reportes.ListarEstructurasReporteRespuesta", ("exito", true));

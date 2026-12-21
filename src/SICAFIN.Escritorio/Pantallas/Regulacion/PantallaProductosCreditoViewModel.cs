@@ -9,6 +9,38 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Acción de ciclo de vida abierta desde una fila de productos de crédito.</summary>
+public enum AccionGestionProductoCredito
+{
+    Activar,
+    Suspender,
+    Retirar,
+}
+
+/// <summary>Formulario lateral o modal para activar, suspender o retirar un producto de crédito.</summary>
+public sealed record FormularioGestionProductoCredito(
+    PantallaProductosCreditoViewModel Pantalla,
+    AccionGestionProductoCredito Accion)
+{
+    public bool EsActivar => Accion == AccionGestionProductoCredito.Activar;
+    public bool EsSuspender => Accion == AccionGestionProductoCredito.Suspender;
+    public bool EsRetirar => Accion == AccionGestionProductoCredito.Retirar;
+
+    public string Titulo => Accion switch
+    {
+        AccionGestionProductoCredito.Activar => "Activar producto de crédito",
+        AccionGestionProductoCredito.Suspender => "Suspender producto de crédito",
+        _ => "Retirar producto de crédito",
+    };
+
+    public string Subtitulo => Accion switch
+    {
+        AccionGestionProductoCredito.Activar => "Revise la resolución aprobatoria y complete la evaluación de riesgo si aplica.",
+        AccionGestionProductoCredito.Suspender => "Indique la resolución que respalda la suspensión del producto.",
+        _ => "Indique la resolución aprobatoria y, de corresponder, la fecha de fin de vigencia.",
+    };
+}
+
 /// <summary>Formulario lateral para definir un producto de crédito.</summary>
 public sealed record FormularioDefinirProductoCredito(PantallaProductosCreditoViewModel Pantalla);
 
@@ -23,6 +55,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
         Referencias.RecargaCompletada += () =>
         {
             SegmentoId = Referencias.ConservarSeleccion("SEGMENTOS", SegmentoId);
+            SegmentoSeleccionado = Referencias.Segmentos.FirstOrDefault(x => x.Id == SegmentoId);
             OnPropertyChanged(nameof(SegmentoId));
         };
     }
@@ -40,12 +73,65 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
         public bool PermiteActivar => Estado is "En evaluación" or "Suspendido";
         public bool PermiteSuspender => Estado is "Activo";
         public bool PermiteRetirar => Estado is "Activo" or "Suspendido";
+        public bool SinAcciones => !(PermiteActivar || PermiteSuspender || PermiteRetirar);
     }
 
     private List<FilaProducto> _productosFiltrados = [];
     public PaginadorLista<FilaProducto> PaginasProductos { get; } = new(8);
 
+    [ObservableProperty] public partial string TextoBusqueda { get; set; } = string.Empty;
+
+    partial void OnTextoBusquedaChanged(string value) => AplicarFiltroProductos();
+
+    private void AplicarFiltroProductos()
+    {
+        var texto = TextoBusqueda.Trim();
+        var visibles = texto.Length == 0
+            ? _productosFiltrados
+            : _productosFiltrados.Where(p =>
+                p.Codigo.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                || p.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase)
+                || p.Metodo.Contains(texto, StringComparison.OrdinalIgnoreCase)).ToList();
+        PaginasProductos.RefrescarFuente(visibles);
+    }
+
     [ObservableProperty] public partial FilaProducto? ProductoFilaSeleccionado { get; set; }
+
+    [RelayCommand]
+    private void AbrirActivarProducto(FilaProducto? fila)
+    {
+        if (!PuedeEscribir || fila is null || !fila.PermiteActivar)
+        {
+            return;
+        }
+
+        GestionarProducto(fila);
+        AbrirDrawerFlotante(new FormularioGestionProductoCredito(this, AccionGestionProductoCredito.Activar));
+    }
+
+    [RelayCommand]
+    private void AbrirSuspenderProducto(FilaProducto? fila)
+    {
+        if (!PuedeEscribir || fila is null || !fila.PermiteSuspender)
+        {
+            return;
+        }
+
+        GestionarProducto(fila);
+        AbrirModalFlotante(new FormularioGestionProductoCredito(this, AccionGestionProductoCredito.Suspender), 540);
+    }
+
+    [RelayCommand]
+    private void AbrirRetirarProducto(FilaProducto? fila)
+    {
+        if (!PuedeEscribir || fila is null || !fila.PermiteRetirar)
+        {
+            return;
+        }
+
+        GestionarProducto(fila);
+        AbrirModalFlotante(new FormularioGestionProductoCredito(this, AccionGestionProductoCredito.Retirar), 540);
+    }
 
     [RelayCommand]
     private void GestionarProducto(FilaProducto fila)
@@ -141,6 +227,15 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
     [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? GestionResolucionSeleccionada { get; set; }
     [ObservableProperty] public partial OpcionResolucionOrganoCatalogo? ResolucionDefinicionSeleccionada { get; set; }
     [ObservableProperty] public partial OpcionNormaCatalogo? NuevoSegmentoNormaSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionReferenciaRegulacion? SegmentoSeleccionado { get; set; }
+
+    partial void OnSegmentoSeleccionadoChanged(OpcionReferenciaRegulacion? value)
+    {
+        if (value is not null)
+        {
+            SegmentoId = value.Id;
+        }
+    }
 
     // Consulta
     [ObservableProperty] public partial bool SoloActivos { get; set; }
@@ -245,7 +340,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
                     FormatosOperativos.FormatearPorcentaje(p.TasaNominalAnualMillonesimas),
                     $"{FormatosOperativos.FormatearDolares(p.MontoMinimoCentavos)} – {FormatosOperativos.FormatearDolares(p.MontoMaximoCentavos)}",
                     EstadoVisible(p.Estado), p.SegmentoId)).ToList();
-                PaginasProductos.RefrescarFuente(_productosFiltrados);
+                AplicarFiltroProductos();
                 var actual = _productosFiltrados.FirstOrDefault(x => x.Id == ProductoGestionId);
                 if (actual is not null)
                 {
@@ -454,7 +549,11 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
                 return Cliente.ActivarProductoCreditoAsync(solicitud, deadline: Plazo(), cancellationToken: token);
             },
             static r => r.Exito && r.Producto is not null ? null : ErrorPorDefecto(r.Error, "No se pudo activar el producto."),
-            r => GuardarProducto(r.Producto, "Producto de crédito activado."),
+            r =>
+            {
+                CerrarFormularioFlotanteAlExito();
+                GuardarProducto(r.Producto, "Producto de crédito activado.");
+            },
             ct);
     }
 
@@ -480,6 +579,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
         };
 
         var sesion = VersionSesion;
+        CerrarFormularioFlotanteAlExito();
         Confirmar(
             "Suspender producto de crédito",
             $"Se suspenderá {ProductoFilaSeleccionado?.Nombre ?? "el producto seleccionado"}.",
@@ -522,6 +622,7 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
         };
 
         var sesion = VersionSesion;
+        CerrarFormularioFlotanteAlExito();
         Confirmar(
             "Retirar producto de crédito",
             $"Se retirará definitivamente {ProductoFilaSeleccionado?.Nombre ?? "el producto seleccionado"}.",
@@ -554,7 +655,12 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
         if (indice >= 0)
         {
             _productosFiltrados[indice] = fila;
-            PaginasProductos.EstablecerFuente(_productosFiltrados);
+            AplicarFiltroProductos();
+        }
+        else
+        {
+            _productosFiltrados.Insert(0, fila);
+            AplicarFiltroProductos();
         }
         GestionarProducto(fila);
         ResumenProducto = $"Producto {p.Codigo} · Estado {EstadoVisible(p.Estado)} · Segmento {p.CodigoSegmento} · Tasa {FormatosOperativos.FormatearPorcentaje(p.TasaNominalAnualMillonesimas)}.";
@@ -660,10 +766,12 @@ public sealed partial class PantallaProductosCreditoViewModel : PantallaOperativ
         Metodo = "FRANCES";
         NivelRiesgo = "BAJO";
         SoloActivos = UsarNuevoSegmento = ActivarAlDefinir = false;
+        TextoBusqueda = string.Empty;
         ProductoGestionSeleccionado = null;
         GestionResolucionSeleccionada = null;
         ResolucionDefinicionSeleccionada = null;
         NuevoSegmentoNormaSeleccionada = null;
+        SegmentoSeleccionado = null;
         LimpiarProductos();
     }
 

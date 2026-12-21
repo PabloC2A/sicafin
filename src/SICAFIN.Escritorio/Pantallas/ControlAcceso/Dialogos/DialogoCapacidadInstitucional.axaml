@@ -16,21 +16,36 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
-        <diseno:GrillaCamposAdaptativa AnchoColapso="520" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-          <form:CampoTexto Etiqueta="Código seleccionado" Texto="{Binding Pantalla.CodigoSeleccionado}" />
-          <form:CampoTexto Etiqueta="Nombre" Texto="{Binding Pantalla.NombreSeleccionado}" />
-          <form:CampoTexto Etiqueta="Categoría" Texto="{Binding Pantalla.CategoriaSeleccionada}" />
-        </diseno:GrillaCamposAdaptativa>
+        <Border x:Name="ResumenIdentidadCapacidad" Classes="tarjeta" AutomationProperties.Name="Capacidad del catálogo">
+          <diseno:GrillaCamposAdaptativa AnchoColapso="520" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+            <StackPanel Spacing="4">
+              <TextBlock Text="Código" Classes="etiqueta-campo" />
+              <SelectableTextBlock Text="{Binding Pantalla.CodigoSeleccionado}" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Nombre" Classes="etiqueta-campo" />
+              <SelectableTextBlock Text="{Binding Pantalla.NombreSeleccionado}" TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel Spacing="4">
+              <TextBlock Text="Categoría" Classes="etiqueta-campo" />
+              <SelectableTextBlock Text="{Binding Pantalla.CategoriaVisible}" TextWrapping="Wrap" />
+            </StackPanel>
+          </diseno:GrillaCamposAdaptativa>
+        </Border>
 
         <diseno:GrillaCamposAdaptativa AnchoColapso="520" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Estado" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.EstadosDisponibles}" SelectedItem="{Binding Pantalla.EstadoSeleccionado}"
+            <ComboBox ItemsSource="{Binding Pantalla.EstadosDisponibles}" SelectedValue="{Binding Pantalla.EstadoSeleccionado, Mode=TwoWay}"
+                      SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionCapacidadInstitucional}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionCapacidadInstitucional}"
                       HorizontalAlignment="Stretch" AutomationProperties.Name="Estado de la capacidad institucional" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Modalidad" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.ModalidadesDisponibles}" SelectedItem="{Binding Pantalla.ModalidadSeleccionada}"
+            <ComboBox ItemsSource="{Binding Pantalla.ModalidadesDisponibles}" SelectedValue="{Binding Pantalla.ModalidadSeleccionada, Mode=TwoWay}"
+                      SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionCapacidadInstitucional}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionCapacidadInstitucional}"
                       HorizontalAlignment="Stretch" AutomationProperties.Name="Modalidad de operación de la capacidad" />
           </StackPanel>
           <StackPanel Spacing="4">

@@ -1,7 +1,9 @@
 ﻿using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SICAFIN.Escritorio.Controles.Tablas;
+using SICAFIN.Escritorio.Controles.Tarjetas;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
@@ -38,6 +40,23 @@ public sealed class TiposTransaccionUxPruebas
             Assert.Contains(ventana.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Ahorros");
             var accion = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), b => b.Name == "ConfigurarTipoTransaccion" && b.IsEffectivelyVisible);
             Assert.NotNull(accion.CommandParameter);
+            Assert.Contains("boton-accion-fila", accion.Classes);
+            Assert.Equal(HorizontalAlignment.Center, accion.HorizontalAlignment);
+            Assert.Contains(ventana.GetVisualDescendants().OfType<TextBlock>(),
+                texto => texto.Text is { } nota && nota.Contains("Art. 316", StringComparison.Ordinal));
+            Assert.DoesNotContain(ventana.GetVisualDescendants().OfType<Button>(),
+                boton => boton.Content is string texto && texto.Contains("Registrar", StringComparison.OrdinalIgnoreCase));
+            Assert.Equal(3, ventana.GetVisualDescendants().OfType<TarjetaKpi>().Count());
+            Assert.Equal(8, modelo.PaginadorTipos.TamanoPagina);
+
+            Grid encabezado = Assert.IsType<Grid>(tabla.Encabezado);
+            Grid fila = Assert.IsType<Grid>(accion.Parent);
+            Assert.Equal(encabezado.ColumnDefinitions.Select(columna => columna.Width),
+                fila.ColumnDefinitions.Select(columna => columna.Width));
+            TextBlock tituloAcciones = Assert.Single(encabezado.Children.OfType<TextBlock>(),
+                texto => texto.Text == "ACCIONES");
+            Assert.Equal(Avalonia.Media.TextAlignment.Center, tituloAcciones.TextAlignment);
+            Assert.True(encabezado.ColumnSpacing >= 16);
         }
         finally
         {

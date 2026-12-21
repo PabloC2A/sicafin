@@ -205,7 +205,7 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
         VerificarRechazo(sinElemento, "E-REG-CATALOGO-ELEMENTO");
 
         var comandoNoV7 = await servicio.MantenerTerritorioParaServicio(
-            new MantenerTerritorioComando(Guid.NewGuid(), new ProvinciaEntrada("09", "Guayas")),
+            new MantenerTerritorioComando(Guid.Parse("00000000-0000-4000-8000-000000000208"), new ProvinciaEntrada("09", "Guayas")),
             ct);
         VerificarRechazo(comandoNoV7, "E-COM-COMANDO-ID");
 

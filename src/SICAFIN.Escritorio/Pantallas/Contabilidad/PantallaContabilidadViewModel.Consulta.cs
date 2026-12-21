@@ -30,6 +30,8 @@ public sealed record FilaMatrizContableTabla(
     string EstadoCartera,
     string VigenteDesde)
 {
+    public bool TieneEstadoCartera => !string.IsNullOrWhiteSpace(EstadoCartera) && EstadoCartera != "—";
+
     public string TipoEstadoCartera => EstadoCartera switch
     {
         "Vigente" => "activa",
@@ -44,6 +46,7 @@ public sealed partial class PantallaContabilidadViewModel
 {
     private readonly List<FilaPlanCuentaTabla> _planCuentasEnTabla = [];
     private readonly List<FilaMatrizContableTabla> _matrizEnTabla = [];
+    private readonly List<FilaConceptoSesionTabla> _conceptosSesion = [];
     private string _filtroPlanAplicado = string.Empty;
     private bool _soloVigentesAplicado = true;
     private bool _soloMovimientoAplicado;
@@ -53,11 +56,14 @@ public sealed partial class PantallaContabilidadViewModel
     private bool _matrizConsultada;
     private bool _planModificadoPendienteReconsulta;
 
-    /// <summary>Paginador de cuentas contables consultadas (10 filas por hoja).</summary>
-    public PaginadorLista<FilaPlanCuentaTabla> PaginadorPlanCuentas { get; } = new(10);
+    /// <summary>Paginador de cuentas contables consultadas (8 filas por hoja).</summary>
+    public PaginadorLista<FilaPlanCuentaTabla> PaginadorPlanCuentas { get; } = new(8);
 
-    /// <summary>Paginador de reglas contables consultadas (10 filas por hoja).</summary>
-    public PaginadorLista<FilaMatrizContableTabla> PaginadorMatrizContable { get; } = new(10);
+    /// <summary>Paginador de reglas contables consultadas (8 filas por hoja).</summary>
+    public PaginadorLista<FilaMatrizContableTabla> PaginadorMatrizContable { get; } = new(8);
+
+    /// <summary>Paginador de conceptos de nómina registrados en la sesión (8 filas por hoja).</summary>
+    public PaginadorLista<FilaConceptoSesionTabla> PaginadorConceptosSesion { get; } = new(8);
 
     /// <summary>Módulos opcionales para filtrar la matriz contable.</summary>
     public IReadOnlyList<OpcionContable> ModulosMatriz { get; } =
@@ -99,11 +105,30 @@ public sealed partial class PantallaContabilidadViewModel
     public partial FilaMatrizContableTabla? ReglaMatrizSeleccionada { get; set; }
 
     [RelayCommand]
+    private void AbrirFormularioCuenta()
+    {
+        if (PuedeEditar && !Ocupado)
+        {
+            AbrirDrawerFlotante(new PanelFormularioCuentaContable(this));
+        }
+    }
+
+    [RelayCommand]
+    private void AbrirFormularioMatriz()
+    {
+        if (PuedeEditar && !Ocupado)
+        {
+            AbrirDrawerFlotante(new PanelFormularioMatrizContable(this));
+        }
+    }
+
+    [RelayCommand]
     private void UsarCuentaComoPadre()
     {
         if (PuedeEditar && CuentaSeleccionada is { } cuenta)
         {
             Cuenta.CodigoPadre = cuenta.Codigo;
+            AbrirFormularioCuenta();
         }
     }
 
@@ -113,6 +138,7 @@ public sealed partial class PantallaContabilidadViewModel
         if (PuedeEditar && fila is not null)
         {
             Cuenta.CodigoPadre = fila.Codigo;
+            AbrirFormularioCuenta();
         }
     }
 
@@ -256,7 +282,7 @@ public sealed partial class PantallaContabilidadViewModel
             consultar,
             (resultado, _) =>
             {
-                Procesar(resultado);
+                Procesar(resultado, operacion);
                 return Task.CompletedTask;
             },
             ct);
@@ -336,15 +362,77 @@ public sealed partial class PantallaContabilidadViewModel
             cuenta.UsadaPorCaja);
     }
 
+    private void RegistrarConceptoEnSesion()
+    {
+        var codigo = (Concepto.Codigo ?? string.Empty).Trim();
+        var tipoEtiqueta = TiposConcepto.FirstOrDefault(o => string.Equals(o.Codigo, Concepto.Tipo, StringComparison.OrdinalIgnoreCase))?.Nombre
+            ?? TraducirCodigoGenerico(Concepto.Tipo);
+        var calculoEtiqueta = FormasCalculo.FirstOrDefault(o => string.Equals(o.Codigo, Concepto.Calculo, StringComparison.OrdinalIgnoreCase))?.Nombre
+            ?? TraducirCodigoGenerico(Concepto.Calculo);
+        var vigencia = Concepto.VigenteDesde is { } fecha ? fecha.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture) : "—";
+
+        _conceptosSesion.RemoveAll(c => string.Equals(c.Codigo, codigo, StringComparison.OrdinalIgnoreCase));
+        _conceptosSesion.Insert(0, new FilaConceptoSesionTabla(
+            codigo,
+            (Concepto.Nombre ?? string.Empty).Trim(),
+            tipoEtiqueta,
+            calculoEtiqueta,
+            vigencia));
+        PaginadorConceptosSesion.RefrescarFuente(_conceptosSesion);
+    }
+
     private static FilaMatrizContableTabla MapearMatriz(MatrizContableResumen regla) => new(
         regla.MatrizId,
         regla.TipoCodigo,
-        regla.TipoModulo,
-        string.IsNullOrWhiteSpace(regla.Componente) ? "—" : regla.Componente,
+        TraducirModulo(regla.TipoModulo),
+        TraducirComponente(regla.Componente),
         $"{regla.CuentaDebeCodigo} · {regla.CuentaDebeNombre}",
         $"{regla.CuentaHaberCodigo} · {regla.CuentaHaberNombre}",
         TraducirEstadoCartera(regla.EstadoCartera),
         regla.VigenteDesde);
+
+    private static string TraducirModulo(string codigo) => codigo.Trim().ToUpperInvariant() switch
+    {
+        "" => "—",
+        "AHO" => "Ahorro",
+        "CRE" => "Crédito",
+        "TES" => "Tesorería",
+        "PER" => "Socios y personal",
+        "CON" => "Contabilidad",
+        "CAJ" => "Caja",
+        "APO" => "Aportaciones",
+        "NOM" => "Nómina",
+        "CIE" => "Cierre",
+        _ => TraducirCodigoGenerico(codigo),
+    };
+
+    private static string TraducirComponente(string codigo) => codigo.Trim().ToUpperInvariant() switch
+    {
+        "" => "—",
+        "CAPITAL" => "Capital",
+        "INTERES" => "Interés",
+        "MORA" => "Mora",
+        "FONDEO_EFECTIVO" => "Fondeo: efectivo",
+        "FONDEO_AHORRO" => "Fondeo: ahorro",
+        "FONDEO_BANCO" => "Fondeo: banco",
+        "FONDEO_APORTACION" => "Fondeo: aportación",
+        "AHORRO" => "Ahorro",
+        "APORTACION_PATRIMONIAL" => "Aportación patrimonial",
+        "FONDO_INSTITUCIONAL" => "Fondo institucional",
+        "CARGO_SOCIO" => "Cargo al socio",
+        _ => TraducirCodigoGenerico(codigo),
+    };
+
+    private static string TraducirCodigoGenerico(string? codigo)
+    {
+        if (string.IsNullOrWhiteSpace(codigo))
+        {
+            return "—";
+        }
+
+        var limpio = codigo.Trim().Replace('_', ' ').ToLowerInvariant();
+        return char.ToUpperInvariant(limpio[0]) + limpio[1..];
+    }
 
     private static string TraducirEstadoCartera(string codigo) => codigo switch
     {
@@ -353,6 +441,6 @@ public sealed partial class PantallaContabilidadViewModel
         "NO_DEVENGA" => "No devenga",
         "VENCIDA" => "Vencida",
         "CASTIGADA" => "Castigada",
-        _ => codigo,
+        _ => TraducirCodigoGenerico(codigo),
     };
 }

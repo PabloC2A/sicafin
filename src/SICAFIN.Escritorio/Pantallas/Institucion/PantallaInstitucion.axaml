@@ -49,19 +49,18 @@
           <Border Classes="tarjeta" IsVisible="{Binding Configurada}">
             <StackPanel Spacing="12">
               <TextBlock Text="Ficha institucional" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-              <SelectableTextBlock Text="{Binding ResumenInstitucion}" TextWrapping="Wrap" Classes="texto-cuerpo" />
-              <Expander Header="Datos registrados" HorizontalAlignment="Stretch">
-                <ItemsControl ItemsSource="{Binding Ficha}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="pan:DatoInstitucionalVisible">
-                      <StackPanel Spacing="2" Margin="0,4,0,8">
-                        <TextBlock Text="{Binding Etiqueta}" Classes="etiqueta-campo" />
-                        <SelectableTextBlock Text="{Binding Valor}" TextWrapping="Wrap" />
-                      </StackPanel>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </Expander>
+              <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3"
+                                             ColumnSpacing="16" RowSpacing="12">
+                <StackPanel Spacing="2"><TextBlock Text="Denominación" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding Denominacion}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Spacing="2"><TextBlock Text="RUC" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding Ruc}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Spacing="2"><TextBlock Text="Tipo de entidad" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding TipoEntidad.Texto}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Spacing="2"><TextBlock Text="Resolución SEPS" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding ResolucionSeps}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Spacing="2"><TextBlock Text="Estado jurídico" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding EstadoJuridico.Texto}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Spacing="2"><TextBlock Text="Regularización" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding EstadoRegularizacion.Texto}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Spacing="2"><TextBlock Text="Oficina" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding TextoOficinaFicha}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Spacing="2"><TextBlock Text="Código SEPS de oficina" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding TextoCodigoSepsOficinaFicha}" TextWrapping="Wrap" /></StackPanel>
+                <StackPanel Spacing="2"><TextBlock Text="Vínculo vigente" Classes="etiqueta-campo" /><SelectableTextBlock Text="{Binding TextoVinculoVigenteFicha}" TextWrapping="Wrap" /></StackPanel>
+              </diseno:GrillaCamposAdaptativa>
               <WrapPanel>
                 <Button Content="Editar oficina" Classes="boton-secundario" Command="{Binding AbrirOficinaCommand}" IsEnabled="{Binding PuedeEditarOficina}" Margin="0,0,8,0" />
                 <Button Content="Cambiar vínculo" Classes="boton-secundario" Command="{Binding AbrirCambioVinculoCommand}" IsEnabled="{Binding PuedeCambiarVinculo}" />
@@ -293,18 +292,18 @@
               <tablas:TablaEstandar AnchoMinimoContenido="700" IsVisible="{Binding TieneHistorial}">
                 <tablas:TablaEstandar.Encabezado>
                   <Grid ColumnDefinitions="160,*,160,110,110" ColumnSpacing="8">
-                    <TextBlock Text="Tipo" />
-                    <TextBlock Grid.Column="1" Text="Entidad" />
-                    <TextBlock Grid.Column="2" Text="Documento" />
-                    <TextBlock Grid.Column="3" Text="Desde" />
-                    <TextBlock Grid.Column="4" Text="Hasta" />
+                    <TextBlock Text="TIPO" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="1" Text="ENTIDAD" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="2" Text="DOCUMENTO" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="3" Text="DESDE" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="4" Text="HASTA" Classes="encabezado-lista-entidad" />
                   </Grid>
                 </tablas:TablaEstandar.Encabezado>
                 <tablas:TablaEstandar.Filas>
-                  <ListBox Classes="tabla-virtualizada" MaxHeight="360" ItemsSource="{Binding Historial}">
+                  <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorHistorial.Elementos}">
                     <ListBox.ItemTemplate>
                       <DataTemplate x:DataType="pan:VinculoInstitucionalVisible">
-                        <Border Padding="0,8">
+                        <Border Classes="fila-datos">
                           <Grid ColumnDefinitions="160,*,160,110,110" ColumnSpacing="8">
                             <SelectableTextBlock Text="{Binding Tipo}" TextWrapping="Wrap" />
                             <SelectableTextBlock Grid.Column="1" Text="{Binding Entidad}" TextWrapping="Wrap" />
@@ -317,6 +316,9 @@
                     </ListBox.ItemTemplate>
                   </ListBox>
                 </tablas:TablaEstandar.Filas>
+                <tablas:TablaEstandar.Pie>
+                  <tablas:PaginacionControl DataContext="{Binding PaginadorHistorial}" />
+                </tablas:TablaEstandar.Pie>
               </tablas:TablaEstandar>
             </StackPanel>
           </Border>

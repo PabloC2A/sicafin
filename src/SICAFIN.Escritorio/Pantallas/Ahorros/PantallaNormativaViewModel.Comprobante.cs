@@ -119,19 +119,22 @@ public sealed partial class PantallaNormativaViewModel
         _ => null,
     };
 
-    private Task ProcesarCambioAsync(ResultadoComandoEscritura<RespuestaCambio> resultado, CancellationToken ct)
+    private async Task ProcesarCambioAsync(ResultadoComandoEscritura<RespuestaCambio> resultado, CancellationToken ct)
     {
         if (ct.IsCancellationRequested)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         if (resultado.Estado == EstadoComandoEscritura.Confirmado && resultado.Valor?.Confirmado is { } registro)
         {
             LimpiarCambio();
-            Productos = [];
             PublicarAviso(TipoNotificacion.Exito,
-                $"Cambio confirmado. Identificador: {registro:D}. Consulte los productos para actualizar el listado.");
+                $"Cambio confirmado. Identificador: {registro:D}.");
+            if (PuedeEditar)
+            {
+                await ConsultarSilenciosoAsync(ct);
+            }
         }
         else
         {
@@ -142,8 +145,6 @@ public sealed partial class PantallaNormativaViewModel
                 string.IsNullOrWhiteSpace(mensaje) ? "No se pudo confirmar el cambio en el producto." : mensaje, codigo);
             NotificarErrorSesion(codigo);
         }
-
-        return Task.CompletedTask;
     }
 
     private static Guid Uuid(string valor) => Guid.TryParseExact(valor, "D", out var id) ? id : Guid.Empty;

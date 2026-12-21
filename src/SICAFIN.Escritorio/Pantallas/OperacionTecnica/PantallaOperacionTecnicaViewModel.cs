@@ -11,7 +11,7 @@ using SICAFIN.Escritorio.Servicios;
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Procesos programados institucionales y migración controlada de base exclusivos para administración.</summary>
-public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativaViewModel, IPantalla
+public partial class PantallaOperacionTecnicaViewModel : PantallaOperativaViewModel
 {
     /// <summary>Inicializa la pantalla y el detalle de sellos asociado a la selección.</summary>
     public PantallaOperacionTecnicaViewModel(CanalServicio canal) : base(canal)
@@ -19,14 +19,14 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
         TablaSellos = CrearTablaSellos();
     }
 
-    /// <inheritdoc />
-    public string Titulo => "Operación técnica y procesos";
+    /// <summary>Título visible de la pantalla en el encabezado y la navegación.</summary>
+    public virtual string Titulo => "Operación técnica y procesos";
 
-    /// <inheritdoc />
-    public string Modulo => "Sistema";
+    /// <summary>Módulo funcional asociado a la pantalla.</summary>
+    public virtual string Modulo => "Sistema";
 
-    /// <inheritdoc />
-    public IReadOnlyList<string> Permisos { get; } =
+    /// <summary>Permisos requeridos por la pantalla.</summary>
+    public virtual IReadOnlyList<string> Permisos { get; } =
     [
         CatalogoPermisos.SellarBitacora,
         CatalogoPermisos.MarcarCuentasInactivas,
@@ -37,7 +37,6 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
         CatalogoPermisos.GenerarMoraYDebitarCuotasVencidas,
         CatalogoPermisos.ActualizarVersionYMigrarLaBase,
     ];
-
 
     private ServicioProcesosProgramados.ServicioProcesosProgramadosClient ClienteProcesos =>
         Canal.Cliente<ServicioProcesosProgramados.ServicioProcesosProgramadosClient>();
@@ -68,6 +67,18 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
 
     public TablaTextoViewModel TablaSellos { get; }
     public TablaTextoViewModel TablaEvaluaciones { get; } = new("REGLA", "MEDIDO", "LÍMITE", "RESULTADO", "ALERTA");
+    public TablaTextoViewModel TablaEjecucionesFinancieras { get; } = new("PROCESO", "FECHA / CORTE", "RESUMEN", "DETALLE", "");
+    public TablaTextoViewModel TablaEjecucionesCumplimiento { get; } = new("PROCESO", "FECHA CORTE", "RESULTADO", "DETALLE", "");
+    public TablaTextoViewModel TablaEjecucionesMigracion { get; } = new("VERSIÓN ANTERIOR", "VERSIÓN APLICADA", "MIGRACIÓN", "BITÁCORA ÍNTEGRA", "");
+
+    private readonly List<FilaTexto> _ejecucionesFinancieras = [];
+    private readonly List<FilaTexto> _ejecucionesCumplimiento = [];
+    private readonly List<FilaTexto> _ejecucionesMigracion = [];
+
+    [ObservableProperty] public partial string CantidadProcesosFinancierosVisible { get; private set; } = "0";
+    [ObservableProperty] public partial string UltimoProcesoFinancieroVisible { get; private set; } = "Sin ejecuciones";
+
+    private bool _suprimirAvisoConsultaSellos;
 
     [ObservableProperty] public partial bool PuedeSellarBitacora { get; private set; }
     [ObservableProperty] public partial bool PuedeMarcarInactivas { get; private set; }
@@ -83,7 +94,6 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
     [ObservableProperty] public partial string SelloFecha { get; set; } = string.Empty;
     [ObservableProperty] public partial string SelloEventoDesdeTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string SelloEventoHastaTexto { get; set; } = string.Empty;
-    [ObservableProperty] public partial string SelloPoliticaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenSello { get; private set; } = string.Empty;
     [ObservableProperty] public partial string HashSelloSeleccionado { get; private set; } = string.Empty;
     [ObservableProperty] public partial string? ErrorConsultaSellos { get; private set; }
@@ -110,7 +120,6 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MomentoCumplimientoSeleccionado))]
     public partial string ReglasMomento { get; set; } = "CIERRE_MENSUAL";
-    [ObservableProperty] public partial string ResponsableAlertaId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ValoresMedidosTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCumplimiento { get; private set; } = string.Empty;
 
@@ -208,7 +217,38 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
     private void QuitarAsientoCierre() => AsientoCierreId = string.Empty;
 
     [RelayCommand]
-    private Task ConsultarSellosAsync(CancellationToken ct)
+    private Task ConsultarSellosAsync(CancellationToken ct) =>
+        ConsultarSellosInternoAsync(!_suprimirAvisoConsultaSellos, ct);
+
+    protected async Task ConsultarSellosSilenciosoAsync(CancellationToken ct)
+    {
+        if (!PuedeSellarBitacora)
+        {
+            return;
+        }
+
+        _suprimirAvisoConsultaSellos = true;
+        try
+        {
+            await ConsultarSellosInternoAsync(anunciarExito: false, ct);
+        }
+        finally
+        {
+            _suprimirAvisoConsultaSellos = false;
+        }
+    }
+
+    [RelayCommand]
+    private void LimpiarFiltroSellos()
+    {
+        FiltroFechaSellos = string.Empty;
+        if (PuedeSellarBitacora && ConsultarSellosCommand.CanExecute(null))
+        {
+            ConsultarSellosCommand.Execute(null);
+        }
+    }
+
+    private Task ConsultarSellosInternoAsync(bool anunciarExito, CancellationToken ct)
     {
         if (!PuedeSellarBitacora)
         {
@@ -253,7 +293,10 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
                     string.Empty,
                     string.Empty,
                     s.SelloId)));
-                AvisarExito($"Se encontraron {r.Sellos.Count} sello(s) de bitácora.");
+                if (anunciarExito)
+                {
+                    AvisarExito($"Se encontraron {r.Sellos.Count} sello(s) de bitácora.");
+                }
             },
             "No se pudieron consultar los sellos de bitácora.",
             ct,
@@ -280,9 +323,9 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
         }
 
         if (!FormatosOperativos.TryParseFechaIsoOpcional(SelloFecha, out var fecha)
-            || !FormatosOperativos.TryParseUuidOpcional(SelloPoliticaId, out var politica))
+            || !FormatosOperativos.TryParseUuidOpcional(PoliticaSelloSeleccionada?.PoliticaId, out var politica))
         {
-            AvisarError("Verifique fecha (DD/MM/AAAA) y identificador opcional de política de retención.");
+            AvisarError("Verifique fecha (DD/MM/AAAA) y selección opcional de política de retención.");
             return;
         }
 
@@ -314,24 +357,33 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
 
         CerrarFormularioFlotanteAlExito();
         ConfirmarConContexto(
-            () => (PuedeSellarBitacora, SelloFecha, SelloEventoDesdeTexto, SelloEventoHastaTexto, SelloPoliticaId),
+            () => (PuedeSellarBitacora, SelloFecha, SelloEventoDesdeTexto, SelloEventoHastaTexto, PoliticaSelloSeleccionada?.PoliticaId),
             "Sellar bitácora criptográfica",
             $"Se emitirá un sello criptográfico sobre la bitácora{(string.IsNullOrEmpty(fecha) ? string.Empty : $" para la fecha {FechaVisible.Formatear(fecha)}")}.",
             "Emitir sello",
-            ct => EscribirAsync(
-                "D15.SellarBitacora",
-                (id, token) =>
+            async ct =>
+            {
+                var selladoExitoso = false;
+                await EscribirAsync(
+                    "D15.SellarBitacora",
+                    (id, token) =>
+                    {
+                        solicitud.ComandoId = id;
+                        return ClienteProcesos.SellarBitacoraAsync(solicitud, deadline: Plazo(30), cancellationToken: token);
+                    },
+                    static r => r.Exito && r.Sello is not null ? null : ErrorPorDefecto(r.Error, "No se pudo sellar la bitácora."),
+                    r =>
+                    {
+                        selladoExitoso = true;
+                        ResumenSello = $"Sello emitido · Eventos {r.Sello.EventoDesde}..{r.Sello.EventoHasta} ({r.Sello.CantidadEventos}) · Hash {r.Sello.HashRaiz}.";
+                        AvisarExito("Sello de bitácora generado.");
+                    },
+                    ct);
+                if (selladoExitoso && PuedeSellarBitacora && !ct.IsCancellationRequested)
                 {
-                    solicitud.ComandoId = id;
-                    return ClienteProcesos.SellarBitacoraAsync(solicitud, deadline: Plazo(30), cancellationToken: token);
-                },
-                static r => r.Exito && r.Sello is not null ? null : ErrorPorDefecto(r.Error, "No se pudo sellar la bitácora."),
-                r =>
-                {
-                    ResumenSello = $"Sello emitido · Eventos {r.Sello.EventoDesde}..{r.Sello.EventoHasta} ({r.Sello.CantidadEventos}) · Hash {r.Sello.HashRaiz}.";
-                    AvisarExito("Sello de bitácora generado.");
-                },
-                ct));
+                    await ConsultarSellosSilenciosoAsync(ct);
+                }
+            });
     }
 
     [RelayCommand]
@@ -366,6 +418,9 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
                 {
                     var d = r.Resultado;
                     ResumenFinanciero = $"Devengo {FechaVisible.Formatear(d.Fecha)}: evaluadas {d.CuentasEvaluadas}, registradas {d.DevengosRegistrados}, omitidas {d.DevengosOmitidosYaExistentes}.";
+                    RegistrarEjecucionFinanciera("Devengo diario", FechaVisible.Formatear(d.Fecha),
+                        $"{d.DevengosRegistrados} registrada(s)",
+                        $"Evaluadas: {d.CuentasEvaluadas} · Omitidas: {d.DevengosOmitidosYaExistentes}");
                     AvisarExito("Devengo diario completado.");
                 },
                 ct));
@@ -403,6 +458,9 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
                 {
                     var d = r.Resultado;
                     ResumenFinanciero = $"Capitalización {d.Periodo} ({FechaVisible.Formatear(d.FechaCierreMes)}): {d.CuentasCapitalizadas} cuenta(s) · Total {FormatosOperativos.FormatearDolares(d.TotalInteresCapitalizadoCentavos)} · Alertas RESU: {d.AlertasResuGeneradas}.";
+                    RegistrarEjecucionFinanciera("Capitalización mensual", FechaVisible.Formatear(d.FechaCierreMes),
+                        $"{d.CuentasCapitalizadas} cuenta(s)",
+                        $"Período {d.Periodo} · Total {FormatosOperativos.FormatearDolares(d.TotalInteresCapitalizadoCentavos)} · Alertas RESU: {d.AlertasResuGeneradas}");
                     AvisarExito("Capitalización mensual completada.");
                 },
                 ct));
@@ -441,6 +499,9 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
                 {
                     var d = r.Resultado;
                     ResumenFinanciero = $"Corte {FechaVisible.Formatear(d.FechaCorte)}: {d.CuotasVencidasProcesadas} vencida(s), mora delta {FormatosOperativos.FormatearDolares(d.MoraGeneradaDeltaCentavos)}, {d.CuotasDebitadas} debitada(s) ({FormatosOperativos.FormatearDolares(d.TotalDebitadoCentavos)}).";
+                    RegistrarEjecucionFinanciera("Mora y débitos", FechaVisible.Formatear(d.FechaCorte),
+                        $"{d.CuotasVencidasProcesadas} vencida(s)",
+                        $"Mora {FormatosOperativos.FormatearDolares(d.MoraGeneradaDeltaCentavos)} · Debitadas: {d.CuotasDebitadas} ({FormatosOperativos.FormatearDolares(d.TotalDebitadoCentavos)})");
                     AvisarExito("Proceso de mora y débito automático ejecutado.");
                 },
                 ct));
@@ -478,6 +539,9 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
                 {
                     var d = r.Resultado;
                     ResumenCumplimiento = $"Corte {FechaVisible.Formatear(d.FechaCorte)} (umbral {d.MesesInactividadVigentes} meses): {d.CuentasEvaluadas} evaluadas, {d.CuentasInactivadas} inactivadas.";
+                    RegistrarEjecucionCumplimiento("Cuentas inactivas", FechaVisible.Formatear(d.FechaCorte),
+                        $"{d.CuentasInactivadas} inactivada(s)",
+                        $"Evaluadas: {d.CuentasEvaluadas} · Umbral {d.MesesInactividadVigentes} meses");
                     AvisarExito("Evaluación de cuentas inactivas completada.");
                 },
                 ct));
@@ -532,6 +596,9 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
                 {
                     var d = r.Resultado;
                     ResumenCumplimiento = $"Grupo {d.CodigoGrupo} · Activos {FormatosOperativos.FormatearDolares(d.ActivosTotalesCentavos)} / Tope {FormatosOperativos.FormatearDolares(d.TopeActivosVigenteCentavos)} · {(d.SuperaTopeActivos ? d.MensajeAlerta : "Dentro de tope.")}";
+                    RegistrarEjecucionCumplimiento("Reclasificación de grupo", FechaVisible.Formatear(d.FechaCorte),
+                        $"Grupo {d.CodigoGrupo}",
+                        $"Activos {FormatosOperativos.FormatearDolares(d.ActivosTotalesCentavos)} / Tope {FormatosOperativos.FormatearDolares(d.TopeActivosVigenteCentavos)}");
                     AvisarExito("Reclasificación normativa evaluada.");
                 },
                 ct));
@@ -546,10 +613,10 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
         }
 
         if (!FormatosOperativos.TryParseFechaIso(ReglasFechaCorte, out var fecha)
-            || !FormatosOperativos.TryParseUuidOpcional(ResponsableAlertaId, out var responsable)
+            || !FormatosOperativos.TryParseUuidOpcional(ResponsableSeleccionado?.UsuarioId, out var responsable)
             || !TryParsearValoresMedidos(ValoresMedidosTexto, out var valores))
         {
-            AvisarError("Verifique fecha de corte (DD/MM/AAAA), identificador opcional de responsable y valores medidos (codigo=entero).");
+            AvisarError("Verifique fecha de corte (DD/MM/AAAA), selección opcional de responsable y valores medidos (codigo=entero).");
             return;
         }
 
@@ -565,7 +632,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
         }
 
         ConfirmarConContexto(
-            () => (PuedeEvaluarReglas, ReglasFechaCorte, ReglasMomento, ResponsableAlertaId, ValoresMedidosTexto),
+            () => (PuedeEvaluarReglas, ReglasFechaCorte, ReglasMomento, ResponsableSeleccionado?.UsuarioId, ValoresMedidosTexto),
             "Evaluar reglas de cumplimiento",
             $"Se evaluarán las reglas activas para momento {MomentoCumplimientoSeleccionado?.Etiqueta ?? "seleccionado"} al corte {FechaVisible.Formatear(fecha)}.",
             "Evaluar reglas",
@@ -585,9 +652,12 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
                         x.ValorMedido.ToString(CultureInfo.InvariantCulture),
                         x.ValorLimite.ToString(CultureInfo.InvariantCulture),
                         x.Resultado,
-                        x.AlertaCumplimientoId,
+                        string.IsNullOrWhiteSpace(x.AlertaCumplimientoId) ? "Sin alerta" : "Alerta generada",
                         x.EvaluacionId)));
                     ResumenCumplimiento = $"Evaluadas {d.ReglasEvaluadas}: {d.ReglasCumplidas} cumplidas, {d.ReglasIncumplidas} incumplidas, {d.AlertasGeneradas} alerta(s) generada(s).";
+                    RegistrarEjecucionCumplimiento("Evaluación de reglas", FechaVisible.Formatear(d.FechaCorte),
+                        $"{d.ReglasCumplidas} cumplidas / {d.ReglasIncumplidas} incumplidas",
+                        $"Evaluadas: {d.ReglasEvaluadas} · Alertas: {d.AlertasGeneradas}");
                     AvisarExito("Evaluación de reglas de cumplimiento completada.");
                 },
                 ct));
@@ -624,6 +694,13 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
                 r =>
                 {
                     ResumenMigracion = $"Versión {r.VersionAnterior} → {r.VersionAplicada} · Migración ejecutada: {(r.MigracionEjecutada ? "Sí" : "No")} · Bitácora íntegra: {(r.CadenaBitacoraIntegra ? "Sí" : "No")}.";
+                    _ejecucionesMigracion.Insert(0, new FilaTexto(
+                        $"v{r.VersionAnterior}",
+                        $"v{r.VersionAplicada}",
+                        r.MigracionEjecutada ? "Ejecutada" : "Sin cambios",
+                        r.CadenaBitacoraIntegra ? "Íntegra" : "Revisar",
+                        string.Empty));
+                    TablaEjecucionesMigracion.Cargar(_ejecucionesMigracion);
                     AvisarExito("Verificación y migración de esquema completadas.");
                 },
                 ct));
@@ -656,8 +733,8 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
     protected override void AlCambiarUsuario()
     {
         ResponsablesDisponibles = [new(string.Empty, "Sin responsable asignado")];
+        var politicaElegida = PoliticaSelloSeleccionada?.PoliticaId ?? string.Empty;
         PoliticasSello = [new(string.Empty, "Usar la política de bitácora predeterminada"), .. CatalogoPoliticasRetencion.Predeterminadas];
-        MostrarCapturaResponsable = false;
         base.AlCambiarUsuario();
         PuedeSellarBitacora = PuedeMarcarInactivas = PuedeReclasificarGrupo = PuedeEvaluarReglas =
             PuedeDevengarInteres = PuedeCapitalizarIntereses = PuedeGenerarMora = PuedeMigrarBase = false;
@@ -670,19 +747,41 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
         base.AlLiberar();
     }
 
+    private void RegistrarEjecucionFinanciera(string proceso, string fecha, string resumen, string detalle)
+    {
+        _ejecucionesFinancieras.Insert(0, new FilaTexto(proceso, fecha, resumen, detalle, string.Empty));
+        TablaEjecucionesFinancieras.Cargar(_ejecucionesFinancieras);
+        CantidadProcesosFinancierosVisible = _ejecucionesFinancieras.Count.ToString(CultureInfo.InvariantCulture);
+        UltimoProcesoFinancieroVisible = proceso;
+    }
+
+    private void RegistrarEjecucionCumplimiento(string proceso, string fechaCorte, string resultado, string detalle)
+    {
+        _ejecucionesCumplimiento.Insert(0, new FilaTexto(proceso, fechaCorte, resultado, detalle, string.Empty));
+        TablaEjecucionesCumplimiento.Cargar(_ejecucionesCumplimiento);
+    }
+
     protected override void LimpiarFormulario()
     {
         PoliticaSelloSeleccionada = null;
         ResponsableSeleccionado = null;
-        FiltroFechaSellos = SelloFecha = SelloEventoDesdeTexto = SelloEventoHastaTexto = SelloPoliticaId =
+        FiltroFechaSellos = SelloFecha = SelloEventoDesdeTexto = SelloEventoHastaTexto =
             ResumenSello = DevengoFecha = CapitalizacionFecha = MoraFechaCorte =
             ResumenFinanciero = InactivasFechaCorte = GrupoFechaCorte = ActivosTotalesTexto = AsientoCierreId =
-            SegmentoSfps = ReglasFechaCorte = ResponsableAlertaId = ValoresMedidosTexto = ResumenCumplimiento =
+            SegmentoSfps = ReglasFechaCorte = ValoresMedidosTexto = ResumenCumplimiento =
             VersionObjetivoTexto = ResumenMigracion = string.Empty;
         ReglasMomento = "CIERRE_MENSUAL";
         ErrorConsultaSellos = null;
         LimpiarResultadoSellos();
         TablaEvaluaciones.Limpiar();
+        _ejecucionesFinancieras.Clear();
+        _ejecucionesCumplimiento.Clear();
+        _ejecucionesMigracion.Clear();
+        TablaEjecucionesFinancieras.Limpiar();
+        TablaEjecucionesCumplimiento.Limpiar();
+        TablaEjecucionesMigracion.Limpiar();
+        CantidadProcesosFinancierosVisible = "0";
+        UltimoProcesoFinancieroVisible = "Sin ejecuciones";
     }
 
     /// <summary>Opciones disponibles para el formulario.</summary>
@@ -693,42 +792,42 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
     [ObservableProperty]
     public partial OpcionUsuarioCatalogo? ResponsableSeleccionado { get; set; }
 
-    partial void OnResponsableSeleccionadoChanged(OpcionUsuarioCatalogo? oldValue, OpcionUsuarioCatalogo? newValue)
-    {
-        if (newValue is not null && (!string.IsNullOrWhiteSpace(newValue.UsuarioId) || string.IsNullOrWhiteSpace(ResponsableAlertaId)))
-        {
-            ResponsableAlertaId = newValue.UsuarioId;
-        }
-        else if (newValue is not null && oldValue is not null && ResponsableAlertaId == oldValue.UsuarioId)
-        {
-            ResponsableAlertaId = string.Empty;
-        }
-    }
-
-
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
+        await Task.WhenAll(CargarResponsablesAlertaAsync(ct), CargarPoliticasSelloAsync(ct));
+    }
+
+    protected async Task CargarResponsablesAlertaAsync(CancellationToken ct)
+    {
         var version = VersionSesion;
-        var usuariosTask = ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
-        var politicasTask = ConsultasRapidasCanal.ListarPoliticasRetencionAsync(Canal, Plazo(), ct);
-        await Task.WhenAll(usuariosTask, politicasTask);
-        var (usuarios, aviso) = await usuariosTask;
+        var (usuarios, aviso) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
         if (ct.IsCancellationRequested || !EsSesionVigente(version))
         {
             return;
         }
 
-        MostrarCapturaResponsable = !string.IsNullOrWhiteSpace(aviso);
+        var responsableElegido = ResponsableSeleccionado?.UsuarioId ?? string.Empty;
         ResponsablesDisponibles = [new(string.Empty, "Sin responsable asignado"), .. usuarios];
-        PoliticasSello = [new(string.Empty, "Usar la política de bitácora predeterminada"), .. await politicasTask];
-        PoliticaSelloSeleccionada = PoliticasSello.FirstOrDefault(opcion => opcion.PoliticaId == SelloPoliticaId);
-        ResponsableSeleccionado = ResponsablesDisponibles.FirstOrDefault(opcion => opcion.UsuarioId == ResponsableAlertaId);
+        ResponsableSeleccionado = ResponsablesDisponibles.FirstOrDefault(opcion => opcion.UsuarioId == responsableElegido);
         if (!string.IsNullOrWhiteSpace(aviso))
         {
             PublicarAviso(TipoNotificacion.Advertencia, aviso);
         }
     }
 
+    protected async Task CargarPoliticasSelloAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        var politicas = await ConsultasRapidasCanal.ListarPoliticasRetencionAsync(Canal, Plazo(), ct);
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
+        {
+            return;
+        }
+
+        var politicaElegida = PoliticaSelloSeleccionada?.PoliticaId ?? string.Empty;
+        PoliticasSello = [new(string.Empty, "Usar la política de bitácora predeterminada"), .. politicas];
+        PoliticaSelloSeleccionada = PoliticasSello.FirstOrDefault(opcion => opcion.PoliticaId == politicaElegida);
+    }
 
     /// <summary>Opciones disponibles para el formulario.</summary>
     [ObservableProperty]
@@ -738,19 +837,6 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
     [ObservableProperty]
     public partial OpcionPoliticaRetencion? PoliticaSelloSeleccionada { get; set; }
 
-    partial void OnPoliticaSelloSeleccionadaChanged(OpcionPoliticaRetencion? oldValue, OpcionPoliticaRetencion? newValue)
-    {
-        if (newValue is not null && (!string.IsNullOrWhiteSpace(newValue.PoliticaId) || string.IsNullOrWhiteSpace(SelloPoliticaId)))
-        {
-            SelloPoliticaId = newValue.PoliticaId;
-        }
-        else if (newValue is not null && oldValue is not null && SelloPoliticaId == oldValue.PoliticaId)
-        {
-            SelloPoliticaId = string.Empty;
-        }
-    }
-
-
     /// <summary>Resumen de la referencia usada en la operación.</summary>
     public string ResumenAsientoCierre => string.IsNullOrWhiteSpace(AsientoCierreId)
         ? "Sin asiento de cierre vinculado."
@@ -758,10 +844,7 @@ public sealed partial class PantallaOperacionTecnicaViewModel : PantallaOperativ
 
     public bool TieneAsientoCierre => !string.IsNullOrWhiteSpace(AsientoCierreId);
 
-
-    /// <summary>El registro puede usar la referencia manual cuando el rol no puede listar usuarios.</summary>
-    [ObservableProperty]
-    public partial bool MostrarCapturaResponsable { get; private set; }
+    public bool HayAsientoEnSesion => !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoAsientoId);
 
     [RelayCommand]
     private void AbrirModalSelloBitacora()

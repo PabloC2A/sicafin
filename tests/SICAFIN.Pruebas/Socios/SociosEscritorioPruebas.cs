@@ -50,7 +50,8 @@ public sealed class SociosEscritorioPruebas
 
             baja.PublicarAviso(TipoNotificacion.Error, "Debe indicar un motivo.");
             Assert.Equal("Debe indicar un motivo.", baja.MensajeErrorActual);
-            Assert.Empty(principal.MensajeNotificacion);
+            Assert.Equal("Debe indicar un motivo.", principal.MensajeNotificacion);
+            principal.LimpiarNotificacion();
 
             principal.PantallaActiva = ficha;
             Assert.False(baja.MostrarFormularioFlotante);
@@ -141,6 +142,8 @@ public sealed class SociosEscritorioPruebas
             modelo.NotificarApertura();
             await cargado.Task.WaitAsync(ct);
             Assert.Equal(21, modelo.TotalPadron);
+            Assert.Equal(8, transporte.UltimoTamanoPaginaPadron);
+            Assert.Equal(3, modelo.TotalPaginas);
             Assert.True(modelo.MostrarPadron);
 
             await modelo.PaginaSiguientePadronCommand.ExecuteAsync(null);
@@ -300,12 +303,12 @@ public sealed class SociosEscritorioPruebas
             admision.AdmisionFechaSolicitud = "2026-12-07";
             await using (var stream = new MemoryStream(Encoding.UTF8.GetBytes("solicitud-admision-pdf")))
             {
-                await admision.CargarSolicitudAdmisionAsync("solicitud.pdf", stream, CancellationToken.None);
+                await admision.CargarSolicitudAdmisionAsync("solicitud.pdf", stream, TestContext.Current.CancellationToken);
             }
 
             await using (var streamEv = new MemoryStream(Encoding.UTF8.GetBytes("evidencia-vinculo-pdf")))
             {
-                await admision.CargarEvidenciaAdmisionAsync("evidencia.pdf", streamEv, CancellationToken.None);
+                await admision.CargarEvidenciaAdmisionAsync("evidencia.pdf", streamEv, TestContext.Current.CancellationToken);
             }
 
             await admision.AdmitirSocioCommand.ExecuteAsync(null);
@@ -319,7 +322,7 @@ public sealed class SociosEscritorioPruebas
             baja.BajaMotivoSalida = "Retiro voluntario del socio";
             await using (var streamBaja = new MemoryStream(Encoding.UTF8.GetBytes("respaldo-baja-pdf")))
             {
-                await baja.CargarRespaldoBajaAsync("respaldo.pdf", streamBaja, CancellationToken.None);
+                await baja.CargarRespaldoBajaAsync("respaldo.pdf", streamBaja, TestContext.Current.CancellationToken);
             }
 
             await baja.DarDeBajaSocioCommand.ExecuteAsync(null);
@@ -381,7 +384,7 @@ public sealed class SociosEscritorioPruebas
             bloqueos.OrdenAutoridad = "Juzgado Civil";
             await using (var stream = new MemoryStream(Encoding.UTF8.GetBytes("oficio-judicial-pdf")))
             {
-                await bloqueos.CargarOficioAsync("oficio.pdf", stream, CancellationToken.None);
+                await bloqueos.CargarOficioAsync("oficio.pdf", stream, TestContext.Current.CancellationToken);
             }
 
             await bloqueos.AplicarOrdenCommand.ExecuteAsync(null);
@@ -745,6 +748,7 @@ public sealed class SociosEscritorioPruebas
     internal sealed class TransporteSocios : HttpMessageHandler
     {
         public string? UltimaBusquedaPadron { get; private set; }
+        public int UltimoTamanoPaginaPadron { get; private set; }
         public string? ErrorPadron { get; init; }
         public Func<string, CancellationToken, Task>? AntesDeResponder { get; init; }
         public string PersonaId { get; } = Guid.CreateVersion7().ToString("D");
@@ -950,6 +954,7 @@ public sealed class SociosEscritorioPruebas
 
                 var consulta = SICAFIN.Contratos.Socios.ListarPadronSociosSolicitud.Parser.ParseFrom(payload[5..]);
                 UltimaBusquedaPadron = consulta.Busqueda;
+                UltimoTamanoPaginaPadron = consulta.TamanoPagina;
                 var respuesta = new SICAFIN.Contratos.Socios.ListarPadronSociosRespuesta
                 {
                     Exito = true,

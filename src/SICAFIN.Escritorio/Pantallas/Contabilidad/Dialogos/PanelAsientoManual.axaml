@@ -1,0 +1,135 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:busqueda="using:SICAFIN.Escritorio.Controles"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PanelAsientoManual"
+             x:DataType="pan:FormularioAsientoManual">
+  <dialogos:DialogoFormulario Classes="formulario-lateral"
+                              Titulo="Nuevo asiento manual"
+                              Subtitulo="Capture la cabecera y al menos dos líneas cuadradas con documento soporte."
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              ComandoAceptar="{Binding Pantalla.RegistrarAsientoManualCommand}"
+                              TextoAceptar="Registrar asiento manual"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="16" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <TextBlock Text="Cabecera del asiento" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="3" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Período contable" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <TextBlock Text="{Binding Pantalla.ResumenPeriodoAsiento}" TextWrapping="Wrap" />
+            </Border>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaAsientoFecha" Text="Fecha contable (DD/MM/AAAA)" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <form:CampoFecha x:Name="FechaAsientoCampo"
+                             SelectedDate="{Binding Pantalla.FechaAsiento, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaAsientoFecha}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaAsientoTipo" Text="Tipo de asiento" Classes="etiqueta-campo" TextWrapping="Wrap" />
+            <ComboBox ItemsSource="{Binding Pantalla.TiposAsiento}"
+                      SelectedValue="{Binding Pantalla.TipoAsiento, Mode=TwoWay}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionTipoAsiento}"
+                      SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionTipoAsiento}"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="Tipo de asiento" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="EtiquetaAsientoGlosa" Text="Glosa descriptiva *" Classes="etiqueta-campo" TextWrapping="Wrap" />
+          <TextBox Text="{Binding Pantalla.GlosaAsiento, Mode=TwoWay}" MaxLength="400"
+                   AutomationProperties.LabeledBy="{Binding #EtiquetaAsientoGlosa}" />
+        </StackPanel>
+
+        <TextBlock Text="Agregar línea contable" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Cuenta contable *" Classes="etiqueta-campo" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.CuentasContablesDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.CuentaLineaSeleccionada, Mode=TwoWay}"
+                                   PropiedadEtiqueta="Etiqueta"
+                                   MarcadorPosicion="Seleccione o busque una cuenta"
+                                   AutomationProperties.Name="Cuenta contable" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaDebeLinea" Text="Debe (USD)" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding Pantalla.DebeLineaTexto, Mode=TwoWay}"
+                     AutomationProperties.LabeledBy="{Binding #EtiquetaDebeLinea}" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaHaberLinea" Text="Haber (USD)" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding Pantalla.HaberLineaTexto, Mode=TwoWay}"
+                     AutomationProperties.LabeledBy="{Binding #EtiquetaHaberLinea}" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+
+        <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="12" RowSpacing="10">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Socio (opcional, cédula o RUC)" Classes="etiqueta-campo" />
+            <busqueda:BuscadorSocioPredictivo Modelo="{Binding Pantalla.BuscadorSocioLinea}"
+                                               AutomationProperties.Name="Buscar socio para la línea (opcional)" />
+            <TextBlock Text="{Binding Pantalla.ResumenSocioLinea}" Classes="texto-secundario" TextWrapping="Wrap" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaReferenciaLinea" Text="Documento soporte / referencia *" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding Pantalla.ReferenciaLinea, Mode=TwoWay}"
+                     PlaceholderText="Documento soporte o referencia de partida *"
+                     AutomationProperties.LabeledBy="{Binding #EtiquetaReferenciaLinea}" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+
+        <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
+          <Button Classes="boton-secundario" Content="Quitar línea" Command="{Binding Pantalla.QuitarLineaAsientoCommand}" />
+          <Button Classes="boton-secundario" Content="Agregar línea" Command="{Binding Pantalla.AgregarLineaAsientoCommand}" />
+        </WrapPanel>
+
+        <ListBox Classes="tabla-virtualizada"
+                 ItemsSource="{Binding Pantalla.LineasEntrada}"
+                 SelectedItem="{Binding Pantalla.LineaSeleccionada, Mode=TwoWay}"
+                 IsVisible="{Binding Pantalla.LineasEntrada.Count}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="pan:FilaLineaAsientoEntrada">
+              <Border Classes="fila-datos">
+                <Grid ColumnDefinitions="2*,105,105,1.5*" ColumnSpacing="8">
+                  <TextBlock Grid.Column="0" Text="{Binding CuentaMostrar}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CuentaMostrar}" />
+                  <TextBlock Grid.Column="1" Text="{Binding DebeTexto}" TextAlignment="Right" Classes="entidad-mono" />
+                  <TextBlock Grid.Column="2" Text="{Binding HaberTexto}" TextAlignment="Right" Classes="entidad-mono" />
+                  <TextBlock Grid.Column="3" Text="{Binding Referencia}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Referencia}" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+
+        <Border Classes="banner-informativo">
+          <diseno:GrillaCamposAdaptativa x:Name="TotalesAsientoManual"
+                                        ColumnasMaximas="3"
+                                        AnchoMinimoColumna="160"
+                                        ColumnSpacing="14"
+                                        RowSpacing="8">
+            <StackPanel Spacing="2">
+              <TextBlock Text="Total debe" Classes="etiqueta-campo" />
+              <TextBlock Text="{Binding Pantalla.TotalDebeTexto}" Classes="entidad-mono" FontWeight="SemiBold" />
+            </StackPanel>
+            <StackPanel Spacing="2">
+              <TextBlock Text="Total haber" Classes="etiqueta-campo" />
+              <TextBlock Text="{Binding Pantalla.TotalHaberTexto}" Classes="entidad-mono" FontWeight="SemiBold" />
+            </StackPanel>
+            <StackPanel Spacing="2">
+              <TextBlock Text="Cuadre" Classes="etiqueta-campo" />
+              <TextBlock Text="{Binding Pantalla.EstadoCuadreTexto}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+          </diseno:GrillaCamposAdaptativa>
+        </Border>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

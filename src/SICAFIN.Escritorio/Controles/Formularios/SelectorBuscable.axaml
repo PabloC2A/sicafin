@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:formularios="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:material="using:Material.Icons.Avalonia"
+             x:Class="SICAFIN.Escritorio.Controles.Formularios.SelectorBuscable"
+             x:Name="Raiz"
+             x:DataType="formularios:SelectorBuscable"
+             AutomationProperties.Name="Selector buscable">
+  <Grid>
+    <TextBox x:Name="Entrada"
+             Text="{Binding #Raiz.TextoBusqueda, Mode=TwoWay}"
+             PlaceholderText="{Binding #Raiz.MarcadorPosicion}"
+             Padding="10,0,34,0"
+             AutomationProperties.Name="{Binding #Raiz.MarcadorPosicion}"
+             KeyDown="AlPresionarTecla"
+             PointerPressed="AlAbrirAlPulsarEntrada" />
+    <Button x:Name="BotonDesplegar"
+            Classes="boton-accion-fila"
+            Width="28"
+            Height="28"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Center"
+            Margin="0,0,4,0"
+            Focusable="False"
+            IsTabStop="False"
+            AutomationProperties.Name="Abrir o cerrar opciones"
+            Click="AlAlternarDesplegable">
+      <material:MaterialIcon Kind="ChevronDown"
+                             Width="16"
+                             Height="16"
+                             Foreground="{DynamicResource ColorTextoSecundario}" />
+    </Button>
+    <Popup x:Name="Desplegable"
+           PlacementTarget="{Binding #Raiz}"
+           Placement="Bottom"
+           IsLightDismissEnabled="True"
+           IsOpen="{Binding #Raiz.DesplegableAbierto, Mode=TwoWay}">
+      <Border Width="{Binding #Raiz.Bounds.Width}"
+              Background="{DynamicResource ComboBoxDropDownBackground}"
+              BorderBrush="{DynamicResource ComboBoxDropDownBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="{DynamicResource RadioMediano}"
+              BoxShadow="{DynamicResource SombraTarjeta}"
+              ClipToBounds="True">
+        <Grid>
+          <ListBox x:Name="ListaOpciones"
+                   ItemsSource="{Binding #Raiz.OpcionesFiltradas}"
+                   MaxHeight="{Binding #Raiz.MaxDropDownHeight}"
+                   IsVisible="{Binding #Raiz.HayResultados}"
+                   Background="Transparent"
+                   BorderThickness="0"
+                   PointerReleased="AlSeleccionarConRaton">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Text="{Binding}"
+                           TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding}"
+                           Padding="8,6" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock x:Name="SinCoincidencias"
+                     Text="Sin coincidencias"
+                     Foreground="{DynamicResource ColorTextoSecundario}"
+                     Padding="10,8"
+                     IsVisible="{Binding #Raiz.SinResultados}" />
+        </Grid>
+      </Border>
+    </Popup>
+  </Grid>
+</UserControl>

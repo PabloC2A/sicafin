@@ -19,6 +19,19 @@ namespace SICAFIN.Pruebas.Nucleo;
 public sealed class CoberturaVisualEscritorioPruebas
 {
     [Fact]
+    public void CatalogoPantallas_ContieneTodasLasImplementacionesConcretasDelEscritorio()
+    {
+        using var canal = new ConstructorSesionEscritorio().ConstruirCanal();
+        var catalogo = new CatalogoPantallas(canal);
+        var implementaciones = typeof(MainWindow).Assembly.GetTypes()
+            .Where(static tipo => tipo is { IsAbstract: false, IsInterface: false }
+                && typeof(IPantalla).IsAssignableFrom(tipo))
+            .ToHashSet();
+        var registradas = catalogo.Pantallas.Select(static pantalla => pantalla.GetType()).ToHashSet();
+        Assert.Equal(implementaciones, registradas);
+    }
+
+    [Fact]
     public void RegistroDescriptoresPantallas_CubreTodasLasPantallasDelCatalogo()
     {
         using var canal = new ConstructorSesionEscritorio().ConstruirCanal();
@@ -115,6 +128,9 @@ public sealed class CoberturaVisualEscritorioPruebas
             var catalogo = new CatalogoPantallas(canal);
             var porTipo = catalogo.Pantallas.ToDictionary(static p => p.GetType());
 
+            var estados = (PantallaEstadosFinancierosViewModel)porTipo[typeof(PantallaEstadosFinancierosViewModel)];
+            var estadoEmitido = new FilaEstadoFinancieroTabla(
+                Guid.CreateVersion7().ToString("D"), "SITUACION_FINANCIERA", "2026-12-31", 1, "EMITIDO", 6);
             var formulariosFlotantes = new object[]
             {
                 new FormularioDerechoTitular((PantallaDerechosTitularViewModel)porTipo[typeof(PantallaDerechosTitularViewModel)]),
@@ -126,13 +142,18 @@ public sealed class CoberturaVisualEscritorioPruebas
                 new FormularioPosesionarDignatario((PantallaDignatariosYRequisitosViewModel)porTipo[typeof(PantallaDignatariosYRequisitosViewModel)]),
                 new FormularioOficinaInstitucional((PantallaInstitucionViewModel)porTipo[typeof(PantallaInstitucionViewModel)]),
                 new FormularioRegistrarNorma((PantallaNormasYAlertasViewModel)porTipo[typeof(PantallaNormasYAlertasViewModel)]),
+                new FormularioDerogarArticulo((PantallaNormasYAlertasViewModel)porTipo[typeof(PantallaNormasYAlertasViewModel)]),
                 new FormularioDefinirProductoCredito((PantallaProductosCreditoViewModel)porTipo[typeof(PantallaProductosCreditoViewModel)]),
+                new FormularioGestionProductoCredito((PantallaProductosCreditoViewModel)porTipo[typeof(PantallaProductosCreditoViewModel)], AccionGestionProductoCredito.Activar),
+                new FormularioConfigurarCanalPago((PantallaCanalesPagoViewModel)porTipo[typeof(PantallaCanalesPagoViewModel)]),
+                new FormularioValidarDescuentoRol((PantallaCanalesPagoViewModel)porTipo[typeof(PantallaCanalesPagoViewModel)]),
                 new FormularioFijarPoliticaRiesgo((PantallaPoliticasRiesgoViewModel)porTipo[typeof(PantallaPoliticasRiesgoViewModel)]),
                 new FormularioVersionarManualCredito((PantallaManualCreditoViewModel)porTipo[typeof(PantallaManualCreditoViewModel)]),
                 new FormularioRegistrarInversion((PantallaInversionesViewModel)porTipo[typeof(PantallaInversionesViewModel)]),
                 new FormularioGenerarRos((PantallaReportesRosViewModel)porTipo[typeof(PantallaReportesRosViewModel)]),
                 new FormularioRegistrarGarantiaReal((PantallaGarantiasYGarantesViewModel)porTipo[typeof(PantallaGarantiasYGarantesViewModel)]),
                 new FormularioRegistrarGestionCobranza((PantallaCobranzaYPrecancelacionViewModel)porTipo[typeof(PantallaCobranzaYPrecancelacionViewModel)]),
+                new FormularioDiferimientoExtraordinario((PantallaCobranzaYPrecancelacionViewModel)porTipo[typeof(PantallaCobranzaYPrecancelacionViewModel)]),
                 new FormularioAbrirCuentaAhorro((PantallaAperturaAhorroViewModel)porTipo[typeof(PantallaAperturaAhorroViewModel)]),
                 new FormularioAplicarBloqueoCuenta((PantallaBloqueosCuentaViewModel)porTipo[typeof(PantallaBloqueosCuentaViewModel)]),
                 new FormularioRegistrarSuplencia((PantallaSuplenciaViewModel)porTipo[typeof(PantallaSuplenciaViewModel)]),
@@ -143,14 +164,25 @@ public sealed class CoberturaVisualEscritorioPruebas
                 new FormularioSenalAlerta((PantallaSenalesAlertaViewModel)porTipo[typeof(PantallaSenalesAlertaViewModel)]),
                 new FormularioDocumentoFinanciero((PantallaGestionDocumentalViewModel)porTipo[typeof(PantallaGestionDocumentalViewModel)]),
                 new FormularioVersionFirmadaDocumento((PantallaGestionDocumentalViewModel)porTipo[typeof(PantallaGestionDocumentalViewModel)]),
-                new FormularioParametroInstitucional((PantallaParametrosYFeriadosViewModel)porTipo[typeof(PantallaParametrosYFeriadosViewModel)]),
-                new FormularioVersionarParametro((PantallaParametrosYFeriadosViewModel)porTipo[typeof(PantallaParametrosYFeriadosViewModel)]),
-                new FormularioFeriado((PantallaParametrosYFeriadosViewModel)porTipo[typeof(PantallaParametrosYFeriadosViewModel)]),
-                new FormularioSelloBitacora((PantallaOperacionTecnicaViewModel)porTipo[typeof(PantallaOperacionTecnicaViewModel)]),
+                new FormularioParametroInstitucional((PantallaParametrosInstitucionalesViewModel)porTipo[typeof(PantallaParametrosInstitucionalesViewModel)]),
+                new FormularioVersionarParametro((PantallaParametrosNormativosViewModel)porTipo[typeof(PantallaParametrosNormativosViewModel)]),
+                new FormularioFeriado((PantallaCalendarioFeriadosViewModel)porTipo[typeof(PantallaCalendarioFeriadosViewModel)]),
+                new FormularioSelloBitacora((PantallaSelladoYMigracionBaseViewModel)porTipo[typeof(PantallaSelladoYMigracionBaseViewModel)]),
                 new FormularioNotaDebitoCredito((PantallaNotasDebitoCreditoViewModel)porTipo[typeof(PantallaNotasDebitoCreditoViewModel)]),
+                new PanelFormularioCuentaContable((PantallaContabilidadViewModel)porTipo[typeof(PantallaContabilidadViewModel)]),
+                new PanelFormularioMatrizContable((PantallaContabilidadViewModel)porTipo[typeof(PantallaContabilidadViewModel)]),
+                new FormularioAsientoManual((PantallaAsientosContablesViewModel)porTipo[typeof(PantallaAsientosContablesViewModel)]),
+                new FormularioRevisarAsiento((PantallaAsientosContablesViewModel)porTipo[typeof(PantallaAsientosContablesViewModel)]),
+                new FormularioReversoAsiento((PantallaAsientosContablesViewModel)porTipo[typeof(PantallaAsientosContablesViewModel)]),
+                new FormularioLiquidarRolPagos((PantallaNominaViewModel)porTipo[typeof(PantallaNominaViewModel)]),
+                new FormularioAprobarRolPagos((PantallaNominaViewModel)porTipo[typeof(PantallaNominaViewModel)]),
+                new FormularioRegistrarPresupuesto((PantallaPresupuestoViewModel)porTipo[typeof(PantallaPresupuestoViewModel)]),
+                new FormularioReformarPresupuesto((PantallaPresupuestoViewModel)porTipo[typeof(PantallaPresupuestoViewModel)]),
                 new FormularioEntidadSfn((PantallaEntidadesYCuentasViewModel)porTipo[typeof(PantallaEntidadesYCuentasViewModel)]),
                 new FormularioCuentaInstitucional((PantallaEntidadesYCuentasViewModel)porTipo[typeof(PantallaEntidadesYCuentasViewModel)]),
-                new FormularioEmitirEstadoFinanciero((PantallaEstadosFinancierosViewModel)porTipo[typeof(PantallaEstadosFinancierosViewModel)]),
+                new FormularioEmitirEstadoFinanciero(estados),
+                new FormularioFirmarEstadoFinanciero(estados, estadoEmitido),
+                new FormularioReemplazarEstadoFinanciero(estados, estadoEmitido),
             };
 
             using var aparienciaStub = new AparienciaMemoriaStub();

@@ -38,7 +38,10 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
         typeof(PantallaProductosCreditoViewModel),
         typeof(PantallaCanalesPagoViewModel),
         typeof(PantallaManualCreditoViewModel),
-        typeof(PantallaParametrosYFeriadosViewModel),
+        typeof(PantallaParametrosInstitucionalesViewModel),
+        typeof(PantallaParametrosNormativosViewModel),
+        typeof(PantallaTasasAlivioRequisitosViewModel),
+        typeof(PantallaCalendarioFeriadosViewModel),
         typeof(PantallaPoliticasRiesgoViewModel),
         typeof(PantallaNormasYAlertasViewModel),
         typeof(PantallaDivisionTerritorialViewModel),
@@ -111,7 +114,10 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 Assert.Contains(pantallas, p => p is PantallaProductosCreditoViewModel);
                 Assert.Contains(pantallas, p => p is PantallaCanalesPagoViewModel { SoloLectura: false, PuedeEscribir: true });
                 Assert.Contains(pantallas, p => p is PantallaManualCreditoViewModel);
-                Assert.Contains(pantallas, p => p is PantallaParametrosYFeriadosViewModel { SoloLectura: false, PuedeEscribir: true });
+                Assert.Contains(pantallas, p => p is PantallaParametrosInstitucionalesViewModel { SoloLectura: false, PuedeEscribir: true });
+                Assert.Contains(pantallas, p => p is PantallaParametrosNormativosViewModel { SoloLectura: false, PuedeEscribir: true });
+                Assert.Contains(pantallas, p => p is PantallaTasasAlivioRequisitosViewModel { SoloLectura: false, PuedeEscribir: true });
+                Assert.Contains(pantallas, p => p is PantallaCalendarioFeriadosViewModel { SoloLectura: false, PuedeEscribir: true });
                 Assert.Contains(pantallas, p => p is PantallaPoliticasRiesgoViewModel);
                 Assert.Contains(pantallas, p => p is PantallaNormasYAlertasViewModel);
                 Assert.DoesNotContain(pantallas, p => p is PantallaAuditoriasYHallazgosViewModel);
@@ -143,7 +149,10 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 Assert.Contains(pantallas, p => p is PantallaOficialYPlanPrevencionViewModel { SoloLectura: true, PuedeEscribir: false });
                 Assert.Contains(pantallas, p => p is PantallaIncidentesSeguridadViewModel { SoloLectura: true, PuedeEscribir: false });
                 Assert.Contains(pantallas, p => p is PantallaCanalesPagoViewModel { SoloLectura: true, PuedeEscribir: false });
-                Assert.Contains(pantallas, p => p is PantallaParametrosYFeriadosViewModel { SoloLectura: true, PuedeEscribir: false });
+                Assert.Contains(pantallas, p => p is PantallaParametrosInstitucionalesViewModel { SoloLectura: true, PuedeEscribir: false });
+                Assert.Contains(pantallas, p => p is PantallaParametrosNormativosViewModel { SoloLectura: true, PuedeEscribir: false });
+                Assert.Contains(pantallas, p => p is PantallaTasasAlivioRequisitosViewModel { SoloLectura: true, PuedeEscribir: false });
+                Assert.Contains(pantallas, p => p is PantallaCalendarioFeriadosViewModel { SoloLectura: true, PuedeEscribir: false });
 
                 Assert.DoesNotContain(pantallas, p => p is PantallaDignatariosYRequisitosViewModel);
                 Assert.DoesNotContain(pantallas, p => p is PantallaMultasSociosViewModel);
@@ -405,7 +414,7 @@ public sealed class CumplimientoPrivacidadAuditoriaYConfigEscritorioPruebas
                 await manual.VersionarManualCommand.ExecuteAsync(null);
 
                 // 17. D12 Parámetros y feriados (9 RPCs)
-                var param = Pant<PantallaParametrosYFeriadosViewModel>(comp);
+                var param = Pant<PantallaParametrosNormativosViewModel>(comp);
                 comp.ModeloPrincipal.AbrirPantallaCommand.Execute(param);
                 await param.ConsultarParametrosCommand.ExecuteAsync(null);
                 param.CodigoParametro = "TOPE_EFECTIVO";

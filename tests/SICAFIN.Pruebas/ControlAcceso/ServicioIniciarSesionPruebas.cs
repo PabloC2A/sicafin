@@ -381,7 +381,8 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
                     CertificadoCaInterna = certCa,
                     HuellaSpkiCaSha256 = CanalServicio.CalcularHuellaSpki(certCa),
                 },
-                typeof(ServicioIniciarSesionPruebas).Assembly);
+                static _ => new PantallaAutorizadaPrueba(),
+                static _ => new PantallaRestringidaPrueba());
 
             await SesionAvalonia.EjecutarAsync(async () =>
             {
@@ -1363,11 +1364,11 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
             Func<ITransaccionUnidadDeTrabajo, CancellationToken, Task<SICAFIN.Dominio.Comun.Resultado<T>>> registroSecuencial,
             CancellationToken ct = default)
         {
-            await transaccionRechazada.Deshacer(CancellationToken.None);
+            await transaccionRechazada.Deshacer(TestContext.Current.CancellationToken);
             await transaccionRechazada.DisposeAsync();
             alEntrarASecuencial();
-            await using var txSecuencial = await interno.Iniciar(CancellationToken.None);
-            return await registroSecuencial(txSecuencial, CancellationToken.None);
+            await using var txSecuencial = await interno.Iniciar(TestContext.Current.CancellationToken);
+            return await registroSecuencial(txSecuencial, TestContext.Current.CancellationToken);
         }
     }
 

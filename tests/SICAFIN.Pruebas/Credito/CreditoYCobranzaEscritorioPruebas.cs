@@ -67,7 +67,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
                 Assert.True(cobranza.PuedeSimularPrecancelacion);
                 Assert.True(cobranza.PuedePrecancelar);
                 Assert.True(cobranza.PuedeVerPrecancelacion);
-                Assert.Equal(2, cobranza.IndicePestana);
+                Assert.Equal(1, cobranza.IndicePestana);
             }
 
             using (var compAuditor = new Composicion(new TransporteAcceso(
@@ -143,7 +143,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             solicitudVm.PoliticaRetencionId = Guid.CreateVersion7().ToString("D");
             await using (var pdf = new MemoryStream(Encoding.UTF8.GetBytes("solicitud-firmada")))
             {
-                await solicitudVm.CargarDocumentoExpedienteAsync("solicitud.pdf", pdf, CancellationToken.None);
+                await solicitudVm.CargarDocumentoExpedienteAsync("solicitud.pdf", pdf, TestContext.Current.CancellationToken);
             }
             Assert.Equal("solicitud.pdf", solicitudVm.NombreArchivoAdjunto);
             await solicitudVm.AdjuntarDocumentoCommand.ExecuteAsync(null);
@@ -153,7 +153,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             var liberarLectura = new TaskCompletionSource();
             await using (var flujoLento = new StreamBloqueado(lecturaIniciada, liberarLectura.Task))
             {
-                var tareaCarga = solicitudVm.CargarDocumentoExpedienteAsync("otro.pdf", flujoLento, CancellationToken.None);
+                var tareaCarga = solicitudVm.CargarDocumentoExpedienteAsync("otro.pdf", flujoLento, TestContext.Current.CancellationToken);
                 await lecturaIniciada.Task;
                 solicitudVm.CambiarUsuario(Guid.CreateVersion7());
                 liberarLectura.SetResult();
@@ -166,7 +166,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             var liberarSeparada = new TaskCompletionSource();
             await using (var flujoSeparado = new StreamBloqueado(lecturaSeparada, liberarSeparada.Task))
             {
-                var cargaSeparada = solicitudVm.CargarDocumentoExpedienteAsync("separado.pdf", flujoSeparado, CancellationToken.None);
+                var cargaSeparada = solicitudVm.CargarDocumentoExpedienteAsync("separado.pdf", flujoSeparado, TestContext.Current.CancellationToken);
                 await lecturaSeparada.Task;
                 solicitudVm.DesconectarSelectorArchivo();
                 liberarSeparada.SetResult();
@@ -488,6 +488,43 @@ public sealed class CreditoYCobranzaEscritorioPruebas
         await acceso.IniciarSesionCommand.ExecuteAsync(null);
         Assert.True(comp.ModeloPrincipal.EstaAutenticado, acceso.MensajeError);
     }
+
+    [Fact]
+    public Task AperturaCargaMoraYAccionesVinculanElCreditoDeCadaFila() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteCreditoCompleto();
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-cobranza-fase6");
+            using var modelo = new PantallaCobranzaYPrecancelacionViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+
+            var cargado = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            modelo.PropertyChanged += (_, cambio) =>
+            {
+                if (cambio.PropertyName == nameof(modelo.TotalCreditosEnMora))
+                {
+                    cargado.TrySetResult();
+                }
+            };
+            modelo.NotificarApertura();
+            await cargado.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            Assert.Contains("ConsultarMora", transporte.Metodos);
+            Assert.Equal(8, modelo.PaginadorMora.Elementos.Count);
+            var paraGestion = modelo.PaginadorMora.Elementos[0];
+            var paraDiferir = modelo.PaginadorMora.Elementos[1];
+
+            modelo.AbrirGestionDeFilaCommand.Execute(paraGestion);
+            Assert.IsType<FormularioRegistrarGestionCobranza>(modelo.ModeloFormularioFlotante);
+            Assert.Equal(paraGestion.CreditoId, modelo.CreditoGestionId);
+            modelo.CerrarFormularioFlotanteCommand.Execute(null);
+
+            modelo.AbrirDiferimientoExtraordinarioCommand.Execute(paraDiferir);
+            Assert.IsType<FormularioDiferimientoExtraordinario>(modelo.ModeloFormularioFlotante);
+            Assert.Equal(paraDiferir.CreditoId, modelo.CreditoDiferimientoId);
+            Assert.Contains(paraDiferir.NumeroOperacion, modelo.ResumenCreditoDiferimiento, StringComparison.Ordinal);
+            Assert.DoesNotContain(paraDiferir.CreditoId, modelo.ResumenCreditoDiferimiento, StringComparison.OrdinalIgnoreCase);
+        });
 
     private sealed class TransporteAcceso(string rol, params string[] permisos) : HttpMessageHandler
     {

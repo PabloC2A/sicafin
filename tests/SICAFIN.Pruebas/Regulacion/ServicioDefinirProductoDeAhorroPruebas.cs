@@ -1941,7 +1941,7 @@ public sealed class NormasYParametrosTlsPruebas : BaseDePrueba
         }
         finally
         {
-            await aplicacion.StopAsync(CancellationToken.None);
+            await aplicacion.StopAsync(TestContext.Current.CancellationToken);
         }
     }
 

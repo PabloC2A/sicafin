@@ -1,7 +1,8 @@
-﻿using System.Diagnostics;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
+using SICAFIN.Escritorio.Controles.Dialogos;
+using SICAFIN.Escritorio.Navegacion;
 
 namespace SICAFIN.Escritorio;
 
@@ -57,7 +58,16 @@ public sealed partial class MainWindow : Window
         if (DataContext is MainWindowViewModel vm
             && DebePosponerCierre(e.CloseReason, vm.HayComandoEscrituraSinResolver))
         {
-            vm.MensajeEstado = "Hay una operación de escritura pendiente. Espere a que termine o verifique su resultado antes de cerrar.";
+            const string mensaje = "Hay una operación de escritura pendiente. Espere a que termine o verifique su resultado antes de cerrar.";
+            if (vm.EstaAutenticado)
+            {
+                vm.MensajeEstado = mensaje;
+            }
+            else
+            {
+                vm.MostrarNotificacion(TipoNotificacion.Error, mensaje, "Verificación pendiente");
+            }
+
             e.Cancel = true;
             return;
         }
@@ -69,7 +79,6 @@ public sealed partial class MainWindow : Window
         motivo == WindowCloseReason.WindowClosing && escrituraSinResolver;
 
     /// <inheritdoc />
-
     protected override void OnClosed(EventArgs e)
     {
         PositionChanged -= AlCambiarPosicion;
@@ -92,13 +101,6 @@ public sealed partial class MainWindow : Window
     // cerrar la aplicación, así que se registra y la ventana principal sigue abierta.
     private async void AbrirAcercaDe(object? sender, EventArgs e)
     {
-        try
-        {
-            await new VentanaAcercaDe().ShowDialog(this).ConfigureAwait(true);
-        }
-        catch (InvalidOperationException error)
-        {
-            Trace.TraceError("No se pudo abrir «Acerca de SICAFIN»: {0}", error.GetType().Name);
-        }
+        await PresentadorAcercaDe.MostrarAsync(this).ConfigureAwait(true);
     }
 }

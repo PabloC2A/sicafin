@@ -145,35 +145,45 @@ public sealed class PlanCuentasEscritorioPruebas : BaseDePrueba
                 {
                     ventana.Show();
                     Dispatcher.UIThread.RunJobs();
-                    var formulario = Assert.IsType<Border>(vista.FindControl<Border>("FormularioCuenta"));
                     var tabla = Assert.IsType<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>(
                         vista.FindControl<SICAFIN.Escritorio.Controles.Tablas.TablaEstandar>("TablaPlanCuentas"));
                     Assert.Equal(840, tabla.AnchoMinimoContenido);
                     Assert.Contains(Assert.IsType<Grid>(tabla.Encabezado).Children.OfType<TextBlock>(),
                         texto => texto.Text == "NIVEL" && texto.TextAlignment == Avalonia.Media.TextAlignment.Center);
-                    var grillas = formulario.GetVisualDescendants().OfType<GrillaCamposAdaptativa>().ToArray();
-                    var campos = grillas[0];
-                    var opciones = Assert.Single(grillas, grilla => grilla.Children.OfType<CheckBox>().Count() == 3);
-                    Assert.Equal(3, campos.ColumnDefinitions.Count);
-                    Assert.Equal(3, opciones.ColumnDefinitions.Count);
-                    Assert.Equal(2, Grid.GetColumn(opciones.Children[2]));
-                    ventana.Width = 700;
-                    Dispatcher.UIThread.RunJobs();
-                    Assert.Equal(2, campos.ColumnDefinitions.Count);
-                    Assert.Equal(2, opciones.ColumnDefinitions.Count);
-                    Assert.Equal(1, Grid.GetRow(opciones.Children[2]));
-                    ventana.Width = 480;
-                    Dispatcher.UIThread.RunJobs();
-                    Assert.Single(campos.ColumnDefinitions);
-                    Assert.Single(opciones.ColumnDefinitions);
-                    Assert.Equal(2, Grid.GetRow(opciones.Children[2]));
-                    var codigo = Assert.IsType<TextBox>(vista.FindControl<TextBox>("CodigoCuenta"));
-                    codigo.Text = "110198";
-                    var naturaleza = Assert.IsType<ComboBox>(vista.FindControl<ComboBox>("NaturalezaCuenta"));
-                    naturaleza.SelectedIndex = 0;
-                    Dispatcher.UIThread.RunJobs();
-                    Assert.Equal("110198", vm.Cuenta.Codigo);
-                    Assert.Equal("D", vm.Cuenta.Naturaleza);
+                    var panelCuenta = new PanelCuentaContable { DataContext = new PanelFormularioCuentaContable(vm) };
+                    var ventanaPanel = new Window { Content = panelCuenta, Width = 1280, Height = 850 };
+                    try
+                    {
+                        ventanaPanel.Show();
+                        Dispatcher.UIThread.RunJobs();
+                        var grillas = panelCuenta.GetVisualDescendants().OfType<GrillaCamposAdaptativa>().ToArray();
+                        var campos = grillas[0];
+                        var opciones = Assert.Single(grillas, grilla => grilla.Children.OfType<CheckBox>().Count() == 3);
+                        Assert.Equal(3, campos.ColumnDefinitions.Count);
+                        Assert.Equal(3, opciones.ColumnDefinitions.Count);
+                        Assert.Equal(2, Grid.GetColumn(opciones.Children[2]));
+                        ventanaPanel.Width = 700;
+                        Dispatcher.UIThread.RunJobs();
+                        Assert.Equal(2, campos.ColumnDefinitions.Count);
+                        Assert.Equal(2, opciones.ColumnDefinitions.Count);
+                        Assert.Equal(1, Grid.GetRow(opciones.Children[2]));
+                        ventanaPanel.Width = 480;
+                        Dispatcher.UIThread.RunJobs();
+                        Assert.Single(campos.ColumnDefinitions);
+                        Assert.Single(opciones.ColumnDefinitions);
+                        Assert.Equal(2, Grid.GetRow(opciones.Children[2]));
+                        var codigo = Assert.IsType<TextBox>(panelCuenta.FindControl<TextBox>("CodigoCuenta"));
+                        codigo.Text = "110198";
+                        var naturaleza = Assert.IsType<ComboBox>(panelCuenta.FindControl<ComboBox>("NaturalezaCuenta"));
+                        naturaleza.SelectedIndex = 0;
+                        Dispatcher.UIThread.RunJobs();
+                        Assert.Equal("110198", vm.Cuenta.Codigo);
+                        Assert.Equal("D", vm.Cuenta.Naturaleza);
+                    }
+                    finally
+                    {
+                        ventanaPanel.Close();
+                    }
                     vm.Cuenta.Nombre = "Cuenta individual";
                     vm.Cuenta.Nivel = "4";
                     vm.Cuenta.CodigoPadre = "1101";

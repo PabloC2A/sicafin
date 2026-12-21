@@ -27,8 +27,13 @@
           <TextBlock Text="Filtrar por ente" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
           <TextBlock x:Name="EtiquetaCodigoEnte" Text="Código del ente" Classes="etiqueta-campo" />
           <DockPanel LastChildFill="True">
-            <Button x:Name="ConsultarCatalogos" DockPanel.Dock="Right" Margin="12,0,0,0"
-                    Classes="boton-primario" Content="Consultar catálogos" Command="{Binding ConsultarCommand}" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
+              <Button Classes="boton-secundario" Content="Limpiar"
+                      Command="{Binding LimpiarFiltroCommand}"
+                      IsVisible="{Binding CodigoEnte, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <Button x:Name="ConsultarCatalogos"
+                      Classes="boton-primario" Content="Consultar catálogos" Command="{Binding ConsultarCommand}" />
+            </StackPanel>
             <TextBox x:Name="CodigoEnte" MaxLength="200" Text="{Binding CodigoEnte, Mode=TwoWay}"
                      PlaceholderText="Código del ente, por ejemplo SEPS" AutomationProperties.LabeledBy="{Binding #EtiquetaCodigoEnte}" />
           </DockPanel>
@@ -36,21 +41,20 @@
                      Classes="ayuda-campo" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
-      <StackPanel Spacing="8" IsVisible="{Binding TieneErrorConsulta}">
-        <ui:FAInfoBar IsOpen="{Binding TieneErrorConsulta}" Severity="Error" IsClosable="False"
-                      AutomationProperties.Name="Error al consultar catálogos" AutomationProperties.LiveSetting="Polite">
-          <SelectableTextBlock Text="{Binding ErrorConsulta}" TextWrapping="Wrap" />
-        </ui:FAInfoBar>
-        <Button Classes="boton-secundario" HorizontalAlignment="Left" Content="Reintentar consulta"
-                Command="{Binding ConsultarCommand}" AutomationProperties.Name="Reintentar consulta de catálogos" />
-      </StackPanel>
+      <ui:FAInfoBar IsOpen="{Binding TieneErrorConsulta}" Severity="Error" IsClosable="False"
+                    Title="No se pudo consultar los catálogos"
+                    AutomationProperties.Name="Error al consultar catálogos" AutomationProperties.LiveSetting="Polite">
+        <SelectableTextBlock Text="{Binding ErrorConsulta}" TextWrapping="Wrap" />
+        <ui:FAInfoBar.ActionButton>
+          <Button Content="Reintentar consulta"
+                  Command="{Binding ConsultarCommand}" AutomationProperties.Name="Reintentar consulta de catálogos" />
+        </ui:FAInfoBar.ActionButton>
+      </ui:FAInfoBar>
       <ui:FAProgressRing Width="22" Height="22" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando la operación actual" AutomationProperties.LiveSetting="Polite" />
-      <Border Classes="tarjeta" IsVisible="{Binding Catalogos.Count}">
-        <diseno:GrillaCamposAdaptativa ColumnasMaximas="2" AnchoMinimoColumna="180" ColumnSpacing="12" RowSpacing="8">
-          <tarjetas:TarjetaKpi Etiqueta="Catálogos encontrados" Valor="{Binding Catalogos.Count}" />
-          <tarjetas:TarjetaKpi Etiqueta="Entes representados" Valor="{Binding ConteoEntes}" />
-        </diseno:GrillaCamposAdaptativa>
-      </Border>
+      <diseno:GrillaCamposAdaptativa IsVisible="{Binding Catalogos.Count}" ColumnasMaximas="2" AnchoMinimoColumna="180" ColumnSpacing="12" RowSpacing="8">
+        <tarjetas:TarjetaKpi Etiqueta="Catálogos encontrados" Valor="{Binding Catalogos.Count}" />
+        <tarjetas:TarjetaKpi Etiqueta="Entes representados" Valor="{Binding ConteoEntes}" />
+      </diseno:GrillaCamposAdaptativa>
       <prim:EstadoVacio Icono="BandejaVacia" Titulo="Sin resultados para mostrar"
                         Mensaje="{Binding MensajeCatalogosVacios}" MostrarAccion="False">
         <prim:EstadoVacio.IsVisible>
@@ -66,7 +70,7 @@
           <TextBlock Text="Catálogos registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
           <tablas:TablaEstandar AnchoMinimoContenido="700">
             <tablas:TablaEstandar.Encabezado>
-              <Grid ColumnDefinitions="*,1.5*,90,100,125" ColumnSpacing="12">
+              <Grid ColumnDefinitions="1.4*,1.4*,95,105,130" ColumnSpacing="12">
                 <TextBlock Text="CATÁLOGO" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="1" Text="ENTE" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="2" Text="NÚMERO" Classes="encabezado-lista-entidad" TextAlignment="Center" />
@@ -79,7 +83,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="d13:CatalogoExternoDatosContrato">
                     <Border Classes="fila-datos">
-                      <Grid ColumnDefinitions="*,1.5*,90,100,125" ColumnSpacing="12">
+                      <Grid ColumnDefinitions="1.4*,1.4*,95,105,130" ColumnSpacing="12">
                         <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Text="{Binding EnteNombre}" TextWrapping="Wrap" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="2" Text="{Binding Numero}" Classes="entidad-mono" TextAlignment="Center" TextWrapping="Wrap" VerticalAlignment="Center" />

@@ -147,7 +147,7 @@ public sealed class ActasArqueoEscritorioPruebas
             using var bloqueos = new PantallaBloqueosCuentaViewModel(canal);
             bloqueos.CambiarUsuario(Guid.CreateVersion7());
             await using var flujoOficio = new FlujoRetenido();
-            var cargaOficio = bloqueos.CargarOficioAsync("oficio-anterior.pdf", flujoOficio, CancellationToken.None);
+            var cargaOficio = bloqueos.CargarOficioAsync("oficio-anterior.pdf", flujoOficio, TestContext.Current.CancellationToken);
             await flujoOficio.Iniciada;
             bloqueos.CambiarUsuario(Guid.CreateVersion7());
             var oficioCancelado = flujoOficio.Token.IsCancellationRequested;
@@ -159,7 +159,7 @@ public sealed class ActasArqueoEscritorioPruebas
             using var socios = new PantallaAdmisionSocioViewModel(canal);
             socios.CambiarUsuario(Guid.CreateVersion7());
             await using var flujoSol = new FlujoRetenido();
-            var cargaSol = socios.CargarSolicitudAdmisionAsync("solicitud-anterior.pdf", flujoSol, CancellationToken.None);
+            var cargaSol = socios.CargarSolicitudAdmisionAsync("solicitud-anterior.pdf", flujoSol, TestContext.Current.CancellationToken);
             await flujoSol.Iniciada;
             socios.CambiarUsuario(Guid.CreateVersion7());
             var solicitudCancelada = flujoSol.Token.IsCancellationRequested;
@@ -213,8 +213,8 @@ public sealed class ActasArqueoEscritorioPruebas
         public string Nombre => _turnos?.NombreActa ?? _supervision!.NombreActaSorpresiva;
         public IAsyncRelayCommand Elegir => _turnos?.ElegirActaCommand ?? _supervision!.ElegirActaSorpresivaCommand;
         public Task Cargar(string nombre, Stream flujo) => _turnos is { } turnos
-            ? turnos.CargarActaAsync(nombre, flujo, CancellationToken.None)
-            : _supervision!.CargarActaSorpresivaAsync(nombre, flujo, CancellationToken.None);
+            ? turnos.CargarActaAsync(nombre, flujo, TestContext.Current.CancellationToken)
+            : _supervision!.CargarActaSorpresivaAsync(nombre, flujo, TestContext.Current.CancellationToken);
         public Task Cerrar() => _turnos is { } turnos
             ? turnos.CerrarTurnoConArqueoCommand.ExecuteAsync(null)
             : _supervision!.CerrarArqueoSorpresivoCommand.ExecuteAsync(null);
@@ -255,7 +255,7 @@ public sealed class ActasArqueoEscritorioPruebas
             }
 
             // Simula un proveedor que termina la lectura aunque ya recibió cancelación.
-            return await base.ReadAsync(buffer, CancellationToken.None);
+            return await base.ReadAsync(buffer, TestContext.Current.CancellationToken);
         }
     }
 

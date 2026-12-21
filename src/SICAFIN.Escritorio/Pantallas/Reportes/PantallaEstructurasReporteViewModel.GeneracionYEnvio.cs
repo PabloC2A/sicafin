@@ -51,12 +51,17 @@ public sealed partial class PantallaEstructurasReporteViewModel
             return;
         }
 
+        if (string.IsNullOrWhiteSpace(PeriodoPrepararId))
+        {
+            VincularPeriodoDeSesion();
+        }
+
         var perTexto = PeriodoPrepararId;
         if (!FormatosOperativos.TryParseUuid(perTexto, out var periodoId)
             || string.IsNullOrWhiteSpace(CodigoEstructuraPreparar)
             || !FormatosOperativos.TryParseUuidOpcional(ReemplazaEmisionId, out var reemplazaId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador del período contable, código de estructura y identificador opcional de reemplazo.");
+            PublicarAviso(TipoNotificacion.Error, "Seleccione una estructura y vincule un período contable válido antes de generar el archivo.");
             return;
         }
 
@@ -85,16 +90,19 @@ public sealed partial class PantallaEstructurasReporteViewModel
             static r => r.Exito && r.Resultado is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo preparar la estructura." },
             r =>
             {
+                var res = r.Resultado!;
+                RegistrarResultadoSesion("Preparación confirmada", solicitud.CodigoEstructura,
+                    $"Estructura {solicitud.CodigoEstructura} · versión {res.Version} · {EstadoVisible(res.Estado)}");
                 if (version != _versionPreparacion)
                 {
                     return;
                 }
 
-                var res = r.Resultado!;
                 Canal.Operativo.UltimoPeriodoContableId = res.PeriodoContableId;
                 Canal.Operativo.UltimoReporteEmitidoId = res.ReporteEmitidoId;
                 ReporteEnvioId = res.ReporteEmitidoId;
                 _reportePreparado = res.ReporteEmitidoId;
+
 
                 _archivoGeneradoBytes = null;
                 _archivoGeneradoNombre = string.Empty;
@@ -181,7 +189,7 @@ public sealed partial class PantallaEstructurasReporteViewModel
         var repTexto = ReporteEnvioId;
         if (!FormatosOperativos.TryParseUuid(repTexto, out var reporteId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido de reporte emitido.");
+            PublicarAviso(TipoNotificacion.Error, "Genere el archivo de la estructura antes de registrar su envío.");
             return;
         }
 
@@ -199,6 +207,7 @@ public sealed partial class PantallaEstructurasReporteViewModel
             FechaEnvioUtc = fechaEnvio,
         };
 
+        var codigoPreparado = CodigoEstructuraPreparar;
         await EjecutarEscrituraAsync(
             "D10.RegistrarEnvioEstructura",
             async (id, token) =>
@@ -212,6 +221,8 @@ public sealed partial class PantallaEstructurasReporteViewModel
             r =>
             {
                 var d = r.Resultado!;
+                var codigo = string.IsNullOrWhiteSpace(d.CodigoEstructura) ? codigoPreparado : d.CodigoEstructura;
+                RegistrarResultadoSesion("Envío registrado", codigo, $"Estructura {codigo} · {EstadoVisible(d.EstadoEmision)}");
                 if (ReporteEnvioId != repTexto)
                 {
                     return;
@@ -236,7 +247,7 @@ public sealed partial class PantallaEstructurasReporteViewModel
             || string.IsNullOrWhiteSpace(AcuseRecibo)
             || !FormatosOperativos.TryParseUuidOpcional(AcuseArchivoId, out var archivoId))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador del reporte emitido, número de acuse y identificador opcional del archivo.");
+            PublicarAviso(TipoNotificacion.Error, "Genere el archivo de la estructura e ingrese el número de acuse para registrarlo.");
             return;
         }
 

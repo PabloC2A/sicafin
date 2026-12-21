@@ -6,7 +6,7 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelOficinaInstitucional"
              x:DataType="pan:FormularioOficinaInstitucional">
-  <dialogos:DialogoFormulario Classes="formulario-lateral"
+  <dialogos:DialogoFormulario
                               Titulo="Editar oficina"
                               Subtitulo="Actualice la ubicación y los datos operativos de la oficina única."
                               TextoAceptar="Guardar cambios"

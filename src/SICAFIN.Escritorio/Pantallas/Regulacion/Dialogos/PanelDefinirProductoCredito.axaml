@@ -18,9 +18,9 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
-        <StackPanel Spacing="4">
-          <TextBlock Text="{Binding Pantalla.Referencias.Aviso}" TextWrapping="Wrap" IsVisible="{Binding Pantalla.Referencias.Aviso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          <Button Content="Recargar catálogos" Command="{Binding Pantalla.Referencias.RecargarCommand}" />
+        <StackPanel Spacing="4" IsVisible="{Binding Pantalla.Referencias.Aviso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Text="{Binding Pantalla.Referencias.Aviso}" TextWrapping="Wrap" Classes="ayuda-campo" />
+          <Button Classes="boton-secundario" HorizontalAlignment="Left" Content="Recargar catálogos" Command="{Binding Pantalla.Referencias.RecargarCommand}" />
         </StackPanel>
         <TextBlock Text="Identificación del producto" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
         <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
@@ -46,15 +46,19 @@
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.ResolucionesDisponibles}"
-                      SelectedItem="{Binding Pantalla.ResolucionDefinicionSeleccionada}"
-                      HorizontalAlignment="Stretch"
-                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
-                      AutomationProperties.Name="Resolución aprobatoria" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.ResolucionesDisponibles}"
+                                   ElementoSeleccionado="{Binding Pantalla.ResolucionDefinicionSeleccionada, Mode=TwoWay}"
+                                   PropiedadEtiqueta="Etiqueta"
+                                   MarcadorPosicion="Seleccione o busque una resolución"
+                                   AutomationProperties.Name="Resolución aprobatoria" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Segmento existente" Classes="etiqueta-campo" />
-            <ComboBox ItemsSource="{Binding Pantalla.Referencias.Segmentos}" SelectedValue="{Binding Pantalla.SegmentoId, Mode=TwoWay, Converter={x:Static pan:CatalogoReferenciasRegulacion.SeleccionEstable}}" SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionReferenciaRegulacion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionReferenciaRegulacion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Segmentos" />
+            <form:SelectorBuscable Elementos="{Binding Pantalla.Referencias.Segmentos}"
+                                   ElementoSeleccionado="{Binding Pantalla.SegmentoSeleccionado, Mode=TwoWay}"
+                                   PropiedadEtiqueta="Etiqueta"
+                                   MarcadorPosicion="Seleccione o busque un segmento"
+                                   AutomationProperties.Name="Segmentos" />
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
 
@@ -66,11 +70,11 @@
             <form:CampoTexto Etiqueta="Tasa efectiva máxima (%)" Texto="{Binding Pantalla.NuevoSegmentoTasaMaxTexto}" />
             <StackPanel Spacing="4">
               <TextBlock Text="Norma de respaldo *" Classes="etiqueta-campo" />
-              <ComboBox ItemsSource="{Binding Pantalla.NormasDisponibles}"
-                        SelectedItem="{Binding Pantalla.NuevoSegmentoNormaSeleccionada}"
-                        HorizontalAlignment="Stretch"
-                        DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionNormaCatalogo}"
-                        AutomationProperties.Name="Norma de respaldo del segmento" />
+              <form:SelectorBuscable Elementos="{Binding Pantalla.NormasDisponibles}"
+                                     ElementoSeleccionado="{Binding Pantalla.NuevoSegmentoNormaSeleccionada, Mode=TwoWay}"
+                                     PropiedadEtiqueta="Etiqueta"
+                                     MarcadorPosicion="Seleccione o busque una norma"
+                                     AutomationProperties.Name="Norma de respaldo del segmento" />
             </StackPanel>
             <StackPanel Spacing="4">
               <TextBlock x:Name="EtiquetaDesdeSegmento" Text="Segmento vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" TextWrapping="Wrap" />

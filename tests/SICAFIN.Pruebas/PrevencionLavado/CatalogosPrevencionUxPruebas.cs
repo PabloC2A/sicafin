@@ -16,6 +16,30 @@ public sealed class CatalogosPrevencionUxPruebas
         AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "SICAFIN.Escritorio", "Pantallas", "PrevencionLavado");
 
     [Theory]
+    [InlineData("ListasControl")]
+    [InlineData("FactoresRiesgo")]
+    [InlineData("SenalesAlerta")]
+    public void AccionesDeFilaMuestranDetalleCentrado(string pantalla)
+    {
+        var documento = XDocument.Load(Path.Combine(DirectorioCatalogos, $"Pantalla{pantalla}.axaml"));
+        var encabezado = Assert.Single(documento.Descendants(), e => (string?)e.Attribute("Text") == "ACCIONES");
+        Assert.Equal("Center", (string?)encabezado.Attribute("TextAlignment"));
+        var boton = Assert.Single(documento.Descendants(), e => ((string?)e.Attribute("Classes"))?.Contains("boton-accion-fila", StringComparison.Ordinal) == true);
+        Assert.Equal("Ver detalle", (string?)boton.Attribute("AutomationProperties.Name"));
+        Assert.Contains(boton.Descendants(), e => e.Name.LocalName == "Flyout");
+    }
+
+    [Theory]
+    [InlineData("ListasControl")]
+    [InlineData("FactoresRiesgo")]
+    [InlineData("SenalesAlerta")]
+    public void CatalogosNoIncluyenKpiSolitaria(string pantalla)
+    {
+        var documento = XDocument.Load(Path.Combine(DirectorioCatalogos, $"Pantalla{pantalla}.axaml"));
+        Assert.DoesNotContain(documento.Descendants(), e => e.Name.LocalName == "TarjetaKpi");
+    }
+
+    [Theory]
     [InlineData("FactoresRiesgo", "TablaFactoresRiesgo", "PaginadorFactores")]
     [InlineData("ListasControl", "TablaListasControl", "PaginadorListas")]
     [InlineData("SenalesAlerta", "TablaSenalesAlerta", "PaginadorSenales")]
@@ -73,7 +97,7 @@ public sealed class CatalogosPrevencionUxPruebas
                 var tabla = Assert.Single(vista.GetVisualDescendants().OfType<TablaEstandar>(), t => t.IsEffectivelyVisible);
                 Assert.Single(Assert.Single(tabla.GetVisualDescendants().OfType<ListBox>()).Items);
                 Assert.True(tabla.Bounds.Width > 0 && tabla.Bounds.Width <= ancho);
-                Assert.Contains(vista.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "1");
+                Assert.DoesNotContain(vista.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Versiones consultadas" || t.Text == "Factores consultados" || t.Text == "Señales consultadas");
             }
             finally { ventana.Close(); }
         }

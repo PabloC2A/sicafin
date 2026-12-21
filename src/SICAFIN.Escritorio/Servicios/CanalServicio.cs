@@ -228,7 +228,13 @@ public sealed class CanalServicio : IDisposable
 
     internal void LiberarCapturaPantalla() => Volatile.Write(ref _capturaPantalla, 0);
 
-    internal DateTime CalcularPlazoUtc(TimeSpan duracion) => _reloj.GetUtcNow().Add(duracion).UtcDateTime;
+    internal DateTime CalcularPlazoUtc(TimeSpan duracion)
+    {
+        var ahoraSistema = TimeProvider.System.GetUtcNow();
+        var ahoraReloj = _reloj.GetUtcNow();
+        var baseUtc = ahoraReloj > ahoraSistema ? ahoraReloj : ahoraSistema;
+        return baseUtc.Add(duracion).UtcDateTime;
+    }
 
     // El rechazo de sesión confirma que el servicio respondió a este RPC de solo lectura.
     // La solicitud va por el canal TLS sin interceptor, token ni identificador de comando.

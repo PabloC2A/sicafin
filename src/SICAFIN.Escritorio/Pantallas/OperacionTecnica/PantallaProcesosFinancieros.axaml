@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
+             x:Class="SICAFIN.Escritorio.Pantallas.PantallaProcesosFinancieros"
+             x:DataType="pan:PantallaProcesosFinancierosViewModel">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,24,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Procesos financieros"
+                               RutaNavegacion="Inicio › Administración › Sistema › Operación técnica › Procesos financieros"
+                               Subtitulo="Ejecute devengo diario, capitalización mensual y generación de mora con confirmación previa." />
+      <ui:FAProgressRing Width="22" Height="22" HorizontalAlignment="Left"
+                         IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
+                         AutomationProperties.Name="Procesando la operación actual"
+                         AutomationProperties.LiveSetting="Polite" />
+      <Border Classes="banner-informativo">
+        <TextBlock Text="Área técnica exclusiva para administración. Cada proceso modifica saldos y solicita confirmación previa."
+                   TextWrapping="Wrap" />
+      </Border>
+
+      <diseno:GrillaCamposAdaptativa AnchoMinimoColumna="220" ColumnasMaximas="2" ColumnSpacing="12" RowSpacing="12">
+        <tarjetas:TarjetaKpi Etiqueta="Procesos ejecutados (sesión)" Valor="{Binding CantidadProcesosFinancierosVisible}" />
+        <tarjetas:TarjetaKpi Etiqueta="Último proceso" Valor="{Binding UltimoProcesoFinancieroVisible}" />
+      </diseno:GrillaCamposAdaptativa>
+
+      <diseno:GrillaCamposAdaptativa AnchoMinimoColumna="280" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="16">
+        <Border Classes="tarjeta" IsEnabled="{Binding PuedeDevengarInteres}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Devengar interés diario de ahorro" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Fecha de devengo (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+              <form:CampoFecha SelectedDate="{Binding DevengoFecha, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                               AutomationProperties.Name="Fecha de devengo" />
+            </StackPanel>
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Ejecutar devengo diario"
+                    Command="{Binding SolicitarDevengoCommand}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="tarjeta" IsEnabled="{Binding PuedeCapitalizarIntereses}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Capitalizar intereses de ahorro" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Fecha de cierre de mes (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+              <form:CampoFecha SelectedDate="{Binding CapitalizacionFecha, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                               AutomationProperties.Name="Fecha de cierre de mes" />
+            </StackPanel>
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Ejecutar capitalización"
+                    Command="{Binding SolicitarCapitalizacionCommand}" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="tarjeta" IsEnabled="{Binding PuedeGenerarMora}">
+          <StackPanel Spacing="12">
+            <TextBlock Text="Generar mora y debitar cuotas vencidas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <StackPanel Spacing="4">
+              <TextBlock Text="Fecha de corte (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+              <form:CampoFecha SelectedDate="{Binding MoraFechaCorte, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                               AutomationProperties.Name="Fecha de corte" />
+            </StackPanel>
+            <TextBlock Text="Esta pantalla no ofrece un selector de créditos para autorizar débitos. Sin créditos seleccionados, el proceso no debita cuotas."
+                       Classes="ayuda-campo" TextWrapping="Wrap" />
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Ejecutar mora y débitos"
+                    Command="{Binding SolicitarMoraYDebitoCommand}" />
+          </StackPanel>
+        </Border>
+      </diseno:GrillaCamposAdaptativa>
+
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Ejecuciones registradas en esta sesión" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <SelectableTextBlock Text="{Binding ResumenFinanciero}" TextWrapping="Wrap"
+                               IsVisible="{Binding ResumenFinanciero, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <tablas:TablaTexto DataContext="{Binding TablaEjecucionesFinancieras}"
+                             IsVisible="{Binding Paginador.HayResultados}" />
+          <prim:EstadoVacio Titulo="Sin ejecuciones en esta sesión"
+                          Mensaje="Ejecute un proceso financiero para ver el detalle y las cifras confirmadas aquí."
+                          IsVisible="{Binding TablaEjecucionesFinancieras.Paginador.Vacio}"
+                          MostrarAccion="False" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

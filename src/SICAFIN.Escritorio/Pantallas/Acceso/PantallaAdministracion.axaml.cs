@@ -1,10 +1,10 @@
-﻿using System.Diagnostics;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Controles.Formularios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -139,13 +139,6 @@ public sealed partial class PantallaAdministracion : UserControl
             return;
         }
 
-        try
-        {
-            await new VentanaAcercaDe().ShowDialog(propietario).ConfigureAwait(true);
-        }
-        catch (InvalidOperationException error)
-        {
-            Trace.TraceError("No se pudo abrir «Acerca de SICAFIN»: {0}", error.GetType().Name);
-        }
+        await PresentadorAcercaDe.MostrarAsync(propietario).ConfigureAwait(true);
     }
 }

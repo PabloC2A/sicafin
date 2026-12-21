@@ -122,13 +122,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
         "Señal de alerta");
 
     private static string FormatearResumenOpcional(string valor, string vacio, string etiqueta) =>
-        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} (referencia {ReferenciaHumana(valor)}).";
-
-    private static string ReferenciaHumana(string identificador)
-    {
-        var compacto = identificador.Replace("-", string.Empty, StringComparison.Ordinal).Trim();
-        return compacto.Length <= 8 ? compacto : $"{compacto[..8].ToUpperInvariant()}…";
-    }
+        string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta} (referencia {FormatosOperativos.FormatearReferencia(valor, FormatosOperativos.EstiloReferencia.CompactaConElipsis)}).";
 
     partial void OnSesionComiteSeleccionadaChanged(OpcionSesionOrganoCatalogo? value)
     {
@@ -208,7 +202,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
                 RosPendientesConsulta = r.Reportes.Count(x => !x.Enviado).ToString(System.Globalization.CultureInfo.InvariantCulture);
                 RosEnviadosConsulta = r.Reportes.Count(x => x.Enviado).ToString(System.Globalization.CultureInfo.InvariantCulture);
                 TablaRos.Cargar(r.Reportes.Select(x => new FilaTexto(
-                    $"ROS {ReferenciaHumana(x.RosId)}",
+                    $"ROS {FormatosOperativos.FormatearReferencia(x.RosId, FormatosOperativos.EstiloReferencia.CompactaConElipsis)}",
                     FechaVisible.Formatear(x.FechaConocimiento),
                     FechaVisible.Formatear(x.FechaEnvio),
                     x.NumeroUafe,
@@ -280,9 +274,9 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
             {
                 Canal.Operativo.UltimoRosId = r.RosId;
                 RosId = r.RosId;
-                _nombreSugerido = string.IsNullOrWhiteSpace(r.NombreArchivoSugerido) ? $"ros-{ReferenciaHumana(r.RosId).TrimEnd('…')}.txt" : r.NombreArchivoSugerido;
+                _nombreSugerido = string.IsNullOrWhiteSpace(r.NombreArchivoSugerido) ? $"ros-{FormatosOperativos.FormatearReferencia(r.RosId, FormatosOperativos.EstiloReferencia.CompactaConElipsis).TrimEnd('…')}.txt" : r.NombreArchivoSugerido;
                 _contenidoExpediente = r.ContenidoExpediente ?? string.Empty;
-                ResumenRos = $"Expediente ROS de referencia {ReferenciaHumana(r.RosId)} generado · Límite de envío {FechaVisible.Formatear(r.FechaLimiteEnvio)} ({r.PlazoRosDiasTermino} días término) · SHA-256 {r.Sha256Archivo}.";
+                ResumenRos = $"Expediente ROS de referencia {FormatosOperativos.FormatearReferencia(r.RosId, FormatosOperativos.EstiloReferencia.CompactaConElipsis)} generado · Límite de envío {FechaVisible.Formatear(r.FechaLimiteEnvio)} ({r.PlazoRosDiasTermino} días término) · SHA-256 {r.Sha256Archivo}.";
                 CerrarFormularioFlotanteAlExito();
                 AvisarExito("Expediente ROS generado localmente.");
             },
@@ -316,7 +310,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
 
         Confirmar(
             "Registrar constancia manual de ROS",
-            $"Se registrará la constancia manual de envío del ROS de referencia {ReferenciaHumana(solicitud.RosId)} con fecha {FechaVisible.Formatear(fechaEnvio)} y comprobante UAFE {solicitud.NumeroUafe}. Esta acción no transmite datos a la UAFE.",
+            $"Se registrará la constancia manual de envío del ROS de referencia {FormatosOperativos.FormatearReferencia(solicitud.RosId, FormatosOperativos.EstiloReferencia.CompactaConElipsis)} con fecha {FechaVisible.Formatear(fechaEnvio)} y comprobante UAFE {solicitud.NumeroUafe}. Esta acción no transmite datos a la UAFE.",
             "Registrar envío",
             ct =>
             {
@@ -339,7 +333,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
                     static r => r.Exito ? null : ErrorPorDefecto(r.Error, "No se pudo registrar el envío del ROS."),
                     r =>
                     {
-                        ResumenRos = $"ROS de referencia {ReferenciaHumana(r.RosId)} · Constancia manual registrada el {FechaVisible.Formatear(r.FechaEnvio)} · N.º UAFE {r.NumeroUafe} · En plazo: {(r.DentroDePlazo ? "Sí" : "No")}.";
+                        ResumenRos = $"ROS de referencia {FormatosOperativos.FormatearReferencia(r.RosId, FormatosOperativos.EstiloReferencia.CompactaConElipsis)} · Constancia manual registrada el {FechaVisible.Formatear(r.FechaEnvio)} · N.º UAFE {r.NumeroUafe} · En plazo: {(r.DentroDePlazo ? "Sí" : "No")}.";
                         AvisarExito("Constancia manual de envío ROS registrada.");
                     },
                     ct);

@@ -112,7 +112,7 @@ public sealed partial class PantallaRevisionCarteraAuditoriaViewModel(CanalServi
             {
                 var m = r.Muestra;
                 TablaMuestra.Cargar(m.Elementos.Select(e => new FilaTexto(
-                    Referencia(e.ExpedienteCreditoId),
+                    FormatosOperativos.FormatearReferencia(e.ExpedienteCreditoId),
                     e.NumeroOperacion,
                     FormatosOperativos.FormatearDolares(e.SaldoCapital),
                     $"{e.DiasMora} d / {e.CantidadExcepciones} excep.",
@@ -244,19 +244,16 @@ public sealed partial class PantallaRevisionCarteraAuditoriaViewModel(CanalServi
         try { ConsultaRevisionId = r.RevisionCarteraId; }
         finally { _aplicandoRevision = false; }
         TablaRevisados.Cargar(r.Expedientes.Select(e => new FilaTexto(
-            Referencia(e.ExpedienteCreditoId),
+            FormatosOperativos.FormatearReferencia(e.ExpedienteCreditoId),
             EtiquetaResultado(e.Resultado),
             e.Observaciones)));
         OnPropertyChanged(nameof(TotalRevisados));
         ResumenRevision =
-            $"Revisión {Referencia(r.RevisionCarteraId)} ({EtiquetaPeriodicidad(r.Periodicidad)} · Corte {FechaVisible.Formatear(r.FechaCorte)}) · " +
+            $"Revisión {FormatosOperativos.FormatearReferencia(r.RevisionCarteraId)} ({EtiquetaPeriodicidad(r.Periodicidad)} · Corte {FechaVisible.Formatear(r.FechaCorte)}) · " +
             $"Morosidad {FormatosOperativos.FormatearPorcentaje(r.MorosidadAmpliada)} · " +
             $"Cobertura {FormatosOperativos.FormatearPorcentaje(r.CoberturaProvisiones)} · {r.Conclusiones}";
         AvisarExito(aviso);
     }
-
-    private static string Referencia(string id) => string.IsNullOrWhiteSpace(id)
-        ? "Sin referencia" : $"Ref. {id[..Math.Min(8, id.Length)]}";
 
     private static string EtiquetaResultado(string valor) => valor switch
     {

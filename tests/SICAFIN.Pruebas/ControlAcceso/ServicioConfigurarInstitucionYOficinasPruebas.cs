@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Net;
+using System.Net.Http;
 using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -12,6 +13,7 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using SICAFIN.Aplicacion.ControlAcceso;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
@@ -240,7 +242,7 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
             }
 
             modelo.AbrirOficinaCommand.Execute(null);
-            Assert.True(modelo.FormularioFlotanteEsLateral);
+            Assert.False(modelo.FormularioFlotanteEsLateral);
             Assert.IsType<FormularioOficinaInstitucional>(modelo.ModeloFormularioFlotante);
             var (parroquias, avisoParroquias) = await ConsultasRapidasCanal.ListarParroquiasAsync(
                 canal, canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)), TestContext.Current.CancellationToken);
@@ -260,8 +262,10 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
             }
 
             modelo.AbrirCambioVinculoCommand.Execute(null);
-            Assert.True(modelo.MostrarCambioVinculo);
-            Seleccionar(vista, "TipoVinculoCaja", 0);
+            Assert.False(modelo.MostrarCambioVinculo);
+            Assert.IsType<FormularioVinculoInstitucional>(modelo.ModeloFormularioFlotante);
+            Assert.False(modelo.FormularioFlotanteEsLateral);
+            modelo.TipoVinculo = modelo.TiposVinculo[0];
             modelo.EntidadReferencia = "Parroquia El Sagrario";
             modelo.DocumentoLegal = "ACTA-02";
             modelo.FechaCierreAnterior = new DateTimeOffset(2026, 6, 30, 0, 0, 0, TimeSpan.Zero);
@@ -270,13 +274,14 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
             Dispatcher.UIThread.RunJobs();
             Assert.False(canal.VerificacionPendiente);
             Assert.Equal("Una caja de ahorro requiere vínculo gremial, institucional, laboral, familiar, barrial o cooperativa no AyC (SEPS-2025-0148 Art. 5).", modelo.Mensaje);
+            Assert.True(modelo.MostrarFormularioFlotante);
             using (var cn = fabrica.Abrir())
             {
                 Assert.Equal(1L, cn.ExecuteScalar<long>("SELECT count(*) FROM reg_vinculo_comun;"));
                 Assert.Equal(1L, cn.ExecuteScalar<long>("SELECT count(*) FROM reg_vinculo_comun WHERE tipo = 'GREMIO' AND vigente_hasta IS NULL;"));
             }
 
-            Seleccionar(vista, "TipoVinculoCaja", 5);
+            modelo.TipoVinculo = modelo.TiposVinculo[5];
             modelo.EntidadReferencia = "Barrio San Sebastián";
             modelo.DocumentoLegal = "ACTA-ASAMBLEA-002";
             await modelo.CambiarVinculoCommand.ExecuteAsync(null);
@@ -300,6 +305,9 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
             Assert.Equal("Operación confirmada.", modelo.Mensaje);
             Assert.Contains("Gremio", modelo.MensajeHistorial, StringComparison.Ordinal);
             Assert.Contains("Barrial", modelo.MensajeHistorial, StringComparison.Ordinal);
+            Assert.False(modelo.MostrarFormularioFlotante);
+            Assert.Equal(8, modelo.PaginadorHistorial.TamanoPagina);
+            Assert.Equal(modelo.Historial.Count, modelo.PaginadorHistorial.TotalRegistros);
             using (var cn = fabrica.Abrir())
             {
                 Assert.Equal(2L, cn.ExecuteScalar<long>("SELECT count(*) FROM reg_vinculo_comun;"));
@@ -529,6 +537,103 @@ public sealed class ServicioConfigurarInstitucionYOficinasPruebas : BaseDePrueba
             DateTimeOffset.UtcNow.AddDays(30),
             BitConverter.GetBytes(Random.Shared.NextInt64()));
         return soloPublico.CopyWithPrivateKey(rsaSrv);
+    }
+
+    [Fact]
+    public Task ConsultarYCambiarVinculo_PueblaFichaRealYCierraModalAlConfirmar() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteFichaYVinculo();
+            using var canal = new CanalServicio(transporte);
+            canal.EstablecerSesion("sesion-institucion");
+            using var modelo = new PantallaInstitucionViewModel(canal);
+            modelo.CambiarUsuario(Guid.CreateVersion7());
+
+            await modelo.ConsultarCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(modelo.Consultado);
+            Assert.True(modelo.Configurada);
+            Assert.Equal("Caja de ahorro", modelo.TipoEntidad?.Texto);
+            Assert.Equal("Activa", modelo.EstadoJuridico?.Texto);
+            Assert.Equal("Regularizada", modelo.EstadoRegularizacion?.Texto);
+            Assert.Equal("Av. Universitaria 10-20", modelo.TextoOficinaFicha);
+            Assert.Equal("OFI-001", modelo.TextoCodigoSepsOficinaFicha);
+            Assert.Equal("Gremio", modelo.TextoVinculoVigenteFicha);
+
+            modelo.AbrirCambioVinculoCommand.Execute(null);
+            Assert.True(modelo.MostrarFormularioFlotante);
+            Assert.False(modelo.FormularioFlotanteEsLateral);
+            modelo.TipoVinculo = modelo.TiposVinculo.First(v => v.Valor == TipoVinculoComunContrato.TipoVinculoComunBarrial);
+            modelo.EntidadReferencia = "Barrio San Sebastián";
+            modelo.DocumentoLegal = "ACTA-2026-09";
+            modelo.FechaCierreAnterior = new DateTimeOffset(2026, 12, 31, 0, 0, 0, TimeSpan.Zero);
+            modelo.VigenteDesde = new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+            await modelo.CambiarVinculoCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.False(modelo.MostrarFormularioFlotante);
+            Assert.Equal("Barrial", modelo.TextoVinculoVigenteFicha);
+        });
+
+    private sealed class TransporteFichaYVinculo : HttpMessageHandler
+    {
+        private readonly string _institucionId = Guid.CreateVersion7().ToString("D");
+        private readonly string _oficinaId = Guid.CreateVersion7().ToString("D");
+        private TipoVinculoComunContrato _vinculoActual = TipoVinculoComunContrato.TipoVinculoComunGremio;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var ruta = request.RequestUri!.AbsolutePath;
+            if (ruta.EndsWith("/CambiarVinculoComun", StringComparison.Ordinal))
+            {
+                _vinculoActual = TipoVinculoComunContrato.TipoVinculoComunBarrial;
+                return Task.FromResult(ContratosGrpcPrueba.Enmarcar(new CambiarVinculoComunRespuesta
+                {
+                    Exito = true,
+                }));
+            }
+
+            if (ruta.EndsWith("/ObtenerConfiguracionInstitucional", StringComparison.Ordinal))
+            {
+                return Task.FromResult(ContratosGrpcPrueba.Enmarcar(new ObtenerConfiguracionInstitucionalRespuesta
+                {
+                    Exito = true,
+                    Configurada = true,
+                    Institucion = new InstitucionDatosContrato
+                    {
+                        InstitucionId = _institucionId,
+                        Ruc = "1190000001001",
+                        Denominacion = "Caja Loja Solidaria",
+                        TipoEntidad = TipoEntidadInstitucionContrato.TipoEntidadInstitucionAhorro,
+                        ResolucionSeps = "SEPS-RES-2026-01",
+                        EstadoJuridico = EstadoJuridicoInstitucionContrato.EstadoJuridicoInstitucionActiva,
+                        EstadoRegularizacion = EstadoRegularizacionInstitucionContrato.EstadoRegularizacionRegularizada,
+                        ReglaSocioGarante = ReglaSocioGaranteContrato.ReglaSocioGaranteRechazarBaja,
+                        FechaResolucion = "2026-01-15",
+                        FechaLimiteRegularizacion = "2027-01-15",
+                    },
+                    Oficina = new OficinaDatosContrato
+                    {
+                        OficinaId = _oficinaId,
+                        InstitucionId = _institucionId,
+                        ParroquiaId = "110150",
+                        CodigoSeps = "OFI-001",
+                        Direccion = "Av. Universitaria 10-20",
+                    },
+                    VinculoVigente = new VinculoComunDatosContrato
+                    {
+                        Tipo = _vinculoActual,
+                        EntidadReferencia = "Gremio Docente",
+                        DocumentoLegal = "ACTA-2026-01",
+                        VigenteDesde = "2026-01-15",
+                    },
+                }));
+            }
+
+            throw new InvalidOperationException($"Ruta inesperada en prueba: {ruta}");
+        }
     }
 
 }

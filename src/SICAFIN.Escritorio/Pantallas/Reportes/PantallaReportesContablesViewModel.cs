@@ -57,6 +57,9 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     private Func<string, Task<string?>>? _seleccionarRuta;
     private VistaPreviaReporteViewModel? _ultimaVistaStreaming;
 
+    [ObservableProperty]
+    public partial string ConfirmacionExportacion { get; private set; } = string.Empty;
+
     /// <inheritdoc />
     public string Titulo => "Reportes contables y exportación";
 
@@ -117,9 +120,9 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         }
     }
 
-    public PaginadorLista<FilaReporteTabular> PaginadorBasico { get; } = new(10);
-    public PaginadorLista<FilaReporteTabular> PaginadorOtro { get; } = new(10);
-    public PaginadorLista<FilaReporteTabular> PaginadorStreaming { get; } = new(10);
+    public PaginadorLista<FilaReporteTabular> PaginadorBasico { get; } = new(8);
+    public PaginadorLista<FilaReporteTabular> PaginadorOtro { get; } = new(8);
+    public PaginadorLista<FilaReporteTabular> PaginadorStreaming { get; } = new(8);
     public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } = [];
 
     [ObservableProperty]
@@ -174,7 +177,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
 
     public string ResumenEjercicioOtro => string.IsNullOrWhiteSpace(EjercicioOtroId)
         ? "Todos los ejercicios o corte actual (opcional)."
-        : $"Ejercicio contable vinculado ({EjercicioOtroId.Trim()}).";
+        : "Se usará el ejercicio contable vinculado a esta sesión.";
 
     partial void OnCuentaBasicoSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
     {
@@ -197,6 +200,11 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         if (UsuarioActualId is null)
         {
             return;
+        }
+
+        if (string.IsNullOrWhiteSpace(EjercicioOtroId) && !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoEjercicioId))
+        {
+            EjercicioOtroId = Canal.Operativo.UltimoEjercicioId;
         }
 
         var (cuentas, aviso) = await ConsultasRapidasCanal.ListarCuentasContablesAsync(Canal, Plazo(), ct);
@@ -297,6 +305,10 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
 
     private async Task EjecutarReporteBasicoAsync(string formatoExportacion, CancellationToken ct)
     {
+        if (!string.IsNullOrEmpty(formatoExportacion))
+        {
+            ConfirmacionExportacion = string.Empty;
+        }
         if (_liberada)
         {
             return;
@@ -384,7 +396,8 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
 
         if (version == _versionFiltros[0] && !ct.IsCancellationRequested && archivoRecibido is { Contenido.Length: > 0 })
         {
-            await GuardarArchivoReporteAsync(archivoRecibido, () => version == _versionFiltros[0], ct);
+            await GuardarArchivoReporteAsync(archivoRecibido, () => version == _versionFiltros[0],
+                formatoExportacion == "PDF" ? "basico-pdf" : "basico-excel", ct);
         }
     }
 
@@ -399,6 +412,10 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
 
     private async Task EjecutarOtroReporteAsync(string formatoExportacion, CancellationToken ct)
     {
+        if (!string.IsNullOrEmpty(formatoExportacion))
+        {
+            ConfirmacionExportacion = string.Empty;
+        }
         if (_liberada)
         {
             return;
@@ -475,7 +492,8 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
 
         if (version == _versionFiltros[1] && !ct.IsCancellationRequested && archivoRecibido is { Contenido.Length: > 0 })
         {
-            await GuardarArchivoReporteAsync(archivoRecibido, () => version == _versionFiltros[1], ct);
+            await GuardarArchivoReporteAsync(archivoRecibido, () => version == _versionFiltros[1],
+                formatoExportacion == "PDF" ? "otro-pdf" : "otro-excel", ct);
         }
     }
 
@@ -621,6 +639,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
 
     private async Task ExportarStreamingAsync(FormatoSalidaProto formato, CancellationToken ct)
     {
+        ConfirmacionExportacion = string.Empty;
         if (_liberada || UsuarioActualId is null || Ocupado)
         {
             return;
@@ -661,6 +680,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
 
             _ultimaVistaStreaming = vista;
             TieneArchivoStreaming = true;
+            ConfirmacionExportacion = formato == FormatoSalidaProto.Pdf ? "stream-pdf" : "stream-excel";
             PublicarAviso(TipoNotificacion.Exito, $"Reporte exportado con verificación SHA-256 en {Path.GetFileName(destino)}.");
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -711,7 +731,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         return true;
     }
 
-    private async Task GuardarArchivoReporteAsync(ArchivoExportadoReporte archivo, Func<bool> vigente, CancellationToken ct)
+    private async Task GuardarArchivoReporteAsync(ArchivoExportadoReporte archivo, Func<bool> vigente, string claveConfirmacion, CancellationToken ct)
     {
         if (_guardarArchivo is null)
         {
@@ -744,6 +764,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
             var guardado = await _guardarArchivo(nombre, bytes, ct);
             if (guardado && vigente() && !ct.IsCancellationRequested)
             {
+                ConfirmacionExportacion = claveConfirmacion;
                 PublicarAviso(TipoNotificacion.Exito, $"Archivo exportado: {nombre} (SHA-256: {archivo.HuellaSha256}).");
             }
         }
