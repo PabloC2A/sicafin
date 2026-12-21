@@ -19,6 +19,17 @@ public sealed partial class TablaEstandar : UserControl
     public static readonly StyledProperty<double> AnchoMinimoContenidoProperty =
         AvaloniaProperty.Register<TablaEstandar, double>(nameof(AnchoMinimoContenido), 0);
 
+    /// <summary>Limita las filas al espacio disponible para permitir desplazamiento interno.</summary>
+    public static readonly StyledProperty<bool> DesplazamientoVerticalInternoProperty =
+        AvaloniaProperty.Register<TablaEstandar, bool>(nameof(DesplazamientoVerticalInterno));
+
+    /// <summary>Activa el diseño con filas acotadas y pie fijo.</summary>
+    public bool DesplazamientoVerticalInterno
+    {
+        get => GetValue(DesplazamientoVerticalInternoProperty);
+        set => SetValue(DesplazamientoVerticalInternoProperty, value);
+    }
+
     /// <summary>Propiedad de la cabecera de columnas de la tabla.</summary>
     public static readonly StyledProperty<object?> EncabezadoProperty =
         AvaloniaProperty.Register<TablaEstandar, object?>(nameof(Encabezado));
@@ -77,6 +88,19 @@ public sealed partial class TablaEstandar : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == DesplazamientoVerticalInternoProperty)
+        {
+            if (this.FindControl<Grid>("Distribucion") is { } distribucion)
+            {
+                distribucion.RowDefinitions = new RowDefinitions(DesplazamientoVerticalInterno ? "*,Auto" : "Auto,Auto");
+            }
+
+            if (this.FindControl<Grid>("ContenidoTabla") is { } contenido)
+            {
+                contenido.RowDefinitions = new RowDefinitions(DesplazamientoVerticalInterno ? "Auto,*" : "Auto,Auto");
+            }
+        }
+
         if (change.Property == EncabezadoProperty && Encabezado is Grid grilla)
         {
             ActualizarAnchoMinimo(grilla);

@@ -186,7 +186,7 @@
                   <Button Classes="boton-secundario" Content="Agregar campo" Command="{Binding AgregarCampoEstructuraCommand}" />
                   <Button Classes="boton-secundario" Content="Quitar campo" Command="{Binding QuitarCampoEstructuraCommand}" />
                 </WrapPanel>
-                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding CamposEntrada}"
+                <ListBox Classes="tabla-virtualizada desplazable" MaxHeight="360" ItemsSource="{Binding CamposEntrada}"
                          SelectedItem="{Binding CampoSeleccionado, Mode=TwoWay}"
                          IsVisible="{Binding CamposEntrada.Count}">
                   <ListBox.ItemTemplate>
@@ -226,7 +226,7 @@
                   <Button Classes="boton-secundario" Content="Agregar regla" Command="{Binding AgregarReglaCuadreCommand}" />
                   <Button Classes="boton-secundario" Content="Quitar regla" Command="{Binding QuitarReglaCuadreCommand}" />
                 </WrapPanel>
-                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding ReglasEntrada}"
+                <ListBox Classes="tabla-virtualizada desplazable" MaxHeight="360" ItemsSource="{Binding ReglasEntrada}"
                          SelectedItem="{Binding ReglaSeleccionada, Mode=TwoWay}"
                          IsVisible="{Binding ReglasEntrada.Count}">
                   <ListBox.ItemTemplate>
@@ -301,7 +301,7 @@
                           Content="Quitar" Command="{Binding QuitarValorReglaCommand}" />
                   </WrapPanel>
                 </diseno:GrillaCamposAdaptativa>
-                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding ValoresReglaEntrada}"
+                <ListBox Classes="tabla-virtualizada desplazable" MaxHeight="360" ItemsSource="{Binding ValoresReglaEntrada}"
                          SelectedItem="{Binding ValorReglaSeleccionado, Mode=TwoWay}"
                          IsVisible="{Binding ValoresReglaEntrada.Count}">
                   <ListBox.ItemTemplate>

@@ -20,13 +20,13 @@ public sealed class RegulacionFase4Pruebas
     [Fact]
     public void Navegacion_SeparaParametrosYFeriadosEnCuatroPantallasSinKpisSolitarios()
     {
+        using var canal = new CanalServicio(new HttpClientHandler());
+        using var institucionales = new PantallaParametrosInstitucionalesViewModel(canal);
+        using var normativos = new PantallaParametrosNormativosViewModel(canal);
+        using var tasas = new PantallaTasasAlivioRequisitosViewModel(canal);
+        using var calendario = new PantallaCalendarioFeriadosViewModel(canal);
         var tipos = RegistroDescriptoresPantallas.FiltrarPorSeccion(
-            [
-                new PantallaParametrosInstitucionalesViewModel(new CanalServicio(new HttpClientHandler())),
-                new PantallaParametrosNormativosViewModel(new CanalServicio(new HttpClientHandler())),
-                new PantallaTasasAlivioRequisitosViewModel(new CanalServicio(new HttpClientHandler())),
-                new PantallaCalendarioFeriadosViewModel(new CanalServicio(new HttpClientHandler())),
-            ],
+            [institucionales, normativos, tasas, calendario],
             "Parámetros y feriados");
 
         Assert.Equal(4, tipos.Count);
@@ -102,6 +102,7 @@ public sealed class RegulacionFase4Pruebas
             var norma2 = vm.TablaNormas.Paginador.Elementos[1];
             vm.TablaNormas.Seleccionada = norma2;
             await transporte.SegundaConsulta.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+            Assert.Equal(2, transporte.Llamadas);
             Dispatcher.UIThread.RunJobs();
 
             Assert.Equal(2, vm.TablaNormas.Paginador.TotalRegistros);
@@ -131,6 +132,7 @@ public sealed class RegulacionFase4Pruebas
         private readonly string _norma1Id = Guid.CreateVersion7().ToString("D");
         private readonly string _norma2Id = Guid.CreateVersion7().ToString("D");
         private int _llamadas;
+        public int Llamadas => Volatile.Read(ref _llamadas);
         public TaskCompletionSource SegundaConsulta { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
@@ -138,7 +140,7 @@ public sealed class RegulacionFase4Pruebas
             Assert.EndsWith("/ConsultarNormasYObligaciones", request.RequestUri!.AbsolutePath, StringComparison.Ordinal);
             var bytes = await request.Content!.ReadAsByteArrayAsync(ct);
             var solicitud = ConsultarNormasYObligacionesSolicitud.Parser.ParseFrom(bytes[5..]);
-            _llamadas++;
+            Interlocked.Increment(ref _llamadas);
 
             if (solicitud.NormaId == _norma2Id)
             {

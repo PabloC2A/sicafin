@@ -4,6 +4,7 @@ using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Grpc.Core;
+using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Pruebas.Nucleo;
@@ -13,6 +14,22 @@ namespace SICAFIN.Pruebas.Nucleo;
 [Trait("Categoria", "Escritorio")]
 public sealed class CanalServicioPruebas
 {
+    [Theory]
+    [InlineData(2000)]
+    [InlineData(2099)]
+    public void PlazoDeTransporteUsaElRelojDelSistemaNoElInyectado(int anio)
+    {
+        var reloj = new FakeTimeProvider(new DateTimeOffset(anio, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        using var canal = new CanalServicio(new HttpClientHandler(), reloj: reloj);
+        var antes = TimeProvider.System.GetUtcNow().UtcDateTime;
+        var plazo = canal.CalcularPlazoUtc(TimeSpan.FromSeconds(2));
+        var despues = TimeProvider.System.GetUtcNow().UtcDateTime;
+
+        Assert.Same(reloj, canal.Reloj);
+        Assert.InRange(plazo, antes.AddSeconds(2), despues.AddSeconds(2));
+        Assert.True(canal.CalcularPlazoUtc(TimeSpan.Zero) <= TimeProvider.System.GetUtcNow().UtcDateTime);
+    }
+
     [Fact]
     [Trait("Criterio", "U-01/CA-13")]
     public async Task EjecutarComandoEscritura_ReintentaHastaTresVecesConMismoComandoIdYRetrocesoExponencial()

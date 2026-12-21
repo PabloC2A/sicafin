@@ -1,9 +1,11 @@
-﻿using System.Net.Http;
+﻿using System.Globalization;
+using System.Net.Http;
 using System.Security.Cryptography;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Google.Protobuf;
+using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
@@ -13,6 +15,70 @@ namespace SICAFIN.Pruebas.Reportes;
 
 public sealed class ReportesContablesUxPruebas
 {
+    [Fact]
+    public void ReconstruirCatalogoConservaLosFiltrosYQuitarLaSeleccionLosLimpia()
+    {
+        using var canal = new CanalServicio(new HttpClientHandler());
+        using var modelo = new PantallaReportesContablesViewModel(canal);
+        var cuenta = new OpcionCuentaContableCatalogo(Guid.CreateVersion7().ToString("D"), "Caja");
+        var cuentaRecargada = cuenta with { Etiqueta = "Caja general" };
+        modelo.CuentaBasicoSeleccionada = cuenta;
+        modelo.CuentaVistaPreviaSeleccionada = cuenta;
+        modelo.CuentasContablesDisponibles.CollectionChanged += (_, _) =>
+        {
+            modelo.CuentaBasicoSeleccionada = null;
+            modelo.CuentaVistaPreviaSeleccionada = null;
+        };
+
+        modelo.ReconstruirCuentas([cuentaRecargada]);
+
+        Assert.Same(cuentaRecargada, modelo.CuentaBasicoSeleccionada);
+        Assert.Same(cuentaRecargada, modelo.CuentaVistaPreviaSeleccionada);
+        Assert.Equal(cuenta.CuentaContableId, modelo.CuentaBasicoId);
+        Assert.Equal(cuenta.CuentaContableId, modelo.CuentaVistaPreviaId);
+        modelo.CuentaBasicoSeleccionada = null;
+        modelo.CuentaVistaPreviaSeleccionada = null;
+        Assert.Empty(modelo.CuentaBasicoId);
+        Assert.Empty(modelo.CuentaVistaPreviaId);
+    }
+
+    [Fact]
+    public void QuitarSelectoresDeEstructuraDesvinculaSusIdentificadores()
+    {
+        using var canal = new CanalServicio(new HttpClientHandler());
+        using var modelo = new PantallaEstructurasReporteViewModel(canal);
+        var cuentaId = Guid.CreateVersion7().ToString("D");
+        var enteId = Guid.CreateVersion7().ToString("D");
+        var catalogoId = Guid.CreateVersion7().ToString("D");
+        modelo.CuentaReglaSeleccionada = new(cuentaId, "Cuenta");
+        modelo.EnteSeleccionado = new(enteId, "Ente");
+        modelo.CatalogoCampoSeleccionado = new(catalogoId, "Catálogo");
+        Assert.Equal(cuentaId, modelo.CuentaReglaId);
+        Assert.Equal(enteId, modelo.EnteId);
+        Assert.Equal(catalogoId, modelo.CatalogoCampoId);
+
+        modelo.CuentaReglaSeleccionada = null;
+        modelo.EnteSeleccionado = null;
+        modelo.CatalogoCampoSeleccionado = null;
+
+        Assert.Empty(modelo.CuentaReglaId);
+        Assert.Empty(modelo.EnteId);
+        Assert.Empty(modelo.CatalogoCampoId);
+    }
+
+    [Fact]
+    public void HistorialDeEstructurasUsaElRelojDelCanal()
+    {
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2035, 7, 12, 9, 15, 0, TimeSpan.Zero));
+        using var canal = new CanalServicio(new HttpClientHandler(), reloj: reloj);
+        using var modelo = new PantallaEstructurasReporteViewModel(canal);
+
+        modelo.RegistrarResultadoSesion("Generación", "C01", "Confirmada");
+
+        var fila = Assert.Single(modelo.ResultadosSesion);
+        Assert.Equal(reloj.GetLocalNow().ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), fila.Fecha);
+    }
+
     [Theory]
     [InlineData(620)]
     [InlineData(1080)]

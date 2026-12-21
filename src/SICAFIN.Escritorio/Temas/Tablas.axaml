@@ -47,6 +47,10 @@
     <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
   </Style>
 
+  <Style Selector="ListBox.tabla-virtualizada.desplazable">
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+  </Style>
+
   <Style Selector="ListBox.tabla-virtualizada ListBoxItem">
     <Setter Property="Padding" Value="0" />
     <Setter Property="Margin" Value="0" />

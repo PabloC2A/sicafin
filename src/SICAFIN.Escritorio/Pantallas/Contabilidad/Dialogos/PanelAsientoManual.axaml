@@ -91,7 +91,7 @@
           <Button Classes="boton-secundario" Content="Agregar línea" Command="{Binding Pantalla.AgregarLineaAsientoCommand}" />
         </WrapPanel>
 
-        <ListBox Classes="tabla-virtualizada"
+        <ListBox Classes="tabla-virtualizada desplazable" MaxHeight="360"
                  ItemsSource="{Binding Pantalla.LineasEntrada}"
                  SelectedItem="{Binding Pantalla.LineaSeleccionada, Mode=TwoWay}"
                  IsVisible="{Binding Pantalla.LineasEntrada.Count}">

@@ -1,7 +1,11 @@
-﻿using Avalonia.Controls;
+﻿using System.Collections.ObjectModel;
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Pruebas.Comun;
 
@@ -9,6 +13,106 @@ namespace SICAFIN.Pruebas.Escritorio;
 
 public sealed class SelectorBuscablePruebas
 {
+    [Fact]
+    public Task SoltarEnElFondoNoConfirmaLaFilaResaltada() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var selector = new SelectorBuscable { Opciones = Enumerable.Range(1, 40).Select(i => $"Opción {i}").ToArray() };
+            var ventana = new Window { Content = selector, Width = 360, Height = 300 };
+            try
+            {
+                ventana.Show();
+                selector.DesplegableAbierto = true;
+                Dispatcher.UIThread.RunJobs();
+                var lista = Assert.IsType<ListBox>(selector.FindControl<ListBox>("ListaOpciones"));
+                lista.SelectedIndex = 0;
+                using var puntero = new Pointer(1, PointerType.Mouse, true);
+                var propiedades = new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased);
+                lista.RaiseEvent(new PointerReleasedEventArgs(lista, puntero, ventana, default, 0, propiedades, KeyModifiers.None, MouseButton.Left));
+                Assert.Null(selector.OpcionSeleccionada);
+                Assert.True(selector.DesplegableAbierto);
+
+                var fila = Assert.IsType<ListBoxItem>(lista.ContainerFromIndex(0));
+                fila.RaiseEvent(new PointerReleasedEventArgs(fila, puntero, ventana, default, 0, propiedades, KeyModifiers.None, MouseButton.Left));
+                Assert.Equal("Opción 1", selector.OpcionSeleccionada);
+                Assert.False(selector.DesplegableAbierto);
+                return true;
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    [Fact]
+    public Task CierrePorTecladoYDesmontajeConservanElEnlaceExterno() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var origen = new Button { IsEnabled = false };
+            var selector = new SelectorBuscable { Opciones = ["Uno", "Dos"] };
+            using var enlace = selector.Bind(SelectorBuscable.DesplegableAbiertoProperty, origen.GetObservable(Button.IsEnabledProperty));
+            var ventana = new Window { Content = selector, Width = 360, Height = 300 };
+            try
+            {
+                ventana.Show();
+                origen.IsEnabled = true;
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(selector.DesplegableAbierto);
+                var entrada = Assert.IsType<TextBox>(selector.FindControl<TextBox>("Entrada"));
+                entrada.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
+                Assert.False(selector.DesplegableAbierto);
+
+                origen.IsEnabled = false;
+                origen.IsEnabled = true;
+                Assert.True(selector.DesplegableAbierto);
+                ventana.Content = null;
+                Assert.False(selector.DesplegableAbierto);
+
+                origen.IsEnabled = false;
+                ventana.Content = selector;
+                origen.IsEnabled = true;
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(selector.DesplegableAbierto);
+                return true;
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    [Fact]
+    public Task LaCargaEnLaMismaColeccionActualizaElFiltroSinAbrirLaListaSinFoco() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var opciones = new ObservableCollection<string> { "Ahorro" };
+            var selector = new SelectorBuscable { Opciones = opciones };
+            var otro = new Button { Content = "Otro" };
+            var ventana = new Window { Content = new StackPanel { Children = { otro, selector } } };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                otro.Focus();
+                selector.TextoBusqueda = "Crédito";
+                Assert.False(selector.DesplegableAbierto);
+                opciones.Add("Crédito social");
+                Assert.Equal("Crédito social", Assert.Single(selector.OpcionesFiltradas));
+
+                var nueva = new ObservableCollection<string>();
+                selector.Opciones = nueva;
+                opciones.Add("Crédito comercial");
+                Assert.Empty(selector.OpcionesFiltradas);
+                nueva.Add("Crédito productivo");
+                Assert.Equal("Crédito productivo", Assert.Single(selector.OpcionesFiltradas));
+                return true;
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
     [Fact]
     public Task EscapeCierraSoloUnDesplegableAbiertoYTabConservaLaNavegacionDeFoco() =>
         SesionAvalonia.Ejecutar(() =>

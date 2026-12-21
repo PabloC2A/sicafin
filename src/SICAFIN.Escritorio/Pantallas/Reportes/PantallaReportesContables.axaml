@@ -212,8 +212,8 @@
                 </diseno:GrillaCamposAdaptativa>
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8">
                   <Button Classes="boton-primario" Content="Vista previa" Command="{Binding ConsultarVistaPreviaCommand}" />
-                    <exp:BotonExportacion Classes="boton-secundario" Content="Exportar PDF" HorizontalAlignment="Stretch" Command="{Binding ExportarVistaPreviaPdfCommand}" Clave="stream-pdf" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar vista previa PDF" />
-                    <exp:BotonExportacion Classes="boton-secundario" Content="Exportar Excel" HorizontalAlignment="Stretch" Command="{Binding ExportarVistaPreviaExcelCommand}" Clave="stream-excel" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar vista previa Excel" />
+                    <exp:BotonExportacion Classes="boton-secundario" Content="Exportar PDF" HorizontalAlignment="Stretch" Command="{Binding ExportarVistaPreviaPdfCommand}" Clave="vista-previa-pdf" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar vista previa PDF" />
+                    <exp:BotonExportacion Classes="boton-secundario" Content="Exportar Excel" HorizontalAlignment="Stretch" Command="{Binding ExportarVistaPreviaExcelCommand}" Clave="vista-previa-excel" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar vista previa Excel" />
                     <Button Classes="boton-secundario" Content="Abrir" Command="{Binding AbrirVistaPreviaCommand}" IsEnabled="{Binding TieneArchivoVistaPrevia}" />
                     <Button Classes="boton-secundario" Content="Imprimir" Command="{Binding ImprimirVistaPreviaCommand}" />
                 </WrapPanel>

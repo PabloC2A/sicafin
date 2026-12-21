@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using System.Collections.Concurrent;
+using System.Collections.Specialized;
 using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
@@ -7,6 +8,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 
 namespace SICAFIN.Escritorio.Controles.Formularios;
 
@@ -56,6 +58,9 @@ public sealed partial class SelectorBuscable : UserControl
 
     private readonly List<(object Valor, string Etiqueta)> _opcionesInternas = [];
     private List<(object Valor, string Etiqueta)> _opcionesFiltradasInternas = [];
+    private INotifyCollectionChanged? _elementosObservados;
+    private INotifyCollectionChanged? _opcionesObservadas;
+    private bool _adjunto;
     private bool _suprimirAperturaPorTexto;
     private bool _actualizandoSeleccion;
     private bool _limpiandoPorEdicion;
@@ -111,6 +116,10 @@ public sealed partial class SelectorBuscable : UserControl
             || change.Property == PropiedadEtiquetaProperty
             || change.Property == SelectorEtiquetaProperty)
         {
+            if (_adjunto && (change.Property == ElementosProperty || change.Property == OpcionesProperty))
+            {
+                ObservarColecciones();
+            }
             ReconstruirOpciones();
             ActualizarOpciones(limpiarSeleccion: false);
             return;
@@ -119,7 +128,7 @@ public sealed partial class SelectorBuscable : UserControl
         if (change.Property == TextoBusquedaProperty)
         {
             ActualizarOpciones(limpiarSeleccion: !_suprimirAperturaPorTexto);
-            if (!_suprimirAperturaPorTexto)
+            if (!_suprimirAperturaPorTexto && this.FindControl<TextBox>("Entrada")?.IsFocused == true)
             {
                 SetCurrentValue(DesplegableAbiertoProperty, true);
             }
@@ -129,6 +138,8 @@ public sealed partial class SelectorBuscable : UserControl
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        _adjunto = true;
+        ObservarColecciones();
         SizeChanged += AlCambiarTamano;
         ReconstruirOpciones();
         ActualizarOpciones(limpiarSeleccion: false);
@@ -137,9 +148,46 @@ public sealed partial class SelectorBuscable : UserControl
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        _adjunto = false;
+        DejarDeObservarColecciones();
         SizeChanged -= AlCambiarTamano;
-        DesplegableAbierto = false;
+        SetCurrentValue(DesplegableAbiertoProperty, false);
         base.OnDetachedFromVisualTree(e);
+    }
+
+    private void ObservarColecciones()
+    {
+        DejarDeObservarColecciones();
+        _elementosObservados = Elementos as INotifyCollectionChanged;
+        _opcionesObservadas = Opciones as INotifyCollectionChanged;
+        if (_elementosObservados is not null)
+        {
+            _elementosObservados.CollectionChanged += ColeccionCambio;
+        }
+        if (_opcionesObservadas is not null && !ReferenceEquals(_elementosObservados, _opcionesObservadas))
+        {
+            _opcionesObservadas.CollectionChanged += ColeccionCambio;
+        }
+    }
+
+    private void DejarDeObservarColecciones()
+    {
+        if (_elementosObservados is not null)
+        {
+            _elementosObservados.CollectionChanged -= ColeccionCambio;
+        }
+        if (_opcionesObservadas is not null && !ReferenceEquals(_elementosObservados, _opcionesObservadas))
+        {
+            _opcionesObservadas.CollectionChanged -= ColeccionCambio;
+        }
+        _elementosObservados = null;
+        _opcionesObservadas = null;
+    }
+
+    private void ColeccionCambio(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        ReconstruirOpciones();
+        ActualizarOpciones(limpiarSeleccion: false);
     }
 
     private void ManejarCambioSeleccionExterna(object? valor)
@@ -299,7 +347,7 @@ public sealed partial class SelectorBuscable : UserControl
 
         if (e.Key is Key.Down or Key.Up && OpcionesFiltradas.Count > 0)
         {
-            DesplegableAbierto = true;
+            SetCurrentValue(DesplegableAbiertoProperty, true);
             if (this.FindControl<ListBox>("ListaOpciones") is { } lista)
             {
                 var index = lista.SelectedIndex < 0 ? 0 : lista.SelectedIndex + (e.Key == Key.Down ? 1 : -1);
@@ -320,12 +368,12 @@ public sealed partial class SelectorBuscable : UserControl
 
     private void AlAbrirAlPulsarEntrada(object? sender, PointerPressedEventArgs e)
     {
-        DesplegableAbierto = true;
+        SetCurrentValue(DesplegableAbiertoProperty, true);
     }
 
     private void AlAlternarDesplegable(object? sender, RoutedEventArgs e)
     {
-        DesplegableAbierto = !DesplegableAbierto;
+        SetCurrentValue(DesplegableAbiertoProperty, !DesplegableAbierto);
         if (DesplegableAbierto)
         {
             this.FindControl<TextBox>("Entrada")?.Focus();
@@ -334,9 +382,15 @@ public sealed partial class SelectorBuscable : UserControl
 
     private void AlSeleccionarConRaton(object? sender, PointerReleasedEventArgs e)
     {
-        if (sender is ListBox lista)
+        if (sender is ListBox lista
+            && (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { } item
+            && ItemsControl.ItemsControlFromItemContainer(item) == lista)
         {
-            ConfirmarDesdeLista(lista);
+            var indice = lista.IndexFromContainer(item);
+            if (indice >= 0 && indice < _opcionesFiltradasInternas.Count)
+            {
+                ConfirmarSeleccion(_opcionesFiltradasInternas[indice]);
+            }
         }
     }
 

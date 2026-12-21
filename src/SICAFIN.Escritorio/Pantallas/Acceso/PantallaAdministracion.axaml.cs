@@ -74,11 +74,6 @@ public sealed partial class PantallaAdministracion : UserControl
     // cerrar la aplicación, así que se registra y la ventana de acceso sigue abierta.
     private async void AbrirAcercaDe(object? sender, RoutedEventArgs e)
     {
-        if (TopLevel.GetTopLevel(this) is not Window propietario)
-        {
-            return;
-        }
-
-        await PresentadorAcercaDe.MostrarAsync(propietario).ConfigureAwait(true);
+        await PresentadorAcercaDe.MostrarAsync(this).ConfigureAwait(true);
     }
 }

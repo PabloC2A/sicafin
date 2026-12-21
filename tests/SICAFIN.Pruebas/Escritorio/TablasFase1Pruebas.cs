@@ -1,16 +1,56 @@
-﻿using Avalonia;
+﻿using System.Net.Http;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Escritorio.Controles.Tablas;
+using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
+using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
 namespace SICAFIN.Pruebas.Escritorio;
 
 public sealed class TablasFase1Pruebas
 {
+    [Fact]
+    public Task VistaPreviaPuedeDesplazarseHastaLaUltimaFilaSinRealizarTodaLaLista() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            using var canal = new CanalServicio(new HttpClientHandler());
+            var modelo = new VistaPreviaReporteViewModel(canal, new ConsultaReporteContableSolicitud(), _ => Task.FromResult<string?>(null));
+            for (var indice = 0; indice < 50; indice++)
+            {
+                modelo.Filas.Add(new FilaVistaReporte([$"Fila {indice}"]) { CeldasVisuales = [new($"Fila {indice}", 160)] });
+            }
+
+            var vista = new VistaPreviaReporte { DataContext = modelo };
+            var ventana = new Window { Content = vista, Width = 720, Height = 300 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                ventana.UpdateLayout();
+                var lista = Assert.Single(vista.GetVisualDescendants().OfType<ListBox>());
+                var visor = Assert.Single(lista.GetVisualDescendants().OfType<ScrollViewer>());
+                Assert.Equal(ScrollBarVisibility.Auto, visor.VerticalScrollBarVisibility);
+                Assert.True(visor.Extent.Height > visor.Viewport.Height);
+                Assert.True(lista.GetRealizedContainers().Count() < modelo.Filas.Count);
+                lista.ScrollIntoView(modelo.Filas[^1]);
+                ventana.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+                Assert.Contains(lista.GetRealizedContainers(), elemento =>
+                    elemento is ListBoxItem fila && ReferenceEquals(fila.Content, modelo.Filas[^1]));
+                return true;
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
     [Fact]
     public Task Tabla_MuestraLaPaginaCompletaYDelegaElDesplazamientoVertical() =>
         SesionAvalonia.Ejecutar(() =>

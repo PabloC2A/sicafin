@@ -55,7 +55,7 @@ public sealed record FilaValorReglaEntrada(
     string ValorTexto)
 {
     public string ReferenciaVisible => ReferenciaCorta(ReglaCuadreId);
-    internal static string ReferenciaCorta(string? id) => string.IsNullOrWhiteSpace(id) ? "Sin referencia" : $"Ref. {id.Trim()[..Math.Min(8, id.Trim().Length)]}";
+    internal static string ReferenciaCorta(string? id) => FormatosOperativos.FormatearReferencia(id?.Trim());
 }
 
 /// <summary>Resultado confirmado durante la sesión actual.</summary>
@@ -316,27 +316,29 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
         LimpiarCatalogo();
     }
 
+    private bool _reconstruyendoSelectores;
+
     partial void OnCuentaReglaSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
     {
-        if (value is not null && (!string.IsNullOrWhiteSpace(value.CuentaContableId) || string.IsNullOrWhiteSpace(CuentaReglaId)))
+        if (!_reconstruyendoSelectores)
         {
-            CuentaReglaId = value.CuentaContableId;
+            CuentaReglaId = value?.CuentaContableId ?? string.Empty;
         }
     }
 
     partial void OnEnteSeleccionadoChanged(OpcionEnteRegulador? value)
     {
-        if (value is not null)
+        if (!_reconstruyendoSelectores)
         {
-            EnteId = value.Id;
+            EnteId = value?.Id ?? string.Empty;
         }
     }
 
     partial void OnCatalogoCampoSeleccionadoChanged(OpcionCatalogoEstructura? value)
     {
-        if (value is not null)
+        if (!_reconstruyendoSelectores)
         {
-            CatalogoCampoId = value.Id;
+            CatalogoCampoId = value?.Id ?? string.Empty;
         }
     }
 
@@ -354,16 +356,24 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
             return;
         }
 
-        CuentasContablesDisponibles.Clear();
-        CuentasContablesDisponibles.Add(new OpcionCuentaContableCatalogo(string.Empty, "Sin cuenta contable vinculada"));
-        foreach (var cuenta in cuentas)
+        _reconstruyendoSelectores = true;
+        try
         {
-            CuentasContablesDisponibles.Add(cuenta);
-        }
+            CuentasContablesDisponibles.Clear();
+            CuentasContablesDisponibles.Add(new OpcionCuentaContableCatalogo(string.Empty, "Sin cuenta contable vinculada"));
+            foreach (var cuenta in cuentas)
+            {
+                CuentasContablesDisponibles.Add(cuenta);
+            }
 
-        CuentaReglaSeleccionada = string.IsNullOrWhiteSpace(CuentaReglaId)
-            ? CuentasContablesDisponibles.FirstOrDefault()
-            : CuentasContablesDisponibles.FirstOrDefault(x => string.Equals(x.CuentaContableId, CuentaReglaId, StringComparison.OrdinalIgnoreCase));
+            CuentaReglaSeleccionada = string.IsNullOrWhiteSpace(CuentaReglaId)
+                ? CuentasContablesDisponibles.FirstOrDefault()
+                : CuentasContablesDisponibles.FirstOrDefault(x => string.Equals(x.CuentaContableId, CuentaReglaId, StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            _reconstruyendoSelectores = false;
+        }
 
         if (!string.IsNullOrWhiteSpace(aviso))
         {
@@ -405,20 +415,28 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
                 {
                     return;
                 }
-                EntesDisponibles.Clear();
-                EntesDisponibles.Add(new OpcionEnteRegulador(string.Empty, "Seleccione un ente regulador"));
-                foreach (var ente in r.Entes.Where(x => !string.IsNullOrWhiteSpace(x.EnteId)))
+                _reconstruyendoSelectores = true;
+                try
                 {
-                    EntesDisponibles.Add(new OpcionEnteRegulador(ente.EnteId, $"{ente.Codigo} · {ente.Nombre}"));
+                    EntesDisponibles.Clear();
+                    EntesDisponibles.Add(new OpcionEnteRegulador(string.Empty, "Seleccione un ente regulador"));
+                    foreach (var ente in r.Entes.Where(x => !string.IsNullOrWhiteSpace(x.EnteId)))
+                    {
+                        EntesDisponibles.Add(new OpcionEnteRegulador(ente.EnteId, $"{ente.Codigo} · {ente.Nombre}"));
+                    }
+                    CatalogosDisponibles.Clear();
+                    CatalogosDisponibles.Add(new OpcionCatalogoEstructura(string.Empty, "Sin catálogo de campo (opcional)"));
+                    foreach (var catalogo in r.Catalogos.Where(x => !string.IsNullOrWhiteSpace(x.CatalogoId)))
+                    {
+                        CatalogosDisponibles.Add(new OpcionCatalogoEstructura(catalogo.CatalogoId, $"{catalogo.EnteCodigo} · {catalogo.Nombre}"));
+                    }
+                    EnteSeleccionado = EntesDisponibles.FirstOrDefault(x => x.Id == EnteId);
+                    CatalogoCampoSeleccionado = CatalogosDisponibles.FirstOrDefault(x => x.Id == CatalogoCampoId);
                 }
-                CatalogosDisponibles.Clear();
-                CatalogosDisponibles.Add(new OpcionCatalogoEstructura(string.Empty, "Sin catálogo de campo (opcional)"));
-                foreach (var catalogo in r.Catalogos.Where(x => !string.IsNullOrWhiteSpace(x.CatalogoId)))
+                finally
                 {
-                    CatalogosDisponibles.Add(new OpcionCatalogoEstructura(catalogo.CatalogoId, $"{catalogo.EnteCodigo} · {catalogo.Nombre}"));
+                    _reconstruyendoSelectores = false;
                 }
-                EnteSeleccionado = EntesDisponibles.FirstOrDefault(x => x.Id == EnteId);
-                CatalogoCampoSeleccionado = CatalogosDisponibles.FirstOrDefault(x => x.Id == CatalogoCampoId);
             },
             () => { },
             () => EntesDisponibles.Count > 0,
@@ -426,17 +444,25 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
             mostrarErrorEnVista: detalle =>
             {
                 ErrorCargaCatalogosConfiguracion = "El catálogo completo no está disponible para esta sesión. Puede usar entes de estructuras ya listadas; para otras opciones, consulte al administrador.";
-                EntesDisponibles.Clear();
-                EntesDisponibles.Add(new OpcionEnteRegulador(string.Empty, "Seleccione un ente regulador"));
-                foreach (var fila in _estructuras.Where(fila => Guid.TryParse(fila.EnteId, out _)).DistinctBy(fila => fila.EnteId))
+                _reconstruyendoSelectores = true;
+                try
                 {
-                    EntesDisponibles.Add(new OpcionEnteRegulador(fila.EnteId,
-                        $"Ente de la estructura {fila.Codigo} · versión {fila.VersionManual}"));
-                }
+                    EntesDisponibles.Clear();
+                    EntesDisponibles.Add(new OpcionEnteRegulador(string.Empty, "Seleccione un ente regulador"));
+                    foreach (var fila in _estructuras.Where(fila => Guid.TryParse(fila.EnteId, out _)).DistinctBy(fila => fila.EnteId))
+                    {
+                        EntesDisponibles.Add(new OpcionEnteRegulador(fila.EnteId,
+                            $"Ente de la estructura {fila.Codigo} · versión {fila.VersionManual}"));
+                    }
 
-                EnteSeleccionado = EntesDisponibles.FirstOrDefault(ente => ente.Id == EnteId);
-                CatalogosDisponibles.Clear();
-                CatalogoCampoSeleccionado = null;
+                    EnteSeleccionado = EntesDisponibles.FirstOrDefault(ente => ente.Id == EnteId);
+                    CatalogosDisponibles.Clear();
+                    CatalogoCampoSeleccionado = null;
+                }
+                finally
+                {
+                    _reconstruyendoSelectores = false;
+                }
             });
     }
 
@@ -469,7 +495,7 @@ public sealed partial class PantallaEstructurasReporteViewModel : PantallaEscrit
     internal void RegistrarResultadoSesion(string tipo, string referencia, string resultado)
     {
         ResultadosSesion.Insert(0, new FilaResultadoEstructuraSesion(
-            tipo, referencia, DateTimeOffset.Now.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), resultado));
+            tipo, referencia, Canal.Reloj.GetLocalNow().ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture), resultado));
         PaginadorResultadosSesion.RefrescarFuente(ResultadosSesion);
     }
 

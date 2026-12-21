@@ -195,7 +195,7 @@ public sealed class EstructurasReporteUxPruebas
             Inicio.TrySetResult();
             if (DemorarPreparacion)
             {
-                await Responder.Task;
+                await Responder.Task.WaitAsync(cancellationToken);
             }
 
             return ContratosGrpcPrueba.Enmarcar(ContratosGrpcPrueba.Crear("Reportes.PrepararEstructuraRespuesta",

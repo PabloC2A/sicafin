@@ -141,7 +141,7 @@ public partial class PantallaNormasYAlertasViewModel
                 static r => r.Exito && r.Alerta is not null ? null : ErrorPorDefecto(r.Error, "No se pudo cerrar la alerta."),
                 r =>
                 {
-                    ResumenNormasAlertas = $"Alerta {r.Alerta.CodigoRegla} cerrada ({r.Alerta.Estado}).";
+                    ResumenNormasAlertas = $"Alerta {r.Alerta.CodigoRegla} cerrada ({EtiquetasRegulacion.Visible(r.Alerta.Estado)}).";
                     AvisarExito("Alerta de cumplimiento cerrada.");
                 },
                 ct));

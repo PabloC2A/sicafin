@@ -179,19 +179,21 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         ? "Todos los ejercicios o corte actual (opcional)."
         : "Se usará el ejercicio contable vinculado a esta sesión.";
 
+    private bool _reconstruyendoSelectores;
+
     partial void OnCuentaBasicoSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
     {
-        if (value is not null && (!string.IsNullOrWhiteSpace(value.CuentaContableId) || string.IsNullOrWhiteSpace(CuentaBasicoId)))
+        if (!_reconstruyendoSelectores)
         {
-            CuentaBasicoId = value.CuentaContableId;
+            CuentaBasicoId = value?.CuentaContableId ?? string.Empty;
         }
     }
 
     partial void OnCuentaVistaPreviaSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
     {
-        if (value is not null && (!string.IsNullOrWhiteSpace(value.CuentaContableId) || string.IsNullOrWhiteSpace(CuentaVistaPreviaId)))
+        if (!_reconstruyendoSelectores)
         {
-            CuentaVistaPreviaId = value.CuentaContableId;
+            CuentaVistaPreviaId = value?.CuentaContableId ?? string.Empty;
         }
     }
 
@@ -207,20 +209,39 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
             EjercicioOtroId = Canal.Operativo.UltimoEjercicioId;
         }
 
+        var version = VersionSesion;
         var (cuentas, aviso) = await ConsultasRapidasCanal.ListarCuentasContablesAsync(Canal, Plazo(), ct);
-        CuentasContablesDisponibles.Clear();
-        CuentasContablesDisponibles.Add(new OpcionCuentaContableCatalogo(string.Empty, "Todas las cuentas contables"));
-        foreach (var cuenta in cuentas)
+        if (ct.IsCancellationRequested || !EsSesionVigente(version))
         {
-            CuentasContablesDisponibles.Add(cuenta);
+            return;
         }
 
-        CuentaBasicoSeleccionada = SeleccionarCuenta(CuentaBasicoId);
-        CuentaVistaPreviaSeleccionada = SeleccionarCuenta(CuentaVistaPreviaId);
+        ReconstruirCuentas(cuentas);
 
         if (!string.IsNullOrWhiteSpace(aviso))
         {
             PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
+
+    internal void ReconstruirCuentas(IEnumerable<OpcionCuentaContableCatalogo> cuentas)
+    {
+        _reconstruyendoSelectores = true;
+        try
+        {
+            CuentasContablesDisponibles.Clear();
+            CuentasContablesDisponibles.Add(new OpcionCuentaContableCatalogo(string.Empty, "Todas las cuentas contables"));
+            foreach (var cuenta in cuentas)
+            {
+                CuentasContablesDisponibles.Add(cuenta);
+            }
+
+            CuentaBasicoSeleccionada = SeleccionarCuenta(CuentaBasicoId);
+            CuentaVistaPreviaSeleccionada = SeleccionarCuenta(CuentaVistaPreviaId);
+        }
+        finally
+        {
+            _reconstruyendoSelectores = false;
         }
     }
 

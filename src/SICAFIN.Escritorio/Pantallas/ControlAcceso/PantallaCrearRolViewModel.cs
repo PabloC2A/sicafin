@@ -1,6 +1,5 @@
 ﻿using System.Collections.ObjectModel;
 using System.Globalization;
-using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
@@ -326,12 +325,10 @@ public sealed partial class PantallaCrearRolViewModel : PantallaEscrituraViewMod
 
     private static PermisoRolOpcion[] CrearCatalogoPermisos()
     {
-        var opciones = typeof(CatalogoPermisos).GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(campo => campo.IsLiteral && campo.FieldType == typeof(string))
-            .Select(campo => new PermisoRolOpcion((string)campo.GetRawConstantValue()!))
+        return CatalogoPermisosEscritorio.Codigos
+            .Select(static codigo => new PermisoRolOpcion(codigo))
             .OrderBy(opcion => opcion.Modulo, StringComparer.Ordinal)
             .ThenBy(opcion => opcion.Codigo, StringComparer.Ordinal).ToArray();
-        return opciones;
     }
 
     private void ActualizarOpcionesIncompatibles()

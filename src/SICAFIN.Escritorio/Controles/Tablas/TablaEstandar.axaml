@@ -6,12 +6,12 @@
              x:Name="Raiz">
   <Border Classes="superficie-tabla"
           ClipToBounds="True">
-    <Grid RowDefinitions="Auto,Auto">
-      <!-- El encabezado y las filas comparten el desplazamiento horizontal; la página se desplaza en vertical. -->
+    <Grid x:Name="Distribucion" RowDefinitions="Auto,Auto">
+      <!-- El encabezado y las filas comparten el desplazamiento horizontal. -->
       <ScrollViewer x:Name="VisorTabla"
                     HorizontalScrollBarVisibility="Auto"
                     VerticalScrollBarVisibility="Disabled">
-        <Grid RowDefinitions="Auto,Auto"
+        <Grid x:Name="ContenidoTabla" RowDefinitions="Auto,Auto"
               Width="{Binding #Raiz.AnchoContenido}"
               MinWidth="{Binding #Raiz.AnchoMinimoContenido}">
           <Border Grid.Row="0" Classes="encabezado-tabla-estandar">

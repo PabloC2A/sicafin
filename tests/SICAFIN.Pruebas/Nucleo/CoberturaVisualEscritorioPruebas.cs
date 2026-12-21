@@ -19,6 +19,58 @@ namespace SICAFIN.Pruebas.Nucleo;
 public sealed class CoberturaVisualEscritorioPruebas
 {
     [Fact]
+    public Task LocalizadorVistas_ResuelvePantallasConcretasYCatalogadas() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            using var canal = new ConstructorSesionEscritorio().ConstruirCanal();
+            var catalogo = new CatalogoPantallas(canal);
+            var localizador = new LocalizadorVistas();
+            try
+            {
+                foreach (var pantalla in catalogo.Pantallas)
+                {
+                    Assert.True(localizador.Match(pantalla), pantalla.GetType().Name);
+                    Assert.NotNull(localizador.Build(pantalla));
+                }
+
+                var tipos = typeof(PantallaOperativaViewModel).Assembly.GetTypes()
+                    .Where(static tipo => !tipo.IsAbstract && tipo.IsSubclassOf(typeof(PantallaOperativaViewModel)));
+                foreach (var tipo in tipos)
+                {
+                    // Match y Build dependen únicamente del tipo, no del estado del modelo.
+                    var modelo = System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(tipo);
+                    Assert.True(localizador.Match(modelo), tipo.Name);
+                    Assert.NotNull(localizador.Build(modelo));
+                }
+
+                return catalogo.Pantallas.Count;
+            }
+            finally
+            {
+                foreach (var pantalla in catalogo.Pantallas.OfType<IDisposable>())
+                {
+                    pantalla.Dispose();
+                }
+            }
+        });
+
+    [Fact]
+    public void LocalizadorVistas_NoUsaReflexionParaConstruirVistas()
+    {
+        var directorio = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directorio is not null && !File.Exists(Path.Combine(directorio.FullName, "SICAFIN.slnx")))
+        {
+            directorio = directorio.Parent;
+        }
+
+        Assert.NotNull(directorio);
+        var archivo = Path.Combine(directorio!.FullName, "src", "SICAFIN.Escritorio", "Arranque", "LocalizadorVistas.cs");
+        var contenido = File.ReadAllText(archivo);
+        Assert.DoesNotContain("GetConstructor", contenido, StringComparison.Ordinal);
+        Assert.DoesNotContain("Expression.Lambda", contenido, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void CatalogoPantallas_ContieneTodasLasImplementacionesConcretasDelEscritorio()
     {
         using var canal = new ConstructorSesionEscritorio().ConstruirCanal();

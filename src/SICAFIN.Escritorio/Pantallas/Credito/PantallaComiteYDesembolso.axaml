@@ -101,7 +101,7 @@
                   <Button Classes="boton-secundario" Content="Agregar voto" Command="{Binding AgregarVotoComiteCommand}" />
                   <Button Classes="boton-secundario" Content="Quitar seleccionado" Command="{Binding QuitarVotoComiteCommand}" />
                 </WrapPanel>
-                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding VotosComite}"
+                <ListBox Classes="tabla-virtualizada desplazable" MaxHeight="360" ItemsSource="{Binding VotosComite}"
                          SelectedItem="{Binding VotoSeleccionado, Mode=TwoWay}"
                          IsVisible="{Binding VotosComite.Count}">
                   <ListBox.ItemTemplate>
@@ -239,7 +239,7 @@
                   <Button Grid.Column="4" Classes="boton-secundario" Content="Quitar" Command="{Binding QuitarGarantePropuestoCommand}" />
                 </Grid>
                 <TextBlock Text="{Binding ResumenGaranteBuscado}" Classes="texto-secundario" TextWrapping="Wrap" />
-                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding GarantesPropuestos}"
+                <ListBox Classes="tabla-virtualizada desplazable" MaxHeight="360" ItemsSource="{Binding GarantesPropuestos}"
                          SelectedItem="{Binding GaranteSeleccionado, Mode=TwoWay}"
                          IsVisible="{Binding GarantesPropuestos.Count}">
                   <ListBox.ItemTemplate>

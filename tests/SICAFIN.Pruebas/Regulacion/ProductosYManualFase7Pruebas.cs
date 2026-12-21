@@ -26,7 +26,9 @@ public sealed class ProductosYManualFase7Pruebas
 
             var vm = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaProductosCreditoViewModel>());
             comp.ModeloPrincipal.AbrirPantallaCommand.Execute(vm);
-            await Task.Delay(80);
+            var consulta = vm.ConsultarProductosCommand.ExecutionTask ?? vm.ConsultarProductosCommand.ExecuteAsync(null);
+            await transporte.ProductosConsultados.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            await consulta.WaitAsync(TestContext.Current.CancellationToken);
             Dispatcher.UIThread.RunJobs();
             if (vm.PaginasProductos.Vacio)
             {
@@ -107,7 +109,9 @@ public sealed class ProductosYManualFase7Pruebas
 
             var vm = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaManualCreditoViewModel>());
             comp.ModeloPrincipal.AbrirPantallaCommand.Execute(vm);
-            await Task.Delay(50);
+            var consulta = vm.ConsultarManualCommand.ExecutionTask ?? vm.ConsultarManualCommand.ExecuteAsync(null);
+            await transporte.ManualConsultado.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            await consulta.WaitAsync(TestContext.Current.CancellationToken);
             Dispatcher.UIThread.RunJobs();
             await vm.ConsultarManualCommand.ExecuteAsync(null);
 
@@ -167,12 +171,22 @@ public sealed class ProductosYManualFase7Pruebas
 
     private sealed class TransporteFase7 : HttpMessageHandler
     {
+        public TaskCompletionSource ProductosConsultados { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource ManualConsultado { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public string ProductoId { get; } = Guid.CreateVersion7().ToString("D");
         private string Id { get; } = Guid.CreateVersion7().ToString("D");
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             var metodo = request.RequestUri!.AbsolutePath.Split('/')[^1];
+            if (metodo == "ConsultarProductosCredito")
+            {
+                ProductosConsultados.TrySetResult();
+            }
+            if (metodo == "ConsultarManualCredito")
+            {
+                ManualConsultado.TrySetResult();
+            }
             if (metodo == "IniciarSesion")
             {
                 var sesion = ContratosGrpcPrueba.Crear(

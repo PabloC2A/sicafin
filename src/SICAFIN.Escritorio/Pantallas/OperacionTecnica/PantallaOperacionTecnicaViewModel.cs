@@ -11,10 +11,10 @@ using SICAFIN.Escritorio.Servicios;
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Procesos programados institucionales y migración controlada de base exclusivos para administración.</summary>
-public partial class PantallaOperacionTecnicaViewModel : PantallaOperativaViewModel
+public abstract partial class PantallaOperacionTecnicaViewModel : PantallaOperativaViewModel
 {
     /// <summary>Inicializa la pantalla y el detalle de sellos asociado a la selección.</summary>
-    public PantallaOperacionTecnicaViewModel(CanalServicio canal) : base(canal)
+    protected PantallaOperacionTecnicaViewModel(CanalServicio canal) : base(canal)
     {
         TablaSellos = CrearTablaSellos();
     }

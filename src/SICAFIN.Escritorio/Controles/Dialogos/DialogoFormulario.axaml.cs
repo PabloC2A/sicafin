@@ -82,6 +82,7 @@ public sealed partial class DialogoFormulario : UserControl
 
     private IAsyncRelayCommand? _comandoObservado;
     private Button? _botonAceptar;
+    private string? _errorAntesDeAceptar;
     private bool _adjunto;
     private TopLevel? _anfitrion;
 
@@ -266,6 +267,7 @@ public sealed partial class DialogoFormulario : UserControl
         }
 
         _comandoObservado = null;
+        _errorAntesDeAceptar = null;
         _adjunto = false;
         if (_anfitrion is not null)
         {
@@ -294,7 +296,27 @@ public sealed partial class DialogoFormulario : UserControl
 
     private void AlPulsarAceptar(object? sender, RoutedEventArgs e)
     {
-        if (!string.IsNullOrWhiteSpace(MensajeError))
+        if (sender is not Button { Command: { } comando } boton || !comando.CanExecute(boton.CommandParameter)
+            || string.IsNullOrWhiteSpace(MensajeError))
+        {
+            return;
+        }
+
+        _errorAntesDeAceptar = MensajeError;
+        // Button ejecuta el comando después de emitir Click; compruebe el estado al terminar el evento.
+        Dispatcher.UIThread.Post(RepublicarErrorSiNoCambio);
+    }
+
+    private void RepublicarErrorSiNoCambio()
+    {
+        if (_comandoObservado?.IsRunning == true)
+        {
+            return;
+        }
+
+        var anterior = _errorAntesDeAceptar;
+        _errorAntesDeAceptar = null;
+        if (_adjunto && anterior is not null && string.Equals(MensajeError, anterior, StringComparison.Ordinal))
         {
             PublicarErrorActual();
         }
@@ -368,6 +390,7 @@ public sealed partial class DialogoFormulario : UserControl
         if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(IAsyncRelayCommand.IsRunning))
         {
             ActualizarEstadoVisual();
+            RepublicarErrorSiNoCambio();
         }
     }
 

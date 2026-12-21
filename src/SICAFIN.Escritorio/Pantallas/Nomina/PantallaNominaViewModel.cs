@@ -16,8 +16,8 @@ public sealed record FilaAjusteNominaEntrada(
     long ValorCentavos,
     string ValorTexto)
 {
-    public string EmpleadoReferencia => Guid.TryParse(EmpleadoId, out var id) ? $"Ref. {id.ToString("N")[..8].ToUpperInvariant()}" : "Sin referencia";
-    public string ConceptoReferencia => Guid.TryParse(ConceptoNominaId, out var id) ? $"Ref. {id.ToString("N")[..8].ToUpperInvariant()}" : "Sin referencia";
+    public string EmpleadoReferencia => FormatosOperativos.FormatearReferencia(EmpleadoId, FormatosOperativos.EstiloReferencia.UuidMayusculas);
+    public string ConceptoReferencia => FormatosOperativos.FormatearReferencia(ConceptoNominaId, FormatosOperativos.EstiloReferencia.UuidMayusculas);
 }
 
 /// <summary>Detalle calculado por empleado y concepto en la respuesta del rol de pagos.</summary>

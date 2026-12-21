@@ -36,19 +36,30 @@ internal static class FormatosOperativos
         UuidMayusculas,
         UuidMinusculas,
         CompactaConElipsis,
+        UuidMayusculasSinPrefijo,
     }
 
     internal static string FormatearReferencia(string? identificador, EstiloReferencia estilo = EstiloReferencia.PrefijoOriginal)
     {
-        if (estilo is EstiloReferencia.UuidMayusculas or EstiloReferencia.UuidMinusculas)
+        if (estilo is EstiloReferencia.UuidMayusculas or EstiloReferencia.UuidMinusculas or EstiloReferencia.UuidMayusculasSinPrefijo)
         {
             if (!Guid.TryParse(identificador, out var uuid))
             {
-                return estilo == EstiloReferencia.UuidMinusculas ? "Referencia no disponible" : "Sin referencia";
+                return estilo switch
+                {
+                    EstiloReferencia.UuidMinusculas => "Referencia no disponible",
+                    EstiloReferencia.UuidMayusculasSinPrefijo => "no disponible",
+                    _ => "Sin referencia",
+                };
             }
 
             var inicio = uuid.ToString("N")[..8];
-            return $"Ref. {(estilo == EstiloReferencia.UuidMayusculas ? inicio.ToUpperInvariant() : inicio)}";
+            return estilo switch
+            {
+                EstiloReferencia.UuidMinusculas => $"Ref. {inicio}",
+                EstiloReferencia.UuidMayusculasSinPrefijo => inicio.ToUpperInvariant(),
+                _ => $"Ref. {inicio.ToUpperInvariant()}",
+            };
         }
 
         if (string.IsNullOrWhiteSpace(identificador))

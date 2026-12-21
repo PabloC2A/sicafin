@@ -192,15 +192,15 @@ public sealed partial class PantallaReportesContablesViewModel
 
             _ultimaVistaPrevia = vista;
             TieneArchivoVistaPrevia = true;
-            ConfirmacionExportacion = formato == FormatoSalidaProto.Pdf ? "stream-pdf" : "stream-excel";
+            ConfirmacionExportacion = formato == FormatoSalidaProto.Pdf ? "vista-previa-pdf" : "vista-previa-excel";
             PublicarAviso(TipoNotificacion.Exito, $"Reporte exportado con verificación SHA-256 en {Path.GetFileName(destino)}.");
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
         }
-        catch (InvalidDataException ex)
+        catch (InvalidDataException)
         {
-            PublicarAviso(TipoNotificacion.Error, ex.Message);
+            PublicarAviso(TipoNotificacion.Error, "El archivo exportado no superó la verificación de integridad.");
         }
         catch (Exception ex) when (ex is RpcException or IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
         {

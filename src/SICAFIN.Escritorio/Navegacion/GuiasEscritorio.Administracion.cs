@@ -178,16 +178,6 @@ internal static partial class GuiasEscritorio
                 "Use los iconos de la columna Acciones en cada fila para editar un feriado o programar su baja con la fila precargada.")
         ]),
 
-        [typeof(PantallaParametrosYFeriadosViewModel)] = new("Consultar parámetros y registrar cambios de calendario", "sistema parámetro vigencia tasa alivio segmento feriado calendario",
-        [
-            new("Consulte los parámetros vigentes",
-                "En Parámetros normativos, revise la fecha de consulta y use Solo vigentes si necesita acotar. Si va a versionar un parámetro, seleccione el artículo de respaldo y verifique vigencia, valor y unidad."),
-            new("Revise tasas, alivio o requisitos",
-                "En Tasas, alivio y requisitos, confirme el segmento, la norma o el grupo seleccionado según el formulario. Si usa Precargar desde sesión, compruebe los datos vinculados."),
-            new("Verifique el feriado antes de cambiarlo",
-                "En Calendario de feriados, consulte por año o fecha de referencia. Si va a corregir o dar de baja un feriado, seleccione el registro y verifique las fechas antes de confirmar.")
-        ]),
-
         [typeof(PantallaPoliticasRiesgoViewModel)] = new("Consultar y revisar políticas de riesgo y cumplimiento", "sistema riesgo provisión bandas reglas matriz segmento",
         [
             new("Defina los filtros de la consulta",

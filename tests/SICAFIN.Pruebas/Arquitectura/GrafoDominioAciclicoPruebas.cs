@@ -20,6 +20,10 @@ public sealed partial class GrafoDominioAciclicoPruebas
         var grafo = ConstruirGrafoContextos(ensamblado);
         var ciclos = EncontrarComponentesFuertementeConexasConCiclo(grafo);
 
+        if (ciclos.Count > 0)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine(string.Join(Environment.NewLine, ciclos.Select(c => string.Join(" → ", c))));
+        }
         Assert.Empty(ciclos);
     }
 
@@ -40,7 +44,15 @@ public sealed partial class GrafoDominioAciclicoPruebas
         var conPrefijoDiagrama = contextos.Where(c => RegexPrefijoDiagrama().IsMatch(c!)).ToArray();
         var conConectorCompuesto = contextos.Where(c => RegexConectorCompuesto().IsMatch(c!)).ToArray();
 
+        if (conPrefijoDiagrama.Length > 0)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine(string.Join(" → ", conPrefijoDiagrama));
+        }
         Assert.Empty(conPrefijoDiagrama);
+        if (conConectorCompuesto.Length > 0)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine(string.Join(" → ", conConectorCompuesto));
+        }
         Assert.Empty(conConectorCompuesto);
     }
 
@@ -62,7 +74,15 @@ public sealed partial class GrafoDominioAciclicoPruebas
         var conPrefijoDiagrama = segmentos.Where(s => RegexPrefijoDiagrama().IsMatch(s)).ToArray();
         var conConectorCompuesto = segmentos.Where(s => RegexConectorCompuesto().IsMatch(s)).ToArray();
 
+        if (conPrefijoDiagrama.Length > 0)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine(string.Join(" → ", conPrefijoDiagrama));
+        }
         Assert.Empty(conPrefijoDiagrama);
+        if (conConectorCompuesto.Length > 0)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine(string.Join(" → ", conConectorCompuesto));
+        }
         Assert.Empty(conConectorCompuesto);
     }
 
@@ -96,7 +116,15 @@ public sealed partial class GrafoDominioAciclicoPruebas
         var conPrefijoDiagrama = segmentos.Where(s => RegexPrefijoDiagrama().IsMatch(s)).ToArray();
         var conConectorCompuesto = segmentos.Where(s => RegexConectorCompuesto().IsMatch(s)).ToArray();
 
+        if (conPrefijoDiagrama.Length > 0)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine(string.Join(" → ", conPrefijoDiagrama));
+        }
         Assert.Empty(conPrefijoDiagrama);
+        if (conConectorCompuesto.Length > 0)
+        {
+            TestContext.Current.TestOutputHelper?.WriteLine(string.Join(" → ", conConectorCompuesto));
+        }
         Assert.Empty(conConectorCompuesto);
     }
 

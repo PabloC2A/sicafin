@@ -169,7 +169,7 @@ public sealed partial class PantallaCapacidadesInstitucionalesViewModel : Pantal
 
     private static string EtiquetaVisible(string codigo)
     {
-        var texto = codigo.Replace('_', ' ').Trim().ToLower(CultureInfo.CurrentCulture);
-        return texto.Length == 0 ? "—" : char.ToUpper(texto[0], CultureInfo.CurrentCulture) + texto[1..];
+        var etiqueta = FormatosOperativos.HumanizarCodigo(codigo);
+        return etiqueta.Length == 0 ? "—" : etiqueta;
     }
 }

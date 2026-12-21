@@ -34,6 +34,10 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
             .Select(f => Path.GetRelativePath(RutasRepositorio.Raiz, f))
             .ToArray();
 
+        if (infractores.Length > 0)
+        {
+            _salida.WriteLine(string.Join(Environment.NewLine, infractores));
+        }
         Assert.Empty(infractores);
     }
 
@@ -49,6 +53,10 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
         var fabrica = Fabrica(ruta, clave);
         var arranque = fabrica.VerificarArranque();
 
+        if (arranque.Fallas.Count > 0)
+        {
+            _salida.WriteLine(string.Join(Environment.NewLine, arranque.Fallas));
+        }
         Assert.Equal(EstadoArranque.Operativo, arranque.Estado);
         Assert.Equal(FabricaConexiones.VersionEsquemaActual, arranque.VersionEsquema);
         Assert.False(VerificacionArranque.CabeceraEsTextoPlano(ruta));

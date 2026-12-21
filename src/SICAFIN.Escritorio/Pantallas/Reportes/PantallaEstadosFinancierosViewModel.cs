@@ -88,7 +88,7 @@ public sealed partial class PantallaEstadosFinancierosViewModel(CanalServicio ca
     };
 
     public static string Referencia(string valor) =>
-        Guid.TryParse(valor, out var id) ? id.ToString("N")[..8].ToUpperInvariant() : "no disponible";
+        FormatosOperativos.FormatearReferencia(valor, FormatosOperativos.EstiloReferencia.UuidMayusculasSinPrefijo);
 
     public PaginadorLista<FilaEstadoFinancieroTabla> PaginadorEstados { get; } = new(8);
     public int TotalEstados => _estados.Count;

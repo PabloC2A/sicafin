@@ -5,7 +5,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 
 namespace SICAFIN.Escritorio.Controles.Formularios;
 
@@ -14,6 +13,7 @@ public sealed class CampoFecha : CalendarDatePicker
 {
     private TextBox? _entrada;
     private Calendar? _calendario;
+    private TopLevel? _anfitrion;
     private CalendarMode _modoNavegacion = CalendarMode.Month;
     private bool _navegacionPendiente;
     private bool _interaccionCalendarioPendiente;
@@ -61,6 +61,8 @@ public sealed class CampoFecha : CalendarDatePicker
         _interaccionCalendarioPendiente = false;
         _tokenNavegacion++;
         DesconectarPartes();
+        _anfitrion?.RemoveHandler(KeyDownEvent, AlCerrarConEscape);
+        _anfitrion = null;
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -69,7 +71,23 @@ public sealed class CampoFecha : CalendarDatePicker
     {
         base.OnAttachedToVisualTree(e);
         _adjunto = true;
+        _anfitrion = TopLevel.GetTopLevel(this);
+        _anfitrion?.AddHandler(KeyDownEvent, AlCerrarConEscape, RoutingStrategies.Tunnel);
         ConectarPartes();
+    }
+
+    private void AlCerrarConEscape(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || e.KeyModifiers != KeyModifiers.None || !IsDropDownOpen)
+        {
+            return;
+        }
+
+        _navegacionPendiente = false;
+        _interaccionCalendarioPendiente = false;
+        _tokenNavegacion++;
+        SetCurrentValue(IsDropDownOpenProperty, false);
+        e.Handled = true;
     }
 
     private void ConectarPartes()
@@ -131,6 +149,12 @@ public sealed class CampoFecha : CalendarDatePicker
     private void AlPulsarTeclaCalendario(object? sender, KeyEventArgs e)
     {
         _navegacionPendiente = false;
+        if (e.Key == Key.Escape)
+        {
+            _interaccionCalendarioPendiente = false;
+            _tokenNavegacion++;
+            return;
+        }
         _interaccionCalendarioPendiente = true;
         LimpiarInteraccionPendienteAlFinalizarEvento();
     }

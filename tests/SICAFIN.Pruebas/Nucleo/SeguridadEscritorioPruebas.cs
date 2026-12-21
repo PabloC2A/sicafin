@@ -823,7 +823,7 @@ public sealed class SeguridadEscritorioPruebas
                 Ocupado = true,
             };
 
-            var principal = new MainWindowViewModel();
+            using var principal = new MainWindowViewModel();
             var ventana = new Window { Width = 900, Height = 700, Content = dialogo, DataContext = principal };
             try
             {

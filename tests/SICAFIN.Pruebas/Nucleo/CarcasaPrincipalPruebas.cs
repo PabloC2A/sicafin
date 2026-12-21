@@ -29,6 +29,48 @@ namespace SICAFIN.Pruebas.Nucleo;
 public sealed class CarcasaPrincipalPruebas
 {
     [Fact]
+    public Task CtrlEnterNoRepublicaUnErrorAnteriorMientrasElComandoLoEstaProcesando() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var principal = new MainWindowViewModel();
+            var finalizar = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var formulario = new DialogoFormulario { MensajeError = "Error anterior" };
+            var comando = new AsyncRelayCommand(async () =>
+            {
+                await finalizar.Task.WaitAsync(TestContext.Current.CancellationToken);
+                formulario.MensajeError = string.Empty;
+            });
+            formulario.ComandoAceptar = comando;
+            var ventana = new Window { Content = formulario, DataContext = principal, Width = 640, Height = 480 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                principal.LimpiarNotificacion();
+
+                formulario.RaiseEvent(new KeyEventArgs
+                {
+                    RoutedEvent = InputElement.KeyDownEvent,
+                    Key = Key.Enter,
+                    KeyModifiers = KeyModifiers.Control,
+                });
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(comando.IsRunning);
+                Assert.False(principal.HayNotificacionAbierta);
+                finalizar.TrySetResult();
+                await Assert.IsAssignableFrom<Task>(comando.ExecutionTask)
+                    .WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(principal.HayNotificacionAbierta);
+            }
+            finally
+            {
+                finalizar.TrySetResult();
+                ventana.Close();
+            }
+        });
+
+    [Fact]
     public Task CtrlEnterRespetaElEstadoDelBotonAceptarDelFormulario() =>
         SesionAvalonia.Ejecutar(() =>
         {
@@ -343,6 +385,7 @@ public sealed class CarcasaPrincipalPruebas
             {
                 Titulo = "Validación",
                 MensajeError = "Complete los campos obligatorios.",
+                ComandoAceptar = new RelayCommand(() => { }),
             };
             var ventana = new Window
             {

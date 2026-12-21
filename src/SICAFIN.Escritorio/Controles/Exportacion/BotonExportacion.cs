@@ -1,8 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Windows.Input;
 using Avalonia;
-using Avalonia.Animation;
-using Avalonia.Animation.Easings;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.Input;
@@ -38,12 +36,6 @@ public sealed class BotonExportacion : Button
     public BotonExportacion()
     {
         Classes.Add("boton-exportacion");
-        Transitions = [new DoubleTransition
-        {
-            Property = OpacityProperty,
-            Duration = TimeSpan.FromMilliseconds(180),
-            Easing = new SineEaseInOut()
-        }];
     }
 
     /// <inheritdoc />
@@ -105,7 +97,6 @@ public sealed class BotonExportacion : Button
     {
         var exportando = _comando?.IsRunning == true;
         PseudoClasses.Set(":exportando", exportando);
-        SetCurrentValue(OpacityProperty, exportando ? 0.72 : 1);
     }
 
     private void ActualizarConfirmacion()

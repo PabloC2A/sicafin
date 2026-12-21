@@ -43,7 +43,11 @@ public sealed class OperacionTecnicaYCatalogosFase5Pruebas
 
             var sellado = Assert.Single(comp.ModeloPrincipal.Pantallas.OfType<PantallaSelladoYMigracionBaseViewModel>());
             comp.ModeloPrincipal.AbrirPantallaCommand.Execute(sellado);
-            await Task.Delay(50);
+            await transporte.PrimeraConsultaSellos.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            if (sellado.ConsultarSellosCommand.ExecutionTask is { } consulta)
+            {
+                await consulta.WaitAsync(TestContext.Current.CancellationToken);
+            }
             Dispatcher.UIThread.RunJobs();
 
             Assert.Equal(1, transporte.ConsultasSellos);
@@ -142,6 +146,7 @@ public sealed class OperacionTecnicaYCatalogosFase5Pruebas
     {
         public List<string> Metodos { get; } = [];
         public int ConsultasSellos { get; private set; }
+        public TaskCompletionSource PrimeraConsultaSellos { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public string AlertaId { get; } = Guid.CreateVersion7().ToString("D");
         private string Id { get; } = Guid.CreateVersion7().ToString("D");
 
@@ -179,6 +184,7 @@ public sealed class OperacionTecnicaYCatalogosFase5Pruebas
             if (metodo == "ConsultarSellosBitacora")
             {
                 ConsultasSellos++;
+                PrimeraConsultaSellos.TrySetResult();
                 var resp = ContratosGrpcPrueba.Crear("ProcesosProgramados.ConsultarSellosBitacoraRespuesta", ("exito", true));
                 ContratosGrpcPrueba.Agregar(resp, "sellos", ContratosGrpcPrueba.Crear(
                     "ProcesosProgramados.SelloBitacoraDatos",

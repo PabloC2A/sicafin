@@ -16,7 +16,7 @@
     <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
       <Grid RowDefinitions="Auto,*" MinWidth="{Binding AnchoTabla}">
         <ItemsControl ItemsSource="{Binding CabeceraVisual}" ItemsPanel="{StaticResource PanelCeldas}" ItemTemplate="{StaticResource Celda}" />
-        <ListBox Grid.Row="1" Classes="tabla-virtualizada" ItemsSource="{Binding Filas}"
+        <ListBox Grid.Row="1" Classes="tabla-virtualizada desplazable" ItemsSource="{Binding Filas}"
                  AutomationProperties.Name="Filas del reporte">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:FilaVistaReporte">

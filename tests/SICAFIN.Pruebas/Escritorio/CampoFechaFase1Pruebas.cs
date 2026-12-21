@@ -163,6 +163,36 @@ public sealed class CampoFechaFase1Pruebas
             }
         });
 
+    [Fact]
+    public Task EscapeInmediatoTrasCambiarModoNoReabreElCalendario() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var campo = new CampoFecha();
+            var ventana = new Window { Content = campo, Width = 740, Height = 480 };
+            try
+            {
+                ventana.Show();
+                campo.IsDropDownOpen = true;
+                Dispatcher.UIThread.RunJobs();
+                var calendario = Assert.Single(ventana.GetVisualDescendants().OfType<Calendar>());
+                var encabezado = Assert.Single(calendario.GetVisualDescendants().OfType<Button>(),
+                    boton => boton.Name?.Contains("Header", StringComparison.Ordinal) == true);
+                var punto = encabezado.TranslatePoint(new Point(encabezado.Bounds.Width / 2, encabezado.Bounds.Height / 2), ventana);
+                Assert.NotNull(punto);
+                ventana.MouseDown(punto.Value, Avalonia.Input.MouseButton.Left);
+                ventana.MouseUp(punto.Value, Avalonia.Input.MouseButton.Left);
+                Assert.Equal(CalendarMode.Year, calendario.DisplayMode);
+                ventana.KeyPress(Avalonia.Input.Key.Escape, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.Escape, string.Empty);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(campo.IsDropDownOpen);
+                return true;
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
     private static bool EsVisualDe(Control objetivo, IInputElement? hit) =>
         hit is Visual visual && (ReferenceEquals(visual, objetivo) || visual.GetVisualAncestors().Contains(objetivo));
 

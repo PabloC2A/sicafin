@@ -54,7 +54,7 @@
           <Button Classes="boton-secundario" Content="Agregar ajuste" Command="{Binding Pantalla.AgregarAjusteNominaCommand}" />
         </WrapPanel>
 
-        <tablas:TablaEstandar x:Name="TablaAjustesNomina" AnchoMinimoContenido="500" IsVisible="{Binding Pantalla.AjustesManuales.Count}">
+        <tablas:TablaEstandar x:Name="TablaAjustesNomina" DesplazamientoVerticalInterno="True" MaxHeight="320" AnchoMinimoContenido="500" IsVisible="{Binding Pantalla.AjustesManuales.Count}">
           <tablas:TablaEstandar.Encabezado>
             <Grid ColumnDefinitions="*,*,120" ColumnSpacing="8">
               <TextBlock Text="EMPLEADO" Classes="encabezado-lista-entidad" />
@@ -63,7 +63,7 @@
             </Grid>
           </tablas:TablaEstandar.Encabezado>
           <tablas:TablaEstandar.Filas>
-            <ListBox Classes="tabla-virtualizada"
+            <ListBox Classes="tabla-virtualizada desplazable"
                      ItemsSource="{Binding Pantalla.AjustesManuales}"
                      SelectedItem="{Binding Pantalla.AjusteSeleccionado, Mode=TwoWay}">
               <ListBox.ItemTemplate>
