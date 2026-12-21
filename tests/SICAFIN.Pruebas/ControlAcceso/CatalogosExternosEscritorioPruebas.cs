@@ -547,7 +547,8 @@ public sealed class CatalogosExternosEscritorioPruebas
                 EscriturasReferencia++;
                 Referencia = Mensaje("ControlAcceso.RegistrarTablaReferenciaSolicitud").Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
                 var id = (string)Campo((IMessage)Campo(Referencia, "comando_id"), "valor");
-                Assert.True(Guid.TryParseExact(id, "D", out var comando) && comando.Version == 7);
+                Assert.True(Guid.TryParseExact(id, "D", out var comando));
+                Assert.Equal(7, comando.Version);
                 if (RecuperarReferencia)
                 {
                     return Grpc(Mensaje("ControlAcceso.RegistrarTablaReferenciaRespuesta"), "2");
@@ -606,7 +607,8 @@ public sealed class CatalogosExternosEscritorioPruebas
             var tipo = metodo == "CargarCatalogoExterno" ? "ControlAcceso.CargarCatalogoExternoSolicitud" : "Comun.ConsultaEstadoComandoSolicitud";
             var solicitud = Mensaje(tipo).Descriptor.Parser.ParseFrom(bytes, 5, bytes.Length - 5);
             var id = (string)Campo((IMessage)Campo(solicitud, "comando_id"), "valor");
-            Assert.True(Guid.TryParseExact(id, "D", out var comando) && comando.Version == 7);
+            Assert.True(Guid.TryParseExact(id, "D", out var comando));
+            Assert.Equal(7, comando.Version);
             if (metodo == "ConsultarEstadoComando")
             {
                 Assert.Equal(_comandoCarga, id);

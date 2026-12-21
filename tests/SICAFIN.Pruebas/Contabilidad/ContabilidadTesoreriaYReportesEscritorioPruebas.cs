@@ -34,7 +34,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             canal.EstablecerSesion("sesion-reportes");
             using var modelo = new PantallaReportesContablesViewModel(canal);
             modelo.CambiarUsuario(Guid.CreateVersion7());
-            modelo.EstablecerAutorizacion(puedeBasicos: false, puedeOtros: false, puedeStreaming: true);
+            modelo.EstablecerAutorizacion(puedeBasicos: false, puedeOtros: false, puedeVistaPrevia: true);
             var vista = new PantallaReportesContables { DataContext = modelo };
             var ventana = new Window { Content = vista, Width = 1200, Height = 760 };
             try
@@ -46,11 +46,11 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 Assert.Equal("Sin vista previa cargada", estado.Titulo);
                 Assert.Contains("Vista previa", estado.Mensaje, StringComparison.Ordinal);
 
-                await modelo.ConsultarStreamingCommand.ExecuteAsync(null);
+                await modelo.ConsultarVistaPreviaCommand.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
 
                 Assert.Equal("ConsultarReporteContable", Assert.Single(transporte.Metodos));
-                Assert.True(modelo.PaginadorStreaming.Vacio);
+                Assert.True(modelo.PaginadorVistaPrevia.Vacio);
                 Assert.Equal("Sin resultados en la vista previa", estado.Titulo);
                 Assert.Contains("filtros", estado.Mensaje, StringComparison.OrdinalIgnoreCase);
             }
@@ -69,9 +69,9 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             canal.EstablecerSesion("sesion-reportes");
             using var modelo = new PantallaReportesContablesViewModel(canal);
             modelo.CambiarUsuario(Guid.CreateVersion7());
-            modelo.NivelStreamingTexto = "10";
+            modelo.NivelVistaPreviaTexto = "10";
 
-            await modelo.ConsultarStreamingCommand.ExecuteAsync(null);
+            await modelo.ConsultarVistaPreviaCommand.ExecuteAsync(null);
 
             Assert.Empty(transporte.Metodos);
             Assert.Contains("entre 1 y 9", modelo.Mensaje);
@@ -181,7 +181,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 var rep = Assert.Single(pantallas.OfType<PantallaReportesContablesViewModel>());
                 Assert.True(rep.PuedeBasicos);
                 Assert.False(rep.PuedeOtros);
-                Assert.True(rep.PuedeStreaming);
+                Assert.True(rep.PuedeVistaPrevia);
 
                 var est = Assert.Single(pantallas.OfType<PantallaEstructurasReporteViewModel>());
                 Assert.True(est.PuedeListar);
@@ -505,9 +505,9 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 await reportesVm.ExportarOtroExcelCommand.ExecuteAsync(null);
                 Assert.Equal("diario.xlsx", nombreGuardado);
 
-                reportesVm.FechaCorteStreaming = "2026-12-01";
-                await reportesVm.ConsultarStreamingCommand.ExecuteAsync(null);
-                await reportesVm.ExportarStreamingPdfCommand.ExecuteAsync(null);
+                reportesVm.FechaCorteVistaPrevia = "2026-12-01";
+                await reportesVm.ConsultarVistaPreviaCommand.ExecuteAsync(null);
+                await reportesVm.ExportarVistaPreviaPdfCommand.ExecuteAsync(null);
                 Assert.True(File.Exists(rutaTemp));
 
                 using var estadosVm = new PantallaEstadosFinancierosViewModel(canal);
@@ -1141,7 +1141,7 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
                 "ConsultarReporteContableBasico" => CrearReporteBasico(cuerpo),
                 "ConsultarOtroReporteContable" => CrearOtroReporte(cuerpo),
                 "ConsultarReporteContable" => CrearReporteComun(vistaPreviaVacia),
-                "ExportarReporte" => CrearFragmentoStreaming(),
+                "ExportarReporte" => CrearFragmentoVistaPrevia(),
                 "EmitirEstadoFinanciero" or "FirmarEstadoFinanciero" or "ReemplazarEstadoFinanciero" =>
                     ContratosGrpcPrueba.Crear(
                         "Reportes.EstadoFinancieroEmitidoRespuesta",
@@ -1412,13 +1412,13 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             return resp;
         }
 
-        private static IMessage CrearFragmentoStreaming()
+        private static IMessage CrearFragmentoVistaPrevia()
         {
             var datos = Encoding.UTF8.GetBytes("%PDF-STREAMING-FASE4");
             var sha = Convert.ToHexStringLower(SHA256.HashData(datos));
             return ContratosGrpcPrueba.Crear(
                 "Comun.FragmentoArchivoReporte",
-                ("nombre_archivo", "reporte-streaming.pdf"),
+                ("nombre_archivo", "reporte-vista previa.pdf"),
                 ("tipo_contenido", "application/pdf"),
                 ("huella_sha256", sha),
                 ("indice", 0),

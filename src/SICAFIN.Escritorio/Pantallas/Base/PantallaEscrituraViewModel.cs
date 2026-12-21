@@ -138,7 +138,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
     [NotifyPropertyChangedFor(nameof(PuedeEditar))]
     public partial bool CapturaHabilitada { get; private set; }
 
-    /// <summary>Indica si los controles de captura pueden editarse.</summary>
+    /// <summary>Indica si la captura está habilitada y la pantalla no está ocupada; no evalúa el modo de solo lectura.</summary>
     public virtual bool PuedeEditar => CapturaHabilitada && !Ocupado;
 
     /// <inheritdoc />

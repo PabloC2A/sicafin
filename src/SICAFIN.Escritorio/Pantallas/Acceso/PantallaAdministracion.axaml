@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="using:System"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:conexion="using:SICAFIN.Escritorio.Conexion"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
@@ -13,11 +14,64 @@
   </UserControl.Styles>
 
   <ThemeVariantScope RequestedThemeVariant="Light">
-    <Border Background="{DynamicResource FondoAcceso}">
-    <ScrollViewer x:Name="DesplazamientoAcceso"
-                  HorizontalScrollBarVisibility="Disabled"
-                  VerticalScrollBarVisibility="Disabled">
-    <Grid x:Name="DisposicionAcceso" ColumnDefinitions="1.15*,1*">
+    <Border Background="{DynamicResource FondoAcceso}"
+            Container.Name="Acceso"
+            Container.Sizing="Width">
+      <Border.Styles>
+        <Style Selector="ScrollViewer#PanelFormulario">
+          <Setter Property="Grid.Column" Value="1" />
+          <Setter Property="Grid.RowSpan" Value="2" />
+          <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+          <Setter Property="Margin" Value="0,0,16,0" />
+        </Style>
+        <Style Selector="ScrollViewer#DesplazamientoAcceso">
+          <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+        </Style>
+        <Style Selector="Border#PanelMarca">
+          <Setter Property="Grid.RowSpan" Value="2" />
+        </Style>
+        <Style Selector="Viewbox#PresentacionMarca">
+          <Setter Property="Margin" Value="0,0,40,0" />
+          <Setter Property="MaxHeight" Value="440" />
+        </Style>
+        <Style Selector="Border#FormularioAcceso">
+          <Setter Property="Padding" Value="32" />
+        </Style>
+        <ContainerQuery Name="Acceso" Query="max-width:899">
+          <Style Selector="Border#PanelMarca">
+            <Setter Property="Grid.RowSpan" Value="1" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+          </Style>
+          <Style Selector="ScrollViewer#PanelFormulario">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.RowSpan" Value="1" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+          </Style>
+          <Style Selector="ScrollViewer#DesplazamientoAcceso">
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+          </Style>
+          <Style Selector="Viewbox#PresentacionMarca">
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="MaxHeight" Value="380" />
+            <Setter Property="Width" Value="420" />
+            <Setter Property="Height" Value="380" />
+          </Style>
+        </ContainerQuery>
+        <ContainerQuery Name="Acceso" Query="max-width:479">
+          <Style Selector="Viewbox#PresentacionMarca">
+            <Setter Property="Width" Value="{x:Static sys:Double.NaN}" />
+            <Setter Property="Height" Value="{x:Static sys:Double.NaN}" />
+          </Style>
+          <Style Selector="Border#FormularioAcceso">
+            <Setter Property="Padding" Value="22" />
+          </Style>
+        </ContainerQuery>
+      </Border.Styles>
+    <ScrollViewer x:Name="DesplazamientoAcceso" HorizontalScrollBarVisibility="Disabled">
+    <Grid x:Name="DisposicionAcceso" ColumnDefinitions="1.15*,1*" RowDefinitions="Auto,*">
       <!-- Panel izquierdo institucional de inicio de sesión -->
       <Border x:Name="PanelMarca"
               Grid.Column="0"
@@ -81,8 +135,6 @@
           <Viewbox x:Name="PresentacionMarca"
                    Grid.Row="0"
                    MaxWidth="420"
-                   MaxHeight="440"
-                   Margin="0,0,40,0"
                    Stretch="Uniform"
                    HorizontalAlignment="Center"
                    VerticalAlignment="Center">
@@ -188,17 +240,14 @@
 
       <!-- Tarjeta derecha del formulario de acceso -->
       <ScrollViewer x:Name="PanelFormulario"
-                    Grid.Column="1"
-                    HorizontalScrollBarVisibility="Disabled"
-                    VerticalScrollBarVisibility="Auto"
-                    Margin="0,0,16,0">
+                    HorizontalScrollBarVisibility="Disabled">
         <Border MaxWidth="500"
                 Margin="20"
                 VerticalAlignment="Center"
                 CornerRadius="28"
                 Background="{StaticResource FondoTarjetaAcceso}"
                 BoxShadow="{StaticResource SombraFormularioAcceso}">
-          <Border x:Name="FormularioAcceso" Classes="formulario-acceso" Padding="32">
+          <Border x:Name="FormularioAcceso" Classes="formulario-acceso">
             <StackPanel Spacing="18">
               <StackPanel Spacing="6" HorizontalAlignment="Center">
                 <TextBlock Text="Iniciar sesión" Classes="titulo-acceso" />

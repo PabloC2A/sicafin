@@ -107,9 +107,12 @@ public sealed class AportacionesFondosYRecaudacionIntegracionPruebas : BaseDePru
         var productos = await ctx.Aportaciones.ListarProductosActivos(ct);
         var fondos = await ctx.Fondos.ListarFondosActivos(ct);
         var politicas = await ctx.Recaudacion.ListarPoliticasActivas(ct);
-        Assert.True(productos.EsExito && productos.Valor.Count == 1);
-        Assert.True(fondos.EsExito && fondos.Valor.Count == 1);
-        Assert.True(politicas.EsExito && politicas.Valor.Count == 1);
+        Assert.True(productos.EsExito);
+        Assert.Single(productos.Valor);
+        Assert.True(fondos.EsExito);
+        Assert.Single(fondos.Valor);
+        Assert.True(politicas.EsExito);
+        Assert.Single(politicas.Valor);
 
         // 5. Vistas de conciliaciÃ³n en CERO descuadres
         Assert.Equal(0L, cn.ExecuteScalar<long>("SELECT COUNT(*) FROM v_aho_conciliacion_saldos;"));

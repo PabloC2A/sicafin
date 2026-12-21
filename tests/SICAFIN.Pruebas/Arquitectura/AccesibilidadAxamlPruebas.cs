@@ -61,7 +61,7 @@ public sealed partial class AccesibilidadAxamlPruebas
             }
         }
 
-        Assert.True(hallazgos.Count == 0, "Campos interactivos sin accesibilidad:\n" + string.Join("\n", hallazgos));
+        Assert.Empty(hallazgos);
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed partial class AccesibilidadAxamlPruebas
             }
         }
 
-        Assert.True(hallazgos.Count == 0, "Encabezados de tarjeta sin HeadingLevel:\n" + string.Join("\n", hallazgos));
+        Assert.Empty(hallazgos);
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public sealed partial class AccesibilidadAxamlPruebas
             }
         }
 
-        Assert.True(hallazgos.Count == 0, "Textos visibles con tecnicismos o tuteo:\n" + string.Join("\n", hallazgos));
+        Assert.Empty(hallazgos);
     }
 
     private static IEnumerable<string> ArchivosAxamlPantallas() =>

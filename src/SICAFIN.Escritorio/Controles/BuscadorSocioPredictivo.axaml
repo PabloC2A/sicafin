@@ -3,7 +3,7 @@
              xmlns:controles="using:SICAFIN.Escritorio.Controles"
              x:Class="SICAFIN.Escritorio.Controles.BuscadorSocioPredictivo"
              x:DataType="controles:BuscadorSocioPredictivo">
-    <controles:EntradaPredictivaSocio x:Name="Entrada"
+    <controles:EntradaPredictivaSocio x:Name="Entrada" Classes="buscador-socio"
                      AutomationProperties.Name="Buscar persona o socio"
                      PlaceholderText="Nombre, apellido, documento o número de socio"
                      MinimumPrefixLength="2"

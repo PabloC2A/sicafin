@@ -63,9 +63,9 @@ public sealed class ReportesContablesUxPruebas
             });
             var comando = operacion switch
             {
-                "pdf" => modelo.ExportarStreamingPdfCommand,
-                "excel" => modelo.ExportarStreamingExcelCommand,
-                _ => modelo.ImprimirStreamingCommand,
+                "pdf" => modelo.ExportarVistaPreviaPdfCommand,
+                "excel" => modelo.ExportarVistaPreviaExcelCommand,
+                _ => modelo.ImprimirVistaPreviaCommand,
             };
 
             var ejecucion = comando.ExecuteAsync(null);
@@ -74,7 +74,7 @@ public sealed class ReportesContablesUxPruebas
             {
                 await iniciado.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
                 Assert.True(modelo.Ocupado);
-                modelo.FechaCorteStreaming = "15/12/2026";
+                modelo.FechaCorteVistaPrevia = "15/12/2026";
                 Assert.True(modelo.Ocupado);
                 selector.SetResult(destino);
             }
@@ -86,9 +86,9 @@ public sealed class ReportesContablesUxPruebas
 
             Assert.Equal(0, transporte.Llamadas);
             Assert.False(File.Exists(destino));
-            Assert.False(modelo.TieneArchivoStreaming);
+            Assert.False(modelo.TieneArchivoVistaPrevia);
             Assert.False(modelo.Ocupado);
-            modelo.AbrirStreamingCommand.Execute(null);
+            modelo.AbrirVistaPreviaCommand.Execute(null);
             Assert.Contains("Primero exporte", modelo.Mensaje, StringComparison.Ordinal);
         });
 
@@ -105,15 +105,15 @@ public sealed class ReportesContablesUxPruebas
 
         try
         {
-            await modelo.ExportarStreamingPdfCommand.ExecuteAsync(null);
-            Assert.True(modelo.TieneArchivoStreaming, modelo.Mensaje);
+            await modelo.ExportarVistaPreviaPdfCommand.ExecuteAsync(null);
+            Assert.True(modelo.TieneArchivoVistaPrevia, modelo.Mensaje);
             Assert.True(File.Exists(destino));
             Assert.False(modelo.Ocupado);
 
-            modelo.FechaCorteStreaming = "15/12/2026";
-            Assert.False(modelo.TieneArchivoStreaming);
+            modelo.FechaCorteVistaPrevia = "15/12/2026";
+            Assert.False(modelo.TieneArchivoVistaPrevia);
             Assert.False(modelo.Ocupado);
-            modelo.AbrirStreamingCommand.Execute(null);
+            modelo.AbrirVistaPreviaCommand.Execute(null);
 
             Assert.Contains("Primero exporte", modelo.Mensaje, StringComparison.Ordinal);
             Assert.True(File.Exists(destino));

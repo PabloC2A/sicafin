@@ -5,7 +5,6 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Utils;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SICAFIN.Escritorio.Controles.Primitivos;
@@ -121,12 +120,6 @@ public sealed class EntradaPredictivaSocio : AutoCompleteBox
             return;
         }
 
-        // La plantilla de AutoCompleteBox configura su propia caja de texto.
-        // Aplique en esa parte los mismos recursos que usa una entrada normal.
-        entrada.Bind(TextBox.CornerRadiusProperty, new DynamicResourceExtension("RadioMediano"));
-        entrada.Bind(TextBox.PaddingProperty, new DynamicResourceExtension("RellenoControl"));
-        entrada.Bind(TextBox.BackgroundProperty, new DynamicResourceExtension("ColorFondoEntrada"));
-        entrada.Bind(TextBox.MinHeightProperty, new DynamicResourceExtension("AltoMinimoControl"));
         entrada.SetCurrentValue(TextBox.MaxLengthProperty, 200);
         var lupa = new PathIcon
         {
@@ -137,7 +130,7 @@ public sealed class EntradaPredictivaSocio : AutoCompleteBox
             Margin = new Thickness(10, 0, 0, 0),
             IsHitTestVisible = false,
         };
-        lupa.Bind(PathIcon.ForegroundProperty, new DynamicResourceExtension("ColorTextoSecundario"));
+        lupa.Classes.Add("lupa-busqueda-socio");
         entrada.SetCurrentValue(TextBox.InnerLeftContentProperty, lupa);
     }
 

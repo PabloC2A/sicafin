@@ -2,12 +2,14 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using CommunityToolkit.Mvvm.Input;
 using FluentAvalonia.UI.Controls;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Dialogos;
@@ -26,6 +28,52 @@ namespace SICAFIN.Pruebas.Nucleo;
 [Trait("Historia", "U-00")]
 public sealed class CarcasaPrincipalPruebas
 {
+    [Fact]
+    public Task CtrlEnterRespetaElEstadoDelBotonAceptarDelFormulario() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var ejecuciones = new List<object?>();
+            var parametro = new object();
+            var formulario = new DialogoFormulario
+            {
+                ComandoAceptar = new RelayCommand<object>(ejecuciones.Add),
+                ParametroAceptar = parametro,
+                Ocupado = true,
+            };
+            var ventana = new Window { Content = formulario, Width = 640, Height = 480 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                void Pulsar(KeyModifiers modificadores) =>
+                    formulario.RaiseEvent(new KeyEventArgs
+                    {
+                        RoutedEvent = InputElement.KeyDownEvent,
+                        Key = Key.Enter,
+                        KeyModifiers = modificadores,
+                    });
+
+                Pulsar(KeyModifiers.Control);
+                Assert.Empty(ejecuciones);
+                formulario.Ocupado = false;
+                formulario.MostrarBotonAceptar = false;
+                Pulsar(KeyModifiers.Control);
+                Assert.Empty(ejecuciones);
+                formulario.MostrarBotonAceptar = true;
+                Pulsar(KeyModifiers.None);
+                Assert.Empty(ejecuciones);
+                Pulsar(KeyModifiers.Control);
+                Assert.Same(parametro, Assert.Single(ejecuciones));
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
     [Theory]
     [InlineData(Avalonia.Controls.WindowCloseReason.WindowClosing, true, true)]
     [InlineData(Avalonia.Controls.WindowCloseReason.WindowClosing, false, false)]

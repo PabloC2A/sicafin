@@ -52,10 +52,10 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
 {
     private readonly List<FilaReporteTabular> _filasBasico = [];
     private readonly List<FilaReporteTabular> _filasOtro = [];
-    private readonly List<FilaReporteTabular> _filasStreaming = [];
+    private readonly List<FilaReporteTabular> _filasVistaPrevia = [];
     private Func<string, byte[], CancellationToken, Task<bool>>? _guardarArchivo;
     private Func<string, Task<string?>>? _seleccionarRuta;
-    private VistaPreviaReporteViewModel? _ultimaVistaStreaming;
+    private VistaPreviaReporteViewModel? _ultimaVistaPrevia;
 
     [ObservableProperty]
     public partial string ConfirmacionExportacion { get; private set; } = string.Empty;
@@ -81,7 +81,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     public IReadOnlyList<string> TiposOtros { get; } =
         ["DIARIO_GENERAL", "SALDOS_AL_CORTE", "FLUJO_EFECTIVO", "PRESUPUESTO_CONTRA_REAL", "PLAN_DE_CUENTAS"];
 
-    public IReadOnlyList<OpcionTipoReporteStreaming> TiposStreaming { get; } =
+    public IReadOnlyList<OpcionTipoReporteVistaPrevia> TiposVistaPrevia { get; } =
     [
         new(TipoReporteContableProto.BalanceGeneral, "Balance general"),
         new(TipoReporteContableProto.EstadoResultados, "Estado de resultados"),
@@ -94,10 +94,10 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(AnchoBasico))] public partial IReadOnlyList<CeldaVisualReporte> CabeceraBasico { get; private set; } = [];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(AnchoOtro))] public partial IReadOnlyList<CeldaVisualReporte> CabeceraOtro { get; private set; } = [];
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(AnchoStreaming))] public partial IReadOnlyList<CeldaVisualReporte> CabeceraStreaming { get; private set; } = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(AnchoVistaPrevia))] public partial IReadOnlyList<CeldaVisualReporte> CabeceraVistaPrevia { get; private set; } = [];
     public double AnchoBasico => 96 + CabeceraBasico.Sum(c => c.Ancho);
     public double AnchoOtro => 96 + CabeceraOtro.Sum(c => c.Ancho);
-    public double AnchoStreaming => 96 + CabeceraStreaming.Sum(c => c.Ancho);
+    public double AnchoVistaPrevia => 96 + CabeceraVistaPrevia.Sum(c => c.Ancho);
     private readonly CancellationTokenSource[] _cancelaciones = [new(), new(), new()];
     private readonly long[] _versionFiltros = new long[3];
     private bool _liberada;
@@ -122,7 +122,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
 
     public PaginadorLista<FilaReporteTabular> PaginadorBasico { get; } = new(8);
     public PaginadorLista<FilaReporteTabular> PaginadorOtro { get; } = new(8);
-    public PaginadorLista<FilaReporteTabular> PaginadorStreaming { get; } = new(8);
+    public PaginadorLista<FilaReporteTabular> PaginadorVistaPrevia { get; } = new(8);
     public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } = [];
 
     [ObservableProperty]
@@ -142,9 +142,9 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     [ObservableProperty] public partial int IndicePestana { get; set; }
     [ObservableProperty] public partial bool PuedeBasicos { get; private set; } = true;
     [ObservableProperty] public partial bool PuedeOtros { get; private set; } = true;
-    [ObservableProperty] public partial bool PuedeStreaming { get; private set; } = true;
+    [ObservableProperty] public partial bool PuedeVistaPrevia { get; private set; } = true;
     [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaBasicoSeleccionada { get; set; }
-    [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaStreamingSeleccionada { get; set; }
+    [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaVistaPreviaSeleccionada { get; set; }
 
     // --- Pestaña 0: Reportes contables básicos ---
     [ObservableProperty] public partial string TipoBasico { get; set; } = "BALANCE_GENERAL";
@@ -166,14 +166,14 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
 
     [ObservableProperty] public partial string ResumenOtro { get; private set; } = string.Empty;
 
-    // --- Tab 2: Streaming Comun (VistaPreviaReporteViewModel) ---
-    [ObservableProperty] public partial OpcionTipoReporteStreaming? TipoStreaming { get; set; }
-    [ObservableProperty] public partial string FechaCorteStreaming { get; set; } = string.Empty;
-    [ObservableProperty] public partial string FechaDesdeStreaming { get; set; } = string.Empty;
-    [ObservableProperty] public partial string NivelStreamingTexto { get; set; } = string.Empty;
-    [ObservableProperty] public partial bool TieneArchivoStreaming { get; private set; }
-    [ObservableProperty] public partial string CuentaStreamingId { get; set; } = string.Empty;
-    [ObservableProperty] public partial string ResumenStreaming { get; private set; } = string.Empty;
+    // --- Tab 2: VistaPrevia Comun (VistaPreviaReporteViewModel) ---
+    [ObservableProperty] public partial OpcionTipoReporteVistaPrevia? TipoVistaPrevia { get; set; }
+    [ObservableProperty] public partial string FechaCorteVistaPrevia { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FechaDesdeVistaPrevia { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NivelVistaPreviaTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool TieneArchivoVistaPrevia { get; private set; }
+    [ObservableProperty] public partial string CuentaVistaPreviaId { get; set; } = string.Empty;
+    [ObservableProperty] public partial string ResumenVistaPrevia { get; private set; } = string.Empty;
 
     public string ResumenEjercicioOtro => string.IsNullOrWhiteSpace(EjercicioOtroId)
         ? "Todos los ejercicios o corte actual (opcional)."
@@ -187,11 +187,11 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         }
     }
 
-    partial void OnCuentaStreamingSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
+    partial void OnCuentaVistaPreviaSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
     {
-        if (value is not null && (!string.IsNullOrWhiteSpace(value.CuentaContableId) || string.IsNullOrWhiteSpace(CuentaStreamingId)))
+        if (value is not null && (!string.IsNullOrWhiteSpace(value.CuentaContableId) || string.IsNullOrWhiteSpace(CuentaVistaPreviaId)))
         {
-            CuentaStreamingId = value.CuentaContableId;
+            CuentaVistaPreviaId = value.CuentaContableId;
         }
     }
 
@@ -216,7 +216,7 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         }
 
         CuentaBasicoSeleccionada = SeleccionarCuenta(CuentaBasicoId);
-        CuentaStreamingSeleccionada = SeleccionarCuenta(CuentaStreamingId);
+        CuentaVistaPreviaSeleccionada = SeleccionarCuenta(CuentaVistaPreviaId);
 
         if (!string.IsNullOrWhiteSpace(aviso))
         {
@@ -230,12 +230,12 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
             : CuentasContablesDisponibles.FirstOrDefault(x => string.Equals(x.CuentaContableId, cuentaId, StringComparison.OrdinalIgnoreCase));
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(TituloVistaPreviaVacia), nameof(MensajeVistaPreviaVacia), nameof(MostrarEstadoStreaming))]
-    public partial EstadoVistaPrevia EstadoVistaPreviaStreaming { get; private set; } = EstadoVistaPrevia.SinConsultar;
+    [NotifyPropertyChangedFor(nameof(TituloVistaPreviaVacia), nameof(MensajeVistaPreviaVacia), nameof(MostrarEstadoVistaPrevia))]
+    public partial EstadoVistaPrevia EstadoVistaPreviaReporte { get; private set; } = EstadoVistaPrevia.SinConsultar;
 
-    public string TituloVistaPreviaVacia => TituloEstado(EstadoVistaPreviaStreaming);
-    public string MensajeVistaPreviaVacia => MensajeEstado(EstadoVistaPreviaStreaming);
-    public bool MostrarEstadoStreaming => EstadoVistaPreviaStreaming is EstadoVistaPrevia.SinConsultar or EstadoVistaPrevia.SinResultados or EstadoVistaPrevia.Error;
+    public string TituloVistaPreviaVacia => TituloEstado(EstadoVistaPreviaReporte);
+    public string MensajeVistaPreviaVacia => MensajeEstado(EstadoVistaPreviaReporte);
+    public bool MostrarEstadoVistaPrevia => EstadoVistaPreviaReporte is EstadoVistaPrevia.SinConsultar or EstadoVistaPrevia.SinResultados or EstadoVistaPrevia.Error;
 
     private static string TituloEstado(EstadoVistaPrevia estado) => estado switch
     {
@@ -258,18 +258,18 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         var puedeBasicos = sesion.TieneCapacidad(CatalogoPermisos.ConsultarReportesContablesBasicos);
         var puedeOtros = sesion.TieneCapacidad(CatalogoPermisos.ConsultarOtrosReportesContables);
         var puedeEmitirEstados = sesion.TieneCapacidad(CatalogoPermisos.EmitirEstadosFinancieros);
-        var puedeStreaming = puedeBasicos
+        var puedeVistaPrevia = puedeBasicos
             || puedeOtros
             || puedeEmitirEstados
             || sesion.TieneCapacidad(CatalogoPermisos.MantenerPlanDeCuentasYMatrizContable);
-        EstablecerAutorizacion(puedeBasicos, puedeOtros, puedeStreaming);
+        EstablecerAutorizacion(puedeBasicos, puedeOtros, puedeVistaPrevia);
     }
 
-    internal void EstablecerAutorizacion(bool puedeBasicos, bool puedeOtros, bool puedeStreaming)
+    internal void EstablecerAutorizacion(bool puedeBasicos, bool puedeOtros, bool puedeVistaPrevia)
     {
         PuedeBasicos = puedeBasicos;
         PuedeOtros = puedeOtros;
-        PuedeStreaming = puedeStreaming;
+        PuedeVistaPrevia = puedeVistaPrevia;
         IndicePestana = puedeBasicos ? 0 : puedeOtros ? 1 : 2;
     }
 
@@ -497,240 +497,6 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         }
     }
 
-    [RelayCommand]
-    private async Task ConsultarStreamingAsync(CancellationToken ct)
-    {
-        if (_liberada || UsuarioActualId is null || Ocupado)
-        {
-            return;
-        }
-
-        var version = _versionFiltros[2];
-        using var vinculada = CancellationTokenSource.CreateLinkedTokenSource(ct, _cancelaciones[2].Token);
-        ct = vinculada.Token;
-        if (!TryConstruirConsultaComun(out var consulta))
-        {
-            return;
-        }
-
-        if (UsuarioActualId is null || Ocupado || !PuedeStreaming)
-        {
-            return;
-        }
-
-        LimpiarStreaming();
-        EstadoVistaPreviaStreaming = EstadoVistaPrevia.Consultando;
-        await EjecutarConsultaAsync(
-            () => UsuarioActualId is not null && !Ocupado && PuedeStreaming,
-            async token =>
-            {
-                using var llamada = Canal.Cliente<ServicioReportes.ServicioReportesClient>()
-                    .ConsultarReporteContableAsync(consulta, deadline: Plazo(), cancellationToken: token);
-                return await llamada.ResponseAsync.ConfigureAwait(false);
-            },
-            static r => r.Error is null,
-            static r => r.Error,
-            r =>
-            {
-                _filasStreaming.Clear();
-                var tabla = TablaVisualReporte.Crear(
-                    r.Columnas.Select(c => (c.Nombre, c.Etiqueta)),
-                    r.Filas.Select(f => f.Celdas.Select(c => (c.Columna, c.Valor))));
-                CabeceraStreaming = tabla.Cabecera;
-                _filasStreaming.AddRange(tabla.Filas);
-
-                PaginadorStreaming.RefrescarFuente(_filasStreaming);
-                ResumenStreaming = $"{r.Titulo} · Corte {FechaVisible.Formatear(r.FechaCorte)}{(r.EsPreliminar ? " · Preliminar" : string.Empty)}";
-                EstadoVistaPreviaStreaming = _filasStreaming.Count > 0
-                    ? EstadoVistaPrevia.ConResultados
-                    : EstadoVistaPrevia.SinResultados;
-
-            },
-            LimpiarStreaming,
-            () => _filasStreaming.Count > 0,
-            "No se pudo consultar la vista previa del reporte.",
-            ct);
-        if (version == _versionFiltros[2] && EstadoVistaPreviaStreaming == EstadoVistaPrevia.Consultando)
-        {
-            EstadoVistaPreviaStreaming = ct.IsCancellationRequested ? EstadoVistaPrevia.SinConsultar : EstadoVistaPrevia.Error;
-        }
-    }
-
-    [RelayCommand]
-    private Task ExportarStreamingPdfAsync(CancellationToken ct) => ExportarStreamingAsync(FormatoSalidaProto.Pdf, ct);
-
-    [RelayCommand]
-    private Task ExportarStreamingExcelAsync(CancellationToken ct) => ExportarStreamingAsync(FormatoSalidaProto.Excel, ct);
-
-    [RelayCommand]
-    private void AbrirStreaming()
-    {
-        if (!TieneArchivoStreaming || _ultimaVistaStreaming is null)
-        {
-            PublicarAviso(TipoNotificacion.Advertencia, "Primero exporte un reporte para poder abrirlo.");
-            return;
-        }
-
-        _ultimaVistaStreaming.AbrirCommand.Execute(null);
-        if (!string.IsNullOrWhiteSpace(_ultimaVistaStreaming.Mensaje))
-        {
-            PublicarAviso(TipoNotificacion.Error, _ultimaVistaStreaming.Mensaje);
-        }
-    }
-
-    [RelayCommand]
-    private async Task ImprimirStreamingAsync(CancellationToken ct)
-    {
-        if (_liberada || UsuarioActualId is null || Ocupado)
-        {
-            return;
-        }
-
-        var version = _versionFiltros[2];
-        using var vinculada = CancellationTokenSource.CreateLinkedTokenSource(ct, _cancelaciones[2].Token);
-        ct = vinculada.Token;
-        if (!PuedeStreaming || !TryConstruirConsultaComun(out var consulta))
-        {
-            return;
-        }
-
-        if (_seleccionarRuta is null)
-        {
-            PublicarAviso(TipoNotificacion.Error, "El selector de destino de archivo no está disponible.");
-            return;
-        }
-
-        var tipoNombre = consulta.Tipo.ToString().ToLowerInvariant();
-        var propietarioOcupado = AdquirirOcupado();
-        try
-        {
-            var destino = await _seleccionarRuta($"reporte-{tipoNombre}.pdf");
-            if (string.IsNullOrWhiteSpace(destino) || ct.IsCancellationRequested)
-            {
-                return;
-            }
-
-            var vista = new VistaPreviaReporteViewModel(Canal, consulta, _ => Task.FromResult<string?>(destino));
-            await vista.ImprimirConCancelacionAsync(ct);
-            if (version != _versionFiltros[2] || ct.IsCancellationRequested)
-            {
-                return;
-            }
-
-            _ultimaVistaStreaming = vista;
-            TieneArchivoStreaming = File.Exists(destino);
-            if (!string.IsNullOrWhiteSpace(vista.Mensaje))
-            {
-                PublicarAviso(TipoNotificacion.Advertencia, vista.Mensaje);
-            }
-            else
-            {
-                PublicarAviso(TipoNotificacion.Exito, $"Reporte enviado a imprimir desde {Path.GetFileName(destino)}.");
-            }
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-        }
-        finally
-        {
-            LiberarOcupado(propietarioOcupado);
-        }
-    }
-
-    private async Task ExportarStreamingAsync(FormatoSalidaProto formato, CancellationToken ct)
-    {
-        ConfirmacionExportacion = string.Empty;
-        if (_liberada || UsuarioActualId is null || Ocupado)
-        {
-            return;
-        }
-
-        var version = _versionFiltros[2];
-        using var vinculada = CancellationTokenSource.CreateLinkedTokenSource(ct, _cancelaciones[2].Token);
-        ct = vinculada.Token;
-        if (!PuedeStreaming || !TryConstruirConsultaComun(out var consulta))
-        {
-            return;
-        }
-
-        if (_seleccionarRuta is null)
-        {
-            PublicarAviso(TipoNotificacion.Error, "El selector de destino de archivo no está disponible.");
-            return;
-        }
-
-        var tipoNombre = consulta.Tipo.ToString().ToLowerInvariant();
-        var ext = formato == FormatoSalidaProto.Pdf ? "pdf" : "xlsx";
-        string? destino;
-        var propietarioOcupado = AdquirirOcupado();
-        try
-        {
-            destino = await _seleccionarRuta($"reporte-{tipoNombre}.{ext}");
-            if (string.IsNullOrWhiteSpace(destino) || ct.IsCancellationRequested)
-            {
-                return;
-            }
-
-            var vista = new VistaPreviaReporteViewModel(Canal, consulta, _ => Task.FromResult<string?>(destino));
-            await vista.ExportarAsync(formato, destino, ct);
-            if (version != _versionFiltros[2] || ct.IsCancellationRequested)
-            {
-                return;
-            }
-
-            _ultimaVistaStreaming = vista;
-            TieneArchivoStreaming = true;
-            ConfirmacionExportacion = formato == FormatoSalidaProto.Pdf ? "stream-pdf" : "stream-excel";
-            PublicarAviso(TipoNotificacion.Exito, $"Reporte exportado con verificación SHA-256 en {Path.GetFileName(destino)}.");
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-        }
-        catch (InvalidDataException ex)
-        {
-            PublicarAviso(TipoNotificacion.Error, ex.Message);
-        }
-        catch (Exception ex) when (ex is RpcException or IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
-        {
-            PublicarAviso(TipoNotificacion.Error, "No se pudo exportar el reporte en la ubicación seleccionada.");
-        }
-        finally
-        {
-            LiberarOcupado(propietarioOcupado);
-        }
-    }
-
-    private bool TryConstruirConsultaComun(out ConsultaReporteContableSolicitud consulta)
-    {
-        consulta = new ConsultaReporteContableSolicitud();
-        if (!FormatosOperativos.TryParseFechaIsoOpcional(FechaCorteStreaming, out var fechaCorte)
-            || !FormatosOperativos.TryParseFechaIsoOpcional(FechaDesdeStreaming, out var fechaDesde)
-            || !FormatosOperativos.TryParseUuidOpcional(CuentaStreamingId, out var cuentaId))
-        {
-            PublicarAviso(TipoNotificacion.Error, "Verifique fechas opcionales (DD/MM/AAAA) y identificador de cuenta.");
-            return false;
-        }
-
-        var opcion = TipoStreaming ?? TiposStreaming[0];
-        consulta.Tipo = opcion.Valor;
-        consulta.FechaCorte = fechaCorte;
-        consulta.FechaDesde = fechaDesde;
-        consulta.CuentaContableId = cuentaId;
-
-        if (!string.IsNullOrWhiteSpace(NivelStreamingTexto))
-        {
-            if (!FormatosOperativos.TryParseEntero(NivelStreamingTexto, 1, 9, out var n))
-            {
-                PublicarAviso(TipoNotificacion.Error, "El nivel del reporte debe estar entre 1 y 9.");
-                return false;
-            }
-
-            consulta.Nivel = n;
-        }
-
-        return true;
-    }
-
     private async Task GuardarArchivoReporteAsync(ArchivoExportadoReporte archivo, Func<bool> vigente, string claveConfirmacion, CancellationToken ct)
     {
         if (_guardarArchivo is null)
@@ -804,17 +570,6 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
         PaginadorOtro.RefrescarFuente(_filasOtro);
     }
 
-    private void LimpiarStreaming()
-    {
-        _filasStreaming.Clear();
-        CabeceraStreaming = [];
-        _ultimaVistaStreaming = null;
-        TieneArchivoStreaming = false;
-        ResumenStreaming = string.Empty;
-        EstadoVistaPreviaStreaming = EstadoVistaPrevia.SinConsultar;
-        PaginadorStreaming.RefrescarFuente(_filasStreaming);
-    }
-
     private void InvalidarFiltros(int pestaña)
     {
         if (_liberada)
@@ -845,12 +600,12 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
                 LimpiarOtro();
                 break;
             case 2:
-                if (ConsultarStreamingCommand.IsRunning || ExportarStreamingPdfCommand.IsRunning || ExportarStreamingExcelCommand.IsRunning || ImprimirStreamingCommand.IsRunning)
+                if (ConsultarVistaPreviaCommand.IsRunning || ExportarVistaPreviaPdfCommand.IsRunning || ExportarVistaPreviaExcelCommand.IsRunning || ImprimirVistaPreviaCommand.IsRunning)
                 {
-                    CancelarConsultaActiva(ConsultarStreamingCommand, ExportarStreamingPdfCommand, ExportarStreamingExcelCommand, ImprimirStreamingCommand);
+                    CancelarConsultaActiva(ConsultarVistaPreviaCommand, ExportarVistaPreviaPdfCommand, ExportarVistaPreviaExcelCommand, ImprimirVistaPreviaCommand);
                 }
 
-                LimpiarStreaming();
+                LimpiarVistaPrevia();
                 break;
         }
     }
@@ -873,11 +628,11 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     partial void OnFechaCorteOtroChanged(string value) => InvalidarFiltros(1);
     partial void OnGruposContablesTextoChanged(string value) => InvalidarFiltros(1);
     partial void OnEjercicioOtroIdChanged(string value) => InvalidarFiltros(1);
-    partial void OnTipoStreamingChanged(OpcionTipoReporteStreaming? value) => InvalidarFiltros(2);
-    partial void OnFechaCorteStreamingChanged(string value) => InvalidarFiltros(2);
-    partial void OnFechaDesdeStreamingChanged(string value) => InvalidarFiltros(2);
-    partial void OnNivelStreamingTextoChanged(string value) => InvalidarFiltros(2);
-    partial void OnCuentaStreamingIdChanged(string value) => InvalidarFiltros(2);
+    partial void OnTipoVistaPreviaChanged(OpcionTipoReporteVistaPrevia? value) => InvalidarFiltros(2);
+    partial void OnFechaCorteVistaPreviaChanged(string value) => InvalidarFiltros(2);
+    partial void OnFechaDesdeVistaPreviaChanged(string value) => InvalidarFiltros(2);
+    partial void OnNivelVistaPreviaTextoChanged(string value) => InvalidarFiltros(2);
+    partial void OnCuentaVistaPreviaIdChanged(string value) => InvalidarFiltros(2);
 
     protected override void AlCambiarUsuario()
     {
@@ -888,9 +643,9 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     protected override void AlLiberar()
     {
         _liberada = true;
-        CancelarConsultaActiva(ConsultarBasicoCommand, ConsultarOtroCommand, ConsultarStreamingCommand,
+        CancelarConsultaActiva(ConsultarBasicoCommand, ConsultarOtroCommand, ConsultarVistaPreviaCommand,
             ExportarBasicoPdfCommand, ExportarBasicoExcelCommand, ExportarOtroPdfCommand,
-            ExportarOtroExcelCommand, ExportarStreamingPdfCommand, ExportarStreamingExcelCommand, ImprimirStreamingCommand);
+            ExportarOtroExcelCommand, ExportarVistaPreviaPdfCommand, ExportarVistaPreviaExcelCommand, ImprimirVistaPreviaCommand);
         DesconectarArchivos();
         for (var i = 0; i < _cancelaciones.Length; i++)
         {
@@ -905,18 +660,18 @@ public sealed partial class PantallaReportesContablesViewModel(CanalServicio can
     {
         FechaCorteBasico = FechaDesdeBasico = NivelDetalleBasicoTexto = CuentaBasicoId =
             FechaDesdeOtro = FechaCorteOtro = GruposContablesTexto = EjercicioOtroId =
-            FechaCorteStreaming = FechaDesdeStreaming = NivelStreamingTexto = CuentaStreamingId = string.Empty;
+            FechaCorteVistaPrevia = FechaDesdeVistaPrevia = NivelVistaPreviaTexto = CuentaVistaPreviaId = string.Empty;
         TipoBasico = "BALANCE_GENERAL";
         TipoOtro = "DIARIO_GENERAL";
-        TipoStreaming = TiposStreaming[0];
+        TipoVistaPrevia = TiposVistaPrevia[0];
         CuentaBasicoSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
-        CuentaStreamingSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
+        CuentaVistaPreviaSeleccionada = CuentasContablesDisponibles.FirstOrDefault();
         LimpiarBasico();
         LimpiarOtro();
-        LimpiarStreaming();
+        LimpiarVistaPrevia();
     }
 
-    public sealed record OpcionTipoReporteStreaming(TipoReporteContableProto Valor, string Etiqueta);
+    public sealed record OpcionTipoReporteVistaPrevia(TipoReporteContableProto Valor, string Etiqueta);
 
     public enum EstadoVistaPrevia
     {

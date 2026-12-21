@@ -2,6 +2,7 @@
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
@@ -273,6 +274,22 @@ public sealed partial class DialogoFormulario : UserControl
 
         _anfitrion = null;
         base.OnDetachedFromVisualTree(e);
+    }
+
+    /// <inheritdoc />
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Handled || e.Key != Key.Enter || e.KeyModifiers != KeyModifiers.Control
+            || _botonAceptar is not { IsEffectivelyVisible: true, IsEffectivelyEnabled: true, Command: { } comando } boton
+            || !comando.CanExecute(boton.CommandParameter))
+        {
+            return;
+        }
+
+        e.Handled = true;
+        AlPulsarAceptar(boton, e);
+        comando.Execute(boton.CommandParameter);
     }
 
     private void AlPulsarAceptar(object? sender, RoutedEventArgs e)

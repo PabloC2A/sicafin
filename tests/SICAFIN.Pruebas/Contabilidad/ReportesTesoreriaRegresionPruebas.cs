@@ -52,15 +52,15 @@ public sealed class ReportesTesoreriaRegresionPruebas
         modelo.Dispose();
         modelo.FechaCorteBasico = "01/01/2026";
         modelo.FechaCorteOtro = "01/01/2026";
-        modelo.FechaCorteStreaming = "01/01/2026";
+        modelo.FechaCorteVistaPrevia = "01/01/2026";
         await modelo.ConsultarBasicoCommand.ExecuteAsync(null);
         await modelo.ConsultarOtroCommand.ExecuteAsync(null);
-        await modelo.ConsultarStreamingCommand.ExecuteAsync(null);
-        await modelo.ImprimirStreamingCommand.ExecuteAsync(null);
-        await modelo.ExportarStreamingPdfCommand.ExecuteAsync(null);
+        await modelo.ConsultarVistaPreviaCommand.ExecuteAsync(null);
+        await modelo.ImprimirVistaPreviaCommand.ExecuteAsync(null);
+        await modelo.ExportarVistaPreviaPdfCommand.ExecuteAsync(null);
         Assert.False(modelo.Ocupado);
         Assert.Empty(modelo.PaginadorBasico.Elementos);
         Assert.Empty(modelo.PaginadorOtro.Elementos);
-        Assert.Empty(modelo.PaginadorStreaming.Elementos);
+        Assert.Empty(modelo.PaginadorVistaPrevia.Elementos);
     }
 }

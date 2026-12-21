@@ -45,9 +45,7 @@ public sealed class ServicioCapitalizarInteresesPruebas : BaseDePrueba
             TestContext.Current.CancellationToken);
 
         Assert.False(res.EsFallo, res.EsFallo ? res.Error?.Mensaje : null);
-        Assert.True(
-            res.Datos!.CuentasConError == 0,
-            res.Datos.Errores.Count > 0 ? $"{res.Datos.Errores[0].Codigo}: {res.Datos.Errores[0].Mensaje}" : string.Empty);
+        Assert.Equal(0, res.Datos!.CuentasConError);
         Assert.Equal(1, res.Datos.CuentasCapitalizadas);
         Assert.Equal(167L, res.Datos.TotalInteresCapitalizadoCentavos);
         Assert.Equal(1, res.Datos.AlertasResuGeneradas);

@@ -32,7 +32,7 @@ public abstract class PantallaOperativaViewModel(CanalServicio canal) : Pantalla
         }
     }
 
-    /// <summary>Indica si el formulario de escritura está habilitado para el usuario actual.</summary>
+    /// <summary>Permite escribir solo si <see cref="PantallaEscrituraViewModel.PuedeEditar"/> es verdadero y la pantalla no está en <see cref="SoloLectura"/>.</summary>
     public bool PuedeEscribir => PuedeEditar && !SoloLectura;
 
     /// <inheritdoc />

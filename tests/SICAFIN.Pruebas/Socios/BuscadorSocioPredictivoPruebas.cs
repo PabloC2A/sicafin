@@ -1,6 +1,10 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using SICAFIN.Escritorio.Controles;
 using SICAFIN.Pruebas.Comun;
 
@@ -9,6 +13,37 @@ namespace SICAFIN.Pruebas.Socios;
 [Trait("Categoria", "Escritorio")]
 public sealed class BuscadorSocioPredictivoPruebas
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task LaEntradaYLaLupaUsanLosRecursosDelTema(bool oscuro) =>
+        SesionAvalonia.EjecutarAsync(() =>
+        {
+            var tema = oscuro ? ThemeVariant.Dark : ThemeVariant.Light;
+            var buscador = new BuscadorSocioPredictivo();
+            var ventana = new Window { Content = buscador, RequestedThemeVariant = tema, Width = 520, Height = 280 };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                var entrada = Assert.Single(buscador.GetVisualDescendants().OfType<TextBox>(), control => control.Name == "PART_TextBox");
+                var lupa = Assert.IsType<PathIcon>(entrada.InnerLeftContent);
+                var aplicacion = Assert.IsAssignableFrom<Application>(Application.Current);
+                Assert.True(aplicacion.TryFindResource("ColorFondoEntrada", tema, out var fondo));
+                Assert.True(aplicacion.TryFindResource("ColorTextoSecundario", tema, out var texto));
+                Assert.Multiple(
+                    () => Assert.Equal(Assert.IsAssignableFrom<ISolidColorBrush>(fondo).Color, Assert.IsAssignableFrom<ISolidColorBrush>(entrada.Background).Color),
+                    () => Assert.Equal(Assert.IsAssignableFrom<ISolidColorBrush>(texto).Color, Assert.IsAssignableFrom<ISolidColorBrush>(lupa.Foreground).Color),
+                    () => Assert.Equal(200, entrada.MaxLength));
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return Task.CompletedTask;
+        });
+
     [Theory]
     [InlineData("S-001")]
     [InlineData("1710034065")]

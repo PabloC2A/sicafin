@@ -45,9 +45,7 @@ public sealed class CoberturaVisualEscritorioPruebas
             .Select(static tipo => tipo.Name)
             .ToArray();
 
-        Assert.True(
-            sinRegistrar.Length == 0,
-            $"Pantallas descubiertas sin descriptor en RegistroDescriptoresPantallas: {string.Join(", ", sinRegistrar)}.");
+        Assert.Empty(sinRegistrar);
     }
 
     [Theory]

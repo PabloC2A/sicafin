@@ -103,7 +103,8 @@ public sealed class ServicioMantenerDivisionTerritorialYTiposDeRelacionPruebas :
         Assert.Equal(ServicioMantenerDivisionTerritorialYTiposDeRelacion.TablaTipoRelacion, LeerTexto(respTipoRel, "tabla"));
         var tipoRelDto = LeerSubmensaje(respTipoRel, "tipo_relacion");
         var tipoRelId = LeerTexto(tipoRelDto, "tipo_relacion_id");
-        Assert.True(Guid.TryParseExact(tipoRelId, "D", out var tipoGuid) && tipoGuid.Version == 7);
+        Assert.True(Guid.TryParseExact(tipoRelId, "D", out var tipoGuid));
+        Assert.Equal(7, tipoGuid.Version);
         Assert.Equal("TUTOR_LEGAL", LeerTexto(tipoRelDto, "codigo"));
         Assert.Equal(2, LeerInt(tipoRelDto, "grado_maximo"));
 

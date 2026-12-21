@@ -175,7 +175,7 @@
           </StackPanel>
         </TabItem>
 
-        <TabItem Header="Vista previa y exportación" IsVisible="{Binding PuedeStreaming}">
+        <TabItem Header="Vista previa y exportación" IsVisible="{Binding PuedeVistaPrevia}">
           <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border x:Name="FiltrosVistaPrevia" Classes="tarjeta">
               <StackPanel Spacing="12">
@@ -183,57 +183,57 @@
                 <TextBlock Text="Use Vista previa para consultar en pantalla sin generar un archivo." TextWrapping="Wrap" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock x:Name="EtiquetaTipoStreaming" Text="Reporte" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposStreaming}" SelectedItem="{Binding TipoStreaming}" HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaReportesContablesViewModel+OpcionTipoReporteStreaming}"  AutomationProperties.Name="Reporte"/>
+                    <TextBlock x:Name="EtiquetaTipoVistaPrevia" Text="Reporte" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding TiposVistaPrevia}" SelectedItem="{Binding TipoVistaPrevia}" HorizontalAlignment="Stretch"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaReportesContablesViewModel+OpcionTipoReporteVistaPrevia}"  AutomationProperties.Name="Reporte"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock x:Name="EtiquetaFechaCorteStreaming" Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaCorteStreaming, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaCorteStreaming}" />
+                    <TextBlock x:Name="EtiquetaFechaCorteVistaPrevia" Text="Fecha de corte (DD/MM/AAAA)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaCorteVistaPrevia, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaCorteVistaPrevia}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
-                    <TextBlock x:Name="EtiquetaFechaDesdeStreaming" Text="Fecha desde (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaDesdeStreaming, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaDesdeStreaming}" />
+                    <TextBlock x:Name="EtiquetaFechaDesdeVistaPrevia" Text="Fecha desde (DD/MM/AAAA, opcional)" Classes="etiqueta-campo" />
+                    <form:CampoFecha SelectedDate="{Binding FechaDesdeVistaPrevia, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaDesdeVistaPrevia}" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock x:Name="EtiquetaNivelStreamingTexto" Text="Nivel (1-9, opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NivelStreamingTexto}" AutomationProperties.LabeledBy="{Binding #EtiquetaNivelStreamingTexto}"/>
+                    <TextBlock x:Name="EtiquetaNivelVistaPreviaTexto" Text="Nivel (1-9, opcional)" Classes="etiqueta-campo" />
+                    <TextBox Text="{Binding NivelVistaPreviaTexto}" AutomationProperties.LabeledBy="{Binding #EtiquetaNivelVistaPreviaTexto}"/>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Cuenta contable (opcional)" Classes="etiqueta-campo" />
                     <form:SelectorBuscable Elementos="{Binding CuentasContablesDisponibles}"
-                                           ElementoSeleccionado="{Binding CuentaStreamingSeleccionada, Mode=TwoWay}"
+                                           ElementoSeleccionado="{Binding CuentaVistaPreviaSeleccionada, Mode=TwoWay}"
                                            PropiedadEtiqueta="Etiqueta"
                                            MarcadorPosicion="Buscar cuenta contable (opcional)"
                                            AutomationProperties.Name="Cuenta contable de la vista previa (opcional)" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8">
-                  <Button Classes="boton-primario" Content="Vista previa" Command="{Binding ConsultarStreamingCommand}" />
-                    <exp:BotonExportacion Classes="boton-secundario" Content="Exportar PDF" HorizontalAlignment="Stretch" Command="{Binding ExportarStreamingPdfCommand}" Clave="stream-pdf" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar vista previa PDF" />
-                    <exp:BotonExportacion Classes="boton-secundario" Content="Exportar Excel" HorizontalAlignment="Stretch" Command="{Binding ExportarStreamingExcelCommand}" Clave="stream-excel" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar vista previa Excel" />
-                    <Button Classes="boton-secundario" Content="Abrir" Command="{Binding AbrirStreamingCommand}" IsEnabled="{Binding TieneArchivoStreaming}" />
-                    <Button Classes="boton-secundario" Content="Imprimir" Command="{Binding ImprimirStreamingCommand}" />
+                  <Button Classes="boton-primario" Content="Vista previa" Command="{Binding ConsultarVistaPreviaCommand}" />
+                    <exp:BotonExportacion Classes="boton-secundario" Content="Exportar PDF" HorizontalAlignment="Stretch" Command="{Binding ExportarVistaPreviaPdfCommand}" Clave="stream-pdf" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar vista previa PDF" />
+                    <exp:BotonExportacion Classes="boton-secundario" Content="Exportar Excel" HorizontalAlignment="Stretch" Command="{Binding ExportarVistaPreviaExcelCommand}" Clave="stream-excel" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar vista previa Excel" />
+                    <Button Classes="boton-secundario" Content="Abrir" Command="{Binding AbrirVistaPreviaCommand}" IsEnabled="{Binding TieneArchivoVistaPrevia}" />
+                    <Button Classes="boton-secundario" Content="Imprimir" Command="{Binding ImprimirVistaPreviaCommand}" />
                 </WrapPanel>
               </StackPanel>
             </Border>
             <Border x:Name="ResultadoVistaPrevia" Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Resultado de la vista previa" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <SelectableTextBlock Text="{Binding ResumenStreaming}" TextWrapping="Wrap" FontWeight="SemiBold"
+                <SelectableTextBlock Text="{Binding ResumenVistaPrevia}" TextWrapping="Wrap" FontWeight="SemiBold"
                                      AutomationProperties.LiveSetting="Polite"
-                                     IsVisible="{Binding ResumenStreaming, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <tablas:TablaEstandar AnchoMinimoContenido="{Binding AnchoStreaming}" IsVisible="{Binding !PaginadorStreaming.Vacio}">
+                                     IsVisible="{Binding ResumenVistaPrevia, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <tablas:TablaEstandar AnchoMinimoContenido="{Binding AnchoVistaPrevia}" IsVisible="{Binding !PaginadorVistaPrevia.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="48,*">
                       <TextBlock Text="N.º" Classes="encabezado-lista-entidad" TextAlignment="Right" />
-                      <ItemsControl Grid.Column="1" ItemsSource="{Binding CabeceraStreaming}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaReporte}" />
+                      <ItemsControl Grid.Column="1" ItemsSource="{Binding CabeceraVistaPrevia}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaReporte}" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
-                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorStreaming.Elementos}">
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorVistaPrevia.Elementos}">
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaReporteTabular">
                           <Border Classes="fila-datos">
@@ -246,10 +246,10 @@
                       </ListBox.ItemTemplate>
                     </ListBox>
                   </tablas:TablaEstandar.Filas>
-                  <tablas:TablaEstandar.Pie><tablas:PaginacionControl DataContext="{Binding PaginadorStreaming}" /></tablas:TablaEstandar.Pie>
+                  <tablas:TablaEstandar.Pie><tablas:PaginacionControl DataContext="{Binding PaginadorVistaPrevia}" /></tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
                 <prim:EstadoVacio Icono="Contabilidad" Titulo="{Binding TituloVistaPreviaVacia}"
-                    Mensaje="{Binding MensajeVistaPreviaVacia}" MostrarAccion="False" IsVisible="{Binding MostrarEstadoStreaming}" />
+                    Mensaje="{Binding MensajeVistaPreviaVacia}" MostrarAccion="False" IsVisible="{Binding MostrarEstadoVistaPrevia}" />
               </StackPanel>
             </Border>
           </StackPanel>

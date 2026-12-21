@@ -412,20 +412,24 @@ public sealed class AccesoInstitucionEscritorioPruebas
             var ventanaAncha = new Window { Width = 1200, Height = 760, Content = vistaAncha };
             var vistaCompacta = new PantallaAdministracion { DataContext = modelo };
             var ventanaCompacta = new Window { Width = 780, Height = 700, Content = vistaCompacta };
+            var vistaEstrecha = new PantallaAdministracion { DataContext = modelo };
+            var ventanaEstrecha = new Window { Width = 400, Height = 700, Content = vistaEstrecha };
 
             try
             {
                 ventanaAncha.Show();
                 Dispatcher.UIThread.RunJobs();
 
-                var disposicion = Assert.IsType<Grid>(vistaAncha.FindControl<Grid>("DisposicionAcceso"));
                 var panel = Assert.IsType<ScrollViewer>(vistaAncha.FindControl<ScrollViewer>("PanelFormulario"));
                 var marca = Assert.IsType<Viewbox>(vistaAncha.FindControl<Viewbox>("PresentacionMarca"));
                 var desplazamiento = Assert.IsType<ScrollViewer>(vistaAncha.FindControl<ScrollViewer>("DesplazamientoAcceso"));
-                Assert.Equal(2, disposicion.ColumnDefinitions.Count);
-                Assert.Single(disposicion.RowDefinitions);
-                Assert.Equal(1, Grid.GetColumn(panel));
-                Assert.Equal(0, Grid.GetRow(panel));
+                Assert.Multiple(
+                    () => Assert.Equal(1, Grid.GetColumn(panel)),
+                    () => Assert.Equal(0, Grid.GetRow(panel)),
+                    () => Assert.Equal(2, Grid.GetRowSpan(panel)),
+                    () => Assert.Equal(1, Grid.GetColumnSpan(panel)),
+                    () => Assert.True(double.IsNaN(marca.Width)),
+                    () => Assert.True(double.IsNaN(marca.Height)));
                 Assert.Equal(new Thickness(0, 0, 40, 0), marca.Margin);
                 Assert.Equal(ScrollBarVisibility.Disabled, desplazamiento.VerticalScrollBarVisibility);
                 Assert.Equal(ScrollBarVisibility.Auto, panel.VerticalScrollBarVisibility);
@@ -434,24 +438,35 @@ public sealed class AccesoInstitucionEscritorioPruebas
                 ventanaCompacta.Show();
                 Dispatcher.UIThread.RunJobs();
 
-                var disposicionCompacta = Assert.IsType<Grid>(vistaCompacta.FindControl<Grid>("DisposicionAcceso"));
                 var panelCompacto = Assert.IsType<ScrollViewer>(vistaCompacta.FindControl<ScrollViewer>("PanelFormulario"));
                 var marcaCompacta = Assert.IsType<Viewbox>(vistaCompacta.FindControl<Viewbox>("PresentacionMarca"));
                 var desplazamientoCompacto = Assert.IsType<ScrollViewer>(vistaCompacta.FindControl<ScrollViewer>("DesplazamientoAcceso"));
-                Assert.Single(disposicionCompacta.ColumnDefinitions);
-                Assert.Equal(2, disposicionCompacta.RowDefinitions.Count);
-                Assert.Equal(0, Grid.GetColumn(panelCompacto));
-                Assert.Equal(1, Grid.GetRow(panelCompacto));
+                Assert.Multiple(
+                    () => Assert.Equal(0, Grid.GetColumn(panelCompacto)),
+                    () => Assert.Equal(1, Grid.GetRow(panelCompacto)),
+                    () => Assert.Equal(1, Grid.GetRowSpan(panelCompacto)),
+                    () => Assert.Equal(2, Grid.GetColumnSpan(panelCompacto)));
                 Assert.Equal(default, marcaCompacta.Margin);
                 Assert.Equal(420d, marcaCompacta.Width);
                 Assert.Equal(380d, marcaCompacta.Height);
                 Assert.Equal(ScrollBarVisibility.Auto, desplazamientoCompacto.VerticalScrollBarVisibility);
                 Assert.Equal(ScrollBarVisibility.Disabled, panelCompacto.VerticalScrollBarVisibility);
+
+                ventanaCompacta.Close();
+                ventanaEstrecha.Show();
+                Dispatcher.UIThread.RunJobs();
+                var formulario = Assert.IsType<Border>(vistaEstrecha.FindControl<Border>("FormularioAcceso"));
+                var marcaEstrecha = Assert.IsType<Viewbox>(vistaEstrecha.FindControl<Viewbox>("PresentacionMarca"));
+                Assert.Multiple(
+                    () => Assert.Equal(new Thickness(22), formulario.Padding),
+                    () => Assert.True(double.IsNaN(marcaEstrecha.Width)),
+                    () => Assert.True(double.IsNaN(marcaEstrecha.Height)));
             }
             finally
             {
                 ventanaAncha.Close();
                 ventanaCompacta.Close();
+                ventanaEstrecha.Close();
             }
 
             return true;

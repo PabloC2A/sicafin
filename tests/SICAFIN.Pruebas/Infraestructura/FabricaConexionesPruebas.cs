@@ -34,7 +34,7 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
             .Select(f => Path.GetRelativePath(RutasRepositorio.Raiz, f))
             .ToArray();
 
-        Assert.True(infractores.Length == 0, "Código que abre conexiones fuera de FabricaConexiones: " + string.Join(", ", infractores));
+        Assert.Empty(infractores);
     }
 
     // ---------- ----------
@@ -49,7 +49,7 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
         var fabrica = Fabrica(ruta, clave);
         var arranque = fabrica.VerificarArranque();
 
-        Assert.True(arranque.Estado == EstadoArranque.Operativo, string.Join(" | ", arranque.Fallas));
+        Assert.Equal(EstadoArranque.Operativo, arranque.Estado);
         Assert.Equal(FabricaConexiones.VersionEsquemaActual, arranque.VersionEsquema);
         Assert.False(VerificacionArranque.CabeceraEsTextoPlano(ruta));
         using var conexion = fabrica.Abrir();
@@ -88,7 +88,7 @@ public sealed partial class FabricaConexionesPruebas : BaseDePrueba
         var fabrica = Fabrica(ruta, clave);
         var arranque = fabrica.VerificarArranque();
 
-        Assert.True(arranque.Estado == EstadoArranque.Operativo, string.Join(" | ", arranque.Fallas));
+        Assert.Equal(EstadoArranque.Operativo, arranque.Estado);
         Assert.False(VerificacionArranque.CabeceraEsTextoPlano(ruta));
         using var conexion = fabrica.Abrir();
         Assert.Equal("ok", Escalar(conexion, "PRAGMA integrity_check;"));
