@@ -8,7 +8,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaIntegridadAuditoria"
              x:DataType="pan:PantallaIntegridadAuditoriaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Verificación de bitácora y documentos"
                                RutaNavegacion="Inicio › Institución › Auditoría interna › Verificación de bitácora y documentos"

@@ -3,6 +3,7 @@
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoReformarPresupuesto"
              x:DataType="pan:FormularioReformarPresupuesto">
@@ -15,15 +16,12 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="14" IsEnabled="{Binding Pantalla.PuedeEditar}">
-        <Border Classes="resumen-operacion">
-          <TextBlock Text="{Binding Pantalla.ResumenEjercicioReforma}" TextWrapping="Wrap" />
-        </Border>
+        <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenEjercicioReforma}" />
         <diseno:GrillaCamposAdaptativa AnchoColapso="440" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Resolución de reforma *" Classes="etiqueta-campo" />
             <form:SelectorBuscable Elementos="{Binding Pantalla.ResolucionesDisponibles}"
                                    ElementoSeleccionado="{Binding Pantalla.ResolucionReformaSeleccionada, Mode=TwoWay}"
-                                   PropiedadEtiqueta="Etiqueta"
                                    MarcadorPosicion="Seleccione o busque una resolución"
                                    AutomationProperties.Name="Resolución de reforma" />
           </StackPanel>
@@ -31,7 +29,6 @@
             <TextBlock Text="Cuenta contable *" Classes="etiqueta-campo" />
             <form:SelectorBuscable Elementos="{Binding Pantalla.CuentasContablesDisponibles}"
                                    ElementoSeleccionado="{Binding Pantalla.CuentaReformaSeleccionada, Mode=TwoWay}"
-                                   PropiedadEtiqueta="Etiqueta"
                                    MarcadorPosicion="Seleccione o busque una cuenta"
                                    AutomationProperties.Name="Cuenta contable" />
           </StackPanel>

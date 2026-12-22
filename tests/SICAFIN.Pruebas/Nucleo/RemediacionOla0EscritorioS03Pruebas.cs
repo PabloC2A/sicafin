@@ -221,8 +221,8 @@ public sealed class RemediacionOla0EscritorioS03Pruebas
         Assert.DoesNotContain("<TabItem Header=\"Catálogo de estructuras\" IsVisible=\"{Binding PuedeListar}\">\r\n          <StackPanel Margin=\"0,12,0,0\" Spacing=\"16\" IsEnabled=\"{Binding PuedeEditar}\">", estructurasAxaml, StringComparison.Ordinal);
 
         var reportesAxaml = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\Reportes\PantallaReportesContables.axaml"));
-        Assert.Contains("Command=\"{Binding AbrirStreamingCommand}\"", reportesAxaml, StringComparison.Ordinal);
-        Assert.Contains("Command=\"{Binding ImprimirStreamingCommand}\"", reportesAxaml, StringComparison.Ordinal);
+        Assert.Contains("Command=\"{Binding AbrirVistaPreviaCommand}\"", reportesAxaml, StringComparison.Ordinal);
+        Assert.Contains("Command=\"{Binding ImprimirVistaPreviaCommand}\"", reportesAxaml, StringComparison.Ordinal);
 
         var cobranzaAxaml = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\Cobranza\PantallaCobranzaYPrecancelacion.axaml"));
         var moduloMora = ExtraerBloque(cobranzaAxaml, "<TabItem Header=\"Mora y cobranza\"", "</TabItem>");
@@ -235,8 +235,13 @@ public sealed class RemediacionOla0EscritorioS03Pruebas
         Assert.DoesNotContain("<StackPanel Margin=\"0,12,0,0\" Spacing=\"16\" IsEnabled=\"{Binding PuedeEditar}\">", bloqueAntesConsulta, StringComparison.Ordinal);
 
         var incidentesAxaml = File.ReadAllText(BuscarRutaArchivo(@"src\SICAFIN.Escritorio\Pantallas\ProteccionDatos\PantallaIncidentesSeguridad.axaml"));
-        var bloqueListaInc = ExtraerBloque(incidentesAxaml, "<TabItem Header=\"Incidentes registrados\">", "</TabItem>");
-        Assert.DoesNotContain("PuedeEditar", bloqueListaInc, StringComparison.Ordinal);
+        Assert.DoesNotContain("<TabControl", incidentesAxaml, StringComparison.Ordinal);
+        var bloqueFiltrosInc = ExtraerBloque(incidentesAxaml, "<Border x:Name=\"FiltrosIncidentes\"", "</Border>");
+        Assert.DoesNotContain("PuedeEditar", bloqueFiltrosInc, StringComparison.Ordinal);
+        Assert.DoesNotContain("PuedeEscribir", bloqueFiltrosInc, StringComparison.Ordinal);
+        var bloqueTablaInc = ExtraerBloque(incidentesAxaml, "<Border x:Name=\"ResultadoConsulta\"", "<tablas:TablaEstandar.Filas>");
+        Assert.DoesNotContain("PuedeEditar", bloqueTablaInc, StringComparison.Ordinal);
+        Assert.DoesNotContain("PuedeEscribir", bloqueTablaInc, StringComparison.Ordinal);
     }
 
     private static string ExtraerBloque(string texto, string inicio, string fin)

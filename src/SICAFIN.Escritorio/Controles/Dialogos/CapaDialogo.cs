@@ -79,6 +79,7 @@ public sealed class CapaDialogo : Grid
                         return;
                     }
 
+                    _focoPrevio ??= TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement();
                     var primeroEnfocable = this.GetVisualDescendants()
                         .OfType<InputElement>()
                         .FirstOrDefault(e => e.Focusable && e.IsEffectivelyEnabled && e.IsEffectivelyVisible);

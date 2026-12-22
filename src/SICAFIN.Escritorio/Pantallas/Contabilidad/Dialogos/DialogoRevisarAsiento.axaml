@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoRevisarAsiento"
              x:DataType="pan:FormularioRevisarAsiento">
@@ -14,12 +15,12 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="14" IsEnabled="{Binding Pantalla.PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="{Binding Pantalla.ResumenAsientoRevision}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenAsientoRevision}" FontWeight="SemiBold" />
         </Border>
         <StackPanel Spacing="4">
           <TextBlock Text="Arqueo de caja (opcional)" Classes="etiqueta-campo" />
           <Border Classes="resumen-operacion">
-            <TextBlock Text="{Binding Pantalla.ResumenArqueoRevision}" TextWrapping="Wrap" />
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenArqueoRevision}" />
           </Border>
         </StackPanel>
         <diseno:GrillaCamposAdaptativa AnchoColapso="420" ColumnasMaximas="1" ColumnSpacing="12" RowSpacing="12">

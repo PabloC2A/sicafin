@@ -46,25 +46,10 @@
                         <TextBlock Grid.Column="2" Text="{Binding Tipologia}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Tipologia}" VerticalAlignment="Center" />
                         <StackPanel Grid.Column="3" HorizontalAlignment="Center" VerticalAlignment="Center">
                           <Button Classes="boton-accion-fila" ToolTip.Tip="Ver detalle"
-                                  AutomationProperties.Name="Ver detalle">
+                                  AutomationProperties.Name="Ver detalle"
+                                  CommandParameter="{Binding}"
+                                  Command="{Binding $parent[pan:PantallaSenalesAlerta].((pan:PantallaSenalesAlertaViewModel)DataContext).VerDetalleSenalCommand}">
                             <material:MaterialIcon Kind="EyeOutline" Width="18" Height="18" />
-                            <Button.Flyout>
-                              <Flyout Content="{Binding}">
-                                <Flyout.ContentTemplate>
-                                  <DataTemplate x:DataType="pan:FilaSenalAlertaTabla">
-                                    <StackPanel MaxWidth="420" Spacing="8">
-                                      <TextBlock Text="Detalle del registro" FontWeight="SemiBold" />
-                                      <TextBlock Text="Código" FontWeight="SemiBold" />
-                                      <TextBlock Text="{Binding Codigo}" TextWrapping="Wrap" />
-                                      <TextBlock Text="Descripción" FontWeight="SemiBold" />
-                                      <TextBlock Text="{Binding Descripcion}" TextWrapping="Wrap" />
-                                      <TextBlock Text="Tipología" FontWeight="SemiBold" />
-                                      <TextBlock Text="{Binding Tipologia}" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                  </DataTemplate>
-                                </Flyout.ContentTemplate>
-                              </Flyout>
-                            </Button.Flyout>
                           </Button>
                         </StackPanel>
                       </Grid>

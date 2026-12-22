@@ -11,7 +11,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaContabilidad"
              x:DataType="pan:PantallaContabilidadViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Cuentas contables"
                                RutaNavegacion="Inicio › Contabilidad › Cuentas contables"
                                Subtitulo="Configure las cuentas y sus relaciones según los datos autorizados para la caja." />
@@ -257,7 +257,6 @@
                     <TextBlock Text="Cuenta del debe *" Classes="etiqueta-campo" TextWrapping="Wrap" />
                     <form:SelectorBuscable Elementos="{Binding CuentasContablesDisponibles}"
                                            ElementoSeleccionado="{Binding CuentaDebeConceptoSeleccionada, Mode=TwoWay}"
-                                           PropiedadEtiqueta="Etiqueta"
                                            MarcadorPosicion="Seleccione o busque cuenta del debe"
                                            AutomationProperties.Name="Cuenta del debe del concepto" />
                   </StackPanel>
@@ -265,7 +264,6 @@
                     <TextBlock Text="Cuenta del haber *" Classes="etiqueta-campo" TextWrapping="Wrap" />
                     <form:SelectorBuscable Elementos="{Binding CuentasContablesDisponibles}"
                                            ElementoSeleccionado="{Binding CuentaHaberConceptoSeleccionada, Mode=TwoWay}"
-                                           PropiedadEtiqueta="Etiqueta"
                                            MarcadorPosicion="Seleccione o busque cuenta del haber"
                                            AutomationProperties.Name="Cuenta del haber del concepto" />
                   </StackPanel>
@@ -339,7 +337,6 @@
                 <TextBlock Text="Resolución de aprobación (para cuentas usadas por la caja)" Classes="etiqueta-campo" TextWrapping="Wrap" />
                 <form:SelectorBuscable Elementos="{Binding ResolucionesDisponibles}"
                                        ElementoSeleccionado="{Binding ResolucionCsvSeleccionada, Mode=TwoWay}"
-                                       PropiedadEtiqueta="Etiqueta"
                                        MarcadorPosicion="Seleccione o busque una resolución"
                                        AutomationProperties.Name="Resolución de aprobación del lote" />
                 <TextBlock Text="La resolución se requiere para las cuentas que usa la caja."

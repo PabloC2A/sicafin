@@ -48,27 +48,10 @@
                         <TextBlock Grid.Column="3" Classes="entidad-mono" Text="{Binding Version}" VerticalAlignment="Center" TextAlignment="Right" />
                         <StackPanel Grid.Column="4" HorizontalAlignment="Center" VerticalAlignment="Center">
                           <Button Classes="boton-accion-fila" ToolTip.Tip="Ver detalle"
-                                  AutomationProperties.Name="Ver detalle">
+                                  AutomationProperties.Name="Ver detalle"
+                                  CommandParameter="{Binding}"
+                                  Command="{Binding $parent[pan:PantallaFactoresRiesgo].((pan:PantallaFactoresRiesgoViewModel)DataContext).VerDetalleFactorCommand}">
                             <material:MaterialIcon Kind="EyeOutline" Width="18" Height="18" />
-                            <Button.Flyout>
-                              <Flyout Content="{Binding}">
-                                <Flyout.ContentTemplate>
-                                  <DataTemplate x:DataType="pan:FilaFactorRiesgoTabla">
-                                    <StackPanel MaxWidth="420" Spacing="8">
-                                      <TextBlock Text="Detalle del registro" FontWeight="SemiBold" />
-                                      <TextBlock Text="Dimensión" FontWeight="SemiBold" />
-                                      <TextBlock Text="{Binding Dimension}" TextWrapping="Wrap" />
-                                      <TextBlock Text="Descripción" FontWeight="SemiBold" />
-                                      <TextBlock Text="{Binding Descripcion}" TextWrapping="Wrap" />
-                                      <TextBlock Text="Peso (millonésimas)" FontWeight="SemiBold" />
-                                      <TextBlock Text="{Binding PesoMillonesimas}" TextWrapping="Wrap" />
-                                      <TextBlock Text="Versión" FontWeight="SemiBold" />
-                                      <TextBlock Text="{Binding Version}" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                  </DataTemplate>
-                                </Flyout.ContentTemplate>
-                              </Flyout>
-                            </Button.Flyout>
                           </Button>
                         </StackPanel>
                       </Grid>

@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoContactoSocio"
+             x:DataType="pan:FormularioContactoSocio">
+  <dialogos:DialogoFormulario x:Name="FormularioContacto"
+                              Titulo="Datos del contacto"
+                              Subtitulo="Ingrese el tipo y el valor del contacto de la persona."
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}"
+                              IsEnabled="{Binding Pantalla.PuedeEditar}"
+                              TextoAceptar="Guardar contacto"
+                              ComandoAceptar="{Binding Pantalla.GuardarContactoCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarEditorContactoCommand}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="440" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Tipo de contacto *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.TiposContacto}" SelectedItem="{Binding Pantalla.TipoContacto}"
+                      PlaceholderText="Tipo de contacto" AutomationProperties.Name="Tipo de contacto"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaPersonaBaseViewModel+Opcion}" />
+          </StackPanel>
+          <StackPanel Spacing="6">
+            <TextBlock Text="Número o correo electrónico *" Classes="etiqueta-campo" />
+            <TextBox Text="{Binding Pantalla.Valor}" MaxLength="200" PlaceholderText="Número o correo electrónico"
+                     AutomationProperties.Name="Número o correo electrónico" />
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <CheckBox Content="Contacto principal" AutomationProperties.Name="Contacto principal"
+                  IsChecked="{Binding Pantalla.Principal}" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

@@ -1,10 +1,12 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelPosesionarDignatario"
              x:DataType="pan:FormularioPosesionarDignatario">
@@ -19,38 +21,36 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="14" IsEnabled="{Binding Pantalla.PuedeEditar}">
         <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
-          <ComboBox ItemsSource="{Binding Pantalla.OrganosDisponibles}" SelectedItem="{Binding Pantalla.OrganoSeleccionado, Mode=TwoWay}"
-                    PlaceholderText="Órgano de posesión" AutomationProperties.Name="Órgano de posesión" HorizontalAlignment="Stretch">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="serv:OpcionOrganoCatalogo">
-                <TextBlock Text="{Binding Etiqueta}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-          <StackPanel Spacing="6">
-            <TextBlock Text="Socio para posesionar" Classes="etiqueta-campo" />
-            <DockPanel LastChildFill="True">
-              <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Buscar" Command="{Binding Pantalla.BuscarSocioCommand}"
-                      AutomationProperties.Name="Buscar por cédula o RUC: socio para posesionar" />
-              <TextBox Text="{Binding Pantalla.IdentificacionSocioBusqueda}" MaxLength="13" PlaceholderText="Cédula o RUC"
-                       AutomationProperties.Name="Cédula o RUC: socio para posesionar" />
-            </DockPanel>
-              <Expander Header="Ingresar referencia cuando no se puede consultar" IsVisible="{Binding Pantalla.MostrarCapturaSocio}">
-                <form:CampoTexto Etiqueta="Identificador registrado" Texto="{Binding Pantalla.SocioId}" LongitudMaxima="36" />
-              </Expander>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Órgano de posesión *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.OrganosDisponibles}" SelectedItem="{Binding Pantalla.OrganoSeleccionado, Mode=TwoWay}"
+                      PlaceholderText="Seleccione un órgano" AutomationProperties.Name="Órgano de posesión" HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="serv:OpcionOrganoCatalogo">
+                  <TextBlock Text="{Binding Etiqueta}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Socio para posesionar *" Classes="etiqueta-campo" />
+            <controles:BuscadorSocioPredictivo Modelo="{Binding Pantalla.BuscadorSocio}" />
+            <Expander Header="Ingresar referencia cuando no se puede consultar" IsVisible="{Binding Pantalla.MostrarCapturaSocio}">
+              <form:CampoTexto Etiqueta="Identificador registrado" Texto="{Binding Pantalla.SocioId}" LongitudMaxima="36" />
+            </Expander>
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenSocio}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenSocio}" />
             </Border>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Cargo *" Classes="etiqueta-campo" />
             <ComboBox ItemsSource="{Binding Pantalla.Cargos}" SelectedItem="{Binding Pantalla.Cargo}" HorizontalAlignment="Stretch"
-                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Cargo"/>
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" AutomationProperties.Name="Cargo" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Calidad *" Classes="etiqueta-campo" />
             <ComboBox ItemsSource="{Binding Pantalla.Calidades}" SelectedItem="{Binding Pantalla.Calidad}" HorizontalAlignment="Stretch"
-                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Calidad"/>
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" AutomationProperties.Name="Calidad" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock x:Name="EtiquetaFechaPosesion" Text="Fecha de posesión (DD/MM/AAAA) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
@@ -63,38 +63,44 @@
                              AutomationProperties.Name="Fecha de elección" AutomationProperties.LabeledBy="{Binding #EtiquetaFechaEleccion}" />
           </StackPanel>
           <form:CampoTexto Etiqueta="Caución (USD, opcional)" Texto="{Binding Pantalla.CaucionTexto}" Marcador="0.00" />
-          <ComboBox ItemsSource="{Binding Pantalla.ResolucionesEleccion}" SelectedItem="{Binding Pantalla.ResolucionEleccionSeleccionada, Mode=TwoWay}"
-                    PlaceholderText="Resolución de elección" AutomationProperties.Name="Resolución de elección" HorizontalAlignment="Stretch">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="serv:OpcionResolucionOrganoCatalogo">
-                <TextBlock Text="{Binding Etiqueta}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Resolución de elección" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.ResolucionesEleccion}" SelectedItem="{Binding Pantalla.ResolucionEleccionSeleccionada, Mode=TwoWay}"
+                      PlaceholderText="Seleccione una resolución" AutomationProperties.Name="Resolución de elección" HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="serv:OpcionResolucionOrganoCatalogo">
+                  <TextBlock Text="{Binding Etiqueta}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
         </diseno:GrillaCamposAdaptativa>
 
         <Border Classes="tarjeta" IsVisible="{Binding Pantalla.EsOficialCumplimiento}">
           <StackPanel Spacing="12">
-            <TextBlock Text="Designación de oficial de cumplimiento" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <TextBlock Text="Designación de oficial de cumplimiento" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
             <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Modalidad *" Classes="etiqueta-campo" />
                 <ComboBox ItemsSource="{Binding Pantalla.ModalidadesOficial}" SelectedItem="{Binding Pantalla.ModalidadOficial}" HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Modalidad"/>
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" AutomationProperties.Name="Modalidad" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Calidad *" Classes="etiqueta-campo" />
                 <ComboBox ItemsSource="{Binding Pantalla.CalidadesOficial}" SelectedItem="{Binding Pantalla.CalidadOficial}" HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Calidad"/>
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" AutomationProperties.Name="Calidad" />
               </StackPanel>
-              <ComboBox ItemsSource="{Binding Pantalla.ResolucionesDesignacion}" SelectedItem="{Binding Pantalla.ResolucionDesignacionSeleccionada, Mode=TwoWay}"
-                        PlaceholderText="Resolución de designación" AutomationProperties.Name="Resolución de designación" HorizontalAlignment="Stretch">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="serv:OpcionResolucionOrganoCatalogo">
-                    <TextBlock Text="{Binding Etiqueta}" />
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
+              <StackPanel Spacing="4">
+                <TextBlock Text="Resolución de designación" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding Pantalla.ResolucionesDesignacion}" SelectedItem="{Binding Pantalla.ResolucionDesignacionSeleccionada, Mode=TwoWay}"
+                          PlaceholderText="Seleccione una resolución" AutomationProperties.Name="Resolución de designación" HorizontalAlignment="Stretch">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="serv:OpcionResolucionOrganoCatalogo">
+                      <TextBlock Text="{Binding Etiqueta}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
               <form:CampoTexto Etiqueta="Número calificación SEPS" Texto="{Binding Pantalla.NumeroCalificacionSeps}" />
               <StackPanel Spacing="4">
                 <TextBlock x:Name="EtiquetaFechaCalificacion" Text="Fecha calificación SEPS (DD/MM/AAAA) *" Classes="etiqueta-campo" TextWrapping="Wrap" />
@@ -104,11 +110,11 @@
               <form:CampoTexto Etiqueta="Código UAFE" Texto="{Binding Pantalla.CodigoUafe}" />
               <Border Classes="resumen-operacion">
                 <StackPanel Spacing="6">
-                <TextBlock Text="{Binding Pantalla.ResumenContraparte}" TextWrapping="Wrap" />
-                <Button Content="Vincular o quitar contraparte de la sesión"
-                        Command="{Binding Pantalla.AlternarContraparteSesionCommand}"
-                        AutomationProperties.Name="Vincular o quitar contraparte de la sesión" />
-              </StackPanel>
+                  <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenContraparte}" />
+                  <Button Content="Vincular o quitar contraparte de la sesión"
+                          Command="{Binding Pantalla.AlternarContraparteSesionCommand}"
+                          AutomationProperties.Name="Vincular o quitar contraparte de la sesión" />
+                </StackPanel>
               </Border>
               <StackPanel Spacing="6">
                 <TextBlock Text="Persona oficial de cumplimiento" Classes="etiqueta-campo" />
@@ -118,11 +124,11 @@
                   <TextBox Text="{Binding Pantalla.IdentificacionPersonaBusqueda}" MaxLength="13" PlaceholderText="Cédula o RUC"
                            AutomationProperties.Name="Cédula o RUC: persona oficial de cumplimiento" />
                 </DockPanel>
-                  <Expander Header="Ingresar referencia cuando no se puede consultar" IsVisible="{Binding Pantalla.MostrarCapturaPersona}">
-                    <form:CampoTexto Etiqueta="Identificador registrado" Texto="{Binding Pantalla.PersonaId}" LongitudMaxima="36" />
-                  </Expander>
+                <Expander Header="Ingresar referencia cuando no se puede consultar" IsVisible="{Binding Pantalla.MostrarCapturaPersona}">
+                  <form:CampoTexto Etiqueta="Identificador registrado" Texto="{Binding Pantalla.PersonaId}" LongitudMaxima="36" />
+                </Expander>
                 <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding Pantalla.ResumenPersona}" TextWrapping="Wrap" />
+                  <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenPersona}" />
                 </Border>
               </StackPanel>
               <form:CampoTexto Etiqueta="Horas capacitación PLA *" Texto="{Binding Pantalla.HorasCapacitacionTexto}" Marcador="20" />

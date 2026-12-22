@@ -18,9 +18,86 @@ public sealed class NormasYParametrosGrpc(
     ServicioFijarPoliticasDeRiesgoYCumplimiento? politicasRiesgo = null,
     ServicioRegistrarNormaYObligaciones? registroNormas = null,
     ServicioAtenderAlertasDeCumplimiento? atencionAlertas = null,
-    ServicioConsultarReferenciasRegulacion? referencias = null)
+    ServicioConsultarReferenciasRegulacion? referencias = null,
+    ServicioConsultarTasasAlivioYRequisitos? consultaTasasAlivioYRequisitos = null)
     : ServicioNormasYParametros.ServicioNormasYParametrosBase
 {
+    public override async Task<ConsultaTasasAlivioYRequisitosRespuesta> ConsultarTasasAlivioYRequisitos(
+        ConsultaTasasAlivioYRequisitosSolicitud request, ServerCallContext context)
+    {
+        var servicioTasas = consultaTasasAlivioYRequisitos ?? throw new InvalidOperationException(
+            "El servicio de consulta de tasas, alivio y requisitos no está configurado.");
+        var respuesta = await servicioTasas.Consultar(
+            request.FechaReferencia,
+            request.SoloVigentes,
+            context.CancellationToken).ConfigureAwait(false);
+        if (respuesta.EsFallo)
+        {
+            return new ConsultaTasasAlivioYRequisitosRespuesta
+            {
+                Exito = false,
+                Error = CrearError(respuesta.Error),
+            };
+        }
+
+        var datos = respuesta.Datos!;
+        var salida = new ConsultaTasasAlivioYRequisitosRespuesta { Exito = true };
+        foreach (var tasa in datos.TasasMaximas)
+        {
+            salida.TasasMaximas.Add(new TasaMaximaConsultaDatos
+            {
+                TasaMaximaId = FormatearGuid(tasa.TasaMaximaId),
+                SegmentoId = FormatearGuid(tasa.SegmentoId),
+                CodigoSegmento = tasa.CodigoSegmento,
+                NombreSegmento = tasa.NombreSegmento,
+                NormaId = FormatearGuid(tasa.NormaId),
+                NumeroNorma = tasa.NumeroNorma,
+                TituloNorma = tasa.TituloNorma,
+                TasaEfectivaMaximaMillonesimas = tasa.TasaEfectivaMaximaMillonesimas,
+                VigenteDesde = FormatearFecha(tasa.VigenteDesde),
+                VigenteHasta = tasa.VigenteHasta is { } hasta ? FormatearFecha(hasta) : string.Empty,
+            });
+        }
+
+        foreach (var medida in datos.MedidasAlivio)
+        {
+            salida.MedidasAlivio.Add(new MedidaAlivioConsultaDatos
+            {
+                MedidaId = FormatearGuid(medida.MedidaId),
+                NormaId = FormatearGuid(medida.NormaId),
+                NumeroNorma = medida.NumeroNorma,
+                TituloNorma = medida.TituloNorma,
+                CodigoReporte = medida.CodigoReporte,
+                AplicableDesde = FormatearFecha(medida.AplicableDesde),
+                AplicableHasta = medida.AplicableHasta is { } hasta ? FormatearFecha(hasta) : string.Empty,
+                ReportarHasta = medida.ReportarHasta is { } reportar ? FormatearFecha(reportar) : string.Empty,
+                TerritoriosCount = medida.TerritoriosCount,
+                TerritoriosResumen = medida.TerritoriosResumen,
+            });
+        }
+
+        foreach (var requisito in datos.RequisitosCargo)
+        {
+            salida.RequisitosCargo.Add(new RequisitoCargoConsultaDatos
+            {
+                RequisitoId = FormatearGuid(requisito.RequisitoId),
+                GrupoId = FormatearGuid(requisito.GrupoId),
+                CodigoGrupo = requisito.CodigoGrupo,
+                Cargo = requisito.Cargo,
+                Requisito = requisito.Requisito,
+                ArticuloId = FormatearGuid(requisito.ArticuloId),
+                NumeroArticulo = requisito.NumeroArticulo,
+                NormaId = FormatearGuid(requisito.NormaId),
+                NumeroNorma = requisito.NumeroNorma,
+                TituloNorma = requisito.TituloNorma,
+                VigenteDesde = FormatearFecha(requisito.VigenteDesde),
+                VigenteHasta = requisito.VigenteHasta is { } hasta ? FormatearFecha(hasta) : string.Empty,
+            });
+        }
+
+        return salida;
+    }
+
     public override async Task<ConsultarReferenciasRegulacionRespuesta> ConsultarReferenciasRegulacion(
         ConsultarReferenciasRegulacionSolicitud request, ServerCallContext context)
     {

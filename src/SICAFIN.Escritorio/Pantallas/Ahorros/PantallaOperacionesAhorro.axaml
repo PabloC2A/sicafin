@@ -9,7 +9,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaOperacionesAhorro"
              x:DataType="pan:PantallaOperacionesAhorroViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Depósitos, retiros y transferencias"
                                RutaNavegacion="Inicio › Institución › Ahorros › Depósitos, retiros y transferencias"
@@ -37,7 +37,7 @@
                                     ComandoBuscar="{Binding ConsultarCuentaDepositoCommand}" />
                 <Border Classes="resumen-operacion"
                         IsVisible="{Binding ResumenCuentaDeposito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <SelectableTextBlock Text="{Binding ResumenCuentaDeposito}" TextWrapping="Wrap" />
+                  <prim:TextoResumenLinea Text="{Binding ResumenCuentaDeposito}" />
                 </Border>
               </StackPanel>
             </Border>
@@ -58,7 +58,7 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Turno operativo" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenTurnoDeposito}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenTurnoDeposito}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -105,7 +105,7 @@
                                     ComandoBuscar="{Binding ConsultarCuentaRetiroCommand}" />
                 <Border Classes="resumen-operacion"
                         IsVisible="{Binding ResumenCuentaRetiro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <SelectableTextBlock Text="{Binding ResumenCuentaRetiro}" TextWrapping="Wrap" />
+                  <prim:TextoResumenLinea Text="{Binding ResumenCuentaRetiro}" />
                 </Border>
               </StackPanel>
             </Border>
@@ -126,7 +126,7 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Turno operativo" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenTurnoRetiro}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenTurnoRetiro}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -151,7 +151,7 @@
                     <StackPanel Spacing="4">
                       <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
                       <Border Classes="resumen-operacion">
-                        <TextBlock Text="{Binding ResumenAprobacionRetiro}" TextWrapping="Wrap" />
+                        <prim:TextoResumenLinea Text="{Binding ResumenAprobacionRetiro}" />
                       </Border>
                     </StackPanel>
                     <StackPanel Spacing="4">
@@ -188,7 +188,7 @@
                                         ComandoBuscar="{Binding ConsultarOrigenTransferenciaCommand}" />
                     <Border Classes="resumen-operacion"
                             IsVisible="{Binding ResumenCuentaOrigen, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                      <SelectableTextBlock Text="{Binding ResumenCuentaOrigen}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenCuentaOrigen}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="8">
@@ -199,7 +199,7 @@
                                         ComandoBuscar="{Binding ConsultarDestinoTransferenciaCommand}" />
                     <Border Classes="resumen-operacion"
                             IsVisible="{Binding ResumenCuentaDestino, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                      <SelectableTextBlock Text="{Binding ResumenCuentaDestino}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenCuentaDestino}" />
                     </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
@@ -223,7 +223,7 @@
                     <StackPanel Spacing="4">
                       <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
                       <Border Classes="resumen-operacion">
-                        <TextBlock Text="{Binding ResumenAprobacionTransferencia}" TextWrapping="Wrap" />
+                        <prim:TextoResumenLinea Text="{Binding ResumenAprobacionTransferencia}" />
                       </Border>
                     </StackPanel>
                     <StackPanel Spacing="4">

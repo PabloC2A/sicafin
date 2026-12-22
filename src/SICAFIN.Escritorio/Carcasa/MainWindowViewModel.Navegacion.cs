@@ -159,33 +159,25 @@ public sealed partial class MainWindowViewModel
             CrearElementoSeccion("Inicio", MaterialIconKind.HomeOutline, "Inicio"),
         };
 
-        AgregarSiTieneAccesos(elementos, "Socios", MaterialIconKind.AccountMultipleOutline);
-        AgregarSiTieneAccesos(elementos, "Créditos", MaterialIconKind.CreditCardOutline);
+        AgregarAccesoPreferido<PantallaSociosViewModel>(elementos, "Socios", MaterialIconKind.AccountMultipleOutline);
+        AgregarAccesoPreferido<PantallaListadoCreditoViewModel>(elementos, "Créditos", MaterialIconKind.CreditCardOutline);
         AgregarSiTieneAccesos(elementos, "Ahorros", MaterialIconKind.PiggyBankOutline);
-        AgregarSiTieneAccesos(elementos, "Ventanilla", MaterialIconKind.CashRegister, "Caja y ventanilla");
-
-        var cobros = Pantallas.OfType<PantallaCobrosVentanillaViewModel>().FirstOrDefault();
-        if (cobros is not null)
-        {
-            var sel = SeccionAbierta is null && ReferenceEquals(PantallaActiva, cobros);
-            elementos.Add(new ElementoMenuLateral("pantalla:CobrosVentanilla", "Cobro de cuota", MaterialIconKind.CashCheck, null, cobros, sel));
-        }
-
-        AgregarSiTieneAccesos(elementos, "Gobierno", MaterialIconKind.OfficeBuildingOutline);
-        AgregarSiTieneAccesos(elementos, "Cumplimiento", MaterialIconKind.ShieldCheckOutline);
-        AgregarSiTieneAccesos(elementos, "Privacidad y seguridad", MaterialIconKind.ShieldLockOutline);
-        AgregarSiTieneAccesos(elementos, "Historial de auditoría", MaterialIconKind.History);
-        AgregarSiTieneAccesos(elementos, "Auditoría interna", MaterialIconKind.ScaleBalance);
+        AgregarSiTieneAccesos(elementos, "Caja y ventanilla", MaterialIconKind.CashRegister);
 
         if (TieneMenuContabilidad)
         {
             elementos.Add(CrearElementoSeccion("Contabilidad", MaterialIconKind.Calculator, "Contabilidad"));
         }
 
+        AgregarSiTieneAccesos(elementos, "Tesorería", MaterialIconKind.BankOutline);
+
         if (TieneMenuReportes)
         {
             elementos.Add(CrearElementoSeccion("Reportes", MaterialIconKind.FileChartOutline, "Reportes"));
         }
+
+        AgregarSiTieneAccesos(elementos, "Cumplimiento", MaterialIconKind.ShieldCheckOutline);
+        AgregarSiTieneAccesos(elementos, "Historial de auditoría", MaterialIconKind.History);
 
         if (TieneMenuAdministracion)
         {
@@ -195,12 +187,25 @@ public sealed partial class MainWindowViewModel
         return elementos;
     }
 
-    private void AgregarSiTieneAccesos(List<ElementoMenuLateral> destino, string titulo, MaterialIconKind icono, string? seccion = null)
+    private void AgregarAccesoPreferido<T>(List<ElementoMenuLateral> destino, string titulo, MaterialIconKind icono)
+        where T : class, IPantalla
     {
-        var claveSeccion = seccion ?? titulo;
-        if (ObtenerAccesosSeccion(claveSeccion).Count > 0)
+        if (Pantallas.OfType<T>().FirstOrDefault() is { } pantalla)
         {
-            destino.Add(CrearElementoSeccion(titulo, icono, claveSeccion));
+            destino.Add(new ElementoMenuLateral($"pantalla:{titulo}", titulo, icono, null, pantalla,
+                SeccionAbierta is null && ReferenceEquals(PantallaActiva, pantalla)));
+        }
+        else
+        {
+            AgregarSiTieneAccesos(destino, titulo, icono);
+        }
+    }
+
+    private void AgregarSiTieneAccesos(List<ElementoMenuLateral> destino, string titulo, MaterialIconKind icono)
+    {
+        if (ObtenerAccesosSeccion(titulo).Count > 0)
+        {
+            destino.Add(CrearElementoSeccion(titulo, icono, titulo));
         }
     }
 
@@ -219,8 +224,6 @@ public sealed partial class MainWindowViewModel
                 "Contabilidad" => PantallasMenuContabilidad.Contains(activa),
                 "Reportes" => PantallasMenuReportes.Contains(activa),
                 "Administración" => RegistroDescriptoresPantallas.Obtener(activa.GetType())?.ModuloMenu == ModuloMenuSuperior.Administracion,
-                "Caja y ventanilla" => activa is not PantallaCobrosVentanillaViewModel
-                    && ObtenerAccesosSeccion(seccion).Any(a => ReferenceEquals(a.Pantalla, activa)),
                 _ => ObtenerAccesosSeccion(seccion).Any(a => ReferenceEquals(a.Pantalla, activa)),
             };
         }
@@ -331,6 +334,25 @@ public sealed partial class MainWindowViewModel
         else if (elemento.Seccion is { } seccion)
         {
             AbrirSeccion(seccion);
+        }
+    }
+    private void NavegarCuentaAhorro(DestinoCuentaAhorro destino, FilaCuentaAhorroPadron cuenta)
+    {
+        if (!EstaAutenticado || string.IsNullOrWhiteSpace(cuenta.CuentaAhorroId))
+        {
+            return;
+        }
+
+        switch (destino)
+        {
+            case DestinoCuentaAhorro.Operaciones when Pantallas.OfType<PantallaOperacionesAhorroViewModel>().FirstOrDefault() is { } operaciones:
+                operaciones.AplicarCuentaDesdePadron(cuenta.CuentaAhorroId, cuenta.NumeroCuenta);
+                AbrirPantalla(operaciones);
+                break;
+            case DestinoCuentaAhorro.Bloqueos when Pantallas.OfType<PantallaBloqueosCuentaViewModel>().FirstOrDefault() is { } bloqueos:
+                bloqueos.AplicarCuentaDesdePadron(cuenta.CuentaAhorroId, cuenta.NumeroCuenta);
+                AbrirPantalla(bloqueos);
+                break;
         }
     }
 }

@@ -107,7 +107,6 @@
                     <TextBlock Text="Norma de respaldo *" Classes="etiqueta-campo" />
                     <form:SelectorBuscable Elementos="{Binding NormasDisponibles}"
                                            ElementoSeleccionado="{Binding TasaMaxNormaSeleccionada, Mode=TwoWay}"
-                                           PropiedadEtiqueta="Etiqueta"
                                            MarcadorPosicion="Buscar norma de respaldo…"
                                            AutomationProperties.Name="Norma de tasa máxima" />
                   </StackPanel>
@@ -131,7 +130,6 @@
                     <TextBlock Text="Norma aplicable *" Classes="etiqueta-campo" />
                     <form:SelectorBuscable Elementos="{Binding NormasDisponibles}"
                                            ElementoSeleccionado="{Binding AlivioNormaSeleccionada, Mode=TwoWay}"
-                                           PropiedadEtiqueta="Etiqueta"
                                            MarcadorPosicion="Buscar norma aplicable…"
                                            AutomationProperties.Name="Norma de medida de alivio" />
                   </StackPanel>

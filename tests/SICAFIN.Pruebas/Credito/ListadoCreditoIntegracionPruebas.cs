@@ -1,7 +1,10 @@
 ﻿using Dapper;
 using Grpc.Core;
+using SICAFIN.Aplicacion.CajaOperativa;
+using SICAFIN.Aplicacion.Cobranza;
 using SICAFIN.Aplicacion.Credito;
 using SICAFIN.Aplicacion.Puertos.Credito;
+using SICAFIN.Aplicacion.RiesgoCrediticio;
 using SICAFIN.Contratos.Credito;
 using SICAFIN.Infraestructura.Datos;
 using SICAFIN.Infraestructura.Datos.Errores;
@@ -69,6 +72,12 @@ public sealed class ListadoCreditoIntegracionPruebas : BaseDePrueba
         Assert.False(denegada.Exito);
         Assert.Equal("E-SEG-PERMISO-DENEGADO", denegada.Error.Codigo);
         Assert.Empty(denegada.Filas);
+        pedido.Solicitudes = false;
+        var creditosDenegados = await grpc.ListarCreditoYSolicitudes(pedido, contexto);
+        Assert.False(creditosDenegados.Exito);
+        Assert.Equal("E-SEG-PERMISO-DENEGADO", creditosDenegados.Error.Codigo);
+        Assert.Empty(creditosDenegados.Filas);
+        pedido.Solicitudes = true;
 
         await cn.ExecuteAsync(new CommandDefinition("""
             INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, asignado_por)
@@ -129,6 +138,60 @@ public sealed class ListadoCreditoIntegracionPruebas : BaseDePrueba
         var creditoListado = await grpc.ListarCreditoYSolicitudes(pedido, contexto);
         Assert.True(creditoListado.Exito, creditoListado.Error?.Mensaje);
         Assert.Equal(credito.ToString("D"), Assert.Single(creditoListado.Filas).CreditoId);
+        string[] permisosCredito =
+        [
+            ServicioCastigarCredito.PermisoCastigarCredito,
+            ServicioRegistrarGarantia.PermisoRegistrarGarantia,
+            ServicioPrecancelarCredito.PermisoPrecancelarCredito,
+            ServicioCobrarCuotaDeCredito.PermisoCobrarCuota,
+        ];
+        for (var i = 0; i < permisosCredito.Length; i++)
+        {
+            var personaOperadora = Guid.CreateVersion7();
+            var usuario = Guid.CreateVersion7();
+            var rol = Guid.CreateVersion7();
+            var permiso = permisosCredito[i];
+            var nombreUsuario = $"operador.credito.{i}";
+            await cn.ExecuteAsync(new CommandDefinition("""
+                INSERT INTO per_persona (persona_id, tipo_persona, tipo_identificacion, identificacion, nombres, apellidos,
+                  fecha_nacimiento, genero, estado_civil, nacionalidad, pais_nacimiento, nivel_instruccion,
+                  actividad_sujeto, actividad_economica, ingreso_mensual, en_registro_emprendimiento, registrado_en)
+                VALUES (@personaOperadora, 'N', 'C', @identificacion, 'Operador', 'Prueba', '1990-01-01', 'M', 'SOLTERO',
+                  'ECU', 'ECU', 'SUPERIOR', 'EMPLEADO', 'COMERCIO', 100000, 0, '2026-01-01T00:00:00.000Z');
+                INSERT INTO aud_usuario (usuario_id, persona_id, nombre_usuario, hash_clave, estado, segundo_factor_activo, fecha_alta)
+                SELECT @usuario, @personaOperadora, @nombreUsuario, hash_clave, 'ACTIVO', 0, '2026-01-01'
+                FROM aud_usuario WHERE usuario_id = @actor;
+                INSERT INTO aud_rol (rol_id, nombre) VALUES (@rol, @nombreUsuario);
+                INSERT INTO aud_rol_permiso (rol_id, permiso, monto_limite) VALUES (@rol, @permiso, 0);
+                INSERT INTO aud_usuario_rol (usuario_id, rol_id, desde, asignado_por)
+                VALUES (@usuario, @rol, '2020-01-01', @sistema);
+                """, new
+            {
+                personaOperadora,
+                usuario,
+                rol,
+                permiso,
+                nombreUsuario,
+                actor,
+                identificacion = $"170000001{i}",
+                sistema = SesionActual.UsuarioSistemaId
+            }, cancellationToken: ct));
+
+            using var sesionLimitada = SesionActual.Establecer(usuario, nombreUsuario, Guid.CreateVersion7(), []);
+            pedido.Busqueda = "OP-LIST";
+            var consultaLimitada = await grpc.ListarCreditoYSolicitudes(pedido, contexto);
+            Assert.True(consultaLimitada.Exito, $"{permiso}: {consultaLimitada.Error?.Codigo}");
+            Assert.Equal(credito.ToString("D"), Assert.Single(consultaLimitada.Filas).CreditoId);
+            Assert.Equal("****0002", consultaLimitada.Filas[0].IdentificacionEnmascarada);
+
+            pedido.Busqueda = "1700000002";
+            Assert.Empty((await grpc.ListarCreditoYSolicitudes(pedido, contexto)).Filas);
+            var solicitudesDenegadas = await grpc.ListarCreditoYSolicitudes(
+                new ListarCreditoYSolicitudesPeticion { Solicitudes = true }, contexto);
+            Assert.False(solicitudesDenegadas.Exito);
+            Assert.Equal("E-SEG-PERMISO-DENEGADO", solicitudesDenegadas.Error.Codigo);
+        }
+
         pedido.Estado = "INVALIDO";
         Assert.False((await grpc.ListarCreditoYSolicitudes(pedido, contexto)).Exito);
     }

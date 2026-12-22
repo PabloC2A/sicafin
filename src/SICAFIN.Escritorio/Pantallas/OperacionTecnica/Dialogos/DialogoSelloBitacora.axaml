@@ -27,7 +27,6 @@
             <TextBlock Text="Política de retención" Classes="etiqueta-campo" />
             <form:SelectorBuscable Elementos="{Binding Pantalla.PoliticasSello}"
                                    ElementoSeleccionado="{Binding Pantalla.PoliticaSelloSeleccionada, Mode=TwoWay}"
-                                   PropiedadEtiqueta="Etiqueta"
                                    MarcadorPosicion="Seleccione o busque una política de retención"
                                    AutomationProperties.Name="Política de retención" />
           </StackPanel>

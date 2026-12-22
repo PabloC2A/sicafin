@@ -1,9 +1,12 @@
 ﻿using System.Data.Common;
+using SICAFIN.Aplicacion.CajaOperativa;
+using SICAFIN.Aplicacion.Cobranza;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Credito;
+using SICAFIN.Aplicacion.RiesgoCrediticio;
 using SICAFIN.Aplicacion.Socios;
 using SICAFIN.Dominio.Comun;
 using SICAFIN.Dominio.ControlAcceso;
@@ -82,7 +85,11 @@ public sealed class ServicioListarCreditoYSolicitudes(
                 ? PermisosSolicitudes.Any(p => capacidades.Contains(p, StringComparer.Ordinal))
                 : capacidades.Contains(ServicioConcederCredito.PermisoConcederCredito, StringComparer.Ordinal)
                   || capacidades.Contains(ServicioDesembolsarCredito.PermisoDesembolsarCredito, StringComparer.Ordinal)
-                  || capacidades.Contains(EvaluadorCapacidadesSesion.CobranzaLectura, StringComparer.Ordinal);
+                  || capacidades.Contains(EvaluadorCapacidadesSesion.CobranzaLectura, StringComparer.Ordinal)
+                  || capacidades.Contains(ServicioCastigarCredito.PermisoCastigarCredito, StringComparer.Ordinal)
+                  || capacidades.Contains(ServicioRegistrarGarantia.PermisoRegistrarGarantia, StringComparer.Ordinal)
+                  || capacidades.Contains(ServicioPrecancelarCredito.PermisoPrecancelarCredito, StringComparer.Ordinal)
+                  || capacidades.Contains(ServicioCobrarCuotaDeCredito.PermisoCobrarCuota, StringComparer.Ordinal);
             if (!permitido)
             {
                 await tx.Deshacer(ct).ConfigureAwait(false);

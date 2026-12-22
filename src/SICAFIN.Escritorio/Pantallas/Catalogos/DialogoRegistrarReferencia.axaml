@@ -78,7 +78,6 @@
                 <form:SelectorBuscable x:Name="NormaReferencia" Grid.Column="0"
                                        Elementos="{Binding NormasReferencia}"
                                        ElementoSeleccionado="{Binding NormaReferencia, Mode=TwoWay}"
-                                       PropiedadEtiqueta="Etiqueta"
                                        MarcadorPosicion="Seleccione o busque una norma vigente"
                                        AutomationProperties.LabeledBy="{Binding #EtiquetaNormaReferencia}" />
                 <Button x:Name="ConsultarNormasReferencia" Grid.Column="1" Classes="boton-secundario"
@@ -91,7 +90,6 @@
                 <form:SelectorBuscable x:Name="ArticuloReferencia" Grid.Column="0"
                                        Elementos="{Binding ArticulosReferencia}"
                                        ElementoSeleccionado="{Binding ArticuloReferencia, Mode=TwoWay}"
-                                       PropiedadEtiqueta="Etiqueta"
                                        MarcadorPosicion="Seleccione o busque un artículo normativo"
                                        AutomationProperties.LabeledBy="{Binding #EtiquetaArticuloReferencia}" />
                 <Button x:Name="ConsultarArticulosReferencia" Grid.Column="1" Classes="boton-secundario"

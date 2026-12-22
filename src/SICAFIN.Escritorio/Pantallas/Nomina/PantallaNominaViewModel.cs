@@ -105,6 +105,7 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
     public PaginadorLista<FilaRolSesionTabla> PaginadorRolesSesion { get; } = new(8);
 
     [ObservableProperty] public partial string TextoBusquedaDetalle { get; set; } = string.Empty;
+    [ObservableProperty] public partial string TextoBusquedaRoles { get; set; } = string.Empty;
 
     [NotifyPropertyChangedFor(nameof(ResumenPeriodoNomina))]
     [ObservableProperty] public partial string PeriodoNominaId { get; set; } = string.Empty;
@@ -123,9 +124,19 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
     [ObservableProperty] public partial string ResumenAprobacion { get; private set; } = string.Empty;
 
     partial void OnTextoBusquedaDetalleChanged(string value) => AplicarFiltroDetalles();
+    partial void OnTextoBusquedaRolesChanged(string value) => AplicarFiltroRoles();
 
     [RelayCommand]
     private void LimpiarBusquedaDetalle() => TextoBusquedaDetalle = string.Empty;
+
+    [RelayCommand]
+    private void LimpiarBusquedaRoles() => TextoBusquedaRoles = string.Empty;
+
+    [RelayCommand]
+    private void AplicarFiltroDetallesManual() => AplicarFiltroDetalles();
+
+    [RelayCommand]
+    private void AplicarFiltroRolesManual() => AplicarFiltroRoles();
 
     [RelayCommand]
     private void AbrirLiquidarRol()
@@ -378,7 +389,24 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
             FormatosOperativos.FormatearDolares(r.TotalIngresos?.Centavos ?? 0),
             FormatosOperativos.FormatearDolares(r.TotalDescuentos?.Centavos ?? 0),
             FormatosOperativos.FormatearDolares(r.NetoAPagar?.Centavos ?? 0)));
-        PaginadorRolesSesion.RefrescarFuente(_rolesSesion);
+        AplicarFiltroRoles();
+    }
+
+    private void AplicarFiltroRoles()
+    {
+        var termino = TextoBusquedaRoles.Trim();
+        if (termino.Length == 0)
+        {
+            PaginadorRolesSesion.RefrescarFuente(_rolesSesion);
+            return;
+        }
+
+        PaginadorRolesSesion.RefrescarFuente(_rolesSesion.Where(x =>
+            x.Periodo.Contains(termino, StringComparison.OrdinalIgnoreCase)
+            || x.EstadoVisible.Contains(termino, StringComparison.OrdinalIgnoreCase)
+            || x.TotalIngresos.Contains(termino, StringComparison.OrdinalIgnoreCase)
+            || x.TotalDescuentos.Contains(termino, StringComparison.OrdinalIgnoreCase)
+            || x.NetoAPagar.Contains(termino, StringComparison.OrdinalIgnoreCase)));
     }
 
     private void AplicarFiltroDetalles()
@@ -401,6 +429,7 @@ public sealed partial class PantallaNominaViewModel(CanalServicio canal)
     {
         TipoTransaccionSeleccionado = null;
         TextoBusquedaDetalle = string.Empty;
+        TextoBusquedaRoles = string.Empty;
         CancelarConfirmacion();
         PeriodoNominaId = EmpleadoAjusteId = ConceptoAjusteId = ValorAjusteTexto = ResumenLiquidacion =
             RolPagosAprobarId = SolicitudAprobacionRolId = TipoTransaccionRolId = GlosaRol = ResumenAprobacion = string.Empty;

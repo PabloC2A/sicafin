@@ -43,7 +43,6 @@
             <form:SelectorBuscable x:Name="ResolucionProductoAhorro"
                                    Elementos="{Binding ResolucionesDisponibles}"
                                    ElementoSeleccionado="{Binding ResolucionProductoSeleccionada, Mode=TwoWay}"
-                                   PropiedadEtiqueta="Etiqueta"
                                    MarcadorPosicion="Seleccione o busque una resolución aprobada"
                                    AutomationProperties.Name="Resolución aprobada" />
             <TextBlock Text="Seleccione la resolución de aprobación del producto."

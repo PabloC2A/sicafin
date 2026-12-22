@@ -2,6 +2,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
@@ -11,6 +12,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using FluentAvalonia.UI.Controls;
+using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Controles.Diseno;
@@ -215,6 +217,173 @@ public sealed class CarcasaPrincipalPruebas
                     b => b.Name == "BotonInicioBarraLateral");
                 Assert.True(botonInicio.IsEffectivelyVisible);
                 Assert.Equal("Ir al inicio", AutomationProperties.GetName(botonInicio));
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task BarraLateral_InvocaAccesosDirectosSinReemplazarContenedores() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            using var servidor = new ServidorGrpcSimulado();
+            using var composicion = new Composicion(servidor);
+            var modelo = composicion.ModeloPrincipal;
+            var socios = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaSociosViewModel>());
+            var creditos = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaListadoCreditoViewModel>());
+            modelo.Pantallas = [socios];
+            modelo.EstaAutenticado = true;
+            Assert.Equal(["Inicio", "Socios"], modelo.ElementosMenuLateral.Select(e => e.Titulo));
+            modelo.Pantallas = [socios, creditos];
+
+            var ventana = composicion.CrearVentanaPrincipal();
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var navegacion = Assert.Single(ventana.GetLogicalDescendants().OfType<FANavigationView>());
+                var items = navegacion.MenuItems;
+                foreach (var pantalla in new IPantalla[] { socios, creditos, socios })
+                {
+                    var item = Assert.Single(navegacion.MenuItems.OfType<FANavigationViewItem>(),
+                        candidato => candidato.Tag is ElementoMenuLateral elemento && ReferenceEquals(elemento.Pantalla, pantalla));
+                    var punto = item.TranslatePoint(new Point(item.Bounds.Width / 2, item.Bounds.Height / 2), ventana);
+                    Assert.NotNull(punto);
+                    ventana.MouseMove(punto.Value);
+                    ventana.MouseDown(punto.Value, MouseButton.Left);
+                    ventana.MouseUp(punto.Value, MouseButton.Left);
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.Same(pantalla, modelo.PantallaActiva);
+                    Assert.Same(items, navegacion.MenuItems);
+                    Assert.True(navegacion.IsPaneOpen);
+                    Assert.False(modelo.BarraLateralColapsada);
+                }
+
+                Assert.NotEmpty(modelo.ObtenerAccesosSeccion("Socios"));
+                Assert.NotEmpty(modelo.ObtenerAccesosSeccion("Créditos"));
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    public Task BarraLateral_RolRestringidoSoloVeAccesosAutorizados() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            const string permiso = SICAFIN.Contratos.Comun.CatalogoPermisos.RegistrarPersona;
+            using var servidor = new ServidorGrpcSimulado().Registrar<IniciarSesionSolicitud, IniciarSesionRespuesta>(
+                "/IniciarSesion", _ => new IniciarSesionRespuesta
+                {
+                    Exito = true,
+                    UsuarioId = "edb41fad-af40-4ac7-aa46-2c6c317a01ce",
+                    SesionUsuarioId = "c25c1430-1967-496c-bd5d-da706ef48a2a",
+                    NombreUsuario = "operador.padron",
+                    TokenSesion = "sesion-prueba-accesos",
+                    Roles = { "OPERADOR_PADRON" },
+                    Permisos = { permiso },
+                    Capacidades = { permiso },
+                });
+            using var composicion = new Composicion(servidor);
+            var modelo = composicion.ModeloPrincipal;
+            var acceso = Assert.IsType<PantallaAdministracionViewModel>(modelo.PantallaActiva);
+            acceso.NombreUsuario = "operador.padron";
+            acceso.Contrasenia = "ClaveSintetica";
+            await acceso.IniciarSesionCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(modelo.EstaAutenticado);
+            Assert.Equal(["Inicio", "Socios"], modelo.ElementosMenuLateral.Select(e => e.Titulo));
+            Assert.IsType<PantallaSociosViewModel>(modelo.ElementosMenuLateral[1].Pantalla);
+            Assert.DoesNotContain(modelo.Pantallas, p => p is PantallaListadoCreditoViewModel);
+        });
+
+    [Fact]
+    public Task ResumenLinea_MantieneTextoCompletoEnTooltipYNombreAccesible() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var resumen = new TextoResumenLinea { Text = "Resumen extenso de la operación" };
+            Assert.Equal(TextWrapping.NoWrap, resumen.TextWrapping);
+            Assert.Equal(TextTrimming.CharacterEllipsis, resumen.TextTrimming);
+            Assert.Equal(Avalonia.Layout.VerticalAlignment.Center, resumen.VerticalAlignment);
+            Assert.Equal(resumen.Text, ToolTip.GetTip(resumen));
+            Assert.Equal(resumen.Text, AutomationProperties.GetName(resumen));
+            return true;
+        });
+
+    [Fact]
+    public Task DetalleRegistro_RespetaViewportYDevuelveFocoAlCerrarConEscape() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var abrir = new Button { Content = "Abrir detalle", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top };
+            var ventana = new Window { Width = 480, Height = 400 };
+            var panel = new Grid { Children = { abrir } };
+            ventana.Content = panel;
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(abrir.Focus());
+
+                var cerrado = false;
+                CapaDialogo? capa = null;
+                var modelo = new DetalleRegistroModal(
+                    "Detalle del registro",
+                    Enumerable.Range(1, 40).Select(i => new CampoDetalleRegistro($"Etiqueta {i}", new string('x', 500))).ToArray(),
+                    () =>
+                    {
+                        cerrado = true;
+                        if (capa is not null)
+                        {
+                            capa.IsVisible = false;
+                        }
+                    });
+                var superficie = new SuperficieModal
+                {
+                    Child = new ContentControl
+                    {
+                        Content = modelo,
+                        ContentTemplate = new LocalizadorVistas(),
+                        HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+                        VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch,
+                    },
+                };
+                capa = new CapaDialogo
+                {
+                    IsVisible = false,
+                    ComandoCerrar = modelo.CerrarCommand,
+                    Children = { superficie },
+                };
+                panel.Children.Add(capa);
+                Dispatcher.UIThread.RunJobs();
+                capa.IsVisible = true;
+                Dispatcher.UIThread.RunJobs();
+                ventana.UpdateLayout();
+
+                var vista = Assert.IsType<DialogoDetalleRegistro>(superficie.GetVisualDescendants().OfType<DialogoDetalleRegistro>().Single());
+                var origen = superficie.TranslatePoint(default, ventana);
+                Assert.NotNull(origen);
+                Assert.InRange(origen.Value.X + superficie.Bounds.Width, 1, ventana.ClientSize.Width);
+                Assert.InRange(origen.Value.Y + superficie.Bounds.Height, 1, ventana.ClientSize.Height);
+                var desplazamiento = Assert.IsType<ScrollViewer>(vista.FindControl<ScrollViewer>("DesplazamientoDetalle"));
+                Assert.True(desplazamiento.Extent.Height > desplazamiento.Viewport.Height);
+                Assert.False(abrir.IsFocused);
+
+                ventana.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, string.Empty);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(cerrado);
+                Assert.False(modelo.Abierto);
+                Assert.False(capa.IsVisible);
+                Assert.True(abrir.IsFocused);
             }
             finally
             {

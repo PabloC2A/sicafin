@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.Windows.Input;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
@@ -8,8 +9,78 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Acción de gestión aplicable sobre un incidente de seguridad seleccionado.</summary>
+public enum AccionIncidenteSeguridad
+{
+    Contencion,
+    RiesgoImprobable,
+    Notificacion,
+    Cierre,
+}
+
 /// <summary>Formulario lateral para registrar un incidente de seguridad LOPDP.</summary>
 public sealed record FormularioRegistrarIncidente(PantallaIncidentesSeguridadViewModel Pantalla);
+
+/// <summary>Formulario modal contextual para gestionar un incidente de seguridad.</summary>
+public sealed record FormularioGestionIncidenteSeguridad(
+    PantallaIncidentesSeguridadViewModel Pantalla,
+    AccionIncidenteSeguridad Accion)
+{
+    /// <summary>Indica si la gestión corresponde a medidas de contención.</summary>
+    public bool EsContencion => Accion == AccionIncidenteSeguridad.Contencion;
+
+    /// <summary>Indica si la gestión corresponde a la excepción de riesgo improbable.</summary>
+    public bool EsRiesgoImprobable => Accion == AccionIncidenteSeguridad.RiesgoImprobable;
+
+    /// <summary>Indica si la gestión corresponde a la constancia manual de notificación.</summary>
+    public bool EsNotificacion => Accion == AccionIncidenteSeguridad.Notificacion;
+
+    /// <summary>Indica si la gestión corresponde al cierre definitivo del incidente.</summary>
+    public bool EsCierre => Accion == AccionIncidenteSeguridad.Cierre;
+
+    /// <summary>Título del modal según la acción seleccionada.</summary>
+    public string Titulo => Accion switch
+    {
+        AccionIncidenteSeguridad.Contencion => "Actualizar contención",
+        AccionIncidenteSeguridad.RiesgoImprobable => "Excepción de riesgo improbable",
+        AccionIncidenteSeguridad.Notificacion => "Constancia de notificación manual",
+        AccionIncidenteSeguridad.Cierre => "Cerrar incidente de seguridad",
+        _ => "Gestionar incidente",
+    };
+
+    /// <summary>Subtítulo contextual del modal según la acción seleccionada.</summary>
+    public string Subtitulo => Accion switch
+    {
+        AccionIncidenteSeguridad.Contencion => "Documente medidas de contención, fecha de conocimiento y evidencias.",
+        AccionIncidenteSeguridad.RiesgoImprobable => "Registre la justificación técnica de riesgo improbable para el incidente.",
+        AccionIncidenteSeguridad.Notificacion => "Registre la constancia después de notificar por el canal correspondiente. Esta acción no transmite el aviso.",
+        AccionIncidenteSeguridad.Cierre => "Documente las medidas correctivas definitivas y evidencias antes del cierre.",
+        _ => string.Empty,
+    };
+
+    /// <summary>Etiqueta del botón de confirmación del modal.</summary>
+    public string TextoAceptar => Accion switch
+    {
+        AccionIncidenteSeguridad.Contencion => "Actualizar contención",
+        AccionIncidenteSeguridad.RiesgoImprobable => "Marcar riesgo improbable",
+        AccionIncidenteSeguridad.Notificacion => "Documentar notificación",
+        AccionIncidenteSeguridad.Cierre => "Cerrar incidente",
+        _ => "Confirmar",
+    };
+
+    /// <summary>Estilo semántico del botón de confirmación del modal.</summary>
+    public string TipoAceptar => Accion == AccionIncidenteSeguridad.Cierre ? "peligro" : "primario";
+
+    /// <summary>Comando correspondiente a la acción seleccionada.</summary>
+    public ICommand ComandoAceptar => Accion switch
+    {
+        AccionIncidenteSeguridad.Contencion => Pantalla.RegistrarContencionCommand,
+        AccionIncidenteSeguridad.RiesgoImprobable => Pantalla.MarcarRiesgoImprobableCommand,
+        AccionIncidenteSeguridad.Notificacion => Pantalla.NotificarIncidenteCommand,
+        AccionIncidenteSeguridad.Cierre => Pantalla.SolicitarCierreCommand,
+        _ => Pantalla.RegistrarContencionCommand,
+    };
+}
 
 /// <summary>Gestión de incidentes de seguridad y vulneraciones de datos personales.</summary>
 public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOperativaViewModel, IPantalla
@@ -107,6 +178,23 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
         {
             AbrirDrawerFlotante(new FormularioRegistrarIncidente(this));
         }
+    }
+
+    [RelayCommand]
+    private void AbrirGestionIncidente(AccionIncidenteSeguridad accion)
+    {
+        if (!PuedeEscribir)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(IncidenteId))
+        {
+            AvisarError("Seleccione un incidente en la tabla.");
+            return;
+        }
+
+        AbrirModalFlotante(new FormularioGestionIncidenteSeguridad(this, accion));
     }
 
     [RelayCommand]
@@ -242,7 +330,14 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
                 return Cliente.RegistrarContencionIncidenteAsync(solicitud, deadline: Plazo(), cancellationToken: token);
             },
             static r => r.Exito && r.Incidente is not null ? null : ErrorPorDefecto(r.Error, "No se pudo registrar la contención."),
-            r => { if (_versionSeleccion == version) { ActualizarResumen(r.Incidente, "Contención actualizada."); } },
+            r =>
+            {
+                if (_versionSeleccion == version)
+                {
+                    CerrarFormularioFlotanteAlExito();
+                    ActualizarResumen(r.Incidente, "Contención actualizada.");
+                }
+            },
             ct);
     }
 
@@ -276,7 +371,14 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
                 return Cliente.MarcarRiesgoImprobableIncidenteAsync(solicitud, deadline: Plazo(), cancellationToken: token);
             },
             static r => r.Exito && r.Incidente is not null ? null : ErrorPorDefecto(r.Error, "No se pudo marcar riesgo improbable."),
-            r => { if (_versionSeleccion == version) { ActualizarResumen(r.Incidente, "Excepción de riesgo improbable registrada."); } },
+            r =>
+            {
+                if (_versionSeleccion == version)
+                {
+                    CerrarFormularioFlotanteAlExito();
+                    ActualizarResumen(r.Incidente, "Excepción de riesgo improbable registrada.");
+                }
+            },
             ct);
     }
 
@@ -312,7 +414,14 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
                 return Cliente.NotificarIncidenteSeguridadAsync(solicitud, deadline: Plazo(), cancellationToken: token);
             },
             static r => r.Exito && r.Incidente is not null ? null : ErrorPorDefecto(r.Error, "No se pudo documentar la notificación."),
-            r => { if (_versionSeleccion == version) { ActualizarResumen(r.Incidente, "Constancia manual de notificación registrada."); } },
+            r =>
+            {
+                if (_versionSeleccion == version)
+                {
+                    CerrarFormularioFlotanteAlExito();
+                    ActualizarResumen(r.Incidente, "Constancia manual de notificación registrada.");
+                }
+            },
             ct);
     }
 
@@ -356,7 +465,14 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
                     return Cliente.CerrarIncidenteSeguridadAsync(solicitud, deadline: Plazo(), cancellationToken: token);
                 },
                 static r => r.Exito && r.Incidente is not null ? null : ErrorPorDefecto(r.Error, "No se pudo cerrar el incidente."),
-                r => { if (_versionSeleccion == version) { ActualizarResumen(r.Incidente, "Incidente de seguridad cerrado."); } },
+                r =>
+                {
+                    if (_versionSeleccion == version)
+                    {
+                        CerrarFormularioFlotanteAlExito();
+                        ActualizarResumen(r.Incidente, "Incidente de seguridad cerrado.");
+                    }
+                },
                 ct));
     }
 

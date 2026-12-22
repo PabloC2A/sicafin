@@ -11,7 +11,7 @@ using SICAFIN.Escritorio.Servicios;
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Referencia seleccionable: solo la etiqueta se presenta al usuario.</summary>
-public sealed record OpcionReferenciaRegulacion(string Id, string Etiqueta);
+public sealed record OpcionReferenciaRegulacion(string Id, string Etiqueta) : IOpcionEtiqueta;
 
 /// <summary>Catálogos de lectura independientes, invalidados al cambiar de sesión.</summary>
 public sealed partial class CatalogoReferenciasRegulacion(CanalServicio canal, params string[] tipos) : ObservableObject

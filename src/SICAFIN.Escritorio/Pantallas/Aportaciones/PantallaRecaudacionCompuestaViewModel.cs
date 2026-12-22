@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Aportaciones;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
@@ -20,8 +21,8 @@ public sealed record FilaReglaCuotaEntrada(
     string DestinoId)
 {
     public string Descripcion => string.Equals(Modo, "PORCENTAJE", StringComparison.OrdinalIgnoreCase)
-        ? $"#{Orden} · {TipoDestino} · {PorcentajeMillonesimas / 10_000m:0.00}% · Destino: {DestinoId}"
-        : $"#{Orden} · {TipoDestino} · ${ValorFijoCentavos / 100m:0.00} fijo · Destino: {DestinoId}";
+        ? $"#{Orden} · {TipoDestino} · {PorcentajeMillonesimas / 10_000m:0.00}%"
+        : $"#{Orden} · {TipoDestino} · ${ValorFijoCentavos / 100m:0.00} fijo";
 }
 
 /// <summary>Opción legible para listas desplegables en Recaudación Compuesta, Aportaciones y Fondos.</summary>
@@ -29,6 +30,12 @@ public sealed record OpcionRecaudacionCatalogo(string Id, string Etiqueta)
 {
     public override string ToString() => Etiqueta;
 }
+
+public sealed record FormularioRecaudacionCompuesta(PantallaRecaudacionCompuestaViewModel Pantalla);
+public sealed record FormularioPoliticaCuotaCompuesta(PantallaRecaudacionCompuestaViewModel Pantalla);
+public sealed record FormularioProductoAportacion(PantallaRecaudacionCompuestaViewModel Pantalla);
+public sealed record FormularioFondoInstitucional(PantallaRecaudacionCompuestaViewModel Pantalla);
+public sealed record FormularioOperacionFondo(PantallaRecaudacionCompuestaViewModel Pantalla);
 
 /// <summary>
 /// Pantalla operativa para Recaudación Compuesta, Aportaciones Patrimoniales y Fondos Institucionales
@@ -38,6 +45,113 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
 {
     public PantallaRecaudacionCompuestaViewModel(CanalServicio canal) : base(canal)
     {
+        BuscadorSocio = new BuscadorSocioPredictivoViewModel(canal, SeleccionarSocioAsync, TextoSocioEditadoAsync);
+        BuscadorSocio.PropertyChanged += AlEditarSocio;
+    }
+
+    public BuscadorSocioPredictivoViewModel BuscadorSocio { get; }
+    private readonly Dictionary<TablaTextoViewModel, FilaTexto[]> _fuentesTablas = [];
+    [ObservableProperty] public partial string FiltroPoliticas { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FiltroProductos { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FiltroFondos { get; set; } = string.Empty;
+
+    private void CargarTabla(TablaTextoViewModel tabla, IEnumerable<FilaTexto> filas)
+    {
+        _fuentesTablas[tabla] = [.. filas];
+        FiltrarTabla(tabla, tabla == TablaPoliticas ? FiltroPoliticas : tabla == TablaProductosAportacion ? FiltroProductos : FiltroFondos);
+    }
+
+    private void FiltrarTabla(TablaTextoViewModel tabla, string filtro)
+    {
+        if (!_fuentesTablas.TryGetValue(tabla, out var filas))
+        {
+            return;
+        }
+
+        var texto = filtro.Trim();
+        tabla.Cargar(filas.Where(f => texto.Length == 0 || new[] { f.C1, f.C2, f.C3, f.C4, f.C5 }
+            .Any(c => c.Contains(texto, StringComparison.OrdinalIgnoreCase))));
+    }
+
+    partial void OnFiltroPoliticasChanged(string value) => FiltrarTabla(TablaPoliticas, value);
+    partial void OnFiltroProductosChanged(string value) => FiltrarTabla(TablaProductosAportacion, value);
+    partial void OnFiltroFondosChanged(string value) => FiltrarTabla(TablaFondos, value);
+
+    private Task SeleccionarSocioAsync(OpcionBusquedaSocio socio)
+    {
+        SocioRecaudacionId = SocioAportacionId = SocioFondoId = socio.SocioId;
+        ResumenSocioSeleccionado = $"{socio.NombreCompleto} · Socio N.º {socio.NumeroSocio}";
+        return Task.CompletedTask;
+    }
+
+    private Task TextoSocioEditadoAsync(string texto)
+    {
+        SocioRecaudacionId = SocioAportacionId = SocioFondoId = string.Empty;
+        ResumenSocioSeleccionado = "Seleccione un socio para operar.";
+        return Task.CompletedTask;
+    }
+
+    private void AlEditarSocio(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
+            SocioRecaudacionId = SocioAportacionId = SocioFondoId = string.Empty;
+            ResumenSocioSeleccionado = "Seleccione un socio para operar.";
+        }
+    }
+
+    protected override void AlLiberar()
+    {
+        BuscadorSocio.PropertyChanged -= AlEditarSocio;
+        base.AlLiberar();
+    }
+
+    [RelayCommand]
+    private void AbrirRecaudacionCompuesta()
+    {
+        if (PuedeEscribir)
+        {
+            AbrirModalFlotante(new FormularioRecaudacionCompuesta(this), 720);
+        }
+    }
+    [RelayCommand]
+    private void AbrirPoliticaCuotaCompuesta()
+    {
+        if (PuedeEscribir)
+        {
+            AbrirModalFlotante(new FormularioPoliticaCuotaCompuesta(this), 720);
+        }
+    }
+    [RelayCommand]
+    private void AbrirProductoAportacion()
+    {
+        if (PuedeEscribir)
+        {
+            AbrirModalFlotante(new FormularioProductoAportacion(this), 720);
+        }
+    }
+    [RelayCommand]
+    private void AbrirFondoInstitucional()
+    {
+        if (PuedeEscribir)
+        {
+            AbrirModalFlotante(new FormularioFondoInstitucional(this), 720);
+        }
+    }
+    [RelayCommand]
+    private void AbrirOperacionFondo(string? codigo)
+    {
+        if (!PuedeEscribir)
+        {
+            return;
+        }
+
+        if (codigo is not null)
+        {
+            FondoSeleccionado = FondosDisponibles.FirstOrDefault(x => x.Etiqueta.StartsWith(codigo + " ·", StringComparison.Ordinal) || x.Etiqueta.StartsWith(codigo + " —", StringComparison.Ordinal) || x.Etiqueta == codigo);
+        }
+
+        AbrirModalFlotante(new FormularioOperacionFondo(this), 720);
     }
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
@@ -331,7 +445,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
             static r => r.Error,
             r =>
             {
-                TablaPoliticas.Cargar(r.Politicas.Select(static p => new FilaTexto(
+                CargarTabla(TablaPoliticas, r.Politicas.Select(static p => new FilaTexto(
                     p.Codigo,
                     $"v{p.NumeroVersion}",
                     FormatosOperativos.FormatearDolares(p.MontoReferencialCentavos),
@@ -398,6 +512,11 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                 }
 
                 AvisarExito($"Política de cuota compuesta registrada: {r.Datos?.Codigo ?? CodigoPolitica}.");
+                if (ModeloFormularioFlotante is FormularioPoliticaCuotaCompuesta)
+                {
+                    CerrarFormularioFlotanteAlExito();
+                }
+
                 ReglasPolitica.Clear();
                 _ = ListarPoliticasActivasAsync(CancellationToken.None);
             },
@@ -437,8 +556,12 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                 var d = r.Datos;
                 ResumenRecaudacion = d is null
                     ? "Recaudación compuesta confirmada."
-                    : $"Transacción {d.TransaccionId} · Asiento {d.AsientoId} · Total {FormatosOperativos.FormatearDolares(d.MontoTotalCentavos)} · {d.Aplicaciones.Count} destino(s) aplicados.";
+                    : $"Recaudación confirmada · Total {FormatosOperativos.FormatearDolares(d.MontoTotalCentavos)} · {d.Aplicaciones.Count} destino(s) aplicados.";
                 AvisarExito(ResumenRecaudacion);
+                if (ModeloFormularioFlotante is FormularioRecaudacionCompuesta)
+                {
+                    CerrarFormularioFlotanteAlExito();
+                }
             },
             ct);
     }
@@ -454,7 +577,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
             static r => r.Error,
             r =>
             {
-                TablaProductosAportacion.Cargar(r.Productos.Select(static p => new FilaTexto(
+                CargarTabla(TablaProductosAportacion, r.Productos.Select(static p => new FilaTexto(
                     p.Codigo,
                     p.Nombre,
                     FormatosOperativos.FormatearDolares(p.ValorNominalCentavos),
@@ -516,6 +639,11 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                 }
 
                 AvisarExito($"Producto de aportación registrado: {r.Datos?.Codigo ?? CodigoProductoAportacion}.");
+                if (ModeloFormularioFlotante is FormularioProductoAportacion)
+                {
+                    CerrarFormularioFlotanteAlExito();
+                }
+
                 _ = ListarProductosAportacionAsync(CancellationToken.None);
             },
             ct);
@@ -621,7 +749,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
             static r => r.Error,
             r =>
             {
-                TablaFondos.Cargar(r.Fondos.Select(static f => new FilaTexto(
+                CargarTabla(TablaFondos, r.Fondos.Select(static f => new FilaTexto(
                     f.Codigo,
                     f.Nombre,
                     f.Modalidad,
@@ -681,6 +809,11 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                 }
 
                 AvisarExito($"Fondo institucional creado: {r.Datos?.Codigo ?? CodigoFondo}.");
+                if (ModeloFormularioFlotante is FormularioFondoInstitucional)
+                {
+                    CerrarFormularioFlotanteAlExito();
+                }
+
                 _ = ListarFondosAsync(CancellationToken.None);
             },
             ct);

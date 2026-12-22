@@ -5,130 +5,179 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:kpi="using:SICAFIN.Escritorio.Controles.Tarjetas"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaTasasAlivioRequisitos"
              x:DataType="pan:PantallaTasasAlivioRequisitosViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina Titulo="Tasas, alivio y requisitos"
                                RutaNavegacion="Inicio › Administración › Sistema › Parámetros y feriados › Tasas, alivio y requisitos"
-                               Subtitulo="Configure tasas efectivas máximas por segmento, medidas de alivio financiero y requisitos de cargo." />
+                               Subtitulo="Consulte la configuración vigente y registre tasas máximas, medidas de alivio y requisitos de cargo.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <WrapPanel ItemSpacing="8" LineSpacing="6" IsEnabled="{Binding PuedeEscribir}">
+            <Button Classes="boton-secundario" Content="Fijar tasa máxima"
+                    Command="{Binding AbrirFijarTasaCommand}" />
+            <Button Classes="boton-secundario" Content="Registrar medida de alivio"
+                    Command="{Binding AbrirRegistrarAlivioCommand}" />
+            <Button Classes="boton-primario" Content="Versionar requisito"
+                    Command="{Binding AbrirVersionarRequisitoCommand}" />
+          </WrapPanel>
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
       <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left"
                          IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
-                         AutomationProperties.Name="Procesando configuración regulatoria"
+                         AutomationProperties.Name="Consultando configuración regulatoria"
                          AutomationProperties.LiveSetting="Polite" />
+      <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoColapso="720" ColumnSpacing="12" RowSpacing="8">
+        <kpi:TarjetaKpi Etiqueta="Tasas máximas" Valor="{Binding TotalTasasMaximas}" Subtexto="Segmentos consultados" />
+        <kpi:TarjetaKpi Etiqueta="Medidas de alivio" Valor="{Binding TotalMedidasAlivio}" Subtexto="Medidas consultadas" />
+        <kpi:TarjetaKpi Etiqueta="Requisitos de cargo" Valor="{Binding TotalRequisitosCargo}" Subtexto="Requisitos consultados" />
+      </diseno:GrillaCamposAdaptativa>
       <StackPanel Orientation="Horizontal" Spacing="8"
                   IsVisible="{Binding Referencias.Aviso, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <TextBlock Text="{Binding Referencias.Aviso}" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <prim:TextoResumenLinea Text="{Binding Referencias.Aviso}" />
         <Button Classes="boton-secundario" Content="Recargar catálogos" Command="{Binding Referencias.RecargarCommand}" />
       </StackPanel>
-      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEscribir}">
-        <Border Classes="tarjeta">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Fijar tasa efectiva máxima por segmento" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-              <StackPanel Spacing="4">
-                <TextBlock Text="Segmento *" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding Referencias.Segmentos}"
-                          SelectedValue="{Binding SegmentoId, Mode=TwoWay, Converter={x:Static pan:CatalogoReferenciasRegulacion.SeleccionEstable}}"
-                          SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionReferenciaRegulacion}"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionReferenciaRegulacion}"
-                          HorizontalAlignment="Stretch"
-                          AutomationProperties.Name="Segmentos" />
-              </StackPanel>
-              <form:CampoTexto Etiqueta="Tasa máxima (%) *" Texto="{Binding TasaMaxTexto}" />
-              <StackPanel Spacing="4">
-                <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                <form:CampoFecha SelectedDate="{Binding TasaMaxDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                                 AutomationProperties.Name="Vigente desde" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Norma de respaldo *" Classes="etiqueta-campo" />
-                <form:SelectorBuscable Elementos="{Binding NormasDisponibles}"
-                                       ElementoSeleccionado="{Binding TasaMaxNormaSeleccionada, Mode=TwoWay}"
-                                       PropiedadEtiqueta="Etiqueta"
-                                       MarcadorPosicion="Buscar norma de respaldo…"
-                                       AutomationProperties.Name="Norma de tasa máxima" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Artículo normativo (opcional)" Classes="etiqueta-campo" />
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenTasaMaxArticulo}" TextWrapping="Wrap" />
-                </Border>
-              </StackPanel>
-            </diseno:GrillaCamposAdaptativa>
-            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Fijar tasa máxima"
-                    Command="{Binding FijarTasaMaximaCommand}" />
+      <Border Classes="tarjeta">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
+          <StackPanel Grid.Column="0" Spacing="4" MaxWidth="280" HorizontalAlignment="Left">
+            <TextBlock x:Name="EtiquetaFechaConsultaTasas" Text="Fecha de referencia (DD/MM/AAAA)" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding FechaConsultaTasasAlivio, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaFechaConsultaTasas}" />
           </StackPanel>
-        </Border>
-
-        <Border Classes="tarjeta">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Registrar medida de alivio financiero" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-              <StackPanel Spacing="4">
-                <TextBlock Text="Norma aplicable *" Classes="etiqueta-campo" />
-                <form:SelectorBuscable Elementos="{Binding NormasDisponibles}"
-                                       ElementoSeleccionado="{Binding AlivioNormaSeleccionada, Mode=TwoWay}"
-                                       PropiedadEtiqueta="Etiqueta"
-                                       MarcadorPosicion="Buscar norma aplicable…"
-                                       AutomationProperties.Name="Norma de medida de alivio" />
-              </StackPanel>
-              <form:CampoTexto Etiqueta="Código reporte *" Texto="{Binding AlivioCodigoReporte}" />
-              <StackPanel Spacing="4">
-                <TextBlock Text="Aplicable desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                <form:CampoFecha SelectedDate="{Binding AlivioDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                                 AutomationProperties.Name="Aplicable desde" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Aplicable hasta (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                <form:CampoFecha SelectedDate="{Binding AlivioHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                                 AutomationProperties.Name="Aplicable hasta" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Reportar hasta (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                <form:CampoFecha SelectedDate="{Binding AlivioReportarHasta, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                                 AutomationProperties.Name="Reportar hasta" />
-              </StackPanel>
-            </diseno:GrillaCamposAdaptativa>
-            <form:CampoTexto Etiqueta="Territorios afectados (opcional)" Texto="{Binding AlivioTerritoriosTexto}" Multilinea="True"
-                             Ayuda="provincia_codigo|canton_codigo|parroquia_codigo" />
-            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar medida de alivio"
-                    Command="{Binding RegistrarMedidaAlivioCommand}" />
-          </StackPanel>
-        </Border>
-
-        <Border Classes="tarjeta">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Versionar requisito de cargo" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-              <StackPanel Spacing="4">
-                <TextBlock Text="Grupo de caja *" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding Referencias.Grupos}"
-                          SelectedValue="{Binding ReqGrupoId, Mode=TwoWay, Converter={x:Static pan:CatalogoReferenciasRegulacion.SeleccionEstable}}"
-                          SelectedValueBinding="{Binding Id, x:DataType=pan:OpcionReferenciaRegulacion}"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionReferenciaRegulacion}"
-                          HorizontalAlignment="Stretch"
-                          AutomationProperties.Name="Grupos" />
-              </StackPanel>
-              <form:CampoTexto Etiqueta="Cargo *" Texto="{Binding ReqCargo}" />
-              <StackPanel Spacing="4">
-                <TextBlock Text="Vigente desde (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                <form:CampoFecha SelectedDate="{Binding ReqDesde, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                                 AutomationProperties.Name="Vigente desde" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Artículo normativo *" Classes="etiqueta-campo" />
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenReqArticulo}" TextWrapping="Wrap" />
-                </Border>
-              </StackPanel>
-            </diseno:GrillaCamposAdaptativa>
-            <form:CampoTexto Etiqueta="Requisito *" Texto="{Binding ReqTexto}" Multilinea="True" />
-            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Versionar requisito"
-                    Command="{Binding VersionarRequisitoCargoCommand}" />
-          </StackPanel>
-        </Border>
-      </StackPanel>
+          <CheckBox Grid.Column="1" VerticalAlignment="Bottom" Content="Solo vigentes"
+                    IsChecked="{Binding SoloVigentesTasasAlivio}" />
+          <Button Grid.Column="2" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar"
+                  Command="{Binding ConsultarTasasAlivioYRequisitosCommand}" />
+        </Grid>
+      </Border>
+      <TabControl>
+        <TabItem Header="Tasas máximas">
+          <Border Classes="tarjeta" Margin="0,12,0,0">
+            <StackPanel Spacing="12">
+              <TextBlock Text="Tasas efectivas máximas por segmento" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+              <prim:EstadoVacio Icono="Indicador" Titulo="Sin tasas máximas registradas"
+                                Mensaje="No hay tasas máximas para los filtros seleccionados."
+                                IsVisible="{Binding PaginadorTasasMaximas.Vacio}" MostrarAccion="False" />
+              <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorTasasMaximas.Vacio}">
+                <tablas:TablaEstandar.Encabezado>
+                  <Grid ColumnDefinitions="1.3*,120,1.4*,115,115" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0" Text="SEGMENTO" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="1" Text="TASA MÁX." Classes="encabezado-lista-entidad" HorizontalAlignment="Right" />
+                    <TextBlock Grid.Column="2" Text="NORMA DE RESPALDO" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="3" Text="DESDE" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="4" Text="HASTA" Classes="encabezado-lista-entidad" />
+                  </Grid>
+                </tablas:TablaEstandar.Encabezado>
+                <tablas:TablaEstandar.Filas>
+                  <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorTasasMaximas.Elementos}">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="pan:FilaTasaMaximaTabla">
+                        <Border Classes="fila-datos">
+                          <Grid ColumnDefinitions="1.3*,120,1.4*,115,115" ColumnSpacing="12">
+                            <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Segmento}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Tasa}" HorizontalAlignment="Right" VerticalAlignment="Center" Classes="entidad-mono" />
+                            <prim:TextoResumenLinea Grid.Column="2" Text="{Binding Norma}" />
+                            <TextBlock Grid.Column="3" Text="{Binding Desde}" VerticalAlignment="Center" Classes="entidad-mono" />
+                            <TextBlock Grid.Column="4" Text="{Binding Hasta}" VerticalAlignment="Center" Classes="entidad-mono" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </tablas:TablaEstandar.Filas>
+                <tablas:TablaEstandar.Pie>
+                  <tablas:PaginacionControl DataContext="{Binding PaginadorTasasMaximas}" />
+                </tablas:TablaEstandar.Pie>
+              </tablas:TablaEstandar>
+            </StackPanel>
+          </Border>
+        </TabItem>
+        <TabItem Header="Medidas de alivio">
+          <Border Classes="tarjeta" Margin="0,12,0,0">
+            <StackPanel Spacing="12">
+              <TextBlock Text="Medidas de alivio financiero" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+              <prim:EstadoVacio Icono="Indicador" Titulo="Sin medidas de alivio registradas"
+                                Mensaje="No hay medidas de alivio para los filtros seleccionados."
+                                IsVisible="{Binding PaginadorMedidasAlivio.Vacio}" MostrarAccion="False" />
+              <tablas:TablaEstandar AnchoMinimoContenido="780" IsVisible="{Binding !PaginadorMedidasAlivio.Vacio}">
+                <tablas:TablaEstandar.Encabezado>
+                  <Grid ColumnDefinitions="140,1.4*,175,120,1.2*" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="1" Text="NORMA APLICABLE" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="2" Text="VIGENCIA" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="3" Text="REPORTAR HASTA" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="4" Text="TERRITORIOS" Classes="encabezado-lista-entidad" />
+                  </Grid>
+                </tablas:TablaEstandar.Encabezado>
+                <tablas:TablaEstandar.Filas>
+                  <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorMedidasAlivio.Elementos}">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="pan:FilaMedidaAlivioTabla">
+                        <Border Classes="fila-datos">
+                          <Grid ColumnDefinitions="140,1.4*,175,120,1.2*" ColumnSpacing="12">
+                            <TextBlock Grid.Column="0" Text="{Binding CodigoReporte}" VerticalAlignment="Center" Classes="entidad-mono" />
+                            <prim:TextoResumenLinea Grid.Column="1" Text="{Binding Norma}" />
+                            <TextBlock Grid.Column="2" Text="{Binding Vigencia}" VerticalAlignment="Center" Classes="entidad-mono" />
+                            <TextBlock Grid.Column="3" Text="{Binding ReportarHasta}" VerticalAlignment="Center" Classes="entidad-mono" />
+                            <prim:TextoResumenLinea Grid.Column="4" Text="{Binding Territorios}" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </tablas:TablaEstandar.Filas>
+                <tablas:TablaEstandar.Pie>
+                  <tablas:PaginacionControl DataContext="{Binding PaginadorMedidasAlivio}" />
+                </tablas:TablaEstandar.Pie>
+              </tablas:TablaEstandar>
+            </StackPanel>
+          </Border>
+        </TabItem>
+        <TabItem Header="Requisitos de cargo">
+          <Border Classes="tarjeta" Margin="0,12,0,0">
+            <StackPanel Spacing="12">
+              <TextBlock Text="Requisitos exigibles por grupo y cargo" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+              <prim:EstadoVacio Icono="Indicador" Titulo="Sin requisitos de cargo registrados"
+                                Mensaje="No hay requisitos de cargo para los filtros seleccionados."
+                                IsVisible="{Binding PaginadorRequisitosCargo.Vacio}" MostrarAccion="False" />
+              <tablas:TablaEstandar AnchoMinimoContenido="780" IsVisible="{Binding !PaginadorRequisitosCargo.Vacio}">
+                <tablas:TablaEstandar.Encabezado>
+                  <Grid ColumnDefinitions="100,145,1.4*,1.2*,175" ColumnSpacing="12">
+                    <TextBlock Grid.Column="0" Text="GRUPO" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="1" Text="CARGO" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="2" Text="REQUISITO" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="3" Text="RESPALDO" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="4" Text="VIGENCIA" Classes="encabezado-lista-entidad" />
+                  </Grid>
+                </tablas:TablaEstandar.Encabezado>
+                <tablas:TablaEstandar.Filas>
+                  <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding PaginadorRequisitosCargo.Elementos}">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="pan:FilaRequisitoCargoTabla">
+                        <Border Classes="fila-datos">
+                          <Grid ColumnDefinitions="100,145,1.4*,1.2*,175" ColumnSpacing="12">
+                            <TextBlock Grid.Column="0" Text="{Binding Grupo}" VerticalAlignment="Center" Classes="entidad-mono" />
+                            <prim:TextoResumenLinea Grid.Column="1" Text="{Binding Cargo}" />
+                            <prim:TextoResumenLinea Grid.Column="2" Text="{Binding Requisito}" />
+                            <prim:TextoResumenLinea Grid.Column="3" Text="{Binding Respaldo}" />
+                            <TextBlock Grid.Column="4" Text="{Binding Vigencia}" VerticalAlignment="Center" Classes="entidad-mono" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </tablas:TablaEstandar.Filas>
+                <tablas:TablaEstandar.Pie>
+                  <tablas:PaginacionControl DataContext="{Binding PaginadorRequisitosCargo}" />
+                </tablas:TablaEstandar.Pie>
+              </tablas:TablaEstandar>
+            </StackPanel>
+          </Border>
+        </TabItem>
+      </TabControl>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

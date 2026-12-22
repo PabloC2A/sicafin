@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -338,7 +339,8 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         }
         catch (Exception ex)
         {
-            PublicarAviso(TipoNotificacion.Error, $"No se pudo consultar la persona: {ex.Message}");
+            Trace.TraceWarning("No se pudo consultar la persona: {0}", ex.GetType().Name);
+            PublicarAviso(TipoNotificacion.Error, "No se pudo consultar la persona. Verifique la conexión e intente nuevamente.");
         }
     }
 
@@ -409,7 +411,8 @@ public sealed partial class PantallaUsuariosViewModel(CanalServicio canal) : Pan
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            PublicarAviso(TipoNotificacion.Advertencia, $"No se pudo cargar el catálogo de roles ({ex.Message}). Reabra el panel para reintentar.");
+            Trace.TraceWarning("No se pudo cargar el catálogo de roles: {0}", ex.GetType().Name);
+            PublicarAviso(TipoNotificacion.Advertencia, "No se pudo cargar el catálogo de roles. Reabra el panel para reintentar.");
         }
     }
 

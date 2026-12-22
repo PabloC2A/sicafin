@@ -87,6 +87,7 @@ public sealed partial class PantallaAdoptarResolucionViewModel
         if (resultado.Estado == EstadoComandoEscritura.Confirmado && resultado.Valor?.Confirmado is { } comprobante)
         {
             LimpiarFormulario();
+            CerrarFormularioFlotanteAlExito();
             PublicarAviso(TipoNotificacion.Exito,
                 $"Resolución registrada. Identificador: {comprobante.ResolucionId:D}. Acta: {comprobante.ArchivoId:D}. SHA-256: {comprobante.Huella}.");
             return;

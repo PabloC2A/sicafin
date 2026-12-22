@@ -12,7 +12,7 @@ using SICAFIN.Escritorio.Servicios;
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Destino de consulta contextual desde la cartera.</summary>
-public enum DestinoListadoCredito { Expediente, Comite, Desembolso }
+public enum DestinoListadoCredito { Expediente, Comite, Desembolso, CobrarCuota }
 
 public sealed record EstadoListadoCredito(string Codigo, string Etiqueta, string Tipo)
 {
@@ -63,9 +63,6 @@ public sealed record EstadoListadoCredito(string Codigo, string Etiqueta, string
         CanalDesembolsoContrato.CanalDesembolsoEfectivo => "Efectivo",
         _ => "Sin especificar"
     };
-
-    public static string ReferenciaCorta(string? id) =>
-        Guid.TryParse(id, out var valor) ? valor.ToString("N")[^12..].ToUpperInvariant() : "—";
 }
 
 public sealed record ConteoListadoCredito(string Etiqueta, string Valor);
@@ -75,7 +72,7 @@ public sealed record FilaListadoCredito(string CreditoId, string SolicitudId, st
     string NombreSocio, string IdentificacionEnmascarada, string Estado, long MontoCentavos)
 {
     public string Referencia => !string.IsNullOrWhiteSpace(NumeroOperacion) && !Guid.TryParse(NumeroOperacion, out _)
-        ? NumeroOperacion : TieneSolicitud ? $"Solicitud · {EstadoListadoCredito.ReferenciaCorta(SolicitudId)}" : "—";
+        ? NumeroOperacion : TieneSolicitud ? $"Solicitud · {FormatosOperativos.ReferenciaCortaUuid(SolicitudId)}" : "—";
     public string EtiquetaEstado => EstadoListadoCredito.DesdeCodigo(Estado).Etiqueta;
     public string TipoEstado => EstadoListadoCredito.DesdeCodigo(Estado).Tipo;
     public string Monto => FormatosOperativos.FormatearDolares(MontoCentavos);
@@ -94,17 +91,19 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
     public IReadOnlyList<string> Permisos { get; } =
     [
         CatalogoPermisos.RecibirSolicitudDeCredito, CatalogoPermisos.CompletarExpedienteDeCredito,
-        CatalogoPermisos.ResolverSolicitudEnComite, CatalogoPermisos.ConcederCredito, CatalogoPermisos.DesembolsarCredito, CatalogoPermisos.AnalizarCapacidadDePago, CatalogoPermisos.CobranzaLectura
+        CatalogoPermisos.ResolverSolicitudEnComite, CatalogoPermisos.ConcederCredito, CatalogoPermisos.DesembolsarCredito, CatalogoPermisos.CobrarCuotaDeCredito, CatalogoPermisos.AnalizarCapacidadDePago, CatalogoPermisos.CobranzaLectura
     ];
 
     [ObservableProperty] public partial bool PuedeExpediente { get; private set; }
     [ObservableProperty] public partial bool PuedeComite { get; private set; }
     [ObservableProperty] public partial bool PuedeDesembolso { get; private set; }
+    [ObservableProperty] public partial bool PuedeCobrarCuota { get; private set; }
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
         PuedeExpediente = sesion.TieneCapacidad(CatalogoPermisos.CompletarExpedienteDeCredito);
         PuedeComite = sesion.TieneCapacidad(CatalogoPermisos.ResolverSolicitudEnComite);
         PuedeDesembolso = sesion.TieneCapacidad(CatalogoPermisos.DesembolsarCredito);
+        PuedeCobrarCuota = sesion.TieneCapacidad(CatalogoPermisos.CobrarCuotaDeCredito);
     }
     public Action<DestinoListadoCredito, string>? SolicitarNavegacion { get; set; }
     public IReadOnlyList<EstadoListadoCredito> Estados => Solicitudes ? EstadoListadoCredito.Solicitudes : EstadoListadoCredito.Creditos;
@@ -119,6 +118,7 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
     [ObservableProperty] public partial IReadOnlyList<ConteoListadoCredito> Conteos { get; private set; } = [];
     [ObservableProperty] public partial int Pagina { get; private set; } = 1;
     public bool Solicitudes => TipoSeleccionado == 1;
+    public bool MostrarConteos => Conteos.Count >= 2;
     public bool HayFilas => Filas.Count > 0;
     public bool SinFilas => !Cargando && string.IsNullOrEmpty(ErrorListado) && !HayFilas;
     public bool PuedeAnterior => !Cargando && Pagina > 1;
@@ -170,6 +170,7 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
         CancelarConsulta();
         Filas = [];
         Conteos = [];
+        OnPropertyChanged(nameof(MostrarConteos));
         Total = 0;
         ErrorListado = string.Empty;
         Cargando = false;
@@ -194,17 +195,30 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
 
     internal void AbrirFila(FilaListadoCredito fila)
     {
-        if (PuedeExpediente && fila.TieneSolicitud)
+        // La proyección de créditos conserva el ID de la solicitud de origen.
+        // La pestaña, no la presencia de ese ID, decide qué recorrido abrir.
+        if (Solicitudes)
         {
-            AbrirExpediente(fila);
+            if (fila.TieneSolicitud && PuedeExpediente)
+            {
+                AbrirExpediente(fila);
+            }
+            else if (fila.TieneSolicitud && PuedeComite)
+            {
+                AbrirComite(fila);
+            }
+
+            return;
         }
-        else if (PuedeComite && fila.TieneSolicitud)
-        {
-            AbrirComite(fila);
-        }
-        else if (PuedeDesembolso && fila.TieneCredito)
+
+        if (fila.TieneCredito && PuedeDesembolso
+            && (string.Equals(fila.Estado, "CONCEDIDO", StringComparison.Ordinal) || !PuedeCobrarCuota))
         {
             AbrirDesembolso(fila);
+        }
+        else if (fila.TieneCredito && PuedeCobrarCuota)
+        {
+            AbrirCobrarCuota(fila);
         }
     }
 
@@ -233,6 +247,15 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
         }
     }
 
+    [RelayCommand]
+    private void AbrirCobrarCuota(FilaListadoCredito? fila)
+    {
+        if (PuedeCobrarCuota && fila?.TieneCredito == true && !string.IsNullOrWhiteSpace(fila.NumeroOperacion))
+        {
+            SolicitarNavegacion?.Invoke(DestinoListadoCredito.CobrarCuota, fila.NumeroOperacion);
+        }
+    }
+
     private async Task ConsultarAsync(int pagina, CancellationToken ct = default)
     {
         if (UsuarioActualId is null)
@@ -251,6 +274,7 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
         Filas = [];
         Total = 0;
         Conteos = [];
+        OnPropertyChanged(nameof(MostrarConteos));
         NotificarEstado();
         try
         {
@@ -278,7 +302,8 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
                 f.NumeroOperacion, f.NombreSocio, f.IdentificacionEnmascarada, f.Estado, f.MontoCentavos)).ToArray();
             Total = respuesta.TotalRegistros;
             Pagina = pagina;
-            Conteos = respuesta.ConteosPorEstado.OrderBy(x => x.Key).Select(x => new ConteoListadoCredito(EstadoListadoCredito.DesdeCodigo(x.Key).Etiqueta, x.Value.ToString(System.Globalization.CultureInfo.CurrentCulture))).ToArray();
+            Conteos = respuesta.ConteosPorEstado.OrderBy(x => x.Key).Select(x => new ConteoListadoCredito(EstadoListadoCredito.DesdeCodigo(x.Key).Etiqueta, x.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))).ToArray();
+            OnPropertyChanged(nameof(MostrarConteos));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

@@ -33,7 +33,9 @@ public static class RegistroDescriptoresPantallas
 
         // ---------- Institución · Ahorros ----------
         new(typeof(PantallaAperturaAhorroViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Ahorros", 2, MaterialIconKind.PiggyBankOutline,
-            EvaluarDefecto),
+            (sesion, pantalla) => EvaluarDefecto(sesion, pantalla) || sesion.TieneAlgunaCapacidad(
+                [CatalogoPermisos.DepositarAhorro, CatalogoPermisos.RetirarAhorro, CatalogoPermisos.TransferirEntreCuentas,
+                 CatalogoPermisos.AplicarOrdenJudicialAUnaCuenta])),
         new(typeof(PantallaBloqueosCuentaViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Ahorros", 3, MaterialIconKind.ShieldLockOutline,
             EvaluarDefecto),
         new(typeof(PantallaOperacionesAhorroViewModel), ModuloMenuSuperior.Institucion, GrupoAdministracion.Ninguno, "Ahorros", 11, MaterialIconKind.SwapHorizontal,

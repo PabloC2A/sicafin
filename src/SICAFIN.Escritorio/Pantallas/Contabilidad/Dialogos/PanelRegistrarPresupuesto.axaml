@@ -3,6 +3,7 @@
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelRegistrarPresupuesto"
              x:DataType="pan:FormularioRegistrarPresupuesto">
@@ -19,15 +20,12 @@
         <diseno:GrillaCamposAdaptativa AnchoColapso="500" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Ejercicio contable" Classes="etiqueta-campo" />
-            <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenEjercicioRegistro}" TextWrapping="Wrap" />
-            </Border>
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenEjercicioRegistro}" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Resolución de aprobación *" Classes="etiqueta-campo" />
             <form:SelectorBuscable Elementos="{Binding Pantalla.ResolucionesDisponibles}"
                                    ElementoSeleccionado="{Binding Pantalla.ResolucionRegistroSeleccionada, Mode=TwoWay}"
-                                   PropiedadEtiqueta="Etiqueta"
                                    MarcadorPosicion="Seleccione o busque una resolución"
                                    AutomationProperties.Name="Resolución de aprobación" />
           </StackPanel>
@@ -39,7 +37,6 @@
             <TextBlock Text="Cuenta contable *" Classes="etiqueta-campo" />
             <form:SelectorBuscable Elementos="{Binding Pantalla.CuentasContablesDisponibles}"
                                    ElementoSeleccionado="{Binding Pantalla.CuentaPartidaSeleccionada, Mode=TwoWay}"
-                                   PropiedadEtiqueta="Etiqueta"
                                    MarcadorPosicion="Seleccione o busque cuenta"
                                    AutomationProperties.Name="Cuenta contable de la partida" />
           </StackPanel>
@@ -73,9 +70,9 @@
             <DataTemplate x:DataType="pan:FilaPartidaPresupuestoEntrada">
               <Border Classes="fila-datos">
                 <Grid ColumnDefinitions="*,80,140" ColumnSpacing="8">
-                  <TextBlock Grid.Column="0" Text="{Binding CuentaMostrar}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CuentaMostrar}" />
-                  <TextBlock Grid.Column="1" Text="{Binding Mes}" />
-                  <TextBlock Grid.Column="2" Classes="entidad-mono" Text="{Binding ValorTexto}" TextAlignment="Right" />
+                  <prim:TextoResumenLinea Grid.Column="0" Text="{Binding CuentaMostrar}" />
+                  <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding Mes}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Classes="entidad-mono" Text="{Binding ValorTexto}" TextAlignment="Right" VerticalAlignment="Center" />
                 </Grid>
               </Border>
             </DataTemplate>

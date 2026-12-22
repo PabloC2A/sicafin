@@ -2,6 +2,7 @@
              xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
@@ -11,7 +12,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCuadreAuxiliares"
              x:DataType="pan:PantallaCuadreAuxiliaresViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Cuadre de auxiliares"
                                RutaNavegacion="Inicio › Contabilidad › Registro y cierre › Cuadre de auxiliares"
                                Subtitulo="Verifica la integridad entre transacciones operativas, saldos auxiliares de ahorro y mayor contable." />
@@ -21,7 +22,7 @@
                          AutomationProperties.Name="Procesando operación contable"
                          AutomationProperties.LiveSetting="Polite" />
 
-      <ui:FAInfoBar Severity="Error"
+      <ui:FAInfoBar Severity="Error" IsVisible="{Binding $self.IsOpen}"
                     IsClosable="False"
                     AutomationProperties.LiveSetting="Polite">
         <ui:FAInfoBar.IsOpen>
@@ -40,7 +41,7 @@
       </ui:FAInfoBar>
 
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
-        <Border Classes="tarjeta">
+        <Border Classes="superficie-tabla" Padding="16,12">
           <StackPanel Spacing="12">
             <TextBlock Text="Parámetros de cuadre" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
@@ -51,17 +52,14 @@
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Período contable (opcional)" Classes="etiqueta-campo" />
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenPeriodoCuadre}" TextWrapping="Wrap" />
-                </Border>
+                <prim:TextoResumenLinea Text="{Binding ResumenPeriodoCuadre}" />
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <WrapPanel x:Name="AccionesCuadreAuxiliares" HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
               <Button Classes="boton-secundario" Content="Limpiar" Command="{Binding LimpiarCuadreCommand}" />
               <Button Classes="boton-primario" Content="Ejecutar cuadre" Command="{Binding CuadrarAuxiliaresCommand}" />
             </WrapPanel>
-            <SelectableTextBlock Text="{Binding ResumenCuadre}"
-                                 TextWrapping="Wrap"
+            <prim:TextoResumenLinea Text="{Binding ResumenCuadre}"
                                  IsVisible="{Binding ResumenCuadre, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
         </Border>
@@ -79,6 +77,23 @@
                                Valor="{Binding CantidadConDiferencias}" />
         </diseno:GrillaCamposAdaptativa>
 
+        <Border Classes="superficie-tabla" Padding="16,12">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <TextBox Grid.Column="0" Text="{Binding TextoBusquedaPartidas, Mode=TwoWay}"
+                     PlaceholderText="Buscar auxiliar, cuenta o fuente…" AutomationProperties.Name="Buscar partidas del cuadre">
+              <TextBox.KeyBindings>
+                <KeyBinding Gesture="Enter" Command="{Binding AplicarBusquedaPartidasCommand}" />
+              </TextBox.KeyBindings>
+            </TextBox>
+            <Button Grid.Column="1" Classes="boton-accion-fila" Command="{Binding AplicarBusquedaPartidasCommand}"
+                    ToolTip.Tip="Buscar partidas (Enter)" AutomationProperties.Name="Buscar partidas">
+              <material:MaterialIcon Kind="Magnify" Width="18" Height="18" />
+            </Button>
+            <Button Grid.Column="2" Classes="boton-secundario" Content="Limpiar"
+                    Command="{Binding LimpiarBusquedaPartidasCommand}"
+                    IsVisible="{Binding TextoBusquedaPartidas, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </Grid>
+        </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Detalle de partidas y diferencias" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
@@ -102,13 +117,13 @@
                     <DataTemplate x:DataType="pan:FilaDiferenciaAuxiliarTabla">
                       <Border Classes="fila-datos">
                         <Grid ColumnDefinitions="132,90,*,115,115,115,74" ColumnSpacing="8">
-                          <TextBlock Grid.Column="0" Text="{Binding Auxiliar}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Auxiliar}" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Auxiliar}" />
                           <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding CodigoCuenta}" VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="2" Text="{Binding NombreCuenta}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding NombreCuenta}" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="2" Text="{Binding NombreCuenta}" />
                           <TextBlock Grid.Column="3" Text="{Binding SaldoAuxiliar}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="4" Text="{Binding SaldoMayor}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="5" Text="{Binding Diferencia}" FontWeight="SemiBold" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
-                          <prim:InsigniaEstado Grid.Column="6" Texto="{Binding Cuadra}" Tipo="{Binding TipoCuadre}" HorizontalAlignment="Center" />
+                          <prim:InsigniaEstado Grid.Column="6" Texto="{Binding Cuadra}" Tipo="{Binding TipoCuadre}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                       </Border>
                     </DataTemplate>

@@ -1,47 +1,38 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
-             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCastigoCredito"
              x:DataType="pan:PantallaCastigoCreditoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Castigo de créditos"
                                RutaNavegacion="Inicio › Contabilidad › Riesgo de cartera › Castigo de créditos"
-                               Subtitulo="Registra el castigo contable de créditos con provisión al 100 % previa resolución del órgano.">
-        <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
-        </diseno:EncabezadoPagina.AccionesAdicionales>
-      </diseno:EncabezadoPagina>
+                               Subtitulo="Registra el castigo contable de créditos con provisión al 100 % previa resolución del órgano." />
       <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
                          Width="24" Height="24" HorizontalAlignment="Center"
                          AutomationProperties.Name="Procesando castigo de crédito"
                          AutomationProperties.LiveSetting="Polite" />
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
-        <Border Classes="banner-informativo">
-          <TextBlock Text="Seleccione la resolución aprobada y verifique el crédito en categoría E vinculado desde la sesión antes de confirmar el castigo. Esta pantalla no lista los créditos elegibles."
-                     TextWrapping="Wrap" />
-        </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Ejecutar castigo de crédito" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
             <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
               <StackPanel Spacing="4">
                 <TextBlock Text="Crédito seleccionado" Classes="etiqueta-campo" />
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenCreditoCastigo}" TextWrapping="Wrap" />
-                </Border>
+                <controles:BuscadorCreditoPredictivo Modelo="{Binding BuscadorCredito}" />
+                <prim:TextoResumenLinea Text="{Binding ResumenCreditoCastigo}" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Resolución aprobada *" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding ResolucionesDisponibles}" SelectedItem="{Binding ResolucionSeleccionada}"
-                          HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
-                          AutomationProperties.Name="Resolución aprobada" />
+                <form:SelectorBuscable Elementos="{Binding ResolucionesDisponibles}" ElementoSeleccionado="{Binding ResolucionSeleccionada, Mode=TwoWay}"
+                                       MarcadorPosicion="Seleccione o busque"
+                                       AutomationProperties.Name="Resolución aprobada" />
               </StackPanel>
             </diseno:GrillaCamposAdaptativa>
             <TextBlock Text="Doble firma y respaldo" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="3" />
@@ -49,29 +40,22 @@
               <StackPanel Spacing="4">
                 <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
                 <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenAprobacionCastigo}" TextWrapping="Wrap" />
+                  <prim:TextoResumenLinea Text="{Binding ResumenAprobacionCastigo}" />
                 </Border>
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock Text="Supervisor aprobador (opcional)" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding SupervisoresDisponibles}" SelectedItem="{Binding SupervisorSeleccionado}"
-                          HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
-                          AutomationProperties.Name="Supervisor aprobador (opcional)" />
+                <form:SelectorBuscable Elementos="{Binding SupervisoresDisponibles}" ElementoSeleccionado="{Binding SupervisorSeleccionado, Mode=TwoWay}"
+                                       MarcadorPosicion="Seleccione o busque"
+                                       AutomationProperties.Name="Supervisor aprobador (opcional)" />
               </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock x:Name="EtiquetaDocumentoSoporte" Text="Documento de soporte (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding DocumentoSoporte}" AutomationProperties.LabeledBy="{Binding #EtiquetaDocumentoSoporte}"/>
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock x:Name="EtiquetaGlosa" Text="Glosa contable (opcional)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding Glosa}" AutomationProperties.LabeledBy="{Binding #EtiquetaGlosa}"/>
-              </StackPanel>
+              <form:CampoTexto Etiqueta="Documento de soporte (opcional)" Texto="{Binding DocumentoSoporte}" />
+              <form:CampoTexto Etiqueta="Glosa contable (opcional)" Texto="{Binding Glosa}" />
             </diseno:GrillaCamposAdaptativa>
             <CheckBox Content="Castigo por incobrabilidad declarada" IsChecked="{Binding PorIncobrabilidad}" />
             <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Castigar crédito"
                     Command="{Binding CastigarCreditoCommand}" />
-            <SelectableTextBlock Text="{Binding ResumenCastigo}" TextWrapping="Wrap"
+            <prim:TextoResumenLinea Text="{Binding ResumenCastigo}"
                                  IsVisible="{Binding ResumenCastigo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
         </Border>

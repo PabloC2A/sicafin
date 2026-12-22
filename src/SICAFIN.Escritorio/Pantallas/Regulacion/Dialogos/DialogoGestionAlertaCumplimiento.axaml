@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoGestionAlertaCumplimiento"
+             x:DataType="pan:FormularioGestionAlertaCumplimiento">
+  <dialogos:DialogoFormulario Titulo="Gestionar y cerrar alerta"
+                              Subtitulo="Registre la gestión de la alerta seleccionada o solicite su cierre con la justificación correspondiente."
+                              TextoAceptar="Registrar gestión"
+                              ComandoAceptar="{Binding Pantalla.GestionarAlertaCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.AccionesAdicionales>
+      <Button Classes="boton-secundario" Content="Cerrar alerta"
+              ToolTip.Tip="Solicitar cierre de la alerta"
+              Command="{Binding Pantalla.SolicitarCierreAlertaCommand}"
+              IsVisible="{Binding Pantalla.PuedeEditar}" />
+    </dialogos:DialogoFormulario.AccionesAdicionales>
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <StackPanel Spacing="4">
+          <TextBlock Text="Alerta de cumplimiento" Classes="etiqueta-campo" />
+          <Border Classes="resumen-operacion">
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenAlertaCumplimiento}" />
+          </Border>
+        </StackPanel>
+        <diseno:GrillaCamposAdaptativa AnchoColapso="520" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Responsable asignado *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.UsuariosDisponibles}"
+                      SelectedItem="{Binding Pantalla.ResponsableSeleccionado}"
+                      HorizontalAlignment="Stretch"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
+                      AutomationProperties.Name="Responsable asignado a la alerta" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Evidencia adjunta (opcional)" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenEvidenciaArchivo}" />
+            </Border>
+          </StackPanel>
+        </diseno:GrillaCamposAdaptativa>
+        <form:CampoTexto Etiqueta="Acción correctiva" Texto="{Binding Pantalla.AccionCorrectiva}" Multilinea="True" />
+        <form:CampoTexto Etiqueta="Justificación de cierre" Texto="{Binding Pantalla.JustificacionCierre}" Multilinea="True" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

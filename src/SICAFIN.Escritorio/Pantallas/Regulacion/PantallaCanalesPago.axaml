@@ -10,7 +10,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCanalesPago"
              x:DataType="pan:PantallaCanalesPagoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Canales de pago"
                                RutaNavegacion="Inicio › Administración › Productos › Canales de pago"
@@ -42,7 +42,6 @@
                               ComandoBuscar="{Binding ConsultarCanalesCommand}" />
           <form:SelectorBuscable Elementos="{Binding ProductosFiltroDisponibles}"
                                  ElementoSeleccionado="{Binding FiltroProductoSeleccionado, Mode=TwoWay}"
-                                 PropiedadEtiqueta="Etiqueta"
                                  MarcadorPosicion="Todos los productos"
                                  AutomationProperties.Name="Filtrar canales por producto de crédito" />
           <Button Classes="boton-secundario" HorizontalAlignment="Right" Content="Consultar canales"

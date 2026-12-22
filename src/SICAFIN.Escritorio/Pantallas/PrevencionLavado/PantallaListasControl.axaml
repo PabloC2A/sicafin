@@ -46,23 +46,10 @@
                         <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding FechaVersion, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" TextAlignment="Right" />
                         <StackPanel Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center">
                           <Button Classes="boton-accion-fila" ToolTip.Tip="Ver detalle"
-                                  AutomationProperties.Name="Ver detalle">
+                                  AutomationProperties.Name="Ver detalle"
+                                  CommandParameter="{Binding}"
+                                  Command="{Binding $parent[pan:PantallaListasControl].((pan:PantallaListasControlViewModel)DataContext).VerDetalleListaCommand}">
                             <material:MaterialIcon Kind="EyeOutline" Width="18" Height="18" />
-                            <Button.Flyout>
-                              <Flyout Content="{Binding}">
-                                <Flyout.ContentTemplate>
-                                  <DataTemplate x:DataType="pan:FilaListaControlTabla">
-                                    <StackPanel MaxWidth="420" Spacing="8">
-                                      <TextBlock Text="Detalle del registro" FontWeight="SemiBold" />
-                                      <TextBlock Text="Fuente" FontWeight="SemiBold" />
-                                      <TextBlock Text="{Binding Fuente}" TextWrapping="Wrap" />
-                                      <TextBlock Text="Fecha de versión" FontWeight="SemiBold" />
-                                      <TextBlock Text="{Binding FechaVersion, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                  </DataTemplate>
-                                </Flyout.ContentTemplate>
-                              </Flyout>
-                            </Button.Flyout>
                           </Button>
                         </StackPanel>
                       </Grid>

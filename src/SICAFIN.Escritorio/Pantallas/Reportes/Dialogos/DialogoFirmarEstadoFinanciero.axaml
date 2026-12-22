@@ -3,6 +3,7 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoFirmarEstadoFinanciero"
              x:DataType="pan:FormularioFirmarEstadoFinanciero">
@@ -25,12 +26,11 @@
             <TextBlock Text="{Binding Estado.Version, StringFormat='Versión {0}'}" />
           </StackPanel>
         </Border>
-        <TextBlock Text="{Binding Pantalla.ResumenRepresentanteDignatario}" TextWrapping="Wrap" />
+        <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenRepresentanteDignatario}" />
         <StackPanel Spacing="4">
           <TextBlock Text="Usuario contador (opcional)" Classes="etiqueta-campo" />
           <form:SelectorBuscable Elementos="{Binding Pantalla.UsuariosDisponibles}"
                                  ElementoSeleccionado="{Binding Pantalla.ContadorUsuarioSeleccionado, Mode=TwoWay}"
-                                 PropiedadEtiqueta="Etiqueta"
                                  MarcadorPosicion="Seleccione o busque un firmante"
                                  AutomationProperties.Name="Usuario contador (opcional)" />
         </StackPanel>

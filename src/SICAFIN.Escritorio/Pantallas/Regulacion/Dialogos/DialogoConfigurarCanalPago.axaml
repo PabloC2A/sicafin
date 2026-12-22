@@ -21,7 +21,6 @@
             <TextBlock Text="Producto de crédito *" Classes="etiqueta-campo" />
             <form:SelectorBuscable Elementos="{Binding Pantalla.ProductosDisponibles}"
                                    ElementoSeleccionado="{Binding Pantalla.ProductoSeleccionado, Mode=TwoWay}"
-                                   PropiedadEtiqueta="Etiqueta"
                                    MarcadorPosicion="Seleccione o busque un producto"
                                    AutomationProperties.Name="Producto de crédito" />
           </StackPanel>
@@ -29,7 +28,6 @@
             <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
             <form:SelectorBuscable Elementos="{Binding Pantalla.ResolucionesDisponibles}"
                                    ElementoSeleccionado="{Binding Pantalla.ResolucionSeleccionada, Mode=TwoWay}"
-                                   PropiedadEtiqueta="Etiqueta"
                                    MarcadorPosicion="Seleccione o busque una resolución"
                                    AutomationProperties.Name="Resolución aprobatoria" />
           </StackPanel>

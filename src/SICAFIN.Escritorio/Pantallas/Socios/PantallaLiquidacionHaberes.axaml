@@ -9,7 +9,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaLiquidacionHaberes"
              x:DataType="pan:PantallaLiquidacionHaberesViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Liquidación de haberes" RutaNavegacion="Institución › Socios › Liquidación de haberes"
                                   Subtitulo="Calcule los haberes del socio y registre el pago cuando corresponda." />
       <ui:FAProgressRing AutomationProperties.Name="Procesando liquidación de haberes" AutomationProperties.LiveSetting="Polite"

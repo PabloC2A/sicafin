@@ -37,7 +37,10 @@ public sealed partial class App : Application
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or IOException or UnauthorizedAccessException or CryptographicException)
             {
                 composicion?.Dispose();
-                escritorio.MainWindow = CrearVentanaErrorArranque(ex.Message, () => escritorio.Shutdown(1));
+                Trace.TraceError("No se pudo iniciar SICAFIN: {0}", ex.GetType().Name);
+                escritorio.MainWindow = CrearVentanaErrorArranque(
+                    "No se pudo iniciar SICAFIN. Revise la configuración de conexión, los certificados y los permisos de la carpeta de datos e intente nuevamente.",
+                    () => escritorio.Shutdown(1));
             }
         }
 

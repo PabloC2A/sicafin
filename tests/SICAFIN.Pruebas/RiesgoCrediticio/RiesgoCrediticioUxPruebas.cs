@@ -92,6 +92,33 @@ public sealed class RiesgoCrediticioUxPruebas
             Assert.True(modelo.PaginadorRenglones.Vacio);
         });
 
+    [Fact]
+    public async Task CastigoNoRecuperaCreditoAnteriorAlLimpiarBuscador()
+    {
+        using var canal = new ConstructorSesionEscritorio().ConstruirCanal();
+        using var modelo = new ConstructorSesionEscritorio()
+            .ConCapacidades(SICAFIN.Contratos.Comun.CatalogoPermisos.CastigarCredito)
+            .PrepararPantalla(new PantallaCastigoCreditoViewModel(canal));
+        canal.Operativo.UltimoCreditoId = Guid.CreateVersion7().ToString("D");
+        canal.Operativo.UltimoNumeroOperacionCredito = "OP-ANTERIOR";
+        modelo.ResolucionId = Guid.CreateVersion7().ToString("D");
+
+        var credito = new SICAFIN.Escritorio.Controles.OpcionBusquedaCredito(
+            Guid.CreateVersion7().ToString("D"), "OP-NUEVA", "Ana Pérez", "****0123", "Vigente", "$ 5,00",
+            "OP-NUEVA · Ana Pérez · $ 5,00");
+        await modelo.BuscadorCredito.SeleccionarAsync(credito);
+        Assert.Equal(credito.Etiqueta, modelo.ResumenCreditoCastigo);
+        modelo.CastigarCreditoCommand.Execute(null);
+        Assert.True(modelo.MostrarConfirmacion);
+
+        modelo.BuscadorCredito.Limpiar();
+        Assert.Empty(modelo.CreditoId);
+        Assert.False(modelo.MostrarConfirmacion);
+        modelo.CastigarCreditoCommand.Execute(null);
+        Assert.False(modelo.MostrarConfirmacion);
+        Assert.DoesNotContain("OP-ANTERIOR", modelo.ResumenCreditoCastigo, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("crédito")]
     [InlineData("resolución")]

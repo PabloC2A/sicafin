@@ -37,6 +37,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
 {
     public PantallaCobrosVentanillaViewModel(CanalServicio canal) : base(canal)
     {
+        BuscadorCredito = new BuscadorCreditoPredictivoViewModel(canal, SeleccionarCreditoAsync, alInvalidarSeleccion: InvalidarCreditoBuscado);
         BuscadorSocioCargos = new BuscadorSocioPredictivoViewModel(canal, SeleccionarSocioCargoAsync, BuscarSocioTextoAsync);
         BuscadorSocioCargos.PropertyChanged += (_, cambio) =>
         {
@@ -52,6 +53,29 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
                 OnPropertyChanged(nameof(PuedeBuscarSocioCargos));
             }
         };
+    }
+
+    public BuscadorCreditoPredictivoViewModel BuscadorCredito { get; }
+
+    private Task SeleccionarCreditoAsync(OpcionBusquedaCredito credito)
+    {
+        if (!PuedeCobrarCuota)
+        {
+            return Task.CompletedTask;
+        }
+
+        InvalidarCreditoBuscado();
+        BusquedaCredito = credito.NumeroOperacion;
+        return BuscarCreditoCommand.ExecuteAsync(null);
+    }
+
+    private void InvalidarCreditoBuscado()
+    {
+        CancelarConsultaActiva(BuscarCreditoCommand);
+        BusquedaCredito = ResumenCredito = _creditoConsultado = string.Empty;
+        _creditoCargado = false;
+        _cuotas.Clear();
+        PaginadorCuotas.RefrescarFuente(_cuotas);
     }
     private readonly List<FilaCuotaCobroTabla> _cuotas = [];
     private readonly List<FilaCargoSocioTabla> _cargos = [];
@@ -184,6 +208,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
+        PrecargarTurno();
         var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
         SupervisoresDisponibles.Clear();
         SupervisoresDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin supervisor asignado"));
@@ -244,6 +269,21 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
         return ConsultarCreditoInternoAsync(entrada, null, ct);
     }
 
+    /// <summary>Abre la pestaña de cuotas y consulta el crédito recibido desde el listado.</summary>
+    public void AplicarOperacionCredito(string numeroOperacion)
+    {
+        if (!PuedeCobrarCuota || string.IsNullOrWhiteSpace(numeroOperacion))
+        {
+            return;
+        }
+
+        IndicePestana = 0;
+        InvalidarCreditoBuscado();
+        BusquedaCredito = numeroOperacion.Trim();
+        BuscadorCredito.EstablecerTexto(BusquedaCredito);
+        BuscarCreditoCommand.Execute(null);
+    }
+
     [RelayCommand]
     private Task LimpiarCreditoAsync(CancellationToken ct)
     {
@@ -275,7 +315,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
             {
                 _creditoCargado = true;
                 _creditoConsultado = clave;
-                ResumenCredito = $"{r.NombreTitular} · Operación {r.NumeroOperacion} ({r.EstadoCredito}/{r.EstadoCartera}) · "
+                ResumenCredito = $"{r.NombreTitular} · Operación {r.NumeroOperacion} ({EstadoListadoCredito.DesdeCodigo(r.EstadoCredito).Etiqueta}) · "
                     + $"Días mora {r.DiasMora} · Total a pagar {FormatosOperativos.FormatearDolares(r.TotalAPagar?.Centavos ?? 0)}";
                 _cuotas.Clear();
                 _cuotas.AddRange(r.Cuotas.Select(static c => new FilaCuotaCobroTabla(
@@ -357,7 +397,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
                 {
                     Canal.Operativo.UltimaSolicitudAprobacionId = r.SolicitudAprobacionId;
                     SolicitudAprobacionCuotaId = r.SolicitudAprobacionId;
-                    ResumenPagoCuota = $"Pendiente doble firma · Solicitud {r.SolicitudAprobacionId}";
+                    ResumenPagoCuota = "Pendiente de doble firma · Solicitud vinculada.";
                     PublicarAviso(TipoNotificacion.Advertencia, $"Cobro de cuota pendiente de doble firma ({r.SolicitudAprobacionId}).");
                     return;
                 }
@@ -516,6 +556,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
 
     protected override void AlLiberar()
     {
+        BuscadorCredito.Dispose();
         base.AlLiberar();
         CancelarConsultaActiva(BuscarCreditoCommand, BuscarCargosSocioCommand);
         _liberadoCargos = true;
@@ -569,7 +610,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
                 {
                     Canal.Operativo.UltimaSolicitudAprobacionId = r.SolicitudAprobacionId;
                     SolicitudAprobacionCargoId = r.SolicitudAprobacionId;
-                    ResumenPagoCargo = $"Pendiente doble firma · Solicitud {r.SolicitudAprobacionId}";
+                    ResumenPagoCargo = "Pendiente de doble firma · Solicitud vinculada.";
                     PublicarAviso(TipoNotificacion.Advertencia, $"Cobro de cargo pendiente de doble firma ({r.SolicitudAprobacionId}).");
                     return;
                 }
@@ -597,6 +638,7 @@ public sealed partial class PantallaCobrosVentanillaViewModel : PantallaEscritur
 
     protected override void LimpiarFormulario()
     {
+        BuscadorCredito.Limpiar();
         BuscadorSocioCargos.Texto = string.Empty;
         BusquedaCredito = ResumenCredito = MontoCuotaTexto = TurnoCuotaId = DocumentoCuota =
             SolicitudAprobacionCuotaId = AprobadoPorCuota = ResumenPagoCuota = string.Empty;

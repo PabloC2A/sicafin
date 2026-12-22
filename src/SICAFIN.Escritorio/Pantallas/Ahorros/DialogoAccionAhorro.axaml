@@ -32,7 +32,6 @@
           <form:SelectorBuscable x:Name="ResolucionAccionAhorro"
                                  Elementos="{Binding ResolucionesDisponibles}"
                                  ElementoSeleccionado="{Binding ResolucionCambioSeleccionada, Mode=TwoWay}"
-                                 PropiedadEtiqueta="Etiqueta"
                                  MarcadorPosicion="Seleccione o busque una resolución aprobada"
                                  AutomationProperties.Name="Resolución aprobada" />
         </StackPanel>
@@ -86,7 +85,6 @@
             <TextBlock Text="Resolución de evaluación (opcional)" Classes="etiqueta-campo" TextWrapping="Wrap" />
             <form:SelectorBuscable Elementos="{Binding ResolucionesEvaluacionDisponibles}"
                                    ElementoSeleccionado="{Binding ResolucionEvaluacionSeleccionada, Mode=TwoWay}"
-                                   PropiedadEtiqueta="Etiqueta"
                                    MarcadorPosicion="Usar la misma resolución de activación"
                                    AutomationProperties.Name="Resolución de evaluación" />
             <TextBlock Text="Si no elige otra resolución, el servicio usa la resolución de activación." Classes="ayuda-campo" TextWrapping="Wrap" />

@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.PrevencionLavado;
+using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
@@ -30,6 +31,24 @@ public sealed partial class PantallaSenalesAlertaViewModel(CanalServicio canal) 
     [ObservableProperty] public partial string? Codigo { get; set; }
     [ObservableProperty] public partial string? Descripcion { get; set; }
     [ObservableProperty] public partial string? Tipologia { get; set; }
+
+    [RelayCommand]
+    private void VerDetalleSenal(FilaSenalAlertaTabla? fila)
+    {
+        if (fila is null)
+        {
+            return;
+        }
+
+        AbrirModalFlotante(new DetalleRegistroModal(
+            "Detalle de la señal de alerta",
+            [
+                new CampoDetalleRegistro("Código", fila.Codigo),
+                new CampoDetalleRegistro("Descripción", fila.Descripcion),
+                new CampoDetalleRegistro("Tipología", fila.Tipologia),
+            ],
+            CerrarFormularioFlotante));
+    }
 
     [RelayCommand]
     private void AbrirModalRegistro()

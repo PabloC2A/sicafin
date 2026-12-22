@@ -1,6 +1,7 @@
 ﻿using System.Collections.Frozen;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Pantallas;
 
 namespace SICAFIN.Escritorio;
@@ -14,6 +15,7 @@ public sealed class LocalizadorVistas : IDataTemplate
     private static readonly FrozenDictionary<Type, Func<Control>> FabricasExplicitas =
         new Dictionary<Type, Func<Control>>
         {
+            [typeof(DetalleRegistroModal)] = static () => new DialogoDetalleRegistro(),
             [typeof(PantallaAdministracionViewModel)] = static () => new PantallaAdministracion(),
             [typeof(PantallaAdmisionSocioViewModel)] = static () => new PantallaAdmisionSocio(),
             [typeof(PantallaAdoptarResolucionViewModel)] = static () => new PantallaAdoptarResolucion(),
@@ -110,6 +112,8 @@ public sealed class LocalizadorVistas : IDataTemplate
             [typeof(FormularioVinculoInstitucional)] = static () => new DialogoVinculoInstitucional(),
             [typeof(FormularioRegistrarNorma)] = static () => new PanelRegistrarNorma(),
             [typeof(FormularioDerogarArticulo)] = static () => new DialogoDerogarArticulo(),
+            [typeof(FormularioArticulosNorma)] = static () => new PanelArticulosNorma(),
+            [typeof(FormularioGestionAlertaCumplimiento)] = static () => new DialogoGestionAlertaCumplimiento(),
             [typeof(FormularioDefinirProductoCredito)] = static () => new PanelDefinirProductoCredito(),
             [typeof(FormularioGestionProductoCredito)] = static () => new DialogoGestionProductoCredito(),
             [typeof(FormularioConfigurarCanalPago)] = static () => new DialogoConfigurarCanalPago(),
@@ -119,6 +123,14 @@ public sealed class LocalizadorVistas : IDataTemplate
             [typeof(FormularioRegistrarInversion)] = static () => new PanelRegistrarInversion(),
             [typeof(FormularioGenerarRos)] = static () => new PanelGenerarRos(),
             [typeof(FormularioRegistrarGarantiaReal)] = static () => new PanelRegistrarGarantiaReal(),
+            [typeof(FormularioGestionBloqueoCuenta)] = static () => new DialogoGestionBloqueoCuenta(),
+            [typeof(FormularioRecaudacionCompuesta)] = static () => new DialogoRecaudacionCompuesta(),
+            [typeof(FormularioPoliticaCuotaCompuesta)] = static () => new DialogoPoliticaCuotaCompuesta(),
+            [typeof(FormularioProductoAportacion)] = static () => new DialogoProductoAportacion(),
+            [typeof(FormularioFondoInstitucional)] = static () => new DialogoFondoInstitucional(),
+            [typeof(FormularioOperacionFondo)] = static () => new DialogoOperacionFondo(),
+            [typeof(FormularioRevaluarGarantiaReal)] = static () => new DialogoRevaluarGarantiaReal(),
+            [typeof(FormularioLiberarGarantias)] = static () => new DialogoLiberarGarantias(),
             [typeof(FormularioRegistrarGestionCobranza)] = static () => new PanelRegistrarGestionCobranza(),
             [typeof(FormularioDiferimientoExtraordinario)] = static () => new DialogoDiferimientoExtraordinario(),
             [typeof(FormularioAbrirCuentaAhorro)] = static () => new DialogoAbrirCuentaAhorro(),
@@ -152,6 +164,25 @@ public sealed class LocalizadorVistas : IDataTemplate
             [typeof(FormularioVersionarParametro)] = static () => new DialogoVersionarParametro(),
             [typeof(FormularioFeriado)] = static () => new DialogoFeriado(),
             [typeof(FormularioSelloBitacora)] = static () => new DialogoSelloBitacora(),
+            [typeof(FormularioFijarTasaMaxima)] = static () => new DialogoFijarTasaMaxima(),
+            [typeof(FormularioRegistrarMedidaAlivio)] = static () => new DialogoRegistrarMedidaAlivio(),
+            [typeof(FormularioVersionarRequisitoCargo)] = static () => new DialogoVersionarRequisitoCargo(),
+            [typeof(FormularioCuentasInactivas)] = static () => new DialogoCuentasInactivas(),
+            [typeof(FormularioReclasificarGrupo)] = static () => new DialogoReclasificarGrupo(),
+            [typeof(FormularioEvaluarReglas)] = static () => new DialogoEvaluarReglas(),
+            [typeof(FormularioRegistrarOrgano)] = static () => new DialogoRegistrarOrgano(),
+            [typeof(FormularioContactoSocio)] = static () => new DialogoContactoSocio(),
+            [typeof(FormularioRegistrarSesion)] = static () => new PanelRegistrarSesion(),
+            [typeof(FormularioAdoptarResolucion)] = static () => new PanelAdoptarResolucion(),
+            [typeof(FormularioGestionAlertaLavado)] = static () => new DialogoGestionAlertaLavado(),
+            [typeof(FormularioConstanciaEnvioRos)] = static () => new DialogoConstanciaEnvioRos(),
+            [typeof(FormularioConstanciaEnvioResu)] = static () => new DialogoConstanciaEnvioResu(),
+            [typeof(FormularioOficialCumplimiento)] = static () => new DialogoOficialCumplimiento(),
+            [typeof(FormularioPlanAnualPrevencion)] = static () => new DialogoPlanAnualPrevencion(),
+            [typeof(FormularioCapacitacionPrevencion)] = static () => new DialogoCapacitacionPrevencion(),
+            [typeof(FormularioResponderDerechoTitular)] = static () => new DialogoResponderDerechoTitular(),
+            [typeof(FormularioPortabilidadTitular)] = static () => new DialogoPortabilidadTitular(),
+            [typeof(FormularioGestionIncidenteSeguridad)] = static () => new DialogoGestionIncidenteSeguridad(),
         }.ToFrozenDictionary();
 
     /// <inheritdoc />

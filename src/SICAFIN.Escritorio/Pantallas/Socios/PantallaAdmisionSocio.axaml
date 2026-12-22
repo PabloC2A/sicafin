@@ -12,7 +12,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaAdmisionSocio"
              x:DataType="pan:PantallaAdmisionSocioViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Admisión de socio" RutaNavegacion="Institución › Socios › Admisión de socio"
                                   Subtitulo="Registre la solicitud y el respaldo de vínculo común." />
       <ui:FAProgressRing AutomationProperties.Name="Procesando admisión" AutomationProperties.LiveSetting="Polite"

@@ -13,7 +13,7 @@
   <Grid>
     <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollBarVisibility="Auto">
-      <StackPanel Spacing="16" Margin="24,24,24,32">
+      <StackPanel Spacing="16" Margin="24,12,24,32">
         <diseno:EncabezadoPagina x:Name="EncabezadoUsuarios"
                                  Titulo="{Binding Titulo}"
                                  RutaNavegacion="Inicio › Administración › Usuarios › Usuarios del sistema"

@@ -120,7 +120,9 @@ public sealed partial class PantallaTurnosCajaViewModel(CanalServicio canal)
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
+        PrecargarTurnoSesion();
         await CargarCajasAsync(ct);
+        PrecargarTurnoSesion();
         var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
         TestigosDisponibles.Clear();
         TestigosDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin testigo"));

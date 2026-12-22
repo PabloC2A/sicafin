@@ -130,7 +130,7 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             solicitudVm.CantidadGarantesTexto = "1";
             await solicitudVm.PresentarSolicitudCommand.ExecuteAsync(null);
             Assert.Equal(transporte.SolicitudId, canal.Operativo.UltimaSolicitudCreditoId);
-            Assert.Contains(EstadoListadoCredito.ReferenciaCorta(transporte.SolicitudId), solicitudVm.ResumenSolicitudRecibida);
+            Assert.Contains(FormatosOperativos.ReferenciaCortaUuid(transporte.SolicitudId), solicitudVm.ResumenSolicitudRecibida);
             Assert.DoesNotContain(transporte.SolicitudId, solicitudVm.ResumenSolicitudRecibida);
 
             await solicitudVm.ConsultarExpedienteCommand.ExecuteAsync(null);
@@ -267,7 +267,10 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             await garantiasVm.RegistrarGarantiaRealCommand.ExecuteAsync(null);
             Assert.Equal(transporte.GarantiaId, canal.Operativo.UltimaGarantiaId);
             var garantiaFila = Assert.Single(garantiasVm.PaginadorGarantias.Elementos);
-            garantiasVm.GarantiaSeleccionada = garantiaFila;
+            garantiasVm.AbrirRevaluarGarantiaCommand.Execute(garantiaFila);
+            Assert.IsType<FormularioRevaluarGarantiaReal>(garantiasVm.ModeloFormularioFlotante);
+            Assert.Equal(garantiaFila.GarantiaId, garantiasVm.GarantiaRevaluoId);
+            Assert.False(garantiasVm.FormularioFlotanteEsLateral);
 
             garantiasVm.NuevoValorAvaluoTexto = "19500.00";
             garantiasVm.NuevoValorRealizacionTexto = "16200.00";
@@ -287,6 +290,12 @@ public sealed class CreditoYCobranzaEscritorioPruebas
             Assert.Single(garantiasVm.PaginadorGarantes.Elementos);
             Assert.Equal(155_000L, transporte.UltimoPctBloqueoEnviado);
 
+            garantiasVm.AbrirLiberarGarantiasCommand.Execute(null);
+            Assert.IsType<FormularioLiberarGarantias>(garantiasVm.ModeloFormularioFlotante);
+            Assert.Empty(garantiasVm.CreditoLiberacionId);
+            var opcionLiberar = new SICAFIN.Escritorio.Controles.OpcionBusquedaCredito(
+                transporte.CreditoId, "OP-001", "Socio", "****1234", "Cancelado", "$ 0,00", "OP-001 · Socio · $ 0,00");
+            await garantiasVm.BuscadorCreditoLiberacion.SeleccionarAsync(opcionLiberar);
             garantiasVm.LiberarGarantiasCreditoCommand.Execute(null);
             Assert.True(garantiasVm.MostrarConfirmacion);
             await garantiasVm.ConfirmarOperacionCommand.ExecuteAsync(null);

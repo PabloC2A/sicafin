@@ -233,6 +233,19 @@ public sealed class CoberturaVisualEscritorioPruebas
                 new FormularioEmitirEstadoFinanciero(estados),
                 new FormularioFirmarEstadoFinanciero(estados, estadoEmitido),
                 new FormularioReemplazarEstadoFinanciero(estados, estadoEmitido),
+                new FormularioRegistrarOrgano((PantallaRegistroOrganoViewModel)porTipo[typeof(PantallaRegistroOrganoViewModel)]),
+                new FormularioContactoSocio((PantallaFichaSocioViewModel)porTipo[typeof(PantallaFichaSocioViewModel)]),
+                new FormularioRegistrarSesion((PantallaRegistroSesionViewModel)porTipo[typeof(PantallaRegistroSesionViewModel)]),
+                new FormularioAdoptarResolucion((PantallaAdoptarResolucionViewModel)porTipo[typeof(PantallaAdoptarResolucionViewModel)]),
+                new FormularioGestionAlertaLavado((PantallaAlertasLavadoViewModel)porTipo[typeof(PantallaAlertasLavadoViewModel)]),
+                new FormularioConstanciaEnvioRos((PantallaReportesRosViewModel)porTipo[typeof(PantallaReportesRosViewModel)]),
+                new FormularioConstanciaEnvioResu((PantallaReportesResuViewModel)porTipo[typeof(PantallaReportesResuViewModel)]),
+                new FormularioOficialCumplimiento((PantallaOficialYPlanPrevencionViewModel)porTipo[typeof(PantallaOficialYPlanPrevencionViewModel)]),
+                new FormularioPlanAnualPrevencion((PantallaOficialYPlanPrevencionViewModel)porTipo[typeof(PantallaOficialYPlanPrevencionViewModel)]),
+                new FormularioCapacitacionPrevencion((PantallaOficialYPlanPrevencionViewModel)porTipo[typeof(PantallaOficialYPlanPrevencionViewModel)]),
+                new FormularioResponderDerechoTitular((PantallaDerechosTitularViewModel)porTipo[typeof(PantallaDerechosTitularViewModel)]),
+                new FormularioPortabilidadTitular((PantallaDerechosTitularViewModel)porTipo[typeof(PantallaDerechosTitularViewModel)]),
+                new FormularioGestionIncidenteSeguridad((PantallaIncidentesSeguridadViewModel)porTipo[typeof(PantallaIncidentesSeguridadViewModel)], AccionIncidenteSeguridad.Contencion),
             };
 
             using var aparienciaStub = new AparienciaMemoriaStub();

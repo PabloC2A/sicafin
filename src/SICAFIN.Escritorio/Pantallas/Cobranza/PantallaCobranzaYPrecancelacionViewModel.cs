@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Cobranza;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
@@ -64,9 +65,47 @@ public sealed record FilaCreditoMoraTabla(
 public sealed record OpcionCobranza(string Codigo, string Etiqueta);
 
 /// <summary>Consulta de cartera en mora, gestión de cobranza, diferimiento extraordinario y precancelación.</summary>
-public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServicio canal)
-    : PantallaConConfirmacionViewModel(canal), IPantalla
+public sealed partial class PantallaCobranzaYPrecancelacionViewModel : PantallaConConfirmacionViewModel, IPantalla
 {
+    public PantallaCobranzaYPrecancelacionViewModel(CanalServicio canal)
+        : base(canal)
+    {
+        BuscadorCreditoPrecancelacion = new BuscadorCreditoPredictivoViewModel(canal, SeleccionarCreditoParaPrecancelacionAsync,
+            estado: "VIGENTE", alInvalidarSeleccion: LimpiarCreditoPrecancelacion);
+    }
+
+    public BuscadorCreditoPredictivoViewModel BuscadorCreditoPrecancelacion { get; }
+
+    private Task SeleccionarCreditoParaPrecancelacionAsync(OpcionBusquedaCredito credito)
+    {
+        if (PuedeVerPrecancelacion)
+        {
+            NumeroOperacionPrecancelacion = credito.NumeroOperacion;
+            CreditoPrecancelacion = credito.CreditoId;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void LimpiarCreditoPrecancelacion()
+    {
+        CreditoPrecancelacion = string.Empty;
+        if (NumeroOperacionPrecancelacion.Length > 0)
+        {
+            // Preserve the just-edited search text while invalidating all operational parameters.
+            _editandoBusquedaPrecancelacion = true;
+            try
+            {
+                NumeroOperacionPrecancelacion = string.Empty;
+            }
+            finally
+            {
+                _editandoBusquedaPrecancelacion = false;
+            }
+        }
+    }
+
+    private bool _editandoBusquedaPrecancelacion;
     internal void AlDesmontarVista()
     {
         CancelarConsultaActiva(ConsultarMoraCommand, SimularPrecancelacionCommand);
@@ -183,7 +222,9 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     [ObservableProperty] public partial string MontoAbonoCapitalTexto { get; set; } = string.Empty;
     [ObservableProperty] public partial string RecalculoActual { get; set; } = "REDUCE_PLAZO";
     [ObservableProperty] public partial bool TieneSimulacionVigente { get; private set; }
-    [ObservableProperty] public partial string ResumenSimulacion { get; private set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CorteSimulacion), nameof(CapitalAbonadoVisible), nameof(SaldoSimuladoVisible), nameof(TotalSimuladoVisible))]
+    public partial string ResumenSimulacion { get; private set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenTurnoPrecancelacion))]
@@ -379,6 +420,11 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     partial void OnCreditoPrecancelacionChanged(string value) => InvalidarSimulacionEnEdicion();
     partial void OnNumeroOperacionPrecancelacionChanged(string value)
     {
+        if (!_editandoBusquedaPrecancelacion && !string.Equals(BuscadorCreditoPrecancelacion.Texto, value, StringComparison.Ordinal))
+        {
+            BuscadorCreditoPrecancelacion.EstablecerTexto(value);
+        }
+
         if (!string.IsNullOrWhiteSpace(CreditoPrecancelacion))
         {
             CreditoPrecancelacion = string.Empty;
@@ -650,6 +696,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
     protected override void AlLiberar()
     {
         CancelarConsultaActiva(ConsultarMoraCommand, SimularPrecancelacionCommand);
+        BuscadorCreditoPrecancelacion.Dispose();
         base.AlLiberar();
     }
 
@@ -670,6 +717,7 @@ public sealed partial class PantallaCobranzaYPrecancelacionViewModel(CanalServic
             ResolucionDiferimientoId = ArchivoEvidenciaDiferimientoId = ResumenDiferimiento = string.Empty;
         EvaluacionAfectacionRealizada = TablaInformadaAlDeudor = AceptacionEscritaDeudor = false;
 
+        BuscadorCreditoPrecancelacion.Limpiar();
         CreditoPrecancelacion = NumeroOperacionPrecancelacion = MontoAbonoCapitalTexto =
             TurnoPrecancelacionId = DocumentoSoportePrecancelacion = SolicitudAprobacionPrecancelacionId =
             AprobadoPorPrecancelacion = BeneficiarioFinalLicitud = OrigenFondosLicitud =

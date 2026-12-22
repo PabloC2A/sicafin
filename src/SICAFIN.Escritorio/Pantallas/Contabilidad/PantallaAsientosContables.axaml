@@ -10,7 +10,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaAsientosContables"
              x:DataType="pan:PantallaAsientosContablesViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Registro contable y revisión de asientos"
                                RutaNavegacion="Inicio › Contabilidad › Registro y cierre › Registro contable y revisión de asientos"
                                Subtitulo="Registra asientos manuales cuadrados, aprueba o rechaza comprobantes y ejecuta reversos contables.">
@@ -38,27 +38,39 @@
                    TextWrapping="Wrap" />
       </Border>
 
-      <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
+      <Border Classes="superficie-tabla" Padding="16,12">
         <StackPanel Spacing="12">
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
             <TextBox Grid.Column="0"
                      Text="{Binding TextoBusqueda, Mode=TwoWay}"
                      PlaceholderText="Buscar por número, tipo, estado o fecha…"
-                     AutomationProperties.Name="Buscar asientos trabajados en la sesión" />
-            <Button Grid.Column="1"
+                     AutomationProperties.Name="Buscar asientos trabajados en la sesión">
+              <TextBox.KeyBindings>
+                <KeyBinding Gesture="Enter" Command="{Binding BuscarAsientosCommand}" />
+              </TextBox.KeyBindings>
+            </TextBox>
+            <Button Grid.Column="1" Classes="boton-accion-fila" Command="{Binding BuscarAsientosCommand}"
+                    ToolTip.Tip="Buscar asientos (Enter)" AutomationProperties.Name="Buscar asientos">
+              <material:MaterialIcon Kind="Magnify" Width="18" Height="18" />
+            </Button>
+            <Button Grid.Column="2"
                     Classes="boton-secundario"
                     Content="Limpiar"
                     Command="{Binding LimpiarBusquedaAsientosCommand}"
                     IsVisible="{Binding TextoBusqueda, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </Grid>
 
+        </StackPanel>
+      </Border>
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="12">
           <tablas:TablaEstandar x:Name="TablaAsientosContables"
                                 AnchoMinimoContenido="880"
                                 IsVisible="{Binding !PaginadorAsientos.Vacio}">
             <tablas:TablaEstandar.Encabezado>
               <Grid ColumnDefinitions="120,100,100,175,115,115,104" ColumnSpacing="8">
                 <TextBlock Grid.Column="0" Text="NÚMERO" Classes="encabezado-lista-entidad" />
-                <TextBlock Grid.Column="1" Text="FECHA" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="FECHA" Classes="encabezado-lista-entidad" TextAlignment="Right" />
                 <TextBlock Grid.Column="2" Text="TIPO" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" />
                 <TextBlock Grid.Column="4" Text="DEBE" Classes="encabezado-lista-entidad" TextAlignment="Right" />
@@ -75,12 +87,12 @@
                     <Border Classes="fila-datos">
                       <Grid ColumnDefinitions="120,100,100,175,115,115,104" ColumnSpacing="8">
                         <TextBlock Grid.Column="0" Classes="entidad-mono" Text="{Binding Numero}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="{Binding Fecha, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Classes="entidad-mono" Text="{Binding Fecha, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" TextAlignment="Right" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="2" Text="{Binding TipoVisible}" VerticalAlignment="Center" />
-                        <prim:InsigniaEstado Grid.Column="3" Texto="{Binding EstadoVisible}" Tipo="{Binding TipoEstadoVisible}" HorizontalAlignment="Left" />
+                        <prim:InsigniaEstado Grid.Column="3" Texto="{Binding EstadoVisible}" Tipo="{Binding TipoEstadoVisible}" HorizontalAlignment="Left" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="4" Text="{Binding TotalDebe}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="5" Text="{Binding TotalHaber}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
-                        <StackPanel Grid.Column="6" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="4">
+                        <StackPanel Grid.Column="6" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
                           <Button Classes="boton-accion-fila"
                                   Command="{Binding $parent[pan:PantallaAsientosContables].((pan:PantallaAsientosContablesViewModel)DataContext).AbrirRevisionAsientoCommand}"
                                   CommandParameter="{Binding}"

@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.PrevencionLavado;
+using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
@@ -41,6 +42,25 @@ public sealed partial class PantallaFactoresRiesgoViewModel(CanalServicio canal)
     [ObservableProperty] public partial string? Descripcion { get; set; }
     [ObservableProperty] public partial string? Peso { get; set; }
     [ObservableProperty] public partial string? VersionMetodologia { get; set; }
+
+    [RelayCommand]
+    private void VerDetalleFactor(FilaFactorRiesgoTabla? fila)
+    {
+        if (fila is null)
+        {
+            return;
+        }
+
+        AbrirModalFlotante(new DetalleRegistroModal(
+            "Detalle del factor de riesgo",
+            [
+                new CampoDetalleRegistro("Dimensión", fila.Dimension),
+                new CampoDetalleRegistro("Descripción", fila.Descripcion),
+                new CampoDetalleRegistro("Peso (millonésimas)", fila.PesoMillonesimas.ToString("N0", CultureInfo.InvariantCulture)),
+                new CampoDetalleRegistro("Versión", fila.Version.ToString(CultureInfo.InvariantCulture)),
+            ],
+            CerrarFormularioFlotante));
+    }
 
     [RelayCommand]
     private void AbrirModalRegistro()

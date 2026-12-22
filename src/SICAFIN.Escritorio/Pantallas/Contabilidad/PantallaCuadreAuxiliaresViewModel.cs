@@ -42,6 +42,7 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
     public PaginadorLista<FilaDiferenciaAuxiliarTabla> PaginadorPartidas { get; } = new(8);
 
     [ObservableProperty] public partial string FechaCorte { get; set; } = string.Empty;
+    [ObservableProperty] public partial string TextoBusquedaPartidas { get; set; } = string.Empty;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenPeriodoCuadre))]
     public partial string PeriodoContableId { get; set; } = string.Empty;
@@ -130,7 +131,7 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
                 }
 
                 CantidadConDiferencias = _partidas.Count(static p => p.Cuadra != "Sí");
-                PaginadorPartidas.RefrescarFuente(_partidas);
+                AplicarFiltroPartidas();
                 ResumenCuadre =
                     $"Corte {FechaVisible.Formatear(r.FechaCorte)} · Integridad aprobada: {(r.IntegridadAprobada ? "Sí" : "No")} · Auxiliares cuadrados: {(r.AuxiliaresCuadrados ? "Sí" : "No")} · " +
                     $"Transacciones sin asiento: {r.TransaccionesSinAsiento.Count} · Discrepancias ahorro: {r.DiscrepanciasAhorro.Count} · Diferencias: {r.Diferencias.Count}";
@@ -198,8 +199,26 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
         _partidas.Clear();
         CantidadConDiferencias = 0;
         ResumenCuadre = string.Empty;
-        PaginadorPartidas.RefrescarFuente(_partidas);
+        AplicarFiltroPartidas();
     }
+
+    partial void OnTextoBusquedaPartidasChanged(string value) => AplicarFiltroPartidas();
+
+    [RelayCommand]
+    private void AplicarBusquedaPartidas() => AplicarFiltroPartidas();
+
+    private void AplicarFiltroPartidas()
+    {
+        var termino = TextoBusquedaPartidas.Trim();
+        IEnumerable<FilaDiferenciaAuxiliarTabla> filas = string.IsNullOrWhiteSpace(termino)
+            ? _partidas
+            : _partidas.Where(p => $"{p.Auxiliar} {p.CodigoCuenta} {p.NombreCuenta} {p.FuenteMayor} {p.Cuadra}"
+                .Contains(termino, StringComparison.OrdinalIgnoreCase));
+        PaginadorPartidas.RefrescarFuente(filas);
+    }
+
+    [RelayCommand]
+    private void LimpiarBusquedaPartidas() => TextoBusquedaPartidas = string.Empty;
 
     protected override void AlCambiarUsuario()
     {
@@ -216,6 +235,7 @@ public sealed partial class PantallaCuadreAuxiliaresViewModel(CanalServicio cana
     protected override void LimpiarFormulario()
     {
         _ultimaConsulta = null;
+        TextoBusquedaPartidas = string.Empty;
         FechaCorte = PeriodoContableId = string.Empty;
         LimpiarResultados();
     }

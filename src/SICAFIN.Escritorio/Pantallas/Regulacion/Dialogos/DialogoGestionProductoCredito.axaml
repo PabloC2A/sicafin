@@ -33,7 +33,6 @@
           <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
           <form:SelectorBuscable Elementos="{Binding Pantalla.ResolucionesDisponibles}"
                                  ElementoSeleccionado="{Binding Pantalla.GestionResolucionSeleccionada, Mode=TwoWay}"
-                                 PropiedadEtiqueta="Etiqueta"
                                  MarcadorPosicion="Seleccione o busque una resolución"
                                  AutomationProperties.Name="Resolución aprobatoria de gestión" />
         </StackPanel>

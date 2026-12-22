@@ -56,6 +56,18 @@ public sealed class EstructurasReporteUxPruebas
         return Task.CompletedTask;
     }
 
+    [Fact]
+    public Task InsigniasDeCuadreYSesionConservanSemanticaHumana()
+    {
+        Assert.Equal("aprobada", new FilaResultadoCuadreTabla("r", "Regla", "1", "1", "0", "CUADRA").TipoEstadoSemantico);
+        Assert.Equal("rechazada", new FilaResultadoCuadreTabla("r", "Regla", "1", "2", "-1", "DIFERENCIA").TipoEstadoSemantico);
+        Assert.Equal("pendiente", new FilaResultadoCuadreTabla("r", "Regla", "1", "1", "0", "DESCONOCIDO").TipoEstadoSemantico);
+        Assert.Equal("aprobada", new FilaResultadoEstructuraSesion("Archivo", "C01", "2026-01-01", "Preparación confirmada").TipoEstadoSemantico);
+        Assert.Equal("rechazada", new FilaResultadoEstructuraSesion("Archivo", "C01", "2026-01-01", "Error al generar").TipoEstadoSemantico);
+        Assert.Equal("pendiente", new FilaResultadoEstructuraSesion("Envío", "C01", "2026-01-01", "Registrado").TipoEstadoSemantico);
+        return Task.CompletedTask;
+    }
+
     [Theory]
     [InlineData(620)]
     [InlineData(1080)]

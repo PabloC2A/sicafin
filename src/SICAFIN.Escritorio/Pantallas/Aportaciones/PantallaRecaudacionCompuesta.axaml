@@ -5,12 +5,14 @@
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
-             xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
+             xmlns:socios="using:SICAFIN.Escritorio.Controles"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
+             x:Name="Vista"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaRecaudacionCompuesta"
              x:DataType="pan:PantallaRecaudacionCompuestaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Recaudación compuesta, aportaciones y fondos"
                                RutaNavegacion="Inicio › Institución › Caja y ventanilla › Recaudación compuesta y fondos"
@@ -22,26 +24,8 @@
       <Border Classes="tarjeta">
         <StackPanel Spacing="10">
           <TextBlock Text="Socio de operación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-          <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="10">
-            <StackPanel Spacing="4">
-              <TextBlock Text="Tipo de identificación" Classes="etiqueta-campo" />
-              <ComboBox ItemsSource="{Binding TiposIdentificacionBusqueda}"
-                        SelectedItem="{Binding TipoIdentificacionSocio, Mode=TwoWay}"
-                        HorizontalAlignment="Stretch"
-                        AutomationProperties.Name="Tipo de identificación del socio" />
-            </StackPanel>
-            <form:CampoTexto Etiqueta="Cédula, RUC o pasaporte *"
-                             Texto="{Binding IdentificacionSocioBusqueda}" />
-            <Button HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                    Classes="boton-secundario"
-                    Command="{Binding BuscarSocioPorIdentificacionCommand}"
-                    AutomationProperties.Name="Buscar socio">
-              <prim:EtiquetaIcono Icono="Magnify" Texto="Buscar socio" TamanoIcono="16" />
-            </Button>
-          </diseno:GrillaCamposAdaptativa>
-          <Border Classes="resumen-operacion">
-            <TextBlock Text="{Binding ResumenSocioSeleccionado}" TextWrapping="Wrap" />
-          </Border>
+          <socios:BuscadorSocioPredictivo Modelo="{Binding BuscadorSocio}" />
+          <prim:TextoResumenLinea Text="{Binding ResumenSocioSeleccionado}" />
         </StackPanel>
       </Border>
 
@@ -51,18 +35,43 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Políticas activas de cuota compuesta" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <diseno:GrillaCamposAdaptativa AnchoMinimoColumna="220" ColumnasMaximas="4" ColumnSpacing="12" RowSpacing="12">
-                  <tarjetas:TarjetaKpi Icono="Configuracion" Etiqueta="Políticas activas consultadas"
-                                       Valor="{Binding TablaPoliticas.Paginador.TotalRegistros}" />
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-secundario"
-                        Command="{Binding ListarPoliticasActivasCommand}"
-                        AutomationProperties.Name="Consultar políticas activas">
-                  <prim:EtiquetaIcono Icono="Refresh" Texto="Consultar políticas activas" TamanoIcono="16" />
-                </Button>
-                <StackPanel IsVisible="{Binding TablaPoliticas.Paginador.HayResultados}">
-                  <tablas:TablaTexto DataContext="{Binding TablaPoliticas}" />
-                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <TextBox Text="{Binding FiltroPoliticas, Mode=TwoWay}" PlaceholderText="Buscar en la lista" AutomationProperties.Name="Buscar Políticas activas de cuota compuesta" />
+                  <Button Grid.Column="1" Classes="boton-secundario"
+                          Command="{Binding ListarPoliticasActivasCommand}"
+                          AutomationProperties.Name="Consultar políticas activas">
+                    <prim:EtiquetaIcono Icono="Refresh" Texto="Consultar políticas activas" TamanoIcono="16" />
+                  </Button>
+                </Grid>
+                <tablas:TablaEstandar AnchoMinimoContenido="840" IsVisible="{Binding TablaPoliticas.Paginador.HayResultados}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="120,1.5*,130,135,180" ColumnSpacing="8">
+                    <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="1" Text="VERSIÓN" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="2" Text="MONTO REF." Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="3" Text="PERIODICIDAD" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="4" Text="VIGENTE DESDE / REGLAS" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding TablaPoliticas.Paginador.Elementos}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaTexto">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="120,1.5*,130,135,180" ColumnSpacing="8">
+                          <prim:TextoResumenLinea Grid.Column="0" Text="{Binding C1}" />
+                          <prim:TextoResumenLinea Grid.Column="1" Text="{Binding C2}" />
+                          <prim:TextoResumenLinea Grid.Column="2" Text="{Binding C3}" />
+                          <prim:TextoResumenLinea Grid.Column="3" Text="{Binding C4}" />
+                          <prim:TextoResumenLinea Grid.Column="4" Text="{Binding C5}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie><tablas:PaginacionControl DataContext="{Binding TablaPoliticas.Paginador}" /></tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
                 <prim:EstadoVacio Icono="Informacion" Titulo="Sin políticas activas"
                                   Mensaje="Consulte las políticas activas de cuota compuesta para verlas listadas aquí."
                                   TextoAccion="Consultar políticas activas"
@@ -72,94 +81,13 @@
               </StackPanel>
             </Border>
 
-            <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Registrar recaudación compuesta" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Política de cuota compuesta *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding PoliticasDisponibles}"
-                              SelectedItem="{Binding PoliticaSeleccionada, Mode=TwoWay}"
-                              HorizontalAlignment="Stretch"
-                              PlaceholderText="Seleccione una política..."
-                              AutomationProperties.Name="Política de cuota compuesta" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Tipo de transacción *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposTransaccionDisponibles}"
-                              SelectedItem="{Binding TipoTransaccionRecaudacionSeleccionado, Mode=TwoWay}"
-                              DisplayMemberBinding="{Binding Etiqueta}"
-                              HorizontalAlignment="Stretch"
-                              PlaceholderText="Seleccione tipo de transacción..."
-                              AutomationProperties.Name="Tipo de transacción recaudación" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="Monto total (USD) *" Texto="{Binding MontoRecaudacionTexto}" />
-                  <form:CampoTexto Etiqueta="Documento soporte (opcional)" Texto="{Binding DocumentoSoporteRecaudacion}" />
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario"
-                        Command="{Binding RegistrarRecaudacionCompuestaCommand}"
-                        AutomationProperties.Name="Registrar recaudación compuesta">
-                  <prim:EtiquetaIcono Icono="CashMultiple" Texto="Registrar recaudación compuesta" TamanoIcono="16"
-                                      PincelIcono="{DynamicResource ColorSobrePrimario}" />
-                </Button>
-                <Border Classes="resumen-operacion"
-                        IsVisible="{Binding ResumenRecaudacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <SelectableTextBlock Text="{Binding ResumenRecaudacion}" TextWrapping="Wrap" />
-                </Border>
-              </StackPanel>
-            </Border>
+            <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
+              <Button Classes="boton-secundario" Content="Definir nueva política de cuota compuesta"
+                      Command="{Binding AbrirPoliticaCuotaCompuestaCommand}" IsEnabled="{Binding PuedeEscribir}" />
+              <Button Classes="boton-primario" Content="Registrar recaudación compuesta"
+                      Command="{Binding AbrirRecaudacionCompuestaCommand}" IsEnabled="{Binding PuedeEscribir}" />
+            </WrapPanel>
 
-            <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Definir nueva política de cuota compuesta" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Código de política *" Texto="{Binding CodigoPolitica}" />
-                  <form:CampoTexto Etiqueta="Monto referencial (USD) *" Texto="{Binding MontoReferencialPoliticaTexto}" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Periodicidad" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding Periodicidades}" SelectedItem="{Binding PeriodicidadPolitica}"
-                              HorizontalAlignment="Stretch" AutomationProperties.Name="Periodicidad política" />
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <TextBlock Text="Reglas de distribución" Classes="etiqueta-campo" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="4" ColumnSpacing="12" RowSpacing="8">
-                  <ComboBox ItemsSource="{Binding TiposDestinoRegla}" SelectedItem="{Binding TipoDestinoRegla}"
-                            HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de destino" />
-                  <ComboBox ItemsSource="{Binding ModosRegla}" SelectedItem="{Binding ModoRegla}"
-                            HorizontalAlignment="Stretch" AutomationProperties.Name="Modo de distribución" />
-                  <TextBox Text="{Binding ValorReglaTexto}" PlaceholderText="Valor USD o %" AutomationProperties.Name="Valor regla" />
-                  <ComboBox ItemsSource="{Binding DestinosReglaDisponibles}"
-                            SelectedItem="{Binding DestinoReglaSeleccionado, Mode=TwoWay}"
-                            HorizontalAlignment="Stretch"
-                            PlaceholderText="Destino (opcional)"
-                            AutomationProperties.Name="Destino de la regla" />
-                </diseno:GrillaCamposAdaptativa>
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                  <Button Classes="boton-secundario" Command="{Binding AgregarReglaCommand}"
-                          AutomationProperties.Name="Agregar regla">
-                    <prim:EtiquetaIcono Icono="Plus" Texto="Agregar regla" TamanoIcono="16" />
-                  </Button>
-                  <Button Classes="boton-secundario" Command="{Binding QuitarReglaCommand}"
-                          AutomationProperties.Name="Quitar regla">
-                    <prim:EtiquetaIcono Icono="Close" Texto="Quitar regla" TamanoIcono="16" />
-                  </Button>
-                </StackPanel>
-                <ListBox ItemsSource="{Binding ReglasPolitica}" SelectedItem="{Binding ReglaSeleccionada, Mode=TwoWay}"
-                         IsVisible="{Binding ReglasPolitica.Count}">
-                  <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="pan:FilaReglaCuotaEntrada">
-                      <TextBlock Text="{Binding Descripcion}" />
-                    </DataTemplate>
-                  </ListBox.ItemTemplate>
-                </ListBox>
-                <Button HorizontalAlignment="Left" Classes="boton-primario"
-                        Command="{Binding DefinirPoliticaCuotaCommand}"
-                        AutomationProperties.Name="Guardar política compuesta">
-                  <prim:EtiquetaIcono Icono="CheckCircleOutline" Texto="Guardar política compuesta" TamanoIcono="16"
-                                      PincelIcono="{DynamicResource ColorSobrePrimario}" />
-                </Button>
-              </StackPanel>
-            </Border>
           </StackPanel>
         </TabItem>
 
@@ -168,18 +96,43 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Productos de aportación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <diseno:GrillaCamposAdaptativa AnchoMinimoColumna="220" ColumnasMaximas="4" ColumnSpacing="12" RowSpacing="12">
-                  <tarjetas:TarjetaKpi Icono="Ahorros" Etiqueta="Productos de aportación consultados"
-                                       Valor="{Binding TablaProductosAportacion.Paginador.TotalRegistros}" />
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-secundario"
-                        Command="{Binding ListarProductosAportacionCommand}"
-                        AutomationProperties.Name="Listar productos">
-                  <prim:EtiquetaIcono Icono="Refresh" Texto="Listar productos" TamanoIcono="16" />
-                </Button>
-                <StackPanel IsVisible="{Binding TablaProductosAportacion.Paginador.HayResultados}">
-                  <tablas:TablaTexto DataContext="{Binding TablaProductosAportacion}" />
-                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <TextBox Text="{Binding FiltroProductos, Mode=TwoWay}" PlaceholderText="Buscar en la lista" AutomationProperties.Name="Buscar Productos de aportación" />
+                  <Button Grid.Column="1" Classes="boton-secundario"
+                          Command="{Binding ListarProductosAportacionCommand}"
+                          AutomationProperties.Name="Listar productos">
+                    <prim:EtiquetaIcono Icono="Refresh" Texto="Listar productos" TamanoIcono="16" />
+                  </Button>
+                </Grid>
+                <tablas:TablaEstandar AnchoMinimoContenido="840" IsVisible="{Binding TablaProductosAportacion.Paginador.HayResultados}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="120,1.5*,130,135,180" ColumnSpacing="8">
+                    <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="1" Text="NOMBRE" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="2" Text="VALOR NOMINAL" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="3" Text="APORTE PER." Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="4" Text="PERIODICIDAD / ESTADO" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding TablaProductosAportacion.Paginador.Elementos}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaTexto">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="120,1.5*,130,135,180" ColumnSpacing="8">
+                          <prim:TextoResumenLinea Grid.Column="0" Text="{Binding C1}" />
+                          <prim:TextoResumenLinea Grid.Column="1" Text="{Binding C2}" />
+                          <prim:TextoResumenLinea Grid.Column="2" Text="{Binding C3}" />
+                          <prim:TextoResumenLinea Grid.Column="3" Text="{Binding C4}" />
+                          <prim:TextoResumenLinea Grid.Column="4" Text="{Binding C5}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie><tablas:PaginacionControl DataContext="{Binding TablaProductosAportacion.Paginador}" /></tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
                 <prim:EstadoVacio Icono="Ahorros" Titulo="Sin productos de aportación"
                                   Mensaje="Consulte los productos de aportación disponibles para verlos listados aquí."
                                   TextoAccion="Listar productos"
@@ -188,28 +141,9 @@
                                   IsVisible="{Binding TablaProductosAportacion.Paginador.Vacio}" />
               </StackPanel>
             </Border>
-            <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Definir producto de aportación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Código *" Texto="{Binding CodigoProductoAportacion}" />
-                  <form:CampoTexto Etiqueta="Nombre *" Texto="{Binding NombreProductoAportacion}" />
-                  <form:CampoTexto Etiqueta="Valor nominal (USD) *" Texto="{Binding ValorNominalTexto}" />
-                  <form:CampoTexto Etiqueta="Aporte periódico (USD)" Texto="{Binding AportePeriodicoTexto}" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Periodicidad" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding Periodicidades}" SelectedItem="{Binding PeriodicidadAportacion}"
-                              HorizontalAlignment="Stretch" AutomationProperties.Name="Periodicidad aportación" />
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario"
-                        Command="{Binding DefinirProductoAportacionCommand}"
-                        AutomationProperties.Name="Guardar producto">
-                  <prim:EtiquetaIcono Icono="CheckCircleOutline" Texto="Guardar producto" TamanoIcono="16"
-                                      PincelIcono="{DynamicResource ColorSobrePrimario}" />
-                </Button>
-              </StackPanel>
-            </Border>
+            <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Definir producto de aportación"
+                    Command="{Binding AbrirProductoAportacionCommand}" IsEnabled="{Binding PuedeEscribir}" />
+
             <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
               <StackPanel Spacing="12">
                 <TextBlock Text="Operar cuenta de aportaciones de socio" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
@@ -250,7 +184,7 @@
                 </StackPanel>
                 <Border Classes="resumen-operacion"
                         IsVisible="{Binding ResumenCuentaAportaciones, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <SelectableTextBlock Text="{Binding ResumenCuentaAportaciones}" TextWrapping="Wrap" />
+                  <prim:TextoResumenLinea Text="{Binding ResumenCuentaAportaciones}" />
                 </Border>
               </StackPanel>
             </Border>
@@ -262,18 +196,45 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Fondos institucionales activos" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <diseno:GrillaCamposAdaptativa AnchoMinimoColumna="220" ColumnasMaximas="4" ColumnSpacing="12" RowSpacing="12">
-                  <tarjetas:TarjetaKpi Icono="Institucion" Etiqueta="Fondos institucionales consultados"
-                                       Valor="{Binding TablaFondos.Paginador.TotalRegistros}" />
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-secundario"
-                        Command="{Binding ListarFondosCommand}"
-                        AutomationProperties.Name="Listar fondos">
-                  <prim:EtiquetaIcono Icono="Refresh" Texto="Listar fondos" TamanoIcono="16" />
-                </Button>
-                <StackPanel IsVisible="{Binding TablaFondos.Paginador.HayResultados}">
-                  <tablas:TablaTexto DataContext="{Binding TablaFondos}" />
-                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <TextBox Text="{Binding FiltroFondos, Mode=TwoWay}" PlaceholderText="Buscar en la lista" AutomationProperties.Name="Buscar Fondos institucionales activos" />
+                  <Button Grid.Column="1" Classes="boton-secundario"
+                          Command="{Binding ListarFondosCommand}"
+                          AutomationProperties.Name="Listar fondos">
+                    <prim:EtiquetaIcono Icono="Refresh" Texto="Listar fondos" TamanoIcono="16" />
+                  </Button>
+                </Grid>
+                <tablas:TablaEstandar AnchoMinimoContenido="840" IsVisible="{Binding TablaFondos.Paginador.HayResultados}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="120,1.5*,130,135,180,52" ColumnSpacing="8">
+                    <TextBlock Grid.Column="0" Text="CÓDIGO" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="1" Text="NOMBRE" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="2" Text="MODALIDAD" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="3" Text="SALDO DISP." Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="4" Text="CONTRIBUCIÓN / DEVOLUTIVO" Classes="encabezado-lista-entidad" />
+                    <TextBlock Grid.Column="5" Text="ACCIONES" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding TablaFondos.Paginador.Elementos}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaTexto">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="120,1.5*,130,135,180,52" ColumnSpacing="8">
+                          <prim:TextoResumenLinea Grid.Column="0" Text="{Binding C1}" />
+                          <prim:TextoResumenLinea Grid.Column="1" Text="{Binding C2}" />
+                          <prim:TextoResumenLinea Grid.Column="2" Text="{Binding C3}" />
+                          <prim:TextoResumenLinea Grid.Column="3" Text="{Binding C4}" />
+                          <prim:TextoResumenLinea Grid.Column="4" Text="{Binding C5}" />
+                          <Button Grid.Column="5" Classes="boton-accion-fila" Command="{Binding #Vista.((pan:PantallaRecaudacionCompuestaViewModel)DataContext).AbrirOperacionFondoCommand}" CommandParameter="{Binding C1}" ToolTip.Tip="Operar fondo" AutomationProperties.Name="Operar fondo" IsEnabled="{Binding #Vista.((pan:PantallaRecaudacionCompuestaViewModel)DataContext).PuedeEscribir}"><material:MaterialIcon Kind="CashMultiple" Width="18" Height="18" /></Button>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie><tablas:PaginacionControl DataContext="{Binding TablaFondos.Paginador}" /></tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
                 <prim:EstadoVacio Icono="Institucion" Titulo="Sin fondos institucionales activos"
                                   Mensaje="Consulte los fondos institucionales para verlos listados aquí."
                                   TextoAccion="Listar fondos"
@@ -282,70 +243,13 @@
                                   IsVisible="{Binding TablaFondos.Paginador.Vacio}" />
               </StackPanel>
             </Border>
-            <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Crear fondo institucional" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Código *" Texto="{Binding CodigoFondo}" />
-                  <form:CampoTexto Etiqueta="Nombre *" Texto="{Binding NombreFondo}" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Modalidad" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding ModalidadesFondo}" SelectedItem="{Binding ModalidadFondo}"
-                              HorizontalAlignment="Stretch" AutomationProperties.Name="Modalidad fondo" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="Contribución periódica (USD)" Texto="{Binding ContribucionFondoTexto}" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Periodicidad" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding Periodicidades}" SelectedItem="{Binding PeriodicidadFondo}"
-                              HorizontalAlignment="Stretch" AutomationProperties.Name="Periodicidad fondo" />
-                  </StackPanel>
-                  <CheckBox VerticalAlignment="Bottom" Content="Fondo devolutivo" IsChecked="{Binding FondoDevolutivo}" />
-                </diseno:GrillaCamposAdaptativa>
-                <Button HorizontalAlignment="Left" Classes="boton-primario"
-                        Command="{Binding CrearFondoCommand}"
-                        AutomationProperties.Name="Crear fondo">
-                  <prim:EtiquetaIcono Icono="Plus" Texto="Crear fondo" TamanoIcono="16"
-                                      PincelIcono="{DynamicResource ColorSobrePrimario}" />
-                </Button>
-              </StackPanel>
-            </Border>
-            <Border Classes="tarjeta" IsEnabled="{Binding PuedeEscribir}">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Movimientos del fondo" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Fondo institucional *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding FondosDisponibles}"
-                              SelectedItem="{Binding FondoSeleccionado, Mode=TwoWay}"
-                              HorizontalAlignment="Stretch"
-                              PlaceholderText="Seleccione un fondo..."
-                              AutomationProperties.Name="Fondo institucional" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Tipo de transacción *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding TiposTransaccionDisponibles}"
-                              SelectedItem="{Binding TipoTransaccionFondoSeleccionado, Mode=TwoWay}"
-                              DisplayMemberBinding="{Binding Etiqueta}"
-                              HorizontalAlignment="Stretch"
-                              PlaceholderText="Seleccione tipo de transacción..."
-                              AutomationProperties.Name="Tipo de transacción fondo" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="Monto (USD) *" Texto="{Binding MontoFondoTexto}" />
-                  <form:CampoTexto Etiqueta="Evento clave (para pago de beneficio)" Texto="{Binding EventoBeneficioFondo}" />
-                </diseno:GrillaCamposAdaptativa>
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                  <Button Classes="boton-primario" Command="{Binding RegistrarIngresoFondoCommand}"
-                          AutomationProperties.Name="Registrar ingreso">
-                    <prim:EtiquetaIcono Icono="CashMultiple" Texto="Registrar ingreso" TamanoIcono="16"
-                                        PincelIcono="{DynamicResource ColorSobrePrimario}" />
-                  </Button>
-                  <Button Classes="boton-secundario" Command="{Binding PagarBeneficioFondoCommand}"
-                          AutomationProperties.Name="Pagar beneficio">
-                    <prim:EtiquetaIcono Icono="PercentOutline" Texto="Pagar beneficio" TamanoIcono="16" />
-                  </Button>
-                </StackPanel>
-              </StackPanel>
-            </Border>
+            <WrapPanel HorizontalAlignment="Right" ItemSpacing="10" LineSpacing="8">
+              <Button Classes="boton-secundario" Content="Movimientos del fondo"
+                      Command="{Binding AbrirOperacionFondoCommand}" IsEnabled="{Binding PuedeEscribir}" />
+              <Button Classes="boton-primario" Content="Crear fondo institucional"
+                      Command="{Binding AbrirFondoInstitucionalCommand}" IsEnabled="{Binding PuedeEscribir}" />
+            </WrapPanel>
+
           </StackPanel>
         </TabItem>
       </TabControl>

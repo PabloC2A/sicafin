@@ -5,7 +5,7 @@
              x:DataType="controles:BuscadorSocioPredictivo">
     <controles:EntradaPredictivaSocio x:Name="Entrada" Classes="buscador-socio"
                      AutomationProperties.Name="Buscar persona o socio"
-                     PlaceholderText="Nombre, apellido, documento o número de socio"
+                     PlaceholderText="Apellidos, nombres o documento"
                      MinimumPrefixLength="2"
                      MinimumPopulateDelay="0:0:0.250"
                      FilterMode="None"

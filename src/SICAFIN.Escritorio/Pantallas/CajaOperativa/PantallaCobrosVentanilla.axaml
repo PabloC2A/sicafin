@@ -11,7 +11,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCobrosVentanilla"
              x:DataType="pan:PantallaCobrosVentanillaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Cobros de cuotas y cargos"
                                RutaNavegacion="Inicio › Institución › Caja y ventanilla › Cobros de cuotas y cargos"
@@ -27,15 +27,13 @@
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Cuotas de crédito" IsVisible="{Binding PuedeCobrarCuota}">
           <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
-            <diseno:BarraFiltros TextoBusqueda="{Binding BusquedaCredito, Mode=TwoWay}"
-                                 MarcadorBusqueda="Número o código de operación del crédito"
-                                 ComandoBuscar="{Binding BuscarCreditoCommand}"
-                                 ComandoLimpiar="{Binding LimpiarCreditoCommand}" />
+            <Border Classes="superficie-tabla" Padding="16,12">
+              <socios:BuscadorCreditoPredictivo Modelo="{Binding BuscadorCredito}" AutomationProperties.Name="Buscar crédito por operación o socio" />
+            </Border>
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Cuotas pendientes de cobro" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <SelectableTextBlock Text="{Binding ResumenCredito}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenCredito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <prim:TextoResumenLinea Text="{Binding ResumenCredito}" IsVisible="{Binding ResumenCredito, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !PaginadorCuotas.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="64,106,96,96,96,116,*" ColumnSpacing="10">
@@ -89,7 +87,7 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Turno operativo" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenTurnoCuota}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenTurnoCuota}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -106,7 +104,7 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenAprobacionCuota}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenAprobacionCuota}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -185,7 +183,7 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Cargo seleccionado" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenCargoSeleccionado}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenCargoSeleccionado}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -195,7 +193,7 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Turno operativo" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenTurnoCargo}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenTurnoCargo}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -208,7 +206,7 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenAprobacionCargo}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenAprobacionCargo}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">

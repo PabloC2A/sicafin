@@ -34,11 +34,11 @@
       </diseno:GrillaCamposAdaptativa>
       <Border Classes="resumen-operacion"
               IsVisible="{Binding ResumenNormasAlertas, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-        <SelectableTextBlock Text="{Binding ResumenNormasAlertas}" TextWrapping="Wrap" />
+        <prim:TextoResumenLinea Text="{Binding ResumenNormasAlertas}" />
       </Border>
       <TabControl>
         <TabItem Header="Normas y artículos">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Consultar normas y obligaciones" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -46,14 +46,13 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Ente regulador (opcional)" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenFiltroEnte}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenFiltroEnte}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Norma (carga artículos)" Classes="etiqueta-campo" />
                     <form:SelectorBuscable Elementos="{Binding NormasDisponibles}"
                                            ElementoSeleccionado="{Binding FiltroNormaSeleccionada, Mode=TwoWay}"
-                                           PropiedadEtiqueta="Etiqueta"
                                            MarcadorPosicion="Buscar norma para cargar artículos…"
                                            AutomationProperties.Name="Norma para filtrar artículos" />
                   </StackPanel>
@@ -71,50 +70,41 @@
 
             <Border x:Name="TarjetaResultado" Classes="tarjeta">
               <StackPanel Spacing="12">
-                <TextBlock Text="Normas encontradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <reg:TablaRegulacion Columnas="130,*,115,130,115" DataContext="{Binding TablaNormas}" />
-              </StackPanel>
-            </Border>
-
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Artículos de la norma seleccionada" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <tablas:TablaEstandar x:Name="TablaArticulosNorma"
-                                      AnchoMinimoContenido="760"
-                                      IsVisible="{Binding !TablaArticulos.Paginador.Vacio}">
+                <DockPanel LastChildFill="True">
+                  <TextBlock DockPanel.Dock="Left" Text="Normas encontradas" Classes="encabezado-tarjeta" VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
+                </DockPanel>
+                <TextBlock Text="Use la acción de la fila para consultar sus artículos y obligaciones de reporte."
+                           Classes="texto-secundario" TextWrapping="Wrap" />
+                <tablas:TablaEstandar x:Name="TablaNormasEstandar" AnchoMinimoContenido="860"
+                                      IsVisible="{Binding !TablaNormas.Paginador.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
-                    <Grid ColumnDefinitions="105,*,115,130,125,92" ColumnSpacing="12">
-                      <TextBlock Grid.Column="0" Text="ARTÍCULO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="1" Text="RESUMEN" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="2" Text="ESTADO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="3" Text="ÁMBITO" Classes="encabezado-lista-entidad" />
-                      <TextBlock Grid.Column="4" Text="DEROGADO" Classes="encabezado-lista-entidad" />
+                    <Grid ColumnDefinitions="125,*,115,120,110,88" ColumnSpacing="12">
+                      <TextBlock Grid.Column="0" Text="NÚMERO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="TÍTULO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="TIPO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="3" Text="VIGENTE DESDE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="HASTA" Classes="encabezado-lista-entidad" />
                       <TextBlock Grid.Column="5" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
-                    <ListBox Classes="tabla-virtualizada"
-                             ItemsSource="{Binding TablaArticulos.Paginador.Elementos}"
-                             SelectedItem="{Binding TablaArticulos.Seleccionada, Mode=TwoWay}">
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding TablaNormas.Paginador.Elementos}">
                       <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="pan:FilaTexto">
                           <Border Classes="fila-datos">
-                            <Grid ColumnDefinitions="105,*,115,130,125,92" ColumnSpacing="12">
-                              <TextBlock Grid.Column="0" Text="{Binding C1}" VerticalAlignment="Center" Classes="entidad-mono" />
-                              <TextBlock Grid.Column="1" Text="{Binding C2}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C2}" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="2" Text="{Binding C3}" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="3" Text="{Binding C4}" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="4" Text="{Binding C5}" VerticalAlignment="Center" Classes="entidad-mono" />
-                              <Button Grid.Column="5"
-                                      Classes="boton-accion-fila"
-                                      HorizontalAlignment="Center"
-                                      VerticalAlignment="Center"
-                                      AutomationProperties.Name="Derogar artículo"
-                                      ToolTip.Tip="Derogar artículo"
-                                      IsVisible="{Binding $parent[pan:PantallaNormasYAlertas].((pan:PantallaNormasYAlertasViewModel)DataContext).PuedeEditar}"
+                            <Grid ColumnDefinitions="125,*,115,120,110,88" ColumnSpacing="12">
+                              <TextBlock Grid.Column="0" Text="{Binding C1}" FontWeight="SemiBold" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding C2}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C2}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Text="{Binding C3}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C3}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="3" Text="{Binding C4}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="4" Text="{Binding C5}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                              <Button Grid.Column="5" Classes="boton-accion-fila"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      ToolTip.Tip="Ver artículos y obligaciones"
+                                      AutomationProperties.Name="Ver artículos y obligaciones"
                                       CommandParameter="{Binding}"
-                                      Command="{Binding $parent[pan:PantallaNormasYAlertas].((pan:PantallaNormasYAlertasViewModel)DataContext).AbrirDerogarArticuloCommand}">
-                                <material:MaterialIcon Kind="FileCancelOutline" Width="18" Height="18" Foreground="{DynamicResource ColorError}" />
+                                      Command="{Binding $parent[pan:PantallaNormasYAlertas].((pan:PantallaNormasYAlertasViewModel)DataContext).VerArticulosNormaCommand}">
+                                <material:MaterialIcon Kind="FileDocumentOutline" Width="18" Height="18" />
                               </Button>
                             </Grid>
                           </Border>
@@ -123,24 +113,21 @@
                     </ListBox>
                   </tablas:TablaEstandar.Filas>
                   <tablas:TablaEstandar.Pie>
-                    <tablas:PaginacionControl DataContext="{Binding TablaArticulos.Paginador}" />
+                    <tablas:PaginacionControl DataContext="{Binding TablaNormas.Paginador}" />
                   </tablas:TablaEstandar.Pie>
                 </tablas:TablaEstandar>
-                <prim:EstadoVacio Titulo="Sin registros para mostrar" IsVisible="{Binding TablaArticulos.Paginador.Vacio}" />
-              </StackPanel>
-            </Border>
-
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Obligaciones de reporte" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <reg:TablaRegulacion Columnas="130,*,110,115,140" DataContext="{Binding TablaObligaciones}" />
+                <prim:EstadoVacio Icono="BandejaVacia"
+                                  Titulo="Sin normas consultadas"
+                                  Mensaje="No hay normas para la consulta actual."
+                                  MostrarAccion="False"
+                                  IsVisible="{Binding TablaNormas.Paginador.Vacio}" />
               </StackPanel>
             </Border>
           </StackPanel>
         </TabItem>
 
         <TabItem Header="Alertas de cumplimiento">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEditar}">
+          <StackPanel Margin="0,12,0,0" Spacing="16">
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Alertas de cumplimiento normativo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
@@ -160,7 +147,7 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Regla de cumplimiento (opcional)" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenFiltroReglaAlerta}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenFiltroReglaAlerta}" />
                     </Border>
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Límite" Texto="{Binding LimiteAlertasTexto}" />
@@ -173,41 +160,55 @@
             <Border x:Name="ResultadoAlertas" Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Alertas encontradas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <reg:TablaRegulacion Columnas="*,112,150,120,125" ColumnaNumerica="2" MostrarInsigniaAlerta="True" DataContext="{Binding TablaAlertas}" />
-              </StackPanel>
-            </Border>
-
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Gestionar y cerrar alerta" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Alerta de cumplimiento *" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenAlertaCumplimiento}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Responsable asignado *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding UsuariosDisponibles}"
-                              SelectedItem="{Binding ResponsableSeleccionado}"
-                              HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionUsuarioCatalogo}"
-                              AutomationProperties.Name="Responsable asignado a la alerta" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Evidencia adjunta (opcional)" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenEvidenciaArchivo}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <form:CampoTexto Etiqueta="Acción correctiva" Texto="{Binding AccionCorrectiva}" Multilinea="True" />
-                <form:CampoTexto Etiqueta="Justificación de cierre" Texto="{Binding JustificacionCierre}" Multilinea="True" />
-                <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
-                  <Button Classes="boton-secundario" Content="Registrar gestión" Command="{Binding GestionarAlertaCommand}" Margin="0,0,8,4" />
-                  <Button Classes="boton-primario" Content="Cerrar alerta" Command="{Binding SolicitarCierreAlertaCommand}" Margin="0,0,0,4" />
-                </WrapPanel>
+                <TextBlock Text="Seleccione la acción de una fila para registrar su gestión o solicitar su cierre."
+                           Classes="texto-secundario" TextWrapping="Wrap" />
+                <tablas:TablaEstandar x:Name="TablaAlertasEstandar" AnchoMinimoContenido="860"
+                                      IsVisible="{Binding !TablaAlertas.Paginador.Vacio}">
+                  <tablas:TablaEstandar.Encabezado>
+                    <Grid ColumnDefinitions="*,112,150,120,125,88" ColumnSpacing="12">
+                      <TextBlock Grid.Column="0" Text="REGLA" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="1" Text="CORTE" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="2" Text="MEDIDO / LÍMITE" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                      <TextBlock Grid.Column="3" Text="ESTADO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="4" Text="RESULTADO" Classes="encabezado-lista-entidad" />
+                      <TextBlock Grid.Column="5" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+                    </Grid>
+                  </tablas:TablaEstandar.Encabezado>
+                  <tablas:TablaEstandar.Filas>
+                    <ListBox Classes="tabla-virtualizada" ItemsSource="{Binding TablaAlertas.Paginador.Elementos}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="pan:FilaTexto">
+                          <Border Classes="fila-datos">
+                            <Grid ColumnDefinitions="*,112,150,120,125,88" ColumnSpacing="12">
+                              <TextBlock Grid.Column="0" Text="{Binding C1}" FontWeight="SemiBold" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C1}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="1" Text="{Binding C2}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="2" Text="{Binding C3}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="3" Text="{Binding C4}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C4}" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="4" Text="{Binding C5}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C5}" VerticalAlignment="Center" />
+                              <Button Grid.Column="5" Classes="boton-accion-fila"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      ToolTip.Tip="Gestionar y cerrar alerta"
+                                      AutomationProperties.Name="Gestionar y cerrar alerta"
+                                      IsVisible="{Binding $parent[pan:PantallaNormasYAlertas].((pan:PantallaNormasYAlertasViewModel)DataContext).PuedeEditar}"
+                                      CommandParameter="{Binding}"
+                                      Command="{Binding $parent[pan:PantallaNormasYAlertas].((pan:PantallaNormasYAlertasViewModel)DataContext).AbrirGestionAlertaCommand}">
+                                <material:MaterialIcon Kind="ShieldAccountOutline" Width="18" Height="18" />
+                              </Button>
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                  </tablas:TablaEstandar.Filas>
+                  <tablas:TablaEstandar.Pie>
+                    <tablas:PaginacionControl DataContext="{Binding TablaAlertas.Paginador}" />
+                  </tablas:TablaEstandar.Pie>
+                </tablas:TablaEstandar>
+                <prim:EstadoVacio Icono="BandejaVacia"
+                                  Titulo="Sin alertas consultadas"
+                                  Mensaje="No hay alertas de cumplimiento para la consulta actual."
+                                  MostrarAccion="False"
+                                  IsVisible="{Binding TablaAlertas.Paginador.Vacio}" />
               </StackPanel>
             </Border>
           </StackPanel>

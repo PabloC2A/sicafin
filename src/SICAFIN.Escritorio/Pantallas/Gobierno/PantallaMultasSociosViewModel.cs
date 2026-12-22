@@ -1,8 +1,10 @@
 ﻿using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Gobierno;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
@@ -12,9 +14,62 @@ namespace SICAFIN.Escritorio.Pantallas;
 public sealed record SocioMultaSeleccionado(string Id, string Etiqueta);
 
 /// <summary>Imposición de multas estatutarias a socios desde una sesión aprobada.</summary>
-public sealed partial class PantallaMultasSociosViewModel(CanalServicio canal) : PantallaOperativaViewModel(canal), IPantalla
+public sealed partial class PantallaMultasSociosViewModel : PantallaOperativaViewModel, IPantalla
 {
     private static readonly char[] SeparadoresSocios = [',', ';', '\r', '\n', ' '];
+    private bool _asignandoSocio;
+
+    /// <summary>Inicializa la pantalla de multas con buscador predictivo de socios.</summary>
+    public PantallaMultasSociosViewModel(CanalServicio canal) : base(canal)
+    {
+        BuscadorSocio = new BuscadorSocioPredictivoViewModel(canal, SeleccionarSocioMultaAsync, TextoSocioEditadoAsync);
+        BuscadorSocio.PropertyChanged += AlEditarBuscadorSocio;
+    }
+
+    /// <summary>Buscador predictivo de socios para agregar a la multa.</summary>
+    public BuscadorSocioPredictivoViewModel BuscadorSocio { get; }
+
+    private Task SeleccionarSocioMultaAsync(OpcionBusquedaSocio socio)
+    {
+        if (string.IsNullOrWhiteSpace(socio.SocioId))
+        {
+            return Task.CompletedTask;
+        }
+
+        _asignandoSocio = true;
+        try
+        {
+            _sociosMulta[socio.SocioId] = socio.NombreCompleto;
+            var ids = ParsearSocios(SociosIdsTexto) ?? [];
+            SociosIdsTexto = string.Join(", ", ids.Append(socio.SocioId).Distinct(StringComparer.OrdinalIgnoreCase));
+            OnPropertyChanged(nameof(ResumenSociosMulta));
+            BuscadorSocio.Texto = string.Empty;
+        }
+        finally
+        {
+            _asignandoSocio = false;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task TextoSocioEditadoAsync(string texto)
+    {
+        if (!_asignandoSocio)
+        {
+            AgregarSocioCommand.Cancel();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void AlEditarBuscadorSocio(object? sender, PropertyChangedEventArgs e)
+    {
+        if (!_asignandoSocio && e.PropertyName == nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
+            AgregarSocioCommand.Cancel();
+        }
+    }
 
     /// <inheritdoc />
     public string Titulo => "Multas a socios";
@@ -319,6 +374,15 @@ public sealed partial class PantallaMultasSociosViewModel(CanalServicio canal) :
     private void LimpiarSociosSeleccionados()
     {
         AgregarSocioCommand.Cancel();
+        _asignandoSocio = true;
+        try
+        {
+            BuscadorSocio.Texto = string.Empty;
+        }
+        finally
+        {
+            _asignandoSocio = false;
+        }
         _sociosMulta.Clear();
         IdentificacionSocioBusqueda = string.Empty;
         MostrarCapturaSocios = false;
@@ -328,6 +392,13 @@ public sealed partial class PantallaMultasSociosViewModel(CanalServicio canal) :
     {
         SesionesDisponibles = [];
         base.AlCambiarUsuario();
+    }
+
+    protected override void AlLiberar()
+    {
+        BuscadorSocio.PropertyChanged -= AlEditarBuscadorSocio;
+        AgregarSocioCommand.Cancel();
+        base.AlLiberar();
     }
 
 }

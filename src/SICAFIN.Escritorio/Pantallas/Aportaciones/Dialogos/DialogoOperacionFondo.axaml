@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoOperacionFondo"
+             x:DataType="pan:FormularioOperacionFondo">
+  <dialogos:DialogoFormulario Titulo="Movimientos del fondo"
+      MostrarBotonAceptar="False"
+      ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+              <StackPanel Spacing="12">
+                <TextBlock Text="Movimientos del fondo" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Fondo institucional *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding Pantalla.FondosDisponibles}"
+                              SelectedItem="{Binding Pantalla.FondoSeleccionado, Mode=TwoWay}"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Seleccione un fondo..."
+                              AutomationProperties.Name="Fondo institucional" />
+                  </StackPanel>
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Tipo de transacción *" Classes="etiqueta-campo" />
+                    <ComboBox ItemsSource="{Binding Pantalla.TiposTransaccionDisponibles}"
+                              SelectedItem="{Binding Pantalla.TipoTransaccionFondoSeleccionado, Mode=TwoWay}"
+                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionTipoTransaccionCatalogo}"
+                              HorizontalAlignment="Stretch"
+                              PlaceholderText="Seleccione tipo de transacción..."
+                              AutomationProperties.Name="Tipo de transacción fondo" />
+                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Monto (USD) *" Texto="{Binding Pantalla.MontoFondoTexto}" />
+                  <form:CampoTexto Etiqueta="Evento clave (para pago de beneficio)" Texto="{Binding Pantalla.EventoBeneficioFondo}" />
+                </diseno:GrillaCamposAdaptativa>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button Classes="boton-primario" Command="{Binding Pantalla.RegistrarIngresoFondoCommand}"
+                          AutomationProperties.Name="Registrar ingreso">
+                    <prim:EtiquetaIcono Icono="CashMultiple" Texto="Registrar ingreso" TamanoIcono="16"
+                                        PincelIcono="{DynamicResource ColorSobrePrimario}" />
+                  </Button>
+                  <Button Classes="boton-secundario" Command="{Binding Pantalla.PagarBeneficioFondoCommand}"
+                          AutomationProperties.Name="Pagar beneficio">
+                    <prim:EtiquetaIcono Icono="PercentOutline" Texto="Pagar beneficio" TamanoIcono="16" />
+                  </Button>
+                </StackPanel>
+              </StackPanel>
+
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

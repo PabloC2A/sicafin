@@ -165,6 +165,8 @@ public sealed class ResolucionEscritorioPruebas
                 Dispatcher.UIThread.RunJobs();
                 T EnVista<T>(string nombre) where T : Control =>
                     Assert.Single(ventana.GetVisualDescendants().OfType<T>(), c => c.Name == nombre);
+                EnVista<Button>("AbrirAdoptarResolucion").Command!.Execute(null);
+                Dispatcher.UIThread.RunJobs();
                 Assert.IsType<PantallaAdoptarResolucionViewModel>(pantalla).SesionesDisponibles.Add(new OpcionSesionConsultada(transporte.SesionId, "Sesión de prueba"));
                 EnVista<ComboBox>("SelectorSesionesRegistradas").SelectedIndex = 0;
                 EnVista<TextBox>("NumeroResolucion").Text = "RES-01";
@@ -189,7 +191,8 @@ public sealed class ResolucionEscritorioPruebas
                 await CargarAsync(pantalla, "acta-prueba.bin", bytes);
                 await guardar.ExecuteAsync(null);
                 Assert.Empty(transporte.Altas);
-                EnVista<CheckBox>("ConfirmacionActa").IsChecked = true;
+                var confirmacion = EnVista<CheckBox>("ConfirmacionActa");
+                confirmacion.IsChecked = true;
                 await guardar.ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
                 var captura = reintento ? transporte.Altas[0] : Assert.Single(transporte.Altas);
@@ -248,7 +251,8 @@ public sealed class ResolucionEscritorioPruebas
                 Assert.Contains(transporte.ResolucionId, pantalla.Mensaje, StringComparison.Ordinal);
                 Assert.Contains(transporte.ArchivoId, pantalla.Mensaje, StringComparison.Ordinal);
                 Assert.Contains(huella, pantalla.Mensaje, StringComparison.Ordinal);
-                Assert.NotEqual(true, EnVista<CheckBox>("ConfirmacionActa").IsChecked);
+                Assert.NotEqual(true, confirmacion.IsChecked);
+                Assert.False(pantalla.MostrarFormularioFlotante);
             }
             finally
             {
@@ -423,6 +427,16 @@ public sealed class ResolucionEscritorioPruebas
                     ("huella_acta_sha256", Escenario == "huella_distinta" ? new string('0', 64) : Campo<string>(acta, "huella_sha256_esperada")),
                     ("tamano_acta_bytes", Campo<long>(acta, "tamano_bytes_declarado")));
                 return Responder(Mensaje("Gobierno.AdoptarResolucionRespuesta", ("exito", true), ("resolucion", recibo)), Escenario == "perdida" ? "14" : "0");
+            }
+
+            if (metodo == "ListarCatalogosExternos")
+            {
+                return Responder(Mensaje("ControlAcceso.ListarCatalogosExternosRespuesta", ("exito", true)));
+            }
+
+            if (metodo == "ConsultarSesionesYResoluciones")
+            {
+                return Responder(Mensaje("Gobierno.ConsultarSesionesYResolucionesRespuesta", ("exito", true)));
             }
 
             Assert.Equal("ConsultarEstadoComando", metodo);

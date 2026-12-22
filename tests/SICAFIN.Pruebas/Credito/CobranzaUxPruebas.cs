@@ -1,6 +1,7 @@
 ﻿using System.Net.Http;
 using System.Reflection;
 using SICAFIN.Contratos.Cobranza;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 
@@ -57,6 +58,23 @@ public sealed class CobranzaUxPruebas
     }
 
     [Fact]
+    public async Task ElegirCreditoPredictivoYEditarBorraOperacionEIdentificador()
+    {
+        using var canal = new CanalServicio(new HttpClientHandler());
+        using var modelo = new PantallaCobranzaYPrecancelacionViewModel(canal);
+        var opcion = new OpcionBusquedaCredito(Guid.CreateVersion7().ToString("D"), "CRE-001",
+            "Ana Pérez", "****0123", "Vigente", "$ 5,00", "CRE-001 · Ana Pérez · $ 5,00");
+        await modelo.BuscadorCreditoPrecancelacion.SeleccionarAsync(opcion);
+        Assert.Equal(opcion.CreditoId, modelo.CreditoPrecancelacion);
+        Assert.Equal(opcion.NumeroOperacion, modelo.NumeroOperacionPrecancelacion);
+
+        modelo.BuscadorCreditoPrecancelacion.Limpiar();
+        Assert.Empty(modelo.CreditoPrecancelacion);
+        Assert.Empty(modelo.NumeroOperacionPrecancelacion);
+        Assert.False(modelo.TieneSimulacionVigente);
+    }
+
+    [Fact]
     public void CarteraEnMora_ExponeEtiquetasHumanasYColumnasSinHuecos()
     {
         var fila = new FilaCreditoMoraTabla(
@@ -74,7 +92,7 @@ public sealed class CobranzaUxPruebas
         Assert.Contains("FAInfoBar", xaml, StringComparison.Ordinal);
         Assert.Contains("Content=\"Reintentar\"", xaml, StringComparison.Ordinal);
         Assert.Contains("GrillaCamposAdaptativa ColumnasMaximas=\"3\"", xaml, StringComparison.Ordinal);
-        Assert.Equal(2, Contar(xaml, "ColumnDefinitions=\"130,*,100,100,48,58,90,100,150\""));
+        Assert.Equal(2, Contar(xaml, "ColumnDefinitions=\"118,*,92,92,48,56,88,92,128\""));
         Assert.DoesNotContain("Text=\"{Binding EstadoCartera}\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("Text=\"{Binding EtapaSugerida}\"", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("BarraFiltros", xaml, StringComparison.Ordinal);

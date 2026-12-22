@@ -1,8 +1,15 @@
 ﻿using System.Net.Http;
 using System.Xml.Linq;
+using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using SICAFIN.Escritorio;
+using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Controles.Tablas;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
@@ -26,8 +33,75 @@ public sealed class CatalogosPrevencionUxPruebas
         Assert.Equal("Center", (string?)encabezado.Attribute("TextAlignment"));
         var boton = Assert.Single(documento.Descendants(), e => ((string?)e.Attribute("Classes"))?.Contains("boton-accion-fila", StringComparison.Ordinal) == true);
         Assert.Equal("Ver detalle", (string?)boton.Attribute("AutomationProperties.Name"));
-        Assert.Contains(boton.Descendants(), e => e.Name.LocalName == "Flyout");
+        Assert.Equal("Ver detalle", (string?)boton.Attribute("ToolTip.Tip"));
+        Assert.DoesNotContain(boton.Descendants(), e => e.Name.LocalName == "Flyout");
+        Assert.Contains("VerDetalle", (string?)boton.Attribute("Command") ?? string.Empty, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public Task BotonVerDetalleAbreModalEnPanelFlotanteDentroDelViewportYRestauraFocoAlCerrar() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            using var canal = new CanalServicio(new HttpClientHandler());
+            var modelo = new PantallaFactoresRiesgoViewModel(canal);
+            modelo.PaginadorFactores.RefrescarFuente(
+                [new FilaFactorRiesgoTabla("interno", "Canal", new string('x', 600), 125, 1)]);
+            var vista = new PantallaFactoresRiesgo { DataContext = modelo };
+            var contenido = new ContentControl
+            {
+                ContentTemplate = new LocalizadorVistas(),
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                VerticalContentAlignment = VerticalAlignment.Stretch,
+            };
+            contenido.DataContext = modelo;
+            contenido.Bind(ContentControl.ContentProperty, new Avalonia.Data.Binding(nameof(modelo.ModeloFormularioFlotante)));
+            var host = new CapaDialogo { Name = "PanelFormularioFlotante", DataContext = modelo };
+            host.Bind(CapaDialogo.AnchoPreferidoProperty, new Avalonia.Data.Binding(nameof(modelo.AnchoFormularioFlotante)));
+            host.Bind(CapaDialogo.LateralProperty, new Avalonia.Data.Binding(nameof(modelo.FormularioFlotanteEsLateral)));
+            host.Bind(CapaDialogo.IsVisibleProperty, new Avalonia.Data.Binding(nameof(modelo.MostrarFormularioFlotante)));
+            host.Bind(CapaDialogo.ComandoCerrarProperty, new Avalonia.Data.Binding(nameof(modelo.CerrarFormularioFlotanteCommand)));
+            var superficie = new SuperficieModal { Child = contenido };
+            host.Children.Add(superficie);
+            var raiz = new Grid { Children = { vista, host } };
+            var ventana = new Window { Width = 480, Height = 400, Content = raiz };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var boton = Assert.Single(
+                    vista.GetVisualDescendants().OfType<Button>(),
+                    b => AutomationProperties.GetName(b) == "Ver detalle");
+                boton.BringIntoView();
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(boton.Focus());
+                Assert.NotNull(boton.Command);
+                Assert.True(boton.Command.CanExecute(boton.CommandParameter));
+                boton.Command.Execute(boton.CommandParameter);
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.True(host.IsVisible);
+                Assert.Single(host.GetVisualDescendants().OfType<DialogoDetalleRegistro>());
+                var origen = superficie.TranslatePoint(default, ventana);
+                Assert.NotNull(origen);
+                Assert.InRange(origen.Value.X + superficie.Bounds.Width, 1, ventana.ClientSize.Width);
+                Assert.InRange(origen.Value.Y + superficie.Bounds.Height, 1, ventana.ClientSize.Height);
+                Assert.False(boton.IsFocused);
+
+                ventana.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, string.Empty);
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.False(host.IsVisible);
+                Assert.True(boton.IsFocused);
+            }
+            finally
+            {
+                ventana.Close();
+                modelo.Dispose();
+            }
+
+            return true;
+        });
 
     [Theory]
     [InlineData("ListasControl")]

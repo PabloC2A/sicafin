@@ -37,7 +37,7 @@ public sealed class DiligenciaOficialUxPruebas
             {
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
-                Assert.Equal(vista is PantallaDebidaDiligenciaYLicitud ? 3 : 4,
+                Assert.Equal(vista is PantallaDebidaDiligenciaYLicitud ? 3 : 0,
                     ventana.GetVisualDescendants().OfType<TabItem>().Count());
             }
             finally

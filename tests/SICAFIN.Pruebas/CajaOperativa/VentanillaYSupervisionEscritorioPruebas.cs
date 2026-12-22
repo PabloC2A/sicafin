@@ -41,6 +41,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
                 var pantallas = compCajero.ModeloPrincipal.Pantallas;
                 Assert.Contains(pantallas, p => p is PantallaTurnosCajaViewModel);
                 Assert.Contains(pantallas, p => p is PantallaOperacionesAhorroViewModel);
+                Assert.False(Assert.Single(pantallas.OfType<PantallaAperturaAhorroViewModel>()).PuedeEditar);
                 Assert.Contains(pantallas, p => p is PantallaCobrosVentanillaViewModel);
                 Assert.Contains(pantallas, p => p is PantallaMovimientosBovedaViewModel);
                 var socios = Assert.Single(pantallas.OfType<PantallaSociosViewModel>());
@@ -156,7 +157,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             var solicitudOriginal = sup.SolicitudId;
             sup.SolicitudId = solicitudOriginal.ToUpperInvariant();
             await sup.ConsultarSolicitudCommand.ExecuteAsync(null);
-            Assert.Contains("PENDIENTE", sup.ResumenSolicitud);
+            Assert.Contains("Pendiente", sup.ResumenSolicitud);
 
             sup.SolicitudId = Guid.CreateVersion7().ToString("D");
             sup.ConfirmarAprobacionCommand.Execute(null);
@@ -169,7 +170,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             Assert.IsType<FormularioResolverDobleFirma>(sup.ModeloFormularioFlotante);
             await sup.AprobarSolicitudCommand.ExecuteAsync(null);
             Assert.False(sup.MostrarFormularioFlotante);
-            Assert.Contains("APROBADA", sup.ResumenResolucion);
+            Assert.Contains("Aprobada", sup.ResumenResolucion);
 
             // 4. Cajero ejecuta retiro aprobado, transferencia, cobros y movimiento con bóveda
             await ops.RetirarCommand.ExecuteAsync(null);
@@ -229,7 +230,7 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             boveda.Sentido = boveda.Sentidos[0];
             boveda.MontoTexto = "200.00";
             await boveda.RegistrarMovimientoCommand.ExecuteAsync(null);
-            Assert.Contains("DOTACION", boveda.ResumenMovimiento);
+            Assert.Contains("Dotación de efectivo", boveda.ResumenMovimiento);
 
             // 5. Supervisor realiza arqueo sorpresivo, reverso y anulación de desembolso
             sup.Denominaciones[0].CantidadTexto = "3";
@@ -242,14 +243,18 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             }
 
             await sup.CerrarArqueoSorpresivoCommand.ExecuteAsync(null);
-            Assert.Contains("ABIERTO", sup.ResumenArqueoSorpresivo);
+            Assert.Contains("Turno abierto", sup.ResumenArqueoSorpresivo);
 
             sup.TransaccionOriginalId = transporte.TransaccionId;
             sup.MotivoReverso = "Error operativo verificado";
             await sup.RevertirTransaccionCommand.ExecuteAsync(null);
             Assert.Contains("revertida", sup.Mensaje);
 
-            sup.CreditoAnularId = Guid.CreateVersion7().ToString("D");
+            var creditoParaAnular = new SICAFIN.Escritorio.Controles.OpcionBusquedaCredito(
+                Guid.CreateVersion7().ToString("D"), "OP-CAJA", "Titular", "****1234", "Vigente", "$ 0,00", "OP-CAJA · Titular · $ 0,00");
+            await sup.BuscadorCreditoAnulacion.SeleccionarAsync(creditoParaAnular);
+            Assert.Equal(creditoParaAnular.CreditoId, sup.CreditoAnularId);
+            Assert.Equal(creditoParaAnular.Etiqueta, sup.ResumenCreditoAnular);
             sup.MotivoAnulacion = "Solicitud desistida antes de cobro";
             await sup.AnularDesembolsoCommand.ExecuteAsync(null);
             Assert.Contains("anulado", sup.Mensaje);

@@ -12,7 +12,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaSelladoYMigracionBase"
              x:DataType="pan:PantallaSelladoYMigracionBaseViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Sellado y migración de base"
                                RutaNavegacion="Inicio › Administración › Sistema › Operación técnica › Sellado y migración de base"
                                Subtitulo="Consulte o emita sellos criptográficos de la bitácora y ejecute migraciones controladas del esquema."

@@ -5,6 +5,7 @@ using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
+using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -15,6 +16,14 @@ public sealed record FormularioCapacidadInstitucional(PantallaCapacidadesInstitu
 /// <summary>Valor exacto del contrato y etiqueta visible para una opción de capacidad.</summary>
 public sealed record OpcionCapacidadInstitucional(string Codigo, string Etiqueta);
 
+/// <summary>Fila de capacidad institucional con etiquetas listas para presentación.</summary>
+public sealed record FilaCapacidadInstitucionalTabla(
+    string Codigo,
+    string Nombre,
+    string Categoria,
+    string Estado,
+    string Modalidad);
+
 /// <summary>Administración de capacidades institucionales habilitadas para la caja de ahorro o comunal.</summary>
 public sealed partial class PantallaCapacidadesInstitucionalesViewModel : PantallaOperativaViewModel, IPantalla
 {
@@ -23,37 +32,52 @@ public sealed partial class PantallaCapacidadesInstitucionalesViewModel : Pantal
     protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
         UsuarioActualId is null ? Task.CompletedTask : CargarCapacidadesAsync(ct);
 
-    [RelayCommand]
-    private void AbrirModalConfigurar()
-    {
-        if (PuedeEscribir)
-        {
-            AbrirModalFlotante(new FormularioCapacidadInstitucional(this));
-        }
-    }
-
     public PantallaCapacidadesInstitucionalesViewModel(CanalServicio canal) : base(canal)
     {
-        TablaCapacidades.FilaSeleccionada += fila =>
-        {
-            if (string.IsNullOrWhiteSpace(fila.Id) || !_porCodigo.TryGetValue(fila.Id, out var cap))
-            {
-                return;
-            }
+    }
 
+    [RelayCommand]
+    private void ConfigurarCapacidad(FilaCapacidadInstitucionalTabla? fila)
+    {
+        if (fila is null || !PuedeEscribir)
+        {
+            return;
+        }
+
+        if (_porCodigo.TryGetValue(fila.Codigo, out var cap))
+        {
             CodigoSeleccionado = cap.Codigo;
             NombreSeleccionado = cap.Nombre;
             CategoriaSeleccionada = cap.Categoria;
             PuedeDeshabilitarSeleccionada = cap.PuedeDeshabilitarse;
             PermiteExternaSeleccionada = cap.PermiteModalidadExterna;
-            EstadoSeleccionado = cap.Estado;
-            ModalidadSeleccionada = cap.Modalidad;
+            EstadoSeleccionado = string.IsNullOrWhiteSpace(cap.Estado) ? "ACTIVA" : cap.Estado;
+            ModalidadSeleccionada = string.IsNullOrWhiteSpace(cap.Modalidad) ? "INTERNA" : cap.Modalidad;
             VigenteDesdeTexto = string.IsNullOrWhiteSpace(cap.VigenteDesde)
                 ? DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                 : cap.VigenteDesde;
             VigenteHastaTexto = cap.VigenteHasta;
             MotivoCambioTexto = cap.MotivoCambio;
-        };
+        }
+        else
+        {
+            CodigoSeleccionado = fila.Codigo;
+            NombreSeleccionado = fila.Nombre;
+            CategoriaSeleccionada = fila.Categoria;
+            EstadoSeleccionado = "ACTIVA";
+            ModalidadSeleccionada = "INTERNA";
+            VigenteDesdeTexto = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            VigenteHastaTexto = string.Empty;
+            MotivoCambioTexto = string.Empty;
+        }
+
+        if (string.IsNullOrWhiteSpace(CodigoSeleccionado) || string.IsNullOrWhiteSpace(NombreSeleccionado) ||
+            string.IsNullOrWhiteSpace(CategoriaSeleccionada))
+        {
+            return;
+        }
+
+        AbrirModalFlotante(new FormularioCapacidadInstitucional(this));
     }
 
     public string Titulo => "Capacidades institucionales";
@@ -68,7 +92,7 @@ public sealed partial class PantallaCapacidadesInstitucionalesViewModel : Pantal
     public IReadOnlyList<OpcionCapacidadInstitucional> ModalidadesDisponibles { get; } =
         [new("INTERNA", "Interna"), new("EXTERNA", "Externa")];
 
-    public TablaTextoViewModel TablaCapacidades { get; } = new("CÓDIGO", "CAPACIDAD", "CATEGORÍA", "ESTADO", "MODALIDAD");
+    public PaginadorLista<FilaCapacidadInstitucionalTabla> PaginadorCapacidades { get; } = new(8);
 
     [ObservableProperty] public partial string CodigoSeleccionado { get; set; } = string.Empty;
     [ObservableProperty] public partial string NombreSeleccionado { get; set; } = string.Empty;
@@ -103,13 +127,13 @@ public sealed partial class PantallaCapacidadesInstitucionalesViewModel : Pantal
                     _porCodigo[cap.Codigo] = cap;
                 }
 
-                TablaCapacidades.Cargar(r.Capacidades.Select(c => new FilaTexto(
+                var filas = r.Capacidades.Select(c => new FilaCapacidadInstitucionalTabla(
                     c.Codigo,
                     c.Nombre,
                     EtiquetaVisible(c.Categoria),
                     EtiquetaVisible(c.Estado),
-                    EtiquetaVisible(c.Modalidad),
-                    c.Codigo)));
+                    EtiquetaVisible(c.Modalidad))).ToArray();
+                PaginadorCapacidades.RefrescarFuente(filas);
                 AvisarExito($"Se cargaron {r.Capacidades.Count} capacidades institucionales.");
             },
             "No se pudo consultar la matriz de capacidades institucionales.",

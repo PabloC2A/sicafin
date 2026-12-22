@@ -219,7 +219,7 @@ public abstract partial class PantallaEscrituraViewModel : ObservableObject, IPa
     }
 
     [RelayCommand]
-    private void CerrarFormularioFlotante()
+    protected void CerrarFormularioFlotante()
     {
         if (!Ocupado)
         {

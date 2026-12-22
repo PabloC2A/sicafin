@@ -8,6 +8,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario modal para revisar o cerrar una alerta de lavado.</summary>
+public sealed record FormularioGestionAlertaLavado(PantallaAlertasLavadoViewModel Pantalla);
+
 /// <summary>Consulta, revisión y cierre de alertas de lavado de activos.</summary>
 public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaViewModel, IPantalla
 {
@@ -79,8 +82,37 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
     [ObservableProperty] public partial string ResumenAlerta { get; private set; } = string.Empty;
 
     public string ResumenAlertaLavado => string.IsNullOrWhiteSpace(AlertaLavadoId)
-        ? "Sin alerta seleccionada. Elige una fila de la tabla o usa Precargar desde sesión."
-        : $"Alerta de lavado seleccionada (referencia {FormatosOperativos.FormatearReferencia(AlertaLavadoId, FormatosOperativos.EstiloReferencia.CompactaConElipsis)}).";
+        ? "Sin alerta seleccionada."
+        : $"Alerta seleccionada (referencia {FormatosOperativos.FormatearReferencia(AlertaLavadoId, FormatosOperativos.EstiloReferencia.CompactaConElipsis)}).";
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        UsuarioActualId is not null && !ct.IsCancellationRequested && ConsultarAlertasCommand.CanExecute(null)
+            ? ConsultarAlertasCommand.ExecuteAsync(null)
+            : Task.CompletedTask;
+
+    [RelayCommand]
+    private void AbrirGestionAlerta(FilaTexto? fila)
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        if (fila?.Id is { Length: > 0 } id)
+        {
+            TablaAlertas.Seleccionada = fila;
+            AlertaLavadoId = id;
+            Canal.Operativo.UltimaAlertaLavadoId = id;
+        }
+
+        if (string.IsNullOrWhiteSpace(AlertaLavadoId))
+        {
+            AvisarError("Seleccione una alerta de la tabla para revisar o cerrar.");
+            return;
+        }
+
+        AbrirModalFlotante(new FormularioGestionAlertaLavado(this), 620);
+    }
 
     [RelayCommand]
     private void PrecargarDesdeSesion() =>
@@ -155,6 +187,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
             {
                 Canal.Operativo.UltimaAlertaLavadoId = r.AlertaLavadoId;
                 ResumenAlerta = $"Alerta de referencia {FormatosOperativos.FormatearReferencia(r.AlertaLavadoId, FormatosOperativos.EstiloReferencia.CompactaConElipsis)} · Estado {EtiquetaPrevencion.DeCodigo(r.Estado)} · Revisión {FechaVisible.Formatear(r.FechaRevision)}.";
+                CerrarFormularioFlotanteAlExito();
                 AvisarExito("Revisión de alerta registrada.");
             },
             ct);
@@ -208,6 +241,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
                     {
                         Canal.Operativo.UltimaAlertaLavadoId = r.AlertaLavadoId;
                         ResumenAlerta = $"Alerta de referencia {FormatosOperativos.FormatearReferencia(r.AlertaLavadoId, FormatosOperativos.EstiloReferencia.CompactaConElipsis)} · Estado {EtiquetaPrevencion.DeCodigo(r.Estado)} · Decisión {EtiquetaPrevencion.DeCodigo(r.Decision)} · Plazo ROS {r.PlazoRosDiasTermino} día(s) término.";
+                        CerrarFormularioFlotanteAlExito();
                         AvisarExito("Alerta cerrada.");
                     },
                     ct);

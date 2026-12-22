@@ -10,7 +10,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaListadoCredito"
              x:DataType="pan:PantallaListadoCreditoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Listado de créditos" RutaNavegacion="Inicio › Institución › Créditos › Listado"
                                Subtitulo="Consulte la cartera y las solicitudes de crédito." />
       <Border Classes="superficie-tabla" Padding="16,12">
@@ -34,7 +34,7 @@
           </Grid>
         </StackPanel>
       </Border>
-      <ItemsControl ItemsSource="{Binding Conteos}">
+      <ItemsControl ItemsSource="{Binding Conteos}" IsVisible="{Binding MostrarConteos}">
         <ItemsControl.ItemsPanel><ItemsPanelTemplate><diseno:GrillaCamposAdaptativa ColumnasMaximas="6" AnchoColapso="700" AnchoMinimoColumna="180" ColumnSpacing="12" RowSpacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="pan:ConteoListadoCredito">
@@ -89,6 +89,9 @@
                       <Button Classes="boton-accion-fila" IsVisible="{Binding $parent[pan:PantallaListadoCredito].((pan:PantallaListadoCreditoViewModel)DataContext).PuedeDesembolso}" IsEnabled="{Binding TieneCredito}" ToolTip.Tip="Abrir desembolso"
                               AutomationProperties.Name="Abrir desembolso"
                               Command="{Binding $parent[pan:PantallaListadoCredito].((pan:PantallaListadoCreditoViewModel)DataContext).AbrirDesembolsoCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="CashMultiple" Width="18" Height="18" /></Button>
+                      <Button Classes="boton-accion-fila" IsVisible="{Binding $parent[pan:PantallaListadoCredito].((pan:PantallaListadoCreditoViewModel)DataContext).PuedeCobrarCuota}" IsEnabled="{Binding TieneCredito}" ToolTip.Tip="Cobrar cuota"
+                              AutomationProperties.Name="Cobrar cuota"
+                              Command="{Binding $parent[pan:PantallaListadoCredito].((pan:PantallaListadoCreditoViewModel)DataContext).AbrirCobrarCuotaCommand}" CommandParameter="{Binding}"><material:MaterialIcon Kind="CashCheck" Width="18" Height="18" /></Button>
                     </StackPanel>
                   </Grid>
                 </Border>

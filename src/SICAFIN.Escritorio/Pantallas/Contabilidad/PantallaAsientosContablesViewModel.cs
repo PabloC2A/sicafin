@@ -244,6 +244,9 @@ public sealed partial class PantallaAsientosContablesViewModel
     private void LimpiarBusquedaAsientos() => TextoBusqueda = string.Empty;
 
     [RelayCommand]
+    private void BuscarAsientos() => AplicarFiltroAsientos();
+
+    [RelayCommand]
     private void AbrirFormularioAsiento()
     {
         if (!PuedeEditar || !PuedeAsientoManual || Ocupado)

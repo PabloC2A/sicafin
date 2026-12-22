@@ -13,12 +13,29 @@ namespace SICAFIN.Pruebas.Reportes;
 [Trait("Categoria", "Escritorio")]
 public sealed class EstadosFinancierosUxPruebas
 {
+    [Theory]
+    [InlineData("EMITIDO", "informativo")]
+    [InlineData("GENERADO", "informativo")]
+    [InlineData("VALIDADO", "informativo")]
+    [InlineData("ENVIADO", "informativo")]
+    [InlineData("FIRMADO", "exito")]
+    [InlineData("ACEPTADO", "exito")]
+    [InlineData("REEMPLAZADO", "inactivo")]
+    [InlineData("RECHAZADO", "inactivo")]
+    public void EstadoEmitidoExponeTipoSemanticoDeInsignia(string estado, string esperado)
+    {
+        var fila = new FilaEstadoFinancieroTabla("id", "SITUACION_FINANCIERA", "2026-12-31", 1, estado, 1);
+
+        Assert.Equal(esperado, fila.TipoEstadoSemantico);
+    }
+
     [Fact]
     public void AbrirEmisionActualizaElPeriodoVinculadoALaSesion()
     {
-        using var canal = new CanalServicio(new HttpClientHandler());
-        using var modelo = new PantallaEstadosFinancierosViewModel(canal);
-        modelo.CambiarUsuario(Guid.CreateVersion7());
+        var sesion = new ConstructorSesionEscritorio()
+            .ConCapacidades(SICAFIN.Contratos.Comun.CatalogoPermisos.EmitirEstadosFinancieros);
+        using var canal = sesion.ConstruirCanal();
+        using var modelo = sesion.PrepararPantalla(new PantallaEstadosFinancierosViewModel(canal));
         modelo.PeriodoEmisionId = Guid.CreateVersion7().ToString("D");
         var periodo = Guid.CreateVersion7().ToString("D");
         canal.Operativo.UltimoPeriodoContableId = periodo;

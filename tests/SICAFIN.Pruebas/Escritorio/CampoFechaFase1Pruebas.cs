@@ -17,7 +17,7 @@ public sealed class CampoFechaFase1Pruebas
     public Task Calendario_MantienePopupTrasNavegarPorAnioYLoCierraAlElegirDia() =>
         SesionAvalonia.Ejecutar(() =>
         {
-            var campo = new CampoFecha();
+            var campo = new CampoFecha { DisplayDate = new DateTime(2026, 6, 1) };
             campo.Width = 260;
             campo.Height = 40;
             campo.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
@@ -50,7 +50,7 @@ public sealed class CampoFechaFase1Pruebas
                 Assert.Equal(CalendarMode.Decade, calendario.DisplayMode);
                 Assert.True(campo.IsDropDownOpen);
 
-                var anioActual = DateTime.Today.Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                var anioActual = 2026.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 var botonAnio = Assert.Single(calendario.GetVisualDescendants().OfType<Button>(), boton => boton.Content?.ToString() == anioActual);
                 var puntoAnio = botonAnio.TranslatePoint(new Point(botonAnio.Bounds.Width / 2, botonAnio.Bounds.Height / 2), ventana);
                 Assert.NotNull(puntoAnio);
@@ -62,7 +62,7 @@ public sealed class CampoFechaFase1Pruebas
                 Assert.Equal(CalendarMode.Year, calendario.DisplayMode);
                 Assert.True(campo.IsDropDownOpen);
 
-                var botonMes = Assert.Single(calendario.GetVisualDescendants().OfType<CalendarButton>(), boton => boton.DataContext is DateTime fecha && fecha.Month == DateTime.Today.Month && fecha.Year == DateTime.Today.Year);
+                var botonMes = Assert.Single(calendario.GetVisualDescendants().OfType<CalendarButton>(), boton => boton.DataContext is DateTime fecha && fecha.Month == 4 && fecha.Year == 2026);
                 var puntoMes = botonMes.TranslatePoint(new Point(botonMes.Bounds.Width / 2, botonMes.Bounds.Height / 2), ventana);
                 Assert.NotNull(puntoMes);
                 var objetivoMes = ventana.InputHitTest(puntoMes.Value);
@@ -73,6 +73,7 @@ public sealed class CampoFechaFase1Pruebas
                 Dispatcher.UIThread.RunJobs();
 
                 Assert.Equal(CalendarMode.Month, calendario.DisplayMode);
+                Assert.Equal(4, calendario.DisplayDate.Month);
                 Assert.True(campo.IsDropDownOpen);
 
                 var dia = Assert.Single(calendario.GetVisualDescendants().OfType<CalendarDayButton>(), boton => boton.Content?.ToString() == "15");
@@ -84,6 +85,7 @@ public sealed class CampoFechaFase1Pruebas
                 Dispatcher.UIThread.RunJobs();
 
                 Assert.False(campo.IsDropDownOpen);
+                Assert.Equal(new DateTime(2026, 4, 15), campo.SelectedDate);
                 return true;
             }
             finally
@@ -96,7 +98,7 @@ public sealed class CampoFechaFase1Pruebas
     public Task Calendario_CierraAlPresionarEscapeYAlHacerClicFueraTrasNavegar() =>
         SesionAvalonia.Ejecutar(() =>
         {
-            var campo = new CampoFecha();
+            var campo = new CampoFecha { DisplayDate = new DateTime(2026, 6, 1) };
             campo.Width = 260;
             campo.Height = 40;
             campo.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
@@ -167,7 +169,7 @@ public sealed class CampoFechaFase1Pruebas
     public Task EscapeInmediatoTrasCambiarModoNoReabreElCalendario() =>
         SesionAvalonia.Ejecutar(() =>
         {
-            var campo = new CampoFecha();
+            var campo = new CampoFecha { DisplayDate = new DateTime(2026, 6, 1) };
             var ventana = new Window { Content = campo, Width = 740, Height = 480 };
             try
             {

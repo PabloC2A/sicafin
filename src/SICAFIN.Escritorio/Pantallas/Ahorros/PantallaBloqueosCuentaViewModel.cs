@@ -13,6 +13,11 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario lateral para aplicar una orden judicial o retención UAFE sobre una cuenta.</summary>
 public sealed record FormularioAplicarBloqueoCuenta(PantallaBloqueosCuentaViewModel Pantalla);
 
+public enum AccionGestionBloqueo { Ratificar, Levantar, Trasladar }
+
+/// <summary>Formulario contextual de gestión de un bloqueo.</summary>
+public sealed record FormularioGestionBloqueoCuenta(PantallaBloqueosCuentaViewModel Pantalla, AccionGestionBloqueo Accion);
+
 /// <summary>Fila de bloqueo judicial o retención UAFE consultada sobre una cuenta.</summary>
 public sealed record FilaBloqueoTabla(
     string BloqueoId,
@@ -22,7 +27,22 @@ public sealed record FilaBloqueoTabla(
     string ValorRetenido,
     string Estado,
     string NumeroOrden,
-    string Aviso);
+    string Aviso)
+{
+    public bool Vigente => Estado == "VIGENTE";
+    public bool PuedeTrasladar => Vigente && Tipo is "JUDICIAL" or "RETENCION_PLA";
+    public bool PuedeRatificar => Vigente && Tipo == "RETENCION_PLA";
+    public bool PuedeLevantar => Vigente && Tipo is "JUDICIAL" or "RETENCION_PLA";
+    public string TipoVisible => Tipo switch
+    {
+        "JUDICIAL" => "Judicial",
+        "RETENCION_PLA" => "Retención UAFE",
+        "ENCAJE_CREDITO" => "Encaje de crédito",
+        "GARANTE" => "Garante",
+        _ => "Otro bloqueo",
+    };
+    public string EstadoVisible => Vigente ? "Vigente" : Estado == "LIBERADO" ? "Liberado" : "Sin estado";
+}
 
 /// <summary>Consulta y gestión de órdenes judiciales y retenciones UAFE sobre cuentas de ahorro.</summary>
 public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
@@ -45,6 +65,16 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
     /// <inheritdoc />
     public IReadOnlyList<string> Permisos { get; } = [CatalogoPermisos.AplicarOrdenJudicialAUnaCuenta];
 
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PuedeEditar))]
+    public partial bool PuedeGestionarBloqueos { get; private set; } = true;
+    public override bool PuedeEditar => base.PuedeEditar && PuedeGestionarBloqueos;
+    public override void AplicarSesion(ContextoSesionCliente sesion)
+    {
+        base.AplicarSesion(sesion);
+        PuedeGestionarBloqueos = sesion.TieneCapacidad(CatalogoPermisos.AplicarOrdenJudicialAUnaCuenta);
+    }
 
     public IReadOnlyList<OpcionBloqueo> TiposMedida { get; } =
     [
@@ -77,6 +107,77 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
     [ObservableProperty] public partial OpcionPoliticaRetencion? PoliticaRetencionSeleccionada { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital;
     [ObservableProperty] public partial string PoliticaRetencionId { get; set; } = CatalogoPoliticasRetencion.PorDefectoDigital.PoliticaId;
     [ObservableProperty] public partial string NombreOficio { get; private set; } = string.Empty;
+
+    internal void AplicarCuentaDesdePadron(string cuentaId, string numeroCuenta)
+    {
+        if (UsuarioActualId is null || string.IsNullOrWhiteSpace(numeroCuenta))
+        {
+            return;
+        }
+
+        BusquedaCuenta = numeroCuenta;
+        BuscarBloqueosCommand.Execute(null);
+    }
+
+    [RelayCommand]
+    private void AbrirGestionBloqueo(FilaBloqueoTabla? fila)
+    {
+        if (!PuedeEditar || fila is null || !fila.Vigente || fila.Tipo is not ("JUDICIAL" or "RETENCION_PLA"))
+        {
+            return;
+        }
+
+        BloqueoSeleccionado = fila;
+        NumeroActuacion = NombreOficio = MontoTexto = string.Empty;
+        _oficio = null;
+        var accion = fila.Tipo == "RETENCION_PLA" ? AccionGestionBloqueo.Ratificar : AccionGestionBloqueo.Levantar;
+        AbrirModalFlotante(new FormularioGestionBloqueoCuenta(this, accion), 620);
+    }
+
+    [RelayCommand]
+    private void AbrirLevantamientoBloqueo(FilaBloqueoTabla? fila)
+    {
+        if (!PuedeEditar || fila is not { PuedeLevantar: true })
+        {
+            return;
+        }
+
+        BloqueoSeleccionado = fila;
+        NumeroActuacion = NombreOficio = MontoTexto = string.Empty;
+        _oficio = null;
+        AbrirModalFlotante(new FormularioGestionBloqueoCuenta(this, AccionGestionBloqueo.Levantar), 620);
+    }
+
+    [RelayCommand]
+    private void AbrirTrasladoBloqueo(FilaBloqueoTabla? fila)
+    {
+        if (!PuedeEditar || fila is null || fila.Estado != "VIGENTE" || fila.Tipo is not ("JUDICIAL" or "RETENCION_PLA"))
+        {
+            return;
+        }
+
+        BloqueoSeleccionado = fila;
+        NumeroActuacion = NombreOficio = MontoTexto = string.Empty;
+        _oficio = null;
+        AbrirModalFlotante(new FormularioGestionBloqueoCuenta(this, AccionGestionBloqueo.Trasladar), 620);
+    }
+
+    [RelayCommand]
+    private Task EjecutarGestionBloqueoAsync(AccionGestionBloqueo accion, CancellationToken ct)
+    {
+        if (!PuedeEditar || BloqueoSeleccionado is not { Vigente: true } fila || BloqueoId != fila.BloqueoId)
+        {
+            return Task.CompletedTask;
+        }
+
+        return accion switch
+        {
+            AccionGestionBloqueo.Ratificar when fila.Tipo == "RETENCION_PLA" => RatificarUafeAsync(ct),
+            AccionGestionBloqueo.Levantar when fila.Tipo is "JUDICIAL" or "RETENCION_PLA" => LevantarOrdenAsync(ct),
+            AccionGestionBloqueo.Trasladar when fila.PuedeTrasladar => TrasladarFondosBceAsync(ct),
+            _ => Task.CompletedTask,
+        };
+    }
 
     public string ResumenBloqueoSeleccionado => BloqueoSeleccionado is { } bloqueo
         ? $"Orden {bloqueo.NumeroOrden} · {bloqueo.Tipo} ({bloqueo.Estado}) · Retenido {bloqueo.ValorRetenido}"
@@ -138,6 +239,30 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
             "No se pudo leer el oficio seleccionado.",
             ct);
 
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var numero = Canal.Operativo.UltimoNumeroCuenta;
+        if (string.IsNullOrWhiteSpace(numero))
+        {
+            return Task.CompletedTask;
+        }
+
+        BusquedaCuenta = numero;
+        return ConsultarBloqueosInternoAsync(numero, true, null, ct);
+    }
+
+    partial void OnBusquedaCuentaChanged(string value)
+    {
+        CancelarConsultaActiva(BuscarBloqueosCommand);
+        _bloqueosConsultados = false;
+        BloqueoSeleccionado = null;
+        BloqueoId = ResumenCuenta = string.Empty;
+        _bloqueos.Clear();
+        PaginadorBloqueos.RefrescarFuente(_bloqueos);
+    }
+
+    internal void DesconectarVista() => CancelarConsultaActiva(BuscarBloqueosCommand);
+
     [RelayCommand]
     private Task BuscarBloqueosAsync(CancellationToken ct)
     {
@@ -169,7 +294,7 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
 
     private Task ConsultarBloqueosInternoAsync(string clave, bool esNumeroCuenta, string? mensajeConfirmacionPrevio, CancellationToken ct) =>
         EjecutarConsultaAsync(
-            () => UsuarioActualId is not null && PuedeEditar,
+            () => UsuarioActualId is not null,
             async token =>
             {
                 var sol = esNumeroCuenta
@@ -404,6 +529,7 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
             static r => r.Exito && r.Traslado is not null ? null : r.Error ?? new Error { Mensaje = "No se pudo trasladar fondos al BCE." },
             r =>
             {
+                CerrarFormularioFlotanteAlExito();
                 var t = r.Traslado!;
                 PublicarAviso(TipoNotificacion.Exito,
                     $"Traslado BCE {FormatosOperativos.FormatearDolares(t.MontoTrasladadoCentavos)} · Comp. {t.Comprobante} · Asiento {t.NumeroAsiento}.");

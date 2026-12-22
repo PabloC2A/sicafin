@@ -39,10 +39,16 @@ public sealed class RegulacionFase4Pruebas
             LeerVista("PantallaTasasAlivioRequisitos.axaml"),
             LeerVista("PantallaCalendarioFeriados.axaml"),
         };
-        Assert.All(vistas, contenido => Assert.DoesNotContain("TarjetaKpi", contenido, StringComparison.Ordinal));
-        Assert.Contains("SelectorBuscable", vistas[2], StringComparison.Ordinal);
+        Assert.DoesNotContain("TarjetaKpi", vistas[0], StringComparison.Ordinal);
+        Assert.DoesNotContain("TarjetaKpi", vistas[1], StringComparison.Ordinal);
+        Assert.DoesNotContain("TarjetaKpi", vistas[3], StringComparison.Ordinal);
+        Assert.Equal(3, vistas[2].Split("kpi:TarjetaKpi", StringSplitOptions.None).Length - 1);
+        Assert.Contains("Fijar tasa máxima", vistas[2], StringComparison.Ordinal);
         Assert.Contains("Agregar feriado", vistas[3], StringComparison.Ordinal);
         Assert.Contains("ACCIONES", vistas[3], StringComparison.Ordinal);
+
+        var dialogoTasa = LeerVista(Path.Combine("Dialogos", "DialogoFijarTasaMaxima.axaml"));
+        Assert.Contains("SelectorBuscable", dialogoTasa, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -124,7 +130,10 @@ public sealed class RegulacionFase4Pruebas
             var vistaNormas = LeerVista("PantallaNormasYAlertas.axaml");
             Assert.DoesNotContain("Precargar desde sesión", vistaNormas, StringComparison.Ordinal);
             Assert.DoesNotContain("Derogar artículo normativo", vistaNormas, StringComparison.Ordinal);
-            Assert.Contains("TablaArticulosNorma", vistaNormas, StringComparison.Ordinal);
+            Assert.Contains("Ver artículos y obligaciones", vistaNormas, StringComparison.Ordinal);
+
+            var panelArticulos = LeerVista(Path.Combine("Dialogos", "PanelArticulosNorma.axaml"));
+            Assert.Contains("TablaArticulosNorma", panelArticulos, StringComparison.Ordinal);
         });
 
     private sealed class TransporteNormas : HttpMessageHandler

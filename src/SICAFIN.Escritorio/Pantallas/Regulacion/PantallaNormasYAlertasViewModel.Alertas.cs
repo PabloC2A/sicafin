@@ -35,6 +35,7 @@ public partial class PantallaNormasYAlertasViewModel
                 foreach (var a in r.Alertas)
                 {
                     _etiquetas[a.AlertaCumplimientoId] = $"{a.CodigoRegla} · {FechaVisible.Formatear(a.FechaCorteEvaluacion)}";
+                    _responsablesAlerta[a.AlertaCumplimientoId] = a.ResponsableId;
                 }
 
                 TablaAlertas.Cargar(r.Alertas.Select(a => new FilaTexto(
@@ -55,6 +56,36 @@ public partial class PantallaNormasYAlertasViewModel
             "No se pudieron consultar las alertas de cumplimiento.",
             ct,
             TablaAlertas.Limpiar);
+    }
+
+    [RelayCommand]
+    private void AbrirGestionAlerta(FilaTexto? fila)
+    {
+        if (!PuedeEditar || fila?.Id is not { Length: > 0 } id)
+        {
+            return;
+        }
+
+        TablaAlertas.Seleccionada = fila;
+        AlertaCumplimientoId = id;
+        Canal.Operativo.UltimaAlertaCumplimientoId = id;
+        if (_responsablesAlerta.TryGetValue(id, out var responsable) && !string.IsNullOrWhiteSpace(responsable))
+        {
+            ResponsableId = responsable;
+            ResponsableSeleccionado = SeleccionarUsuario(responsable);
+        }
+        else
+        {
+            ResponsableId = string.Empty;
+            ResponsableSeleccionado = UsuariosDisponibles.FirstOrDefault();
+        }
+
+        AccionCorrectiva = string.Empty;
+        JustificacionCierre = string.Empty;
+        EvidenciaArchivoId = string.Empty;
+        OnPropertyChanged(nameof(ResumenAlertaCumplimiento));
+        OnPropertyChanged(nameof(ResumenEvidenciaArchivo));
+        AbrirModalFlotante(new FormularioGestionAlertaCumplimiento(this), 660);
     }
 
     [RelayCommand]
@@ -97,6 +128,8 @@ public partial class PantallaNormasYAlertasViewModel
                 Canal.Operativo.UltimaAlertaCumplimientoId = r.Alerta.AlertaCumplimientoId;
                 ResumenNormasAlertas = $"Alerta {r.Alerta.CodigoRegla} en estado {EtiquetasRegulacion.Visible(r.Alerta.Estado)}.";
                 AvisarExito("Gestión de alerta registrada.");
+                CerrarFormularioFlotanteAlExito();
+                _ = ConsultarAlertasAsync(CancellationToken.None);
             },
             ct);
     }
@@ -143,6 +176,8 @@ public partial class PantallaNormasYAlertasViewModel
                 {
                     ResumenNormasAlertas = $"Alerta {r.Alerta.CodigoRegla} cerrada ({EtiquetasRegulacion.Visible(r.Alerta.Estado)}).";
                     AvisarExito("Alerta de cumplimiento cerrada.");
+                    CerrarFormularioFlotanteAlExito();
+                    _ = ConsultarAlertasAsync(CancellationToken.None);
                 },
                 ct));
     }

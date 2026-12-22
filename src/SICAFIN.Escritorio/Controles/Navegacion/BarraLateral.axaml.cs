@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
 using FluentAvalonia.UI.Controls;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
@@ -164,8 +165,8 @@ public sealed partial class BarraLateral : UserControl
         for (var indice = 0; indice < elementos.Count; indice++)
         {
             if (actuales[indice].Tag is not ElementoMenuLateral anterior
-                || (anterior with { Seleccionado = elementos[indice].Seleccionado }) != elementos[indice]
-                || !ReferenceEquals(anterior.Pantalla, elementos[indice].Pantalla))
+                || !string.Equals(anterior.Clave, elementos[indice].Clave, StringComparison.Ordinal)
+                || !string.Equals(anterior.Titulo, elementos[indice].Titulo, StringComparison.Ordinal))
             {
                 return false;
             }
@@ -181,7 +182,14 @@ public sealed partial class BarraLateral : UserControl
 
         for (var indice = 0; indice < elementos.Count; indice++)
         {
-            actuales[indice].Tag = elementos[indice];
+            var item = actuales[indice];
+            var elemento = elementos[indice];
+            if (item.Tag is ElementoMenuLateral anterior && anterior.Icono != elemento.Icono)
+            {
+                item.IconSource = FuentesIconoMaterial.Crear(elemento.Icono);
+            }
+
+            item.Tag = elemento;
         }
 
         return true;
@@ -237,7 +245,7 @@ public sealed partial class BarraLateral : UserControl
         };
         AutomationProperties.SetName(item, pantalla.Titulo);
 
-        if (ModuloAIconoConverter.Instancia.Convert(pantalla.Modulo, typeof(Geometry), null, CultureInfo.CurrentCulture) is Geometry geometria)
+        if (ModuloAIconoConverter.Instancia.Convert(pantalla.Modulo, typeof(Geometry), null, CultureInfo.InvariantCulture) is Geometry geometria)
         {
             item.IconSource = new FAPathIconSource { Data = geometria };
         }
@@ -284,24 +292,36 @@ public sealed partial class BarraLateral : UserControl
 
     private void AlInvocarItem(object? sender, FANavigationViewItemInvokedEventArgs e)
     {
-        if (_sincronizandoSeleccion || _modelo is null || e.InvokedItemContainer is not FANavigationViewItem contenedor)
+        if (_sincronizandoSeleccion || !_adjunto || _modelo is not { } modelo
+            || e.InvokedItemContainer is not FANavigationViewItem contenedor)
         {
             return;
         }
 
-        switch (contenedor.Tag)
+        var destino = contenedor.Tag;
+        // Deje que NavigationView termine ItemInvoked antes de cambiar sus elementos.
+        Dispatcher.UIThread.Post(() =>
         {
-            case ElementoMenuLateral elemento when _modelo.AbrirElementoLateralCommand.CanExecute(elemento):
-                _modelo.AbrirElementoLateralCommand.Execute(elemento);
-                break;
-            case IPantalla pantalla when _modelo.AbrirPantallaCommand.CanExecute(pantalla):
-                _modelo.AbrirPantallaCommand.Execute(pantalla);
-                break;
-        }
+            if (!_adjunto || !ReferenceEquals(modelo, _modelo)
+                || !NavegacionLateral.MenuItems.Contains(contenedor))
+            {
+                return;
+            }
 
-        if (!_sincronizacionSeleccionPendiente)
-        {
-            SincronizarSeleccion();
-        }
+            switch (destino)
+            {
+                case ElementoMenuLateral elemento when modelo.AbrirElementoLateralCommand.CanExecute(elemento):
+                    modelo.AbrirElementoLateralCommand.Execute(elemento);
+                    break;
+                case IPantalla pantalla when modelo.AbrirPantallaCommand.CanExecute(pantalla):
+                    modelo.AbrirPantallaCommand.Execute(pantalla);
+                    break;
+            }
+
+            if (!_sincronizacionSeleccionPendiente)
+            {
+                SincronizarSeleccion();
+            }
+        });
     }
 }

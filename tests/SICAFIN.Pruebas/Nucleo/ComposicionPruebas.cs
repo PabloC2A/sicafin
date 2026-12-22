@@ -67,7 +67,7 @@ public sealed class ComposicionPruebas : IDisposable
 
         using var canal = new CanalServicio(new SocketsHttpHandler());
         canal.EstablecerSesion("token-de-prueba");
-        var cliente = canal.Cliente<ClientePruebaCanal>();
+        var cliente = canal.ClienteConFabrica(static invocador => new ClientePruebaCanal(invocador));
 
         Assert.NotNull(cliente);
     }

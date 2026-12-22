@@ -3,6 +3,7 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoNotaDebitoCredito"
              x:DataType="pan:FormularioNotaDebitoCredito">
@@ -19,7 +20,7 @@
           <StackPanel Spacing="4">
             <TextBlock Text="Cuenta de ahorro vinculada" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenCuentaAhorro}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenCuentaAhorro}" />
             </Border>
           </StackPanel>
           <StackPanel Spacing="4">
@@ -47,7 +48,7 @@
           <StackPanel Spacing="4">
             <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenAprobacionNota}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenAprobacionNota}" />
             </Border>
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
@@ -55,7 +56,6 @@
           <TextBlock Text="Supervisor aprobador (opcional)" Classes="etiqueta-campo" />
           <form:SelectorBuscable Elementos="{Binding Pantalla.SupervisoresDisponibles}"
                                  ElementoSeleccionado="{Binding Pantalla.SupervisorSeleccionado, Mode=TwoWay}"
-                                 PropiedadEtiqueta="Etiqueta"
                                  MarcadorPosicion="Sin supervisor asignado"
                                  AutomationProperties.Name="Supervisor aprobador (opcional)" />
         </StackPanel>

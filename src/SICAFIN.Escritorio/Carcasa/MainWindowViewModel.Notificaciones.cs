@@ -8,7 +8,7 @@ namespace SICAFIN.Escritorio;
 
 public sealed partial class MainWindowViewModel
 {
-    internal TimeSpan DuracionNotificacion { get; set; } = TimeSpan.FromSeconds(3.5);
+    internal TimeSpan DuracionNotificacion { get; set; } = TimeSpan.FromSeconds(3);
 
     /// <summary>Título visible de la notificación flotante.</summary>
     [ObservableProperty]
@@ -76,10 +76,7 @@ public sealed partial class MainWindowViewModel
                 }
                 : titulo.Trim();
             MensajeNotificacion = mensaje.Trim();
-            if (tipo != TipoNotificacion.Error)
-            {
-                IniciarCierreAutomaticoNotificacion();
-            }
+            IniciarCierreAutomaticoNotificacion();
         });
     }
 

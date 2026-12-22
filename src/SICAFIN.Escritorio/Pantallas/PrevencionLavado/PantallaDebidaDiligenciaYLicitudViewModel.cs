@@ -1,18 +1,41 @@
 ﻿using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Grpc.Core;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.PrevencionLavado;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Opción legible de lista de control registrada en el servidor.</summary>
+public sealed record OpcionListaControlCatalogo(string ListaId, string Etiqueta) : IOpcionEtiqueta;
+
 /// <summary>Debida diligencia, formulario Conozca a su socio y control de lavado en efectivo.</summary>
-public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServicio canal)
-    : PantallaOperativaViewModel(canal), IPantalla
+public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel : PantallaOperativaViewModel, IPantalla
 {
+    private CancellationTokenSource? _busquedaContraparteCts;
+    private CancellationTokenSource? _busquedaEvaluacionCts;
+    private string? _textoContraparteConfirmado;
+    private string? _textoEvaluacionConfirmado;
+    private bool _actualizandoLista;
+
+    /// <summary>Inicializa la pantalla y configura los buscadores predictivos.</summary>
+    public PantallaDebidaDiligenciaYLicitudViewModel(CanalServicio canal) : base(canal)
+    {
+        BuscadorContraparte = new BuscadorSocioPredictivoViewModel(canal, SeleccionarContraparteAsync, BuscarTextoContraparteAsync);
+        BuscadorEvaluacion = new BuscadorSocioPredictivoViewModel(canal, SeleccionarEvaluacionAsync, BuscarTextoEvaluacionAsync);
+        BuscadorContraparte.PropertyChanged += AlCambiarTextoContraparte;
+        BuscadorEvaluacion.PropertyChanged += AlCambiarTextoEvaluacion;
+    }
+
+    public BuscadorSocioPredictivoViewModel BuscadorContraparte { get; }
+    public BuscadorSocioPredictivoViewModel BuscadorEvaluacion { get; }
+
     /// <inheritdoc />
     public string Titulo => "Debida diligencia y licitud";
 
@@ -54,14 +77,17 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
     ];
 
     public ObservableCollection<OpcionTipoTransaccionCatalogo> TiposTransaccionDisponibles { get; } = [];
+    public ObservableCollection<OpcionListaControlCatalogo> ListasControlDisponibles { get; } = [];
 
     [ObservableProperty] public partial OpcionTipoTransaccionCatalogo? EvalTipoTransaccionSeleccionado { get; set; }
+    [ObservableProperty] public partial OpcionListaControlCatalogo? ListaControlSeleccionada { get; set; }
 
     // Tab 0: Iniciar diligencia
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ResumenPersona))]
     public partial string PersonaId { get; set; } = string.Empty;
 
+    [ObservableProperty] public partial string SocioId { get; set; } = string.Empty;
     [ObservableProperty] public partial string IdentificacionPersonaBusqueda { get; set; } = string.Empty;
     [ObservableProperty] public partial string NombrePersonaEncontrada { get; private set; } = string.Empty;
     [ObservableProperty] public partial OpcionContrato? RolContraparte { get; set; }
@@ -165,17 +191,17 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
 
     [ObservableProperty] public partial string ResumenLicitud { get; private set; } = string.Empty;
 
-    public string ResumenPersona => FormatearResumenConNombre(PersonaId, NombrePersonaEncontrada, "Sin persona vinculada. Busca por cédula o RUC.");
-    public string ResumenLista => FormatearResumenOpcional(ListaId, "Sin lista de control vinculada (opcional).", "Lista de control");
-    public string ResumenArchivoLista => FormatearResumenOpcional(ArchivoListaId, "Sin archivo de consulta de lista (opcional).", "Archivo de consulta");
-    public string ResumenDiligenciaVinculada => FormatearResumenOpcional(DdId, "Sin diligencia vinculada. Inicia una o usa Precargar desde sesión.", "Diligencia vinculada");
-    public string ResumenArchivoConozca => FormatearResumenOpcional(ArchivoConozcaId, "Sin archivo Conozca adjunto (opcional).", "Archivo Conozca");
-    public string ResumenEvalSocio => FormatearResumenConNombre(EvalSocioId, NombreEvalPersonaEncontrada, "Opcional: busca por cédula o RUC o usa Precargar desde sesión.");
-    public string ResumenEvalPersona => FormatearResumenConNombre(EvalPersonaId, NombreEvalPersonaEncontrada, "Opcional: busca por cédula o RUC.");
-    public string ResumenEvalCuentaAhorro => FormatearResumenConNombre(EvalCuentaAhorroId, ResumenCuentaAhorroEncontrada, "Opcional: busca por número de cuenta de ahorro o usa Precargar desde sesión.");
+    public string ResumenPersona => FormatearResumenConNombre(PersonaId, NombrePersonaEncontrada, "Sin persona vinculada.");
+    public string ResumenLista => FormatearResumenOpcional(ListaId, "Sin lista de control vinculada.", "Lista de control");
+    public string ResumenArchivoLista => FormatearResumenOpcional(ArchivoListaId, "Sin archivo de consulta.", "Archivo de consulta");
+    public string ResumenDiligenciaVinculada => FormatearResumenOpcional(DdId, "Sin diligencia vinculada.", "Diligencia vinculada");
+    public string ResumenArchivoConozca => FormatearResumenOpcional(ArchivoConozcaId, "Sin archivo Conozca adjunto.", "Archivo Conozca");
+    public string ResumenEvalSocio => FormatearResumenConNombre(EvalSocioId, NombreEvalPersonaEncontrada, "Sin socio vinculado.");
+    public string ResumenEvalPersona => FormatearResumenConNombre(EvalPersonaId, NombreEvalPersonaEncontrada, "Sin persona vinculada.");
+    public string ResumenEvalCuentaAhorro => FormatearResumenConNombre(EvalCuentaAhorroId, ResumenCuentaAhorroEncontrada, "Sin cuenta de ahorro vinculada.");
     public string ResumenLicitudTransaccion => FormatearResumenOpcional(LicitudTransaccionId, "Sin transacción vinculada.", "Transacción vinculada");
-    public string ResumenLicitudContraparte => FormatearResumenOpcional(LicitudContraparteId, "Sin contraparte vinculada. Usa Precargar desde sesión.", "Contraparte vinculada");
-    public string ResumenLicitudArchivo => FormatearResumenOpcional(LicitudArchivoId, "Sin archivo de respaldo vinculado (opcional).", "Archivo de respaldo");
+    public string ResumenLicitudContraparte => FormatearResumenOpcional(LicitudContraparteId, "Sin contraparte vinculada.", "Contraparte vinculada");
+    public string ResumenLicitudArchivo => FormatearResumenOpcional(LicitudArchivoId, "Sin archivo de respaldo.", "Archivo de respaldo");
 
     private static string FormatearResumenOpcional(string valor, string vacio, string etiqueta) =>
         string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta}.";
@@ -220,11 +246,172 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
 
     partial void OnResumenCuentaAhorroEncontradaChanged(string value) => OnPropertyChanged(nameof(ResumenEvalCuentaAhorro));
 
+    partial void OnListaControlSeleccionadaChanged(OpcionListaControlCatalogo? value)
+    {
+        if (_actualizandoLista)
+        {
+            return;
+        }
+
+        ListaId = value?.ListaId ?? string.Empty;
+    }
+
     partial void OnEvalTipoTransaccionSeleccionadoChanged(OpcionTipoTransaccionCatalogo? value)
     {
         if (value is not null && (!string.IsNullOrWhiteSpace(value.TipoId) || string.IsNullOrWhiteSpace(EvalTipoTransaccionId)))
         {
             EvalTipoTransaccionId = value.TipoId;
+        }
+    }
+
+    private void AlCambiarTextoContraparte(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
+            return;
+        }
+
+        _busquedaContraparteCts?.Cancel();
+        if (!string.Equals(BuscadorContraparte.Texto, _textoContraparteConfirmado, StringComparison.Ordinal))
+        {
+            _textoContraparteConfirmado = null;
+            PersonaId = SocioId = NombrePersonaEncontrada = string.Empty;
+        }
+    }
+
+    private void AlCambiarTextoEvaluacion(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
+            return;
+        }
+
+        _busquedaEvaluacionCts?.Cancel();
+        if (!string.Equals(BuscadorEvaluacion.Texto, _textoEvaluacionConfirmado, StringComparison.Ordinal))
+        {
+            _textoEvaluacionConfirmado = null;
+            EvalPersonaId = EvalSocioId = NombreEvalPersonaEncontrada = string.Empty;
+        }
+    }
+
+    private Task SeleccionarContraparteAsync(OpcionBusquedaSocio opcion)
+    {
+        if (UsuarioActualId is null || !PuedeEditar || string.IsNullOrWhiteSpace(opcion.PersonaId))
+        {
+            return Task.CompletedTask;
+        }
+
+        _busquedaContraparteCts?.Cancel();
+        _textoContraparteConfirmado = opcion.Identificacion;
+        BuscadorContraparte.Texto = opcion.Identificacion;
+        IdentificacionPersonaBusqueda = opcion.Identificacion;
+        PersonaId = opcion.PersonaId;
+        SocioId = opcion.SocioId;
+        NombrePersonaEncontrada = opcion.NombreCompleto;
+        if (!string.IsNullOrWhiteSpace(opcion.SocioId))
+        {
+            Canal.Operativo.UltimoSocioId = opcion.SocioId;
+        }
+
+        AvisarExito($"Persona seleccionada: {opcion.NombreCompleto}.");
+        return Task.CompletedTask;
+    }
+
+    private async Task BuscarTextoContraparteAsync(string texto)
+    {
+        if (UsuarioActualId is null || !PuedeEditar)
+        {
+            return;
+        }
+
+        IdentificacionPersonaBusqueda = texto;
+        _busquedaContraparteCts?.Cancel();
+        _busquedaContraparteCts?.Dispose();
+        _busquedaContraparteCts = new CancellationTokenSource();
+        var token = _busquedaContraparteCts.Token;
+
+        try
+        {
+            await BuscarPersonaPorDocumentoAsync(
+                texto,
+                () => BuscadorContraparte.Texto,
+                socio =>
+                {
+                    _textoContraparteConfirmado = BuscadorContraparte.Texto;
+                    PersonaId = socio.PersonaId;
+                    SocioId = socio.SocioId ?? string.Empty;
+                    NombrePersonaEncontrada = socio.NombreCompleto;
+                    if (socio.EsSocio && !string.IsNullOrWhiteSpace(socio.SocioId))
+                    {
+                        Canal.Operativo.UltimoSocioId = socio.SocioId;
+                    }
+                },
+                token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Se inició otra búsqueda o se editó el criterio.
+        }
+    }
+
+    private Task SeleccionarEvaluacionAsync(OpcionBusquedaSocio opcion)
+    {
+        if (UsuarioActualId is null || !PuedeEditar || string.IsNullOrWhiteSpace(opcion.PersonaId))
+        {
+            return Task.CompletedTask;
+        }
+
+        _busquedaEvaluacionCts?.Cancel();
+        _textoEvaluacionConfirmado = opcion.Identificacion;
+        BuscadorEvaluacion.Texto = opcion.Identificacion;
+        IdentificacionEvalBusqueda = opcion.Identificacion;
+        EvalPersonaId = opcion.PersonaId;
+        EvalSocioId = opcion.SocioId;
+        NombreEvalPersonaEncontrada = opcion.NombreCompleto;
+        if (!string.IsNullOrWhiteSpace(opcion.SocioId))
+        {
+            Canal.Operativo.UltimoSocioId = opcion.SocioId;
+        }
+
+        AvisarExito($"Persona seleccionada: {opcion.NombreCompleto}.");
+        return Task.CompletedTask;
+    }
+
+    private async Task BuscarTextoEvaluacionAsync(string texto)
+    {
+        if (UsuarioActualId is null || !PuedeEditar)
+        {
+            return;
+        }
+
+        IdentificacionEvalBusqueda = texto;
+        _busquedaEvaluacionCts?.Cancel();
+        _busquedaEvaluacionCts?.Dispose();
+        _busquedaEvaluacionCts = new CancellationTokenSource();
+        var token = _busquedaEvaluacionCts.Token;
+
+        try
+        {
+            await BuscarPersonaPorDocumentoAsync(
+                texto,
+                () => BuscadorEvaluacion.Texto,
+                socio =>
+                {
+                    _textoEvaluacionConfirmado = BuscadorEvaluacion.Texto;
+                    EvalPersonaId = socio.PersonaId;
+                    if (socio.EsSocio && !string.IsNullOrWhiteSpace(socio.SocioId))
+                    {
+                        EvalSocioId = socio.SocioId;
+                        Canal.Operativo.UltimoSocioId = socio.SocioId;
+                    }
+
+                    NombreEvalPersonaEncontrada = socio.NombreCompleto;
+                },
+                token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Se inició otra búsqueda o se editó el criterio.
         }
     }
 
@@ -236,6 +423,11 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
         }
 
         var (tipos, aviso) = await ConsultasRapidasCanal.ListarTiposTransaccionAsync(Canal, Plazo(), ct);
+        if (ct.IsCancellationRequested)
+        {
+            return;
+        }
+
         TiposTransaccionDisponibles.Clear();
         TiposTransaccionDisponibles.Add(new OpcionTipoTransaccionCatalogo(string.Empty, "Sin tipo de transacción asignado"));
         foreach (var tipo in tipos)
@@ -247,9 +439,67 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
             ? TiposTransaccionDisponibles.FirstOrDefault()
             : TiposTransaccionDisponibles.FirstOrDefault(x => string.Equals(x.TipoId, EvalTipoTransaccionId, StringComparison.OrdinalIgnoreCase));
 
+        await CargarListasControlAsync(ct);
+
         if (!string.IsNullOrWhiteSpace(aviso))
         {
             PublicarAviso(TipoNotificacion.Advertencia, aviso);
+        }
+    }
+
+    private async Task CargarListasControlAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var llamada = Cliente.ConsultarElementosDeLavadoAsync(
+                new ConsultarElementosDeLavadoSolicitud(),
+                deadline: Plazo(),
+                cancellationToken: ct);
+            var respuesta = await llamada.ResponseAsync;
+            if (ct.IsCancellationRequested || !respuesta.Exito)
+            {
+                return;
+            }
+
+            _actualizandoLista = true;
+            try
+            {
+                ListasControlDisponibles.Clear();
+                ListasControlDisponibles.Add(new OpcionListaControlCatalogo(string.Empty, "Sin lista de control"));
+                foreach (var lista in respuesta.ListasControl)
+                {
+                    ListasControlDisponibles.Add(new OpcionListaControlCatalogo(
+                        lista.ListaId,
+                        $"{lista.Fuente} · {lista.FechaVersion}"));
+                }
+
+                if (string.IsNullOrWhiteSpace(ListaId))
+                {
+                    ListaControlSeleccionada = ListasControlDisponibles.FirstOrDefault();
+                }
+                else
+                {
+                    var vigente = ListasControlDisponibles.FirstOrDefault(
+                        x => string.Equals(x.ListaId, ListaId, StringComparison.OrdinalIgnoreCase));
+                    ListaControlSeleccionada = vigente;
+                    if (vigente is null)
+                    {
+                        ListaId = string.Empty;
+                    }
+                }
+            }
+            finally
+            {
+                _actualizandoLista = false;
+            }
+        }
+        catch (RpcException)
+        {
+            // No bloquea la apertura de la pantalla si el catálogo de listas no está disponible.
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // Cancelación al cerrar o cambiar de pantalla.
         }
     }
 
@@ -657,9 +907,33 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
             ct);
     }
 
+    protected override void AlCambiarUsuario()
+    {
+        base.AlCambiarUsuario();
+        _busquedaContraparteCts?.Cancel();
+        _busquedaEvaluacionCts?.Cancel();
+        CancelarConsultaActiva(BuscarPersonaCommand, BuscarEvalPersonaOSocioCommand, BuscarCuentaAhorroEvalCommand);
+    }
+
+    protected override void AlLiberar()
+    {
+        BuscadorContraparte.PropertyChanged -= AlCambiarTextoContraparte;
+        BuscadorEvaluacion.PropertyChanged -= AlCambiarTextoEvaluacion;
+        _busquedaContraparteCts?.Cancel();
+        _busquedaContraparteCts?.Dispose();
+        _busquedaContraparteCts = null;
+        _busquedaEvaluacionCts?.Cancel();
+        _busquedaEvaluacionCts?.Dispose();
+        _busquedaEvaluacionCts = null;
+        CancelarConsultaActiva(BuscarPersonaCommand, BuscarEvalPersonaOSocioCommand, BuscarCuentaAhorroEvalCommand);
+        base.AlLiberar();
+    }
+
     protected override void LimpiarFormulario()
     {
-        PersonaId = IdentificacionPersonaBusqueda = NombrePersonaEncontrada =
+        _textoContraparteConfirmado = _textoEvaluacionConfirmado = null;
+        BuscadorContraparte.Texto = BuscadorEvaluacion.Texto = string.Empty;
+        PersonaId = SocioId = IdentificacionPersonaBusqueda = NombrePersonaEncontrada =
             Disparador = Medidas = ListaId = ArchivoListaId = ResumenDiligencia =
             DdId = CiudadInicio = FechaInicio = CodigoCiiu = ActividadEconomica =
             IngresoMensualTexto = ActivosTexto = PasivosTexto = PatrimonioTexto = OrigenFondos =
@@ -675,6 +949,16 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel(CanalServi
         VersionFormato = "1.0";
         MetodologiaVersionTexto = "1";
         RolContraparte = TipoDiligencia = CategoriaPep = FormaLicitud = null;
+        _actualizandoLista = true;
+        try
+        {
+            ListaControlSeleccionada = ListasControlDisponibles.FirstOrDefault();
+        }
+        finally
+        {
+            _actualizandoLista = false;
+        }
+
         EvalTipoTransaccionSeleccionado = TiposTransaccionDisponibles.FirstOrDefault();
         ExisteSospecha = CoincidenciaLista = EsPep = DeclaraConflictoInteres = ConObservaciones = EvaluarTopeResu = false;
         AutorizaVerificacion = DeclaracionVeracidad = true;

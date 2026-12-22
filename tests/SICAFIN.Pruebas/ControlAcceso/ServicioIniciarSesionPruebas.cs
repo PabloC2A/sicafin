@@ -188,7 +188,7 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
             await loginVm.Conexion.VerificarConexionCommand.ExecuteAsync(null);
             Assert.Contains("respondió mediante gRPC sobre TLS", loginVm.Conexion.Estado, StringComparison.Ordinal);
 
-            var respuestaComun = canal.Cliente<ClienteComunCrudo>().ConsultarEstado(Guid.CreateVersion7(), ct);
+            var respuestaComun = canal.ClienteConFabrica(static invocador => new ClienteComunCrudo(invocador)).ConsultarEstado(Guid.CreateVersion7(), ct);
             Assert.Empty(respuestaComun);
 
             // Verificación en base de datos cifrada y logs
@@ -967,7 +967,7 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
             const string mensajeEsperado =
                 "No se pudo iniciar sesión. Verifique sus credenciales. Si el problema persiste, contacte al administrador.";
             string[] usuariosPrueba = ["usuario.inexistente", "cajero.bloqueado", "cajero.baja", "sistema"];
-            var clienteCrudo = canal.Cliente<ClienteSeguridadCrudo>();
+            var clienteCrudo = canal.ClienteConFabrica(static invocador => new ClienteSeguridadCrudo(invocador));
             var loginVm = new PantallaAdministracionViewModel(canal);
 
             foreach (var nombre in usuariosPrueba)
@@ -1072,11 +1072,16 @@ public sealed class ServicioIniciarSesionPruebas : BaseDePrueba
 
     [Fact]
     [Trait("Criterio", "SCRUM-31/CA-1")]
-    public async Task IniciarSesion_PlazoVencidoSegunRelojDelCanal_NoEnviaSolicitud()
+    public async Task IniciarSesion_PlazoVencido_NoEnviaSolicitud()
     {
         var manejador = new ManejadorGrpcSimulado(StatusCode.Internal);
         using var canal = new CanalServicio(manejador, reloj: new FakeTimeProvider(DateTimeOffset.UnixEpoch));
-        var login = new PantallaAdministracionViewModel(canal) { NombreUsuario = "operador", Contrasenia = "clave" };
+        var login = new PantallaAdministracionViewModel(canal)
+        {
+            NombreUsuario = "operador",
+            Contrasenia = "clave",
+            PlazoInicioSesion = TimeSpan.FromSeconds(-1),
+        };
         await login.IniciarSesionCommand.ExecuteAsync(null);
         Assert.False(manejador.RecibioSolicitud);
         Assert.Equal("No se pudo completar el inicio de sesión. Compruebe la conexión con el servidor e intente nuevamente.", login.MensajeError);

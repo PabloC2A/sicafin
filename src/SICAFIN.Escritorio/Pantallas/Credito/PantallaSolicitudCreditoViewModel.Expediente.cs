@@ -60,7 +60,7 @@ public sealed partial class PantallaSolicitudCreditoViewModel
                 _expedienteConsultado = true;
                 _solicitudExpedienteConsultada = r.SolicitudId;
                 Canal.Operativo.UltimaSolicitudCreditoId = r.SolicitudId;
-                ResumenExpediente = $"Expediente {EstadoListadoCredito.ReferenciaCorta(r.ExpedienteCreditoId)} ({EstadoListadoCredito.EtiquetaExpediente(r.Estado)}) · Faltantes: {r.DocumentosFaltantes.Count}"
+                ResumenExpediente = $"Expediente {FormatosOperativos.ReferenciaCortaUuid(r.ExpedienteCreditoId)} ({EstadoListadoCredito.EtiquetaExpediente(r.Estado)}) · Faltantes: {r.DocumentosFaltantes.Count}"
                     + (string.IsNullOrWhiteSpace(r.FechaCierre) ? string.Empty : $" · Cierre {FechaVisible.Formatear(r.FechaCierre)}");
 
                 _adjuntos.Clear();

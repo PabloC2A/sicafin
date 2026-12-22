@@ -13,22 +13,25 @@ public sealed partial class PantallaSupervisionCaja : UserControl
     public PantallaSupervisionCaja()
     {
         InitializeComponent();
-        DataContextChanged += (_, _) => ActualizarSelector();
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
         _adjunta = true;
+        DataContextChanged += AlCambiarModelo;
         ActualizarSelector();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         _adjunta = false;
+        DataContextChanged -= AlCambiarModelo;
         ActualizarSelector();
         base.OnDetachedFromVisualTree(e);
     }
+
+    private void AlCambiarModelo(object? sender, EventArgs e) => ActualizarSelector();
 
     private void ActualizarSelector()
     {
@@ -41,6 +44,7 @@ public sealed partial class PantallaSupervisionCaja : UserControl
         if (_modelo is not null && _selector is not null)
         {
             _modelo.DesconectarSelectorActa(_selector);
+            _modelo.AlDesmontarVista();
         }
 
         _modelo = modelo;

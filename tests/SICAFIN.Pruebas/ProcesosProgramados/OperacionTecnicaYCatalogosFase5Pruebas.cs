@@ -89,6 +89,13 @@ public sealed class OperacionTecnicaYCatalogosFase5Pruebas
                 Assert.DoesNotContain(vista.GetVisualDescendants().OfType<Button>(),
                     b => Equals(b.Content, "Precargar desde sesión"));
             }, 1280, 900);
+
+            cumplimiento.AbrirCuentasInactivasCommand.Execute(null);
+            Assert.IsType<FormularioCuentasInactivas>(cumplimiento.ModeloFormularioFlotante);
+            cumplimiento.AbrirReclasificarGrupoCommand.Execute(null);
+            Assert.IsType<FormularioReclasificarGrupo>(cumplimiento.ModeloFormularioFlotante);
+            cumplimiento.AbrirEvaluarReglasCommand.Execute(null);
+            Assert.IsType<FormularioEvaluarReglas>(cumplimiento.ModeloFormularioFlotante);
         });
 
     [Fact]

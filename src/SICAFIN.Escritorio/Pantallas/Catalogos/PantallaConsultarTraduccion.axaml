@@ -9,7 +9,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaConsultarTraduccion"
              x:DataType="pan:PantallaConsultarTraduccionViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Consultar traducción de códigos"
                                RutaNavegacion="Inicio › Administración › Sistema › Catálogos › Consultar traducción de códigos"
                                Subtitulo="Consulte qué código externo corresponde en la fecha del hecho, sin modificar el catálogo." />

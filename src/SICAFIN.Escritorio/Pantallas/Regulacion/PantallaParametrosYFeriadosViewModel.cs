@@ -222,7 +222,17 @@ public partial class PantallaParametrosYFeriadosViewModel : PantallaOperativaVie
         {
             TasaMaxNormaId = value.NormaId;
         }
+
+        AlCambiarNormaTasa(value);
     }
+
+    /// <summary>Permite a las pantallas derivadas precargar datos dependientes de la norma de tasa seleccionada.</summary>
+    protected virtual void AlCambiarNormaTasa(OpcionNormaCatalogo? norma)
+    {
+    }
+
+    /// <summary>Permite a las pantallas derivadas recargar sus listados tras guardar una norma regulatoria.</summary>
+    protected virtual Task RecargarTrasGuardarAsync(CancellationToken ct) => Task.CompletedTask;
 
     partial void OnAlivioNormaSeleccionadaChanged(OpcionNormaCatalogo? value)
     {

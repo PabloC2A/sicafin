@@ -26,6 +26,13 @@ public sealed record FilaEstadoFinancieroTabla(
     public string TipoVisible => PantallaEstadosFinancierosViewModel.EtiquetaTipo(TipoEstado);
     public string EstadoVisible => PantallaEstadosFinancierosViewModel.EtiquetaEstado(Estado);
     public string ReferenciaVisible => $"Referencia {PantallaEstadosFinancierosViewModel.Referencia(ReporteEmitidoId)}";
+    public string TipoEstadoSemantico => Estado.Trim().ToUpperInvariant() switch
+    {
+        "FIRMADO" or "ACEPTADO" => "exito",
+        "REEMPLAZADO" or "RECHAZADO" => "inactivo",
+        "EMITIDO" or "GENERADO" or "VALIDADO" or "ENVIADO" => "informativo",
+        _ => "inactivo",
+    };
 }
 
 public sealed record TipoEstadoFinanciero(string Codigo, string Etiqueta);

@@ -168,7 +168,8 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
         }
         catch (InvalidDataException ex)
         {
-            Mensaje = ex.Message;
+            Trace.TraceWarning("Archivo de reporte inválido al exportar: {0}", ex.GetType().Name);
+            Mensaje = "No se pudo validar el archivo del reporte. Verifique la ruta, el formato y la extensión e intente nuevamente.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
@@ -338,7 +339,8 @@ public sealed partial class VistaPreviaReporteViewModel : ObservableObject
         }
         catch (InvalidDataException ex)
         {
-            Mensaje = ex.Message;
+            Trace.TraceWarning("Archivo de reporte inválido al imprimir: {0}", ex.GetType().Name);
+            Mensaje = "No se pudo validar el archivo del reporte. Verifique la ruta, el formato y la extensión e intente nuevamente.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException or ArgumentException)
         {

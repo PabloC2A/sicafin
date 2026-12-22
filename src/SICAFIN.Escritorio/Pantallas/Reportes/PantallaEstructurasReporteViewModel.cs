@@ -20,9 +20,10 @@ public sealed record FilaEstructuraCatalogoTabla(
     string Aplicabilidad,
     string VigenteDesde,
     int CantidadCampos,
-    int CantidadReglasCuadre)
+    int CantidadReglasCuadre) : IOpcionEtiqueta
 {
     public string EnteId { get; init; } = string.Empty;
+    public string Etiqueta => Codigo;
 
     public string FormatoVisible => Formato switch { "ZIP_XML_MD5" => "ZIP · XML y MD5", "XML_UAFE" => "XML UAFE", "ZIP" => "ZIP", _ => "Otro formato" };
 }
@@ -59,9 +60,15 @@ public sealed record FilaValorReglaEntrada(
 }
 
 /// <summary>Resultado confirmado durante la sesión actual.</summary>
-public sealed record FilaResultadoEstructuraSesion(string Tipo, string Referencia, string Fecha, string Resultado);
-public sealed record OpcionEnteRegulador(string Id, string Etiqueta);
-public sealed record OpcionCatalogoEstructura(string Id, string Etiqueta);
+public sealed record FilaResultadoEstructuraSesion(string Tipo, string Referencia, string Fecha, string Resultado)
+{
+    public string TipoEstadoSemantico => Resultado.Contains("error", StringComparison.OrdinalIgnoreCase)
+        || Resultado.Contains("rechaz", StringComparison.OrdinalIgnoreCase) ? "rechazada"
+        : Resultado.Contains("confirm", StringComparison.OrdinalIgnoreCase)
+            || Resultado.Contains("generad", StringComparison.OrdinalIgnoreCase) ? "aprobada" : "pendiente";
+}
+public sealed record OpcionEnteRegulador(string Id, string Etiqueta) : IOpcionEtiqueta;
+public sealed record OpcionCatalogoEstructura(string Id, string Etiqueta) : IOpcionEtiqueta;
 
 /// <summary>Resultado de validación de cuadre devuelto al preparar una estructura.</summary>
 public sealed record FilaResultadoCuadreTabla(
@@ -73,6 +80,12 @@ public sealed record FilaResultadoCuadreTabla(
     string Resultado)
 {
     public bool TieneDiferencia => Resultado is "DIFERENCIA" or "NO_CUADRA" or "INCONSISTENTE";
+    public string TipoEstadoSemantico => Resultado switch
+    {
+        "CUADRA" or "OK" or "VALIDO" => "aprobada",
+        "DIFERENCIA" or "NO_CUADRA" or "INCONSISTENTE" => "rechazada",
+        _ => "pendiente"
+    };
     public string ResultadoVisible => Resultado switch
     {
         "CUADRA" or "OK" or "VALIDO" => "Conforme",

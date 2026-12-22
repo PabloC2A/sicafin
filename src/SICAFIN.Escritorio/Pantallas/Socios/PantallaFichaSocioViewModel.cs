@@ -12,6 +12,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario modal para agregar o editar un contacto del socio.</summary>
+public sealed record FormularioContactoSocio(PantallaFichaSocioViewModel Pantalla);
+
 /// <summary>Consulta una ficha y gestiona sus contactos registrados.</summary>
 public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : PantallaPersonaBaseViewModel(canal)
 {
@@ -164,8 +167,18 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
     [ObservableProperty]
     public partial bool Principal { get; set; }
 
-    [ObservableProperty]
-    public partial bool MostrarEditorContacto { get; private set; }
+    /// <summary>Indica si el modal de contacto está abierto.</summary>
+    public bool MostrarEditorContacto => MostrarFormularioFlotante && ModeloFormularioFlotante is FormularioContactoSocio;
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(MostrarFormularioFlotante) or nameof(ModeloFormularioFlotante))
+        {
+            OnPropertyChanged(nameof(MostrarEditorContacto));
+        }
+    }
 
     [RelayCommand]
     private void AbrirNuevoContacto()
@@ -176,8 +189,7 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
         }
 
         NuevoContacto();
-        Mensaje = null;
-        MostrarEditorContacto = true;
+        AbrirModalFlotante(new FormularioContactoSocio(this), 580);
     }
 
     [RelayCommand]
@@ -189,8 +201,7 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
         }
 
         OnContactoSeleccionadoChanged(ContactoSeleccionado);
-        Mensaje = null;
-        MostrarEditorContacto = true;
+        AbrirModalFlotante(new FormularioContactoSocio(this), 580);
     }
 
     [RelayCommand]
@@ -201,7 +212,7 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
             return;
         }
 
-        MostrarEditorContacto = false;
+        CerrarFormularioFlotante();
         OnContactoSeleccionadoChanged(ContactoSeleccionado);
         Mensaje = null;
     }
@@ -343,6 +354,7 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
 
         if (confirmada && generacion == _generacion)
         {
+            CerrarFormularioFlotanteAlExito();
             Ocupado = true;
             try
             {
@@ -398,7 +410,10 @@ public sealed partial class PantallaFichaSocioViewModel(CanalServicio canal) : P
 
     private void LimpiarResultado()
     {
-        MostrarEditorContacto = false;
+        if (MostrarEditorContacto)
+        {
+            CerrarFormularioFlotanteAlExito();
+        }
         NuevoContacto();
         Persona = null;
         FilaFicha = null;

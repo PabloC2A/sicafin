@@ -13,6 +13,12 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario modal para registrar una solicitud de derechos LOPDP.</summary>
 public sealed record FormularioDerechoTitular(PantallaDerechosTitularViewModel Pantalla);
 
+/// <summary>Formulario modal para registrar la respuesta motivada a una solicitud LOPDP.</summary>
+public sealed record FormularioResponderDerechoTitular(PantallaDerechosTitularViewModel Pantalla);
+
+/// <summary>Formulario modal para exportar datos de portabilidad de una solicitud LOPDP.</summary>
+public sealed record FormularioPortabilidadTitular(PantallaDerechosTitularViewModel Pantalla);
+
 /// <summary>Atención de derechos del titular LOPDP y exportación estructurada de portabilidad.</summary>
 public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativaViewModel, IPantalla
 {
@@ -165,6 +171,58 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
         {
             AbrirModalFlotante(new FormularioDerechoTitular(this));
         }
+    }
+
+    [RelayCommand]
+    private void AbrirResponderSolicitud(FilaTexto? fila)
+    {
+        if (!PuedeEscribir)
+        {
+            return;
+        }
+
+        if (fila?.Id is { Length: > 0 } id)
+        {
+            TablaSolicitudes.Seleccionada = fila;
+            if (RespSolicitudDerechoId != id)
+            {
+                SeleccionarSolicitud(id);
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(RespSolicitudDerechoId))
+        {
+            AvisarError("Seleccione una solicitud en la tabla.");
+            return;
+        }
+
+        AbrirModalFlotante(new FormularioResponderDerechoTitular(this));
+    }
+
+    [RelayCommand]
+    private void AbrirPortabilidad(FilaTexto? fila)
+    {
+        if (!PuedeEscribir)
+        {
+            return;
+        }
+
+        if (fila?.Id is { Length: > 0 } id)
+        {
+            TablaSolicitudes.Seleccionada = fila;
+            if (ExpSolicitudDerechoId != id)
+            {
+                SeleccionarSolicitud(id);
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(ExpSolicitudDerechoId))
+        {
+            AvisarError("Seleccione una solicitud en la tabla.");
+            return;
+        }
+
+        AbrirModalFlotante(new FormularioPortabilidadTitular(this));
     }
 
     [RelayCommand]
@@ -360,6 +418,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
                 r =>
                 {
                     Canal.Operativo.UltimaSolicitudDerechoId = r.Solicitud.SolicitudDerechoId;
+                    CerrarFormularioFlotanteAlExito();
                     AvisarExito($"Respuesta registrada ({OpcionContrato.EtiquetaDe(Resultados, r.Solicitud.Resultado, "Pendiente")}).");
                 },
                 ct),
@@ -444,6 +503,7 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
             && await GuardarArchivoConResultadoAsync(_nombreExportado, _bytesExportados, ct))
         {
             ConfirmacionExportacion = "derechos-guardar";
+            CerrarFormularioFlotanteAlExito();
         }
     }
 
@@ -508,7 +568,9 @@ public sealed partial class PantallaDerechosTitularViewModel : PantallaOperativa
     /// <summary>Persona vinculada al formulario.</summary>
     public string ResumenSocio => !string.IsNullOrWhiteSpace(NombreSocioEncontrado)
         ? NombreSocioEncontrado
-        : string.IsNullOrWhiteSpace(SocioId) ? "Busque por identificación." : $"Socio seleccionado · {FormatosOperativos.FormatearReferencia(SocioId, FormatosOperativos.EstiloReferencia.UuidMinusculas)}";
+        : string.IsNullOrWhiteSpace(SocioId)
+            ? "Sin titular seleccionado. Ingrese el documento y presione Enter o buscar."
+            : $"Socio seleccionado · {FormatosOperativos.FormatearReferencia(SocioId, FormatosOperativos.EstiloReferencia.UuidMinusculas)}";
 
     partial void OnIdentificacionSocioBusquedaChanged(string value)
     {

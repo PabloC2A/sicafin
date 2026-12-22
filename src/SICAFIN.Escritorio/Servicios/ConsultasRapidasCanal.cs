@@ -36,7 +36,7 @@ public sealed record OpcionProductoCreditoCatalogo(
     long MontoMinimoCentavos,
     long MontoMaximoCentavos,
     int PlazoMaxMeses,
-    int GarantesRequeridos)
+    int GarantesRequeridos) : IOpcionEtiqueta
 {
     /// <summary>Etiqueta legible para listas desplegables.</summary>
     public string Etiqueta =>
@@ -47,7 +47,7 @@ public sealed record OpcionProductoCreditoCatalogo(
 public sealed record OpcionCajaCatalogo(string CajaId, string Etiqueta, bool EsFondo);
 
 /// <summary>Opción legible de usuario activo del sistema para selección de testigo o supervisor.</summary>
-public sealed record OpcionUsuarioCatalogo(string UsuarioId, string Etiqueta);
+public sealed record OpcionUsuarioCatalogo(string UsuarioId, string Etiqueta) : IOpcionEtiqueta;
 
 /// <summary>Opción legible de parroquia para destino territorial del crédito.</summary>
 public sealed record OpcionParroquiaCatalogo(string ParroquiaId, string Etiqueta);
@@ -59,22 +59,22 @@ public sealed record OpcionOrganoCatalogo(string OrganoId, string Etiqueta);
 public sealed record OpcionSesionOrganoCatalogo(string SesionId, string Etiqueta);
 
 /// <summary>Opción legible de resolución institucional vigente.</summary>
-public sealed record OpcionResolucionOrganoCatalogo(string ResolucionId, string Etiqueta);
+public sealed record OpcionResolucionOrganoCatalogo(string ResolucionId, string Etiqueta) : IOpcionEtiqueta;
 
 /// <summary>Opción legible de consentimiento otorgado por la persona (incluye archivo de respaldo).</summary>
 public sealed record OpcionConsentimientoCatalogo(string ConsentimientoId, string Etiqueta, string ArchivoId);
 
 /// <summary>Opción legible de cuenta contable vigente de movimiento.</summary>
-public sealed record OpcionCuentaContableCatalogo(string CuentaContableId, string Etiqueta);
+public sealed record OpcionCuentaContableCatalogo(string CuentaContableId, string Etiqueta) : IOpcionEtiqueta;
 
 /// <summary>Opción legible de vínculo común institucional.</summary>
 public sealed record OpcionVinculoComunCatalogo(string VinculoId, string Etiqueta);
 
 /// <summary>Opción legible de tipo de transacción contable/operativa.</summary>
-public sealed record OpcionTipoTransaccionCatalogo(string TipoId, string Etiqueta);
+public sealed record OpcionTipoTransaccionCatalogo(string TipoId, string Etiqueta) : IOpcionEtiqueta;
 
 /// <summary>Opción legible de norma regulatoria vigente.</summary>
-public sealed record OpcionNormaCatalogo(string NormaId, string Etiqueta);
+public sealed record OpcionNormaCatalogo(string NormaId, string Etiqueta) : IOpcionEtiqueta;
 
 /// <summary>
 /// Consultas auxiliares no bloqueantes compartidas entre pantallas operativas (socios y productos vigentes).

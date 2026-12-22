@@ -13,6 +13,9 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario lateral para generar un expediente ROS local.</summary>
 public sealed record FormularioGenerarRos(PantallaReportesRosViewModel Pantalla);
 
+/// <summary>Formulario modal para registrar la constancia manual de envío de un ROS.</summary>
+public sealed record FormularioConstanciaEnvioRos(PantallaReportesRosViewModel Pantalla);
+
 /// <summary>Generación local del expediente ROS y registro de constancia manual ante la UAFE.</summary>
 public sealed partial class PantallaReportesRosViewModel : PantallaOperativaViewModel, IPantalla
 {
@@ -98,27 +101,27 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
 
     public string ResumenRosSeleccionado => FormatearResumenOpcional(
         RosId,
-        "Sin ROS seleccionado. Elige una fila de la tabla o usa Precargar desde sesión.",
+        "Sin ROS seleccionado.",
         "ROS seleccionado");
 
     public string ResumenAlertaLavado => FormatearResumenOpcional(
         AlertaLavadoId,
-        "Sin alerta de lavado vinculada (opcional). Usa Precargar desde sesión.",
+        "Sin alerta de lavado vinculada.",
         "Alerta de lavado");
 
     public string ResumenReporteEmitido => FormatearResumenOpcional(
         ReporteEmitidoId,
-        "Sin reporte emitido vinculado (opcional).",
+        "Sin reporte emitido vinculado.",
         "Reporte emitido");
 
     public string ResumenContraparte => FormatearResumenOpcional(
         ContraparteId,
-        "Sin contraparte vinculada (opcional). Usa Precargar desde sesión.",
+        "Sin contraparte vinculada.",
         "Contraparte vinculada");
 
     public string ResumenSenal => FormatearResumenOpcional(
         SenalId,
-        "Sin señal de alerta vinculada (opcional).",
+        "Sin señal de alerta vinculada.",
         "Señal de alerta");
 
     private static string FormatearResumenOpcional(string valor, string vacio, string etiqueta) =>
@@ -147,7 +150,16 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
             return;
         }
 
-        var (sesiones, _, aviso) = await ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        var sesionesTask = ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
+        var consultaTask = ConsultarRosCommand.CanExecute(null) ? ConsultarRosCommand.ExecuteAsync(null) : Task.CompletedTask;
+        await Task.WhenAll(sesionesTask, consultaTask);
+
+        if (ct.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var (sesiones, _, aviso) = await sesionesTask;
         SesionesDisponibles.Clear();
         SesionesDisponibles.Add(new OpcionSesionOrganoCatalogo(string.Empty, "Sin sesión de comité seleccionada"));
         foreach (var sesion in sesiones)
@@ -176,6 +188,30 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
         {
             AbrirDrawerFlotante(new FormularioGenerarRos(this));
         }
+    }
+
+    [RelayCommand]
+    private void AbrirConstanciaEnvioRos(FilaTexto? fila)
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        if (fila?.Id is { Length: > 0 } id)
+        {
+            TablaRos.Seleccionada = fila;
+            RosId = id;
+            Canal.Operativo.UltimoRosId = id;
+        }
+
+        if (string.IsNullOrWhiteSpace(RosId))
+        {
+            AvisarError("Seleccione un reporte ROS de la tabla para registrar su constancia.");
+            return;
+        }
+
+        AbrirModalFlotante(new FormularioConstanciaEnvioRos(this), 620);
     }
 
     [RelayCommand]
@@ -334,6 +370,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
                     r =>
                     {
                         ResumenRos = $"ROS de referencia {FormatosOperativos.FormatearReferencia(r.RosId, FormatosOperativos.EstiloReferencia.CompactaConElipsis)} · Constancia manual registrada el {FechaVisible.Formatear(r.FechaEnvio)} · N.º UAFE {r.NumeroUafe} · En plazo: {(r.DentroDePlazo ? "Sí" : "No")}.";
+                        CerrarFormularioFlotanteAlExito();
                         AvisarExito("Constancia manual de envío ROS registrada.");
                     },
                     ct);

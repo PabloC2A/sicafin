@@ -70,6 +70,7 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
     [NotifyPropertyChangedFor(nameof(ResumenEjercicioEjecucion))]
     public partial string EjercicioEjecucionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string MesEjecucionTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string TextoBusquedaPartidas { get; set; } = string.Empty;
     [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaEjecucionSeleccionada { get; set; }
     [ObservableProperty] public partial string CuentaEjecucionId { get; set; } = string.Empty;
     [ObservableProperty] public partial bool EjecucionPreliminar { get; private set; }
@@ -330,7 +331,7 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
 
                 TotalPresupuestadoTexto = FormatosOperativos.FormatearDolares(r.TotalPresupuestado?.Centavos ?? 0);
                 TotalEjecutadoTexto = FormatosOperativos.FormatearDolares(r.TotalEjecutado?.Centavos ?? 0);
-                PaginadorEjecucion.RefrescarFuente(_partidasEjecucion);
+                AplicarFiltroPartidas();
                 EjecucionPreliminar = r.EsPreliminar;
                 ResumenEjecucion =
                     $"Ejercicio {r.Anio} · Presupuestado {FormatosOperativos.FormatearDolares(r.TotalPresupuestado?.Centavos ?? 0)} · " +
@@ -349,6 +350,29 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
     partial void OnEjercicioEjecucionIdChanged(string value) => InvalidarConsultaPorFiltro();
     partial void OnCuentaEjecucionIdChanged(string value) => InvalidarConsultaPorFiltro();
     partial void OnMesEjecucionTextoChanged(string value) => InvalidarConsultaPorFiltro();
+    partial void OnTextoBusquedaPartidasChanged(string value) => AplicarFiltroPartidas();
+
+    [RelayCommand]
+    private void AplicarFiltroPartidasManual() => AplicarFiltroPartidas();
+
+    [RelayCommand]
+    private void LimpiarBusquedaPartidas() => TextoBusquedaPartidas = string.Empty;
+
+    private void AplicarFiltroPartidas()
+    {
+        var termino = TextoBusquedaPartidas.Trim();
+        IEnumerable<FilaEjecucionPresupuestoTabla> partidas = termino.Length == 0
+            ? _partidasEjecucion
+            : _partidasEjecucion.Where(x =>
+                x.CodigoCuenta.Contains(termino, StringComparison.OrdinalIgnoreCase)
+                || x.NombreCuenta.Contains(termino, StringComparison.OrdinalIgnoreCase)
+                || x.Mes.ToString(System.Globalization.CultureInfo.InvariantCulture).Contains(termino, StringComparison.OrdinalIgnoreCase)
+                || x.Presupuestado.Contains(termino, StringComparison.OrdinalIgnoreCase)
+                || x.Ejecutado.Contains(termino, StringComparison.OrdinalIgnoreCase)
+                || x.Variacion.Contains(termino, StringComparison.OrdinalIgnoreCase)
+                || x.PorcentajeEjecucion.Contains(termino, StringComparison.OrdinalIgnoreCase));
+        PaginadorEjecucion.RefrescarFuente(partidas);
+    }
 
     private void InvalidarConsultaPorFiltro()
     {
@@ -500,7 +524,7 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
         TotalEjecutadoTexto = "$ 0.00";
         ResumenEjecucion = string.Empty;
         EjecucionPreliminar = false;
-        PaginadorEjecucion.RefrescarFuente(_partidasEjecucion);
+        AplicarFiltroPartidas();
     }
 
     protected override void AlCambiarUsuario()
@@ -518,6 +542,7 @@ public sealed partial class PantallaPresupuestoViewModel(CanalServicio canal)
     protected override void LimpiarFormulario()
     {
         _ultimaConsulta = null;
+        TextoBusquedaPartidas = string.Empty;
         EjercicioEjecucionId = MesEjecucionTexto = CuentaEjecucionId =
             EjercicioRegistroId = ResolucionRegistroId = CuentaPartidaId = ValorPartidaTexto = ResumenRegistro =
             EjercicioReformaId = ResolucionReformaId = CuentaReformaId = MesReformaTexto =

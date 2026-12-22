@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
@@ -10,7 +11,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaBloqueosCuenta"
              x:DataType="pan:PantallaBloqueosCuentaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Bloqueos y medidas sobre cuentas"
                                RutaNavegacion="Inicio › Institución › Ahorros › Bloqueos y medidas sobre cuentas"
@@ -26,11 +27,7 @@
       <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"
                          AutomationProperties.Name="Procesando bloqueos de cuenta" AutomationProperties.LiveSetting="Polite"
                          HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
-      <diseno:GrillaCamposAdaptativa AnchoMinimoColumna="220" ColumnasMaximas="4" ColumnSpacing="12" RowSpacing="12">
-        <tarjetas:TarjetaKpi Icono="Seguridad" Etiqueta="Bloqueos consultados"
-                             Valor="{Binding PaginadorBloqueos.TotalRegistros}" />
-      </diseno:GrillaCamposAdaptativa>
-      <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
+      <StackPanel Spacing="16">
         <diseno:BarraFiltros TextoBusqueda="{Binding BusquedaCuenta, Mode=TwoWay}"
                              MarcadorBusqueda="Número o código de cuenta de ahorro"
                              ComandoBuscar="{Binding BuscarBloqueosCommand}"
@@ -38,13 +35,11 @@
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Bloqueos consultados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <Border Classes="resumen-operacion"
-                    IsVisible="{Binding ResumenCuenta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-              <SelectableTextBlock Text="{Binding ResumenCuenta}" TextWrapping="Wrap" />
-            </Border>
+            <prim:TextoResumenLinea Text="{Binding ResumenCuenta}"
+                    IsVisible="{Binding ResumenCuenta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <tablas:TablaEstandar AnchoMinimoContenido="860" IsVisible="{Binding !PaginadorBloqueos.Vacio}">
               <tablas:TablaEstandar.Encabezado>
-                <Grid ColumnDefinitions="1.2*,1.2*,1*,1*,1*,1.25*,1.7*" ColumnSpacing="10">
+                <Grid ColumnDefinitions="1.2*,1.2*,110,110,100,120,1.7*,112" ColumnSpacing="10">
                   <TextBlock Grid.Column="0" Text="TIPO" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="1" Text="MODALIDAD" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="2" Text="ORDENADO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
@@ -52,6 +47,7 @@
                   <TextBlock Grid.Column="4" Text="ESTADO" Classes="encabezado-lista-entidad" HorizontalAlignment="Center" />
                   <TextBlock Grid.Column="5" Text="N.º DE ORDEN" Classes="encabezado-lista-entidad" />
                   <TextBlock Grid.Column="6" Text="AVISO" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="7" Text="ACCIONES" Classes="encabezado-lista-entidad" />
                 </Grid>
               </tablas:TablaEstandar.Encabezado>
               <tablas:TablaEstandar.Filas>
@@ -60,15 +56,29 @@
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="pan:FilaBloqueoTabla">
                       <Border Classes="fila-datos">
-                        <Grid ColumnDefinitions="1.2*,1.2*,1*,1*,1*,1.25*,1.7*" ColumnSpacing="10">
-                          <TextBlock Grid.Column="0" Text="{Binding Tipo}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        <Grid ColumnDefinitions="1.2*,1.2*,110,110,100,120,1.7*,112" ColumnSpacing="10">
+                          <TextBlock Grid.Column="0" Text="{Binding TipoVisible}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="1" Text="{Binding Modalidad}" TextWrapping="Wrap" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="2" Text="{Binding MontoOrdenado}" Classes="entidad-mono" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="3" Text="{Binding ValorRetenido}" Classes="entidad-mono" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" />
-                          <prim:InsigniaEstado Grid.Column="4" Texto="{Binding Estado}" Tipo="{Binding Estado}"
+                          <prim:InsigniaEstado Grid.Column="4" Texto="{Binding EstadoVisible}" Tipo="{Binding Estado}"
                                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                           <TextBlock Grid.Column="5" Classes="entidad-mono" Text="{Binding NumeroOrden}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                          <TextBlock Grid.Column="6" Text="{Binding Aviso}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                          <prim:TextoResumenLinea Grid.Column="6" Text="{Binding Aviso}" />
+                          <StackPanel Grid.Column="7" Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="{Binding $parent[pan:PantallaBloqueosCuenta].((pan:PantallaBloqueosCuentaViewModel)DataContext).PuedeEditar}">
+                            <Button Classes="boton-accion-fila" ToolTip.Tip="Ratificar UAFE" AutomationProperties.Name="Ratificar UAFE"
+                              Command="{Binding $parent[pan:PantallaBloqueosCuenta].((pan:PantallaBloqueosCuentaViewModel)DataContext).AbrirGestionBloqueoCommand}" CommandParameter="{Binding}" IsVisible="{Binding PuedeRatificar}">
+                              <material:MaterialIcon Kind="ShieldCheckOutline" Width="18" Height="18" />
+                            </Button>
+                            <Button Classes="boton-accion-fila" ToolTip.Tip="Levantar orden" AutomationProperties.Name="Levantar orden"
+                              Command="{Binding $parent[pan:PantallaBloqueosCuenta].((pan:PantallaBloqueosCuentaViewModel)DataContext).AbrirLevantamientoBloqueoCommand}" CommandParameter="{Binding}" IsVisible="{Binding PuedeLevantar}">
+                              <material:MaterialIcon Kind="LockOpenOutline" Width="18" Height="18" />
+                            </Button>
+                            <Button Classes="boton-accion-fila" ToolTip.Tip="Trasladar fondos al BCE" AutomationProperties.Name="Trasladar fondos al BCE"
+                              Command="{Binding $parent[pan:PantallaBloqueosCuenta].((pan:PantallaBloqueosCuentaViewModel)DataContext).AbrirTrasladoBloqueoCommand}" CommandParameter="{Binding}" IsEnabled="{Binding PuedeTrasladar}">
+                              <material:MaterialIcon Kind="BankTransfer" Width="18" Height="18" />
+                            </Button>
+                          </StackPanel>
                         </Grid>
                       </Border>
                     </DataTemplate>
@@ -88,42 +98,6 @@
           </StackPanel>
         </Border>
 
-        <Border Classes="tarjeta">
-          <StackPanel Spacing="12">
-            <TextBlock Text="Acciones sobre bloqueo seleccionado" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-              <StackPanel Spacing="4">
-                <TextBlock Text="Bloqueo seleccionado" Classes="etiqueta-campo" />
-                <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenBloqueoSeleccionado}" TextWrapping="Wrap" />
-                </Border>
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Número de oficio (levantar / ratificar / BCE)" Classes="etiqueta-campo" />
-                <TextBox Text="{Binding NumeroActuacion}"  AutomationProperties.Name="Número de oficio (levantar / ratificar / BCE)"/>
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Política de retención documental" Classes="etiqueta-campo" />
-                <ComboBox ItemsSource="{Binding PoliticasRetencion}" SelectedItem="{Binding PoliticaRetencionSeleccionada}"
-                          HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pres:OpcionPoliticaRetencion}"
-                          AutomationProperties.Name="Política de retención documental" />
-              </StackPanel>
-            </diseno:GrillaCamposAdaptativa>
-            <WrapPanel ItemSpacing="12" LineSpacing="8">
-              <Button Classes="boton-secundario" Command="{Binding ElegirOficioCommand}"
-                      AutomationProperties.Name="Adjuntar oficio digital">
-                <prim:EtiquetaIcono Icono="Paperclip" Texto="Adjuntar oficio digital" TamanoIcono="16" />
-              </Button>
-              <TextBlock Text="{Binding NombreOficio}" VerticalAlignment="Center" Classes="texto-secundario" TextWrapping="Wrap" />
-            </WrapPanel>
-            <WrapPanel HorizontalAlignment="Right" Orientation="Horizontal" ItemSpacing="10" LineSpacing="10">
-              <Button Classes="boton-secundario" Content="Ratificar UAFE" Command="{Binding RatificarUafeCommand}" />
-              <Button Classes="boton-secundario" Content="Levantar orden" Command="{Binding LevantarOrdenCommand}" />
-              <Button Classes="boton-primario" Content="Trasladar fondos al BCE" Command="{Binding TrasladarFondosBceCommand}" />
-            </WrapPanel>
-          </StackPanel>
-        </Border>
       </StackPanel>
     </StackPanel>
   </ScrollViewer>

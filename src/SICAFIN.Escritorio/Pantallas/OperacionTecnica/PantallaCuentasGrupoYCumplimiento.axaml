@@ -1,16 +1,15 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
-             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCuentasGrupoYCumplimiento"
              x:DataType="pan:PantallaCuentasGrupoYCumplimientoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Cuentas, grupo y cumplimiento"
                                RutaNavegacion="Inicio › Administración › Sistema › Operación técnica › Cuentas, grupo y cumplimiento"
                                Subtitulo="Evalúe cuentas inactivas, reclasifique el grupo normativo y ejecute reglas de cumplimiento." />
@@ -23,106 +22,59 @@
                    TextWrapping="Wrap" />
       </Border>
 
-      <Border Classes="tarjeta" IsEnabled="{Binding PuedeMarcarInactivas}">
-        <StackPanel Spacing="12">
-          <TextBlock Text="Marcar cuentas de ahorro inactivas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-          <diseno:GrillaCamposAdaptativa AnchoColapso="640" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-            <StackPanel Spacing="4">
-              <TextBlock Text="Fecha de corte (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-              <form:CampoFecha SelectedDate="{Binding InactivasFechaCorte, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                               AutomationProperties.Name="Fecha de corte" />
+      <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+        <Border Classes="tarjeta" IsEnabled="{Binding PuedeMarcarInactivas}">
+          <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <material:MaterialIcon Kind="AccountClockOutline" Width="22" Height="22" Foreground="{DynamicResource ColorPrimario}" VerticalAlignment="Center" />
+              <TextBlock Text="Cuentas inactivas" Classes="encabezado-tarjeta" VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
             </StackPanel>
-            <Button VerticalAlignment="Bottom" HorizontalAlignment="Right"
-                    Classes="boton-primario" Content="Marcar cuentas inactivas"
-                    Command="{Binding SolicitarCuentasInactivasCommand}" />
-          </diseno:GrillaCamposAdaptativa>
-        </StackPanel>
-      </Border>
+            <TextBlock Grid.Row="1" Classes="texto-secundario" TextWrapping="Wrap"
+                       Text="Evalúa las cuentas de ahorro sin movimiento hasta una fecha de corte y aplica el estado correspondiente." />
+            <Button Grid.Row="2" HorizontalAlignment="Right" Classes="boton-primario" Content="Marcar inactivas"
+                    Command="{Binding AbrirCuentasInactivasCommand}" />
+          </Grid>
+        </Border>
 
-      <Border Classes="tarjeta" IsEnabled="{Binding PuedeReclasificarGrupo}">
-        <StackPanel Spacing="12">
-          <TextBlock Text="Reclasificar grupo normativo de la caja" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-          <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-            <StackPanel Spacing="4">
-              <TextBlock Text="Fecha de corte (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-              <form:CampoFecha SelectedDate="{Binding GrupoFechaCorte, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                               AutomationProperties.Name="Fecha de corte" />
+        <Border Classes="tarjeta" IsEnabled="{Binding PuedeReclasificarGrupo}">
+          <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <material:MaterialIcon Kind="OfficeBuildingCogOutline" Width="22" Height="22" Foreground="{DynamicResource ColorPrimario}" VerticalAlignment="Center" />
+              <TextBlock Text="Grupo normativo" Classes="encabezado-tarjeta" VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
             </StackPanel>
-            <form:CampoTexto Etiqueta="Activos totales (USD, opcional)" Texto="{Binding ActivosTotalesTexto}" />
-            <StackPanel Spacing="4">
-              <TextBlock Text="Asiento de cierre (opcional)" Classes="etiqueta-campo" />
-              <Border Classes="resumen-operacion">
-                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                  <TextBlock Grid.Column="0" Text="{Binding ResumenAsientoCierre}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                  <Button Grid.Column="1" Classes="boton-secundario" Content="Usar último asiento"
-                          Command="{Binding PrecargarDesdeSesionCommand}"
-                          AutomationProperties.Name="Usar último asiento de cierre registrado">
-                    <Button.IsVisible>
-                      <MultiBinding Converter="{x:Static BoolConverters.And}">
-                        <Binding Path="HayAsientoEnSesion" />
-                        <Binding Path="!TieneAsientoCierre" />
-                      </MultiBinding>
-                    </Button.IsVisible>
-                  </Button>
-                  <Button Grid.Column="2" Classes="boton-secundario" Content="Quitar"
-                          Command="{Binding QuitarAsientoCierreCommand}"
-                          IsVisible="{Binding TieneAsientoCierre}"
-                          AutomationProperties.Name="Quitar asiento de cierre vinculado" />
-                </Grid>
-              </Border>
-            </StackPanel>
-            <form:CampoTexto Etiqueta="Segmento SFPS (opcional)" Texto="{Binding SegmentoSfps}" />
-          </diseno:GrillaCamposAdaptativa>
-          <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Reclasificar grupo"
-                  Command="{Binding SolicitarReclasificacionGrupoCommand}" />
-        </StackPanel>
-      </Border>
+            <TextBlock Grid.Row="1" Classes="texto-secundario" TextWrapping="Wrap"
+                       Text="Evalúa el nivel de activos totales frente al tope vigente y reclasifica el grupo institucional de la caja." />
+            <Button Grid.Row="2" HorizontalAlignment="Right" Classes="boton-primario" Content="Reclasificar grupo"
+                    Command="{Binding AbrirReclasificarGrupoCommand}" />
+          </Grid>
+        </Border>
 
-      <Border Classes="tarjeta" IsEnabled="{Binding PuedeEvaluarReglas}">
+        <Border Classes="tarjeta" IsEnabled="{Binding PuedeEvaluarReglas}">
+          <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <material:MaterialIcon Kind="ShieldCheckOutline" Width="22" Height="22" Foreground="{DynamicResource ColorPrimario}" VerticalAlignment="Center" />
+              <TextBlock Text="Reglas de cumplimiento" Classes="encabezado-tarjeta" VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
+            </StackPanel>
+            <TextBlock Grid.Row="1" Classes="texto-secundario" TextWrapping="Wrap"
+                       Text="Ejecuta las reglas automáticas vigentes para el momento seleccionado y genera alertas ante incumplimientos." />
+            <Button Grid.Row="2" HorizontalAlignment="Right" Classes="boton-primario" Content="Evaluar reglas"
+                    Command="{Binding AbrirEvaluarReglasCommand}" />
+          </Grid>
+        </Border>
+      </diseno:GrillaCamposAdaptativa>
+
+      <Border Classes="tarjeta" IsVisible="{Binding TablaEvaluaciones.Paginador.HayResultados}">
         <StackPanel Spacing="12">
-          <TextBlock Text="Evaluar reglas de cumplimiento" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-          <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-            <StackPanel Spacing="4">
-              <TextBlock Text="Fecha de corte (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-              <form:CampoFecha SelectedDate="{Binding ReglasFechaCorte, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
-                               AutomationProperties.Name="Fecha de corte" />
-            </StackPanel>
-            <StackPanel Spacing="4">
-              <TextBlock Text="Momento *" Classes="etiqueta-campo" />
-              <ComboBox ItemsSource="{Binding MomentosCumplimiento}"
-                        SelectedItem="{Binding MomentoCumplimientoSeleccionado, Mode=TwoWay}"
-                        HorizontalAlignment="Stretch"
-                        AutomationProperties.Name="Momento">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="pan:PantallaOperacionTecnicaViewModel+OpcionOperacionTecnica">
-                    <TextBlock Text="{Binding Etiqueta}" />
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-            </StackPanel>
-            <StackPanel Spacing="4">
-              <TextBlock Text="Responsable de la alerta" Classes="etiqueta-campo" />
-              <form:SelectorBuscable Elementos="{Binding ResponsablesDisponibles}"
-                                     ElementoSeleccionado="{Binding ResponsableSeleccionado, Mode=TwoWay}"
-                                     PropiedadEtiqueta="Etiqueta"
-                                     MarcadorPosicion="Seleccione o busque un responsable"
-                                     AutomationProperties.Name="Responsable de la alerta" />
-            </StackPanel>
-          </diseno:GrillaCamposAdaptativa>
-          <form:CampoTexto Etiqueta="Valores medidos (opcional)" Texto="{Binding ValoresMedidosTexto}" Multilinea="True"
-                           Ayuda="Una línea por indicador: CODIGO_REGLA=12345" />
-          <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Evaluar reglas"
-                  Command="{Binding SolicitarEvaluacionReglasCommand}" />
-          <tablas:TablaTexto DataContext="{Binding TablaEvaluaciones}"
-                             IsVisible="{Binding Paginador.HayResultados}" />
+          <TextBlock Text="Última evaluación de reglas" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <tablas:TablaTexto DataContext="{Binding TablaEvaluaciones}" />
         </StackPanel>
       </Border>
 
       <Border Classes="tarjeta">
         <StackPanel Spacing="12">
           <TextBlock Text="Ejecuciones registradas en esta sesión" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-          <SelectableTextBlock Text="{Binding ResumenCumplimiento}" TextWrapping="Wrap"
-                               IsVisible="{Binding ResumenCumplimiento, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <prim:TextoResumenLinea Text="{Binding ResumenCumplimiento}"
+                                  IsVisible="{Binding ResumenCumplimiento, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           <tablas:TablaTexto DataContext="{Binding TablaEjecucionesCumplimiento}"
                              IsVisible="{Binding Paginador.HayResultados}" />
           <prim:EstadoVacio Titulo="Sin ejecuciones en esta sesión"

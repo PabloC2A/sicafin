@@ -7,6 +7,9 @@ using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
+/// <summary>Formulario modal para registrar un órgano institucional.</summary>
+public sealed record FormularioRegistrarOrgano(PantallaRegistroOrganoViewModel Pantalla);
+
 /// <summary>Registra un órgano institucional antes de su primera sesión.</summary>
 public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla
 {
@@ -57,7 +60,8 @@ public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal)
         }
     }
 
-    [ObservableProperty] public partial bool MostrarFormulario { get; private set; }
+    /// <summary>Indica si el modal de registro de órgano está abierto.</summary>
+    public bool MostrarFormulario => MostrarFormularioFlotante && ModeloFormularioFlotante is FormularioRegistrarOrgano;
 
     [RelayCommand]
     private void AbrirFormulario()
@@ -68,7 +72,7 @@ public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal)
         }
 
         LimpiarFormulario();
-        MostrarFormulario = true;
+        AbrirModalFlotante(new FormularioRegistrarOrgano(this), 580);
     }
 
     [RelayCommand]
@@ -79,7 +83,7 @@ public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal)
             return;
         }
 
-        MostrarFormulario = false;
+        CerrarFormularioFlotante();
         LimpiarFormulario();
     }
 
@@ -90,6 +94,10 @@ public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal)
         if (e.PropertyName == nameof(PuedeEditar))
         {
             RegistrarCommand.NotifyCanExecuteChanged();
+        }
+        else if (e.PropertyName is nameof(MostrarFormularioFlotante) or nameof(ModeloFormularioFlotante))
+        {
+            OnPropertyChanged(nameof(MostrarFormulario));
         }
     }
 
@@ -143,8 +151,8 @@ public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal)
             respuesta =>
             {
                 confirmado = true;
-                MostrarFormulario = false;
                 LimpiarFormulario();
+                CerrarFormularioFlotanteAlExito();
                 var id = respuesta.Organo.OrganoId;
                 PublicarAviso(TipoNotificacion.Exito, MensajeRegistroConfirmado(id));
             },
@@ -158,7 +166,6 @@ public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal)
 
     protected override void AlCambiarUsuario()
     {
-        MostrarFormulario = false;
         base.AlCambiarUsuario();
         ReiniciarConsultasOrganos();
     }
@@ -171,8 +178,11 @@ public sealed partial class PantallaRegistroOrganoViewModel(CanalServicio canal)
     }
 
     /// <inheritdoc />
-    protected override string MensajeRegistroConfirmado(string registroId) =>
-        $"Órgano registrado. Referencia: {registroId[..Math.Min(8, registroId.Length)]}.";
+    protected override string MensajeRegistroConfirmado(string registroId)
+    {
+        CerrarFormularioFlotanteAlExito();
+        return $"Órgano registrado. Referencia: {registroId[..Math.Min(8, registroId.Length)]}.";
+    }
 
     private static bool EsConfirmacionDelAlta(RegistrarOrganoRespuesta respuesta, RegistrarOrganoSolicitud solicitud) =>
         respuesta.Exito

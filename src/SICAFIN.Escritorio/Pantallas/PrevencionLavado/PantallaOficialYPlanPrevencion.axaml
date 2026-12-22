@@ -1,11 +1,11 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
-             xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaOficialYPlanPrevencion"
              x:DataType="pan:PantallaOficialYPlanPrevencionViewModel">
@@ -16,8 +16,17 @@
                                RutaNavegacion="Inicio › Institución › Cumplimiento › Oficial y plan de prevención"
                                Subtitulo="Administra la designación del oficial de cumplimiento, el plan anual PLA y las capacitaciones.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}" />
+          <WrapPanel ItemSpacing="8" LineSpacing="6">
+            <Button Classes="boton-secundario" Content="Precargar desde sesión"
+                    Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}"
+                    AutomationProperties.Name="Precargar datos desde sesión" />
+            <Button Classes="boton-secundario" Content="Oficial de cumplimiento"
+                    Command="{Binding AbrirOficialCommand}" IsEnabled="{Binding PuedeEditar}"
+                    AutomationProperties.Name="Registrar oficial de cumplimiento" />
+            <Button Classes="boton-primario" Content="Plan anual"
+                    Command="{Binding AbrirPlanAnualCommand}" IsEnabled="{Binding PuedeEditar}"
+                    AutomationProperties.Name="Registrar plan anual" />
+          </WrapPanel>
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left" IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" AutomationProperties.Name="Procesando oficial y plan de prevención" AutomationProperties.LiveSetting="Polite" />
@@ -25,160 +34,87 @@
         <TextBlock Text="El servidor consulta planes anuales y capacitaciones; todavía no ofrece un listado separado de oficiales de cumplimiento."
                    TextWrapping="Wrap" />
       </Border>
-      <TabControl>
-        <TabItem Header="Planes y capacitaciones">
-          <StackPanel Margin="0,12,0,0" Spacing="16">
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Consultar planes de prevención" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Año (opcional; vacío para todos)" Texto="{Binding FiltroAnioTexto}" LongitudMaxima="4" />
-                  <form:CampoTexto Etiqueta="Límite" Texto="{Binding LimiteTexto}" LongitudMaxima="4" />
-                  <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar planes"
-                          Command="{Binding ConsultarPlanesCommand}" />
-                </diseno:GrillaCamposAdaptativa>
-              </StackPanel>
-            </Border>
+      <Border Classes="tarjeta">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Consultar planes de prevención" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
+            <form:CampoTexto Etiqueta="Año (opcional; vacío para todos)" Texto="{Binding FiltroAnioTexto}" LongitudMaxima="4" />
+            <form:CampoTexto Etiqueta="Límite" Texto="{Binding LimiteTexto}" LongitudMaxima="4" />
+            <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar planes"
+                    Command="{Binding ConsultarPlanesCommand}"
+                    AutomationProperties.Name="Consultar planes de prevención" />
+          </diseno:GrillaCamposAdaptativa>
+        </StackPanel>
+      </Border>
 
-            <Border x:Name="ResultadoPlanes" Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Planes de prevención registrados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <tablas:TablaTexto DataContext="{Binding TablaPlanes}" />
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </TabItem>
-
-        <TabItem Header="Oficial de cumplimiento">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Registrar oficial de cumplimiento" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Contraparte (opcional)" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenContraparte}" TextWrapping="Wrap" />
+      <Border x:Name="ResultadoPlanes" Classes="tarjeta">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Planes de prevención registrados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+          <Border Classes="resumen-operacion"
+                  IsVisible="{Binding ResumenOficial, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <prim:TextoResumenLinea Text="{Binding ResumenOficial}" />
+          </Border>
+          <Border Classes="resumen-operacion"
+                  IsVisible="{Binding ResumenPlan, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <prim:TextoResumenLinea Text="{Binding ResumenPlan}" />
+          </Border>
+          <Border Classes="resumen-operacion"
+                  IsVisible="{Binding ResumenCapacitacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <prim:TextoResumenLinea Text="{Binding ResumenCapacitacion}" />
+          </Border>
+          <tablas:TablaEstandar x:Name="TablaPlanesControl" AnchoMinimoContenido="820"
+                                IsVisible="{Binding !TablaPlanes.Paginador.Vacio}">
+            <tablas:TablaEstandar.Encabezado>
+              <Grid ColumnDefinitions="*,84,172,172,128,88" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Text="PLAN" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="1" Text="AÑO" Classes="encabezado-lista-entidad" TextAlignment="Right" />
+                <TextBlock Grid.Column="2" Text="OFICIAL" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="3" Text="RESOLUCIÓN" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="4" Text="CAPACITACIONES" Classes="encabezado-lista-entidad" />
+                <TextBlock Grid.Column="5" Text="ACCIONES" Classes="encabezado-lista-entidad" TextAlignment="Center" />
+              </Grid>
+            </tablas:TablaEstandar.Encabezado>
+            <tablas:TablaEstandar.Filas>
+              <ListBox Classes="tabla-virtualizada"
+                       ItemsSource="{Binding TablaPlanes.Paginador.Elementos}"
+                       SelectedItem="{Binding TablaPlanes.Seleccionada, Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="pan:FilaTexto">
+                    <Border Classes="fila-datos">
+                      <Grid ColumnDefinitions="*,84,172,172,128,88" ColumnSpacing="12">
+                        <prim:TextoResumenLinea Grid.Column="0" Text="{Binding C1}" FontWeight="SemiBold"
+                                                FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="1" Text="{Binding C2}" Classes="entidad-mono" TextAlignment="Right" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="2" Text="{Binding C3}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="3" Text="{Binding C4}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                        <prim:TextoResumenLinea Grid.Column="4" Text="{Binding C5}" FontSize="{DynamicResource TamanoTextoDenso}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
+                          <Button Classes="boton-accion-fila"
+                                  ToolTip.Tip="Registrar capacitación"
+                                  AutomationProperties.Name="Registrar capacitación"
+                                  IsEnabled="{Binding $parent[pan:PantallaOficialYPlanPrevencion].((pan:PantallaOficialYPlanPrevencionViewModel)DataContext).PuedeEditar}"
+                                  CommandParameter="{Binding}"
+                                  Command="{Binding $parent[pan:PantallaOficialYPlanPrevencion].((pan:PantallaOficialYPlanPrevencionViewModel)DataContext).AbrirCapacitacionCommand}">
+                            <material:MaterialIcon Kind="SchoolOutline" Width="18" Height="18" />
+                          </Button>
+                        </StackPanel>
+                      </Grid>
                     </Border>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Persona (cédula o RUC, opcional)" Classes="etiqueta-campo" />
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                      <TextBox Grid.Column="0" Text="{Binding IdentificacionPersonaBusqueda}" PlaceholderText="Cédula o RUC"
-                               AutomationProperties.Name="Cédula o RUC del oficial" />
-                      <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar"
-                              Command="{Binding BuscarPersonaCommand}"
-                              AutomationProperties.Name="Buscar persona para oficial de cumplimiento" />
-                    </Grid>
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenPersona}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Modalidad *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding Modalidades}" SelectedValue="{Binding Modalidad, Mode=TwoWay}" SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionPrevencion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionPrevencion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Modalidad"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Calidad *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding Calidades}" SelectedValue="{Binding Calidad, Mode=TwoWay}" SelectedValueBinding="{Binding Codigo, x:DataType=pan:OpcionPrevencion}" DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionPrevencion}" HorizontalAlignment="Stretch" AutomationProperties.Name="Calidad"/>
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Resolución designación *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding ResolucionesDisponibles}"
-                              SelectedItem="{Binding ResolucionDesignacionSeleccionada}"
-                              HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
-                              AutomationProperties.Name="Resolución de designación del oficial" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="Número calificación SEPS" Texto="{Binding NumeroCalificacionSeps}" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha calificación (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaCalificacion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha calificación" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="Código UAFE" Texto="{Binding CodigoUafe}" />
-                  <form:CampoTexto Etiqueta="Horas capacitación PLA *" Texto="{Binding HorasPlaTexto}" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Verificación impedimentos (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaImpedimentos, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Verificación impedimentos" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Separación anterior (DD/MM/AAAA)" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaSeparacionAnterior, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Separación anterior" />
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <CheckBox Content="Separar al oficial de cumplimiento anterior" IsChecked="{Binding SepararAnterior}" />
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar oficial"
-                        Command="{Binding RegistrarOficialCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenOficial}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenOficial, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </TabItem>
-
-        <TabItem Header="Plan anual">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Planificar año de prevención" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <form:CampoTexto Etiqueta="Año *" Texto="{Binding AnioPlanTexto}" LongitudMaxima="4" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
-                    <ComboBox ItemsSource="{Binding ResolucionesDisponibles}"
-                              SelectedItem="{Binding ResolucionAprobacionSeleccionada}"
-                              HorizontalAlignment="Stretch"
-                              DisplayMemberBinding="{Binding Etiqueta, x:DataType=serv:OpcionResolucionOrganoCatalogo}"
-                              AutomationProperties.Name="Resolución aprobatoria del plan anual" />
-                  </StackPanel>
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Archivo informe anual (opcional)" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenArchivoInformeAnual}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                </diseno:GrillaCamposAdaptativa>
-                <CheckBox Content="Registrar también un oficial nuevo usando los datos de la pestaña anterior"
-                          IsChecked="{Binding IncluirOficialEnPlan}" />
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar plan anual"
-                        Command="{Binding PlanificarPrevencionCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenPlan}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenPlan, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </TabItem>
-
-        <TabItem Header="Capacitaciones">
-          <StackPanel Margin="0,12,0,0" Spacing="16" IsEnabled="{Binding PuedeEscribir}">
-            <Border Classes="tarjeta">
-              <StackPanel Spacing="12">
-                <TextBlock Text="Registrar capacitación en prevención" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Plan PLA *" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenCapPlan}" TextWrapping="Wrap" />
-                    </Border>
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="Tema *" Texto="{Binding Tema}" />
-                  <StackPanel Spacing="4">
-                    <TextBlock Text="Fecha (DD/MM/AAAA) *" Classes="etiqueta-campo" />
-                    <form:CampoFecha SelectedDate="{Binding FechaCapacitacion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}" AutomationProperties.Name="Fecha" />
-                  </StackPanel>
-                  <form:CampoTexto Etiqueta="Horas *" Texto="{Binding HorasCapacitacionTexto}" />
-                </diseno:GrillaCamposAdaptativa>
-                <form:CampoTexto Etiqueta="Asistentes *" Texto="{Binding AsistentesTexto}" Multilinea="True"
-                                 Ayuda="Una línea por asistente: contraparte_uuid|SI o contraparte_uuid|NO" />
-                <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Registrar capacitación"
-                        Command="{Binding CapacitarPrevencionCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenCapacitacion}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenCapacitacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-              </StackPanel>
-            </Border>
-          </StackPanel>
-        </TabItem>
-      </TabControl>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </tablas:TablaEstandar.Filas>
+            <tablas:TablaEstandar.Pie>
+              <tablas:PaginacionControl DataContext="{Binding TablaPlanes.Paginador}" />
+            </tablas:TablaEstandar.Pie>
+          </tablas:TablaEstandar>
+          <prim:EstadoVacio Icono="BandejaVacia"
+                            Titulo="Sin planes consultados"
+                            Mensaje="No hay planes de prevención para el filtro actual."
+                            MostrarAccion="False"
+                            IsVisible="{Binding TablaPlanes.Paginador.Vacio}" />
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

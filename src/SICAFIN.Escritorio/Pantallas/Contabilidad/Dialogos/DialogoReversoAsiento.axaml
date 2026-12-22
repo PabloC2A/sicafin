@@ -3,6 +3,7 @@
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoReversoAsiento"
@@ -16,7 +17,7 @@
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="14" IsEnabled="{Binding Pantalla.PuedeEditar}">
         <Border Classes="banner-informativo">
-          <TextBlock Text="{Binding Pantalla.ResumenAsientoReverso}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenAsientoReverso}" FontWeight="SemiBold" />
         </Border>
         <diseno:GrillaCamposAdaptativa AnchoColapso="420" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
@@ -27,7 +28,7 @@
           <StackPanel Spacing="4">
             <TextBlock Text="Período del reverso (opcional)" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenPeriodoReverso}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenPeriodoReverso}" />
             </Border>
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>

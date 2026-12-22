@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Regulacion;
+using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 
 namespace SICAFIN.Escritorio.Pantallas;
@@ -118,7 +119,7 @@ public partial class PantallaParametrosYFeriadosViewModel
             || !FormatosOperativos.TryParseUuid(TasaMaxNormaId, out var norma)
             || !FormatosOperativos.TryParseUuidOpcional(TasaMaxArticuloId, out var articulo))
         {
-            AvisarError("Verifique identificador segmento, tasa (%), fecha (DD/MM/AAAA) y identificador norma.");
+            AvisarError("Verifique segmento, tasa (%), fecha (DD/MM/AAAA) y norma de respaldo.");
             return;
         }
 
@@ -143,8 +144,14 @@ public partial class PantallaParametrosYFeriadosViewModel
             {
                 ResumenOperacion = $"Tasa máxima {FormatosOperativos.FormatearPorcentaje(r.TasaMaxima.TasaEfectivaMaximaMillonesimas)} para segmento {r.TasaMaxima.CodigoSegmento} desde {FechaVisible.Formatear(r.TasaMaxima.VigenteDesde)}.";
                 AvisarExito("Tasa máxima fijada.");
+                CerrarFormularioFlotanteAlExito();
             },
             ct);
+
+        if (TipoMensaje == TipoNotificacion.Exito && !ct.IsCancellationRequested)
+        {
+            await RecargarTrasGuardarAsync(ct);
+        }
     }
 
     [RelayCommand]
@@ -161,7 +168,7 @@ public partial class PantallaParametrosYFeriadosViewModel
             || !FormatosOperativos.TryParseFechaIso(AlivioHasta, out var hasta)
             || !FormatosOperativos.TryParseFechaIso(AlivioReportarHasta, out var reportarHasta))
         {
-            AvisarError("Verifique identificador de norma, código de reporte y fechas de la medida de alivio (DD/MM/AAAA).");
+            AvisarError("Verifique norma aplicable, código de reporte y fechas de la medida de alivio (DD/MM/AAAA).");
             return;
         }
 
@@ -205,8 +212,14 @@ public partial class PantallaParametrosYFeriadosViewModel
             {
                 ResumenOperacion = $"Medida de alivio {r.Medida.CodigoReporte} registrada ({r.Medida.AplicableDesde}..{r.Medida.AplicableHasta}).";
                 AvisarExito("Medida de alivio registrada.");
+                CerrarFormularioFlotanteAlExito();
             },
             ct);
+
+        if (TipoMensaje == TipoNotificacion.Exito && !ct.IsCancellationRequested)
+        {
+            await RecargarTrasGuardarAsync(ct);
+        }
     }
 
     [RelayCommand]
@@ -223,7 +236,7 @@ public partial class PantallaParametrosYFeriadosViewModel
             || !FormatosOperativos.TryParseFechaIso(ReqDesde, out var desde)
             || !FormatosOperativos.TryParseUuid(ReqArticuloId, out var articulo))
         {
-            AvisarError("Verifique identificador de grupo, cargo, requisito, fecha (DD/MM/AAAA) y identificador de artículo.");
+            AvisarError("Verifique grupo de caja, cargo, requisito, fecha (DD/MM/AAAA) y artículo normativo.");
             return;
         }
 
@@ -248,8 +261,14 @@ public partial class PantallaParametrosYFeriadosViewModel
             {
                 ResumenOperacion = $"Requisito para {r.Requisito.Cargo} vigente desde {FechaVisible.Formatear(r.Requisito.VigenteDesde)}.";
                 AvisarExito("Requisito de cargo versionado.");
+                CerrarFormularioFlotanteAlExito();
             },
             ct);
+
+        if (TipoMensaje == TipoNotificacion.Exito && !ct.IsCancellationRequested)
+        {
+            await RecargarTrasGuardarAsync(ct);
+        }
     }
 
 

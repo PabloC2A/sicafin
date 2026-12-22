@@ -30,10 +30,6 @@ public sealed class ProductosYManualFase7Pruebas
             await transporte.ProductosConsultados.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             await consulta.WaitAsync(TestContext.Current.CancellationToken);
             Dispatcher.UIThread.RunJobs();
-            if (vm.PaginasProductos.Vacio)
-            {
-                await vm.ConsultarProductosCommand.ExecuteAsync(null);
-            }
             Assert.Single(vm.PaginasProductos.Elementos);
 
             var vista = new PantallaProductosCredito { DataContext = vm };
@@ -113,7 +109,6 @@ public sealed class ProductosYManualFase7Pruebas
             await transporte.ManualConsultado.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             await consulta.WaitAsync(TestContext.Current.CancellationToken);
             Dispatcher.UIThread.RunJobs();
-            await vm.ConsultarManualCommand.ExecuteAsync(null);
 
             var vista = new PantallaManualCredito { DataContext = vm };
             AsistentePresentacionAvalonia.EnVentana(vista, () =>
@@ -128,6 +123,15 @@ public sealed class ProductosYManualFase7Pruebas
                     Assert.DoesNotContain("Ref.", f.C4);
                 });
             }, 1280, 900);
+
+            vm.AbrirVersionarManualCommand.Execute(null);
+            var drawer = new PanelVersionarManualCredito { DataContext = new FormularioVersionarManualCredito(vm) };
+            AsistentePresentacionAvalonia.EnVentana(drawer, () =>
+            {
+                var botones = drawer.GetVisualDescendants().OfType<Button>().Select(b => b.Content as string).ToArray();
+                Assert.Contains("Agregar nivel", botones);
+                Assert.Contains("Agregar requisito", botones);
+            }, 720, 760);
         });
 
     [Fact]

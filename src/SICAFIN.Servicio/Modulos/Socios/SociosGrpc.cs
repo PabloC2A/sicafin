@@ -1,6 +1,7 @@
 ﻿using System.Globalization;
 using Google.Protobuf;
 using Grpc.Core;
+using SICAFIN.Aplicacion.Puertos.Ahorro;
 using SICAFIN.Aplicacion.Puertos.Socios;
 using SICAFIN.Aplicacion.Socios;
 using SICAFIN.Contratos.Comun;
@@ -21,8 +22,59 @@ public sealed class SociosGrpc(
     ServicioRegistrarEmpleadoOProveedor? servicioRegistrarEmpleadoOProveedor = null,
     ServicioDarDeBajaSocio? servicioDarDeBajaSocio = null,
     ServicioLiquidarHaberes? servicioLiquidarHaberes = null,
-    ServicioAplicarOrdenJudicialACuenta? servicioOrdenJudicial = null) : ServicioSocios.ServicioSociosBase
+    ServicioAplicarOrdenJudicialACuenta? servicioOrdenJudicial = null,
+    ServicioListarCuentasAhorro? servicioListarCuentasAhorro = null) : ServicioSocios.ServicioSociosBase
 {
+    /// <summary>Lista cuentas de ahorro con identificación enmascarada.</summary>
+    public override async Task<ListarCuentasAhorroRespuesta> ListarCuentasAhorro(
+        ListarCuentasAhorroSolicitud request, ServerCallContext context)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        if (servicioListarCuentasAhorro is null)
+        {
+            return new ListarCuentasAhorroRespuesta { Error = CrearError("E-AHO-LISTADO", "Consulta no disponible.", true) };
+        }
+        var resultado = await servicioListarCuentasAhorro.ListarAsync(
+            new FiltroListadoCuentasAhorro(request.Busqueda, request.Estado, request.Pagina, request.TamanoPagina),
+            context.CancellationToken).ConfigureAwait(false);
+        if (resultado.Pagina is not { } pagina)
+        {
+            return new ListarCuentasAhorroRespuesta
+            {
+                Error = CrearError(resultado.CodigoError ?? "E-AHO-LISTADO",
+                resultado.MensajeError ?? "No se pudo consultar las cuentas.", resultado.EsErrorTecnico)
+            };
+        }
+        var respuesta = new ListarCuentasAhorroRespuesta
+        {
+            Exito = true,
+            TotalRegistros = pagina.TotalRegistros,
+            Pagina = pagina.Pagina,
+            TamanoPagina = pagina.TamanoPagina
+        };
+        foreach (var cuenta in pagina.Cuentas)
+        {
+            respuesta.Cuentas.Add(new CuentaAhorroPadronResumen
+            {
+                CuentaAhorroId = cuenta.CuentaAhorroId,
+                SocioId = cuenta.SocioId,
+                NumeroCuenta = cuenta.NumeroCuenta,
+                TitularNombre = cuenta.TitularNombre,
+                TipoIdentificacion = cuenta.TipoIdentificacion,
+                IdentificacionEnmascarada = cuenta.IdentificacionEnmascarada,
+                ProductoCodigo = cuenta.ProductoCodigo,
+                ProductoNombre = cuenta.ProductoNombre,
+                SaldoContableCentavos = cuenta.SaldoContableCentavos,
+                SaldoBloqueadoCentavos = cuenta.SaldoBloqueadoCentavos,
+                SaldoDisponibleCentavos = cuenta.SaldoDisponibleCentavos,
+                Estado = cuenta.Estado,
+                FechaApertura = cuenta.FechaApertura,
+            });
+        }
+        return respuesta;
+    }
+
     /// <summary>Registra el otorgamiento de consentimiento con respaldo digital firmado.</summary>
     public override Task<ConsentimientoDatosRespuesta> OtorgarConsentimiento(
         OtorgarConsentimientoSolicitud request,

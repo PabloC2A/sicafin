@@ -5,6 +5,7 @@
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tarjetas="using:SICAFIN.Escritorio.Controles.Tarjetas"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaInversiones"
@@ -33,22 +34,31 @@
         </Grid>
       </Border>
       <StackPanel Spacing="16">
-        <Border Classes="tarjeta">
+        <Border Classes="superficie-tabla" Padding="16,12">
           <StackPanel Spacing="12">
             <TextBlock Text="Consultar inversión de la sesión" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <TextBlock Text="{Binding ReferenciaSesion}" TextWrapping="Wrap"
+            <prim:TextoResumenLinea Text="{Binding ReferenciaSesion}"
                        IsVisible="{Binding ReferenciaSesion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <Button Classes="boton-secundario" Content="Consultar inversión de la sesión" Command="{Binding ConsultarInversionCommand}" />
+            <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Consultar inversión de la sesión" Command="{Binding ConsultarInversionCommand}" />
           </StackPanel>
+        </Border>
+        <Border Classes="superficie-tabla" Padding="16,12" IsVisible="{Binding HayCuotasCronograma}">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <form:CampoTexto Etiqueta="Buscar en cronograma" Texto="{Binding BusquedaCronograma}"
+                             Marcador="Cuota, fecha, días o rendimiento" />
+            <Button Grid.Column="1" Classes="boton-secundario" Content="Limpiar" VerticalAlignment="Bottom"
+                    Command="{Binding LimpiarBusquedaCronogramaCommand}"
+                    IsVisible="{Binding BusquedaCronograma, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </Grid>
         </Border>
         <Border x:Name="ResultadoInversion" Classes="tarjeta">
           <StackPanel Spacing="12">
             <TextBlock Text="Cronograma de rendimientos" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-            <SelectableTextBlock Text="{Binding ResumenInversion}" TextWrapping="Wrap" FontWeight="SemiBold"
+            <prim:TextoResumenLinea Text="{Binding ResumenInversion}" FontWeight="SemiBold"
                                  AutomationProperties.LiveSetting="Polite"
                                  IsVisible="{Binding ResumenInversion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <StackPanel Spacing="8" IsVisible="{Binding ResumenInversion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-              <TextBlock Text="{Binding DetallePlazo}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding DetallePlazo}" />
               <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                 <tarjetas:TarjetaKpi Icono="Contabilidad" Etiqueta="Monto" Valor="{Binding MontoVisible}" />
                 <tarjetas:TarjetaKpi Icono="Contabilidad" Etiqueta="Tasa anual" Valor="{Binding TasaVisible}" />
@@ -70,10 +80,10 @@
                     <DataTemplate x:DataType="pan:FilaCuotaInversionTabla">
                       <Border Classes="fila-datos">
                         <Grid ColumnDefinitions="105,*,120,260" ColumnSpacing="8">
-                          <TextBlock Grid.Column="0" Text="{Binding NumeroCuota}" TextAlignment="Center" />
-                          <TextBlock Grid.Column="1" Text="{Binding FechaPago, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" />
-                          <TextBlock Grid.Column="2" Text="{Binding DiasPeriodo}" TextAlignment="Right" />
-                          <TextBlock Grid.Column="3" Text="{Binding RendimientoEstimado}" TextAlignment="Right" />
+                          <TextBlock Grid.Column="0" Text="{Binding NumeroCuota}" TextAlignment="Center" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding FechaPago, Converter={x:Static conv:FechaVisibleConverter.Instancia}}" Classes="entidad-mono" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="2" Text="{Binding DiasPeriodo}" TextAlignment="Right" Classes="entidad-mono" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="3" Text="{Binding RendimientoEstimado}" TextAlignment="Right" Classes="entidad-mono" VerticalAlignment="Center" />
                         </Grid>
                       </Border>
                     </DataTemplate>

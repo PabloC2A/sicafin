@@ -4,6 +4,7 @@ using Avalonia.Threading;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Credito;
 using SICAFIN.Escritorio.Pantallas;
+using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
 
 namespace SICAFIN.Pruebas.Credito;
@@ -21,6 +22,38 @@ public sealed class ListadoCreditoEscritorioPruebas
         Assert.Equal(id, fila.SolicitudId);
         Assert.Equal("En análisis", fila.EtiquetaEstado);
         Assert.Equal("OP-123", (fila with { NumeroOperacion = "OP-123" }).Referencia);
+    }
+
+    [Fact]
+    public void AbrirFilaDeCredito_EnrutaACobroSoloConPermisoDeCobro()
+    {
+        using var canal = new CanalServicio(new HttpClientHandler());
+        using var modelo = new PantallaListadoCreditoViewModel(canal);
+        var creditoId = Guid.CreateVersion7().ToString("D");
+        var fila = new FilaListadoCredito(creditoId, Guid.CreateVersion7().ToString("D"), "OP-203", "Socio", "****1234", "VIGENTE", 100);
+        DestinoListadoCredito? destino = null;
+        var referencia = string.Empty;
+        modelo.SolicitarNavegacion = (valor, id) =>
+        {
+            destino = valor;
+            referencia = id;
+        };
+
+        modelo.AplicarSesion(new ConstructorSesionEscritorio()
+            .ConCapacidades(CatalogoPermisos.CobrarCuotaDeCredito)
+            .ConstruirContextoSesion());
+        Assert.True(modelo.PuedeCobrarCuota);
+        modelo.AbrirFila(fila);
+
+        Assert.Equal(DestinoListadoCredito.CobrarCuota, destino);
+        Assert.Equal("OP-203", referencia);
+        Assert.DoesNotContain(creditoId, referencia, StringComparison.OrdinalIgnoreCase);
+
+        destino = null;
+        modelo.AplicarSesion(new ConstructorSesionEscritorio().ConstruirContextoSesion());
+        Assert.False(modelo.PuedeCobrarCuota);
+        modelo.AbrirFila(fila);
+        Assert.Null(destino);
     }
 
     [Fact]

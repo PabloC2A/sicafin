@@ -2,6 +2,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoEntidadSfn"
              x:DataType="pan:FormularioEntidadSfn">
@@ -14,34 +17,35 @@
                               Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
-        <TextBlock Text="{Binding Pantalla.ErrorFormulario}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
         <diseno:GrillaCamposAdaptativa AnchoColapso="510" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Persona jurídica (RUC / cédula)" Classes="etiqueta-campo" />
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
               <TextBox Grid.Column="0" Text="{Binding Pantalla.IdentificacionPersonaEntidad}" PlaceholderText="RUC o cédula"
-                       AutomationProperties.Name="RUC o cédula de persona jurídica" />
-              <Button Grid.Column="1" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Buscar persona"
-                      Command="{Binding Pantalla.BuscarPersonaEntidadCommand}"
-                      AutomationProperties.Name="Buscar persona jurídica" />
+                       AutomationProperties.Name="RUC o cédula de persona jurídica">
+                <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding Pantalla.BuscarPersonaEntidadCommand}" /></TextBox.KeyBindings>
+              </TextBox>
+              <Button Grid.Column="1" VerticalAlignment="Bottom" Classes="boton-secundario"
+                      Command="{Binding Pantalla.BuscarPersonaEntidadCommand}" ToolTip.Tip="Buscar persona (Enter)"
+                      AutomationProperties.Name="Buscar persona">
+                <material:MaterialIcon Kind="Magnify" Width="18" Height="18" />
+              </Button>
             </Grid>
-            <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenPersonaEntidad}" TextWrapping="Wrap" />
-            </Border>
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenPersonaEntidad}" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de entidad" Classes="etiqueta-campo" />
             <ComboBox ItemsSource="{Binding Pantalla.TiposEntidadVisibles}" SelectedItem="{Binding Pantalla.TipoEntidadVisible}" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de entidad"/>
           </StackPanel>
           <StackPanel Spacing="4">
-            <TextBlock Text="Código de entidad" Classes="etiqueta-campo" />
-            <TextBox Text="{Binding Pantalla.CodigoEntidad}" AutomationProperties.Name="Código de entidad"/>
+            <form:CampoTexto Etiqueta="Código de entidad" Texto="{Binding Pantalla.CodigoEntidad}" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Entidad existente (para actualizar)" Classes="etiqueta-campo" />
-            <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenEntidadExistente}" TextWrapping="Wrap" />
-            </Border>
+            <form:SelectorBuscable Elementos="{Binding Pantalla.EntidadesSesion}"
+                                   ElementoSeleccionado="{Binding Pantalla.EntidadSeleccionada, Mode=TwoWay}"
+                                   MarcadorPosicion="Buscar entidad existente" AutomationProperties.Name="Entidad existente para actualizar" />
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenEntidadExistente}" />
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
       </StackPanel>

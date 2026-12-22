@@ -9,7 +9,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaAutorizacionesExternas"
              x:DataType="pan:PantallaAutorizacionesExternasViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Autorizaciones externas"
                                RutaNavegacion="Inicio › Administración › Organización › Autorizaciones externas"

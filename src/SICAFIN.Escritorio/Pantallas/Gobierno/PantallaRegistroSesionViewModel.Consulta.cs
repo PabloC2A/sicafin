@@ -101,6 +101,18 @@ public sealed partial class PantallaRegistroSesionViewModel
         return ConsultarSesionesAsync(string.Empty, soloConQuorum: false, ct);
     }
 
+    protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
+    {
+        var version = VersionSesion;
+        await CargarOrganosAsync(ct);
+        if (!EsSesionVigente(version) || ct.IsCancellationRequested)
+        {
+            return;
+        }
+
+        await BuscarSesionesAsync(ct);
+    }
+
     protected override void AlLiberar() => CancelarConsultasSesiones();
 
     private bool PuedeConsultarSesiones() => UsuarioActualId is not null && PuedeEditar;

@@ -3,15 +3,46 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.RiesgoCrediticio;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Castigo contable y financiero de créditos provisionados al 100 %.</summary>
-public sealed partial class PantallaCastigoCreditoViewModel(CanalServicio canal)
-    : PantallaConConfirmacionViewModel(canal), IPantalla
+public sealed partial class PantallaCastigoCreditoViewModel : PantallaConConfirmacionViewModel, IPantalla
 {
+    private OpcionBusquedaCredito? _creditoSeleccionado;
+
+    public PantallaCastigoCreditoViewModel(CanalServicio canal)
+        : base(canal)
+    {
+        BuscadorCredito = new BuscadorCreditoPredictivoViewModel(canal, SeleccionarCreditoAsync,
+            estado: "VIGENTE", alInvalidarSeleccion: LimpiarCreditoSeleccionado);
+    }
+
+    public BuscadorCreditoPredictivoViewModel BuscadorCredito { get; }
+
+    private Task SeleccionarCreditoAsync(OpcionBusquedaCredito opcion)
+    {
+        if (PuedeEditar)
+        {
+            CancelarConfirmacion();
+            _creditoSeleccionado = opcion;
+            CreditoId = opcion.CreditoId;
+            OnPropertyChanged(nameof(ResumenCreditoCastigo));
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void LimpiarCreditoSeleccionado()
+    {
+        CancelarConfirmacion();
+        _creditoSeleccionado = null;
+        CreditoId = string.Empty;
+        OnPropertyChanged(nameof(ResumenCreditoCastigo));
+    }
     internal void AlDesmontarVista()
     {
         CancelarConfirmacion();
@@ -48,16 +79,22 @@ public sealed partial class PantallaCastigoCreditoViewModel(CanalServicio canal)
     [ObservableProperty] public partial string Glosa { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenCastigo { get; private set; } = string.Empty;
 
-    public string ResumenCreditoCastigo =>
-        FormatosOperativos.TryParseUuid(string.IsNullOrWhiteSpace(CreditoId) ? Canal.Operativo.UltimoCreditoId : CreditoId, out var creditoId)
-            ? ReferenciaCredito(creditoId.ToString("D"))
-            : "Consulte o seleccione el crédito previamente y presione Precargar desde sesión.";
+    public string ResumenCreditoCastigo => FormatosOperativos.TryParseUuid(CreditoId, out var creditoId)
+        ? ReferenciaCredito(creditoId.ToString("D"))
+        : "Seleccione un crédito vigente.";
 
-    private string ReferenciaCredito(string creditoId) =>
-        string.Equals(creditoId, Canal.Operativo.UltimoCreditoId, StringComparison.OrdinalIgnoreCase)
-        && Canal.Operativo.UltimoNumeroOperacionCredito is { Length: > 0 } operacion
-            ? $"Operación: {operacion}"
-            : $"Referencia del crédito: {creditoId[^8..].ToUpperInvariant()}";
+    private string ReferenciaCredito(string creditoId)
+    {
+        if (_creditoSeleccionado is { } elegido && string.Equals(creditoId, elegido.CreditoId, StringComparison.OrdinalIgnoreCase))
+        {
+            return elegido.Etiqueta;
+        }
+
+        return string.Equals(creditoId, Canal.Operativo.UltimoCreditoId, StringComparison.OrdinalIgnoreCase)
+            && Canal.Operativo.UltimoNumeroOperacionCredito is { Length: > 0 } operacion
+                ? $"Operación: {operacion}"
+                : $"Referencia del crédito: {creditoId[^8..].ToUpperInvariant()}";
+    }
 
     public string ResumenAprobacionCastigo => !string.IsNullOrWhiteSpace(SolicitudAprobacionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimaSolicitudAprobacionId)
         ? "Solicitud de doble firma vinculada desde la sesión."
@@ -108,7 +145,10 @@ public sealed partial class PantallaCastigoCreditoViewModel(CanalServicio canal)
     {
         if (Canal.Operativo.UltimoCreditoId is { Length: > 0 } creditoId)
         {
+            _creditoSeleccionado = null;
             CreditoId = creditoId;
+            BuscadorCredito.EstablecerTexto(Canal.Operativo.UltimoNumeroOperacionCredito ?? string.Empty);
+            OnPropertyChanged(nameof(ResumenCreditoCastigo));
         }
 
         if (Canal.Operativo.UltimaSolicitudAprobacionId is { Length: > 0 } solId)
@@ -125,16 +165,15 @@ public sealed partial class PantallaCastigoCreditoViewModel(CanalServicio canal)
             return;
         }
 
-        var credTexto = string.IsNullOrWhiteSpace(CreditoId) ? Canal.Operativo.UltimoCreditoId : CreditoId;
         var solTexto = string.IsNullOrWhiteSpace(SolicitudAprobacionId)
             ? Canal.Operativo.UltimaSolicitudAprobacionId
             : SolicitudAprobacionId;
-        if (!FormatosOperativos.TryParseUuid(credTexto, out var creditoId)
+        if (!FormatosOperativos.TryParseUuid(CreditoId, out var creditoId)
             || !FormatosOperativos.TryParseUuid(ResolucionId, out var resolucionId)
             || !FormatosOperativos.TryParseUuidOpcional(solTexto, out var solAprobId)
             || !FormatosOperativos.TryParseUuidOpcional(AprobadoPor, out var aprobadoPor))
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese identificador válido del crédito, resolución del órgano y identificadores opcionales.");
+            PublicarAviso(TipoNotificacion.Error, "Seleccione el crédito y la resolución del órgano, y revise los datos opcionales.");
             return;
         }
 
@@ -165,11 +204,10 @@ public sealed partial class PantallaCastigoCreditoViewModel(CanalServicio canal)
 
     private bool ContextoCapturadoSigueVigente(CastigarCreditoSolicitud solicitud)
     {
-        var creditoActual = string.IsNullOrWhiteSpace(CreditoId) ? Canal.Operativo.UltimoCreditoId : CreditoId;
         var solicitudActual = string.IsNullOrWhiteSpace(SolicitudAprobacionId)
             ? Canal.Operativo.UltimaSolicitudAprobacionId
             : SolicitudAprobacionId;
-        return FormatosOperativos.TryParseUuid(creditoActual, out var creditoId)
+        return FormatosOperativos.TryParseUuid(CreditoId, out var creditoId)
             && FormatosOperativos.TryParseUuid(solicitud.CreditoId, out var creditoCapturado)
             && creditoId == creditoCapturado
             && FormatosOperativos.TryParseUuid(ResolucionId, out var resolucionId)
@@ -218,9 +256,16 @@ public sealed partial class PantallaCastigoCreditoViewModel(CanalServicio canal)
         _ => "Actualizado",
     };
 
+    protected override void AlLiberar()
+    {
+        BuscadorCredito.Dispose();
+        base.AlLiberar();
+    }
+
     protected override void LimpiarFormulario()
     {
         CancelarConfirmacion();
+        BuscadorCredito.Limpiar();
         CreditoId = ResolucionId = SolicitudAprobacionId = AprobadoPor = DocumentoSoporte = Glosa = ResumenCastigo = string.Empty;
         PorIncobrabilidad = true;
         ResolucionSeleccionada = ResolucionesDisponibles.FirstOrDefault();

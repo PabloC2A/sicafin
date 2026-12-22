@@ -1,5 +1,6 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -27,7 +28,8 @@ public sealed class BuscadorSocioPredictivoPruebas
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
                 var entrada = Assert.Single(buscador.GetVisualDescendants().OfType<TextBox>(), control => control.Name == "PART_TextBox");
-                var lupa = Assert.IsType<PathIcon>(entrada.InnerLeftContent);
+                var boton = Assert.IsType<Button>(entrada.InnerLeftContent);
+                var lupa = Assert.IsType<PathIcon>(boton.Content);
                 var aplicacion = Assert.IsAssignableFrom<Application>(Application.Current);
                 Assert.True(aplicacion.TryFindResource("ColorFondoEntrada", tema, out var fondo));
                 Assert.True(aplicacion.TryFindResource("ColorTextoSecundario", tema, out var texto));
@@ -71,9 +73,11 @@ public sealed class BuscadorSocioPredictivoPruebas
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public Task EnterDistingueTextoLibreDeSugerenciaSeleccionada(bool seleccionar) =>
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public Task EnterDistingueTextoLibreDeSugerenciaSeleccionada(bool seleccionar, bool clic) =>
         SesionAvalonia.EjecutarAsync(() =>
         {
             using var canal = new ConstructorSesionEscritorio().ConstruirCanal();
@@ -105,7 +109,27 @@ public sealed class BuscadorSocioPredictivoPruebas
                     Assert.Null(elegida);
                 }
 
-                entrada.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+                Button? boton = null;
+                if (clic)
+                {
+                    var caja = Assert.Single(entrada.GetVisualDescendants().OfType<TextBox>());
+                    boton = Assert.IsType<Button>(caja.InnerLeftContent);
+                    ventana.UpdateLayout();
+                    AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                    Dispatcher.UIThread.RunJobs();
+                    var punto = boton.TranslatePoint(new Point(boton.Bounds.Width / 2, boton.Bounds.Height / 2), ventana);
+                    Assert.NotNull(punto);
+                    var impacto = ventana.InputHitTest(punto.Value);
+                    Assert.True(impacto is Visual visual && (ReferenceEquals(visual, boton) || visual.GetVisualAncestors().Contains(boton)),
+                        $"El clic en la lupa impactó en {impacto} (punto {punto}, tamaño {boton.Bounds}).");
+                    ventana.MouseMove(punto.Value);
+                    ventana.MouseDown(punto.Value, MouseButton.Left);
+                    ventana.MouseUp(punto.Value, MouseButton.Left);
+                }
+                else
+                {
+                    entrada.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+                }
                 Dispatcher.UIThread.RunJobs();
                 if (seleccionar)
                 {
@@ -115,6 +139,18 @@ public sealed class BuscadorSocioPredictivoPruebas
                 else
                 {
                     Assert.Equal("Ana", texto);
+                    Assert.Null(elegida);
+                }
+
+                if (boton is not null)
+                {
+                    ventana.Content = null;
+                    Dispatcher.UIThread.RunJobs();
+                    texto = null;
+                    elegida = null;
+                    boton.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.Null(texto);
                     Assert.Null(elegida);
                 }
             }

@@ -10,7 +10,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCierresContables"
              x:DataType="pan:PantallaCierresContablesViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Cierres de período y ejercicio"
                                RutaNavegacion="Inicio › Contabilidad › Registro y cierre › Cierres de período y ejercicio"
                                Subtitulo="Ejecuta el cierre mensual de período y calcula/aprueba la propuesta de cierre anual del ejercicio." />
@@ -185,7 +185,6 @@
                     <TextBlock Text="Resolución de asamblea (opcional)" Classes="etiqueta-campo" />
                     <form:SelectorBuscable Elementos="{Binding ResolucionesDisponibles}"
                                            ElementoSeleccionado="{Binding ResolucionAsambleaSeleccionada, Mode=TwoWay}"
-                                           PropiedadEtiqueta="Etiqueta"
                                            MarcadorPosicion="Sin resolución vinculada"
                                            AutomationProperties.Name="Resolución de asamblea (opcional)" />
                   </StackPanel>

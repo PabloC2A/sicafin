@@ -249,7 +249,11 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             asientosVm.AgregarLineaAsientoCommand.Execute(null);
             await asientosVm.RegistrarAsientoManualCommand.ExecuteAsync(null);
             Assert.Equal(transporte.AsientoId, canal.Operativo.UltimoAsientoId);
-            Assert.Single(asientosVm.PaginadorAsientos.Elementos);
+            var asientoRegistrado = Assert.Single(asientosVm.PaginadorAsientos.Elementos);
+            asientosVm.TextoBusqueda = asientoRegistrado.TipoVisible;
+            asientosVm.BuscarAsientosCommand.Execute(null);
+            Assert.Same(asientoRegistrado, Assert.Single(asientosVm.PaginadorAsientos.Elementos));
+            asientosVm.LimpiarBusquedaAsientosCommand.Execute(null);
 
             await asientosVm.AprobarAsientoManualCommand.ExecuteAsync(null);
             asientosVm.MotivoRechazo = "Sustento incompleto";
@@ -263,6 +267,18 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             cuadreVm.CambiarUsuario(actorId);
             cuadreVm.FechaCorte = "2026-12-01";
             await cuadreVm.CuadrarAuxiliaresCommand.ExecuteAsync(null);
+            Assert.Equal(8, cuadreVm.PaginadorPartidas.Elementos.Count);
+            Assert.Equal(2, cuadreVm.PaginadorPartidas.TotalPaginas);
+            cuadreVm.PaginadorPartidas.PaginaSiguienteCommand.Execute(null);
+            var partidaUltimaPagina = cuadreVm.PaginadorPartidas.Elementos[0];
+            cuadreVm.TextoBusquedaPartidas = partidaUltimaPagina.CodigoCuenta;
+            cuadreVm.AplicarBusquedaPartidasCommand.Execute(null);
+            Assert.Contains(partidaUltimaPagina, cuadreVm.PaginadorPartidas.Elementos);
+            Assert.All(cuadreVm.PaginadorPartidas.Elementos,
+                partida => Assert.Contains(partidaUltimaPagina.CodigoCuenta, partida.CodigoCuenta, StringComparison.OrdinalIgnoreCase));
+            cuadreVm.TextoBusquedaPartidas = "sin coincidencias";
+            Assert.True(cuadreVm.PaginadorPartidas.Vacio);
+            cuadreVm.LimpiarBusquedaPartidasCommand.Execute(null);
             Assert.Equal(8, cuadreVm.PaginadorPartidas.Elementos.Count);
             Assert.Equal(2, cuadreVm.PaginadorPartidas.TotalPaginas);
 
@@ -339,7 +355,11 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             presVm.MotivoReforma = "Ajuste operativo";
             await presVm.ReformarPresupuestoCommand.ExecuteAsync(null);
             await presVm.ConsultarEjecucionPresupuestoCommand.ExecuteAsync(null);
-            Assert.Single(presVm.PaginadorEjecucion.Elementos);
+            var partidaPresupuestaria = Assert.Single(presVm.PaginadorEjecucion.Elementos);
+            presVm.TextoBusquedaPartidas = "sin coincidencias";
+            Assert.True(presVm.PaginadorEjecucion.Vacio);
+            presVm.LimpiarBusquedaPartidasCommand.Execute(null);
+            Assert.Same(partidaPresupuestaria, Assert.Single(presVm.PaginadorEjecucion.Elementos));
 
             // --- D8.6 Notas débito/crédito (1 RPC, doble firma) ---
             using var notasVm = new PantallaNotasDebitoCreditoViewModel(canal);
@@ -410,8 +430,17 @@ public sealed class ContabilidadTesoreriaYReportesEscritorioPruebas
             inversionesVm.PlazoDiasTexto = "360";
             await inversionesVm.RegistrarInversionCommand.ExecuteAsync(null);
             Assert.Equal(transporte.InversionId, canal.Operativo.UltimaInversionId);
-            Assert.Equal(10, inversionesVm.PaginadorCronograma.Elementos.Count);
+            Assert.Equal(8, inversionesVm.PaginadorCronograma.Elementos.Count);
             Assert.Equal(2, inversionesVm.PaginadorCronograma.TotalPaginas);
+            inversionesVm.PaginadorCronograma.PaginaSiguienteCommand.Execute(null);
+            var cuota = inversionesVm.PaginadorCronograma.Elementos[0];
+            inversionesVm.BusquedaCronograma = cuota.FechaPago;
+            Assert.Contains(cuota, inversionesVm.PaginadorCronograma.Elementos);
+            inversionesVm.BusquedaCronograma = "sin coincidencias";
+            Assert.True(inversionesVm.PaginadorCronograma.Vacio);
+            Assert.True(inversionesVm.HayCuotasCronograma);
+            inversionesVm.LimpiarBusquedaCronogramaCommand.Execute(null);
+            Assert.Equal(8, inversionesVm.PaginadorCronograma.Elementos.Count);
             await inversionesVm.ConsultarInversionCommand.ExecuteAsync(null);
 
             using var ordenesVm = new PantallaOrdenesTesoreriaViewModel(canal);

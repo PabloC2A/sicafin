@@ -75,7 +75,7 @@ public sealed partial class PantallaCatalogosExternosViewModel
         }
     }
 
-    public sealed record OpcionArticuloReferencia(Guid Id, string Etiqueta);
+    public sealed record OpcionArticuloReferencia(Guid Id, string Etiqueta) : IOpcionEtiqueta;
 
     [RelayCommand]
     private async Task ConsultarArticulosReferenciaAsync(CancellationToken ct)

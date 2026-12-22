@@ -7,6 +7,7 @@ using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
+using SICAFIN.Escritorio.Servicios;
 
 namespace SICAFIN.Escritorio.Pantallas;
 
@@ -235,7 +236,15 @@ public sealed partial class PantallaSociosViewModel : IPaginable
         {
             if (!ct.IsCancellationRequested && EsSesionVigente(version))
             {
-                RechazarPadron(MensajeErrorRpcPadron(error), error.Trailers.GetValue("codigo-error"));
+                if (CanalServicio.EsFalloDeConexion(error))
+                {
+                    LimpiarDatosPadron();
+                    ErrorPadron = null;
+                }
+                else
+                {
+                    RechazarPadron(MensajeErrorRpcPadron(error), error.Trailers.GetValue("codigo-error"));
+                }
             }
         }
         finally
@@ -287,7 +296,6 @@ public sealed partial class PantallaSociosViewModel : IPaginable
 
     private static string MensajeErrorRpcPadron(RpcException error) => error.StatusCode switch
     {
-        StatusCode.Unavailable => "No se pudo conectar con el servidor para consultar el padrón.",
         StatusCode.Unimplemented => "El servidor activo aún no expone el servicio de padrón; reinicie SICAFIN.Servicio.",
         StatusCode.Unauthenticated => "La sesión ya no es válida; vuelva a iniciar sesión para consultar el padrón.",
         StatusCode.DeadlineExceeded => "La consulta del padrón tardó más de lo esperado. Intente nuevamente.",

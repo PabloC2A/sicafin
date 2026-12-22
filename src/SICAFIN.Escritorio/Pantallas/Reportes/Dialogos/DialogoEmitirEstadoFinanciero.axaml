@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoEmitirEstadoFinanciero"
              x:DataType="pan:FormularioEmitirEstadoFinanciero">
@@ -18,7 +19,7 @@
           <StackPanel Spacing="4">
             <TextBlock Text="Período contable" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenPeriodoEmision}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenPeriodoEmision}" />
             </Border>
           </StackPanel>
           <StackPanel Spacing="4">
@@ -28,7 +29,7 @@
           <StackPanel Spacing="4">
             <TextBlock Text="Archivo adjunto (opcional)" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenArchivoEmision}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenArchivoEmision}" />
             </Border>
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>

@@ -100,7 +100,8 @@ public sealed class CampoFecha : CalendarDatePicker
         CalendarClosed += AlCerrarCalendario;
         if (_calendario is not null)
         {
-            _calendario.AddHandler(PointerReleasedEvent, AlLiberarCalendario, RoutingStrategies.Tunnel, handledEventsToo: true);
+            _calendario.AddHandler(PointerPressedEvent, AlPulsarCalendario, RoutingStrategies.Tunnel, handledEventsToo: true);
+            _calendario.AddHandler(PointerReleasedEvent, AlPulsarCalendario, RoutingStrategies.Tunnel, handledEventsToo: true);
             _calendario.AddHandler(KeyDownEvent, AlPulsarTeclaCalendario, RoutingStrategies.Tunnel, handledEventsToo: true);
             _calendario.DisplayModeChanged += AlCambiarModoCalendario;
         }
@@ -125,7 +126,8 @@ public sealed class CampoFecha : CalendarDatePicker
         CalendarClosed -= AlCerrarCalendario;
         if (_calendario is not null)
         {
-            _calendario.RemoveHandler(PointerReleasedEvent, AlLiberarCalendario);
+            _calendario.RemoveHandler(PointerPressedEvent, AlPulsarCalendario);
+            _calendario.RemoveHandler(PointerReleasedEvent, AlPulsarCalendario);
             _calendario.RemoveHandler(KeyDownEvent, AlPulsarTeclaCalendario);
             _calendario.DisplayModeChanged -= AlCambiarModoCalendario;
         }
@@ -139,7 +141,7 @@ public sealed class CampoFecha : CalendarDatePicker
         _partesConectadas = false;
     }
 
-    private void AlLiberarCalendario(object? sender, PointerReleasedEventArgs e)
+    private void AlPulsarCalendario(object? sender, PointerEventArgs e)
     {
         _navegacionPendiente = false;
         _interaccionCalendarioPendiente = true;
@@ -148,6 +150,11 @@ public sealed class CampoFecha : CalendarDatePicker
 
     private void AlPulsarTeclaCalendario(object? sender, KeyEventArgs e)
     {
+        if (e.Handled)
+        {
+            return;
+        }
+
         _navegacionPendiente = false;
         if (e.Key == Key.Escape)
         {

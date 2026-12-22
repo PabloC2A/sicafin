@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -7,7 +7,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaMovimientosBoveda"
              x:DataType="pan:PantallaMovimientosBovedaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Movimientos con bóveda"
                                RutaNavegacion="Inicio › Institución › Caja y ventanilla › Movimientos con bóveda"
@@ -38,7 +38,7 @@
               <StackPanel Spacing="4">
                 <TextBlock Text="Turno operativo" Classes="etiqueta-campo" />
                 <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenTurno}" TextWrapping="Wrap" />
+                  <prim:TextoResumenLinea Text="{Binding ResumenTurno}" />
                 </Border>
               </StackPanel>
               <StackPanel Spacing="4">
@@ -67,7 +67,7 @@
               <StackPanel Spacing="4">
                 <TextBlock Text="Solicitud de doble firma" Classes="etiqueta-campo" />
                 <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenAprobacion}" TextWrapping="Wrap" />
+                  <prim:TextoResumenLinea Text="{Binding ResumenAprobacion}" />
                 </Border>
               </StackPanel>
               <StackPanel Spacing="4">

@@ -12,6 +12,9 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario modal para generar un reporte RESU local por período contable.</summary>
 public sealed record FormularioGenerarResu(PantallaReportesResuViewModel Pantalla);
 
+/// <summary>Formulario modal para registrar la constancia manual de envío de un reporte RESU.</summary>
+public sealed record FormularioConstanciaEnvioResu(PantallaReportesResuViewModel Pantalla);
+
 /// <summary>Generación local de RESU / NO RESU y constancia manual de envío.</summary>
 public sealed partial class PantallaReportesResuViewModel : PantallaOperativaViewModel, IPantalla
 {
@@ -96,28 +99,33 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
 
     public string ResumenPeriodoContable => FormatearResumenOpcional(
         PeriodoContableId,
-        "Sin período contable vinculado. Usa Precargar desde sesión.",
+        "Sin período contable vinculado.",
         "Período contable vinculado");
 
     public string ResumenReemplazaEmision => FormatearResumenOpcional(
         ReemplazaEmisionId,
-        "Sin emisión anterior reemplazada (opcional).",
+        "Sin emisión anterior reemplazada.",
         "Emisión a reemplazar");
 
     public string ResumenReporteEmitido => FormatearResumenOpcional(
         ReporteEmitidoId,
-        "Sin emisión seleccionada. Elige una fila de la tabla o usa Precargar desde sesión.",
+        "Sin emisión seleccionada.",
         "Emisión RESU seleccionada");
 
     public string ResumenAcuseArchivo => FormatearResumenOpcional(
         AcuseArchivoId,
-        "Sin archivo de acuse adjunto (opcional).",
+        "Sin archivo de acuse adjunto.",
         "Archivo de acuse");
 
     [ObservableProperty] public partial string ResumenIndicadores { get; private set; } = "Sin emisiones consultadas.";
 
     private static string FormatearResumenOpcional(string valor, string vacio, string etiqueta) =>
         string.IsNullOrWhiteSpace(valor) ? vacio : $"{etiqueta}.";
+
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        UsuarioActualId is not null && !ct.IsCancellationRequested && ConsultarResuCommand.CanExecute(null)
+            ? ConsultarResuCommand.ExecuteAsync(null)
+            : Task.CompletedTask;
 
     [RelayCommand]
     private void AbrirGenerarResu()
@@ -126,6 +134,30 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
         {
             AbrirModalFlotante(new FormularioGenerarResu(this));
         }
+    }
+
+    [RelayCommand]
+    private void AbrirConstanciaEnvioResu(FilaTexto? fila)
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+
+        if (fila?.Id is { Length: > 0 } id)
+        {
+            TablaResu.Seleccionada = fila;
+            ReporteEmitidoId = id;
+            Canal.Operativo.UltimoReporteEmitidoId = id;
+        }
+
+        if (string.IsNullOrWhiteSpace(ReporteEmitidoId))
+        {
+            AvisarError("Seleccione una emisión RESU de la tabla para registrar su constancia.");
+            return;
+        }
+
+        AbrirModalFlotante(new FormularioConstanciaEnvioResu(this), 620);
     }
 
     [RelayCommand]
@@ -297,6 +329,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
                     r =>
                     {
                         ResumenResu = $"Emisión · Estado {EtiquetaPrevencion.DeCodigo(r.Estado)} · Acuse {r.AcuseRecibo} · En plazo: {(r.DentroDePlazo ? "Sí" : "No")}.";
+                        CerrarFormularioFlotanteAlExito();
                         AvisarExito("Constancia manual de envío RESU registrada.");
                     },
                     ct);

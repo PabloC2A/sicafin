@@ -71,6 +71,19 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             listado.SolicitarNavegacion = (destino, id) =>
             {
+                if (destino == DestinoListadoCredito.CobrarCuota)
+                {
+                    var pantallaCobros = Pantallas.OfType<PantallaCobrosVentanillaViewModel>().FirstOrDefault();
+                    if (pantallaCobros is null || !pantallaCobros.PuedeCobrarCuota)
+                    {
+                        return;
+                    }
+
+                    AbrirPantalla(pantallaCobros);
+                    pantallaCobros.AplicarOperacionCredito(id);
+                    return;
+                }
+
                 if (destino == DestinoListadoCredito.Expediente)
                 {
                     var pantalla = Pantallas.OfType<PantallaSolicitudCreditoViewModel>().FirstOrDefault();
@@ -100,6 +113,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
                 }
             };
         }
+        foreach (var apertura in _todasLasPantallas.OfType<PantallaAperturaAhorroViewModel>())
+        {
+            apertura.SolicitarNavegacion = NavegarCuentaAhorro;
+        }
+
         _pantallasDeCaptura = _todasLasPantallas.OfType<PantallaEscrituraViewModel>().ToArray();
         _pantallaLogin = _todasLasPantallas.OfType<PantallaAdministracionViewModel>().FirstOrDefault();
         if (_pantallaLogin is not null)
@@ -120,6 +138,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 
         _canal = canal;
         _canal.EstadoCambiado += ActualizarEstadoCanal;
+        _canal.ConexionPerdida += AlPerderConexion;
         _canal.SesionExpirada += ManejarErrorSesion;
         AplicarEstado(_canal.ObtenerEstadoActual());
     }
@@ -247,12 +266,18 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         if (_canal is not null)
         {
             _canal.EstadoCambiado -= ActualizarEstadoCanal;
+            _canal.ConexionPerdida -= AlPerderConexion;
             _canal.SesionExpirada -= ManejarErrorSesion;
         }
 
         foreach (var pantalla in _pantallasDeCaptura)
         {
             pantalla.ErrorSesion -= ManejarErrorSesion;
+        }
+
+        foreach (var apertura in _todasLasPantallas.OfType<PantallaAperturaAhorroViewModel>())
+        {
+            apertura.SolicitarNavegacion = null;
         }
 
         foreach (var pantallaDescartable in _todasLasPantallas.OfType<IDisposable>())

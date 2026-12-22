@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoCapacitacionPrevencion"
+             x:DataType="pan:FormularioCapacitacionPrevencion">
+  <dialogos:DialogoFormulario Titulo="Registrar capacitación en prevención"
+                              Subtitulo="Documente la sesión de capacitación vinculada al plan anual seleccionado."
+                              TextoAceptar="Registrar capacitación"
+                              ComandoAceptar="{Binding Pantalla.CapacitarPrevencionCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Plan PLA *" Classes="etiqueta-campo" />
+            <Border Classes="resumen-operacion">
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenCapPlan}" />
+            </Border>
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Tema *" Texto="{Binding Pantalla.Tema}" />
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaFechaCapacitacion" Text="Fecha (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.FechaCapacitacion, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.LabeledBy="{Binding #EtiquetaFechaCapacitacion}" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Horas *" Texto="{Binding Pantalla.HorasCapacitacionTexto}" />
+        </diseno:GrillaCamposAdaptativa>
+        <form:CampoTexto Etiqueta="Asistentes *" Texto="{Binding Pantalla.AsistentesTexto}" Multilinea="True"
+                         Ayuda="Una línea por asistente: contraparte_uuid|SI o contraparte_uuid|NO" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

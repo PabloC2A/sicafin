@@ -1,10 +1,12 @@
 ﻿using System.Diagnostics;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Utils;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SICAFIN.Escritorio.Controles.Primitivos;
@@ -106,6 +108,7 @@ public sealed partial class BuscadorSocioPredictivo : UserControl
 public sealed class EntradaPredictivaSocio : AutoCompleteBox
 {
     private ISelectionAdapter? _adaptador;
+    private Button? _botonBuscar;
 
     internal event Action<OpcionBusquedaSocio>? SocioConfirmado;
     internal event Action<string?>? TextoConfirmado;
@@ -114,6 +117,8 @@ public sealed class EntradaPredictivaSocio : AutoCompleteBox
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
+        DesconectarBotonBuscar();
+        _botonBuscar = null;
         base.OnApplyTemplate(e);
         if (e.NameScope.Find<TextBox>("PART_TextBox") is not { } entrada)
         {
@@ -127,11 +132,32 @@ public sealed class EntradaPredictivaSocio : AutoCompleteBox
             Data = IconosSicafin.ObtenerGeometria(IconoSicafin.Buscar),
             Width = 18,
             Height = 18,
-            Margin = new Thickness(10, 0, 0, 0),
             IsHitTestVisible = false,
         };
         lupa.Classes.Add("lupa-busqueda-socio");
-        entrada.SetCurrentValue(TextBox.InnerLeftContentProperty, lupa);
+        _botonBuscar = new Button
+        {
+            Name = "BotonBuscarSocio",
+            Content = lupa,
+            Focusable = false,
+            Cursor = new Cursor(StandardCursorType.Hand),
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(6, 2),
+        };
+        AutomationProperties.SetName(_botonBuscar, "Buscar");
+        ToolTip.SetTip(_botonBuscar, "Buscar (Enter)");
+        if (_observaConfirmacion)
+        {
+            _botonBuscar.Click += AlPulsarBuscar;
+        }
+
+        entrada.SetCurrentValue(TextBox.InnerLeftContentProperty, _botonBuscar);
+        if (e.NameScope.Find<Popup>("PART_Popup") is { } popup)
+        {
+            popup.ShouldUseOverlayLayer = true;
+            popup.OverlayInputPassThroughElement = _botonBuscar;
+        }
     }
 
     private bool _observaConfirmacion;
@@ -140,6 +166,10 @@ public sealed class EntradaPredictivaSocio : AutoCompleteBox
     {
         base.OnAttachedToVisualTree(e);
         _observaConfirmacion = true;
+        if (_botonBuscar is not null)
+        {
+            _botonBuscar.Click += AlPulsarBuscar;
+        }
         if (_adaptador is not null)
         {
             _adaptador.Commit += AlConfirmar;
@@ -149,6 +179,7 @@ public sealed class EntradaPredictivaSocio : AutoCompleteBox
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         _observaConfirmacion = false;
+        DesconectarBotonBuscar();
         if (_adaptador is not null)
         {
             _adaptador.Commit -= AlConfirmar;
@@ -178,14 +209,40 @@ public sealed class EntradaPredictivaSocio : AutoCompleteBox
         if (!e.Handled && IsEnabled && e.Key == Key.Enter
             && (!IsDropDownOpen || _adaptador?.SelectedItem is not OpcionBusquedaSocio))
         {
-            var texto = Text;
             e.Handled = true;
-            SetCurrentValue(IsDropDownOpenProperty, false);
-            TextoConfirmado?.Invoke(texto);
+            ConfirmarTexto();
             return;
         }
 
         base.OnKeyDown(e);
+    }
+
+    private void DesconectarBotonBuscar()
+    {
+        if (_botonBuscar is not null)
+        {
+            _botonBuscar.Click -= AlPulsarBuscar;
+        }
+    }
+
+    private void AlPulsarBuscar(object? sender, RoutedEventArgs e)
+    {
+        if (IsDropDownOpen && _adaptador?.SelectedItem is OpcionBusquedaSocio opcion)
+        {
+            SetCurrentValue(IsDropDownOpenProperty, false);
+            SocioConfirmado?.Invoke(opcion);
+        }
+        else
+        {
+            ConfirmarTexto();
+        }
+    }
+
+    private void ConfirmarTexto()
+    {
+        var texto = Text;
+        SetCurrentValue(IsDropDownOpenProperty, false);
+        TextoConfirmado?.Invoke(texto);
     }
 
     private void AlConfirmar(object? sender, RoutedEventArgs e)

@@ -4,6 +4,7 @@
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelAsientoManual"
@@ -23,7 +24,7 @@
           <StackPanel Spacing="4">
             <TextBlock Text="Período contable" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenPeriodoAsiento}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenPeriodoAsiento}" />
             </Border>
           </StackPanel>
           <StackPanel Spacing="4">
@@ -55,7 +56,6 @@
             <TextBlock Text="Cuenta contable *" Classes="etiqueta-campo" />
             <form:SelectorBuscable Elementos="{Binding Pantalla.CuentasContablesDisponibles}"
                                    ElementoSeleccionado="{Binding Pantalla.CuentaLineaSeleccionada, Mode=TwoWay}"
-                                   PropiedadEtiqueta="Etiqueta"
                                    MarcadorPosicion="Seleccione o busque una cuenta"
                                    AutomationProperties.Name="Cuenta contable" />
           </StackPanel>
@@ -76,7 +76,7 @@
             <TextBlock Text="Socio (opcional, cédula o RUC)" Classes="etiqueta-campo" />
             <busqueda:BuscadorSocioPredictivo Modelo="{Binding Pantalla.BuscadorSocioLinea}"
                                                AutomationProperties.Name="Buscar socio para la línea (opcional)" />
-            <TextBlock Text="{Binding Pantalla.ResumenSocioLinea}" Classes="texto-secundario" TextWrapping="Wrap" />
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenSocioLinea}" Classes="texto-secundario" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock x:Name="EtiquetaReferenciaLinea" Text="Documento soporte / referencia *" Classes="etiqueta-campo" />

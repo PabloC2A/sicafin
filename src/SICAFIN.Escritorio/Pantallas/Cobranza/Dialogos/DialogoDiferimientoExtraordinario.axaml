@@ -34,7 +34,6 @@
             <TextBlock Text="Resolución del órgano" Classes="etiqueta-campo" />
             <form:SelectorBuscable Elementos="{Binding Pantalla.ResolucionesDisponibles}"
                                    ElementoSeleccionado="{Binding Pantalla.ResolucionDiferimientoSeleccionada, Mode=TwoWay}"
-                                   PropiedadEtiqueta="Etiqueta"
                                    MarcadorPosicion="Seleccione o busque una resolución"
                                    AutomationProperties.Name="Resolución del órgano" />
           </StackPanel>

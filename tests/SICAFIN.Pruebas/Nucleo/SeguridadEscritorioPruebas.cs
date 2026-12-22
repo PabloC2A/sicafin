@@ -872,7 +872,6 @@ public sealed class SeguridadEscritorioPruebas
                 });
         using var composicion = new Composicion(servidor, opcionesCanal: null, apariencia: null, despachadorUi: null, reloj: reloj);
         var modelo = composicion.ModeloPrincipal;
-        modelo.DuracionNotificacion = TimeSpan.FromSeconds(5);
 
         var rolesVm = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaCrearRolViewModel>());
         modelo.EstaAutenticado = true;
@@ -927,11 +926,6 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Contains("E-AUD-019", modelo.MensajeNotificacion);
                 Assert.True(modelo.HayNotificacionAbierta);
                 Assert.Equal(TipoNotificacion.Error, modelo.TipoNotificacionActual);
-                modelo.DuracionNotificacion = TimeSpan.FromSeconds(2);
-                reloj.Advance(TimeSpan.FromSeconds(5));
-                Dispatcher.UIThread.RunJobs();
-                Assert.True(modelo.HayNotificacionAbierta);
-
                 var cierreNotificacion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 System.ComponentModel.PropertyChangedEventHandler alCambiar = (_, e) =>
                 {
@@ -943,12 +937,10 @@ public sealed class SeguridadEscritorioPruebas
                 modelo.PropertyChanged += alCambiar;
                 try
                 {
-                    modelo.DuracionNotificacion = TimeSpan.FromSeconds(2);
-                    rolesVm.PublicarAviso(TipoNotificacion.Advertencia, "Otra operación está pendiente.");
+                    reloj.Advance(TimeSpan.FromMilliseconds(2999));
                     Dispatcher.UIThread.RunJobs();
-                    Assert.Equal(TipoNotificacion.Advertencia, modelo.TipoNotificacionActual);
-
-                    reloj.Advance(TimeSpan.FromSeconds(3));
+                    Assert.True(modelo.HayNotificacionAbierta);
+                    reloj.Advance(TimeSpan.FromMilliseconds(1));
                     await cierreNotificacion.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
                     Dispatcher.UIThread.RunJobs();
                 }

@@ -195,7 +195,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel
             };
         }
 
-        var resumen = $"Operación: Desembolso de crédito\nReferencia del crédito: {EstadoListadoCredito.ReferenciaCorta(solicitud.CreditoId)}\nCanal: {canal.Etiqueta}\n"
+        var resumen = $"Operación: Desembolso de crédito\nReferencia del crédito: {FormatosOperativos.ReferenciaCortaUuid(solicitud.CreditoId)}\nCanal: {canal.Etiqueta}\n"
             + $"Otros descuentos: {FormatosOperativos.FormatearDolares(otrosDescuentos)}";
 
         PrepararConfirmacion(
@@ -225,8 +225,8 @@ public sealed partial class PantallaComiteYDesembolsoViewModel
                 {
                     Canal.Operativo.UltimaSolicitudAprobacionId = d.SolicitudAprobacionId;
                     SolicitudAprobacionDesembolsoId = d.SolicitudAprobacionId;
-                    ResumenDesembolso = $"Pendiente doble firma · Solicitud {EstadoListadoCredito.ReferenciaCorta(d.SolicitudAprobacionId)}";
-                    PublicarAviso(TipoNotificacion.Advertencia, $"Desembolso pendiente de doble firma ({EstadoListadoCredito.ReferenciaCorta(d.SolicitudAprobacionId)}).");
+                    ResumenDesembolso = $"Pendiente doble firma · Solicitud {FormatosOperativos.ReferenciaCortaUuid(d.SolicitudAprobacionId)}";
+                    PublicarAviso(TipoNotificacion.Advertencia, $"Desembolso pendiente de doble firma ({FormatosOperativos.ReferenciaCortaUuid(d.SolicitudAprobacionId)}).");
                     return;
                 }
 
@@ -260,7 +260,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel
         PrepararConfirmacion(
             "Confirmar anulación de crédito concedido",
             "Esta acción anulará el crédito antes del desembolso y liberará los bloqueos de garantes.",
-            $"Referencia del crédito: {EstadoListadoCredito.ReferenciaCorta(solicitud.CreditoId)}\nMotivo: {solicitud.Motivo}",
+            $"Referencia del crédito: {FormatosOperativos.ReferenciaCortaUuid(solicitud.CreditoId)}\nMotivo: {solicitud.Motivo}",
             "Anular crédito",
             token => EnviarAnulacionAsync(solicitud, token),
             () => PuedeDesembolsar);

@@ -65,7 +65,7 @@ public sealed class OrganoEscritorioPruebas
                 var abrir = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), b => b.Name == "AbrirRegistroOrgano");
                 abrir.Command!.Execute(null);
                 Dispatcher.UIThread.RunJobs();
-                var modal = Assert.Single(ventana.GetVisualDescendants().OfType<CapaDialogo>(), c => c.Name == "ModalOrgano");
+                var modal = Assert.Single(ventana.GetVisualDescendants().OfType<CapaDialogo>(), c => c.Name == "PanelFormularioFlotante");
                 Assert.True(modal.IsVisible);
                 var tipo = Assert.Single(ventana.GetVisualDescendants().OfType<ComboBox>(), c => c.Name == "TipoOrgano");
                 var modalidad = Assert.Single(ventana.GetVisualDescendants().OfType<ComboBox>(), c => c.Name == "ModalidadOrgano");
@@ -124,6 +124,7 @@ public sealed class OrganoEscritorioPruebas
                 Assert.Contains(transporte.OrganoId[..8], pantalla.Mensaje, StringComparison.Ordinal);
                 Assert.DoesNotContain(transporte.OrganoId, pantalla.Mensaje, StringComparison.Ordinal);
                 Assert.Equal(-1, tipo.SelectedIndex);
+                Assert.False(pantalla.MostrarFormularioFlotante);
             }
             finally
             {
@@ -156,6 +157,8 @@ public sealed class OrganoEscritorioPruebas
                 T CampoVista<T>(string nombre) where T : Control =>
                     Assert.Single(ventana.GetVisualDescendants().OfType<T>(), c => c.Name == nombre);
 
+                CampoVista<Button>("AbrirRegistrarSesion").Command!.Execute(null);
+                Dispatcher.UIThread.RunJobs();
                 Assert.IsType<PantallaRegistroSesionViewModel>(pantalla).OrganosDisponibles.Add(new OpcionOrganoConsultado(transporte.OrganoId, "Órgano de prueba"));
                 CampoVista<ComboBox>("SelectorOrganosRegistrados").SelectedIndex = 0;
                 CampoVista<ComboBox>("ClaseSesion").SelectedIndex = 0;
@@ -310,6 +313,16 @@ public sealed class OrganoEscritorioPruebas
                     ("presentes", Campo<int>(solicitud, "presentes")), ("convocatoria_numero", Campo<int>(solicitud, "convocatoria_numero")),
                     ("quorum", Escenario != "sin_quorum"));
                 return Responder(Mensaje("Gobierno.RegistrarSesionRespuesta", ("exito", true), ("sesion", sesion)), Escenario == "perdida" ? "14" : "0");
+            }
+
+            if (metodo == "ConsultarOrganos")
+            {
+                return Responder(Mensaje("Gobierno.ConsultarOrganosRespuesta", ("exito", true)));
+            }
+
+            if (metodo == "ConsultarSesionesYResoluciones")
+            {
+                return Responder(Mensaje("Gobierno.ConsultarSesionesYResolucionesRespuesta", ("exito", true)));
             }
 
             Assert.Equal("ConsultarEstadoComando", metodo);

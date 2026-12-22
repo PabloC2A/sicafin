@@ -14,11 +14,34 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Formulario lateral para versionar el manual de crédito.</summary>
 public sealed record FormularioVersionarManualCredito(PantallaManualCreditoViewModel Pantalla);
 
+/// <summary>Opción seleccionable de órgano o producto dentro del editor de manual de crédito.</summary>
+public sealed record OpcionCatalogoManual(string Id, string Etiqueta) : IOpcionEtiqueta;
+
+/// <summary>Fila editable de nivel de aprobación del manual de crédito.</summary>
+public sealed record FilaNivelManualEntrada(
+    long MontoDesdeCentavos,
+    long? MontoHastaCentavos,
+    string RiesgoMax,
+    string OrganoId,
+    string OrganoNombre,
+    int FirmasRequeridas,
+    string Resumen);
+
+/// <summary>Fila editable de requisito documental del manual de crédito.</summary>
+public sealed record FilaRequisitoManualEntrada(
+    string ProductoId,
+    string ProductoNombre,
+    string Documento,
+    bool Obligatorio,
+    bool AplicaGarante,
+    string Resumen);
+
 /// <summary>Consulta y versionamiento del manual de crédito institucional.</summary>
 public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     : PantallaOperativaViewModel(canal), IPantalla
 {
     private ArchivoDigitalCargado? _archivo;
+    private VersionManualCreditoDatos? _versionVigente;
     private readonly Dictionary<string, string> _nombresOrganos = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _nombresProductos = new(StringComparer.OrdinalIgnoreCase);
     private bool _suprimirAvisoConsulta;
@@ -37,10 +60,26 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
         Canal.Cliente<ServicioNormasYParametros.ServicioNormasYParametrosClient>();
 
     public IReadOnlyList<string> ClasificacionesArchivo { get; } = ["Pública", "Interna", "Confidencial"];
+    public IReadOnlyList<string> RiesgosDisponibles { get; } = ["A1", "A2", "A3", "B1", "B2", "C1", "C2", "D", "E"];
 
-    public sealed record OpcionArchivoManual(string Id, string Etiqueta);
+    public sealed record OpcionArchivoManual(string Id, string Etiqueta) : IOpcionEtiqueta;
 
     public ObservableCollection<OpcionArchivoManual> ArchivosDisponibles { get; } = [new(string.Empty, "No reutilizar archivo")];
+    public ObservableCollection<OpcionCatalogoManual> OrganosDisponibles { get; } = [];
+    public ObservableCollection<OpcionCatalogoManual> ProductosDisponibles { get; } = [];
+    public ObservableCollection<FilaNivelManualEntrada> NivelesEntrada { get; } = [];
+    public ObservableCollection<FilaRequisitoManualEntrada> RequisitosEntrada { get; } = [];
+
+    [ObservableProperty] public partial string NivelMontoDesdeTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NivelMontoHastaTexto { get; set; } = string.Empty;
+    [ObservableProperty] public partial string NivelRiesgoMax { get; set; } = "B1";
+    [ObservableProperty] public partial OpcionCatalogoManual? NivelOrganoSeleccionado { get; set; }
+    [ObservableProperty] public partial string NivelFirmasTexto { get; set; } = "1";
+
+    [ObservableProperty] public partial OpcionCatalogoManual? ReqProductoSeleccionado { get; set; }
+    [ObservableProperty] public partial string ReqDocumentoNombre { get; set; } = string.Empty;
+    [ObservableProperty] public partial bool ReqObligatorio { get; set; } = true;
+    [ObservableProperty] public partial bool ReqAplicaGarante { get; set; }
 
     [ObservableProperty] public partial OpcionArchivoManual? ArchivoSeleccionado { get; set; }
 
@@ -128,9 +167,143 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     [RelayCommand]
     private void AbrirVersionarManual()
     {
-        if (PuedeEscribir)
+        if (!PuedeEscribir)
         {
-            AbrirDrawerFlotante(new FormularioVersionarManualCredito(this));
+            return;
+        }
+
+        RefrescarCatalogosEditor();
+        PrecargarFilasDesdeVersionVigente();
+        AbrirDrawerFlotante(new FormularioVersionarManualCredito(this));
+    }
+
+    [RelayCommand]
+    private void AgregarNivelEntrada()
+    {
+        if (!FormatosOperativos.TryParseCentavos(NivelMontoDesdeTexto, out var desde, permitirCero: true)
+            || NivelOrganoSeleccionado is not { Id.Length: > 0 } organo
+            || !FormatosOperativos.TryParseEntero(NivelFirmasTexto, 1, 20, out var firmas))
+        {
+            AvisarError("Verifique monto desde, órgano de aprobación y cantidad de firmas (1-20).");
+            return;
+        }
+
+        long? hasta = null;
+        if (!string.IsNullOrWhiteSpace(NivelMontoHastaTexto))
+        {
+            if (!FormatosOperativos.TryParseCentavos(NivelMontoHastaTexto, out var hastaVal))
+            {
+                AvisarError("El monto hasta debe ser un valor válido en dólares.");
+                return;
+            }
+
+            hasta = hastaVal;
+        }
+
+        var riesgo = string.IsNullOrWhiteSpace(NivelRiesgoMax) ? "B1" : NivelRiesgoMax.ToUpperInvariant();
+        var hastaEtiqueta = hasta.HasValue ? FormatosOperativos.FormatearDolares(hasta.Value) : "Sin límite";
+        NivelesEntrada.Add(new FilaNivelManualEntrada(
+            desde,
+            hasta,
+            riesgo,
+            organo.Id,
+            organo.Etiqueta,
+            firmas,
+            $"{FormatosOperativos.FormatearDolares(desde)} – {hastaEtiqueta} · {riesgo} · {organo.Etiqueta} · {firmas} firma(s)"));
+        NivelMontoDesdeTexto = NivelMontoHastaTexto = string.Empty;
+        NivelFirmasTexto = "1";
+    }
+
+    [RelayCommand]
+    private void QuitarNivelEntrada(FilaNivelManualEntrada? fila)
+    {
+        if (fila is not null)
+        {
+            NivelesEntrada.Remove(fila);
+        }
+    }
+
+    [RelayCommand]
+    private void AgregarRequisitoEntrada()
+    {
+        if (ReqProductoSeleccionado is not { Id.Length: > 0 } producto
+            || string.IsNullOrWhiteSpace(ReqDocumentoNombre))
+        {
+            AvisarError("Seleccione el producto e ingrese el nombre del documento.");
+            return;
+        }
+
+        var documento = ReqDocumentoNombre.Trim();
+        var flags = $"{(ReqObligatorio ? "Obligatorio" : "Opcional")}{(ReqAplicaGarante ? " · Aplica garante" : string.Empty)}";
+        RequisitosEntrada.Add(new FilaRequisitoManualEntrada(
+            producto.Id,
+            producto.Etiqueta,
+            documento,
+            ReqObligatorio,
+            ReqAplicaGarante,
+            $"{producto.Etiqueta} · {documento} · {flags}"));
+        ReqDocumentoNombre = string.Empty;
+        ReqObligatorio = true;
+        ReqAplicaGarante = false;
+    }
+
+    [RelayCommand]
+    private void QuitarRequisitoEntrada(FilaRequisitoManualEntrada? fila)
+    {
+        if (fila is not null)
+        {
+            RequisitosEntrada.Remove(fila);
+        }
+    }
+
+    private void RefrescarCatalogosEditor()
+    {
+        OrganosDisponibles.Clear();
+        foreach (var par in _nombresOrganos.OrderBy(static p => p.Value, StringComparer.OrdinalIgnoreCase))
+        {
+            OrganosDisponibles.Add(new OpcionCatalogoManual(par.Key, par.Value));
+        }
+
+        ProductosDisponibles.Clear();
+        foreach (var par in _nombresProductos.OrderBy(static p => p.Value, StringComparer.OrdinalIgnoreCase))
+        {
+            ProductosDisponibles.Add(new OpcionCatalogoManual(par.Key, par.Value));
+        }
+    }
+
+    private void PrecargarFilasDesdeVersionVigente()
+    {
+        if (_versionVigente is null || NivelesEntrada.Count > 0 || RequisitosEntrada.Count > 0)
+        {
+            return;
+        }
+
+        foreach (var n in _versionVigente.NivelesAprobacion)
+        {
+            var nombre = NombreOrgano(n.OrganoId);
+            long? hasta = n.HasMontoHastaCentavos ? n.MontoHastaCentavos : null;
+            var hastaEtiqueta = hasta.HasValue ? FormatosOperativos.FormatearDolares(hasta.Value) : "Sin límite";
+            NivelesEntrada.Add(new FilaNivelManualEntrada(
+                n.MontoDesdeCentavos,
+                hasta,
+                n.RiesgoMax,
+                n.OrganoId,
+                nombre,
+                n.FirmasRequeridas,
+                $"{FormatosOperativos.FormatearDolares(n.MontoDesdeCentavos)} – {hastaEtiqueta} · {EtiquetasRegulacion.Visible(n.RiesgoMax)} · {nombre} · {n.FirmasRequeridas} firma(s)"));
+        }
+
+        foreach (var req in _versionVigente.RequisitosDocumentales)
+        {
+            var nombreProd = NombreProducto(req.ProductoId);
+            var flags = $"{(req.Obligatorio ? "Obligatorio" : "Opcional")}{(req.AplicaGarante ? " · Aplica garante" : string.Empty)}";
+            RequisitosEntrada.Add(new FilaRequisitoManualEntrada(
+                req.ProductoId,
+                nombreProd,
+                req.Documento,
+                req.Obligatorio,
+                req.AplicaGarante,
+                $"{nombreProd} · {req.Documento} · {flags}"));
         }
     }
 
@@ -222,6 +395,8 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
                 var m = r.Manual;
                 ActualizarArchivos(m);
                 var v = m.VersionVigente;
+                _versionVigente = v;
+                RefrescarCatalogosEditor();
                 if (v is not null)
                 {
                     TablaNiveles.Cargar(v.NivelesAprobacion.Select(n => new FilaTexto(
@@ -277,13 +452,54 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
             return;
         }
 
+        List<NivelAprobacionDatos> niveles;
+        if (NivelesEntrada.Count > 0)
+        {
+            niveles = [.. NivelesEntrada.Select(static n =>
+            {
+                var dato = new NivelAprobacionDatos
+                {
+                    MontoDesdeCentavos = n.MontoDesdeCentavos,
+                    RiesgoMax = n.RiesgoMax.ToUpperInvariant(),
+                    OrganoId = n.OrganoId,
+                    FirmasRequeridas = n.FirmasRequeridas,
+                };
+                if (n.MontoHastaCentavos.HasValue)
+                {
+                    dato.MontoHastaCentavos = n.MontoHastaCentavos.Value;
+                }
+
+                return dato;
+            })];
+        }
+        else if (!TryParsearNiveles(NivelesTexto, out niveles))
+        {
+            AvisarError("Verifique resolución, fecha vigente (DD/MM/AAAA), archivo o niveles/requisitos.");
+            return;
+        }
+
+        List<RequisitoDocumentalManualDatos> requisitos;
+        if (RequisitosEntrada.Count > 0)
+        {
+            requisitos = [.. RequisitosEntrada.Select(static r => new RequisitoDocumentalManualDatos
+            {
+                ProductoId = r.ProductoId,
+                Documento = r.Documento,
+                Obligatorio = r.Obligatorio,
+                AplicaGarante = r.AplicaGarante,
+            })];
+        }
+        else if (!TryParsearRequisitos(RequisitosTexto, out requisitos))
+        {
+            AvisarError("Verifique resolución, fecha vigente (DD/MM/AAAA), archivo o niveles/requisitos.");
+            return;
+        }
+
         if (!FormatosOperativos.TryParseUuid(ResolucionAprobacionId, out var resolucion)
             || !FormatosOperativos.TryParseFechaIso(VigenteDesde, out var desde)
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaUltimaRevision, out var rev)
             || !FormatosOperativos.TryParseFechaIsoOpcional(FechaEnvioSeps, out var envioSeps)
-            || !FormatosOperativos.TryParseUuidOpcional(ArchivoId, out var archivoId)
-            || !TryParsearNiveles(NivelesTexto, out var niveles)
-            || !TryParsearRequisitos(RequisitosTexto, out var requisitos))
+            || !FormatosOperativos.TryParseUuidOpcional(ArchivoId, out var archivoId))
         {
             AvisarError("Verifique resolución, fecha vigente (DD/MM/AAAA), archivo o niveles/requisitos.");
             return;
@@ -419,6 +635,7 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
 
     private void LimpiarConsulta()
     {
+        _versionVigente = null;
         ActualizarArchivos(null);
         TablaNiveles.Limpiar();
         TablaRequisitos.Limpiar();
@@ -467,6 +684,15 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     {
         FechaReferencia = ResolucionAprobacionId = VigenteDesde = FechaUltimaRevision =
             FechaEnvioSeps = ArchivoId = NivelesTexto = RequisitosTexto = string.Empty;
+        NivelMontoDesdeTexto = NivelMontoHastaTexto = ReqDocumentoNombre = string.Empty;
+        NivelRiesgoMax = "B1";
+        NivelFirmasTexto = "1";
+        NivelOrganoSeleccionado = null;
+        ReqProductoSeleccionado = null;
+        ReqObligatorio = true;
+        ReqAplicaGarante = false;
+        NivelesEntrada.Clear();
+        RequisitosEntrada.Clear();
         ClasificacionArchivo = "Interna";
         ResolucionAprobacionSeleccionada = null;
         QuitarArchivoManual();

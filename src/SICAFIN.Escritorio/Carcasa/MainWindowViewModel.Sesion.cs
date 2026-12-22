@@ -129,6 +129,8 @@ public sealed partial class MainWindowViewModel
             SeccionAbierta = null;
             MostrarModalApariencia = false;
             EstaAutenticado = false;
+            MostrarDialogoConexion = false;
+            _revisionConexion++;
             UsuarioAutenticado = null;
             LimpiarNotificacion();
             Pantallas = _pantallaLogin is not null ? [_pantallaLogin] : [];

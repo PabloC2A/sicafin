@@ -20,9 +20,7 @@
   </UserControl.Styles>
   <Grid x:Name="DisposicionEncabezado" ColumnDefinitions="*,Auto" ColumnSpacing="16">
     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Top">
-      <!-- Reserva el ancho del botón de elipsis para que el último segmento no desborde al colapsar rutas largas. -->
       <ui:FABreadcrumbBar x:Name="EnlacesRuta"
-                          Margin="0,0,40,0"
                           ItemsSource="{Binding #Raiz.SegmentosRuta}"
                           IsLastItemClickEnabled="False"
                           ItemClicked="OnRutaItemClicked"
@@ -73,23 +71,22 @@
     <WrapPanel x:Name="AccionesEncabezado"
                Grid.Column="1"
                Orientation="Horizontal"
+               ItemSpacing="10"
                LineSpacing="8"
                VerticalAlignment="Center"
                AutomationProperties.Name="Acciones de la página">
       <Button Classes="boton-secundario" Content="Guía de esta pantalla"
               AutomationProperties.Name="Guía de esta pantalla"
               IsVisible="{Binding #Raiz.ComandoGuia, Converter={x:Static ObjectConverters.IsNotNull}}"
-              Command="{Binding #Raiz.ComandoGuia}" Margin="0,0,10,0" />
+              Command="{Binding #Raiz.ComandoGuia}" />
       <ContentControl x:Name="ContenedorAccionesAdicionales"
                       Content="{Binding #Raiz.AccionesAdicionales}"
-                      IsVisible="{Binding #Raiz.AccionesAdicionales, Converter={x:Static ObjectConverters.IsNotNull}}"
-                      Margin="0,0,10,0" />
+                      IsVisible="{Binding #Raiz.AccionesAdicionales, Converter={x:Static ObjectConverters.IsNotNull}}" />
       <Button x:Name="BotonSecundario"
               Classes="boton-secundario"
               AutomationProperties.Name="{Binding #Raiz.TextoAccionSecundaria}"
               Command="{Binding #Raiz.ComandoAccionSecundaria}"
-              CommandParameter="{Binding #Raiz.ParametroAccionSecundaria}"
-              Margin="0,0,10,0">
+              CommandParameter="{Binding #Raiz.ParametroAccionSecundaria}">
         <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
           <PathIcon Data="{Binding #Raiz.IconoAccionSecundaria, Converter={x:Static conv:IconoAGeometriaConverter.Instancia}}"
                     IsVisible="{Binding #Raiz.IconoAccionSecundaria, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static prim:IconoSicafin.Ninguno}}"

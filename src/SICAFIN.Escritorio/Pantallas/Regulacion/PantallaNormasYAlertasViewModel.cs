@@ -56,10 +56,17 @@ public sealed record FormularioRegistrarNorma(PantallaNormasYAlertasViewModel Pa
 /// <summary>Formulario modal para derogar un artículo normativo seleccionado.</summary>
 public sealed record FormularioDerogarArticulo(PantallaNormasYAlertasViewModel Pantalla);
 
+/// <summary>Panel lateral con artículos y obligaciones de la norma seleccionada.</summary>
+public sealed record FormularioArticulosNorma(PantallaNormasYAlertasViewModel Pantalla, string TituloNorma);
+
+/// <summary>Formulario modal para gestionar y cerrar una alerta de cumplimiento.</summary>
+public sealed record FormularioGestionAlertaCumplimiento(PantallaNormasYAlertasViewModel Pantalla);
+
 /// <summary>Registro de normas, derogación de artículos y gestión de alertas de cumplimiento.</summary>
 public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaViewModel, IPantalla
 {
     private readonly Dictionary<string, string> _etiquetas = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _responsablesAlerta = new(StringComparer.OrdinalIgnoreCase);
     private int _generacionArticulos;
     private bool _sincronizandoNorma;
     public PantallaNormasYAlertasViewModel(CanalServicio canal) : base(canal)
@@ -201,6 +208,8 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
 
     [ObservableProperty] public partial string JustificacionCierre { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenNormasAlertas { get; private set; } = string.Empty;
+    [ObservableProperty] public partial string TituloNormaPanel { get; private set; } = string.Empty;
+    [ObservableProperty] public partial bool CargandoArticulos { get; private set; }
 
     public string ResumenFiltroEnte => FormatearResumenOpcional(
         FiltroEnteId,
@@ -317,6 +326,37 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
         AbrirModalFlotante(new FormularioDerogarArticulo(this), 620);
     }
 
+    [RelayCommand]
+    private async Task VerArticulosNormaAsync(FilaTexto? fila)
+    {
+        if (fila?.Id is not { Length: > 0 } id)
+        {
+            return;
+        }
+
+        _sincronizandoNorma = true;
+        try
+        {
+            FiltroNormaId = id;
+            Canal.Operativo.UltimaNormaId = id;
+            FiltroNormaSeleccionada = SeleccionarNorma(id);
+        }
+        finally
+        {
+            _sincronizandoNorma = false;
+        }
+
+        TituloNormaPanel = NormasDisponibles.FirstOrDefault(n => string.Equals(n.NormaId, id, StringComparison.OrdinalIgnoreCase))?.Etiqueta
+            ?? $"{fila.C1} · {fila.C2}";
+        TablaArticulos.Limpiar();
+        TablaObligaciones.Limpiar();
+        AbrirDrawerFlotante(new FormularioArticulosNorma(this, TituloNormaPanel));
+        if (UsuarioActualId is not null)
+        {
+            await CargarArticulosDeNormaAsync(id, CancellationToken.None);
+        }
+    }
+
     private async Task CargarArticulosDeNormaAsync(string normaId, CancellationToken ct)
     {
         if (!FormatosOperativos.TryParseUuid(normaId, out var norma)
@@ -327,6 +367,7 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
 
         var generacion = ++_generacionArticulos;
         var version = VersionSesion;
+        CargandoArticulos = true;
         try
         {
             using var llamada = Cliente.ConsultarNormasYObligacionesAsync(
@@ -392,6 +433,13 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
             if (codigo is "E-SEG-SESION" or "E-SEG-SESION-VENCIDA")
             {
                 NotificarErrorSesion(codigo);
+            }
+        }
+        finally
+        {
+            if (generacion == _generacionArticulos)
+            {
+                CargandoArticulos = false;
             }
         }
     }
@@ -781,6 +829,8 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
         base.AlCambiarUsuario();
         _generacionArticulos++;
         _etiquetas.Clear();
+        _responsablesAlerta.Clear();
+        CargandoArticulos = false;
         CancelarConsultaActiva(ConsultarNormasCommand, ConsultarAlertasCommand);
     }
 
@@ -801,7 +851,8 @@ public sealed partial class PantallaNormasYAlertasViewModel : PantallaOperativaV
             ArticulosTexto = DerogacionesTexto = ConflictosTexto = ObligacionesTexto = DerogarArticuloId =
             FechaDerogacion = DerogarNormaId = FiltroEstadoAlerta = FiltroResponsableAlertaId = FiltroReglaAlertaId =
             AlertaCumplimientoId = ResponsableId = AccionCorrectiva = EvidenciaArchivoId = JustificacionCierre =
-            ResumenNormasAlertas = string.Empty;
+            ResumenNormasAlertas = TituloNormaPanel = string.Empty;
+        CargandoArticulos = false;
         NivelJerarquicoTexto = "3";
         TipoNorma = "RESOLUCION";
         LimiteAlertasTexto = "50";

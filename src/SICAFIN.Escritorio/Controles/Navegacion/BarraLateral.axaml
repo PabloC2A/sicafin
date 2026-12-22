@@ -25,6 +25,8 @@
                          Classes="barra-lateral-navegacion"
                          Background="Transparent"
                          PaneDisplayMode="Left"
+                         CompactModeThresholdWidth="0"
+                         ExpandedModeThresholdWidth="0"
                          OpenPaneLength="240"
                          CompactPaneLength="64"
                          IsPaneOpen="{Binding !BarraLateralColapsada, Mode=OneWay}"

@@ -1,7 +1,7 @@
 ﻿namespace SICAFIN.Escritorio.Presentacion;
 
 /// <summary>Opción legible de política de retención documental para selectores en formularios.</summary>
-public sealed record OpcionPoliticaRetencion(string PoliticaId, string Etiqueta);
+public sealed record OpcionPoliticaRetencion(string PoliticaId, string Etiqueta) : IOpcionEtiqueta;
 
 /// <summary>
 /// Catálogo de políticas de retención documental institucionales precargadas para evitar

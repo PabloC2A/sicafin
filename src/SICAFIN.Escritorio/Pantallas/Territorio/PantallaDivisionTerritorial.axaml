@@ -11,7 +11,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaDivisionTerritorial"
              x:DataType="pan:PantallaDivisionTerritorialViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="División territorial y relaciones"
                                RutaNavegacion="Inicio › Administración › Organización › División territorial y relaciones"

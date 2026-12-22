@@ -1,7 +1,5 @@
 ﻿using System.Collections;
-using System.Collections.Concurrent;
 using System.Collections.Specialized;
-using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -20,9 +18,6 @@ public sealed partial class SelectorBuscable : UserControl
 
     public static readonly StyledProperty<IEnumerable?> ElementosProperty =
         AvaloniaProperty.Register<SelectorBuscable, IEnumerable?>(nameof(Elementos));
-
-    public static readonly StyledProperty<string?> PropiedadEtiquetaProperty =
-        AvaloniaProperty.Register<SelectorBuscable, string?>(nameof(PropiedadEtiqueta), "Etiqueta");
 
     public static readonly StyledProperty<Func<object, string>?> SelectorEtiquetaProperty =
         AvaloniaProperty.Register<SelectorBuscable, Func<object, string>?>(nameof(SelectorEtiqueta));
@@ -54,8 +49,6 @@ public sealed partial class SelectorBuscable : UserControl
     public static readonly StyledProperty<bool> SinResultadosProperty =
         AvaloniaProperty.Register<SelectorBuscable, bool>(nameof(SinResultados), true);
 
-    private static readonly ConcurrentDictionary<(Type Tipo, string Propiedad), Func<object, string?>> CacheEtiquetas = new();
-
     private readonly List<(object Valor, string Etiqueta)> _opcionesInternas = [];
     private List<(object Valor, string Etiqueta)> _opcionesFiltradasInternas = [];
     private INotifyCollectionChanged? _elementosObservados;
@@ -72,7 +65,6 @@ public sealed partial class SelectorBuscable : UserControl
 
     public IReadOnlyList<string> Opciones { get => GetValue(OpcionesProperty); set => SetValue(OpcionesProperty, value); }
     public IEnumerable? Elementos { get => GetValue(ElementosProperty); set => SetValue(ElementosProperty, value); }
-    public string? PropiedadEtiqueta { get => GetValue(PropiedadEtiquetaProperty); set => SetValue(PropiedadEtiquetaProperty, value); }
     public Func<object, string>? SelectorEtiqueta { get => GetValue(SelectorEtiquetaProperty); set => SetValue(SelectorEtiquetaProperty, value); }
     public string TextoBusqueda { get => GetValue(TextoBusquedaProperty); set => SetValue(TextoBusquedaProperty, value); }
     public string MarcadorPosicion { get => GetValue(MarcadorPosicionProperty); set => SetValue(MarcadorPosicionProperty, value); }
@@ -113,7 +105,6 @@ public sealed partial class SelectorBuscable : UserControl
 
         if (change.Property == ElementosProperty
             || change.Property == OpcionesProperty
-            || change.Property == PropiedadEtiquetaProperty
             || change.Property == SelectorEtiquetaProperty)
         {
             if (_adjunto && (change.Property == ElementosProperty || change.Property == OpcionesProperty))
@@ -286,17 +277,9 @@ public sealed partial class SelectorBuscable : UserControl
             return selector(elemento) ?? string.Empty;
         }
 
-        if (!string.IsNullOrWhiteSpace(PropiedadEtiqueta))
+        if (elemento is IOpcionEtiqueta opcion)
         {
-            var lector = CacheEtiquetas.GetOrAdd((elemento.GetType(), PropiedadEtiqueta), static clave =>
-            {
-                var propiedad = clave.Tipo.GetProperty(clave.Propiedad, BindingFlags.Instance | BindingFlags.Public);
-                return propiedad is null
-                    ? static obj => obj.ToString()
-                    : obj => propiedad.GetValue(obj)?.ToString();
-            });
-
-            return lector(elemento) ?? string.Empty;
+            return opcion.Etiqueta;
         }
 
         return elemento.ToString() ?? string.Empty;

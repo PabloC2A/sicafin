@@ -5,6 +5,7 @@
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelGenerarRos"
              x:DataType="pan:FormularioGenerarRos">
@@ -26,7 +27,7 @@
           <StackPanel Spacing="4">
             <TextBlock Text="Alerta de lavado (opcional)" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenAlertaLavado}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenAlertaLavado}" />
             </Border>
           </StackPanel>
           <StackPanel Spacing="4">
@@ -45,19 +46,19 @@
           <StackPanel Spacing="4">
             <TextBlock Text="Reporte emitido (opcional)" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenReporteEmitido}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenReporteEmitido}" />
             </Border>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Contraparte (opcional)" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenContraparte}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenContraparte}" />
             </Border>
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Señal de alerta (opcional)" Classes="etiqueta-campo" />
             <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenSenal}" TextWrapping="Wrap" />
+              <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenSenal}" />
             </Border>
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>

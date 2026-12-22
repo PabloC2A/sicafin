@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoResponderDerechoTitular"
+             x:DataType="pan:FormularioResponderDerechoTitular">
+  <dialogos:DialogoFormulario Titulo="Respuesta motivada"
+                              Subtitulo="Registre la respuesta definitiva a la solicitud del titular."
+                              TextoAceptar="Responder solicitud"
+                              ComandoAceptar="{Binding Pantalla.SolicitarRespuestaCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <Border Classes="resumen-operacion">
+          <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenRespSolicitudDerecho}" />
+        </Border>
+        <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaResultadoDerecho" Text="Resultado *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.Resultados}"
+                      SelectedItem="{Binding Pantalla.Resultado}"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.LabeledBy="{Binding #EtiquetaResultadoDerecho}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Fecha y hora de respuesta (opcional)"
+                           Texto="{Binding Pantalla.RespondidaUtc, Mode=TwoWay, Converter={x:Static conv:FechaVisibleConverter.Instancia}, ConverterParameter=InstanteUtc}"
+                           Marcador="DD/MM/AAAA HH:mm:ssZ" />
+        </diseno:GrillaCamposAdaptativa>
+        <form:CampoTexto Etiqueta="Motivo *" Texto="{Binding Pantalla.Motivo}" Multilinea="True" />
+        <form:CampoTexto Etiqueta="Sustento de conservación legal (si subsiste)"
+                         Texto="{Binding Pantalla.SustentoConservacion}"
+                         Multilinea="True" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

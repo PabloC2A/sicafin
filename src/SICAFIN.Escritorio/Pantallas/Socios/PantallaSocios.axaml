@@ -12,7 +12,7 @@
              x:DataType="pan:PantallaSociosViewModel">
   <Grid>
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="24,24,24,32" Spacing="16">
+      <StackPanel Margin="24,12,24,32" Spacing="16">
         <diseno:EncabezadoPagina x:Name="CabeceraSocios"
                                  Titulo="{Binding TituloVistaSocios}"
                                  RutaNavegacion="{Binding RutaVistaSocios}"

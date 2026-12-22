@@ -2,7 +2,9 @@
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
@@ -32,16 +34,11 @@
                 <TextBlock Text="Inicio de debida diligencia" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Persona (cédula o RUC) *" Classes="etiqueta-campo" />
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                      <TextBox Grid.Column="0" Text="{Binding IdentificacionPersonaBusqueda}" PlaceholderText="Cédula o RUC"
-                               AutomationProperties.Name="Cédula o RUC de la persona" />
-                      <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar"
-                              Command="{Binding BuscarPersonaCommand}"
-                              AutomationProperties.Name="Buscar persona" />
-                    </Grid>
+                    <TextBlock Text="Persona o socio *" Classes="etiqueta-campo" />
+                    <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorContraparte}"
+                                                       AutomationProperties.Name="Buscar persona o socio para diligencia" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenPersona}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenPersona}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -59,14 +56,15 @@
                   <form:CampoTexto Etiqueta="Frecuencia de actualización (meses)" Texto="{Binding FrecuenciaMesesTexto}" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Lista de control (opcional)" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenLista}" TextWrapping="Wrap" />
-                    </Border>
+                    <form:SelectorBuscable Elementos="{Binding ListasControlDisponibles}"
+                                           ElementoSeleccionado="{Binding ListaControlSeleccionada, Mode=TwoWay}"
+                                           MarcadorPosicion="Buscar lista de control (opcional)"
+                                           AutomationProperties.Name="Lista de control (opcional)" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Archivo consulta lista (opcional)" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenArchivoLista}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenArchivoLista}" />
                     </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
@@ -93,7 +91,7 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Diligencia vinculada *" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenDiligenciaVinculada}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenDiligenciaVinculada}" />
                     </Border>
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Ciudad de inicio *" Texto="{Binding CiudadInicio}" />
@@ -114,7 +112,7 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Archivo Conozca (opcional)" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenArchivoConozca}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenArchivoConozca}" />
                     </Border>
                   </StackPanel>
                   <form:CampoTexto Etiqueta="Cónyuge o conviviente (opcional)" Texto="{Binding ConyugeNombres}" />
@@ -169,22 +167,17 @@
                 <TextBlock Text="Evaluar control de efectivo" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">
-                    <TextBlock Text="Socio / persona (cédula o RUC, opcional)" Classes="etiqueta-campo" />
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                      <TextBox Grid.Column="0" Text="{Binding IdentificacionEvalBusqueda}" PlaceholderText="Cédula o RUC"
-                               AutomationProperties.Name="Cédula o RUC para evaluación" />
-                      <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar"
-                              Command="{Binding BuscarEvalPersonaOSocioCommand}"
-                              AutomationProperties.Name="Buscar socio o persona para evaluación" />
-                    </Grid>
+                    <TextBlock Text="Socio o persona (opcional)" Classes="etiqueta-campo" />
+                    <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorEvaluacion}"
+                                                       AutomationProperties.Name="Buscar socio o persona para evaluación" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenEvalSocio}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenEvalSocio}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Persona evaluada (opcional)" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenEvalPersona}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenEvalPersona}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -207,7 +200,7 @@
                               AutomationProperties.Name="Buscar cuenta de ahorro" />
                     </Grid>
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenEvalCuentaAhorro}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenEvalCuentaAhorro}" />
                     </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
@@ -227,13 +220,13 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Transacción *" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenLicitudTransaccion}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenLicitudTransaccion}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Contraparte *" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenLicitudContraparte}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenLicitudContraparte}" />
                     </Border>
                   </StackPanel>
                   <StackPanel Spacing="4">
@@ -247,7 +240,7 @@
                   <StackPanel Spacing="4">
                     <TextBlock Text="Archivo de respaldo (opcional)" Classes="etiqueta-campo" />
                     <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenLicitudArchivo}" TextWrapping="Wrap" />
+                      <prim:TextoResumenLinea Text="{Binding ResumenLicitudArchivo}" />
                     </Border>
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>

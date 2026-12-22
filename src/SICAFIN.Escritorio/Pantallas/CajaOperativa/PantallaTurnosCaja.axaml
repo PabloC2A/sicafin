@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:pres="using:SICAFIN.Escritorio.Presentacion"
@@ -10,7 +10,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaTurnosCaja"
              x:DataType="pan:PantallaTurnosCajaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Turnos y arqueo"
                                RutaNavegacion="Inicio › Institución › Caja y ventanilla › Turnos y arqueo"
@@ -51,8 +51,7 @@
                 </diseno:GrillaCamposAdaptativa>
                 <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Abrir turno"
                         Command="{Binding AbrirTurnoCommand}" />
-                <SelectableTextBlock Text="{Binding ResumenTurno}" TextWrapping="Wrap"
-                                     IsVisible="{Binding ResumenTurno, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <prim:TextoResumenLinea Text="{Binding ResumenTurno}" IsVisible="{Binding ResumenTurno, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
             </Border>
           </StackPanel>
@@ -64,7 +63,7 @@
               <StackPanel Spacing="12">
                 <TextBlock Text="1. Conteo físico por denominación" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <Border Classes="resumen-operacion">
-                  <TextBlock Text="{Binding ResumenTurnoCierre}" TextWrapping="Wrap" />
+                  <prim:TextoResumenLinea Text="{Binding ResumenTurnoCierre}" />
                 </Border>
                 <tablas:TablaEstandar AnchoMinimoContenido="560">
                   <tablas:TablaEstandar.Encabezado>

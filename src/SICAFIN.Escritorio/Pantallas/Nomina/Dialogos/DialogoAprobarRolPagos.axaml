@@ -3,6 +3,7 @@
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoAprobarRolPagos"
              x:DataType="pan:FormularioAprobarRolPagos">
@@ -18,15 +19,11 @@
         <diseno:GrillaCamposAdaptativa AnchoColapso="420" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Rol de pagos" Classes="etiqueta-campo" />
-            <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ReferenciaRol}" TextWrapping="Wrap" />
-            </Border>
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ReferenciaRol}" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Solicitud de doble firma (opcional)" Classes="etiqueta-campo" />
-            <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ReferenciaSolicitud}" TextWrapping="Wrap" />
-            </Border>
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ReferenciaSolicitud}" />
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
 
@@ -34,7 +31,6 @@
           <TextBlock Text="Tipo de transacción (opcional)" Classes="etiqueta-campo" />
           <form:SelectorBuscable Elementos="{Binding Pantalla.TiposTransaccionDisponibles}"
                                  ElementoSeleccionado="{Binding Pantalla.TipoTransaccionSeleccionado, Mode=TwoWay}"
-                                 PropiedadEtiqueta="Etiqueta"
                                  MarcadorPosicion="Sin tipo de transacción asignado"
                                  AutomationProperties.Name="Tipo de transacción" />
         </StackPanel>

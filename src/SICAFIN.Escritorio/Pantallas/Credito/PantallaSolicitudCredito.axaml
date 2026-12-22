@@ -13,7 +13,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaSolicitudCredito"
              x:DataType="pan:PantallaSolicitudCreditoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Solicitud y expediente"
                                RutaNavegacion="Inicio › Institución › Créditos › Solicitud y expediente"

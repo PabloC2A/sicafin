@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
@@ -75,7 +76,8 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
     partial void OnTipoInversionChanged(string value) => OnPropertyChanged(nameof(TipoSeleccionado));
     partial void OnPeriodicidadPagoChanged(string value) => OnPropertyChanged(nameof(PeriodicidadSeleccionada));
 
-    public PaginadorLista<FilaCuotaInversionTabla> PaginadorCronograma { get; } = new(10);
+    public PaginadorLista<FilaCuotaInversionTabla> PaginadorCronograma { get; } = new(8);
+    [ObservableProperty] public partial string BusquedaCronograma { get; set; } = string.Empty;
     public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } = [];
     public ObservableCollection<OpcionResolucionOrganoCatalogo> ResolucionesDisponibles { get; } = [];
     public ObservableCollection<OpcionTipoTransaccionCatalogo> TiposTransaccionDisponibles { get; } = [];
@@ -117,6 +119,25 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
     [ObservableProperty] public partial string MontoVisible { get; private set; } = string.Empty;
     [ObservableProperty] public partial string TasaVisible { get; private set; } = string.Empty;
     [ObservableProperty] public partial string RendimientoVisible { get; private set; } = string.Empty;
+
+    public bool HayCuotasCronograma => _cuotas.Count > 0;
+
+    [RelayCommand]
+    private void LimpiarBusquedaCronograma() => BusquedaCronograma = string.Empty;
+
+    partial void OnBusquedaCronogramaChanged(string value) => ActualizarCronogramaVisible();
+
+    private void ActualizarCronogramaVisible()
+    {
+        var termino = BusquedaCronograma.Trim();
+        PaginadorCronograma.RefrescarFuente(string.IsNullOrEmpty(termino)
+            ? _cuotas
+            : _cuotas.Where(c => c.NumeroCuota.ToString(CultureInfo.InvariantCulture).Contains(termino, StringComparison.OrdinalIgnoreCase)
+                || c.FechaPago.Contains(termino, StringComparison.OrdinalIgnoreCase)
+                || c.DiasPeriodo.ToString(CultureInfo.InvariantCulture).Contains(termino, StringComparison.OrdinalIgnoreCase)
+                || c.RendimientoEstimado.Contains(termino, StringComparison.OrdinalIgnoreCase)));
+        OnPropertyChanged(nameof(HayCuotasCronograma));
+    }
     private bool _normalizandoConsulta;
     private ConsultarInversionSolicitud? _ultimaConsulta;
     [ObservableProperty] public partial bool ConsultaReintentable { get; private set; }
@@ -142,11 +163,11 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
 
     public string ResumenEntidadSfn => string.IsNullOrWhiteSpace(EntidadSfnId)
         ? "Sin entidad SFN vinculada. Regístrala en Entidades y cuentas o usa Precargar desde sesión."
-        : $"Entidad SFN vinculada · referencia {ReferenciaCorta(EntidadSfnId)}.";
+        : $"Entidad SFN vinculada · referencia {FormatosOperativos.FormatearReferencia(EntidadSfnId, FormatosOperativos.EstiloReferencia.IdentificadorCorto)}.";
 
     public string ResumenSolicitudAprobacion => string.IsNullOrWhiteSpace(SolicitudAprobacionId)
         ? "Sin solicitud de doble firma previa (se generará si supera umbral)."
-        : $"Solicitud de doble firma · referencia {ReferenciaCorta(SolicitudAprobacionId)}.";
+        : $"Solicitud de doble firma · referencia {FormatosOperativos.FormatearReferencia(SolicitudAprobacionId, FormatosOperativos.EstiloReferencia.IdentificadorCorto)}.";
 
     partial void OnCuentaContableSeleccionadaChanged(OpcionCuentaContableCatalogo? value)
     {
@@ -249,7 +270,7 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
         if (Canal.Operativo.UltimaInversionId is { Length: > 0 })
         {
             InversionConsultaId = string.Empty;
-            ReferenciaSesion = $"Inversión de sesión disponible · referencia {ReferenciaCorta(Canal.Operativo.UltimaInversionId)}.";
+            ReferenciaSesion = $"Inversión de sesión disponible · referencia {FormatosOperativos.FormatearReferencia(Canal.Operativo.UltimaInversionId, FormatosOperativos.EstiloReferencia.IdentificadorCorto)}.";
         }
 
         if (Canal.Operativo.UltimaSolicitudAprobacionId is { Length: > 0 } solId)
@@ -366,7 +387,6 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
         }
     }
 
-    private static string ReferenciaCorta(string id) => id.Trim()[..Math.Min(8, id.Trim().Length)];
 
     private static string EtiquetaTipo(string tipo) =>
         tipo == "CUENTA_AHORRO" ? "Cuenta de ahorro" : tipo == "PLAZO_FIJO" ? "Plazo fijo" : "Tipo no reconocido";
@@ -383,7 +403,7 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
     private void CargarInversion(InversionContrato inv, string aviso)
     {
         Canal.Operativo.UltimaInversionId = inv.InversionId;
-        ReferenciaSesion = $"Inversión de sesión disponible · referencia {ReferenciaCorta(inv.InversionId)}.";
+        ReferenciaSesion = $"Inversión de sesión disponible · referencia {FormatosOperativos.FormatearReferencia(inv.InversionId, FormatosOperativos.EstiloReferencia.IdentificadorCorto)}.";
         Canal.Operativo.UltimaEntidadSfnId = inv.EntidadSfnId;
         _normalizandoConsulta = true;
         try { InversionConsultaId = string.Empty; }
@@ -398,9 +418,9 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
                 FormatosOperativos.FormatearDolares(c.RendimientoEstimado?.Centavos ?? 0)));
         }
 
-        PaginadorCronograma.RefrescarFuente(_cuotas);
+        ActualizarCronogramaVisible();
         ResumenInversion = $"{EtiquetaTipo(inv.Tipo)} · {EtiquetaEstado(inv.Estado)} · Entidad {inv.CodigoEntidad} · " +
-            (string.IsNullOrWhiteSpace(inv.Comprobante) ? $"Referencia {ReferenciaCorta(inv.InversionId)}" : $"Comprobante {inv.Comprobante}");
+            (string.IsNullOrWhiteSpace(inv.Comprobante) ? $"Referencia {FormatosOperativos.FormatearReferencia(inv.InversionId, FormatosOperativos.EstiloReferencia.IdentificadorCorto)}" : $"Comprobante {inv.Comprobante}");
         DetallePlazo = $"Apertura {inv.Apertura} · Vencimiento {inv.Vencimiento} · {inv.PlazoDias} días · Base {inv.BaseDias}";
         MontoVisible = FormatosOperativos.FormatearDolares(inv.Monto?.Centavos ?? 0);
         TasaVisible = FormatosOperativos.FormatearPorcentaje(inv.Tasa?.Millonesimas ?? 0);
@@ -412,7 +432,8 @@ public sealed partial class PantallaInversionesViewModel(CanalServicio canal)
     {
         _cuotas.Clear();
         ResumenInversion = DetallePlazo = MontoVisible = TasaVisible = RendimientoVisible = string.Empty;
-        PaginadorCronograma.RefrescarFuente(_cuotas);
+        ActualizarCronogramaVisible();
+        BusquedaCronograma = string.Empty;
     }
 
     protected override void AlCambiarUsuario()

@@ -19,7 +19,7 @@ public sealed record FilaEntidadSfnTabla(
     string PersonaId,
     string Tipo,
     string CodigoEntidad,
-    string Operacion)
+    string Operacion) : IOpcionEtiqueta
 {
     public string TipoVisible => Tipo switch
     {
@@ -103,6 +103,8 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
     public ObservableCollection<OpcionCuentaContableCatalogo> CuentasContablesDisponibles { get; } = [];
 
     [ObservableProperty] public partial int IndicePestana { get; set; }
+    [ObservableProperty] public partial string FiltroEntidades { get; set; } = string.Empty;
+    [ObservableProperty] public partial string FiltroCuentas { get; set; } = string.Empty;
     [ObservableProperty] public partial FilaEntidadSfnTabla? EntidadSeleccionada { get; set; }
     [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaContableSeleccionada { get; set; }
 
@@ -346,15 +348,19 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
     }
 
     [RelayCommand]
-    private void ActualizarEntidadSeleccionada()
+    private void ActualizarEntidadSeleccionada() => ActualizarEntidad(EntidadSeleccionada);
+
+    [RelayCommand]
+    private void ActualizarEntidad(FilaEntidadSfnTabla? fila)
     {
-        if (EntidadSeleccionada is not null && PuedeEditar && !Ocupado)
+        if (fila is not null && PuedeEditar && !Ocupado)
         {
             ErrorFormulario = null;
-            EntidadExistenteId = EntidadSeleccionada.EntidadSfnId;
-            PersonaEntidadId = EntidadSeleccionada.PersonaId;
-            CodigoEntidad = EntidadSeleccionada.CodigoEntidad;
-            TipoEntidad = EntidadSeleccionada.Tipo;
+            EntidadSeleccionada = fila;
+            EntidadExistenteId = fila.EntidadSfnId;
+            PersonaEntidadId = fila.PersonaId;
+            CodigoEntidad = fila.CodigoEntidad;
+            TipoEntidad = fila.Tipo;
             NombrePersonaEntidad = "Persona vinculada a la entidad";
             AbrirModalFlotante(new FormularioEntidadSfn(this), 680);
         }
@@ -418,7 +424,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
                     e.CodigoEntidad,
                     e.FueActualizada ? "Actualizada" : "Registrada"));
                 EntidadSeleccionada = _entidades[0];
-                PaginadorEntidades.RefrescarFuente(_entidades);
+                ActualizarFuenteEntidades();
                 OnPropertyChanged(nameof(HayEntidades));
                 OnPropertyChanged(nameof(EntidadesSesion));
                 OnPropertyChanged(nameof(ResumenEntidadSeleccionada));
@@ -488,13 +494,51 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
                     c.Tipo,
                     c.CuentaContableId,
                     c.FirmasAutorizadas));
-                PaginadorCuentas.RefrescarFuente(_cuentas);
+                ActualizarFuenteCuentas();
                 OnPropertyChanged(nameof(HayCuentas));
                 ResumenCuenta = $"Cuenta {c.Numero} registrada.";
                 CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, $"Cuenta institucional registrada ({c.Numero}).");
             },
             ct);
+    }
+
+    [RelayCommand]
+    private void FiltrarEntidades() => ActualizarFuenteEntidades();
+
+    [RelayCommand]
+    private void FiltrarCuentas() => ActualizarFuenteCuentas();
+
+    [RelayCommand]
+    private void LimpiarFiltroEntidades()
+    {
+        FiltroEntidades = string.Empty;
+        ActualizarFuenteEntidades();
+    }
+
+    [RelayCommand]
+    private void LimpiarFiltroCuentas()
+    {
+        FiltroCuentas = string.Empty;
+        ActualizarFuenteCuentas();
+    }
+
+    private void ActualizarFuenteEntidades()
+    {
+        var filtro = FiltroEntidades.Trim();
+        PaginadorEntidades.RefrescarFuente(_entidades.Where(x => filtro.Length == 0
+            || x.CodigoEntidad.Contains(filtro, StringComparison.OrdinalIgnoreCase)
+            || x.TipoVisible.Contains(filtro, StringComparison.OrdinalIgnoreCase)
+            || x.Operacion.Contains(filtro, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    private void ActualizarFuenteCuentas()
+    {
+        var filtro = FiltroCuentas.Trim();
+        PaginadorCuentas.RefrescarFuente(_cuentas.Where(x => filtro.Length == 0
+            || x.Numero.Contains(filtro, StringComparison.OrdinalIgnoreCase)
+            || x.TipoVisible.Contains(filtro, StringComparison.OrdinalIgnoreCase)
+            || x.FirmasAutorizadas.Contains(filtro, StringComparison.OrdinalIgnoreCase)));
     }
 
     protected override void LimpiarFormulario()
@@ -512,8 +556,9 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
         CuentaContableSeleccionada = null;
         _entidades.Clear();
         _cuentas.Clear();
-        PaginadorEntidades.RefrescarFuente(_entidades);
-        PaginadorCuentas.RefrescarFuente(_cuentas);
+        FiltroEntidades = FiltroCuentas = string.Empty;
+        ActualizarFuenteEntidades();
+        ActualizarFuenteCuentas();
         OnPropertyChanged(nameof(HayEntidades));
         OnPropertyChanged(nameof(HayCuentas));
         OnPropertyChanged(nameof(EntidadesSesion));

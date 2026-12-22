@@ -549,9 +549,9 @@ public sealed partial class PantallaSolicitudCreditoViewModel
                 var concentracion = s.AlertaConcentracionNoventaPorCiento && !string.IsNullOrWhiteSpace(s.MensajeAlertaConcentracion)
                     ? $" · {s.MensajeAlertaConcentracion}"
                     : string.Empty;
-                ResumenSolicitudRecibida = $"Solicitud {EstadoListadoCredito.ReferenciaCorta(s.SolicitudId)} ({EstadoListadoCredito.DesdeCodigo(s.EstadoSolicitud).Etiqueta}) · Expediente {EstadoListadoCredito.EtiquetaExpediente(s.EstadoExpediente)} · "
+                ResumenSolicitudRecibida = $"Solicitud {FormatosOperativos.ReferenciaCortaUuid(s.SolicitudId)} ({EstadoListadoCredito.DesdeCodigo(s.EstadoSolicitud).Etiqueta}) · Expediente {EstadoListadoCredito.EtiquetaExpediente(s.EstadoExpediente)} · "
                     + $"Requisitos pendientes: {s.DocumentosPorEntregar.Count}{concentracion}";
-                PublicarAviso(TipoNotificacion.Exito, $"Solicitud de crédito ingresada: {EstadoListadoCredito.ReferenciaCorta(s.SolicitudId)}.");
+                PublicarAviso(TipoNotificacion.Exito, $"Solicitud de crédito ingresada: {FormatosOperativos.ReferenciaCortaUuid(s.SolicitudId)}.");
             },
             ct);
     }

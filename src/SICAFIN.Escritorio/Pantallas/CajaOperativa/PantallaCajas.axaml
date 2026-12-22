@@ -9,7 +9,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaCajas"
              x:DataType="pan:PantallaCajasViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Cajas y fondos" RutaNavegacion="Inicio › Administración › Organización › Cajas y fondos"
                                Subtitulo="Consulte las cajas registradas y configure el límite de efectivo al dar de alta una caja o fondo.">

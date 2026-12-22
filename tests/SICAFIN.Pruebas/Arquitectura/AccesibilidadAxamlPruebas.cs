@@ -128,6 +128,23 @@ public sealed partial class AccesibilidadAxamlPruebas
         Assert.Empty(hallazgos);
     }
 
+    [Fact]
+    public void Pantallas_UsanMargenCompactoYEncabezadoCompartidoEnIncidentes()
+    {
+        foreach (var archivo in ArchivosAxamlPantallas())
+        {
+            var vista = XDocument.Load(archivo);
+            Assert.DoesNotContain(vista.Descendants(), elemento => elemento.Name.LocalName == "StackPanel"
+                && (string?)elemento.Attribute("Margin") == "24,24,24,32");
+            if (Path.GetFileName(archivo) == "PantallaIncidentesSeguridad.axaml")
+            {
+                var encabezado = Assert.Single(vista.Descendants(), elemento => elemento.Name.LocalName == "EncabezadoPagina");
+                Assert.Equal("Incidentes de seguridad", (string?)encabezado.Attribute("Titulo"));
+                Assert.Equal("24,12,24,32", (string?)encabezado.Parent?.Attribute("Margin"));
+            }
+        }
+    }
+
     private static IEnumerable<string> ArchivosAxamlPantallas() =>
         Directory.EnumerateFiles(
             RutasRepositorio.Ruta("src", "SICAFIN.Escritorio", "Pantallas"),

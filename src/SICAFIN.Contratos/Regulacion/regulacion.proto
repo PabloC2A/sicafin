@@ -860,8 +860,63 @@ message ConsultarReferenciasRegulacionRespuesta {
   sicafin.comun.v1.Error error = 3;
 }
 
+message ConsultaTasasAlivioYRequisitosSolicitud {
+  string fecha_referencia = 1; // AAAA-MM-DD
+  bool solo_vigentes = 2;
+}
+
+message TasaMaximaConsultaDatos {
+  string tasa_maxima_id = 1;
+  string segmento_id = 2;
+  string codigo_segmento = 3;
+  string nombre_segmento = 4;
+  string norma_id = 5;
+  string numero_norma = 6;
+  string titulo_norma = 7;
+  int64 tasa_efectiva_maxima_millonesimas = 8;
+  string vigente_desde = 9; // AAAA-MM-DD
+  string vigente_hasta = 10; // AAAA-MM-DD
+}
+
+message MedidaAlivioConsultaDatos {
+  string medida_id = 1;
+  string norma_id = 2;
+  string numero_norma = 3;
+  string titulo_norma = 4;
+  string codigo_reporte = 5;
+  string aplicable_desde = 6; // AAAA-MM-DD
+  string aplicable_hasta = 7; // AAAA-MM-DD
+  string reportar_hasta = 8; // AAAA-MM-DD
+  int32 territorios_count = 9;
+  string territorios_resumen = 10;
+}
+
+message RequisitoCargoConsultaDatos {
+  string requisito_id = 1;
+  string grupo_id = 2;
+  string codigo_grupo = 3;
+  string cargo = 4;
+  string requisito = 5;
+  string articulo_id = 6;
+  string numero_articulo = 7;
+  string norma_id = 8;
+  string numero_norma = 9;
+  string titulo_norma = 10;
+  string vigente_desde = 11; // AAAA-MM-DD
+  string vigente_hasta = 12; // AAAA-MM-DD
+}
+
+message ConsultaTasasAlivioYRequisitosRespuesta {
+  bool exito = 1;
+  sicafin.comun.v1.Error error = 2;
+  repeated TasaMaximaConsultaDatos tasas_maximas = 3;
+  repeated MedidaAlivioConsultaDatos medidas_alivio = 4;
+  repeated RequisitoCargoConsultaDatos requisitos_cargo = 5;
+}
+
 service ServicioNormasYParametros {
   rpc ConsultarReferenciasRegulacion (ConsultarReferenciasRegulacionSolicitud) returns (ConsultarReferenciasRegulacionRespuesta);
+  rpc ConsultarTasasAlivioYRequisitos (ConsultaTasasAlivioYRequisitosSolicitud) returns (ConsultaTasasAlivioYRequisitosRespuesta);
   rpc DefinirProductoAhorro (DefinirProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc ActivarProductoAhorro (ActivarProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);
   rpc SuspenderProductoAhorro (SuspenderProductoAhorroSolicitud) returns (ProductoAhorroRespuesta);

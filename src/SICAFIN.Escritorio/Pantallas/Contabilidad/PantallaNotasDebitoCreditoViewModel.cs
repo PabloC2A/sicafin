@@ -119,6 +119,9 @@ public sealed partial class PantallaNotasDebitoCreditoViewModel(CanalServicio ca
     [RelayCommand]
     private void LimpiarBusquedaNotas() => TextoBusqueda = string.Empty;
 
+    [RelayCommand]
+    private void BuscarNotas() => AplicarFiltroNotas();
+
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(CuentaAhorroId) && Canal.Operativo.UltimaCuentaAhorroId is { Length: > 0 } cuentaId)

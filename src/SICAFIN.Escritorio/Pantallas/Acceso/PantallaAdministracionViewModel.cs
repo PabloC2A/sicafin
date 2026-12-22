@@ -75,6 +75,8 @@ public sealed partial class PantallaAdministracionViewModel : ObservableObject, 
         && !string.IsNullOrEmpty(Contrasenia);
 
     /// <summary>Envía la solicitud <c>IniciarSesion</c> vía <see cref="CanalServicio"/> sobre TLS.</summary>
+    internal TimeSpan PlazoInicioSesion { get; set; } = TimeSpan.FromSeconds(15);
+
     [RelayCommand(CanExecute = nameof(PuedeIniciarSesion))]
     private async Task IniciarSesionAsync(CancellationToken ct)
     {
@@ -103,7 +105,7 @@ public sealed partial class PantallaAdministracionViewModel : ObservableObject, 
 
             using var llamada = cliente.IniciarSesionAsync(
                 solicitud,
-                deadline: _canal.CalcularPlazoUtc(TimeSpan.FromSeconds(15)),
+                deadline: _canal.CalcularPlazoUtc(PlazoInicioSesion),
                 cancellationToken: ct);
             var respuesta = await llamada.ResponseAsync;
             if (!respuesta.Exito)

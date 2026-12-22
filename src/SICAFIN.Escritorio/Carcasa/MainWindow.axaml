@@ -30,6 +30,9 @@
       <Setter Property="Background" Value="{DynamicResource ColorVeloModal}" />
       <Setter Property="ZIndex" Value="100" />
     </Style>
+    <Style Selector="dialogos|CapaDialogo:not(#ModalConexionServidor)">
+      <Setter Property="IsEnabled" Value="{Binding !$parent[Window].((vm:MainWindowViewModel)DataContext).MostrarDialogoConexion}" />
+    </Style>
     <Style Selector="dialogos|CapaDialogo dialogos|SuperficieModal">
       <Setter Property="Background" Value="{DynamicResource ColorSuperficie}" />
       <Setter Property="BoxShadow" Value="{DynamicResource SombraTarjeta}" />
@@ -53,6 +56,12 @@
   <!-- Ventana principal con menú del catálogo y región de contenido. -->
   <Grid Background="{DynamicResource ColorSuperficiePagina}">
     <!-- El velo y la carcasa son hermanos para que el modal cubra toda la ventana. -->
+    <dialogos:CapaDialogo x:Name="ModalConexionServidor" AnchoPreferido="520" ZIndex="1300"
+                          IsVisible="{Binding MostrarDialogoConexion}">
+      <dialogos:SuperficieModal>
+        <dialogos:DialogoConexionServidor />
+      </dialogos:SuperficieModal>
+    </dialogos:CapaDialogo>
     <dialogos:CapaDialogo x:Name="ModalCerrarSuplencia" AnchoPreferido="580"
                           IsVisible="{Binding SuplenciaActiva.MostrarCierre, FallbackValue=False}"
                           ComandoCerrar="{Binding SuplenciaActiva.CancelarCierreCommand}">
@@ -302,6 +311,7 @@
           <Binding Path="!#PanelFormularioFlotante.IsVisible" />
           <Binding Path="!#ModalApariencia.IsVisible" />
           <Binding Path="!#ModalAyudaEscritorio.IsVisible" />
+          <Binding Path="!#ModalConexionServidor.IsVisible" />
         </MultiBinding>
       </Grid.IsEnabled>
       <navc:BarraLateral x:Name="BarraLateralPrincipal"
@@ -321,6 +331,7 @@
                       Margin="6,8,12,0"
                       Severity="Warning"
                       IsOpen="{Binding MostrarBannerEstado}"
+                      IsVisible="{Binding MostrarBannerEstado}"
                       IsClosable="False"
                       AutomationProperties.LiveSetting="Polite">
           <SelectableTextBlock Text="{Binding MensajeEstado}" TextWrapping="Wrap"

@@ -1,10 +1,11 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelRegistrarInversion"
              x:DataType="pan:FormularioRegistrarInversion">
@@ -21,9 +22,7 @@
         <diseno:GrillaCamposAdaptativa AnchoColapso="400" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
           <StackPanel Spacing="4">
             <TextBlock Text="Entidad SFN *" Classes="etiqueta-campo" />
-            <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenEntidadSfn}" TextWrapping="Wrap" />
-            </Border>
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenEntidadSfn}" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de inversión *" Classes="etiqueta-campo" />
@@ -71,9 +70,7 @@
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Solicitud doble firma aprobada (opcional)" Classes="etiqueta-campo" />
-            <Border Classes="resumen-operacion">
-              <TextBlock Text="{Binding Pantalla.ResumenSolicitudAprobacion}" TextWrapping="Wrap" />
-            </Border>
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenSolicitudAprobacion}" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de transacción (opcional)" Classes="etiqueta-campo" />

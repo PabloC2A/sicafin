@@ -1,6 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
@@ -8,12 +7,18 @@
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaRegistroOrgano"
              x:DataType="pan:PantallaRegistroOrganoViewModel">
-  <Grid>
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsEnabled="{Binding !MostrarFormulario}">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
-      <diseno:EncabezadoPagina
-                               Titulo="Registrar órgano" RutaNavegacion="Inicio › Institución › Gobierno › Registrar órgano"
-                               Subtitulo="Registre un órgano institucional antes de su primera sesión." />
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Registrar órgano"
+                               RutaNavegacion="Inicio › Institución › Gobierno › Registrar órgano"
+                               Subtitulo="Registre un órgano institucional antes de su primera sesión.">
+        <diseno:EncabezadoPagina.AccionesAdicionales>
+          <Button x:Name="AbrirRegistroOrgano" Classes="boton-primario"
+                  Content="Registrar órgano" Command="{Binding AbrirFormularioCommand}"
+                  IsEnabled="{Binding PuedeEditar}" AutomationProperties.Name="Registrar órgano" />
+        </diseno:EncabezadoPagina.AccionesAdicionales>
+      </diseno:EncabezadoPagina>
+      <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" Width="24" Height="24" HorizontalAlignment="Left" AutomationProperties.Name="Operación de Gobierno en curso" AutomationProperties.LiveSetting="Polite" />
       <StackPanel Spacing="16">
         <Border Classes="banner-informativo">
           <TextBlock Text="Consulte los órganos registrados antes de dar de alta uno nuevo. Se necesita una fecha operativa abierta."
@@ -26,7 +31,7 @@
                              ComandoLimpiar="{Binding LimpiarOrganosCommand}" />
         <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
           <StackPanel Spacing="12">
-            <TextBlock Text="Órganos registrados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
+            <TextBlock Text="Órganos registrados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
             <tablas:TablaEstandar x:Name="TablaOrganos" AnchoMinimoContenido="820"
                                   IsVisible="{Binding !PaginadorOrganos.Vacio}">
               <tablas:TablaEstandar.Encabezado>
@@ -76,47 +81,7 @@
             </prim:EstadoVacio>
           </StackPanel>
         </Border>
-        <Button x:Name="AbrirRegistroOrgano" Classes="boton-primario" HorizontalAlignment="Right"
-                Content="Registrar órgano" Command="{Binding AbrirFormularioCommand}" IsEnabled="{Binding PuedeEditar}" />
-        <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" Width="24" Height="24" HorizontalAlignment="Left" AutomationProperties.Name="Operación de Gobierno en curso" AutomationProperties.LiveSetting="Polite" />
       </StackPanel>
     </StackPanel>
   </ScrollViewer>
-  <dialogos:CapaDialogo x:Name="ModalOrgano" IsVisible="{Binding MostrarFormulario}" AnchoPreferido="580"
-                        Background="{DynamicResource ColorVeloModal}" ComandoCerrar="{Binding CerrarFormularioCommand}">
-    <dialogos:SuperficieModal Background="{DynamicResource ColorSuperficie}"
-                              BoxShadow="{DynamicResource SombraTarjeta}" ClipToBounds="True">
-      <dialogos:DialogoFormulario Titulo="Registrar órgano" Subtitulo="Ingrese los datos del órgano institucional."
-                                MensajeError="{Binding MensajeErrorActual}" Ocupado="{Binding Ocupado}"
-                                TextoAceptar="Registrar órgano" ComandoAceptar="{Binding RegistrarCommand}"
-                                ComandoCancelar="{Binding CerrarFormularioCommand}">
-        <dialogos:DialogoFormulario.ContenidoFormulario>
-          <StackPanel Spacing="12" IsEnabled="{Binding PuedeEditar}">
-            <diseno:GrillaCamposAdaptativa ColumnasMaximas="3" AnchoMinimoColumna="220" ColumnSpacing="16" RowSpacing="12">
-              <StackPanel Spacing="4">
-                <TextBlock Text="Tipo de órgano *" Classes="etiqueta-campo" />
-                <ComboBox x:Name="TipoOrgano" ItemsSource="{Binding Tipos}" SelectedItem="{Binding Tipo, Mode=TwoWay}"
-                          PlaceholderText="Seleccione el tipo" HorizontalAlignment="Stretch" AutomationProperties.Name="Tipo de órgano"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionTipoOrgano}" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Modalidad de asamblea *" Classes="etiqueta-campo" />
-                <ComboBox x:Name="ModalidadOrgano" ItemsSource="{Binding Modalidades}" SelectedItem="{Binding Modalidad, Mode=TwoWay}"
-                          PlaceholderText="Seleccione la modalidad" HorizontalAlignment="Stretch" AutomationProperties.Name="Modalidad de asamblea"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionModalidadOrgano}" />
-              </StackPanel>
-              <StackPanel Spacing="4">
-                <TextBlock Text="Integración del órgano" Classes="etiqueta-campo" />
-                <CheckBox x:Name="OrganoUnipersonal" Content="Órgano unipersonal"
-                          IsChecked="{Binding EsUnipersonal, Mode=TwoWay}" IsEnabled="{Binding PermiteUnipersonal}" />
-                <TextBlock Text="El órgano de gobierno es colegiado." Classes="ayuda-campo"
-                           TextWrapping="Wrap" IsVisible="{Binding EsTipoGobierno}" />
-              </StackPanel>
-            </diseno:GrillaCamposAdaptativa>
-          </StackPanel>
-        </dialogos:DialogoFormulario.ContenidoFormulario>
-      </dialogos:DialogoFormulario>
-    </dialogos:SuperficieModal>
-  </dialogos:CapaDialogo>
-  </Grid>
 </UserControl>

@@ -3,6 +3,7 @@
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              x:Class="SICAFIN.Escritorio.Pantallas.PanelLiquidarRolPagos"
              x:DataType="pan:FormularioLiquidarRolPagos">
@@ -18,9 +19,7 @@
       <StackPanel Spacing="14" IsEnabled="{Binding Pantalla.PuedeOperarNomina}">
         <StackPanel Spacing="4">
           <TextBlock Text="Período contable" Classes="etiqueta-campo" />
-          <Border Classes="resumen-operacion">
-            <TextBlock Text="{Binding Pantalla.ResumenPeriodoNomina}" TextWrapping="Wrap" />
-          </Border>
+          <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenPeriodoNomina}" />
         </StackPanel>
         <Expander Header="Referencia avanzada del período">
           <TextBox Text="{Binding Pantalla.PeriodoNominaId, Mode=TwoWay}"

@@ -13,8 +13,15 @@
              x:DataType="pan:PantallaReportesContablesViewModel">
   <UserControl.Resources>
     <ItemsPanelTemplate x:Key="PanelCeldasReporte"><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-    <DataTemplate x:Key="CeldaReporte" x:DataType="pan:CeldaVisualReporte">
-      <TextBlock Text="{Binding Texto}" Width="{Binding Ancho}" Padding="4,2" TextWrapping="Wrap" />
+    <DataTemplate x:Key="CeldaEncabezadoReporte" x:DataType="pan:CeldaVisualReporte">
+      <TextBlock Text="{Binding EtiquetaEncabezado}" Classes="encabezado-lista-entidad" Width="{Binding Ancho}" Padding="8,0"
+                 TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Texto}" TextAlignment="{Binding Alineacion}"
+                 VerticalAlignment="Center" />
+    </DataTemplate>
+    <DataTemplate x:Key="CeldaDatoReporte" x:DataType="pan:CeldaVisualReporte">
+      <TextBlock Text="{Binding Texto}" Width="{Binding Ancho}" Padding="8,0" VerticalAlignment="Center"
+                 TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Texto}" TextAlignment="{Binding Alineacion}"
+                 Classes.entidad-mono="{Binding EsNumerica}" />
     </DataTemplate>
   </UserControl.Resources>
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -27,7 +34,7 @@
       <TabControl SelectedIndex="{Binding IndicePestana}">
         <TabItem Header="Reportes básicos" IsVisible="{Binding PuedeBasicos}">
           <StackPanel Margin="0,12,0,0" Spacing="16">
-            <Border Classes="tarjeta">
+            <Border Classes="superficie-tabla" Padding="16,12">
               <StackPanel Spacing="12">
                 <TextBlock Text="Balance general, resultados, comprobación y mayor" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
@@ -51,15 +58,11 @@
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock x:Name="EtiquetaNivelDetalleBasicoTexto" Text="Nivel de detalle (1-9, opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NivelDetalleBasicoTexto}" AutomationProperties.LabeledBy="{Binding #EtiquetaNivelDetalleBasicoTexto}"/>
-                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Nivel de detalle (1-9, opcional)" Texto="{Binding NivelDetalleBasicoTexto}" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Cuenta contable (opcional)" Classes="etiqueta-campo" />
                     <form:SelectorBuscable Elementos="{Binding CuentasContablesDisponibles}"
                                            ElementoSeleccionado="{Binding CuentaBasicoSeleccionada, Mode=TwoWay}"
-                                           PropiedadEtiqueta="Etiqueta"
                                            MarcadorPosicion="Buscar cuenta contable (opcional)"
                                            AutomationProperties.Name="Cuenta contable del reporte básico (opcional)" />
                   </StackPanel>
@@ -69,13 +72,17 @@
                     <exp:BotonExportacion Classes="boton-secundario" Content="Exportar PDF" Command="{Binding ExportarBasicoPdfCommand}" Clave="basico-pdf" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar reporte básico PDF" />
                     <exp:BotonExportacion Classes="boton-secundario" Content="Exportar Excel" Command="{Binding ExportarBasicoExcelCommand}" Clave="basico-excel" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar reporte básico Excel" />
                 </WrapPanel>
-                <SelectableTextBlock Text="{Binding ResumenBasico}" TextWrapping="Wrap"
+              </StackPanel>
+            </Border>
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <prim:TextoResumenLinea Text="{Binding ResumenBasico}"
                                      IsVisible="{Binding ResumenBasico, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="{Binding AnchoBasico}" IsVisible="{Binding !PaginadorBasico.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="48,*">
                       <TextBlock Text="N.º" Classes="encabezado-lista-entidad" TextAlignment="Right" />
-                      <ItemsControl Grid.Column="1" ItemsSource="{Binding CabeceraBasico}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaReporte}" />
+                      <ItemsControl Grid.Column="1" ItemsSource="{Binding CabeceraBasico}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaEncabezadoReporte}" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -85,7 +92,7 @@
                           <Border Classes="fila-datos">
                             <Grid ColumnDefinitions="48,*">
                               <TextBlock Text="{Binding Numero}" Classes="entidad-mono" TextAlignment="Right" />
-                              <ItemsControl Grid.Column="1" ItemsSource="{Binding Celdas}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaReporte}" />
+                              <ItemsControl Grid.Column="1" ItemsSource="{Binding Celdas}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaDatoReporte}" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -103,7 +110,7 @@
 
         <TabItem Header="Otros reportes" IsVisible="{Binding PuedeOtros}">
           <StackPanel Margin="0,12,0,0" Spacing="16">
-            <Border Classes="tarjeta">
+            <Border Classes="superficie-tabla" Padding="16,12">
               <StackPanel Spacing="12">
                 <TextBlock Text="Diario general, saldos, flujo de efectivo, presupuesto y plan de cuentas" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
@@ -127,15 +134,10 @@
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock x:Name="EtiquetaGruposContablesTexto" Text="Grupos contables (separados por coma)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding GruposContablesTexto}" PlaceholderText="1,2,3" AutomationProperties.LabeledBy="{Binding #EtiquetaGruposContablesTexto}"/>
-                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Grupos contables (separados por coma)" Texto="{Binding GruposContablesTexto}" Marcador="1,2,3" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Ejercicio contable (opcional)" Classes="etiqueta-campo" />
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenEjercicioOtro}" TextWrapping="Wrap" />
-                    </Border>
+                    <prim:TextoResumenLinea Text="{Binding ResumenEjercicioOtro}" />
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <WrapPanel HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="8">
@@ -143,13 +145,17 @@
                     <exp:BotonExportacion Classes="boton-secundario" Content="Exportar PDF" Command="{Binding ExportarOtroPdfCommand}" Clave="otro-pdf" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar otro reporte PDF" />
                     <exp:BotonExportacion Classes="boton-secundario" Content="Exportar Excel" Command="{Binding ExportarOtroExcelCommand}" Clave="otro-excel" Confirmacion="{Binding ConfirmacionExportacion}" AutomationProperties.Name="Exportar otro reporte Excel" />
                 </WrapPanel>
-                <SelectableTextBlock Text="{Binding ResumenOtro}" TextWrapping="Wrap"
+              </StackPanel>
+            </Border>
+            <Border Classes="tarjeta">
+              <StackPanel Spacing="12">
+                <prim:TextoResumenLinea Text="{Binding ResumenOtro}"
                                      IsVisible="{Binding ResumenOtro, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="{Binding AnchoOtro}" IsVisible="{Binding !PaginadorOtro.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="48,*">
                       <TextBlock Text="N.º" Classes="encabezado-lista-entidad" TextAlignment="Right" />
-                      <ItemsControl Grid.Column="1" ItemsSource="{Binding CabeceraOtro}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaReporte}" />
+                      <ItemsControl Grid.Column="1" ItemsSource="{Binding CabeceraOtro}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaEncabezadoReporte}" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -159,7 +165,7 @@
                           <Border Classes="fila-datos">
                             <Grid ColumnDefinitions="48,*">
                               <TextBlock Text="{Binding Numero}" Classes="entidad-mono" TextAlignment="Right" />
-                              <ItemsControl Grid.Column="1" ItemsSource="{Binding Celdas}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaReporte}" />
+                              <ItemsControl Grid.Column="1" ItemsSource="{Binding Celdas}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaDatoReporte}" />
                             </Grid>
                           </Border>
                         </DataTemplate>
@@ -177,7 +183,7 @@
 
         <TabItem Header="Vista previa y exportación" IsVisible="{Binding PuedeVistaPrevia}">
           <StackPanel Margin="0,12,0,0" Spacing="16">
-            <Border x:Name="FiltrosVistaPrevia" Classes="tarjeta">
+            <Border x:Name="FiltrosVistaPrevia" Classes="superficie-tabla" Padding="16,12">
               <StackPanel Spacing="12">
                 <TextBlock Text="Filtros y exportación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <TextBlock Text="Use Vista previa para consultar en pantalla sin generar un archivo." TextWrapping="Wrap" />
@@ -197,15 +203,11 @@
                   </StackPanel>
                 </diseno:GrillaCamposAdaptativa>
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                  <StackPanel Spacing="4">
-                    <TextBlock x:Name="EtiquetaNivelVistaPreviaTexto" Text="Nivel (1-9, opcional)" Classes="etiqueta-campo" />
-                    <TextBox Text="{Binding NivelVistaPreviaTexto}" AutomationProperties.LabeledBy="{Binding #EtiquetaNivelVistaPreviaTexto}"/>
-                  </StackPanel>
+                  <form:CampoTexto Etiqueta="Nivel de detalle (1-9, opcional)" Texto="{Binding NivelVistaPreviaTexto}" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Cuenta contable (opcional)" Classes="etiqueta-campo" />
                     <form:SelectorBuscable Elementos="{Binding CuentasContablesDisponibles}"
                                            ElementoSeleccionado="{Binding CuentaVistaPreviaSeleccionada, Mode=TwoWay}"
-                                           PropiedadEtiqueta="Etiqueta"
                                            MarcadorPosicion="Buscar cuenta contable (opcional)"
                                            AutomationProperties.Name="Cuenta contable de la vista previa (opcional)" />
                   </StackPanel>
@@ -222,14 +224,14 @@
             <Border x:Name="ResultadoVistaPrevia" Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Resultado de la vista previa" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <SelectableTextBlock Text="{Binding ResumenVistaPrevia}" TextWrapping="Wrap" FontWeight="SemiBold"
+                <prim:TextoResumenLinea Text="{Binding ResumenVistaPrevia}" FontWeight="SemiBold"
                                      AutomationProperties.LiveSetting="Polite"
                                      IsVisible="{Binding ResumenVistaPrevia, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <tablas:TablaEstandar AnchoMinimoContenido="{Binding AnchoVistaPrevia}" IsVisible="{Binding !PaginadorVistaPrevia.Vacio}">
                   <tablas:TablaEstandar.Encabezado>
                     <Grid ColumnDefinitions="48,*">
                       <TextBlock Text="N.º" Classes="encabezado-lista-entidad" TextAlignment="Right" />
-                      <ItemsControl Grid.Column="1" ItemsSource="{Binding CabeceraVistaPrevia}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaReporte}" />
+                      <ItemsControl Grid.Column="1" ItemsSource="{Binding CabeceraVistaPrevia}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaEncabezadoReporte}" />
                     </Grid>
                   </tablas:TablaEstandar.Encabezado>
                   <tablas:TablaEstandar.Filas>
@@ -239,7 +241,7 @@
                           <Border Classes="fila-datos">
                             <Grid ColumnDefinitions="48,*">
                               <TextBlock Text="{Binding Numero}" Classes="entidad-mono" TextAlignment="Right" />
-                              <ItemsControl Grid.Column="1" ItemsSource="{Binding Celdas}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaReporte}" />
+                              <ItemsControl Grid.Column="1" ItemsSource="{Binding Celdas}" ItemsPanel="{StaticResource PanelCeldasReporte}" ItemTemplate="{StaticResource CeldaDatoReporte}" />
                             </Grid>
                           </Border>
                         </DataTemplate>

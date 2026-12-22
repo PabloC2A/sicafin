@@ -12,7 +12,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaConsentimiento"
              x:DataType="pan:PantallaConsentimientoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Consentimiento de datos"
                                RutaNavegacion="Inicio › Institución › Socios › Consentimiento de datos"

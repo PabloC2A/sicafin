@@ -538,5 +538,5 @@ public sealed partial class PantallaCanalesPagoViewModel : PantallaOperativaView
         }
     }
 
-    public sealed record OpcionFiltroProductoCanal(string ProductoId, string Etiqueta);
+    public sealed record OpcionFiltroProductoCanal(string ProductoId, string Etiqueta) : IOpcionEtiqueta;
 }

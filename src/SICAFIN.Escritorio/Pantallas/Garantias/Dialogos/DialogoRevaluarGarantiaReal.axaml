@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:pan="using:SICAFIN.Escritorio.Pantallas" xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios" xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos" xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores" xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos" xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno" x:Class="SICAFIN.Escritorio.Pantallas.DialogoRevaluarGarantiaReal" x:DataType="pan:FormularioRevaluarGarantiaReal">
+  <dialogos:DialogoFormulario Titulo="Revaluar garantía real" Subtitulo="Actualice la fecha y los valores de avalúo de la garantía seleccionada." TextoAceptar="Revaluar garantía" ComandoAceptar="{Binding Pantalla.RevaluarGarantiaRealCommand}" ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}" MensajeError="{Binding Pantalla.MensajeErrorActual}" Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEditar}">
+        <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenGarantiaRevaluo}" />
+        <diseno:GrillaCamposAdaptativa AnchoColapso="500" ColumnasMaximas="2" ColumnSpacing="12" RowSpacing="10">
+          <StackPanel Spacing="4"><TextBlock Text="Nueva fecha de avalúo (DD/MM/AAAA)" Classes="etiqueta-campo"/><form:CampoFecha AutomationProperties.Name="Nueva fecha de avalúo" SelectedDate="{Binding Pantalla.NuevaFechaAvaluo, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"/></StackPanel>
+          <form:CampoTexto Etiqueta="Nuevo valor de avalúo (USD)" Texto="{Binding Pantalla.NuevoValorAvaluoTexto}" />
+          <form:CampoTexto Etiqueta="Nuevo valor de realización (USD)" Texto="{Binding Pantalla.NuevoValorRealizacionTexto}" />
+          <form:CampoTexto Etiqueta="Nuevo perito valuador" Texto="{Binding Pantalla.NuevoPerito}" />
+        </diseno:GrillaCamposAdaptativa>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>

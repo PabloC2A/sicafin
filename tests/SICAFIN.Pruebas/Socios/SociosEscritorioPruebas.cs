@@ -453,6 +453,122 @@ public sealed class SociosEscritorioPruebas
         });
 
     [Fact]
+    public Task PantallaSocios_DesconexionGlobal_RestauraPadronOCierraSesionLimpia() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteConexionPadron();
+            using var composicion = new Composicion(transporte);
+            var principal = composicion.ModeloPrincipal;
+            var padron = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaSociosViewModel>());
+            var sesion = new ConstructorSesionEscritorio().ConCapacidades(CatalogoPermisos.RegistrarPersona);
+            sesion.PrepararPantalla(padron);
+            composicion.Canal.EstablecerSesion("sesion-padron-prueba");
+            principal.Pantallas = [padron];
+            principal.EstaAutenticado = true;
+            principal.PantallaActiva = padron;
+
+            var ventana = composicion.CrearVentanaPrincipal();
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+                await padron.ConsultarPadronCommand.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+
+                var modal = Assert.IsType<CapaDialogo>(ventana.FindControl<CapaDialogo>("ModalConexionServidor"));
+                var vista = Assert.Single(modal.GetVisualDescendants().OfType<DialogoConexionServidor>());
+                var reintentar = Assert.IsType<Button>(vista.FindControl<Button>("BotonReintentarConexion"));
+                var salir = Assert.IsType<Button>(vista.FindControl<Button>("BotonCerrarSesion"));
+                Assert.Equal("Reintentar conexión", reintentar.Content);
+                Assert.Equal("Cerrar sesión", salir.Content);
+                Assert.True(modal.IsVisible);
+                Assert.Null(padron.ErrorPadron);
+                Assert.False(ventana.FindControl<Grid>("CarcasaPrincipal")!.IsEnabled);
+
+                transporte.Disponible = true;
+                await Assert.IsAssignableFrom<CommunityToolkit.Mvvm.Input.IAsyncRelayCommand>(reintentar.Command).ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(modal.IsVisible);
+                Assert.True(padron.PadronConsultado);
+                Assert.True(ventana.FindControl<Grid>("CarcasaPrincipal")!.IsEnabled);
+
+                transporte.Disponible = false;
+                await padron.ConsultarPadronCommand.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(modal.IsVisible);
+                await Assert.IsAssignableFrom<CommunityToolkit.Mvvm.Input.IAsyncRelayCommand>(salir.Command).ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(modal.IsVisible);
+                Assert.False(principal.EstaAutenticado);
+                Assert.IsType<PantallaAdministracionViewModel>(principal.PantallaActiva);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+        });
+
+    [Fact]
+    public Task PantallaSocios_DesconexionDeSesionAnteriorNoAbreElModal() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            using var transporte = new TransporteDesconexionRetenida();
+            using var composicion = new Composicion(transporte);
+            var principal = composicion.ModeloPrincipal;
+            var padron = Assert.Single(composicion.Catalogo.Pantallas.OfType<PantallaSociosViewModel>());
+            new ConstructorSesionEscritorio().ConCapacidades(CatalogoPermisos.RegistrarPersona).PrepararPantalla(padron);
+            composicion.Canal.EstablecerSesion("sesion-anterior");
+            principal.Pantallas = [padron];
+            principal.EstaAutenticado = true;
+            principal.PantallaActiva = padron;
+
+            var consulta = padron.ConsultarPadronCommand.ExecuteAsync(null);
+            await transporte.Iniciada.Task.WaitAsync(TestContext.Current.CancellationToken);
+            composicion.Canal.EstablecerSesion("sesion-nueva");
+            transporte.Respuesta.SetResult(ServidorGrpcSimulado.CrearRespuestaError(Grpc.Core.StatusCode.Unavailable));
+            await consulta;
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.False(principal.MostrarDialogoConexion);
+        });
+
+    private sealed class TransporteDesconexionRetenida : HttpMessageHandler
+    {
+        public TaskCompletionSource Iniciada { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource<HttpResponseMessage> Respuesta { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Iniciada.TrySetResult();
+            return Respuesta.Task.WaitAsync(cancellationToken);
+        }
+    }
+
+    private sealed class TransporteConexionPadron : HttpMessageHandler
+    {
+        public bool Disponible { get; set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var ruta = request.RequestUri?.AbsolutePath;
+            if (!Disponible)
+            {
+                return Task.FromResult(ServidorGrpcSimulado.CrearRespuestaError(Grpc.Core.StatusCode.Unavailable));
+            }
+
+            if (ruta?.EndsWith("/ConsultarEstadoComando", StringComparison.Ordinal) == true)
+            {
+                var respuesta = ServidorGrpcSimulado.CrearRespuestaError(Grpc.Core.StatusCode.Unauthenticated);
+                respuesta.TrailingHeaders.Add("codigo-error", "E-SEG-SESION");
+                return Task.FromResult(respuesta);
+            }
+
+            return Task.FromResult(ServidorGrpcSimulado.CrearRespuestaOk(new ListarPadronSociosRespuesta { Exito = true }));
+        }
+    }
+
+    [Fact]
     public Task PantallaSocios_ErrorPadron_SeMuestraComoFAInfoBarError() =>
         SesionAvalonia.EjecutarAsync(async () =>
         {

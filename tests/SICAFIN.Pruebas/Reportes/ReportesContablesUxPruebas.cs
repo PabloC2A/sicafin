@@ -224,5 +224,10 @@ public sealed class ReportesContablesUxPruebas
         var fila = Assert.Single(filas);
         Assert.Equal(["00012", "001.200"], fila.Celdas.Select(c => c.Texto));
         Assert.Equal(cabecera.Select(c => c.Ancho), fila.Celdas.Select(c => c.Ancho));
+        Assert.False(fila.Celdas[0].EsNumerica);
+        Assert.True(fila.Celdas[1].EsNumerica);
+        Assert.Equal(Avalonia.Media.TextAlignment.Right, fila.Celdas[1].Alineacion);
+        Assert.Equal("TOTAL ACUMULADO DE LA OPERACIÓN", cabecera[1].EtiquetaEncabezado);
+        Assert.InRange(cabecera[1].Ancho, 110d, 260d);
     }
 }

@@ -19,21 +19,17 @@ namespace SICAFIN.Pruebas.CajaOperativa;
 public sealed class AhorrosAvaloniaUxPruebas
 {
     [Fact]
-    public Task PantallaAperturaAhorro_UsaProgresoKpiYNotificacionFlotanteConSeveridad() =>
+    public Task PantallaAperturaAhorro_UsaProgresoSinKpiSolitarioYNotificacionFlotanteConSeveridad() =>
         VerificarPantallaBaseAsync(
             canal => new PantallaAperturaAhorroViewModel(canal),
             () => new PantallaAperturaAhorro(),
-            "Cuentas abiertas en la sesión",
-            IconoSicafin.Ahorros,
             esperaEstadoVacio: true);
 
     [Fact]
-    public Task PantallaBloqueosCuenta_UsaProgresoKpiYNotificacionFlotanteConSeveridad() =>
+    public Task PantallaBloqueosCuenta_UsaProgresoSinKpiSolitarioYNotificacionFlotanteConSeveridad() =>
         VerificarPantallaBaseAsync(
             canal => new PantallaBloqueosCuentaViewModel(canal),
             () => new PantallaBloqueosCuenta(),
-            "Bloqueos consultados",
-            IconoSicafin.Seguridad,
             esperaEstadoVacio: true);
 
     [Fact]
@@ -140,8 +136,6 @@ public sealed class AhorrosAvaloniaUxPruebas
     private static Task VerificarPantallaBaseAsync<TVista, TModelo>(
         Func<CanalServicio, TModelo> crearModelo,
         Func<TVista> crearVista,
-        string etiquetaKpi,
-        IconoSicafin iconoKpi,
         bool esperaEstadoVacio)
         where TVista : Control
         where TModelo : PantallaEscrituraViewModel =>
@@ -171,10 +165,7 @@ public sealed class AhorrosAvaloniaUxPruebas
                     new SICAFIN.Escritorio.Navegacion.CatalogoPantallas([pantalla]), canal);
                 principal.PantallaActiva = pantalla;
 
-                var tarjeta = Assert.Single(vista.GetLogicalDescendants().OfType<TarjetaKpi>());
-                Assert.Equal(etiquetaKpi, tarjeta.Etiqueta);
-                Assert.Equal(iconoKpi, tarjeta.Icono);
-                Assert.Equal("0", tarjeta.Valor);
+                Assert.Empty(vista.GetLogicalDescendants().OfType<TarjetaKpi>());
 
                 if (esperaEstadoVacio)
                 {

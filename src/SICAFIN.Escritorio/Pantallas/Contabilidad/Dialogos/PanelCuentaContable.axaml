@@ -74,7 +74,6 @@
           <TextBlock Text="Resolución de aprobación" Classes="etiqueta-campo" TextWrapping="Wrap" />
           <form:SelectorBuscable Elementos="{Binding Pantalla.ResolucionesDisponibles}"
                                  ElementoSeleccionado="{Binding Pantalla.ResolucionCuentaSeleccionada, Mode=TwoWay}"
-                                 PropiedadEtiqueta="Etiqueta"
                                  MarcadorPosicion="Seleccione o busque una resolución"
                                  AutomationProperties.Name="Resolución de aprobación" />
           <TextBlock Classes="ayuda-campo" TextWrapping="Wrap"

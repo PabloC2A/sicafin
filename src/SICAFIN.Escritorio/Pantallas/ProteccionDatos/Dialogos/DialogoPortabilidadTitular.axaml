@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:exp="using:SICAFIN.Escritorio.Controles.Exportacion"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoPortabilidadTitular"
+             x:DataType="pan:FormularioPortabilidadTitular">
+  <dialogos:DialogoFormulario Titulo="Exportar datos de portabilidad"
+                              Subtitulo="Genere el archivo estructurado de portabilidad y guárdelo localmente."
+                              MostrarBotonAceptar="False"
+                              TextoCancelar="Cerrar"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
+        <Border Classes="resumen-operacion">
+          <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenExpSolicitudDerecho}" />
+        </Border>
+        <diseno:GrillaCamposAdaptativa AnchoColapso="560" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock x:Name="EtiquetaFormatoPortabilidad" Text="Formato *" Classes="etiqueta-campo" />
+            <ComboBox ItemsSource="{Binding Pantalla.FormatosPortabilidad}"
+                      SelectedItem="{Binding Pantalla.FormatoExportacion}"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.LabeledBy="{Binding #EtiquetaFormatoPortabilidad}"
+                      DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Detalle de excepción legal"
+                           Texto="{Binding Pantalla.DetalleExcepcionLegal}" />
+        </diseno:GrillaCamposAdaptativa>
+        <WrapPanel ItemSpacing="16" LineSpacing="6">
+          <CheckBox Content="Titular acreditado"
+                    IsChecked="{Binding Pantalla.TitularAcreditado}"
+                    AutomationProperties.Name="Titular acreditado" />
+          <CheckBox Content="Tratamiento automatizado"
+                    IsChecked="{Binding Pantalla.TratamientoAutomatizado}"
+                    AutomationProperties.Name="Tratamiento automatizado" />
+          <CheckBox Content="Existe excepción legal"
+                    IsChecked="{Binding Pantalla.ExisteExcepcionLegal}"
+                    AutomationProperties.Name="Existe excepción legal" />
+        </WrapPanel>
+        <SelectableTextBlock Text="{Binding Pantalla.ResumenExportacion}"
+                             TextWrapping="Wrap"
+                             IsVisible="{Binding Pantalla.ResumenExportacion, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+    <dialogos:DialogoFormulario.AccionesAdicionales>
+      <WrapPanel ItemSpacing="8" LineSpacing="4">
+        <exp:BotonExportacion Classes="boton-secundario"
+                              Content="Guardar archivo local"
+                              Command="{Binding Pantalla.GuardarExportacionCommand}"
+                              Clave="derechos-guardar"
+                              Confirmacion="{Binding Pantalla.ConfirmacionExportacion}"
+                              AutomationProperties.Name="Guardar archivo local de portabilidad"
+                              IsVisible="{Binding Pantalla.TieneArchivoExportado}" />
+        <exp:BotonExportacion Classes="boton-primario"
+                              Content="Exportar portabilidad"
+                              Command="{Binding Pantalla.ExportarPortabilidadCommand}"
+                              Clave="derechos-portabilidad"
+                              Confirmacion="{Binding Pantalla.ConfirmacionExportacion}"
+                              AutomationProperties.Name="Exportar datos de portabilidad" />
+      </WrapPanel>
+    </dialogos:DialogoFormulario.AccionesAdicionales>
+  </dialogos:DialogoFormulario>
+</UserControl>

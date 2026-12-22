@@ -5,13 +5,12 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:material="using:Material.Icons.Avalonia"
-             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:socios="using:SICAFIN.Escritorio.Controles"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaFichaSocio"
              x:DataType="pan:PantallaFichaSocioViewModel">
   <Grid RowDefinitions="Auto,*">
-    <StackPanel Margin="24,24,24,12" Spacing="12" IsHitTestVisible="{Binding !MostrarEditorContacto}">
+    <StackPanel Margin="24,24,24,12" Spacing="12">
       <diseno:EncabezadoPagina Titulo="Ficha de socio" RutaNavegacion="Institución › Socios › Ficha de socio"
                                Subtitulo="Consulte la identidad, los contactos y los vínculos registrados.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
@@ -25,7 +24,7 @@
                          IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
                            Width="28" Height="28" HorizontalAlignment="Left" />
     </StackPanel>
-    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" IsHitTestVisible="{Binding !MostrarEditorContacto}">
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
       <StackPanel Margin="24,0,24,24" Spacing="16">
         <prim:EstadoVacio Titulo="Busque un socio" Mensaje="Seleccione una sugerencia o presione Enter para consultar el texto."
                           Icono="Informacion" MostrarAccion="False" IsVisible="{Binding SinFicha}" />
@@ -371,37 +370,5 @@
         </Border>
       </StackPanel>
     </ScrollViewer>
-    <dialogos:CapaDialogo Grid.RowSpan="2" x:Name="ModalContacto" IsVisible="{Binding MostrarEditorContacto}"
-                         AnchoPreferido="580" Background="{DynamicResource ColorVeloModal}"
-                         ComandoCerrar="{Binding CerrarEditorContactoCommand}">
-      <dialogos:SuperficieModal Background="{DynamicResource ColorSuperficie}"
-                              BoxShadow="{DynamicResource SombraTarjeta}" ClipToBounds="True">
-        <dialogos:DialogoFormulario x:Name="FormularioContacto" Titulo="Datos del contacto"
-                                    Subtitulo="Ingrese el tipo y el valor del contacto de la persona."
-                                    MensajeError="{Binding MensajeErrorActual}" Ocupado="{Binding Ocupado}"
-                                    IsEnabled="{Binding PuedeEditar}"
-                                    TextoAceptar="Guardar contacto" ComandoAceptar="{Binding GuardarContactoCommand}"
-                                    ComandoCancelar="{Binding CerrarEditorContactoCommand}">
-          <dialogos:DialogoFormulario.ContenidoFormulario>
-            <StackPanel Spacing="12">
-              <diseno:GrillaCamposAdaptativa AnchoColapso="440" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
-                <StackPanel Spacing="6">
-                  <TextBlock Text="Tipo de contacto *" Classes="etiqueta-campo" />
-                  <ComboBox ItemsSource="{Binding TiposContacto}" SelectedItem="{Binding TipoContacto}"
-                            PlaceholderText="Tipo de contacto" AutomationProperties.Name="Tipo de contacto"
-                            DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:PantallaPersonaBaseViewModel+Opcion}" />
-                </StackPanel>
-                <StackPanel Spacing="6">
-                  <TextBlock Text="Número o correo electrónico *" Classes="etiqueta-campo" />
-                  <TextBox Text="{Binding Valor}" MaxLength="200" PlaceholderText="Número o correo electrónico"
-                           AutomationProperties.Name="Número o correo electrónico" />
-                </StackPanel>
-              </diseno:GrillaCamposAdaptativa>
-              <CheckBox Content="Contacto principal" IsChecked="{Binding Principal}" />
-            </StackPanel>
-          </dialogos:DialogoFormulario.ContenidoFormulario>
-        </dialogos:DialogoFormulario>
-      </dialogos:SuperficieModal>
-    </dialogos:CapaDialogo>
   </Grid>
 </UserControl>

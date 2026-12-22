@@ -21,7 +21,7 @@ namespace SICAFIN.Pruebas.CajaOperativa;
 public sealed class AportacionesAvaloniaUxPruebas
 {
     [Fact]
-    public Task PantallaRecaudacionCompuesta_UsaProgresoKpisNotificacionFlotanteYEstadosVacios() =>
+    public Task PantallaRecaudacionCompuesta_UsaProgresoSinKpisSolitariosNotificacionFlotanteYEstadosVacios() =>
         SesionAvalonia.EjecutarAsync(() =>
         {
             using var canal = new CanalServicio(new HttpClientHandler());
@@ -42,28 +42,27 @@ public sealed class AportacionesAvaloniaUxPruebas
                 Assert.False(anillo.IsActive);
 
                 Assert.Empty(vista.GetLogicalDescendants().OfType<FAInfoBar>());
+                Assert.Empty(vista.GetLogicalDescendants().OfType<TarjetaKpi>());
+                Assert.Empty(vista.GetLogicalDescendants().OfType<TablaTexto>());
                 var pantalla = Assert.IsAssignableFrom<SICAFIN.Escritorio.Navegacion.IPantalla>(modelo);
                 using var principal = new SICAFIN.Escritorio.MainWindowViewModel(
                     new SICAFIN.Escritorio.Navegacion.CatalogoPantallas([pantalla]), canal);
                 principal.PantallaActiva = pantalla;
 
-                ComprobarPestanaVacia(vista, "Políticas activas consultadas", IconoSicafin.Configuracion,
-                    "Sin políticas activas", modelo.ListarPoliticasActivasCommand);
-                var tablaPoliticas = Assert.Single(vista.GetVisualDescendants().OfType<TablaTexto>());
+                ComprobarPestanaVacia(vista, "Sin políticas activas", modelo.ListarPoliticasActivasCommand);
+                var tablaPoliticas = Assert.Single(vista.GetVisualDescendants().OfType<TablaEstandar>());
                 Assert.False(tablaPoliticas.IsEffectivelyVisible);
 
                 modelo.IndicePestana = 1;
                 Dispatcher.UIThread.RunJobs();
-                ComprobarPestanaVacia(vista, "Productos de aportación consultados", IconoSicafin.Ahorros,
-                    "Sin productos de aportación", modelo.ListarProductosAportacionCommand);
-                var tablaProductos = Assert.Single(vista.GetVisualDescendants().OfType<TablaTexto>());
+                ComprobarPestanaVacia(vista, "Sin productos de aportación", modelo.ListarProductosAportacionCommand);
+                var tablaProductos = Assert.Single(vista.GetVisualDescendants().OfType<TablaEstandar>());
                 Assert.False(tablaProductos.IsEffectivelyVisible);
 
                 modelo.IndicePestana = 2;
                 Dispatcher.UIThread.RunJobs();
-                ComprobarPestanaVacia(vista, "Fondos institucionales consultados", IconoSicafin.Institucion,
-                    "Sin fondos institucionales activos", modelo.ListarFondosCommand);
-                var tablaFondos = Assert.Single(vista.GetVisualDescendants().OfType<TablaTexto>());
+                ComprobarPestanaVacia(vista, "Sin fondos institucionales activos", modelo.ListarFondosCommand);
+                var tablaFondos = Assert.Single(vista.GetVisualDescendants().OfType<TablaEstandar>());
                 Assert.False(tablaFondos.IsEffectivelyVisible);
 
                 modelo.PublicarAviso(TipoNotificacion.Error, "Error de prueba");
@@ -118,29 +117,22 @@ public sealed class AportacionesAvaloniaUxPruebas
                 Assert.Equal("VIGENTE DESDE / REGLAS", modelo.TablaPoliticas.E5);
                 Assert.Equal("PERIODICIDAD / ESTADO", modelo.TablaProductosAportacion.E5);
 
-                var tablaPoliticas = Assert.Single(vista.GetVisualDescendants().OfType<TablaTexto>());
-                Assert.Same(modelo.TablaPoliticas, tablaPoliticas.DataContext);
-                VerificarBoton(vista, "Buscar socio", "Buscar socio", MaterialIconKind.Magnify,
-                    modelo.BuscarSocioPorIdentificacionCommand);
+                Assert.Single(vista.GetVisualDescendants().OfType<SICAFIN.Escritorio.Controles.BuscadorSocioPredictivo>());
+                Assert.Single(vista.GetVisualDescendants().OfType<TablaEstandar>());
                 VerificarBoton(vista, "Consultar políticas activas", "Consultar políticas activas",
                     MaterialIconKind.Refresh, modelo.ListarPoliticasActivasCommand);
-                VerificarBoton(vista, "Registrar recaudación compuesta", "Registrar recaudación compuesta",
-                    MaterialIconKind.CashMultiple, modelo.RegistrarRecaudacionCompuestaCommand);
-                VerificarBoton(vista, "Agregar regla", "Agregar regla", MaterialIconKind.Plus,
-                    modelo.AgregarReglaCommand);
-                VerificarBoton(vista, "Quitar regla", "Quitar regla", MaterialIconKind.Close,
-                    modelo.QuitarReglaCommand);
-                VerificarBoton(vista, "Guardar política compuesta", "Guardar política compuesta",
-                    MaterialIconKind.CheckCircleOutline, modelo.DefinirPoliticaCuotaCommand);
+                Assert.Contains(vista.GetVisualDescendants().OfType<Button>(),
+                    boton => boton.IsEffectivelyVisible && ReferenceEquals(boton.Command, modelo.AbrirRecaudacionCompuestaCommand));
+                Assert.Contains(vista.GetVisualDescendants().OfType<Button>(),
+                    boton => boton.IsEffectivelyVisible && ReferenceEquals(boton.Command, modelo.AbrirPoliticaCuotaCompuestaCommand));
 
                 modelo.IndicePestana = 1;
                 Dispatcher.UIThread.RunJobs();
-                var tablaProductos = Assert.Single(vista.GetVisualDescendants().OfType<TablaTexto>());
-                Assert.Same(modelo.TablaProductosAportacion, tablaProductos.DataContext);
+                Assert.Single(vista.GetVisualDescendants().OfType<TablaEstandar>());
                 VerificarBoton(vista, "Listar productos", "Listar productos", MaterialIconKind.Refresh,
                     modelo.ListarProductosAportacionCommand);
-                VerificarBoton(vista, "Guardar producto", "Guardar producto",
-                    MaterialIconKind.CheckCircleOutline, modelo.DefinirProductoAportacionCommand);
+                Assert.Contains(vista.GetVisualDescendants().OfType<Button>(),
+                    boton => boton.IsEffectivelyVisible && ReferenceEquals(boton.Command, modelo.AbrirProductoAportacionCommand));
                 VerificarBoton(vista, "Consultar cuenta", "Consultar cuenta", MaterialIconKind.Magnify,
                     modelo.ConsultarCuentaAportacionesCommand);
                 VerificarBoton(vista, "Abrir cuenta", "Abrir cuenta", MaterialIconKind.Plus,
@@ -150,16 +142,13 @@ public sealed class AportacionesAvaloniaUxPruebas
 
                 modelo.IndicePestana = 2;
                 Dispatcher.UIThread.RunJobs();
-                var tablaFondos = Assert.Single(vista.GetVisualDescendants().OfType<TablaTexto>());
-                Assert.Same(modelo.TablaFondos, tablaFondos.DataContext);
+                Assert.Single(vista.GetVisualDescendants().OfType<TablaEstandar>());
                 VerificarBoton(vista, "Listar fondos", "Listar fondos", MaterialIconKind.Refresh,
                     modelo.ListarFondosCommand);
-                VerificarBoton(vista, "Crear fondo", "Crear fondo", MaterialIconKind.Plus,
-                    modelo.CrearFondoCommand);
-                VerificarBoton(vista, "Registrar ingreso", "Registrar ingreso", MaterialIconKind.CashMultiple,
-                    modelo.RegistrarIngresoFondoCommand);
-                VerificarBoton(vista, "Pagar beneficio", "Pagar beneficio", MaterialIconKind.PercentOutline,
-                    modelo.PagarBeneficioFondoCommand);
+                Assert.Contains(vista.GetVisualDescendants().OfType<Button>(),
+                    boton => boton.IsEffectivelyVisible && ReferenceEquals(boton.Command, modelo.AbrirFondoInstitucionalCommand));
+                Assert.Contains(vista.GetVisualDescendants().OfType<Button>(),
+                    boton => boton.IsEffectivelyVisible && ReferenceEquals(boton.Command, modelo.AbrirOperacionFondoCommand));
             }
             finally
             {
@@ -171,16 +160,9 @@ public sealed class AportacionesAvaloniaUxPruebas
 
     private static void ComprobarPestanaVacia(
         PantallaRecaudacionCompuesta vista,
-        string etiquetaKpi,
-        IconoSicafin iconoKpi,
         string tituloVacio,
         ICommand comandoListado)
     {
-        var tarjeta = Assert.Single(vista.GetVisualDescendants().OfType<TarjetaKpi>());
-        Assert.Equal(etiquetaKpi, tarjeta.Etiqueta);
-        Assert.Equal(iconoKpi, tarjeta.Icono);
-        Assert.Equal("0", tarjeta.Valor);
-
         var vacio = Assert.Single(vista.GetVisualDescendants().OfType<EstadoVacio>());
         Assert.True(vacio.IsVisible);
         Assert.Equal(tituloVacio, vacio.Titulo);

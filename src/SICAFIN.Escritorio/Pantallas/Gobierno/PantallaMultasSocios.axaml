@@ -2,62 +2,62 @@
              xmlns:serv="using:SICAFIN.Escritorio.Servicios"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
              xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaMultasSocios"
              x:DataType="pan:PantallaMultasSociosViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
-      <diseno:EncabezadoPagina
-                               Titulo="Multas a socios"
+    <StackPanel Margin="24,12,24,32" Spacing="16">
+      <diseno:EncabezadoPagina Titulo="Multas a socios"
                                RutaNavegacion="Inicio › Institución › Gobierno › Multas a socios"
                                Subtitulo="Aplica multas estatutarias aprobadas en sesión y genera cargos pendientes en cuenta de socios.">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <Button Classes="boton-secundario" Content="Precargar desde sesión"
-                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}" />
+                  Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEditar}"
+                  AutomationProperties.Name="Precargar desde sesión" />
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <ui:FAProgressRing IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}" Width="24" Height="24" HorizontalAlignment="Left" AutomationProperties.Name="Operación en curso" AutomationProperties.LiveSetting="Polite" />
-    <Border Classes="banner-informativo">
-      <TextBlock Text="El servidor todavía no expone un listado general de conceptos de cargo; ingrese el identificador del concepto autorizado en resolución."
-                 TextWrapping="Wrap" />
-    </Border>
+      <Border Classes="banner-informativo">
+        <TextBlock Text="El servidor todavía no expone un listado general de conceptos de cargo; ingrese el identificador del concepto autorizado en resolución."
+                   TextWrapping="Wrap" />
+      </Border>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Datos de la multa estatutaria" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
-              <ComboBox ItemsSource="{Binding SesionesDisponibles}" SelectedItem="{Binding SesionSeleccionada, Mode=TwoWay}"
-                        PlaceholderText="Sesión que aprueba la multa" AutomationProperties.Name="Sesión que aprueba la multa" HorizontalAlignment="Stretch">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="serv:OpcionSesionOrganoCatalogo">
-                    <TextBlock Text="{Binding Etiqueta}" />
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
+            <TextBlock Text="Datos de la multa estatutaria" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <diseno:GrillaCamposAdaptativa AnchoColapso="640" ColumnasMaximas="2" ColumnSpacing="16" RowSpacing="12">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Sesión que aprueba la multa *" Classes="etiqueta-campo" />
+                <ComboBox ItemsSource="{Binding SesionesDisponibles}" SelectedItem="{Binding SesionSeleccionada, Mode=TwoWay}"
+                          PlaceholderText="Seleccione una sesión" AutomationProperties.Name="Sesión que aprueba la multa" HorizontalAlignment="Stretch">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="serv:OpcionSesionOrganoCatalogo">
+                      <TextBlock Text="{Binding Etiqueta}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock x:Name="EtiquetaConceptoCargo" Text="Concepto de cargo autorizado *" Classes="etiqueta-campo" />
                 <TextBox MaxLength="36" AutomationProperties.LabeledBy="{Binding #EtiquetaConceptoCargo}" Text="{Binding ConceptoId}" PlaceholderText="Referencia del concepto autorizado"
                          AutomationProperties.Name="Referencia del concepto de cargo autorizado" />
-                <TextBlock Text="No hay un catálogo de conceptos disponible para esta pantalla." TextWrapping="Wrap" />
               </StackPanel>
               <StackPanel Spacing="4">
                 <TextBlock x:Name="EtiquetaCausalEstatutaria" Text="Causal estatutaria *" Classes="etiqueta-campo" />
                 <ComboBox ItemsSource="{Binding Causales}" SelectedItem="{Binding Causal}" HorizontalAlignment="Stretch"
-                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"  AutomationProperties.Name="Causal estatutaria"/>
+                          PlaceholderText="Seleccione la causal"
+                          DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}" AutomationProperties.Name="Causal estatutaria" />
               </StackPanel>
               <form:CampoTexto Etiqueta="Monto base (USD, opcional)" Texto="{Binding MontoBaseTexto}" Marcador="0.00" />
             </diseno:GrillaCamposAdaptativa>
             <StackPanel Spacing="6">
-              <TextBlock Text="Socios sujetos a la multa" Classes="etiqueta-campo" />
-              <DockPanel LastChildFill="True">
-                <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Agregar socio" Command="{Binding AgregarSocioCommand}"
-                        AutomationProperties.Name="Buscar por cédula o RUC y agregar socio" />
-                <TextBox Text="{Binding IdentificacionSocioBusqueda}" MaxLength="13" PlaceholderText="Cédula o RUC"
-                         AutomationProperties.Name="Cédula o RUC del socio por agregar" />
-              </DockPanel>
+              <TextBlock Text="Socios sujetos a la multa *" Classes="etiqueta-campo" />
+              <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorSocio}" />
               <ItemsControl ItemsSource="{Binding SociosSeleccionados}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="pan:SocioMultaSeleccionado">
@@ -71,19 +71,54 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <TextBlock Text="Agregue al menos un socio." IsVisible="{Binding SinSociosSeleccionados}" />
+              <TextBlock Text="Agregue al menos un socio." Classes="ayuda-campo" IsVisible="{Binding SinSociosSeleccionados}" />
             </StackPanel>
             <form:CampoTexto Etiqueta="Observación" Texto="{Binding Observacion}" Multilinea="True" LongitudMaxima="500" />
             <Button HorizontalAlignment="Right" Classes="boton-primario" Content="Aplicar multas"
-                    Command="{Binding SolicitarMultaCommand}" />
+                    Command="{Binding SolicitarMultaCommand}" AutomationProperties.Name="Aplicar multas" />
           </StackPanel>
         </Border>
         <Border Classes="tarjeta">
           <StackPanel Spacing="12">
-            <TextBlock Text="Cargos generados" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-            <SelectableTextBlock Text="{Binding ResumenMulta}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                                 IsVisible="{Binding ResumenMulta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <tablas:TablaTexto DataContext="{Binding TablaCargos}" />
+            <TextBlock Text="Cargos generados" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
+            <Border Classes="resumen-operacion"
+                    IsVisible="{Binding ResumenMulta, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <prim:TextoResumenLinea Text="{Binding ResumenMulta}" AutomationProperties.LiveSetting="Polite" />
+            </Border>
+            <tablas:TablaEstandar AnchoMinimoContenido="760" IsVisible="{Binding !TablaCargos.Paginador.Vacio}">
+              <tablas:TablaEstandar.Encabezado>
+                <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="12">
+                  <TextBlock Grid.Column="0" Text="{Binding TablaCargos.E1}" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="1" Text="{Binding TablaCargos.E2}" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="2" Text="{Binding TablaCargos.E3}" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="3" Text="{Binding TablaCargos.E4}" Classes="encabezado-lista-entidad" />
+                  <TextBlock Grid.Column="4" Text="{Binding TablaCargos.E5}" Classes="encabezado-lista-entidad" />
+                </Grid>
+              </tablas:TablaEstandar.Encabezado>
+              <tablas:TablaEstandar.Filas>
+                <ListBox Classes="tabla-virtualizada" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                         ItemsSource="{Binding TablaCargos.Paginador.Elementos}"
+                         SelectedItem="{Binding TablaCargos.Seleccionada, Mode=TwoWay}">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="pan:FilaTexto">
+                      <Border Classes="fila-datos">
+                        <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="12">
+                          <TextBlock Grid.Column="0" Text="{Binding C1}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C1}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="1" Text="{Binding C2}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C2}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="2" Text="{Binding C3}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C3}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="3" Text="{Binding C4}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C4}" VerticalAlignment="Center" />
+                          <TextBlock Grid.Column="4" Text="{Binding C5}" FontSize="{DynamicResource TamanoTextoDenso}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding C5}" VerticalAlignment="Center" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </tablas:TablaEstandar.Filas>
+              <tablas:TablaEstandar.Pie>
+                <tablas:PaginacionControl DataContext="{Binding TablaCargos.Paginador}" />
+              </tablas:TablaEstandar.Pie>
+            </tablas:TablaEstandar>
+            <TextBlock Text="Sin cargos generados para mostrar." Classes="texto-secundario" IsVisible="{Binding TablaCargos.Paginador.Vacio}" />
           </StackPanel>
         </Border>
       </StackPanel>

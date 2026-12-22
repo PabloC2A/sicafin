@@ -49,7 +49,6 @@
               <TextBlock Text="Norma de respaldo (opcional)" Classes="etiqueta-campo" />
               <form:SelectorBuscable Elementos="{Binding Pantalla.NormasOpcionalesDisponibles}"
                                      ElementoSeleccionado="{Binding Pantalla.FeriadoNormaSeleccionada, Mode=TwoWay}"
-                                     PropiedadEtiqueta="Etiqueta"
                                      MarcadorPosicion="Buscar norma de respaldo (opcional)…"
                                      AutomationProperties.Name="Norma del feriado (opcional)" />
             </StackPanel>

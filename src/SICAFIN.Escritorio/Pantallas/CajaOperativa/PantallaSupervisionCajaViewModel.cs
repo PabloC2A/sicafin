@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Aprobaciones;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
@@ -16,9 +17,37 @@ public sealed record FormularioResolverDobleFirma(PantallaSupervisionCajaViewMod
 }
 
 /// <summary>Supervisión de caja: doble firma, arqueo sorpresivo, reversos y anulación de desembolso.</summary>
-public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal)
-    : PantallaEscrituraViewModel(canal), IPantalla
+public sealed partial class PantallaSupervisionCajaViewModel : PantallaEscrituraViewModel, IPantalla
 {
+    public PantallaSupervisionCajaViewModel(CanalServicio canal)
+        : base(canal)
+    {
+        BuscadorCreditoAnulacion = new BuscadorCreditoPredictivoViewModel(canal,
+            SeleccionarCreditoAnulacionAsync, alInvalidarSeleccion: LimpiarCreditoAnulacion);
+    }
+
+    public BuscadorCreditoPredictivoViewModel BuscadorCreditoAnulacion { get; }
+
+    private OpcionBusquedaCredito? _creditoSeleccionado;
+
+    private Task SeleccionarCreditoAnulacionAsync(OpcionBusquedaCredito credito)
+    {
+        if (PuedeEditar && PuedeAnularDesembolso)
+        {
+            _creditoSeleccionado = credito;
+            CreditoAnularId = credito.CreditoId;
+            OnPropertyChanged(nameof(ResumenCreditoAnular));
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void LimpiarCreditoAnulacion()
+    {
+        _creditoSeleccionado = null;
+        CreditoAnularId = string.Empty;
+        OnPropertyChanged(nameof(ResumenCreditoAnular));
+    }
     private const long LimiteActaBytes = 10 * 1024 * 1024;
     private Func<Func<string, Stream, CancellationToken, Task>, CancellationToken, Task>? _seleccionarActa;
     private ArchivoDigitalCargado? _actaSorpresiva;
@@ -79,7 +108,11 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
         }
     }
 
-    [ObservableProperty] public partial string ResumenSolicitud { get; private set; } = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HaySolicitudConsultada))]
+    public partial string ResumenSolicitud { get; private set; } = string.Empty;
+
+    public bool HaySolicitudConsultada => !string.IsNullOrWhiteSpace(ResumenSolicitud);
     [ObservableProperty] public partial string MotivoRechazo { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenResolucion { get; private set; } = string.Empty;
 
@@ -129,7 +162,7 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
 
     public string ResumenTransaccionOriginal => !string.IsNullOrWhiteSpace(TransaccionOriginalId)
         ? "Transacción seleccionada para reverso."
-        : "No hay transacción seleccionada en esta sesión.";
+        : "Seleccione la transacción que desea revertir.";
 
     public string ResumenTurnoReverso => !string.IsNullOrWhiteSpace(TurnoReversoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.TurnoActivoId)
         ? "Turno operativo activo listo en esta sesión."
@@ -143,9 +176,12 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
         ? "Sin cargo de socio a restaurar (opcional)."
         : "Cargo de socio vinculado para restauración.";
 
-    public string ResumenCreditoAnular => !string.IsNullOrWhiteSpace(CreditoAnularId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
-        ? "Crédito vinculado para anulación de desembolso."
-        : "No hay crédito vinculado en esta sesión.";
+    public string ResumenCreditoAnular => _creditoSeleccionado is { } credito
+        && string.Equals(credito.CreditoId, CreditoAnularId, StringComparison.OrdinalIgnoreCase)
+            ? credito.Etiqueta
+            : string.IsNullOrWhiteSpace(CreditoAnularId)
+                ? "Seleccione el crédito cuyo desembolso va a anular."
+                : "Crédito vinculado para anulación de desembolso.";
 
     public string ResumenSolicitudAnulacion => string.IsNullOrWhiteSpace(SolicitudAnulacionId)
         ? "Sin solicitud de doble firma vinculada."
@@ -172,7 +208,18 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
+        if (!PuedeArqueoSorpresivo)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(TurnoSorpresivoId) && Canal.Operativo.TurnoActivoId is { Length: > 0 } turno)
+        {
+            TurnoSorpresivoId = turno;
+        }
+
         var (cajas, _) = await ConsultasRapidasCanal.ListarCajasDisponiblesAsync(Canal, Plazo(), ct);
+        ct.ThrowIfCancellationRequested();
         CajasDisponibles.Clear();
         CajasDisponibles.Add(new OpcionCajaCatalogo(string.Empty, "Seleccione una caja", false));
         foreach (var caja in cajas)
@@ -182,10 +229,12 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
 
         if (string.IsNullOrWhiteSpace(CajaSorpresivoId))
         {
-            CajaSorpresivoSeleccionada = CajasDisponibles.Count > 1 ? CajasDisponibles[1] : CajasDisponibles[0];
+            CajaSorpresivoSeleccionada = CajasDisponibles.FirstOrDefault(caja => string.Equals(caja.CajaId, Canal.Operativo.CajaActivaId, StringComparison.Ordinal))
+                ?? (CajasDisponibles.Count > 1 ? CajasDisponibles[1] : CajasDisponibles[0]);
         }
 
         var (usuarios, _) = await ConsultasRapidasCanal.ListarUsuariosActivosAsync(Canal, Plazo(), ct);
+        ct.ThrowIfCancellationRequested();
         UsuariosDisponibles.Clear();
         UsuariosDisponibles.Add(new OpcionUsuarioCatalogo(string.Empty, "Sin testigo"));
         foreach (var u in usuarios)
@@ -289,7 +338,7 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
             {
                 var s = r.Solicitud!;
                 Canal.Operativo.UltimaSolicitudAprobacionId = s.SolicitudId;
-                ResumenSolicitud = $"{s.Operacion} · Estado {s.Estado} · Monto {FormatosOperativos.FormatearDolares(s.MontoCentavos)} · "
+                ResumenSolicitud = $"{EtiquetaOperacion(s.Operacion)} · Estado {EtiquetaDobleFirma(s.Estado)} · Monto {FormatosOperativos.FormatearDolares(s.MontoCentavos)} · "
                     + $"Solicitante {s.Solicitante} ({FechaVisible.Formatear(s.FechaSolicitudUtc)})";
             },
             () => ResumenSolicitud = string.Empty,
@@ -362,8 +411,8 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
             r =>
             {
                 CerrarFormularioFlotanteAlExito();
-                ResumenResolucion = $"Solicitud {r.SolicitudId} · Estado {r.Estado} · Resuelta {FechaVisible.Formatear(r.FechaResolucionUtc)}";
-                PublicarAviso(TipoNotificacion.Exito, $"Solicitud resuelta: {r.Estado}.");
+                ResumenResolucion = $"Solicitud resuelta · Estado {EtiquetaDobleFirma(r.Estado)} · Fecha {FechaVisible.Formatear(r.FechaResolucionUtc)}";
+                PublicarAviso(TipoNotificacion.Exito, $"Solicitud resuelta: {EtiquetaDobleFirma(r.Estado)}.");
             },
             ct);
     }
@@ -408,9 +457,9 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
                 TurnoSorpresivoId = r.TurnoId;
                 ResumenArqueoSorpresivo = $"Sistema {FormatosOperativos.FormatearDolares(r.TotalSistema?.Centavos ?? 0)} · "
                     + $"Físico {FormatosOperativos.FormatearDolares(r.TotalFisico?.Centavos ?? 0)} · "
-                    + $"Diferencia {FormatosOperativos.FormatearDolares(r.Diferencia?.Centavos ?? 0)} ({r.Resultado})"
+                    + $"Diferencia {FormatosOperativos.FormatearDolares(r.Diferencia?.Centavos ?? 0)} ({EtiquetaArqueo(r.Resultado)})"
                     + (r.RequiereJustificacion ? " · Requiere justificación" : string.Empty);
-                PublicarAviso(TipoNotificacion.Informacion, $"Previsualización sorpresiva: {r.Resultado}.");
+                PublicarAviso(TipoNotificacion.Informacion, $"Previsualización sorpresiva: {EtiquetaArqueo(r.Resultado)}.");
             },
             () => ResumenArqueoSorpresivo = string.Empty,
             static () => false,
@@ -506,8 +555,8 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
             static r => r.Exito ? null : r.Error ?? new Error { Mensaje = "No se pudo cerrar el arqueo sorpresivo." },
             r =>
             {
-                ResumenArqueoSorpresivo = $"Arqueo {r.ArqueoId} ({r.Resultado}) · Turno continúa {r.EstadoTurno} · Diferencia {FormatosOperativos.FormatearDolares(r.Diferencia?.Centavos ?? 0)}";
-                PublicarAviso(TipoNotificacion.Exito, $"Arqueo sorpresivo cerrado ({r.Resultado}). El turno sigue {r.EstadoTurno}.");
+                ResumenArqueoSorpresivo = $"Arqueo registrado ({EtiquetaArqueo(r.Resultado)}) · Turno {EtiquetaTurno(r.EstadoTurno)} · Diferencia {FormatosOperativos.FormatearDolares(r.Diferencia?.Centavos ?? 0)}";
+                PublicarAviso(TipoNotificacion.Exito, $"Arqueo sorpresivo cerrado ({EtiquetaArqueo(r.Resultado)}). El turno sigue {r.EstadoTurno}.");
             },
             ct);
     }
@@ -594,16 +643,57 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
             r =>
             {
                 ResumenAnulacion = $"Comp. {r.ComprobanteAnulacion} · Asiento {r.NumeroAsiento} · "
-                    + $"Debitado {FormatosOperativos.FormatearDolares(r.ValorNetoDebitado?.Centavos ?? 0)} · Crédito {r.EstadoCreditoResultante}";
+                    + $"Debitado {FormatosOperativos.FormatearDolares(r.ValorNetoDebitado?.Centavos ?? 0)} · Crédito {EstadoListadoCredito.DesdeCodigo(r.EstadoCreditoResultante).Etiqueta}";
                 PublicarAviso(TipoNotificacion.Exito, $"Desembolso anulado · Comprobante {r.ComprobanteAnulacion}.");
             },
             ct);
     }
 
+    private static string EtiquetaDobleFirma(string estado) => estado switch
+    {
+        "PENDIENTE" => "Pendiente",
+        "APROBADA" => "Aprobada",
+        "RECHAZADA" => "Rechazada",
+        "VENCIDA" => "Vencida",
+        "CONSUMIDA" => "Utilizada",
+        _ => "Sin estado disponible",
+    };
+
+    private static string EtiquetaArqueo(string resultado) => resultado switch
+    {
+        "CUADRADO" or "CUADRA" or "EXACTO" => "Sin diferencias",
+        "SOBRANTE" => "Sobrante",
+        "FALTANTE" => "Faltante",
+        _ => "Resultado registrado",
+    };
+
+    private static string EtiquetaTurno(string estado) => estado switch
+    {
+        "ABIERTO" => "abierto",
+        "CERRADO" => "cerrado",
+        _ => "con estado no disponible",
+    };
+
+    private static string EtiquetaOperacion(string operacion) => operacion switch
+    {
+        "D1.RetirarAhorro" => "Retiro de ahorro",
+        "D1.TransferirEntreCuentas" => "Transferencia de ahorro",
+        "D1.MoverEfectivoConLaBoveda" => "Movimiento de bóveda",
+        "D2.AnularDesembolso" => "Anulación de desembolso",
+        "D2.RevertirTransaccion" => "Reverso de transacción",
+        _ => "Operación con doble firma",
+    };
+
     private IEnumerable<DetalleConteoSorpresivoContrato> ConstruirDetallesSorpresivo() =>
         FilaDenominacionArqueo.ConstruirDetalles(
             Denominaciones,
             static (dinero, cantidad) => new DetalleConteoSorpresivoContrato { Denominacion = dinero, Cantidad = cantidad });
+
+    internal void AlDesmontarVista()
+    {
+        CancelarConsultaActiva(ConsultarSolicitudCommand, PrevisualizarSorpresivoCommand);
+        BuscadorCreditoAnulacion.CancelarConsultas();
+    }
 
     protected override void AlCambiarUsuario()
     {
@@ -615,6 +705,7 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
     {
         CancelarConsultaActiva(ConsultarSolicitudCommand, PrevisualizarSorpresivoCommand);
         _seleccionarActa = null;
+        BuscadorCreditoAnulacion.Dispose();
         base.AlLiberar();
     }
 
@@ -632,6 +723,7 @@ public sealed partial class PantallaSupervisionCajaViewModel(CanalServicio canal
         FilaDenominacionArqueo.Reiniciar(Denominaciones);
 
         TransaccionOriginalId = MotivoReverso = TurnoReversoId = SolicitudReversoId = CargoSocioReversoId = ResumenReverso = string.Empty;
+        BuscadorCreditoAnulacion.Limpiar();
         CreditoAnularId = MotivoAnulacion = SolicitudAnulacionId = ResumenAnulacion = string.Empty;
     }
 }

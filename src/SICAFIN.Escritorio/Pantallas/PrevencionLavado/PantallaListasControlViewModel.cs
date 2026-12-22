@@ -2,7 +2,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.PrevencionLavado;
+using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Navegacion;
+using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
 
@@ -31,6 +33,23 @@ public sealed partial class PantallaListasControlViewModel(CanalServicio canal) 
 
     [ObservableProperty] public partial string? Fuente { get; set; }
     [ObservableProperty] public partial DateTimeOffset? Version { get; set; }
+
+    [RelayCommand]
+    private void VerDetalleLista(FilaListaControlTabla? fila)
+    {
+        if (fila is null)
+        {
+            return;
+        }
+
+        AbrirModalFlotante(new DetalleRegistroModal(
+            "Detalle de la lista de control",
+            [
+                new CampoDetalleRegistro("Fuente", fila.Fuente),
+                new CampoDetalleRegistro("Fecha de versión", FechaVisible.Formatear(fila.FechaVersion)),
+            ],
+            CerrarFormularioFlotante));
+    }
 
     [RelayCommand]
     private void AbrirModalRegistro()

@@ -9,7 +9,7 @@
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaHistorialAuditoria"
              x:DataType="pan:PantallaHistorialAuditoriaViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,24,24,32" Spacing="16">
+    <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Historial de auditoría"
                                RutaNavegacion="Inicio › Institución › Historial de auditoría"

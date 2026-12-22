@@ -522,6 +522,7 @@ public abstract partial class PantallaOperacionTecnicaViewModel : PantallaOperat
         }
 
         var solicitud = new MarcarCuentasInactivasSolicitud { FechaCorte = fecha };
+        CerrarFormularioFlotanteAlExito();
         ConfirmarConContexto(
             () => (PuedeMarcarInactivas, InactivasFechaCorte),
             "Marcar cuentas de ahorro inactivas",
@@ -579,6 +580,7 @@ public abstract partial class PantallaOperacionTecnicaViewModel : PantallaOperat
             solicitud.ActivosTotalesCentavos = activos;
         }
 
+        CerrarFormularioFlotanteAlExito();
         ConfirmarConContexto(
             () => (PuedeReclasificarGrupo, GrupoFechaCorte, ActivosTotalesTexto, AsientoCierreId, SegmentoSfps),
             "Reclasificar grupo normativo de la caja",
@@ -631,6 +633,7 @@ public abstract partial class PantallaOperacionTecnicaViewModel : PantallaOperat
             solicitud.ValoresMedidos.Add(par.Key, par.Value);
         }
 
+        CerrarFormularioFlotanteAlExito();
         ConfirmarConContexto(
             () => (PuedeEvaluarReglas, ReglasFechaCorte, ReglasMomento, ResponsableSeleccionado?.UsuarioId, ValoresMedidosTexto),
             "Evaluar reglas de cumplimiento",

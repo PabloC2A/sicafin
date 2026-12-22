@@ -13,6 +13,8 @@ namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Formulario lateral para registrar una garantía real vinculada a un crédito.</summary>
 public sealed record FormularioRegistrarGarantiaReal(PantallaGarantiasYGarantesViewModel Pantalla);
+public sealed record FormularioRevaluarGarantiaReal(PantallaGarantiasYGarantesViewModel Pantalla);
+public sealed record FormularioLiberarGarantias(PantallaGarantiasYGarantesViewModel Pantalla);
 
 /// <summary>Fila de historial de sesión para garantías reales registradas o revaluadas.</summary>
 public sealed record FilaGarantiaRegistradaTabla(
@@ -55,6 +57,9 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
     {
         CancelarBusquedaPropietaria();
         CancelarConfirmacion();
+        BuscadorCreditoGarantia.CancelarConsultas();
+        BuscadorCreditoGarante.CancelarConsultas();
+        BuscadorCreditoLiberacion.CancelarConsultas();
     }
 
     private readonly List<FilaGarantiaRegistradaTabla> _garantias = [];
@@ -64,11 +69,21 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
 
     public PantallaGarantiasYGarantesViewModel(CanalServicio canal) : base(canal)
     {
+        BuscadorCreditoGarantia = new BuscadorCreditoPredictivoViewModel(canal, credito => { CreditoGarantiaId = credito.CreditoId; return Task.CompletedTask; }, alInvalidarSeleccion: InvalidarCreditoGarantia);
+        BuscadorCreditoGarante = new BuscadorCreditoPredictivoViewModel(canal, credito => { CreditoGaranteId = credito.CreditoId; return Task.CompletedTask; }, alInvalidarSeleccion: InvalidarCreditoGarante);
+        BuscadorCreditoLiberacion = new BuscadorCreditoPredictivoViewModel(canal, credito => { CreditoLiberacionId = credito.CreditoId; return Task.CompletedTask; }, estado: "CANCELADO", alInvalidarSeleccion: InvalidarCreditoLiberacion);
         BuscadorSocioGarante = new BuscadorSocioPredictivoViewModel(canal, SeleccionarSocioGaranteAsync, TextoSocioGaranteEditadoAsync);
         BuscadorSocioGarante.PropertyChanged += AlCambiarTextoSocioGarante;
     }
 
     public BuscadorSocioPredictivoViewModel BuscadorSocioGarante { get; }
+    public BuscadorCreditoPredictivoViewModel BuscadorCreditoGarantia { get; }
+    public BuscadorCreditoPredictivoViewModel BuscadorCreditoGarante { get; }
+    public BuscadorCreditoPredictivoViewModel BuscadorCreditoLiberacion { get; }
+
+    private void InvalidarCreditoGarantia() { CreditoGarantiaId = string.Empty; CancelarConfirmacion(); }
+    private void InvalidarCreditoGarante() { CreditoGaranteId = string.Empty; CancelarConfirmacion(); }
+    private void InvalidarCreditoLiberacion() { CreditoLiberacionId = string.Empty; CancelarConfirmacion(); }
 
     /// <inheritdoc />
     public string Titulo => "Garantías y garantes";
@@ -148,9 +163,9 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
     public partial string CreditoLiberacionId { get; set; } = string.Empty;
     [ObservableProperty] public partial string ResumenLiberacion { get; private set; } = string.Empty;
 
-    public string ResumenCreditoGarantia => !string.IsNullOrWhiteSpace(CreditoGarantiaId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
-        ? "Crédito vinculado desde la sesión."
-        : "Consulte o conceda un crédito primero y presione Precargar desde sesión.";
+    public string ResumenCreditoGarantia => !string.IsNullOrWhiteSpace(CreditoGarantiaId)
+        ? "Crédito seleccionado."
+        : "Seleccione un crédito para vincular la garantía.";
 
     public string ResumenPersonaPropietaria => PersonaPropietariaEncontrada is { } p
         ? $"{p.NombreCompleto} · ID {p.Identificacion}"
@@ -166,11 +181,11 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
         ? $"{g.Tipo} · Reg. {g.NumeroRegistro} · Avalúo {g.ValorAvaluo}"
         : !string.IsNullOrWhiteSpace(GarantiaRevaluoId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimaGarantiaId)
             ? "Garantía real seleccionada desde la sesión."
-            : "Seleccione una garantía en la tabla superior o presione Precargar desde sesión.";
+            : "Seleccione una garantía en la tabla.";
 
-    public string ResumenCreditoGarante => !string.IsNullOrWhiteSpace(CreditoGaranteId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
-        ? "Crédito vinculado desde la sesión."
-        : "Presione Precargar desde sesión tras consultar o conceder un crédito.";
+    public string ResumenCreditoGarante => !string.IsNullOrWhiteSpace(CreditoGaranteId)
+        ? "Crédito seleccionado."
+        : "Seleccione el crédito del garante.";
 
     public string ResumenSocioGarante => SocioGaranteEncontrado is { EsSocio: true } s
         ? $"{s.NombreCompleto} · ID {s.Identificacion}"
@@ -178,9 +193,9 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
             ? "Socio garante vinculado."
             : "Busque al socio garante por cédula o RUC.";
 
-    public string ResumenCreditoLiberacion => !string.IsNullOrWhiteSpace(CreditoLiberacionId) || !string.IsNullOrWhiteSpace(Canal.Operativo.UltimoCreditoId)
-        ? "Crédito vinculado para liberación de garantías."
-        : "Seleccione una garantía arriba o presione Precargar desde sesión.";
+    public string ResumenCreditoLiberacion => !string.IsNullOrWhiteSpace(CreditoLiberacionId)
+        ? "Crédito seleccionado."
+        : "Seleccione un crédito cancelado.";
 
     [RelayCommand]
     private async Task BuscarPersonaPropietariaAsync(CancellationToken ct)
@@ -296,7 +311,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
     [RelayCommand]
     private async Task RegistrarGarantiaRealAsync(CancellationToken ct)
     {
-        var credTexto = string.IsNullOrWhiteSpace(CreditoGarantiaId) ? Canal.Operativo.UltimoCreditoId : CreditoGarantiaId;
+        var credTexto = CreditoGarantiaId;
         if (!FormatosOperativos.TryParseUuid(credTexto, out var creditoId))
         {
             PublicarAviso(TipoNotificacion.Error, "Ingrese un identificador válido del crédito.");
@@ -400,10 +415,14 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
     [RelayCommand]
     private async Task RevaluarGarantiaRealAsync(CancellationToken ct)
     {
-        var garTexto = string.IsNullOrWhiteSpace(GarantiaRevaluoId) ? Canal.Operativo.UltimaGarantiaId : GarantiaRevaluoId;
-        if (!FormatosOperativos.TryParseUuid(garTexto, out var garantiaId))
+        if (!PuedeEditar)
         {
-            PublicarAviso(TipoNotificacion.Error, "Ingrese el identificador de la garantía real a revaluar.");
+            return;
+        }
+
+        if (!FormatosOperativos.TryParseUuid(GarantiaRevaluoId, out var garantiaId))
+        {
+            PublicarAviso(TipoNotificacion.Error, "Seleccione la garantía real a revaluar.");
             return;
         }
 
@@ -469,15 +488,44 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
                     g.Perito);
                 ActualizarGarantiaEnSesion(fila);
                 ResumenRevaluo = $"Garantía {ReferenciaLegible("Garantía", g.GarantiaId)} revaluada ({FechaVisible.Formatear(g.FechaAvaluo)}) · Nuevo avalúo {FormatosOperativos.FormatearDolares(g.ValorAvaluo?.Centavos ?? avaluo)}";
+                if (ModeloFormularioFlotante is FormularioRevaluarGarantiaReal)
+                {
+                    CerrarFormularioFlotanteAlExito();
+                }
+
                 PublicarAviso(TipoNotificacion.Exito, "Garantía real revaluada.");
             },
             ct);
     }
 
     [RelayCommand]
+    private void AbrirRevaluarGarantia(FilaGarantiaRegistradaTabla? garantia)
+    {
+        if (!PuedeEditar || garantia is null || !_garantias.Contains(garantia))
+        {
+            return;
+        }
+        NuevoValorAvaluoTexto = NuevoValorRealizacionTexto = NuevaFechaAvaluo = NuevoPerito = string.Empty;
+        GarantiaSeleccionada = garantia;
+        GarantiaRevaluoId = garantia.GarantiaId;
+        AbrirModalFlotante(new FormularioRevaluarGarantiaReal(this), 680);
+    }
+
+    [RelayCommand]
+    private void AbrirLiberarGarantias()
+    {
+        if (!PuedeEditar)
+        {
+            return;
+        }
+        BuscadorCreditoLiberacion.Limpiar();
+        AbrirModalFlotante(new FormularioLiberarGarantias(this), 680);
+    }
+
+    [RelayCommand]
     private async Task RegistrarGaranteCreditoAsync(CancellationToken ct)
     {
-        var credTexto = string.IsNullOrWhiteSpace(CreditoGaranteId) ? Canal.Operativo.UltimoCreditoId : CreditoGaranteId;
+        var credTexto = CreditoGaranteId;
         if (!FormatosOperativos.TryParseUuid(credTexto, out var creditoId)
             || !FormatosOperativos.TryParseUuid(SocioGaranteId, out var socioGaranteId))
         {
@@ -566,12 +614,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
                     GarantiaSeleccionada?.GarantiaId));
     }
 
-    private string? ObtenerCreditoEfectivoLiberacion() =>
-        !string.IsNullOrWhiteSpace(CreditoLiberacionId)
-            ? CreditoLiberacionId
-            : !string.IsNullOrWhiteSpace(CreditoGaranteId)
-                ? CreditoGaranteId
-                : Canal.Operativo.UltimoCreditoId;
+    private string? ObtenerCreditoEfectivoLiberacion() => CreditoLiberacionId;
 
     internal static bool ContextoLiberacionVigente(
         string? creditoCapturado,
@@ -604,6 +647,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
             {
                 var l = r.Liberacion!;
                 ResumenLiberacion = $"Garantías reales liberadas: {l.GarantiasRealesLiberadas} · Bloqueos de garantes liberados: {l.BloqueosGarantesLiberados} ({FormatosOperativos.FormatearDolares(l.MontoBloqueosLiberados?.Centavos ?? 0)}) · Fecha {FechaVisible.Formatear(l.FechaLiberacion)}";
+                CerrarFormularioFlotanteAlExito();
                 PublicarAviso(TipoNotificacion.Exito, "Garantías y bloqueos liberados correctamente.");
             },
             ct);
@@ -677,12 +721,18 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
     {
         CancelarBusquedaPropietaria();
         BuscadorSocioGarante.PropertyChanged -= AlCambiarTextoSocioGarante;
+        BuscadorCreditoGarantia.Dispose();
+        BuscadorCreditoGarante.Dispose();
+        BuscadorCreditoLiberacion.Dispose();
         base.AlLiberar();
     }
 
     protected override void LimpiarFormulario()
     {
         CancelarConfirmacion();
+        BuscadorCreditoGarantia.Limpiar();
+        BuscadorCreditoGarante.Limpiar();
+        BuscadorCreditoLiberacion.Limpiar();
         IdentificacionPropietariaBusqueda = string.Empty;
         PersonaPropietariaEncontrada = SocioGaranteEncontrado = null;
         CreditoGarantiaId = NumeroRegistro = PersonaPropietariaId = DescripcionGarantia =

@@ -48,7 +48,6 @@
             <TextBlock Text="Resolución aprobatoria *" Classes="etiqueta-campo" />
             <form:SelectorBuscable Elementos="{Binding Pantalla.ResolucionesDisponibles}"
                                    ElementoSeleccionado="{Binding Pantalla.ResolucionDefinicionSeleccionada, Mode=TwoWay}"
-                                   PropiedadEtiqueta="Etiqueta"
                                    MarcadorPosicion="Seleccione o busque una resolución"
                                    AutomationProperties.Name="Resolución aprobatoria" />
           </StackPanel>
@@ -56,7 +55,6 @@
             <TextBlock Text="Segmento existente" Classes="etiqueta-campo" />
             <form:SelectorBuscable Elementos="{Binding Pantalla.Referencias.Segmentos}"
                                    ElementoSeleccionado="{Binding Pantalla.SegmentoSeleccionado, Mode=TwoWay}"
-                                   PropiedadEtiqueta="Etiqueta"
                                    MarcadorPosicion="Seleccione o busque un segmento"
                                    AutomationProperties.Name="Segmentos" />
           </StackPanel>
@@ -72,7 +70,6 @@
               <TextBlock Text="Norma de respaldo *" Classes="etiqueta-campo" />
               <form:SelectorBuscable Elementos="{Binding Pantalla.NormasDisponibles}"
                                      ElementoSeleccionado="{Binding Pantalla.NuevoSegmentoNormaSeleccionada, Mode=TwoWay}"
-                                     PropiedadEtiqueta="Etiqueta"
                                      MarcadorPosicion="Seleccione o busque una norma"
                                      AutomationProperties.Name="Norma de respaldo del segmento" />
             </StackPanel>

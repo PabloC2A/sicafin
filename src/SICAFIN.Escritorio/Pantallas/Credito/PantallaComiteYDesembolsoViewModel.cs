@@ -631,7 +631,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
         PrepararConfirmacion(
             "Confirmar resolución de comité",
             "Revise la solicitud y los votos antes de registrar la resolución.",
-            $"Solicitud: {EstadoListadoCredito.ReferenciaCorta(solicitud.SolicitudId)}\nSesión: {EstadoListadoCredito.ReferenciaCorta(solicitud.SesionId)}\nResolución: {solicitud.NumeroResolucion}\nVotos: {solicitud.Votos.Count}",
+            $"Solicitud: {FormatosOperativos.ReferenciaCortaUuid(solicitud.SolicitudId)}\nSesión: {FormatosOperativos.ReferenciaCortaUuid(solicitud.SesionId)}\nResolución: {solicitud.NumeroResolucion}\nVotos: {solicitud.Votos.Count}",
             "Confirmar resolución",
             Enviar,
             () => PuedeComite && _solicitudPresentada == solicitud.SolicitudId && SolicitudComiteId == solicitud.SolicitudId);
@@ -676,7 +676,7 @@ public sealed partial class PantallaComiteYDesembolsoViewModel(CanalServicio can
             {
                 Canal.Operativo.UltimaSolicitudCreditoId = r.SolicitudId;
                 SolicitudConcesionId = r.SolicitudId;
-                ResumenResolucionComite = $"Resolución por autorización externa ({EstadoListadoCredito.DesdeCodigo(r.EstadoSolicitud).Etiqueta}) · Autorización {EstadoListadoCredito.ReferenciaCorta(r.AutorizacionExternaId)}"
+                ResumenResolucionComite = $"Resolución por autorización externa ({EstadoListadoCredito.DesdeCodigo(r.EstadoSolicitud).Etiqueta}) · Autorización {FormatosOperativos.ReferenciaCortaUuid(r.AutorizacionExternaId)}"
                     + (string.IsNullOrWhiteSpace(r.Observacion) ? "." : $" · {r.Observacion}.");
                 PublicarAviso(TipoNotificacion.Exito, $"Resolución por autorización externa registrada: {EstadoListadoCredito.DesdeCodigo(r.EstadoSolicitud).Etiqueta}.");
             },

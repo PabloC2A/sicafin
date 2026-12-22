@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Security.Cryptography;
+using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
@@ -14,7 +15,15 @@ using SICAFIN.Escritorio.Servicios;
 namespace SICAFIN.Escritorio.Pantallas;
 
 /// <summary>Fila tabular formateada para presentación paginada de reportes contables.</summary>
-public sealed record CeldaVisualReporte(string Texto, double Ancho);
+public sealed record CeldaVisualReporte(
+    string Texto,
+    double Ancho,
+    bool EsNumerica = false,
+    string EtiquetaEncabezado = "")
+{
+    public Avalonia.Media.TextAlignment Alineacion =>
+        EsNumerica ? Avalonia.Media.TextAlignment.Right : Avalonia.Media.TextAlignment.Left;
+}
 
 /// <summary>Fila con celdas en el orden del contrato.</summary>
 public sealed record FilaReporteTabular(int Numero, IReadOnlyList<CeldaVisualReporte> Celdas);
@@ -22,27 +31,73 @@ public sealed record FilaReporteTabular(int Numero, IReadOnlyList<CeldaVisualRep
 /// <summary>Proyección común de columnas y valores textuales del servidor.</summary>
 public static class TablaVisualReporte
 {
+    private static readonly string[] _indicadoresNumericos =
+    [
+        "saldo", "monto", "valor", "total", "debe", "haber", "debito", "credito",
+        "presupuest", "ejecutad", "variacion", "diferencia", "porcentaje", "cantidad", "nivel",
+    ];
     public static (IReadOnlyList<CeldaVisualReporte> Cabecera, List<FilaReporteTabular> Filas) Crear(
         IEnumerable<(string Nombre, string Etiqueta)> columnas,
         IEnumerable<IEnumerable<(string Columna, string Valor)>> filas)
     {
         var definiciones = columnas.ToArray();
-        var cabecera = definiciones.Select(c => new CeldaVisualReporte(c.Etiqueta,
-            Math.Clamp(32d + c.Etiqueta.Length * 8d, 160d, 320d))).ToArray();
-        var resultado = new List<FilaReporteTabular>();
-        foreach (var fila in filas)
+        var numericas = definiciones.Select(c => EsColumnaNumerica(c.Nombre, c.Etiqueta)).ToArray();
+        const int maxFilasMuestra = 32;
+        using var origen = filas.GetEnumerator();
+        var muestra = new List<Dictionary<string, string>>(maxFilasMuestra);
+        var longitudesMuestra = new Dictionary<string, int>(StringComparer.Ordinal);
+        while (muestra.Count < maxFilasMuestra && origen.MoveNext())
         {
-            var valores = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var celda in fila)
+            var valores = LeerFila(origen.Current);
+            foreach (var (columna, valor) in valores)
             {
-                valores[celda.Columna] = celda.Valor;
+                longitudesMuestra[columna] = Math.Max(longitudesMuestra.GetValueOrDefault(columna), valor.Length);
             }
 
+            muestra.Add(valores);
+        }
+
+        var cabecera = definiciones.Select((c, i) =>
+        {
+            var longitudMuestra = Math.Min(longitudesMuestra.GetValueOrDefault(c.Nombre), 24);
+            var ancho = Math.Clamp(32d + Math.Max(c.Etiqueta.Length, longitudMuestra) * 8d, 110d, 260d);
+            return new CeldaVisualReporte(c.Etiqueta, ancho, numericas[i], c.Etiqueta.ToUpperInvariant());
+        }).ToArray();
+        var resultado = new List<FilaReporteTabular>(muestra.Count);
+        foreach (var valores in muestra)
+        {
+            AgregarFila(valores);
+        }
+
+        while (origen.MoveNext())
+        {
+            AgregarFila(LeerFila(origen.Current));
+        }
+
+        return (cabecera, resultado);
+
+        void AgregarFila(Dictionary<string, string> valores) =>
             resultado.Add(new FilaReporteTabular(resultado.Count + 1,
                 definiciones.Select((c, i) => new CeldaVisualReporte(
-                    valores.GetValueOrDefault(c.Nombre, string.Empty), cabecera[i].Ancho)).ToArray()));
+                    valores.GetValueOrDefault(c.Nombre, string.Empty), cabecera[i].Ancho, cabecera[i].EsNumerica)).ToArray()));
+
+        static Dictionary<string, string> LeerFila(IEnumerable<(string Columna, string Valor)> fila)
+        {
+            var valores = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var (columna, valor) in fila)
+            {
+                valores[columna] = valor;
+            }
+
+            return valores;
         }
-        return (cabecera, resultado);
+    }
+
+    private static bool EsColumnaNumerica(string nombre, string etiqueta)
+    {
+        var texto = $"{nombre} {etiqueta}".Normalize(NormalizationForm.FormD);
+        texto = string.Concat(texto.Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark));
+        return _indicadoresNumericos.Any(palabra => texto.Contains(palabra, StringComparison.OrdinalIgnoreCase));
     }
 }
 

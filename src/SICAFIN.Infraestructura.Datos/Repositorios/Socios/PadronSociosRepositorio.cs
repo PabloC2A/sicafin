@@ -12,6 +12,8 @@ public sealed class PadronSociosRepositorio : IPadronSociosRepositorio
                    p.tipo_identificacion AS TipoIdentificacion, p.identificacion AS Identificacion,
                    CAST(CASE WHEN p.tipo_persona = 'J' THEN p.razon_social
                              ELSE trim(p.nombres || ' ' || coalesce(p.apellidos, '')) END AS TEXT) AS NombreCompleto,
+                   CAST(CASE WHEN p.tipo_persona = 'J' THEN p.razon_social
+                             ELSE trim(coalesce(p.apellidos, '') || ' ' || p.nombres) END AS TEXT) AS NombreInvertido,
                    s.estado AS Estado, s.fecha_ingreso AS FechaIngreso
             FROM per_socio s
             INNER JOIN per_persona p ON p.persona_id = s.persona_id
@@ -20,6 +22,7 @@ public sealed class PadronSociosRepositorio : IPadronSociosRepositorio
             SELECT * FROM padron
             WHERE (@estado = '' OR Estado = @estado)
               AND (@busqueda = '' OR instr(lower(NombreCompleto), lower(@busqueda)) > 0
+                   OR instr(lower(NombreInvertido), lower(@busqueda)) > 0
                    OR instr(lower(Identificacion), lower(@busqueda)) > 0
                    OR instr(lower(NumeroSocio), lower(@busqueda)) > 0)
         )

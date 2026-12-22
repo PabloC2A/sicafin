@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Input.Raw;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Pruebas.Comun;
 
@@ -260,7 +261,6 @@ public sealed class SelectorBuscablePruebas
             var selector = new SelectorBuscable
             {
                 Elementos = new[] { ahorro, credito },
-                PropiedadEtiqueta = nameof(OpcionPrueba.Etiqueta),
                 Width = 260,
             };
             var ventana = new Window { Content = selector, Width = 400, Height = 260 };
@@ -310,5 +310,5 @@ public sealed class SelectorBuscablePruebas
             }
         });
 
-    private sealed record OpcionPrueba(string Codigo, string Etiqueta);
+    private sealed record OpcionPrueba(string Codigo, string Etiqueta) : IOpcionEtiqueta;
 }

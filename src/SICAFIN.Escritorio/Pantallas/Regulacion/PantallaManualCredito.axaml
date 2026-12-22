@@ -61,8 +61,8 @@
                               Mensaje="Consulte una fecha de referencia para ver el manual aplicable."
                               IsVisible="{Binding ResumenManual, Converter={x:Static StringConverters.IsNullOrEmpty}}"
                               MostrarAccion="False" />
-            <SelectableTextBlock Text="{Binding ResumenManual}" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"
-                                 IsVisible="{Binding ResumenManual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <prim:TextoResumenLinea Text="{Binding ResumenManual}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"
+                                    IsVisible="{Binding ResumenManual, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
         </Border>
         <TabControl>

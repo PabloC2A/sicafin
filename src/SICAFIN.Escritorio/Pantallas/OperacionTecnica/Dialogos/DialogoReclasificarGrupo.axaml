@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
+             xmlns:pan="using:SICAFIN.Escritorio.Pantallas"
+             xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
+             xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
+             xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
+             x:Class="SICAFIN.Escritorio.Pantallas.DialogoReclasificarGrupo"
+             x:DataType="pan:FormularioReclasificarGrupo">
+  <dialogos:DialogoFormulario Titulo="Reclasificar grupo normativo de la caja"
+                              Subtitulo="Evalúe el nivel de activos totales y el tope normativo vigente."
+                              TextoAceptar="Reclasificar grupo"
+                              ComandoAceptar="{Binding Pantalla.SolicitarReclasificacionGrupoCommand}"
+                              ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+                              MensajeError="{Binding Pantalla.MensajeErrorActual}"
+                              Ocupado="{Binding Pantalla.Ocupado}">
+    <dialogos:DialogoFormulario.ContenidoFormulario>
+      <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeReclasificarGrupo}">
+        <diseno:GrillaCamposAdaptativa AnchoColapso="500" ColumnasMaximas="2" ColumnSpacing="14" RowSpacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Fecha de corte (DD/MM/AAAA) *" Classes="etiqueta-campo" />
+            <form:CampoFecha SelectedDate="{Binding Pantalla.GrupoFechaCorte, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
+                             AutomationProperties.Name="Fecha de corte" />
+          </StackPanel>
+          <form:CampoTexto Etiqueta="Activos totales (USD, opcional)" Texto="{Binding Pantalla.ActivosTotalesTexto}" />
+          <form:CampoTexto Etiqueta="Segmento SFPS (opcional)" Texto="{Binding Pantalla.SegmentoSfps}" />
+        </diseno:GrillaCamposAdaptativa>
+        <StackPanel Spacing="4">
+          <TextBlock Text="Asiento de cierre (opcional)" Classes="etiqueta-campo" />
+          <Border Classes="resumen-operacion">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+              <prim:TextoResumenLinea Grid.Column="0" Text="{Binding Pantalla.ResumenAsientoCierre}" />
+              <Button Grid.Column="1" Classes="boton-secundario" Content="Usar último asiento"
+                      Command="{Binding Pantalla.PrecargarDesdeSesionCommand}"
+                      AutomationProperties.Name="Usar último asiento de cierre registrado">
+                <Button.IsVisible>
+                  <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="Pantalla.HayAsientoEnSesion" />
+                    <Binding Path="!Pantalla.TieneAsientoCierre" />
+                  </MultiBinding>
+                </Button.IsVisible>
+              </Button>
+              <Button Grid.Column="2" Classes="boton-secundario" Content="Quitar"
+                      Command="{Binding Pantalla.QuitarAsientoCierreCommand}"
+                      IsVisible="{Binding Pantalla.TieneAsientoCierre}"
+                      AutomationProperties.Name="Quitar asiento de cierre vinculado" />
+            </Grid>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+    </dialogos:DialogoFormulario.ContenidoFormulario>
+  </dialogos:DialogoFormulario>
+</UserControl>
