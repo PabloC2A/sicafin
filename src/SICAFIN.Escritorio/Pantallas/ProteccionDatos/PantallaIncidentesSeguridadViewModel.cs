@@ -201,6 +201,10 @@ public sealed partial class PantallaIncidentesSeguridadViewModel : PantallaOpera
     private void PrecargarDesdeSesion() =>
         IncidenteId = Canal.Operativo.UltimoIncidenteSeguridadId ?? string.Empty;
 
+    /// <inheritdoc />
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
+        UsuarioActualId is null ? Task.CompletedTask : ListarIncidentesAsync(ct);
+
     [RelayCommand]
     private Task ListarIncidentesAsync(CancellationToken ct)
     {

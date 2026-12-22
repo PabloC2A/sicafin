@@ -15,16 +15,9 @@
       <diseno:EncabezadoPagina
                                Titulo="Institución y oficina"
                                RutaNavegacion="Inicio › Administración › Organización › Institución y oficina"
-                               Subtitulo="Configuración normativa SEPS, oficina única y vínculo común de la caja.">
-        <diseno:EncabezadoPagina.AccionesAdicionales>
-          <Button x:Name="BotonConsultarEncabezado"
-                  Classes="boton-secundario"
-                  Content="Consultar al servidor"
-                  Command="{Binding ConsultarCommand}"
-                  IsVisible="{Binding Consultado}"
-                  IsEnabled="{Binding PuedeConsultar}" />
-        </diseno:EncabezadoPagina.AccionesAdicionales>
-      </diseno:EncabezadoPagina>
+                               Subtitulo="Configuración normativa SEPS, oficina única y vínculo común de la caja."
+                               ComandoRecargar="{Binding ConsultarCommand}"
+                               EstaRecargando="{Binding Consultando}" />
 
       <ui:FAProgressRing IsActive="{Binding Consultando}" IsVisible="{Binding Consultando}" Width="24" Height="24" HorizontalAlignment="Left" AutomationProperties.Name="Operación en curso" AutomationProperties.LiveSetting="Polite" />
 

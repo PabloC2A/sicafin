@@ -77,15 +77,33 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
     partial void OnFiltroProductosChanged(string value) => FiltrarTabla(TablaProductosAportacion, value);
     partial void OnFiltroFondosChanged(string value) => FiltrarTabla(TablaFondos, value);
 
+    private bool _asignandoSocio;
+    private string? _textoSocioConfirmado;
+
     private Task SeleccionarSocioAsync(OpcionBusquedaSocio socio)
     {
-        SocioRecaudacionId = SocioAportacionId = SocioFondoId = socio.SocioId;
+        _asignandoSocio = true;
+        try
+        {
+            _textoSocioConfirmado = BuscadorSocio.Texto;
+            SocioRecaudacionId = SocioAportacionId = SocioFondoId = socio.SocioId;
+        }
+        finally
+        {
+            _asignandoSocio = false;
+        }
         ResumenSocioSeleccionado = $"{socio.NombreCompleto} · Socio N.º {socio.NumeroSocio}";
         return Task.CompletedTask;
     }
 
     private Task TextoSocioEditadoAsync(string texto)
     {
+        if (_asignandoSocio)
+        {
+            return Task.CompletedTask;
+        }
+
+        _textoSocioConfirmado = null;
         SocioRecaudacionId = SocioAportacionId = SocioFondoId = string.Empty;
         ResumenSocioSeleccionado = "Seleccione un socio para operar.";
         return Task.CompletedTask;
@@ -93,8 +111,11 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
 
     private void AlEditarSocio(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(BuscadorSocioPredictivoViewModel.Texto))
+        if (!_asignandoSocio
+            && e.PropertyName == nameof(BuscadorSocioPredictivoViewModel.Texto)
+            && !string.Equals(BuscadorSocio.Texto, _textoSocioConfirmado, StringComparison.Ordinal))
         {
+            _textoSocioConfirmado = null;
             SocioRecaudacionId = SocioAportacionId = SocioFondoId = string.Empty;
             ResumenSocioSeleccionado = "Seleccione un socio para operar.";
         }
@@ -435,6 +456,14 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
     }
 
     [RelayCommand]
+    private Task RecargarAsync(CancellationToken ct) => IndicePestana switch
+    {
+        0 => ListarPoliticasActivasAsync(ct),
+        1 => ListarProductosAportacionAsync(ct),
+        _ => ListarFondosAsync(ct),
+    };
+
+    [RelayCommand]
     private Task ListarPoliticasActivasAsync(CancellationToken ct) =>
         LeerAsync(
             token => Cliente.ListarPoliticasCuotaActivasAsync(
@@ -518,7 +547,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                 }
 
                 ReglasPolitica.Clear();
-                _ = ListarPoliticasActivasAsync(CancellationToken.None);
+                _ = ListarPoliticasActivasAsync(ct);
             },
             ct);
     }
@@ -644,7 +673,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                     CerrarFormularioFlotanteAlExito();
                 }
 
-                _ = ListarProductosAportacionAsync(CancellationToken.None);
+                _ = ListarProductosAportacionAsync(ct);
             },
             ct);
     }
@@ -814,7 +843,7 @@ public sealed partial class PantallaRecaudacionCompuestaViewModel : PantallaOper
                     CerrarFormularioFlotanteAlExito();
                 }
 
-                _ = ListarFondosAsync(CancellationToken.None);
+                _ = ListarFondosAsync(ct);
             },
             ct);
     }

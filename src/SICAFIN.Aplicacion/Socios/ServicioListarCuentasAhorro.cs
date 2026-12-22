@@ -70,7 +70,14 @@ public sealed class ServicioListarCuentasAhorro(IUnidadDeTrabajo unidadDeTrabajo
                 await tx.Deshacer(ct).ConfigureAwait(false);
                 return permiso.Error;
             }
-            var pagina = await repositorio.ListarAsync(tx, consulta, ct).ConfigureAwait(false);
+            var consultaAutorizada = consulta with
+            {
+                BuscarIdentificacion = PoliticaAutorizacion.AlgunoDe(
+                    "No tiene permiso para consultar identificaciones.",
+                    ["AUDITOR", "ADMINISTRADOR_SISTEMA"],
+                    [ServicioRegistrarPersona.PermisoRegistrarPersona]).Evaluar(roles).EsExito,
+            };
+            var pagina = await repositorio.ListarAsync(tx, consultaAutorizada, ct).ConfigureAwait(false);
             await tx.Deshacer(ct).ConfigureAwait(false);
             return pagina;
         }

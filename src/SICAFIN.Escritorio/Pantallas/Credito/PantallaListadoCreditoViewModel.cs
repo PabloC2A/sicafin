@@ -84,8 +84,10 @@ public sealed record FilaListadoCredito(string CreditoId, string SolicitudId, st
 public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal) : PantallaEscrituraViewModel(canal), IPantalla, IPaginable
 {
     private const int TamanoPagina = PaginadorLista<FilaListadoCredito>.TamanoPaginaPredeterminado;
+    private readonly DebouncerConsulta _debounceBusqueda = new(canal.Reloj);
     private int _consulta;
     private CancellationTokenSource? _consultaCts;
+    private string? _ultimaBusquedaSolicitada;
     public string Titulo => "Listado de créditos";
     public string Modulo => "Créditos";
     public IReadOnlyList<string> Permisos { get; } =
@@ -144,18 +146,34 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
     }
 
     partial void OnEstadoSeleccionadoChanged(EstadoListadoCredito? value) => InvalidarResultados();
-    partial void OnBusquedaChanged(string value) => InvalidarResultados();
+    partial void OnBusquedaChanged(string value)
+    {
+        InvalidarResultados();
+        _debounceBusqueda.Programar(ConsultarPorDebounceAsync);
+    }
+
+    private Task ConsultarPorDebounceAsync() =>
+        string.Equals(Busqueda.Trim(), _ultimaBusquedaSolicitada, StringComparison.Ordinal)
+            ? Task.CompletedTask
+            : BuscarAsync();
 
     protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) => ConsultarAsync(1, ct);
     protected override void AlCambiarUsuario()
     {
+        _debounceBusqueda.Cancelar();
         InvalidarResultados();
         Busqueda = string.Empty;
         TipoSeleccionado = 0;
         EstadoSeleccionado = EstadoListadoCredito.Creditos[0];
+        _ultimaBusquedaSolicitada = null;
+        _debounceBusqueda.Cancelar();
     }
 
-    protected override void AlLiberar() => CancelarConsulta();
+    protected override void AlLiberar()
+    {
+        _debounceBusqueda.Cancelar();
+        CancelarConsulta();
+    }
 
     private void CancelarConsulta()
     {
@@ -167,6 +185,7 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
 
     private void InvalidarResultados()
     {
+        _debounceBusqueda.Cancelar();
         CancelarConsulta();
         Filas = [];
         Conteos = [];
@@ -178,7 +197,12 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
         NotificarEstado();
     }
 
-    [RelayCommand(AllowConcurrentExecutions = true)] private Task BuscarAsync() => ConsultarAsync(1);
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task BuscarAsync()
+    {
+        _debounceBusqueda.Cancelar();
+        return ConsultarAsync(1);
+    }
     [RelayCommand]
     private Task LimpiarFiltrosAsync()
     {
@@ -263,7 +287,9 @@ public sealed partial class PantallaListadoCreditoViewModel(CanalServicio canal)
             return;
         }
 
+        _debounceBusqueda.Cancelar();
         CancelarConsulta();
+        _ultimaBusquedaSolicitada = Busqueda.Trim();
         using var origen = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _consultaCts = origen;
         ct = origen.Token;

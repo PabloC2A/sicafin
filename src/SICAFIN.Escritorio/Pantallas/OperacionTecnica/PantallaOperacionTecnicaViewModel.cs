@@ -355,7 +355,6 @@ public abstract partial class PantallaOperacionTecnicaViewModel : PantallaOperat
             solicitud.EventoHasta = hasta;
         }
 
-        CerrarFormularioFlotanteAlExito();
         ConfirmarConContexto(
             () => (PuedeSellarBitacora, SelloFecha, SelloEventoDesdeTexto, SelloEventoHastaTexto, PoliticaSelloSeleccionada?.PoliticaId),
             "Sellar bitácora criptográfica",
@@ -376,6 +375,7 @@ public abstract partial class PantallaOperacionTecnicaViewModel : PantallaOperat
                     {
                         selladoExitoso = true;
                         ResumenSello = $"Sello emitido · Eventos {r.Sello.EventoDesde}..{r.Sello.EventoHasta} ({r.Sello.CantidadEventos}) · Hash {r.Sello.HashRaiz}.";
+                        CerrarFormularioFlotanteAlExito();
                         AvisarExito("Sello de bitácora generado.");
                     },
                     ct);
@@ -502,6 +502,7 @@ public abstract partial class PantallaOperacionTecnicaViewModel : PantallaOperat
                     RegistrarEjecucionFinanciera("Mora y débitos", FechaVisible.Formatear(d.FechaCorte),
                         $"{d.CuotasVencidasProcesadas} vencida(s)",
                         $"Mora {FormatosOperativos.FormatearDolares(d.MoraGeneradaDeltaCentavos)} · Debitadas: {d.CuotasDebitadas} ({FormatosOperativos.FormatearDolares(d.TotalDebitadoCentavos)})");
+                    CerrarFormularioFlotanteAlExito();
                     AvisarExito("Proceso de mora y débito automático ejecutado.");
                 },
                 ct));
@@ -522,7 +523,6 @@ public abstract partial class PantallaOperacionTecnicaViewModel : PantallaOperat
         }
 
         var solicitud = new MarcarCuentasInactivasSolicitud { FechaCorte = fecha };
-        CerrarFormularioFlotanteAlExito();
         ConfirmarConContexto(
             () => (PuedeMarcarInactivas, InactivasFechaCorte),
             "Marcar cuentas de ahorro inactivas",
@@ -543,6 +543,7 @@ public abstract partial class PantallaOperacionTecnicaViewModel : PantallaOperat
                     RegistrarEjecucionCumplimiento("Cuentas inactivas", FechaVisible.Formatear(d.FechaCorte),
                         $"{d.CuentasInactivadas} inactivada(s)",
                         $"Evaluadas: {d.CuentasEvaluadas} · Umbral {d.MesesInactividadVigentes} meses");
+                    CerrarFormularioFlotanteAlExito();
                     AvisarExito("Evaluación de cuentas inactivas completada.");
                 },
                 ct));
@@ -580,7 +581,6 @@ public abstract partial class PantallaOperacionTecnicaViewModel : PantallaOperat
             solicitud.ActivosTotalesCentavos = activos;
         }
 
-        CerrarFormularioFlotanteAlExito();
         ConfirmarConContexto(
             () => (PuedeReclasificarGrupo, GrupoFechaCorte, ActivosTotalesTexto, AsientoCierreId, SegmentoSfps),
             "Reclasificar grupo normativo de la caja",
@@ -601,6 +601,7 @@ public abstract partial class PantallaOperacionTecnicaViewModel : PantallaOperat
                     RegistrarEjecucionCumplimiento("Reclasificación de grupo", FechaVisible.Formatear(d.FechaCorte),
                         $"Grupo {d.CodigoGrupo}",
                         $"Activos {FormatosOperativos.FormatearDolares(d.ActivosTotalesCentavos)} / Tope {FormatosOperativos.FormatearDolares(d.TopeActivosVigenteCentavos)}");
+                    CerrarFormularioFlotanteAlExito();
                     AvisarExito("Reclasificación normativa evaluada.");
                 },
                 ct));
@@ -633,7 +634,6 @@ public abstract partial class PantallaOperacionTecnicaViewModel : PantallaOperat
             solicitud.ValoresMedidos.Add(par.Key, par.Value);
         }
 
-        CerrarFormularioFlotanteAlExito();
         ConfirmarConContexto(
             () => (PuedeEvaluarReglas, ReglasFechaCorte, ReglasMomento, ResponsableSeleccionado?.UsuarioId, ValoresMedidosTexto),
             "Evaluar reglas de cumplimiento",
@@ -661,6 +661,7 @@ public abstract partial class PantallaOperacionTecnicaViewModel : PantallaOperat
                     RegistrarEjecucionCumplimiento("Evaluación de reglas", FechaVisible.Formatear(d.FechaCorte),
                         $"{d.ReglasCumplidas} cumplidas / {d.ReglasIncumplidas} incumplidas",
                         $"Evaluadas: {d.ReglasEvaluadas} · Alertas: {d.AlertasGeneradas}");
+                    CerrarFormularioFlotanteAlExito();
                     AvisarExito("Evaluación de reglas de cumplimiento completada.");
                 },
                 ct));

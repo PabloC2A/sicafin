@@ -17,7 +17,9 @@
                                Subtitulo="Consulte, agregue, edite o dé de baja feriados del calendario hábil institucional."
                                TextoAccionPrimaria="Agregar feriado"
                                ComandoAccionPrimaria="{Binding AgregarFeriadoCommand}"
-                               MostrarAccionPrimaria="{Binding PuedeEscribir}" />
+                               MostrarAccionPrimaria="{Binding PuedeEscribir}"
+                               ComandoRecargar="{Binding ConsultarFeriadosCommand}"
+                               EstaRecargando="{Binding Ocupado}" />
       <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left"
                          IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
                          AutomationProperties.Name="Consultando calendario de feriados"
@@ -34,8 +36,6 @@
             </StackPanel>
             <CheckBox VerticalAlignment="Bottom" Content="Solo vigentes" IsChecked="{Binding SoloVigentesFeriados}" />
           </diseno:GrillaCamposAdaptativa>
-          <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Consultar calendario"
-                  Command="{Binding ConsultarFeriadosCommand}" />
           <SelectableTextBlock Text="{Binding AvisoFeriados}" TextWrapping="Wrap"
                                IsVisible="{Binding AvisoFeriados, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         </StackPanel>

@@ -76,7 +76,10 @@ public sealed partial class MainWindowViewModel
                 }
                 : titulo.Trim();
             MensajeNotificacion = mensaje.Trim();
-            IniciarCierreAutomaticoNotificacion();
+            if (tipo != TipoNotificacion.Error)
+            {
+                IniciarCierreAutomaticoNotificacion();
+            }
         });
     }
 

@@ -87,7 +87,7 @@ public sealed partial class PantallaAlertasLavadoViewModel : PantallaOperativaVi
 
     protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
         UsuarioActualId is not null && !ct.IsCancellationRequested && ConsultarAlertasCommand.CanExecute(null)
-            ? ConsultarAlertasCommand.ExecuteAsync(null)
+            ? ConsultarAlertasAsync(ct)
             : Task.CompletedTask;
 
     [RelayCommand]

@@ -13,7 +13,9 @@
     <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Productos de ahorro" RutaNavegacion="Inicio › Administración › Productos › Productos de ahorro"
-                               Subtitulo="Consulte las condiciones de ahorro y gestione cada producto según su estado.">
+                               Subtitulo="Consulte las condiciones de ahorro y gestione cada producto según su estado."
+                               ComandoRecargar="{Binding ConsultarCommand}"
+                               EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <Button x:Name="NuevoProductoAhorro" Classes="boton-primario"
                   Command="{Binding NuevoProductoCommand}" IsEnabled="{Binding PuedeEditar}"
@@ -23,7 +25,7 @@
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
-        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
           <form:CampoBusqueda Grid.Column="0"
                               TextoBusqueda="{Binding TextoBusqueda, Mode=TwoWay}"
                               MarcadorPosicion="Buscar por código o nombre de producto…"
@@ -31,10 +33,6 @@
                               ComandoBuscar="{Binding ConsultarCommand}" />
           <CheckBox x:Name="SoloActivos" Grid.Column="1" VerticalAlignment="Center" Content="Solo activos"
                     IsChecked="{Binding SoloActivos, Mode=TwoWay}" />
-          <Button x:Name="ConsultarAhorro" Grid.Column="2" Classes="boton-secundario" Command="{Binding ConsultarCommand}"
-                  AutomationProperties.Name="Consultar productos">
-            <prim:EtiquetaIcono Icono="Refresh" Texto="Consultar productos" TamanoIcono="16" />
-          </Button>
         </Grid>
       </Border>
       <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"

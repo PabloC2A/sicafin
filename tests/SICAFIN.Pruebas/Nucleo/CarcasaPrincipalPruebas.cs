@@ -12,6 +12,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using FluentAvalonia.UI.Controls;
+using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Contratos.ControlAcceso;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Dialogos;
@@ -30,6 +31,46 @@ namespace SICAFIN.Pruebas.Nucleo;
 [Trait("Historia", "U-00")]
 public sealed class CarcasaPrincipalPruebas
 {
+    [Fact]
+    public Task ErrorPermaneceHastaCerrarYLosDemasAvisosSeCierranAutomaticamente() =>
+        SesionAvalonia.EjecutarAsync(async () =>
+        {
+            var reloj = new FakeTimeProvider();
+            using var canal = new CanalServicio(new HttpClientHandler(), reloj: reloj);
+            using var principal = new MainWindowViewModel(new CatalogoPantallas([]), canal);
+            principal.MostrarNotificacion(TipoNotificacion.Error, "Error persistente.");
+            reloj.Advance(TimeSpan.FromSeconds(4));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("Error persistente.", principal.MensajeNotificacion);
+            principal.CerrarNotificacionCommand.Execute(null);
+            Assert.False(principal.HayNotificacionAbierta);
+
+            foreach (var tipo in new[] { TipoNotificacion.Exito, TipoNotificacion.Informacion, TipoNotificacion.Advertencia })
+            {
+                var cerrado = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                void AlCambiar(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+                {
+                    if (e.PropertyName == nameof(principal.HayNotificacionAbierta) && !principal.HayNotificacionAbierta)
+                    {
+                        cerrado.TrySetResult();
+                    }
+                }
+
+                principal.MostrarNotificacion(tipo, "Aviso temporal.");
+                principal.PropertyChanged += AlCambiar;
+                try
+                {
+                    reloj.Advance(TimeSpan.FromSeconds(3));
+                    await cerrado.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+                    Assert.False(principal.HayNotificacionAbierta);
+                }
+                finally
+                {
+                    principal.PropertyChanged -= AlCambiar;
+                }
+            }
+        });
+
     [Fact]
     public Task CtrlEnterNoRepublicaUnErrorAnteriorMientrasElComandoLoEstaProcesando() =>
         SesionAvalonia.EjecutarAsync(async () =>

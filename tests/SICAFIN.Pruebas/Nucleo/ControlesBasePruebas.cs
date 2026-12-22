@@ -1,4 +1,5 @@
 ﻿using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
@@ -432,6 +433,53 @@ public sealed partial class ControlesBasePruebas
                 var borde = Assert.IsType<Border>(insignia.FindControl<Border>("BordeInsignia"));
                 Assert.Contains("insignia-inactiva", borde.Classes);
                 Assert.DoesNotContain("insignia-activa", borde.Classes);
+            }
+            finally
+            {
+                ventana.Close();
+            }
+
+            return true;
+        });
+
+    [Fact]
+    [Trait("Criterio", "U-00/CA-6")]
+    public Task EncabezadoPagina_MuestraRecargarSoloConComandoYRespetaEstadoOcupado() =>
+        SesionAvalonia.Ejecutar(() =>
+        {
+            var ejecuciones = 0;
+            var encabezado = new EncabezadoPagina
+            {
+                Titulo = "Actualizar datos",
+                ComandoRuta = new RelayCommand<string?>(_ => { }),
+            };
+            var ventana = new Window { Width = 960, Height = 260, Content = encabezado };
+            try
+            {
+                ventana.Show();
+                Dispatcher.UIThread.RunJobs();
+
+                var boton = Assert.IsType<Button>(encabezado.FindControl<Button>("BotonRecargarPagina"));
+                Assert.False(boton.IsVisible);
+                Assert.Null(boton.Command);
+
+                var comando = new RelayCommand(() => ejecuciones++);
+                encabezado.ComandoRecargar = comando;
+                encabezado.EstaRecargando = true;
+                Dispatcher.UIThread.RunJobs();
+
+                Assert.True(boton.IsVisible);
+                Assert.Same(comando, boton.Command);
+                Assert.False(boton.IsEffectivelyEnabled);
+                Assert.Equal("Actualizar datos", AutomationProperties.GetName(boton));
+                Assert.Equal("Actualizar datos", ToolTip.GetTip(boton));
+
+                encabezado.EstaRecargando = false;
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(boton.IsEffectivelyEnabled);
+
+                boton.Command!.Execute(null);
+                Assert.Equal(1, ejecuciones);
             }
             finally
             {

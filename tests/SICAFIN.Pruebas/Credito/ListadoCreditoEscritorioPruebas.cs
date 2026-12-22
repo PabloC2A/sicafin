@@ -1,6 +1,7 @@
 ﻿using System.Net.Http;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Credito;
 using SICAFIN.Escritorio.Pantallas;
@@ -78,6 +79,85 @@ public sealed class ListadoCreditoEscritorioPruebas
         Assert.False(modelo.Cargando);
         Assert.Empty(modelo.ErrorListado);
         Assert.Equal(8, transporte.TamanoPagina);
+    }
+
+    [Fact]
+    public async Task BusquedaSeDifere300MsYCancelaMientrasSeEscribe()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 15, 0, 0, TimeSpan.Zero));
+        using var transporte = new TransporteDebounceListado();
+        var sesion = new ConstructorSesionEscritorio().ConServidor(transporte).ConReloj(reloj)
+            .ConCapacidades(CatalogoPermisos.ConcederCredito);
+        using var canal = sesion.ConstruirCanal();
+        using var modelo = sesion.PrepararPantalla(new PantallaListadoCreditoViewModel(canal));
+
+        modelo.Busqueda = "Ana";
+        reloj.Advance(TimeSpan.FromMilliseconds(299));
+        Assert.Equal(0, transporte.Consultas);
+
+        modelo.Busqueda = "Anabel";
+        reloj.Advance(TimeSpan.FromMilliseconds(299));
+        Assert.Equal(0, transporte.Consultas);
+
+        var espera = transporte.SiguienteConsulta();
+        reloj.Advance(TimeSpan.FromMilliseconds(1));
+        await espera.WaitAsync(TimeSpan.FromSeconds(5), ct);
+        Assert.Equal(1, transporte.Consultas);
+
+        modelo.Busqueda = " Anabel ";
+        reloj.Advance(TimeSpan.FromMilliseconds(300));
+        await Task.Yield();
+        Assert.Equal(1, transporte.Consultas);
+
+        modelo.Busqueda = "Inmediata";
+        await modelo.BuscarCommand.ExecuteAsync(null);
+        Assert.Equal(2, transporte.Consultas);
+
+        reloj.Advance(TimeSpan.FromMilliseconds(300));
+        await Task.Yield();
+        Assert.Equal(2, transporte.Consultas);
+    }
+
+    private sealed class TransporteDebounceListado : HttpMessageHandler
+    {
+        private readonly Lock _sincronizacion = new();
+        private readonly Queue<TaskCompletionSource> _esperas = new();
+        private int _consultas;
+
+        public int Consultas
+        {
+            get
+            {
+                lock (_sincronizacion)
+                {
+                    return _consultas;
+                }
+            }
+        }
+
+        public Task SiguienteConsulta()
+        {
+            var espera = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_sincronizacion)
+            {
+                _esperas.Enqueue(espera);
+            }
+            return espera.Task;
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            lock (_sincronizacion)
+            {
+                _consultas++;
+                if (_esperas.Count > 0)
+                {
+                    _esperas.Dequeue().TrySetResult();
+                }
+            }
+            return Task.FromResult(ContratosGrpcPrueba.Enmarcar(new ListarCreditoYSolicitudesRespuesta { Exito = true }));
+        }
     }
 
     private sealed class TransporteListado : HttpMessageHandler

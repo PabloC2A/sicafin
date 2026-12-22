@@ -151,7 +151,7 @@ public sealed partial class PantallaReportesRosViewModel : PantallaOperativaView
         }
 
         var sesionesTask = ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
-        var consultaTask = ConsultarRosCommand.CanExecute(null) ? ConsultarRosCommand.ExecuteAsync(null) : Task.CompletedTask;
+        var consultaTask = ConsultarRosCommand.CanExecute(null) ? ConsultarRosAsync(ct) : Task.CompletedTask;
         await Task.WhenAll(sesionesTask, consultaTask);
 
         if (ct.IsCancellationRequested)

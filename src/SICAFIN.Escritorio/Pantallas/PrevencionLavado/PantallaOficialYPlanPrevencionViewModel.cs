@@ -274,7 +274,7 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
         }
 
         var organosTask = ConsultasRapidasCanal.ListarSesionesYResolucionesAsync(Canal, Plazo(), ct);
-        var consultaTask = ConsultarPlanesCommand.CanExecute(null) ? ConsultarPlanesCommand.ExecuteAsync(null) : Task.CompletedTask;
+        var consultaTask = ConsultarPlanesCommand.CanExecute(null) ? ConsultarPlanesAsync(ct) : Task.CompletedTask;
         await Task.WhenAll(organosTask, consultaTask);
 
         var (_, resoluciones, aviso) = await organosTask;
@@ -329,7 +329,7 @@ public sealed partial class PantallaOficialYPlanPrevencionViewModel : PantallaOp
             return;
         }
 
-        _textoOficialConfirmado = BuscadorOficial.Texto;
+        _textoOficialConfirmado = textoActual();
         PersonaId = socio.PersonaId;
         NombrePersonaEncontrada = socio.NombreCompleto;
         if (socio.EsSocio && !string.IsNullOrWhiteSpace(socio.SocioId))

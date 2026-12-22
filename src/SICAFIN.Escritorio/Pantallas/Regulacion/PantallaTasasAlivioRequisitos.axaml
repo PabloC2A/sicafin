@@ -14,7 +14,9 @@
     <StackPanel Margin="24,12,24,32" Spacing="12">
       <diseno:EncabezadoPagina Titulo="Tasas, alivio y requisitos"
                                RutaNavegacion="Inicio › Administración › Sistema › Parámetros y feriados › Tasas, alivio y requisitos"
-                               Subtitulo="Consulte la configuración vigente y registre tasas máximas, medidas de alivio y requisitos de cargo.">
+                               Subtitulo="Consulte la configuración vigente y registre tasas máximas, medidas de alivio y requisitos de cargo."
+                               ComandoRecargar="{Binding ConsultarTasasAlivioYRequisitosCommand}"
+                               EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <WrapPanel ItemSpacing="8" LineSpacing="6" IsEnabled="{Binding PuedeEscribir}">
             <Button Classes="boton-secundario" Content="Fijar tasa máxima"
@@ -41,7 +43,7 @@
         <Button Classes="boton-secundario" Content="Recargar catálogos" Command="{Binding Referencias.RecargarCommand}" />
       </StackPanel>
       <Border Classes="tarjeta">
-        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="16">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
           <StackPanel Grid.Column="0" Spacing="4" MaxWidth="280" HorizontalAlignment="Left">
             <TextBlock x:Name="EtiquetaFechaConsultaTasas" Text="Fecha de referencia (DD/MM/AAAA)" Classes="etiqueta-campo" />
             <form:CampoFecha SelectedDate="{Binding FechaConsultaTasasAlivio, Mode=TwoWay, Converter={x:Static conv:FechaCalendarioConverter.Instancia}}"
@@ -49,8 +51,6 @@
           </StackPanel>
           <CheckBox Grid.Column="1" VerticalAlignment="Bottom" Content="Solo vigentes"
                     IsChecked="{Binding SoloVigentesTasasAlivio}" />
-          <Button Grid.Column="2" VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar"
-                  Command="{Binding ConsultarTasasAlivioYRequisitosCommand}" />
         </Grid>
       </Border>
       <TabControl>

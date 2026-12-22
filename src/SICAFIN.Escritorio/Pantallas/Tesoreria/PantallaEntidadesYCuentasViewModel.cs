@@ -1,8 +1,10 @@
 ﻿using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.Comun;
 using SICAFIN.Contratos.Tesoreria;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion.Paginacion;
 using SICAFIN.Escritorio.Servicios;
@@ -44,14 +46,31 @@ public sealed record FilaCuentaInstitucionalTabla(
 }
 
 /// <summary>Registro de entidades del SFN y cuentas bancarias institucionales.</summary>
-public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio canal)
-    : PantallaEscrituraViewModel(canal), IPantalla
+public sealed partial class PantallaEntidadesYCuentasViewModel
+    : PantallaEscrituraViewModel, IPantalla
 {
     private readonly List<FilaEntidadSfnTabla> _entidades = [];
     private readonly List<FilaCuentaInstitucionalTabla> _cuentas = [];
     private int _versionBusquedaEntidad;
     private int _versionBusquedaCuenta;
     private bool _desconectada;
+    private string? _textoPersonaEntidadConfirmado;
+    private string? _textoPersonaNuevaEntidadConfirmado;
+
+    /// <summary>Inicializa la pantalla con sus buscadores predictivos de personas.</summary>
+    public PantallaEntidadesYCuentasViewModel(CanalServicio canal) : base(canal)
+    {
+        BuscadorPersonaEntidad = new BuscadorSocioPredictivoViewModel(canal, SeleccionarPersonaEntidadAsync, BuscarTextoPersonaEntidadAsync);
+        BuscadorPersonaEntidad.PropertyChanged += AlCambiarTextoPersonaEntidad;
+        BuscadorPersonaNuevaEntidad = new BuscadorSocioPredictivoViewModel(canal, SeleccionarPersonaNuevaEntidadAsync, BuscarTextoPersonaNuevaEntidadAsync);
+        BuscadorPersonaNuevaEntidad.PropertyChanged += AlCambiarTextoPersonaNuevaEntidad;
+    }
+
+    /// <summary>Buscador predictivo de la persona jurídica de la entidad SFN.</summary>
+    public BuscadorSocioPredictivoViewModel BuscadorPersonaEntidad { get; }
+
+    /// <summary>Buscador predictivo de la persona jurídica de una nueva entidad.</summary>
+    public BuscadorSocioPredictivoViewModel BuscadorPersonaNuevaEntidad { get; }
 
     /// <inheritdoc />
     public string Titulo => "Entidades financieras y cuentas institucionales";
@@ -106,6 +125,9 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
     [ObservableProperty] public partial string FiltroEntidades { get; set; } = string.Empty;
     [ObservableProperty] public partial string FiltroCuentas { get; set; } = string.Empty;
     [ObservableProperty] public partial FilaEntidadSfnTabla? EntidadSeleccionada { get; set; }
+
+    partial void OnFiltroEntidadesChanged(string value) => ActualizarFuenteEntidades();
+    partial void OnFiltroCuentasChanged(string value) => ActualizarFuenteCuentas();
     [ObservableProperty] public partial OpcionCuentaContableCatalogo? CuentaContableSeleccionada { get; set; }
 
     // --- Tab 0: Entidad SFN ---
@@ -151,7 +173,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
     public string ResumenPersonaEntidad => FormatearResumenPersona(
         PersonaEntidadId,
         NombrePersonaEntidad,
-        "Sin persona jurídica vinculada. Busca por RUC o cédula.");
+        string.Empty);
 
     public string ResumenEntidadExistente => string.IsNullOrWhiteSpace(EntidadExistenteId)
         ? "Modo registro nuevo. Selecciona una entidad de la tabla o usa Precargar desde sesión para actualizar."
@@ -164,7 +186,7 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
     public string ResumenPersonaNuevaEntidad => FormatearResumenPersona(
         PersonaNuevaEntidadId,
         NombrePersonaNuevaEntidad,
-        "Opcional: busca la persona jurídica por RUC o cédula solo si deseas crear la entidad en línea.");
+        string.Empty);
 
     private static string FormatearResumenPersona(string personaId, string nombre, string mensajeVacio)
     {
@@ -259,6 +281,84 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
         {
             PublicarAviso(TipoNotificacion.Advertencia, aviso);
         }
+    }
+
+    private void AlCambiarTextoPersonaEntidad(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
+            return;
+        }
+
+        if (!string.Equals(BuscadorPersonaEntidad.Texto, _textoPersonaEntidadConfirmado, StringComparison.Ordinal))
+        {
+            _textoPersonaEntidadConfirmado = null;
+            IdentificacionPersonaEntidad = BuscadorPersonaEntidad.Texto;
+        }
+    }
+
+    private void AlCambiarTextoPersonaNuevaEntidad(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
+            return;
+        }
+
+        if (!string.Equals(BuscadorPersonaNuevaEntidad.Texto, _textoPersonaNuevaEntidadConfirmado, StringComparison.Ordinal))
+        {
+            _textoPersonaNuevaEntidadConfirmado = null;
+            IdentificacionPersonaNuevaEntidad = BuscadorPersonaNuevaEntidad.Texto;
+        }
+    }
+
+    private Task SeleccionarPersonaEntidadAsync(OpcionBusquedaSocio opcion)
+    {
+        if (_desconectada || string.IsNullOrWhiteSpace(opcion.PersonaId))
+        {
+            return Task.CompletedTask;
+        }
+
+        _versionBusquedaEntidad++;
+        BuscadorPersonaEntidad.Texto = opcion.Identificacion;
+        _textoPersonaEntidadConfirmado = opcion.Identificacion;
+        IdentificacionPersonaEntidad = opcion.Identificacion;
+        PersonaEntidadId = opcion.PersonaId;
+        NombrePersonaEntidad = opcion.NombreCompleto;
+        ErrorFormulario = null;
+        return Task.CompletedTask;
+    }
+
+    private Task BuscarTextoPersonaEntidadAsync(string texto)
+    {
+        IdentificacionPersonaEntidad = texto;
+        return string.IsNullOrWhiteSpace(texto) || _desconectada
+            ? Task.CompletedTask
+            : BuscarPersonaEntidadCommand.ExecuteAsync(null);
+    }
+
+    private Task SeleccionarPersonaNuevaEntidadAsync(OpcionBusquedaSocio opcion)
+    {
+        if (_desconectada || string.IsNullOrWhiteSpace(opcion.PersonaId))
+        {
+            return Task.CompletedTask;
+        }
+
+        _versionBusquedaCuenta++;
+        BuscadorPersonaNuevaEntidad.Texto = opcion.Identificacion;
+        _textoPersonaNuevaEntidadConfirmado = opcion.Identificacion;
+        IdentificacionPersonaNuevaEntidad = opcion.Identificacion;
+        PersonaNuevaEntidadId = opcion.PersonaId;
+        NombrePersonaNuevaEntidad = opcion.NombreCompleto;
+        ErrorFormulario = null;
+        return Task.CompletedTask;
+    }
+
+    private Task BuscarTextoPersonaNuevaEntidadAsync(string texto)
+    {
+        IdentificacionPersonaNuevaEntidad = texto;
+        return string.IsNullOrWhiteSpace(texto) || _desconectada
+            ? Task.CompletedTask
+            : BuscarPersonaNuevaEntidadCommand.ExecuteAsync(null);
     }
 
     [RelayCommand]
@@ -541,9 +641,29 @@ public sealed partial class PantallaEntidadesYCuentasViewModel(CanalServicio can
             || x.FirmasAutorizadas.Contains(filtro, StringComparison.OrdinalIgnoreCase)));
     }
 
+    protected override void AlCambiarUsuario()
+    {
+        _textoPersonaEntidadConfirmado = null;
+        _textoPersonaNuevaEntidadConfirmado = null;
+        BuscadorPersonaEntidad.Texto = string.Empty;
+        BuscadorPersonaNuevaEntidad.Texto = string.Empty;
+        base.AlCambiarUsuario();
+    }
+
+    protected override void AlLiberar()
+    {
+        BuscadorPersonaEntidad.PropertyChanged -= AlCambiarTextoPersonaEntidad;
+        BuscadorPersonaNuevaEntidad.PropertyChanged -= AlCambiarTextoPersonaNuevaEntidad;
+        base.AlLiberar();
+    }
+
     protected override void LimpiarFormulario()
     {
         InvalidarBusquedas();
+        _textoPersonaEntidadConfirmado = null;
+        _textoPersonaNuevaEntidadConfirmado = null;
+        BuscadorPersonaEntidad.Texto = string.Empty;
+        BuscadorPersonaNuevaEntidad.Texto = string.Empty;
         ErrorFormulario = null;
         PersonaEntidadId = IdentificacionPersonaEntidad = NombrePersonaEntidad = CodigoEntidad =
             EntidadExistenteId = ResumenEntidad = EntidadCuentaId = PersonaNuevaEntidadId =

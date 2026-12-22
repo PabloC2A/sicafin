@@ -77,6 +77,7 @@ public sealed class CanalServicio : IDisposable
     private Guid? _comandoPendienteId;
     private string? _mensajeEstado;
     private string? _tokenSesion;
+    private long _revisionConexion;
     private int _capturaPantalla;
     private int _liberado;
 
@@ -150,7 +151,7 @@ public sealed class CanalServicio : IDisposable
             _canal = GrpcChannel.ForAddress(direccionUri, opcionesCanal);
             _invocador = _canal.Intercept(new InterceptorSesionCliente(
                 () => Volatile.Read(ref _tokenSesion),
-                NotificarSesionExpiradaDesdeInterceptor, NotificarDesconexionDesdeInterceptor));
+                NotificarSesionExpiradaDesdeInterceptor, NotificarDesconexionDesdeInterceptor, () => Volatile.Read(ref _revisionConexion)));
         }
         catch
         {
@@ -242,15 +243,17 @@ public sealed class CanalServicio : IDisposable
         var anterior = Interlocked.Exchange(ref _tokenSesion, limpio);
         if (!string.Equals(anterior, limpio, StringComparison.Ordinal))
         {
+            Interlocked.Increment(ref _revisionConexion);
             Operativo.Limpiar();
         }
     }
 
     internal event Action<Func<bool>>? ConexionPerdida;
 
-    private void NotificarDesconexionDesdeInterceptor(string sesionDeLaLlamada)
+    private void NotificarDesconexionDesdeInterceptor(string sesionDeLaLlamada, long revision)
     {
         bool SigueVigente() => Volatile.Read(ref _liberado) == 0
+            && revision == Volatile.Read(ref _revisionConexion)
             && string.Equals(sesionDeLaLlamada, Volatile.Read(ref _tokenSesion), StringComparison.Ordinal);
 
         if (SigueVigente())
@@ -260,8 +263,9 @@ public sealed class CanalServicio : IDisposable
     }
 
     internal static bool EsFalloDeConexion(RpcException error) =>
-        error.StatusCode == StatusCode.Unavailable
-        || (error.StatusCode == StatusCode.Internal && error.Status.DebugException is HttpRequestException or IOException or SocketException);
+        (error.StatusCode == StatusCode.Unavailable
+            || (error.StatusCode == StatusCode.Internal && error.Status.DebugException is HttpRequestException or IOException or SocketException))
+        && ClasificarFalloPrevioAlEnvio(error)?.Codigo != "E-RED-CONEXION-SEGURA";
 
     private void NotificarSesionExpiradaDesdeInterceptor(string codigoError)
     {
@@ -307,7 +311,8 @@ public sealed class CanalServicio : IDisposable
         catch (RpcException error)
         {
             ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
-            return error.StatusCode switch
+            ct.ThrowIfCancellationRequested();
+            var estado = error.StatusCode switch
             {
                 StatusCode.Unauthenticated when error.Trailers.GetValue("codigo-error") == "E-SEG-SESION" => EstadoConexionServidor.Responde,
                 StatusCode.Unimplemented or StatusCode.Unauthenticated => EstadoConexionServidor.RespuestaInesperada,
@@ -315,6 +320,12 @@ public sealed class CanalServicio : IDisposable
                 _ when ClasificarFalloPrevioAlEnvio(error)?.Codigo == "E-RED-CONEXION-SEGURA" => EstadoConexionServidor.ErrorTls,
                 _ => EstadoConexionServidor.SinConfirmar,
             };
+            if (estado == EstadoConexionServidor.Responde)
+            {
+                Interlocked.Increment(ref _revisionConexion);
+            }
+
+            return estado;
         }
     }
 
@@ -338,7 +349,7 @@ public sealed class CanalServicio : IDisposable
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _liberado) != 0, this);
         var token = Volatile.Read(ref _tokenSesion);
-        var invocador = _canal.Intercept(new InterceptorSesionCliente(() => token, NotificarSesionExpiradaDesdeInterceptor, NotificarDesconexionDesdeInterceptor));
+        var invocador = _canal.Intercept(new InterceptorSesionCliente(() => token, NotificarSesionExpiradaDesdeInterceptor, NotificarDesconexionDesdeInterceptor, () => Volatile.Read(ref _revisionConexion)));
         return CrearClienteTipado<T>(invocador);
     }
 

@@ -14,7 +14,9 @@
       <diseno:EncabezadoPagina
                                Titulo="Reportes ROS"
                                RutaNavegacion="Inicio › Institución › Cumplimiento › Reportes ROS"
-                               Subtitulo="Genera el expediente ROS local y registra la constancia manual de envío ante la UAFE.">
+                               Subtitulo="Genera el expediente ROS local y registra la constancia manual de envío ante la UAFE."
+                               ComandoRecargar="{Binding ConsultarRosCommand}"
+                               EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <WrapPanel ItemSpacing="8" LineSpacing="6">
             <Button Classes="boton-secundario" Content="Precargar desde sesión"
@@ -58,9 +60,6 @@
               <ComboBox ItemsSource="{Binding FiltrosEnvio}" SelectedItem="{Binding FiltroEnvio}" HorizontalAlignment="Stretch"
                         AutomationProperties.LabeledBy="{Binding #EtiquetaEstadoEnvioRos}" />
             </StackPanel>
-            <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar ROS"
-                    Command="{Binding ConsultarRosCommand}"
-                    AutomationProperties.Name="Consultar reportes ROS" />
           </diseno:GrillaCamposAdaptativa>
         </StackPanel>
       </Border>

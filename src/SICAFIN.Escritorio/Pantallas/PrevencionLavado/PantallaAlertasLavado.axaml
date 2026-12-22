@@ -14,7 +14,9 @@
       <diseno:EncabezadoPagina
                                Titulo="Alertas de lavado"
                                RutaNavegacion="Inicio › Institución › Cumplimiento › Alertas de lavado"
-                               Subtitulo="Consulta, revisa y documenta la decisión del oficial de cumplimiento sobre alertas de lavado.">
+                               Subtitulo="Consulta, revisa y documenta la decisión del oficial de cumplimiento sobre alertas de lavado."
+                               ComandoRecargar="{Binding ConsultarAlertasCommand}"
+                               EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <Button Classes="boton-secundario" Content="Precargar desde sesión"
                   Command="{Binding PrecargarDesdeSesionCommand}" IsEnabled="{Binding PuedeEscribir}"
@@ -39,9 +41,6 @@
                           DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionContrato}"
                           AutomationProperties.LabeledBy="{Binding #EtiquetaDecisionAlertaFiltro}" />
               </StackPanel>
-              <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar alertas"
-                      Command="{Binding ConsultarAlertasCommand}"
-                      AutomationProperties.Name="Consultar alertas" />
             </diseno:GrillaCamposAdaptativa>
           </StackPanel>
         </Border>

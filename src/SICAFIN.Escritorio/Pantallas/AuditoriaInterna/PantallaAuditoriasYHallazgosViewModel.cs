@@ -1,8 +1,10 @@
-﻿using System.Globalization;
+﻿using System.ComponentModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SICAFIN.Contratos.AuditoriaInterna;
 using SICAFIN.Contratos.Comun;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Presentacion;
 using SICAFIN.Escritorio.Servicios;
@@ -14,6 +16,8 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
 {
     public PantallaAuditoriasYHallazgosViewModel(CanalServicio canal) : base(canal)
     {
+        BuscadorAuditor = new BuscadorSocioPredictivoViewModel(canal, SeleccionarAuditorAsync, BuscarTextoAuditorAsync);
+        BuscadorAuditor.PropertyChanged += AlCambiarTextoAuditor;
         TablaHallazgos.FilaSeleccionada += fila =>
         {
             if (fila.Id is { Length: > 0 } id)
@@ -23,7 +27,11 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
         };
     }
 
+    /// <summary>Buscador predictivo de la persona auditora.</summary>
+    public BuscadorSocioPredictivoViewModel BuscadorAuditor { get; }
+
     private string? _auditoriaConsultada;
+    private string? _textoAuditorConfirmado;
 
     [ObservableProperty] public partial int TotalHallazgos { get; private set; }
     [ObservableProperty] public partial int HallazgosRiesgoAlto { get; private set; }
@@ -401,6 +409,7 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
 
     protected override void AlLiberar()
     {
+        BuscadorAuditor.PropertyChanged -= AlCambiarTextoAuditor;
         AlDesmontarVista();
         base.AlLiberar();
     }
@@ -415,6 +424,8 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
     protected override void LimpiarFormulario()
     {
         BuscarAuditorCommand.Cancel();
+        _textoAuditorConfirmado = null;
+        BuscadorAuditor.Texto = string.Empty;
         IdentificacionAuditorBusqueda = NombreAuditorEncontrado = string.Empty;
         MostrarCapturaAuditor = false;
         ResolucionSeleccionada = null;
@@ -481,8 +492,8 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
 
     /// <summary>Persona vinculada al formulario.</summary>
     public string ResumenPersonaAuditora => string.IsNullOrWhiteSpace(AuditorPersonaId)
-        ? "Busque por cédula o RUC."
-        : string.IsNullOrWhiteSpace(NombreAuditorEncontrado) ? "Persona auditora seleccionado." : NombreAuditorEncontrado;
+        ? string.Empty
+        : string.IsNullOrWhiteSpace(NombreAuditorEncontrado) ? "Persona auditora seleccionada." : NombreAuditorEncontrado;
 
     partial void OnIdentificacionAuditorBusquedaChanged(string value)
     {
@@ -491,6 +502,46 @@ public sealed partial class PantallaAuditoriasYHallazgosViewModel : PantallaOper
         NombreAuditorEncontrado = string.Empty;
         AuditorPersonaId = string.Empty;
         AuditorId = string.Empty;
+    }
+
+    partial void OnNombreAuditorEncontradoChanged(string value) => OnPropertyChanged(nameof(ResumenPersonaAuditora));
+
+    private void AlCambiarTextoAuditor(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
+            return;
+        }
+
+        if (!string.Equals(BuscadorAuditor.Texto, _textoAuditorConfirmado, StringComparison.Ordinal))
+        {
+            _textoAuditorConfirmado = null;
+            IdentificacionAuditorBusqueda = BuscadorAuditor.Texto;
+        }
+    }
+
+    private Task SeleccionarAuditorAsync(OpcionBusquedaSocio opcion)
+    {
+        if (!PuedeEscribir || string.IsNullOrWhiteSpace(opcion.PersonaId))
+        {
+            return Task.CompletedTask;
+        }
+
+        _textoAuditorConfirmado = opcion.Identificacion;
+        BuscadorAuditor.Texto = opcion.Identificacion;
+        IdentificacionAuditorBusqueda = opcion.Identificacion;
+        MostrarCapturaAuditor = false;
+        AuditorPersonaId = opcion.PersonaId;
+        NombreAuditorEncontrado = opcion.NombreCompleto;
+        return Task.CompletedTask;
+    }
+
+    private Task BuscarTextoAuditorAsync(string texto)
+    {
+        IdentificacionAuditorBusqueda = texto;
+        return string.IsNullOrWhiteSpace(texto) || !PuedeEscribir
+            ? Task.CompletedTask
+            : BuscarAuditorCommand.ExecuteAsync(null);
     }
 
     [RelayCommand]

@@ -31,9 +31,9 @@ public sealed class ListadoCuentasAhorroRepositorio : IListadoCuentasAhorroRepos
             SELECT * FROM datos
             WHERE (@Estado = '' OR Estado = @Estado)
               AND (@Busqueda = '' OR NumeroCuenta LIKE @Patron ESCAPE '!'
-                   OR instr(lower(TitularNombre), lower(@Busqueda)) > 0
-                   OR instr(lower(NombreInvertido), lower(@Busqueda)) > 0
-                   OR Identificacion = @Busqueda)
+                   OR instr(lower(replace(replace(replace(replace(replace(replace(replace(TitularNombre, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü')), lower(replace(replace(replace(replace(replace(replace(replace(@Busqueda, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü'))) > 0
+                   OR instr(lower(replace(replace(replace(replace(replace(replace(replace(NombreInvertido, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü')), lower(replace(replace(replace(replace(replace(replace(replace(@Busqueda, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü'))) > 0
+                   OR (@BuscarIdentificacion = 1 AND Identificacion = @Busqueda))
         )
         """;
 
@@ -47,6 +47,7 @@ public sealed class ListadoCuentasAhorroRepositorio : IListadoCuentasAhorroRepos
         {
             filtro.Busqueda,
             filtro.Estado,
+            filtro.BuscarIdentificacion,
             Patron = patron,
             Limite = filtro.TamanoPagina,
             Salto = (long)(filtro.Pagina - 1) * filtro.TamanoPagina

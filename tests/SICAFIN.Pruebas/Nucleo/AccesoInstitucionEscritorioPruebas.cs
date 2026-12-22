@@ -107,9 +107,10 @@ public sealed class AccesoInstitucionEscritorioPruebas
                 Assert.Equal("Institución y oficina", encabezado.Titulo);
                 Assert.True(vista.GetLogicalDescendants().OfType<GrillaCamposAdaptativa>().Count() >= 3);
 
-                var botonEncabezado = vista.FindControl<Button>("BotonConsultarEncabezado");
+                var botonEncabezado = encabezado.FindControl<Button>("BotonRecargarPagina");
                 Assert.NotNull(botonEncabezado);
-                Assert.False(botonEncabezado.IsVisible);
+                Assert.True(botonEncabezado.IsVisible);
+                Assert.Same(modelo.ConsultarCommand, botonEncabezado.Command);
 
                 var estadoVacio = Assert.Single(vista.GetLogicalDescendants().OfType<EstadoVacio>());
                 Assert.True(estadoVacio.IsVisible);
@@ -117,7 +118,6 @@ public sealed class AccesoInstitucionEscritorioPruebas
                 modelo.Consultado = true;
                 Dispatcher.UIThread.RunJobs();
                 Assert.False(estadoVacio.IsVisible);
-                Assert.True(botonEncabezado.IsVisible);
 
                 Assert.Single(vista.GetLogicalDescendants().OfType<InsigniaEstado>());
                 Assert.NotNull(vista.FindControl<TextBox>("RucCaja"));

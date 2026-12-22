@@ -10,9 +10,11 @@
              x:DataType="pan:FormularioOperacionFondo">
   <dialogos:DialogoFormulario Titulo="Movimientos del fondo"
       MostrarBotonAceptar="False"
-      ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}">
+      ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+      MensajeError="{Binding Pantalla.MensajeErrorActual}"
+      Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
-              <StackPanel Spacing="12">
+              <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
                 <TextBlock Text="Movimientos del fondo" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="4">

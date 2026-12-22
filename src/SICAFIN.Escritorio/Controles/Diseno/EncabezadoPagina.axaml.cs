@@ -34,6 +34,14 @@ public sealed partial class EncabezadoPagina : UserControl
     public static readonly StyledProperty<ICommand?> ComandoGuiaProperty =
         AvaloniaProperty.Register<EncabezadoPagina, ICommand?>(nameof(ComandoGuia));
 
+    /// <summary>Acción opcional para actualizar los datos de la pantalla activa.</summary>
+    public static readonly StyledProperty<ICommand?> ComandoRecargarProperty =
+        AvaloniaProperty.Register<EncabezadoPagina, ICommand?>(nameof(ComandoRecargar));
+
+    /// <summary>Indica si la pantalla está ejecutando una recarga de datos.</summary>
+    public static readonly StyledProperty<bool> EstaRecargandoProperty =
+        AvaloniaProperty.Register<EncabezadoPagina, bool>(nameof(EstaRecargando));
+
     /// <summary>Propiedad del subtítulo descriptivo bajo el título.</summary>
     public static readonly StyledProperty<string> SubtituloProperty =
         AvaloniaProperty.Register<EncabezadoPagina, string>(nameof(Subtitulo), string.Empty);
@@ -101,6 +109,20 @@ public sealed partial class EncabezadoPagina : UserControl
     {
         get => GetValue(ComandoGuiaProperty);
         set => SetValue(ComandoGuiaProperty, value);
+    }
+
+    /// <summary>Comando opcional para actualizar los datos de la pantalla.</summary>
+    public ICommand? ComandoRecargar
+    {
+        get => GetValue(ComandoRecargarProperty);
+        set => SetValue(ComandoRecargarProperty, value);
+    }
+
+    /// <summary>Indica si hay una recarga de datos en curso.</summary>
+    public bool EstaRecargando
+    {
+        get => GetValue(EstaRecargandoProperty);
+        set => SetValue(EstaRecargandoProperty, value);
     }
 
     /// <summary>Comando ejecutado al pulsar un segmento previo de <see cref="RutaNavegacion"/>.</summary>

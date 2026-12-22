@@ -35,11 +35,10 @@
           <form:CampoTexto Etiqueta="Número de registro *" Texto="{Binding Pantalla.NumeroRegistro}" />
           <StackPanel Spacing="4">
             <TextBlock Text="Persona propietaria (cédula o RUC) *" Classes="etiqueta-campo" />
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-              <TextBox Text="{Binding Pantalla.IdentificacionPropietariaBusqueda}" PlaceholderText="Cédula o RUC" AutomationProperties.Name="Cédula o RUC de persona propietaria"><TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding Pantalla.BuscarPersonaPropietariaCommand}" /></TextBox.KeyBindings></TextBox>
-              <Button Grid.Column="1" Classes="boton-accion-fila" Command="{Binding Pantalla.BuscarPersonaPropietariaCommand}" ToolTip.Tip="Buscar persona propietaria (Enter)" AutomationProperties.Name="Buscar persona propietaria"><material:MaterialIcon Kind="Magnify" Width="18" Height="18" /></Button>
-            </Grid>
-            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenPersonaPropietaria}" />
+            <controles:BuscadorSocioPredictivo Modelo="{Binding Pantalla.BuscadorPropietaria}"
+                                               AutomationProperties.Name="Persona propietaria por nombre, cédula o RUC" />
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenPersonaPropietaria}"
+                                   IsVisible="{Binding Pantalla.ResumenPersonaPropietaria, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
         </diseno:GrillaCamposAdaptativa>
         <TextBlock Text="Avalúo y cobertura" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />

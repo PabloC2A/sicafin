@@ -16,14 +16,22 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
 {
     private readonly CancellationTokenSource?[] _consultas = new CancellationTokenSource?[2];
     private bool _liberada;
+    private string? _textoBeneficiarioConfirmado;
+    private string? _textoPersonaEntregaConfirmado;
 
     public PantallaOrdenesTesoreriaViewModel(CanalServicio canal) : base(canal)
     {
         BuscadorSocioIngreso = new BuscadorSocioPredictivoViewModel(canal, SeleccionarSocioIngresoAsync, ConfirmarTextoSocioIngresoAsync);
         BuscadorSocioIngreso.PropertyChanged += AlEditarSocioIngreso;
+        BuscadorBeneficiario = new BuscadorSocioPredictivoViewModel(canal, SeleccionarBeneficiarioAsync, BuscarTextoBeneficiarioAsync);
+        BuscadorBeneficiario.PropertyChanged += AlEditarBeneficiario;
+        BuscadorPersonaEntrega = new BuscadorSocioPredictivoViewModel(canal, SeleccionarPersonaEntregaAsync, BuscarTextoPersonaEntregaAsync);
+        BuscadorPersonaEntrega.PropertyChanged += AlEditarPersonaEntrega;
     }
 
     public BuscadorSocioPredictivoViewModel BuscadorSocioIngreso { get; }
+    public BuscadorSocioPredictivoViewModel BuscadorBeneficiario { get; }
+    public BuscadorSocioPredictivoViewModel BuscadorPersonaEntrega { get; }
 
     /// <inheritdoc />
     public string Titulo => "Órdenes de ingreso y pago";
@@ -135,7 +143,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
     public string ResumenPersonaBeneficiario => FormatearResumenConNombre(
         PersonaBeneficiarioId,
         NombreBeneficiarioEncontrado,
-        "Opcional: busca al beneficiario por cédula o RUC.");
+        string.Empty);
 
     public string ResumenProveedorPago => FormatearResumenOpcional(
         ProveedorPagoId,
@@ -155,7 +163,7 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
     public string ResumenPersonaEntrega => FormatearResumenConNombre(
         PersonaEntregaId,
         NombrePersonaEntregaEncontrado,
-        "Opcional: busca por cédula o RUC a quien entrega.");
+        string.Empty);
 
     public string ResumenSocioIngreso => FormatearResumenConNombre(
         SocioIngresoId,
@@ -272,6 +280,92 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
                 return (true, null);
             },
             ct, 1);
+
+    private Task SeleccionarBeneficiarioAsync(OpcionBusquedaSocio opcion)
+    {
+        if (_liberada || !PuedeEditar || !PuedeOrdenPago || string.IsNullOrWhiteSpace(opcion.PersonaId))
+        {
+            return Task.CompletedTask;
+        }
+
+        _consultas[0]?.Cancel();
+        _textoBeneficiarioConfirmado = opcion.Identificacion;
+        BuscadorBeneficiario.Texto = opcion.Identificacion;
+        IdentificacionBeneficiarioBusqueda = opcion.Identificacion;
+        PersonaBeneficiarioId = opcion.PersonaId;
+        NombreBeneficiarioEncontrado = opcion.NombreCompleto;
+        if (string.IsNullOrWhiteSpace(BeneficiarioNombre))
+        {
+            BeneficiarioNombre = opcion.NombreCompleto;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task BuscarTextoBeneficiarioAsync(string texto)
+    {
+        IdentificacionBeneficiarioBusqueda = texto;
+        return string.IsNullOrWhiteSpace(texto) || _liberada || !PuedeEditar || !PuedeOrdenPago
+            ? Task.CompletedTask
+            : BuscarBeneficiarioCommand.ExecuteAsync(null);
+    }
+
+    private void AlEditarBeneficiario(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
+            return;
+        }
+
+        if (!string.Equals(BuscadorBeneficiario.Texto, _textoBeneficiarioConfirmado, StringComparison.Ordinal))
+        {
+            _textoBeneficiarioConfirmado = null;
+            IdentificacionBeneficiarioBusqueda = BuscadorBeneficiario.Texto;
+        }
+    }
+
+    private Task SeleccionarPersonaEntregaAsync(OpcionBusquedaSocio opcion)
+    {
+        if (_liberada || !PuedeEditar || !PuedeOrdenIngreso || string.IsNullOrWhiteSpace(opcion.PersonaId))
+        {
+            return Task.CompletedTask;
+        }
+
+        _consultas[1]?.Cancel();
+        _textoPersonaEntregaConfirmado = opcion.Identificacion;
+        BuscadorPersonaEntrega.Texto = opcion.Identificacion;
+        IdentificacionPersonaEntregaBusqueda = opcion.Identificacion;
+        PersonaEntregaId = opcion.PersonaId;
+        NombrePersonaEntregaEncontrado = opcion.NombreCompleto;
+        if (string.IsNullOrWhiteSpace(QuienEntregaNombre))
+        {
+            QuienEntregaNombre = opcion.NombreCompleto;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task BuscarTextoPersonaEntregaAsync(string texto)
+    {
+        IdentificacionPersonaEntregaBusqueda = texto;
+        return string.IsNullOrWhiteSpace(texto) || _liberada || !PuedeEditar || !PuedeOrdenIngreso
+            ? Task.CompletedTask
+            : BuscarPersonaEntregaCommand.ExecuteAsync(null);
+    }
+
+    private void AlEditarPersonaEntrega(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
+            return;
+        }
+
+        if (!string.Equals(BuscadorPersonaEntrega.Texto, _textoPersonaEntregaConfirmado, StringComparison.Ordinal))
+        {
+            _textoPersonaEntregaConfirmado = null;
+            IdentificacionPersonaEntregaBusqueda = BuscadorPersonaEntrega.Texto;
+        }
+    }
 
     private Task SeleccionarSocioIngresoAsync(OpcionBusquedaSocio socio)
     {
@@ -411,6 +505,8 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
     {
         _liberada = true;
         BuscadorSocioIngreso.PropertyChanged -= AlEditarSocioIngreso;
+        BuscadorBeneficiario.PropertyChanged -= AlEditarBeneficiario;
+        BuscadorPersonaEntrega.PropertyChanged -= AlEditarPersonaEntrega;
         foreach (var consulta in _consultas)
         {
             consulta?.Cancel();
@@ -667,6 +763,10 @@ public sealed partial class PantallaOrdenesTesoreriaViewModel
             CodigoCuentaIngreso = SolicitudAprobacionIngresoId = AprobadoPorIngreso =
             BeneficiarioFinalLicitud = OrigenFondosLicitud = DestinoFondosLicitud = ArchivoLicitudId =
             ResumenOrdenIngreso = string.Empty;
+        _textoBeneficiarioConfirmado = null;
+        _textoPersonaEntregaConfirmado = null;
+        BuscadorBeneficiario.Texto = string.Empty;
+        BuscadorPersonaEntrega.Texto = string.Empty;
         BuscadorSocioIngreso.Texto = string.Empty;
         AvisoSocioIngreso = string.Empty;
         AvisoOrdenPago = AvisoOrdenIngreso = string.Empty;

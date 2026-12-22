@@ -15,7 +15,9 @@
       <diseno:EncabezadoPagina
                                Titulo="Apertura de cuenta de ahorro"
                                RutaNavegacion="Inicio › Institución › Ahorros › Apertura de cuenta de ahorro"
-                               Subtitulo="Abre cuentas de ahorro a la vista para socios activos y registra depósito inicial opcional.">
+                               Subtitulo="Abre cuentas de ahorro a la vista para socios activos y registra depósito inicial opcional."
+                               ComandoRecargar="{Binding BuscarListadoCommand}"
+                               EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <Button Classes="boton-primario" Command="{Binding AbrirFormularioAperturaCommand}" IsEnabled="{Binding PuedeEditar}"
                   AutomationProperties.Name="Abrir cuenta de ahorro" Content="Abrir cuenta de ahorro" />

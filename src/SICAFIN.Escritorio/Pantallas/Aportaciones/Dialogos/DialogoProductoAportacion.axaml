@@ -10,9 +10,11 @@
              x:DataType="pan:FormularioProductoAportacion">
   <dialogos:DialogoFormulario Titulo="Definir producto de aportación"
       TextoAceptar="Guardar" ComandoAceptar="{Binding Pantalla.DefinirProductoAportacionCommand}"
-      ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}">
+      ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+      MensajeError="{Binding Pantalla.MensajeErrorActual}"
+      Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
-              <StackPanel Spacing="12">
+              <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
                 <TextBlock Text="Definir producto de aportación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="Código *" Texto="{Binding Pantalla.CodigoProductoAportacion}" />

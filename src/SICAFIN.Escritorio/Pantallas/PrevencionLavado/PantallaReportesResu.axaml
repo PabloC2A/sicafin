@@ -13,7 +13,9 @@
       <diseno:EncabezadoPagina
                                Titulo="Reportes RESU"
                                RutaNavegacion="Inicio › Institución › Cumplimiento › Reportes RESU"
-                               Subtitulo="Genera el reporte RESU o NO RESU local por período y registra la constancia manual ante la UAFE.">
+                               Subtitulo="Genera el reporte RESU o NO RESU local por período y registra la constancia manual ante la UAFE."
+                               ComandoRecargar="{Binding ConsultarResuCommand}"
+                               EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <WrapPanel ItemSpacing="8" LineSpacing="6">
             <Button Classes="boton-secundario" Content="Precargar desde sesión"
@@ -91,9 +93,6 @@
                         DisplayMemberBinding="{Binding Etiqueta, x:DataType=pan:OpcionPrevencion}" HorizontalAlignment="Stretch"
                         AutomationProperties.LabeledBy="{Binding #EtiquetaEstadoEmisionResu}" />
             </StackPanel>
-            <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar emisiones"
-                    Command="{Binding ConsultarResuCommand}"
-                    AutomationProperties.Name="Consultar emisiones RESU" />
           </diseno:GrillaCamposAdaptativa>
         </StackPanel>
       </Border>

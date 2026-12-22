@@ -15,7 +15,9 @@
                                Subtitulo="Consulte vigencias y versione parámetros normativos vinculados a artículos."
                                TextoAccionPrimaria="Versionar parámetro"
                                ComandoAccionPrimaria="{Binding AbrirModalVersionarParametroCommand}"
-                               MostrarAccionPrimaria="{Binding PuedeEscribir}" />
+                               MostrarAccionPrimaria="{Binding PuedeEscribir}"
+                               ComandoRecargar="{Binding ConsultarParametrosCommand}"
+                               EstaRecargando="{Binding Ocupado}" />
       <ui:FAProgressRing Width="24" Height="24" HorizontalAlignment="Left"
                          IsActive="{Binding Ocupado}" IsVisible="{Binding Ocupado}"
                          AutomationProperties.Name="Consultando parámetros normativos"
@@ -32,8 +34,6 @@
             </StackPanel>
             <CheckBox VerticalAlignment="Bottom" Content="Solo vigentes" IsChecked="{Binding SoloVigentesParametros}" />
           </diseno:GrillaCamposAdaptativa>
-          <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Consultar parámetros"
-                  Command="{Binding ConsultarParametrosCommand}" />
         </StackPanel>
       </Border>
       <Border x:Name="ResultadoParametrosNormativos" Classes="tarjeta">

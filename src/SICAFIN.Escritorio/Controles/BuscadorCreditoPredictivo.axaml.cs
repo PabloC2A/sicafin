@@ -115,6 +115,8 @@ public sealed partial class BuscadorCreditoPredictivo : UserControl
 /// <summary>AutoCompleteBox con lupa de confirmación y edición observable.</summary>
 public sealed class EntradaPredictivaCredito : AutoCompleteBox
 {
+    private static readonly Cursor CursorBuscar = new(StandardCursorType.Hand);
+    private CancellationTokenSource? _busquedaCts;
     private ISelectionAdapter? _adaptador;
     private Button? _botonBuscar;
     private TextBox? _entrada;
@@ -131,6 +133,14 @@ public sealed class EntradaPredictivaCredito : AutoCompleteBox
     {
         DesconectarBoton();
         DesconectarEntrada();
+        if (_adaptador is not null)
+        {
+            _adaptador.Commit -= AlConfirmar;
+        }
+
+        _adaptador = null;
+        _entrada = null;
+        _botonBuscar = null;
         base.OnApplyTemplate(e);
         if (e.NameScope.Find<TextBox>("PART_TextBox") is not { } entrada)
         {
@@ -151,7 +161,7 @@ public sealed class EntradaPredictivaCredito : AutoCompleteBox
             Name = "BotonBuscarCredito",
             Content = icono,
             Focusable = false,
-            Cursor = new Cursor(StandardCursorType.Hand),
+            Cursor = CursorBuscar,
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
             Padding = new Thickness(6, 2),
@@ -197,6 +207,7 @@ public sealed class EntradaPredictivaCredito : AutoCompleteBox
     {
         _observaConfirmacion = false;
         _revision++;
+        _busquedaCts?.Cancel();
         DesconectarBoton();
         DesconectarEntrada();
         if (_adaptador is not null)
@@ -288,14 +299,16 @@ public sealed class EntradaPredictivaCredito : AutoCompleteBox
     private async Task BuscarYMostrarAsync(string texto)
     {
         var revision = ++_revision;
+        _busquedaCts?.Cancel();
+        using var cancelacion = new CancellationTokenSource();
+        _busquedaCts = cancelacion;
         try
         {
-            using var cancelacion = new CancellationTokenSource();
-            var resultados = await AsyncPopulator!(texto, cancelacion.Token);
+            var resultados = (await AsyncPopulator!(texto, cancelacion.Token)).ToArray();
             if (revision == _revision && _observaConfirmacion && string.Equals(Text, texto, StringComparison.Ordinal))
             {
                 ItemsSource = resultados;
-                SetCurrentValue(IsDropDownOpenProperty, resultados.Any());
+                SetCurrentValue(IsDropDownOpenProperty, resultados.Length > 0);
             }
         }
         catch (OperationCanceledException)
@@ -303,6 +316,13 @@ public sealed class EntradaPredictivaCredito : AutoCompleteBox
         }
         catch (ObjectDisposedException)
         {
+        }
+        finally
+        {
+            if (ReferenceEquals(_busquedaCts, cancelacion))
+            {
+                _busquedaCts = null;
+            }
         }
     }
     private void AlConfirmar(object? sender, RoutedEventArgs e)

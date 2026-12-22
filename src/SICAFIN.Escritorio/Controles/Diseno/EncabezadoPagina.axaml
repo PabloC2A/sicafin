@@ -3,6 +3,7 @@
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:material="using:Material.Icons.Avalonia"
              xmlns:sys="using:System"
              x:Class="SICAFIN.Escritorio.Controles.Diseno.EncabezadoPagina"
              x:Name="Raiz"
@@ -79,6 +80,18 @@
               AutomationProperties.Name="Guía de esta pantalla"
               IsVisible="{Binding #Raiz.ComandoGuia, Converter={x:Static ObjectConverters.IsNotNull}}"
               Command="{Binding #Raiz.ComandoGuia}" />
+      <Button x:Name="BotonRecargarPagina"
+              Classes="boton-secundario"
+              IsVisible="{Binding #Raiz.ComandoRecargar, Converter={x:Static ObjectConverters.IsNotNull}}"
+              IsEnabled="{Binding !#Raiz.EstaRecargando}"
+              Command="{Binding #Raiz.ComandoRecargar}"
+              ToolTip.Tip="Actualizar datos"
+              AutomationProperties.Name="Actualizar datos">
+        <material:MaterialIcon Kind="Refresh"
+                               Width="16"
+                               Height="16"
+                               Foreground="{DynamicResource ColorPrimario}" />
+      </Button>
       <ContentControl x:Name="ContenedorAccionesAdicionales"
                       Content="{Binding #Raiz.AccionesAdicionales}"
                       IsVisible="{Binding #Raiz.AccionesAdicionales, Converter={x:Static ObjectConverters.IsNotNull}}" />

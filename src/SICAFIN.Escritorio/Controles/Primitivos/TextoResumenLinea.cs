@@ -7,7 +7,7 @@ using Avalonia.Media;
 namespace SICAFIN.Escritorio.Controles.Primitivos;
 
 /// <summary>Resumen de una línea con el valor completo disponible para teclado asistido y ayuda emergente.</summary>
-public sealed class TextoResumenLinea : TextBlock
+public sealed class TextoResumenLinea : SelectableTextBlock
 {
     /// <summary>Aplica los valores institucionales del resumen.</summary>
     public TextoResumenLinea()
@@ -18,7 +18,7 @@ public sealed class TextoResumenLinea : TextBlock
     }
 
     /// <inheritdoc />
-    protected override Type StyleKeyOverride => typeof(TextBlock);
+    protected override Type StyleKeyOverride => typeof(SelectableTextBlock);
 
     /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

@@ -36,18 +36,11 @@
                   <form:CampoTexto Etiqueta="Monto a pagar (USD)" Texto="{Binding MontoPagoTexto}" Marcador="0.00" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Persona beneficiario *" Classes="etiqueta-campo" />
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                      <TextBox Grid.Column="0" Text="{Binding IdentificacionBeneficiarioBusqueda}" PlaceholderText="Cédula o RUC"
-                               AutomationProperties.Name="Identificación del beneficiario *">
-                        <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding BuscarBeneficiarioCommand}" /></TextBox.KeyBindings>
-                      </TextBox>
-                      <Button Grid.Column="1" VerticalAlignment="Bottom" Classes="boton-accion-fila" Command="{Binding BuscarBeneficiarioCommand}"
-                              ToolTip.Tip="Buscar beneficiario (Enter)" AutomationProperties.Name="Buscar beneficiario">
-                        <material:MaterialIcon Kind="Magnify" Width="18" Height="18" />
-                      </Button>
-                    </Grid>
+                    <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorBeneficiario}"
+                                                       AutomationProperties.Name="Buscar beneficiario por nombre, cédula o RUC" />
                     <ui:FAProgressRing IsActive="{Binding BuscandoBeneficiario}" IsVisible="{Binding BuscandoBeneficiario}" Width="20" Height="20" HorizontalAlignment="Left" AutomationProperties.Name="Búsqueda en curso" AutomationProperties.LiveSetting="Polite" />
-                    <prim:TextoResumenLinea Text="{Binding ResumenPersonaBeneficiario}" />
+                    <prim:TextoResumenLinea Text="{Binding ResumenPersonaBeneficiario}"
+                                           IsVisible="{Binding ResumenPersonaBeneficiario, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Proveedor vinculado (opcional)" Classes="etiqueta-campo" />
@@ -96,18 +89,11 @@
                   <form:CampoTexto Etiqueta="Monto recibido (USD)" Texto="{Binding MontoIngresoTexto}" Marcador="0.00" />
                   <StackPanel Spacing="4">
                     <TextBlock Text="Persona que entrega *" Classes="etiqueta-campo" />
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                      <TextBox Grid.Column="0" Text="{Binding IdentificacionPersonaEntregaBusqueda}" PlaceholderText="Cédula o RUC"
-                               AutomationProperties.Name="Identificación de persona que entrega *">
-                        <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding BuscarPersonaEntregaCommand}" /></TextBox.KeyBindings>
-                      </TextBox>
-                      <Button Grid.Column="1" VerticalAlignment="Bottom" Classes="boton-accion-fila" Command="{Binding BuscarPersonaEntregaCommand}"
-                              ToolTip.Tip="Buscar persona que entrega (Enter)" AutomationProperties.Name="Buscar persona que entrega">
-                        <material:MaterialIcon Kind="Magnify" Width="18" Height="18" />
-                      </Button>
-                    </Grid>
+                    <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorPersonaEntrega}"
+                                                       AutomationProperties.Name="Buscar persona que entrega por nombre, cédula o RUC" />
                     <ui:FAProgressRing IsActive="{Binding BuscandoPersonaEntrega}" IsVisible="{Binding BuscandoPersonaEntrega}" Width="20" Height="20" HorizontalAlignment="Left" AutomationProperties.Name="Búsqueda en curso" AutomationProperties.LiveSetting="Polite" />
-                    <prim:TextoResumenLinea Text="{Binding ResumenPersonaEntrega}" />
+                    <prim:TextoResumenLinea Text="{Binding ResumenPersonaEntrega}"
+                                           IsVisible="{Binding ResumenPersonaEntrega, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   </StackPanel>
                   <StackPanel Spacing="4">
                     <TextBlock Text="Socio (opcional)" Classes="etiqueta-campo" />

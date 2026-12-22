@@ -6,6 +6,8 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
+             xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaAuditoriasYHallazgos"
              x:DataType="pan:PantallaAuditoriasYHallazgosViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -60,18 +62,13 @@
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <StackPanel Spacing="6">
                     <TextBlock Text="Persona auditora" Classes="etiqueta-campo" />
-                    <DockPanel LastChildFill="True">
-                      <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Buscar" Command="{Binding BuscarAuditorCommand}"
-                              AutomationProperties.Name="Buscar por cédula o RUC: persona auditora" />
-                      <TextBox Text="{Binding IdentificacionAuditorBusqueda}" MaxLength="13" PlaceholderText="Cédula o RUC"
-                               AutomationProperties.Name="Cédula o RUC: persona auditora" />
-                    </DockPanel>
-                      <Expander Header="Ingresar referencia cuando no se puede consultar" IsVisible="{Binding MostrarCapturaAuditor}">
-                        <form:CampoTexto Etiqueta="Identificador registrado" Texto="{Binding AuditorPersonaId}" LongitudMaxima="36" />
-                      </Expander>
-                    <Border Classes="resumen-operacion">
-                      <TextBlock Text="{Binding ResumenPersonaAuditora}" TextWrapping="Wrap" />
-                    </Border>
+                    <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorAuditor}"
+                                                       AutomationProperties.Name="Persona auditora por nombre, cédula o RUC" />
+                    <Expander Header="Ingresar referencia cuando no se puede consultar" IsVisible="{Binding MostrarCapturaAuditor}">
+                      <form:CampoTexto Etiqueta="Identificador registrado" Texto="{Binding AuditorPersonaId}" LongitudMaxima="36" />
+                    </Expander>
+                    <prim:TextoResumenLinea Text="{Binding ResumenPersonaAuditora}"
+                                           IsVisible="{Binding ResumenPersonaAuditora, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                   </StackPanel>
                   <Border Classes="resumen-operacion">
                     <TextBlock Text="{Binding ResumenAuditorSeleccionado}" TextWrapping="Wrap" />

@@ -180,6 +180,11 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     [RelayCommand]
     private void AgregarNivelEntrada()
     {
+        if (!PuedeEscribir)
+        {
+            return;
+        }
+
         if (!FormatosOperativos.TryParseCentavos(NivelMontoDesdeTexto, out var desde, permitirCero: true)
             || NivelOrganoSeleccionado is not { Id.Length: > 0 } organo
             || !FormatosOperativos.TryParseEntero(NivelFirmasTexto, 1, 20, out var firmas))
@@ -217,6 +222,11 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     [RelayCommand]
     private void QuitarNivelEntrada(FilaNivelManualEntrada? fila)
     {
+        if (!PuedeEscribir)
+        {
+            return;
+        }
+
         if (fila is not null)
         {
             NivelesEntrada.Remove(fila);
@@ -226,6 +236,11 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     [RelayCommand]
     private void AgregarRequisitoEntrada()
     {
+        if (!PuedeEscribir)
+        {
+            return;
+        }
+
         if (ReqProductoSeleccionado is not { Id.Length: > 0 } producto
             || string.IsNullOrWhiteSpace(ReqDocumentoNombre))
         {
@@ -250,6 +265,11 @@ public sealed partial class PantallaManualCreditoViewModel(CanalServicio canal)
     [RelayCommand]
     private void QuitarRequisitoEntrada(FilaRequisitoManualEntrada? fila)
     {
+        if (!PuedeEscribir)
+        {
+            return;
+        }
+
         if (fila is not null)
         {
             RequisitosEntrada.Remove(fila);

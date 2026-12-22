@@ -439,7 +439,7 @@ public sealed class SeguridadEscritorioPruebas
                 Assert.Equal(ventana.ClientSize, alta.Bounds.Size);
                 Assert.False(lateral.IsEffectivelyEnabled);
                 var formularioAlta = Assert.IsType<DialogoNuevoUsuario>(ventana.FindControl<DialogoNuevoUsuario>("FormularioNuevoUsuario"));
-                Assert.Single(formularioAlta.GetLogicalDescendants().OfType<FAInfoBar>());
+                Assert.Empty(formularioAlta.GetLogicalDescendants().OfType<FAInfoBar>());
                 Assert.Single(formularioAlta.GetLogicalDescendants().OfType<FAProgressRing>());
                 var campoClave = Assert.IsType<CampoContrasenia>(formularioAlta.FindControl<CampoContrasenia>("CampoClaveInicial"));
                 usuarios.ContraseniaInicial = "ClaveTemporal2026";

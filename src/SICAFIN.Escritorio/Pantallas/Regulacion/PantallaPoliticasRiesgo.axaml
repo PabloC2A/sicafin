@@ -15,7 +15,9 @@
       <diseno:EncabezadoPagina
                                Titulo="Políticas de riesgo y cumplimiento"
                                RutaNavegacion="Inicio › Administración › Sistema › Políticas de riesgo y cumplimiento"
-                               Subtitulo="Administra bandas de calificación de cartera, porcentajes de provisión y reglas de control normativo.">
+                               Subtitulo="Administra bandas de calificación de cartera, porcentajes de provisión y reglas de control normativo."
+                               ComandoRecargar="{Binding ConsultarPoliticasCommand}"
+                               EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <Button Classes="boton-primario" Content="Nueva política / regla"
                   ToolTip.Tip="Registrar banda de calificación, política de provisión o regla de cumplimiento"
@@ -64,8 +66,6 @@
             </StackPanel>
             <CheckBox VerticalAlignment="Bottom" Content="Solo vigentes" IsChecked="{Binding SoloVigentes}" />
           </diseno:GrillaCamposAdaptativa>
-          <Button HorizontalAlignment="Right" Classes="boton-secundario" Content="Consultar políticas"
-                  Command="{Binding ConsultarPoliticasCommand}" />
         </StackPanel>
       </Border>
       <Border Classes="tarjeta">

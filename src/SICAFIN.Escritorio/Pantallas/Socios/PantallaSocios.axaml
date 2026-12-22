@@ -16,14 +16,11 @@
         <diseno:EncabezadoPagina x:Name="CabeceraSocios"
                                  Titulo="{Binding TituloVistaSocios}"
                                  RutaNavegacion="{Binding RutaVistaSocios}"
-                                 Subtitulo="{Binding SubtituloVistaSocios}">
+                                 Subtitulo="{Binding SubtituloVistaSocios}"
+                                 ComandoRecargar="{Binding ActualizarPadronCommand}"
+                                 EstaRecargando="{Binding CargandoPadron}">
           <diseno:EncabezadoPagina.AccionesAdicionales>
             <WrapPanel ItemSpacing="10" LineSpacing="8">
-              <Button Classes="boton-secundario" Command="{Binding ActualizarPadronCommand}"
-                      IsVisible="{Binding MostrarPadron}" IsEnabled="{Binding !CargandoPadron}"
-                      AutomationProperties.Name="Actualizar padrón">
-                <prim:EtiquetaIcono Icono="Refresh" Texto="Actualizar" TamanoIcono="16" />
-              </Button>
               <Button x:Name="BotonNuevaPersona" Classes="boton-primario" Command="{Binding NuevaPersonaCommand}"
                       AutomationProperties.Name="Registrar persona"
                       IsEnabled="{Binding PuedeEditar}" IsVisible="{Binding MostrarBotonNuevaPersona}">

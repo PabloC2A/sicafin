@@ -10,9 +10,11 @@
              x:DataType="pan:FormularioPoliticaCuotaCompuesta">
   <dialogos:DialogoFormulario Titulo="Definir nueva política de cuota compuesta"
       TextoAceptar="Guardar" ComandoAceptar="{Binding Pantalla.DefinirPoliticaCuotaCommand}"
-      ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}">
+      ComandoCancelar="{Binding Pantalla.CerrarFormularioFlotanteCommand}"
+      MensajeError="{Binding Pantalla.MensajeErrorActual}"
+      Ocupado="{Binding Pantalla.Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
-              <StackPanel Spacing="12">
+              <StackPanel Spacing="12" IsEnabled="{Binding Pantalla.PuedeEscribir}">
                 <TextBlock Text="Definir nueva política de cuota compuesta" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
                 <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
                   <form:CampoTexto Etiqueta="Código de política *" Texto="{Binding Pantalla.CodigoPolitica}" />

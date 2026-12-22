@@ -1,6 +1,6 @@
 ﻿namespace SICAFIN.Aplicacion.Puertos.Ahorro;
 
-public sealed record FiltroListadoCuentasAhorro(string Busqueda, string Estado, int Pagina, int TamanoPagina);
+public sealed record FiltroListadoCuentasAhorro(string Busqueda, string Estado, int Pagina, int TamanoPagina, bool BuscarIdentificacion = false);
 
 public sealed record ResumenCuentaAhorroListado(
     string CuentaAhorroId, string SocioId, string NumeroCuenta, string TitularNombre,

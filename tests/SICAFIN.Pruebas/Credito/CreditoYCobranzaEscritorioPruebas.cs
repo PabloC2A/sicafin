@@ -5,17 +5,57 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
+using SICAFIN.Escritorio.Controles;
 using SICAFIN.Escritorio.Controles.Dialogos;
 using SICAFIN.Escritorio.Controles.Diseno;
+using SICAFIN.Escritorio.Navegacion;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
+using SICAFIN.Pruebas.Socios;
 
 namespace SICAFIN.Pruebas.Credito;
 
 [Trait("Categoria", "Escritorio")]
 public sealed class CreditoYCobranzaEscritorioPruebas
 {
+    [Fact]
+    public async Task Comite_BuscadorGaranteSeleccionaSocioYResuelveTextoLibreNoSocio()
+    {
+        using var transporte = new SociosEscritorioPruebas.TransporteSocios();
+        var sesion = new ConstructorSesionEscritorio().ConServidor(transporte)
+            .ConCapacidades(SICAFIN.Contratos.Comun.CatalogoPermisos.ConcederCredito);
+        using var canal = sesion.ConstruirCanal();
+        using var modelo = sesion.PrepararPantalla(new PantallaComiteYDesembolsoViewModel(canal));
+        Assert.True(modelo.PuedeEditar);
+        var opcion = new OpcionBusquedaSocio(
+            transporte.PersonaId, transporte.SocioId, "S-001", "C", "0102030418", "Ana Pérez", "ACTIVO");
+
+        await modelo.BuscadorGarante.SeleccionarAsync(opcion);
+
+        Assert.Equal(transporte.SocioId, modelo.SocioGarantePropuestoId);
+        Assert.Equal(opcion.Identificacion, modelo.IdentificacionGaranteBusqueda);
+        Assert.Equal(opcion.Identificacion, modelo.BuscadorGarante.Texto);
+        Assert.NotNull(modelo.GaranteEncontrado);
+        Assert.True(modelo.GaranteEncontrado.EsSocio);
+        Assert.Contains("Ana Pérez", modelo.ResumenGaranteBuscado);
+
+        modelo.BuscadorGarante.Texto = "010203041";
+        Assert.Empty(modelo.SocioGarantePropuestoId);
+        Assert.Null(modelo.GaranteEncontrado);
+        Assert.Empty(modelo.ResumenGaranteBuscado);
+
+        await modelo.BuscadorGarante.BuscarTextoAsync("1710034065");
+
+        Assert.Empty(modelo.SocioGarantePropuestoId);
+        Assert.NotNull(modelo.GaranteEncontrado);
+        Assert.False(modelo.GaranteEncontrado.EsSocio);
+        Assert.Equal("1710034065", modelo.IdentificacionGaranteBusqueda);
+        Assert.Empty(modelo.ResumenGaranteBuscado);
+        Assert.Equal(TipoNotificacion.Advertencia, modelo.TipoMensajeActual);
+        Assert.Contains("aún no está admitida como socio", modelo.Mensaje);
+    }
+
     [Fact]
     public Task SeparacionRoles_OficialCreditoCajeroAuditorYSupervisorRespetanPermisos() =>
         SesionAvalonia.EjecutarAsync(async () =>

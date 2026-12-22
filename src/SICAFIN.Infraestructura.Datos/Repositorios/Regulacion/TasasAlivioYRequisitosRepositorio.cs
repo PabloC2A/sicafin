@@ -48,10 +48,14 @@ public sealed class TasasAlivioYRequisitosRepositorio : IConsultarTasasAlivioYRe
                    WHERE t.medida_id = m.medida_id
                ) AS TEXT) AS TerritoriosCount,
                CAST(COALESCE((
-                   SELECT group_concat(DISTINCT p.nombre)
-                   FROM cre_medida_alivio_territorio t
-                   JOIN reg_provincia p ON p.provincia_id = t.provincia_id
-                   WHERE t.medida_id = m.medida_id
+                   SELECT group_concat(nombre, ', ')
+                   FROM (
+                       SELECT DISTINCT p.nombre AS nombre
+                       FROM cre_medida_alivio_territorio t
+                       JOIN reg_provincia p ON p.provincia_id = t.provincia_id
+                       WHERE t.medida_id = m.medida_id
+                       ORDER BY p.nombre
+                   )
                ), '') AS TEXT) AS TerritoriosResumen
         FROM cre_medida_alivio m
         JOIN reg_norma n ON n.norma_id = m.norma_id

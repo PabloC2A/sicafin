@@ -12,11 +12,11 @@
     <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina
                                Titulo="Cajas y fondos" RutaNavegacion="Inicio › Administración › Organización › Cajas y fondos"
-                               Subtitulo="Consulte las cajas registradas y configure el límite de efectivo al dar de alta una caja o fondo.">
+                               Subtitulo="Consulte las cajas registradas y configure el límite de efectivo al dar de alta una caja o fondo."
+                               ComandoRecargar="{Binding ConsultarCommand}"
+                               EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <WrapPanel ItemSpacing="12" LineSpacing="8" IsVisible="{Binding !MostrarFormulario}" IsEnabled="{Binding PuedeEditar}">
-            <Button x:Name="ConsultarCajas" Classes="boton-secundario" Content="Consultar cajas"
-                    Command="{Binding ConsultarCommand}" />
             <Button x:Name="NuevaCaja" Classes="boton-primario" Command="{Binding NuevaCajaCommand}"
                     AutomationProperties.Name="Nueva caja"
                     IsEnabled="{Binding Oficina, Converter={x:Static ObjectConverters.IsNotNull}}">

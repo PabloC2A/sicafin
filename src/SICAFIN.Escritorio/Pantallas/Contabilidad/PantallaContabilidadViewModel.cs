@@ -142,6 +142,8 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     public PantallaContabilidadViewModel(CanalServicio canal) : base(canal)
     {
         _canal = canal;
+        _debouncePlanCuentas = new DebouncerConsulta(canal.Reloj);
+        _debounceMatrizContable = new DebouncerConsulta(canal.Reloj);
     }
     /// <summary>Información de la pantalla.</summary>
     public string Titulo => "Cuentas contables";
@@ -359,6 +361,8 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
         SeccionActiva = SeccionContable.Cuenta;
         _generacion++;
         Cancelar();
+        _debouncePlanCuentas.Cancelar();
+        _debounceMatrizContable.Cancelar();
         ReiniciarConsultasContables();
         Ocupado = false;
     }
@@ -699,6 +703,8 @@ public sealed partial class PantallaContabilidadViewModel : PantallaEscrituraVie
     {
         _generacion++;
         Cancelar();
+        _debouncePlanCuentas.Dispose();
+        _debounceMatrizContable.Dispose();
         CancelarConsultasContables();
         _csv = null;
         _archivos = null;

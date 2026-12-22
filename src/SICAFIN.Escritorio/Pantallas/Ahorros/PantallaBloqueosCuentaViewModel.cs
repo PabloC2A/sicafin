@@ -68,7 +68,7 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PuedeEditar))]
-    public partial bool PuedeGestionarBloqueos { get; private set; } = true;
+    public partial bool PuedeGestionarBloqueos { get; private set; } = false;
     public override bool PuedeEditar => base.PuedeEditar && PuedeGestionarBloqueos;
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
@@ -180,7 +180,7 @@ public sealed partial class PantallaBloqueosCuentaViewModel(CanalServicio canal)
     }
 
     public string ResumenBloqueoSeleccionado => BloqueoSeleccionado is { } bloqueo
-        ? $"Orden {bloqueo.NumeroOrden} · {bloqueo.Tipo} ({bloqueo.Estado}) · Retenido {bloqueo.ValorRetenido}"
+        ? $"Orden {bloqueo.NumeroOrden} · {bloqueo.TipoVisible} ({bloqueo.EstadoVisible}) · Retenido {bloqueo.ValorRetenido}"
         : !string.IsNullOrWhiteSpace(BloqueoId)
             ? "Bloqueo seleccionado."
             : "Seleccione un bloqueo en la tabla superior.";

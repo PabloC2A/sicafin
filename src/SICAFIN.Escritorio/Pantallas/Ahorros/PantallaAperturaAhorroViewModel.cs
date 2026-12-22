@@ -47,8 +47,11 @@ public sealed record EstadoCuentaAhorroFiltro(string Codigo, string Etiqueta);
 public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     : PantallaEscrituraViewModel(canal), IPantalla, IPaginable
 {
+    private readonly DebouncerConsulta _debounceListado = new(canal.Reloj);
     private int _revisionListado;
+    private CancellationTokenSource _cicloListado = new();
     private CancellationTokenSource? _consultaListado;
+    private string? _ultimaBusquedaListado;
     private string? _textoSocioConfirmado;
 
     internal Action<DestinoCuentaAhorro, FilaCuentaAhorroPadron>? SolicitarNavegacion { get; set; }
@@ -58,7 +61,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     [ObservableProperty] public partial EstadoCuentaAhorroFiltro? EstadoFiltro { get; set; } = new("", "Todas");
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PuedeEditar))]
-    public partial bool PuedeAbrirCuenta { get; private set; } = true;
+    public partial bool PuedeAbrirCuenta { get; private set; } = false;
     public override bool PuedeEditar => base.PuedeEditar && PuedeAbrirCuenta;
     public override void AplicarSesion(ContextoSesionCliente sesion)
     {
@@ -191,15 +194,26 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     System.Windows.Input.ICommand IPaginable.PaginaAnteriorCommand => PaginaAnteriorCommand;
     System.Windows.Input.ICommand IPaginable.PaginaSiguienteCommand => PaginaSiguienteCommand;
     System.Windows.Input.ICommand IPaginable.IrAPaginaCommand => IrAPaginaCommand;
-    [RelayCommand] private Task PaginaAnterior() => PaginaActual > 1 ? ConsultarListadoAsync(PaginaActual - 1, default) : Task.CompletedTask;
-    [RelayCommand] private Task PaginaSiguiente() => PaginaActual < TotalPaginas ? ConsultarListadoAsync(PaginaActual + 1, default) : Task.CompletedTask;
-    [RelayCommand] private Task IrAPagina(int pagina) => pagina >= 1 && pagina <= TotalPaginas ? ConsultarListadoAsync(pagina, default) : Task.CompletedTask;
+    [RelayCommand] private Task PaginaAnterior(CancellationToken ct) => PaginaActual > 1 ? ConsultarListadoAsync(PaginaActual - 1, ct) : Task.CompletedTask;
+    [RelayCommand] private Task PaginaSiguiente(CancellationToken ct) => PaginaActual < TotalPaginas ? ConsultarListadoAsync(PaginaActual + 1, ct) : Task.CompletedTask;
+    [RelayCommand] private Task IrAPagina(int pagina, CancellationToken ct) => pagina >= 1 && pagina <= TotalPaginas ? ConsultarListadoAsync(pagina, ct) : Task.CompletedTask;
 
-    partial void OnBusquedaChanged(string value) => CancelarListado();
+    partial void OnBusquedaChanged(string value)
+    {
+        CancelarListado();
+        _debounceListado.Programar(ConsultarListadoPorDebounceAsync);
+    }
+
     partial void OnEstadoFiltroChanged(EstadoCuentaAhorroFiltro? value) => CancelarListado();
+
+    private Task ConsultarListadoPorDebounceAsync() =>
+        string.Equals(Busqueda.Trim(), _ultimaBusquedaListado, StringComparison.Ordinal)
+            ? Task.CompletedTask
+            : ConsultarListadoAsync(1, _cicloListado.Token);
 
     internal void CancelarListado()
     {
+        _debounceListado.Cancelar();
         ++_revisionListado;
         _consultaListado?.Cancel();
     }
@@ -207,7 +221,11 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) => ConsultarListadoAsync(1, ct);
 
     [RelayCommand(AllowConcurrentExecutions = true)]
-    private Task BuscarListadoAsync(CancellationToken ct) => ConsultarListadoAsync(1, ct);
+    private Task BuscarListadoAsync(CancellationToken ct)
+    {
+        _debounceListado.Cancelar();
+        return ConsultarListadoAsync(1, ct);
+    }
 
     [RelayCommand]
     private Task LimpiarListadoAsync(CancellationToken ct)
@@ -218,7 +236,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
     }
 
     [RelayCommand]
-    private Task PaginaListadoAsync(int pagina) => pagina > 0 ? ConsultarListadoAsync(pagina, default) : Task.CompletedTask;
+    private Task PaginaListadoAsync(int pagina, CancellationToken ct) => pagina > 0 ? ConsultarListadoAsync(pagina, ct) : Task.CompletedTask;
 
     private async Task ConsultarListadoAsync(int pagina, CancellationToken ct)
     {
@@ -227,7 +245,9 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
             return;
         }
 
+        _debounceListado.Cancelar();
         _consultaListado?.Cancel();
+        _ultimaBusquedaListado = Busqueda.Trim();
         using var consulta = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _consultaListado = consulta;
         var revision = ++_revisionListado;
@@ -461,7 +481,7 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
                 Canal.Operativo.UltimoSocioId = c.SocioId;
                 Canal.Operativo.UltimaCuentaAhorroId = c.CuentaAhorroId;
                 Canal.Operativo.UltimoNumeroCuenta = c.NumeroCuenta;
-                _ = ConsultarListadoAsync(PaginaActual, default);
+                _ = ConsultarListadoAsync(PaginaActual, _cicloListado.Token);
                 var detalleDeposito = r.DepositoInicial is { } dep
                     ? $" · Depósito inicial {FormatosOperativos.FormatearDolares(dep.MontoCentavos)} (Comp. {dep.Comprobante})"
                         + (dep.RequiereFormularioLicitud ? " · Requiere formulario de licitud" : string.Empty)
@@ -475,8 +495,18 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
             ct);
     }
 
+    protected override void AlCambiarUsuario()
+    {
+        base.AlCambiarUsuario();
+        _debounceListado.Cancelar();
+        CancelarListado();
+    }
+
     protected override void AlLiberar()
     {
+        _cicloListado.Cancel();
+        _cicloListado.Dispose();
+        _debounceListado.Cancelar();
         ++_revisionListado;
         _consultaListado?.Cancel();
         if (_buscadorSocio is not null)
@@ -498,6 +528,8 @@ public sealed partial class PantallaAperturaAhorroViewModel(CanalServicio canal)
         Ofertas = [];
         SocioId = DepositoInicialTexto = TurnoId = DocumentoSoporte = ResumenApertura = string.Empty;
         CuentaSeleccionada = null;
+        _debounceListado.Cancelar();
+        _ultimaBusquedaListado = null;
         ++_revisionListado;
         _consultaListado?.Cancel();
         PaginadorCuentas.RefrescarFuente(Array.Empty<FilaCuentaAhorroPadron>());

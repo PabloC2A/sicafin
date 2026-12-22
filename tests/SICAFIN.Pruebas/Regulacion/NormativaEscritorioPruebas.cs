@@ -13,6 +13,7 @@ using FluentAvalonia.UI.Controls;
 using Google.Protobuf;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles.Dialogos;
+using SICAFIN.Escritorio.Controles.Diseno;
 using SICAFIN.Escritorio.Controles.Formularios;
 using SICAFIN.Escritorio.Controles.Tablas;
 using SICAFIN.Escritorio.Navegacion;
@@ -137,7 +138,11 @@ public sealed class NormativaEscritorioPruebas
             await ConVistaAsync(composicion, pantalla, async ventana =>
             {
                 Assert.Single(ventana.GetVisualDescendants().OfType<PantallaNormativa>());
-                var boton = Assert.Single(ventana.GetVisualDescendants().OfType<Button>(), c => c.Name == "ConsultarAhorro");
+                var encabezado = Assert.Single(ventana.GetVisualDescendants().OfType<EncabezadoPagina>());
+                var boton = encabezado.FindControl<Button>("BotonRecargarPagina");
+                Assert.NotNull(boton);
+                Assert.True(boton.IsVisible);
+                Assert.Same(pantalla.ConsultarCommand, boton.Command);
                 var filtro = Assert.Single(ventana.GetVisualDescendants().OfType<CheckBox>(), c => c.Name == "SoloActivos");
                 var consultar = Assert.IsAssignableFrom<IAsyncRelayCommand>(boton.Command);
 
@@ -201,7 +206,7 @@ public sealed class NormativaEscritorioPruebas
             {
                 T Visible<T>(string nombre) where T : Control => Assert.Single(
                     ventana.GetVisualDescendants().OfType<T>(), c => c.Name == nombre && c.IsEffectivelyVisible);
-                await Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("ConsultarAhorro").Command).ExecuteAsync(null);
+                await Assert.IsAssignableFrom<IAsyncRelayCommand>(Visible<Button>("BotonRecargarPagina").Command).ExecuteAsync(null);
                 Dispatcher.UIThread.RunJobs();
                 var botonAccion = Visible<Button>(accion + "Ahorro");
                 var etiquetaAccion = accion == "FijarTasa" ? "Fijar tasa" : accion;

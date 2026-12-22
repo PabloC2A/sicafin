@@ -38,6 +38,7 @@ public sealed partial class BuscadorCreditoPredictivoViewModel(
     Action? alInvalidarSeleccion = null) : ObservableObject, IDisposable
 {
     private const int LimiteSugerencias = 8;
+    private readonly Lock _bloqueoCiclo = new();
     private CancellationTokenSource _ciclo = new();
     private string? _textoProgramaticoPendiente;
     private bool _disposed;
@@ -66,12 +67,23 @@ public sealed partial class BuscadorCreditoPredictivoViewModel(
     /// <summary>Consulta solo la primera página de créditos concedidos.</summary>
     public async Task<IReadOnlyList<OpcionBusquedaCredito>> SugerirAsync(string? texto, CancellationToken cancellationToken)
     {
-        if (_disposed || string.IsNullOrWhiteSpace(texto) || texto.Trim().Length > 200 || cancellationToken.IsCancellationRequested || _ciclo.IsCancellationRequested)
+        if (string.IsNullOrWhiteSpace(texto) || texto.Trim().Length > 200 || cancellationToken.IsCancellationRequested)
         {
             return [];
         }
 
-        using var vinculada = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _ciclo.Token);
+        CancellationTokenSource vinculada;
+        lock (_bloqueoCiclo)
+        {
+            if (_disposed || _ciclo.IsCancellationRequested)
+            {
+                return [];
+            }
+
+            vinculada = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _ciclo.Token);
+        }
+
+        using var cicloVinculado = vinculada;
         try
         {
             using var llamada = canal.ClienteConSesionFijada<ServicioCredito.ServicioCreditoClient>().ListarCreditoYSolicitudesAsync(
@@ -121,27 +133,37 @@ public sealed partial class BuscadorCreditoPredictivoViewModel(
     /// <summary>Detiene consultas en curso al retirar el control del árbol visual.</summary>
     public void CancelarConsultas()
     {
-        if (_disposed)
+        CancellationTokenSource anterior;
+        lock (_bloqueoCiclo)
         {
-            return;
+            if (_disposed)
+            {
+                return;
+            }
+
+            anterior = _ciclo;
+            _ciclo = new CancellationTokenSource();
         }
-        var anterior = _ciclo;
-        _ciclo = new CancellationTokenSource();
-        if (!anterior.IsCancellationRequested)
-        {
-            anterior.Cancel();
-        }
+
+        anterior.Cancel();
         anterior.Dispose();
     }
 
     public void Dispose()
     {
-        if (_disposed)
+        CancellationTokenSource ciclo;
+        lock (_bloqueoCiclo)
         {
-            return;
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            ciclo = _ciclo;
         }
-        _disposed = true;
-        _ciclo.Cancel();
-        _ciclo.Dispose();
+
+        ciclo.Cancel();
+        ciclo.Dispose();
     }
 }

@@ -14,7 +14,9 @@
       <diseno:EncabezadoPagina
                                Titulo="Canales de pago"
                                RutaNavegacion="Inicio › Administración › Productos › Canales de pago"
-                               Subtitulo="Configure canales de pago, orden de imputación y valide descuentos por rol de pagos.">
+                               Subtitulo="Configure canales de pago, orden de imputación y valide descuentos por rol de pagos."
+                               ComandoRecargar="{Binding ConsultarCanalesCommand}"
+                               EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <WrapPanel ItemSpacing="8" LineSpacing="6">
             <Button Classes="boton-secundario" Content="Validar rol de pagos"

@@ -25,8 +25,22 @@ public sealed class NormasYParametrosGrpc(
     public override async Task<ConsultaTasasAlivioYRequisitosRespuesta> ConsultarTasasAlivioYRequisitos(
         ConsultaTasasAlivioYRequisitosSolicitud request, ServerCallContext context)
     {
-        var servicioTasas = consultaTasasAlivioYRequisitos ?? throw new InvalidOperationException(
-            "El servicio de consulta de tasas, alivio y requisitos no está configurado.");
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+        if (consultaTasasAlivioYRequisitos is null)
+        {
+            return new ConsultaTasasAlivioYRequisitosRespuesta
+            {
+                Exito = false,
+                Error = new ErrorContrato
+                {
+                    Codigo = "E-REG-TASAS-SERVICIO",
+                    Mensaje = "Consulta de tasas, alivio y requisitos no disponible.",
+                },
+            };
+        }
+
+        var servicioTasas = consultaTasasAlivioYRequisitos;
         var respuesta = await servicioTasas.Consultar(
             request.FechaReferencia,
             request.SoloVigentes,

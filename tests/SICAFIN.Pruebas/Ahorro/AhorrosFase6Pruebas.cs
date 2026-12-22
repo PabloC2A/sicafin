@@ -1,5 +1,7 @@
 ﻿using System.Net.Http;
 using Avalonia.Threading;
+using Microsoft.Extensions.Time.Testing;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
 using SICAFIN.Pruebas.Comun;
@@ -31,6 +33,23 @@ public sealed class AhorrosFase6Pruebas
     }
 
     [Fact]
+    public void EscriturasDeAhorroRequierenCapacidadesExplicitas()
+    {
+        using var canal = new CanalServicio(new HttpClientHandler());
+        using var apertura = new PantallaAperturaAhorroViewModel(canal);
+        using var bloqueos = new PantallaBloqueosCuentaViewModel(canal);
+        Assert.False(apertura.PuedeAbrirCuenta);
+        Assert.False(bloqueos.PuedeGestionarBloqueos);
+
+        var sesion = new ConstructorSesionEscritorio()
+            .ConCapacidades(CatalogoPermisos.AbrirCuentaDeAhorro, CatalogoPermisos.AplicarOrdenJudicialAUnaCuenta);
+        sesion.PrepararPantalla(apertura);
+        sesion.PrepararPantalla(bloqueos);
+        Assert.True(apertura.PuedeAbrirCuenta);
+        Assert.True(bloqueos.PuedeGestionarBloqueos);
+    }
+
+    [Fact]
     public void AperturaUsaPaginadorDeOchoYNavegaADestinos()
     {
         using var transporte = new HttpClientHandler();
@@ -54,13 +73,51 @@ public sealed class AhorrosFase6Pruebas
     }
 
     [Fact]
+    public async Task BusquedaSeDifere300MsYCancelaMientrasSeEscribe()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 15, 0, 0, TimeSpan.Zero));
+        using var transporte = new TransporteDebounceAhorro();
+        var sesion = new ConstructorSesionEscritorio().ConServidor(transporte).ConReloj(reloj);
+        using var canal = sesion.ConstruirCanal();
+        using var modelo = sesion.PrepararPantalla(new PantallaAperturaAhorroViewModel(canal));
+
+        modelo.Busqueda = "Ana";
+        reloj.Advance(TimeSpan.FromMilliseconds(299));
+        Assert.Equal(0, transporte.Consultas);
+
+        modelo.Busqueda = "Anabel";
+        reloj.Advance(TimeSpan.FromMilliseconds(299));
+        Assert.Equal(0, transporte.Consultas);
+
+        var espera = transporte.SiguienteConsulta();
+        reloj.Advance(TimeSpan.FromMilliseconds(1));
+        await espera.WaitAsync(TimeSpan.FromSeconds(5), ct);
+        Assert.Equal(1, transporte.Consultas);
+
+        modelo.Busqueda = " Anabel ";
+        reloj.Advance(TimeSpan.FromMilliseconds(300));
+        await Task.Yield();
+        Assert.Equal(1, transporte.Consultas);
+
+        modelo.Busqueda = "Inmediata";
+        await modelo.BuscarListadoCommand.ExecuteAsync(null);
+        Assert.Equal(2, transporte.Consultas);
+
+        reloj.Advance(TimeSpan.FromMilliseconds(300));
+        await Task.Yield();
+        Assert.Equal(2, transporte.Consultas);
+    }
+
+    [Fact]
     public Task BloqueosAbreModalContextualDeFila() => SesionAvalonia.EjecutarAsync(() =>
     {
         using var transporte = new HttpClientHandler();
         using var canal = new CanalServicio(transporte);
         canal.EstablecerSesion("sesion-bloqueos-prueba");
         using var modelo = new PantallaBloqueosCuentaViewModel(canal);
-        modelo.CambiarUsuario(Guid.CreateVersion7());
+        var sesion = new ConstructorSesionEscritorio().ConCapacidades(CatalogoPermisos.AplicarOrdenJudicialAUnaCuenta);
+        sesion.PrepararPantalla(modelo);
         Dispatcher.UIThread.RunJobs();
         Assert.True(modelo.PuedeEditar);
         var fila = new FilaBloqueoTabla("blq-1", "RETENCION_PLA", "TOTAL", "$ 10.00", "$ 10.00", "VIGENTE", "OF-1", "");
@@ -79,4 +136,45 @@ public sealed class AhorrosFase6Pruebas
 
         return Task.CompletedTask;
     });
+
+    private sealed class TransporteDebounceAhorro : HttpMessageHandler
+    {
+        private readonly Lock _sincronizacion = new();
+        private readonly Queue<TaskCompletionSource> _esperas = new();
+        private int _consultas;
+
+        public int Consultas
+        {
+            get
+            {
+                lock (_sincronizacion)
+                {
+                    return _consultas;
+                }
+            }
+        }
+
+        public Task SiguienteConsulta()
+        {
+            var espera = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_sincronizacion)
+            {
+                _esperas.Enqueue(espera);
+            }
+            return espera.Task;
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            lock (_sincronizacion)
+            {
+                _consultas++;
+                if (_esperas.Count > 0)
+                {
+                    _esperas.Dequeue().TrySetResult();
+                }
+            }
+            return Task.FromResult(ContratosGrpcPrueba.Enmarcar(new SICAFIN.Contratos.Socios.ListarCuentasAhorroRespuesta { Exito = true }));
+        }
+    }
 }

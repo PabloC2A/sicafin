@@ -5,7 +5,7 @@
              xmlns:diseno="using:SICAFIN.Escritorio.Controles.Diseno"
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
-             xmlns:material="using:Material.Icons.Avalonia"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoCuentaInstitucional"
              x:DataType="pan:FormularioCuentaInstitucional">
@@ -41,18 +41,10 @@
         <diseno:GrillaCamposAdaptativa AnchoColapso="510" ColumnasMaximas="3" ColumnSpacing="12" RowSpacing="10">
           <StackPanel Spacing="4">
             <TextBlock Text="RUC o cédula de nueva entidad (opcional)" Classes="etiqueta-campo" />
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-              <TextBox Grid.Column="0" Text="{Binding Pantalla.IdentificacionPersonaNuevaEntidad}" PlaceholderText="RUC/cédula nueva entidad (opcional)"
-                       AutomationProperties.Name="RUC o cédula de persona nueva entidad (opcional)">
-                <TextBox.KeyBindings><KeyBinding Gesture="Enter" Command="{Binding Pantalla.BuscarPersonaNuevaEntidadCommand}" /></TextBox.KeyBindings>
-              </TextBox>
-              <Button Grid.Column="1" VerticalAlignment="Bottom" Classes="boton-secundario"
-                      Command="{Binding Pantalla.BuscarPersonaNuevaEntidadCommand}" ToolTip.Tip="Buscar persona (Enter)"
-                      AutomationProperties.Name="Buscar persona">
-                <material:MaterialIcon Kind="Magnify" Width="18" Height="18" />
-              </Button>
-            </Grid>
-            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenPersonaNuevaEntidad}" />
+            <controles:BuscadorSocioPredictivo Modelo="{Binding Pantalla.BuscadorPersonaNuevaEntidad}"
+                                               AutomationProperties.Name="Buscar persona de nueva entidad por nombre, RUC o cédula" />
+            <prim:TextoResumenLinea Text="{Binding Pantalla.ResumenPersonaNuevaEntidad}"
+                                   IsVisible="{Binding Pantalla.ResumenPersonaNuevaEntidad, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           </StackPanel>
           <StackPanel Spacing="4">
             <TextBlock Text="Tipo de nueva entidad (opcional)" Classes="etiqueta-campo" />

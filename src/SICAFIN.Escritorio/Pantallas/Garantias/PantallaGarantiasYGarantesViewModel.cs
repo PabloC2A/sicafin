@@ -66,6 +66,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
     private readonly List<FilaGaranteRegistradoTabla> _garantes = [];
     private CancellationTokenSource? _busquedaPropietariaCts;
     private int _revisionBusquedaPropietaria;
+    private string? _textoPropietariaConfirmado;
 
     public PantallaGarantiasYGarantesViewModel(CanalServicio canal) : base(canal)
     {
@@ -74,9 +75,12 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
         BuscadorCreditoLiberacion = new BuscadorCreditoPredictivoViewModel(canal, credito => { CreditoLiberacionId = credito.CreditoId; return Task.CompletedTask; }, estado: "CANCELADO", alInvalidarSeleccion: InvalidarCreditoLiberacion);
         BuscadorSocioGarante = new BuscadorSocioPredictivoViewModel(canal, SeleccionarSocioGaranteAsync, TextoSocioGaranteEditadoAsync);
         BuscadorSocioGarante.PropertyChanged += AlCambiarTextoSocioGarante;
+        BuscadorPropietaria = new BuscadorSocioPredictivoViewModel(canal, SeleccionarPropietariaAsync, BuscarTextoPropietariaAsync);
+        BuscadorPropietaria.PropertyChanged += AlCambiarTextoPropietaria;
     }
 
     public BuscadorSocioPredictivoViewModel BuscadorSocioGarante { get; }
+    public BuscadorSocioPredictivoViewModel BuscadorPropietaria { get; }
     public BuscadorCreditoPredictivoViewModel BuscadorCreditoGarantia { get; }
     public BuscadorCreditoPredictivoViewModel BuscadorCreditoGarante { get; }
     public BuscadorCreditoPredictivoViewModel BuscadorCreditoLiberacion { get; }
@@ -171,7 +175,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
         ? $"{p.NombreCompleto} · ID {p.Identificacion}"
         : !string.IsNullOrWhiteSpace(PersonaPropietariaId)
             ? "Persona propietaria vinculada desde la sesión."
-            : "Busque a la persona propietaria por cédula o RUC.";
+            : string.Empty;
 
     public string ResumenGarantiaExistente => string.IsNullOrWhiteSpace(GarantiaExistenteId)
         ? "Registro nuevo (sin garantía previa vinculada)."
@@ -232,6 +236,46 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
         finally
         {
             Interlocked.CompareExchange(ref _busquedaPropietariaCts, null, consulta);
+        }
+    }
+
+    private Task SeleccionarPropietariaAsync(OpcionBusquedaSocio opcion)
+    {
+        if (string.IsNullOrWhiteSpace(opcion.PersonaId))
+        {
+            return Task.CompletedTask;
+        }
+
+        _textoPropietariaConfirmado = opcion.Identificacion;
+        BuscadorPropietaria.Texto = opcion.Identificacion;
+        IdentificacionPropietariaBusqueda = opcion.Identificacion;
+        PersonaPropietariaEncontrada = new SocioRapidoEncontrado(
+            opcion.PersonaId, opcion.NombreCompleto, opcion.Identificacion,
+            string.Empty,
+            opcion.SocioId, opcion.NumeroSocio, opcion.Estado);
+        PersonaPropietariaId = opcion.PersonaId;
+        return Task.CompletedTask;
+    }
+
+    private Task BuscarTextoPropietariaAsync(string texto)
+    {
+        IdentificacionPropietariaBusqueda = texto;
+        return string.IsNullOrWhiteSpace(texto)
+            ? Task.CompletedTask
+            : BuscarPersonaPropietariaCommand.ExecuteAsync(null);
+    }
+
+    private void AlCambiarTextoPropietaria(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName != nameof(BuscadorSocioPredictivoViewModel.Texto))
+        {
+            return;
+        }
+
+        if (!string.Equals(BuscadorPropietaria.Texto, _textoPropietariaConfirmado, StringComparison.Ordinal))
+        {
+            _textoPropietariaConfirmado = null;
+            IdentificacionPropietariaBusqueda = BuscadorPropietaria.Texto;
         }
     }
 
@@ -711,8 +755,10 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
     protected override void AlCambiarUsuario()
     {
         CancelarBusquedaPropietaria();
+        _textoPropietariaConfirmado = null;
         PersonaPropietariaEncontrada = SocioGaranteEncontrado = null;
         PersonaPropietariaId = SocioGaranteId = string.Empty;
+        BuscadorPropietaria.Texto = string.Empty;
         BuscadorSocioGarante.Texto = string.Empty;
         base.AlCambiarUsuario();
     }
@@ -721,6 +767,7 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
     {
         CancelarBusquedaPropietaria();
         BuscadorSocioGarante.PropertyChanged -= AlCambiarTextoSocioGarante;
+        BuscadorPropietaria.PropertyChanged -= AlCambiarTextoPropietaria;
         BuscadorCreditoGarantia.Dispose();
         BuscadorCreditoGarante.Dispose();
         BuscadorCreditoLiberacion.Dispose();
@@ -734,6 +781,8 @@ public sealed partial class PantallaGarantiasYGarantesViewModel : PantallaConCon
         BuscadorCreditoGarante.Limpiar();
         BuscadorCreditoLiberacion.Limpiar();
         IdentificacionPropietariaBusqueda = string.Empty;
+        _textoPropietariaConfirmado = null;
+        BuscadorPropietaria.Texto = string.Empty;
         PersonaPropietariaEncontrada = SocioGaranteEncontrado = null;
         CreditoGarantiaId = NumeroRegistro = PersonaPropietariaId = DescripcionGarantia =
             ValorAvaluoTexto = ValorRealizacionTexto = ValorCubiertoTexto = FechaAvaluo = Perito =

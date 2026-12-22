@@ -16,7 +16,9 @@
       <diseno:EncabezadoPagina
                                Titulo="Recaudación compuesta, aportaciones y fondos"
                                RutaNavegacion="Inicio › Institución › Caja y ventanilla › Recaudación compuesta y fondos"
-                               Subtitulo="Configure políticas de cuotas compuestas, distribuya recaudaciones multifuente y administre aportaciones patrimoniales y fondos institucionales." />
+                               Subtitulo="Configure políticas de cuotas compuestas, distribuya recaudaciones multifuente y administre aportaciones patrimoniales y fondos institucionales."
+                               ComandoRecargar="{Binding RecargarCommand}"
+                               EstaRecargando="{Binding Ocupado}" />
       <ui:FAProgressRing x:Name="ProgresoOperacion" IsActive="{Binding Ocupado}" Width="22" Height="22"
                          AutomationProperties.Name="Procesando recaudación" AutomationProperties.LiveSetting="Polite"
                          HorizontalAlignment="Left" IsVisible="{Binding Ocupado}" />
@@ -35,14 +37,7 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Políticas activas de cuota compuesta" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                  <TextBox Text="{Binding FiltroPoliticas, Mode=TwoWay}" PlaceholderText="Buscar en la lista" AutomationProperties.Name="Buscar Políticas activas de cuota compuesta" />
-                  <Button Grid.Column="1" Classes="boton-secundario"
-                          Command="{Binding ListarPoliticasActivasCommand}"
-                          AutomationProperties.Name="Consultar políticas activas">
-                    <prim:EtiquetaIcono Icono="Refresh" Texto="Consultar políticas activas" TamanoIcono="16" />
-                  </Button>
-                </Grid>
+                <TextBox Text="{Binding FiltroPoliticas, Mode=TwoWay}" PlaceholderText="Buscar en la lista" AutomationProperties.Name="Buscar Políticas activas de cuota compuesta" />
                 <tablas:TablaEstandar AnchoMinimoContenido="840" IsVisible="{Binding TablaPoliticas.Paginador.HayResultados}">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="120,1.5*,130,135,180" ColumnSpacing="8">
@@ -96,14 +91,7 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Productos de aportación" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                  <TextBox Text="{Binding FiltroProductos, Mode=TwoWay}" PlaceholderText="Buscar en la lista" AutomationProperties.Name="Buscar Productos de aportación" />
-                  <Button Grid.Column="1" Classes="boton-secundario"
-                          Command="{Binding ListarProductosAportacionCommand}"
-                          AutomationProperties.Name="Listar productos">
-                    <prim:EtiquetaIcono Icono="Refresh" Texto="Listar productos" TamanoIcono="16" />
-                  </Button>
-                </Grid>
+                <TextBox Text="{Binding FiltroProductos, Mode=TwoWay}" PlaceholderText="Buscar en la lista" AutomationProperties.Name="Buscar Productos de aportación" />
                 <tablas:TablaEstandar AnchoMinimoContenido="840" IsVisible="{Binding TablaProductosAportacion.Paginador.HayResultados}">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="120,1.5*,130,135,180" ColumnSpacing="8">
@@ -196,14 +184,7 @@
             <Border Classes="tarjeta">
               <StackPanel Spacing="12">
                 <TextBlock Text="Fondos institucionales activos" Classes="encabezado-tarjeta" AutomationProperties.HeadingLevel="2" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                  <TextBox Text="{Binding FiltroFondos, Mode=TwoWay}" PlaceholderText="Buscar en la lista" AutomationProperties.Name="Buscar Fondos institucionales activos" />
-                  <Button Grid.Column="1" Classes="boton-secundario"
-                          Command="{Binding ListarFondosCommand}"
-                          AutomationProperties.Name="Listar fondos">
-                    <prim:EtiquetaIcono Icono="Refresh" Texto="Listar fondos" TamanoIcono="16" />
-                  </Button>
-                </Grid>
+                <TextBox Text="{Binding FiltroFondos, Mode=TwoWay}" PlaceholderText="Buscar en la lista" AutomationProperties.Name="Buscar Fondos institucionales activos" />
                 <tablas:TablaEstandar AnchoMinimoContenido="840" IsVisible="{Binding TablaFondos.Paginador.HayResultados}">
               <tablas:TablaEstandar.Encabezado>
                 <Grid ColumnDefinitions="120,1.5*,130,135,180,52" ColumnSpacing="8">

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Input.Raw;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SICAFIN.Escritorio.Controles.Formularios;
@@ -13,8 +14,10 @@ namespace SICAFIN.Pruebas.Escritorio;
 [Trait("Categoria", "Escritorio")]
 public sealed class CampoFechaFase1Pruebas
 {
-    [Fact]
-    public Task Calendario_MantienePopupTrasNavegarPorAnioYLoCierraAlElegirDia() =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Calendario_MantienePopupTrasNavegarPorAnioYLoCierraAlElegirDia(bool simularCierre) =>
         SesionAvalonia.Ejecutar(() =>
         {
             var campo = new CampoFecha { DisplayDate = new DateTime(2026, 6, 1) };
@@ -69,12 +72,38 @@ public sealed class CampoFechaFase1Pruebas
                 Assert.True(EsVisualDe(botonMes, objetivoMes), $"El punto calculado para el mes impactó en {objetivoMes?.GetType().Name ?? "nulo"}.");
                 ventana.MouseMove(puntoMes.Value);
                 ventana.MouseDown(puntoMes.Value, Avalonia.Input.MouseButton.Left);
-                ventana.MouseUp(puntoMes.Value, Avalonia.Input.MouseButton.Left);
+                var cierres = 0;
+                if (simularCierre)
+                {
+                    calendario.DisplayDate = new DateTime(2026, 4, 1);
+                    calendario.DisplayMode = CalendarMode.Month;
+                    var popup = Assert.Single(campo.GetVisualDescendants().OfType<Popup>());
+                    campo.CalendarClosed += (_, _) => cierres++;
+                    using var puntero = new Pointer(1, PointerType.Mouse, true);
+                    var propiedades = new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased);
+                    calendario.RaiseEvent(new PointerReleasedEventArgs(calendario, puntero, ventana, puntoMes.Value, 0,
+                        propiedades, KeyModifiers.None, MouseButton.Left));
+                    popup.IsOpen = false;
+                }
+                else
+                {
+                    ventana.MouseUp(puntoMes.Value, Avalonia.Input.MouseButton.Left);
+                }
+
                 Dispatcher.UIThread.RunJobs();
+                Assert.Equal(simularCierre ? 1 : 0, cierres);
 
                 Assert.Equal(CalendarMode.Month, calendario.DisplayMode);
                 Assert.Equal(4, calendario.DisplayDate.Month);
                 Assert.True(campo.IsDropDownOpen);
+
+                if (simularCierre)
+                {
+                    ventana.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, string.Empty);
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.False(campo.IsDropDownOpen);
+                    return true;
+                }
 
                 var dia = Assert.Single(calendario.GetVisualDescendants().OfType<CalendarDayButton>(), boton => boton.Content?.ToString() == "15");
                 var puntoDia = dia.TranslatePoint(new Point(dia.Bounds.Width / 2, dia.Bounds.Height / 2), ventana);

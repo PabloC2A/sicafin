@@ -124,7 +124,7 @@ public sealed partial class PantallaReportesResuViewModel : PantallaOperativaVie
 
     protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) =>
         UsuarioActualId is not null && !ct.IsCancellationRequested && ConsultarResuCommand.CanExecute(null)
-            ? ConsultarResuCommand.ExecuteAsync(null)
+            ? ConsultarResuAsync(ct)
             : Task.CompletedTask;
 
     [RelayCommand]

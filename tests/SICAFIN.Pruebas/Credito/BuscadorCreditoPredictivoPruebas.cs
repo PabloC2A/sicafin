@@ -20,7 +20,7 @@ public sealed class BuscadorCreditoPredictivoPruebas
         OpcionBusquedaCredito? elegida = null;
         string? busqueda = null;
         var invalidaciones = 0;
-        var modelo = new BuscadorCreditoPredictivoViewModel(
+        using var modelo = new BuscadorCreditoPredictivoViewModel(
             canal,
             opcion => { elegida = opcion; return Task.CompletedTask; },
             texto => { busqueda = texto; return Task.CompletedTask; },
@@ -50,7 +50,7 @@ public sealed class BuscadorCreditoPredictivoPruebas
         {
             using var canal = new ConstructorSesionEscritorio().ConstruirCanal();
             var busqueda = false;
-            var modelo = new BuscadorCreditoPredictivoViewModel(canal, _ => Task.CompletedTask,
+            using var modelo = new BuscadorCreditoPredictivoViewModel(canal, _ => Task.CompletedTask,
                 _ => { busqueda = true; return Task.CompletedTask; });
             modelo.EstablecerTexto("CRE-001");
             var control = new BuscadorCreditoPredictivo { Modelo = modelo };
@@ -128,7 +128,7 @@ public sealed class BuscadorCreditoPredictivoPruebas
         {
             using var canal = new ConstructorSesionEscritorio().ConstruirCanal();
             string? consulta = null;
-            var modelo = new BuscadorCreditoPredictivoViewModel(canal, _ => Task.CompletedTask,
+            using var modelo = new BuscadorCreditoPredictivoViewModel(canal, _ => Task.CompletedTask,
                 texto => { consulta = texto; return Task.CompletedTask; });
             var control = new BuscadorCreditoPredictivo { Modelo = modelo };
             var ventana = new Window { Content = control, Width = 520, Height = 180 };
@@ -156,7 +156,7 @@ public sealed class BuscadorCreditoPredictivoPruebas
             using var canal = new ConstructorSesionEscritorio().ConstruirCanal();
             OpcionBusquedaCredito? elegida = null;
             string? consulta = null;
-            var modelo = new BuscadorCreditoPredictivoViewModel(canal,
+            using var modelo = new BuscadorCreditoPredictivoViewModel(canal,
                 opcion => { elegida = opcion; return Task.CompletedTask; },
                 texto => { consulta = texto; return Task.CompletedTask; });
             var opcion = new OpcionBusquedaCredito("id-interno", "CRE-001", "Ana Pérez", "***4065",

@@ -92,6 +92,17 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        if (MostrarDialogoConexion)
+        {
+            _revisionConexion++;
+            ReintentarConexionCommand.Cancel();
+            if (_canal?.HayComandoEscrituraSinResolver == true)
+            {
+                MensajeConexion = "Hay una operación de escritura sin resolver. Verifique su resultado antes de cerrar sesión.";
+                return;
+            }
+        }
+
         if (_canal is not null)
         {
             try

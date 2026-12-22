@@ -14,6 +14,15 @@ namespace SICAFIN.Pruebas.Nucleo;
 [Trait("Categoria", "Escritorio")]
 public sealed class CanalServicioPruebas
 {
+    [Fact]
+    public void FalloTlsNoSeClasificaComoDesconexionDeRed()
+    {
+        var fallo = new HttpRequestException(HttpRequestError.SecureConnectionError, "Conexión segura no disponible.");
+        var rpc = new RpcException(new Status(StatusCode.Internal, "Error de transporte.", fallo));
+        Assert.False(CanalServicio.EsFalloDeConexion(rpc));
+        var red = new HttpRequestException(HttpRequestError.ConnectionError, "Red no disponible.");
+        Assert.True(CanalServicio.EsFalloDeConexion(new RpcException(new Status(StatusCode.Internal, "Error de red.", red))));
+    }
     [Theory]
     [InlineData(2000)]
     [InlineData(2099)]

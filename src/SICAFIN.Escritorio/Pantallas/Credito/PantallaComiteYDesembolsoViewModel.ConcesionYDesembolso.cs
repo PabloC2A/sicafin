@@ -28,6 +28,8 @@ public sealed partial class PantallaComiteYDesembolsoViewModel
             FormatosOperativos.FormatearPorcentaje(millonesimas),
             etiqueta));
         GaranteEncontrado = null;
+        _textoGaranteConfirmado = null;
+        BuscadorGarante.Texto = string.Empty;
         IdentificacionGaranteBusqueda = string.Empty;
         SocioGarantePropuestoId = PctBloqueoGaranteTexto = string.Empty;
     }

@@ -12,7 +12,9 @@
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Listado de créditos" RutaNavegacion="Inicio › Institución › Créditos › Listado"
-                               Subtitulo="Consulte la cartera y las solicitudes de crédito." />
+                               Subtitulo="Consulte la cartera y las solicitudes de crédito."
+                               ComandoRecargar="{Binding BuscarCommand}"
+                               EstaRecargando="{Binding Cargando}" />
       <Border Classes="superficie-tabla" Padding="16,12">
         <StackPanel Spacing="10">
           <WrapPanel ItemSpacing="12" LineSpacing="8">

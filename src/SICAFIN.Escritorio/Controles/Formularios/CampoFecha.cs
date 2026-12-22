@@ -16,6 +16,7 @@ public sealed class CampoFecha : CalendarDatePicker
     private TopLevel? _anfitrion;
     private CalendarMode _modoNavegacion = CalendarMode.Month;
     private bool _navegacionPendiente;
+    private bool _punteroCalendarioPresionado;
     private bool _interaccionCalendarioPendiente;
     private bool _partesConectadas;
     private bool _adjunto;
@@ -58,6 +59,7 @@ public sealed class CampoFecha : CalendarDatePicker
         _adjunto = false;
         _generacionPlantilla++;
         _navegacionPendiente = false;
+        _punteroCalendarioPresionado = false;
         _interaccionCalendarioPendiente = false;
         _tokenNavegacion++;
         DesconectarPartes();
@@ -78,16 +80,20 @@ public sealed class CampoFecha : CalendarDatePicker
 
     private void AlCerrarConEscape(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Escape || e.KeyModifiers != KeyModifiers.None || !IsDropDownOpen)
+        if (e.Key != Key.Escape || e.KeyModifiers != KeyModifiers.None)
         {
             return;
         }
 
         _navegacionPendiente = false;
+        _punteroCalendarioPresionado = false;
         _interaccionCalendarioPendiente = false;
         _tokenNavegacion++;
-        SetCurrentValue(IsDropDownOpenProperty, false);
-        e.Handled = true;
+        if (IsDropDownOpen)
+        {
+            SetCurrentValue(IsDropDownOpenProperty, false);
+            e.Handled = true;
+        }
     }
 
     private void ConectarPartes()
@@ -143,7 +149,17 @@ public sealed class CampoFecha : CalendarDatePicker
 
     private void AlPulsarCalendario(object? sender, PointerEventArgs e)
     {
-        _navegacionPendiente = false;
+        _punteroCalendarioPresionado = e.RoutedEvent == PointerPressedEvent;
+        if (_punteroCalendarioPresionado)
+        {
+            _navegacionPendiente = false;
+            _tokenNavegacion++;
+        }
+        else if (_navegacionPendiente)
+        {
+            LimpiarNavegacionAlFinalizarEvento();
+        }
+
         _interaccionCalendarioPendiente = true;
         LimpiarInteraccionPendienteAlFinalizarEvento();
     }
@@ -155,9 +171,10 @@ public sealed class CampoFecha : CalendarDatePicker
             return;
         }
 
-        _navegacionPendiente = false;
         if (e.Key == Key.Escape)
         {
+            _navegacionPendiente = false;
+            _punteroCalendarioPresionado = false;
             _interaccionCalendarioPendiente = false;
             _tokenNavegacion++;
             return;
@@ -181,22 +198,29 @@ public sealed class CampoFecha : CalendarDatePicker
 
     private void AlCambiarModoCalendario(object? sender, CalendarModeChangedEventArgs e)
     {
-        if (sender is Calendar calendario && IsDropDownOpen && _interaccionCalendarioPendiente)
+        if (sender is Calendar calendario && IsDropDownOpen && (_interaccionCalendarioPendiente || _punteroCalendarioPresionado))
         {
             _modoNavegacion = calendario.DisplayMode;
             _navegacionPendiente = true;
             _interaccionCalendarioPendiente = false;
-            var tokenNavegacion = ++_tokenNavegacion;
-            var generation = _generacionPlantilla;
-            var calendarioActual = calendario;
-            Dispatcher.UIThread.Post(() =>
-            {
-                if (_generacionPlantilla == generation && _tokenNavegacion == tokenNavegacion && ReferenceEquals(_calendario, calendarioActual) && IsDropDownOpen)
-                {
-                    _navegacionPendiente = false;
-                }
-            });
+            _tokenNavegacion++;
+            LimpiarNavegacionAlFinalizarEvento();
         }
+    }
+
+    private void LimpiarNavegacionAlFinalizarEvento()
+    {
+        var tokenNavegacion = _tokenNavegacion;
+        var generation = _generacionPlantilla;
+        var calendarioActual = _calendario;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_generacionPlantilla == generation && _tokenNavegacion == tokenNavegacion
+                && ReferenceEquals(_calendario, calendarioActual) && IsDropDownOpen && !_punteroCalendarioPresionado)
+            {
+                _navegacionPendiente = false;
+            }
+        });
     }
 
     private void AlCerrarCalendario(object? sender, EventArgs e)
@@ -210,12 +234,12 @@ public sealed class CampoFecha : CalendarDatePicker
         var tokenNavegacion = ++_tokenNavegacion;
         var generation = _generacionPlantilla;
         var calendarioActual = _calendario;
-        SetCurrentValue(IsDropDownOpenProperty, true);
         Dispatcher.UIThread.Post(() =>
         {
-            if (_adjunto && _generacionPlantilla == generation && _tokenNavegacion == tokenNavegacion && IsDropDownOpen && ReferenceEquals(_calendario, calendarioActual))
+            if (_adjunto && _generacionPlantilla == generation && _tokenNavegacion == tokenNavegacion && ReferenceEquals(_calendario, calendarioActual))
             {
-                calendarioActual!.DisplayMode = _modoNavegacion;
+                SetCurrentValue(IsDropDownOpenProperty, true);
+                calendarioActual.DisplayMode = _modoNavegacion;
             }
         });
     }

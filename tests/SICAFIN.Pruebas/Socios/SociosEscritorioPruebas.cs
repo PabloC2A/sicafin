@@ -1,4 +1,5 @@
-﻿using System.Net.Http;
+﻿using System.ComponentModel;
+using System.Net.Http;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -9,6 +10,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentAvalonia.UI.Controls;
 using Google.Protobuf;
+using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Contratos.Socios;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Controles;
@@ -861,6 +863,101 @@ public sealed class SociosEscritorioPruebas
         Assert.Empty(modelo.ResumenPersonaSeleccionada);
     }
 
+    [Fact]
+    public async Task Padron_BusquedaSeDifere300MsYCancelaMientrasSeEscribe()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reloj = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 15, 0, 0, TimeSpan.Zero));
+        using var transporte = new TransporteDebouncePadron();
+        var sesion = new ConstructorSesionEscritorio().ConServidor(transporte).ConReloj(reloj);
+        using var canal = sesion.ConstruirCanal();
+        using var modelo = sesion.PrepararPantalla(new PantallaSociosViewModel(canal));
+        var consultaCompletada = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void AlCambiarEstado(object? _, PropertyChangedEventArgs args)
+        {
+            if (args.PropertyName == nameof(PantallaSociosViewModel.CargandoPadron)
+                && !modelo.CargandoPadron && modelo.PadronConsultado)
+            {
+                consultaCompletada.TrySetResult();
+            }
+        }
+        modelo.PropertyChanged += AlCambiarEstado;
+        try
+        {
+            modelo.Buscador.Texto = "Ana";
+            reloj.Advance(TimeSpan.FromMilliseconds(299));
+            Assert.Equal(0, transporte.Consultas);
+
+            modelo.Buscador.Texto = "Anabel";
+            reloj.Advance(TimeSpan.FromMilliseconds(299));
+            Assert.Equal(0, transporte.Consultas);
+
+            var espera = transporte.SiguienteConsulta();
+            reloj.Advance(TimeSpan.FromMilliseconds(1));
+            await espera.WaitAsync(TimeSpan.FromSeconds(5), ct);
+            await consultaCompletada.Task.WaitAsync(TimeSpan.FromSeconds(5), ct);
+            Assert.Equal(1, transporte.Consultas);
+
+            modelo.Buscador.Texto = " Anabel ";
+            reloj.Advance(TimeSpan.FromMilliseconds(300));
+            await Task.Yield();
+            Assert.Equal(1, transporte.Consultas);
+
+            modelo.BusquedaPadron = "Inmediata";
+            await modelo.Buscador.BuscarTextoAsync("Inmediata");
+            Assert.Equal(2, transporte.Consultas);
+
+            reloj.Advance(TimeSpan.FromMilliseconds(300));
+            await Task.Yield();
+            Assert.Equal(2, transporte.Consultas);
+        }
+        finally
+        {
+            modelo.PropertyChanged -= AlCambiarEstado;
+        }
+    }
+
+    private sealed class TransporteDebouncePadron : HttpMessageHandler
+    {
+        private readonly Lock _sincronizacion = new();
+        private readonly Queue<TaskCompletionSource> _esperas = new();
+        private int _consultas;
+
+        public int Consultas
+        {
+            get
+            {
+                lock (_sincronizacion)
+                {
+                    return _consultas;
+                }
+            }
+        }
+
+        public Task SiguienteConsulta()
+        {
+            var espera = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_sincronizacion)
+            {
+                _esperas.Enqueue(espera);
+            }
+            return espera.Task;
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            lock (_sincronizacion)
+            {
+                _consultas++;
+                if (_esperas.Count > 0)
+                {
+                    _esperas.Dequeue().TrySetResult();
+                }
+            }
+            return Task.FromResult(ContratosGrpcPrueba.Enmarcar(new ListarPadronSociosRespuesta { Exito = true }));
+        }
+    }
+
     internal sealed class TransporteSocios : HttpMessageHandler
     {
         public string? UltimaBusquedaPadron { get; private set; }
@@ -978,6 +1075,28 @@ public sealed class SociosEscritorioPruebas
                         ("estado", "ACTIVA"),
                         ("saldo_disponible_centavos", UltimoDepositoInicialCentavos),
                         ("fecha_apertura", "2026-12-07")))));
+            }
+
+            if (ruta.EndsWith("/ListarCuentasAhorro", StringComparison.Ordinal))
+            {
+                var resp = ContratosGrpcPrueba.Crear(
+                    "Socios.ListarCuentasAhorroRespuesta",
+                    ("exito", true),
+                    ("total_registros", 1),
+                    ("pagina", 1),
+                    ("tamano_pagina", 8));
+                ContratosGrpcPrueba.Agregar(
+                    resp,
+                    "cuentas",
+                    ContratosGrpcPrueba.Crear(
+                        "Socios.CuentaAhorroPadronResumen",
+                        ("cuenta_ahorro_id", CuentaAhorroId),
+                        ("socio_id", SocioId),
+                        ("numero_cuenta", "AHO-0001"),
+                        ("titular_nombre", "Ana P\u00e9rez"),
+                        ("estado", "ACTIVA"),
+                        ("fecha_apertura", "2026-12-07")));
+                return ContratosGrpcPrueba.Enmarcar(resp);
             }
 
             if (ruta.EndsWith("/ConsultarBloqueosCuenta", StringComparison.Ordinal))

@@ -67,6 +67,9 @@ public sealed partial class PantallaHistorialAuditoriaViewModel : PantallaOperat
     [ObservableProperty] public partial string DetalleSeleccionado { get; private set; } = string.Empty;
     [ObservableProperty] public partial string ConfirmacionExportacion { get; private set; } = string.Empty;
 
+    /// <inheritdoc />
+    protected override Task CargarInicialAlAbrirAsync(CancellationToken ct) => ConsultarHistorialAsync(ct);
+
     [RelayCommand]
     private Task ConsultarHistorialAsync(CancellationToken ct)
     {

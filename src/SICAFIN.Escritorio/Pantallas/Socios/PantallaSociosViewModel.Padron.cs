@@ -136,8 +136,18 @@ public sealed partial class PantallaSociosViewModel : IPaginable
 
     private Task BuscarPadronTextoAsync(string texto)
     {
+        _debouncePadron.Cancelar();
         BusquedaPadron = texto;
         return ConsultarPadronCommand.ExecuteAsync(null);
+    }
+
+    private Task BuscarPadronPorDebounceAsync(string texto)
+    {
+        var estado = EstadoPadron?.Codigo ?? string.Empty;
+        return string.Equals(texto.Trim(), _busquedaAplicada, StringComparison.Ordinal)
+            && string.Equals(estado, _estadoAplicado, StringComparison.Ordinal)
+            ? Task.CompletedTask
+            : BuscarPadronTextoAsync(texto);
     }
 
     partial void OnBusquedaPadronChanged(string value)
@@ -187,9 +197,12 @@ public sealed partial class PantallaSociosViewModel : IPaginable
         fila is not null && FilasPadron.Contains(fila) && !ct.IsCancellationRequested
             ? AbrirFichaSugeridaAsync(OpcionBusquedaSocio.DesdePadron(fila.Socio)) : Task.CompletedTask;
 
-    private Task AbrirFichaSugeridaAsync(OpcionBusquedaSocio opcion) =>
-        PuedeGestionarPersona && !MostrarAltaPersona && PuedeEditar
+    private Task AbrirFichaSugeridaAsync(OpcionBusquedaSocio opcion)
+    {
+        _debouncePadron.Cancelar();
+        return PuedeGestionarPersona && !MostrarAltaPersona && PuedeEditar
             ? NavegarAsync(DestinoSocios.Ficha, opcion) : Task.CompletedTask;
+    }
 
     [RelayCommand]
     private Task AbrirBajaPadronAsync(FilaPadronSocio? fila) =>
@@ -203,6 +216,7 @@ public sealed partial class PantallaSociosViewModel : IPaginable
             return;
         }
 
+        _debouncePadron.Cancelar();
         var version = VersionSesion;
         CargandoPadron = true;
         ErrorPadron = null;
@@ -278,6 +292,7 @@ public sealed partial class PantallaSociosViewModel : IPaginable
 
     private void ReiniciarPadron()
     {
+        _debouncePadron.Cancelar();
         _suprimirConsultaEstado = true;
         try
         {

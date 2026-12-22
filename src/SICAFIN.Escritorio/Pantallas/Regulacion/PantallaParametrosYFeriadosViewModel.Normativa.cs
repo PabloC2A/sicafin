@@ -132,6 +132,7 @@ public partial class PantallaParametrosYFeriadosViewModel
             ArticuloId = articulo,
         };
 
+        var confirmado = false;
         await EscribirAsync(
             "D12.FijarTasaMaximaSegmento",
             (id, token) =>
@@ -144,11 +145,12 @@ public partial class PantallaParametrosYFeriadosViewModel
             {
                 ResumenOperacion = $"Tasa máxima {FormatosOperativos.FormatearPorcentaje(r.TasaMaxima.TasaEfectivaMaximaMillonesimas)} para segmento {r.TasaMaxima.CodigoSegmento} desde {FechaVisible.Formatear(r.TasaMaxima.VigenteDesde)}.";
                 AvisarExito("Tasa máxima fijada.");
+                confirmado = true;
                 CerrarFormularioFlotanteAlExito();
             },
             ct);
 
-        if (TipoMensaje == TipoNotificacion.Exito && !ct.IsCancellationRequested)
+        if (confirmado && !ct.IsCancellationRequested)
         {
             await RecargarTrasGuardarAsync(ct);
         }
@@ -200,6 +202,7 @@ public partial class PantallaParametrosYFeriadosViewModel
             }
         }
 
+        var confirmado = false;
         await EscribirAsync(
             "D12.RegistrarMedidaAlivio",
             (id, token) =>
@@ -212,11 +215,12 @@ public partial class PantallaParametrosYFeriadosViewModel
             {
                 ResumenOperacion = $"Medida de alivio {r.Medida.CodigoReporte} registrada ({r.Medida.AplicableDesde}..{r.Medida.AplicableHasta}).";
                 AvisarExito("Medida de alivio registrada.");
+                confirmado = true;
                 CerrarFormularioFlotanteAlExito();
             },
             ct);
 
-        if (TipoMensaje == TipoNotificacion.Exito && !ct.IsCancellationRequested)
+        if (confirmado && !ct.IsCancellationRequested)
         {
             await RecargarTrasGuardarAsync(ct);
         }
@@ -249,6 +253,7 @@ public partial class PantallaParametrosYFeriadosViewModel
             ArticuloId = articulo.ToString("D"),
         };
 
+        var confirmado = false;
         await EscribirAsync(
             "D12.VersionarRequisitoCargo",
             (id, token) =>
@@ -261,11 +266,12 @@ public partial class PantallaParametrosYFeriadosViewModel
             {
                 ResumenOperacion = $"Requisito para {r.Requisito.Cargo} vigente desde {FechaVisible.Formatear(r.Requisito.VigenteDesde)}.";
                 AvisarExito("Requisito de cargo versionado.");
+                confirmado = true;
                 CerrarFormularioFlotanteAlExito();
             },
             ct);
 
-        if (TipoMensaje == TipoNotificacion.Exito && !ct.IsCancellationRequested)
+        if (confirmado && !ct.IsCancellationRequested)
         {
             await RecargarTrasGuardarAsync(ct);
         }

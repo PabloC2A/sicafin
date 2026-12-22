@@ -1,10 +1,12 @@
 ﻿using System.Data.Common;
 using System.Globalization;
 using SICAFIN.Aplicacion.Comun;
+using SICAFIN.Aplicacion.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos;
 using SICAFIN.Aplicacion.Puertos.ControlAcceso;
 using SICAFIN.Aplicacion.Puertos.Regulacion;
 using SICAFIN.Dominio.Comun;
+using SICAFIN.Dominio.ControlAcceso;
 
 namespace SICAFIN.Aplicacion.Regulacion;
 
@@ -16,6 +18,7 @@ public sealed class ServicioConsultarTasasAlivioYRequisitos(
     IUnidadDeTrabajo unidad,
     ISesion sesion,
     ISesionUsuarioRepositorio sesiones,
+    IUsuarioAccesoRepositorio usuarios,
     IConsultarTasasAlivioYRequisitosRepositorio repositorio,
     ITraductorErrores traductor,
     TimeProvider? reloj = null)
@@ -23,9 +26,7 @@ public sealed class ServicioConsultarTasasAlivioYRequisitos(
     private static readonly string[] PermisosLectura =
     [
         ServicioVersionarParametroNormativo.PermisoVersionarParametroNormativo,
-        "d13.institucion.ver",
         "institucion.configurar_capacidades",
-        "d12.versionar_parametro_normativo:lectura",
     ];
 
     private readonly TimeProvider _reloj = reloj ?? TimeProvider.System;
@@ -67,6 +68,14 @@ public sealed class ServicioConsultarTasasAlivioYRequisitos(
         try
         {
             await using var tx = await unidad.Iniciar(ct).ConfigureAwait(false);
+            var usuario = await usuarios.ObtenerPorId(tx, usuarioId, ct).ConfigureAwait(false);
+            if (usuario is null || usuario.Estado != EstadoUsuario.Activo)
+            {
+                await tx.Deshacer(ct).ConfigureAwait(false);
+                return RespuestaAplicacion.Fallo<TasasAlivioYRequisitosConsulta>(
+                    "E-SEG-SESION", "El usuario de la sesión no está activo.");
+            }
+
             var acceso = await sesiones.ObtenerRolesYPermisos(tx, usuarioId, ct).ConfigureAwait(false);
             var autorizado = acceso.Roles.Contains("AUDITOR", StringComparer.Ordinal)
                 || PermisosLectura.Any(p => PoliticaAutorizacion.PermisoEfectivo(

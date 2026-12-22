@@ -16,7 +16,9 @@
       <diseno:EncabezadoPagina
                                Titulo="Productos de crédito"
                                RutaNavegacion="Inicio › Administración › Productos › Productos de crédito"
-                               Subtitulo="Defina, active, suspenda o retire productos de crédito con su segmento y evaluación de riesgo.">
+                               Subtitulo="Defina, active, suspenda o retire productos de crédito con su segmento y evaluación de riesgo."
+                               ComandoRecargar="{Binding ConsultarProductosCommand}"
+                               EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <Button Classes="boton-primario"
                   Command="{Binding AbrirDefinirProductoCommand}" IsEnabled="{Binding PuedeEscribir}"
@@ -26,7 +28,7 @@
         </diseno:EncabezadoPagina.AccionesAdicionales>
       </diseno:EncabezadoPagina>
       <Border Classes="tarjeta" IsEnabled="{Binding PuedeEditar}">
-        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
           <form:CampoBusqueda Grid.Column="0"
                               TextoBusqueda="{Binding TextoBusqueda, Mode=TwoWay}"
                               MarcadorPosicion="Buscar por código, nombre o método…"
@@ -34,11 +36,6 @@
                               ComandoBuscar="{Binding ConsultarProductosCommand}" />
           <CheckBox Grid.Column="1" VerticalAlignment="Center" Content="Solo activos"
                     IsChecked="{Binding SoloActivos, Mode=TwoWay}" />
-          <Button Grid.Column="2" Classes="boton-secundario"
-                  Command="{Binding ConsultarProductosCommand}"
-                  AutomationProperties.Name="Consultar productos">
-            <prim:EtiquetaIcono Icono="Refresh" Texto="Consultar productos" TamanoIcono="16" />
-          </Button>
         </Grid>
       </Border>
       <ui:FAProgressRing Width="22" Height="22" HorizontalAlignment="Left"

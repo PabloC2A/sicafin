@@ -222,7 +222,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel : Pantalla
     partial void OnIdentificacionPersonaBusquedaChanged(string value)
     {
         BuscarPersonaCommand.Cancel();
-        PersonaId = NombrePersonaEncontrada = string.Empty;
+        PersonaId = SocioId = NombrePersonaEncontrada = string.Empty;
     }
 
     partial void OnIdentificacionEvalBusquedaChanged(string value)
@@ -337,7 +337,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel : Pantalla
                 () => BuscadorContraparte.Texto,
                 socio =>
                 {
-                    _textoContraparteConfirmado = BuscadorContraparte.Texto;
+                    _textoContraparteConfirmado = texto;
                     PersonaId = socio.PersonaId;
                     SocioId = socio.SocioId ?? string.Empty;
                     NombrePersonaEncontrada = socio.NombreCompleto;
@@ -397,8 +397,9 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel : Pantalla
                 () => BuscadorEvaluacion.Texto,
                 socio =>
                 {
-                    _textoEvaluacionConfirmado = BuscadorEvaluacion.Texto;
+                    _textoEvaluacionConfirmado = texto;
                     EvalPersonaId = socio.PersonaId;
+                    EvalSocioId = string.Empty;
                     if (socio.EsSocio && !string.IsNullOrWhiteSpace(socio.SocioId))
                     {
                         EvalSocioId = socio.SocioId;
@@ -449,6 +450,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel : Pantalla
 
     private async Task CargarListasControlAsync(CancellationToken ct)
     {
+        var version = VersionSesion;
         try
         {
             using var llamada = Cliente.ConsultarElementosDeLavadoAsync(
@@ -456,7 +458,7 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel : Pantalla
                 deadline: Plazo(),
                 cancellationToken: ct);
             var respuesta = await llamada.ResponseAsync;
-            if (ct.IsCancellationRequested || !respuesta.Exito)
+            if (ct.IsCancellationRequested || !EsSesionVigente(version) || !respuesta.Exito)
             {
                 return;
             }
@@ -493,9 +495,9 @@ public sealed partial class PantallaDebidaDiligenciaYLicitudViewModel : Pantalla
                 _actualizandoLista = false;
             }
         }
-        catch (RpcException)
+        catch (RpcException error)
         {
-            // No bloquea la apertura de la pantalla si el catálogo de listas no está disponible.
+            System.Diagnostics.Trace.TraceWarning("No se pudieron cargar las listas de control: {0}.", error.StatusCode);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

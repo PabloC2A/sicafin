@@ -55,6 +55,9 @@ public sealed partial class PantallaContabilidadViewModel
     private string _moduloMatrizAplicado = string.Empty;
     private bool _matrizConsultada;
     private bool _planModificadoPendienteReconsulta;
+    private readonly DebouncerConsulta _debouncePlanCuentas;
+    private readonly DebouncerConsulta _debounceMatrizContable;
+    private bool _omitiendoDebounceContable;
 
     /// <summary>Paginador de cuentas contables consultadas (8 filas por hoja).</summary>
     public PaginadorLista<FilaPlanCuentaTabla> PaginadorPlanCuentas { get; } = new(8);
@@ -142,9 +145,50 @@ public sealed partial class PantallaContabilidadViewModel
         }
     }
 
+    partial void OnBusquedaPlanCuentasChanged(string value) => ProgramarConsultaPlanPorCambio();
+    partial void OnSoloVigentesPlanChanged(bool value) => ProgramarConsultaPlanPorCambio();
+    partial void OnSoloMovimientoPlanChanged(bool value) => ProgramarConsultaPlanPorCambio();
+    partial void OnBusquedaMatrizContableChanged(string value) => ProgramarConsultaMatrizPorCambio();
+    partial void OnModuloFiltroMatrizChanged(string value) => ProgramarConsultaMatrizPorCambio();
+
+    private void ProgramarConsultaPlanPorCambio()
+    {
+        if (_omitiendoDebounceContable || !PuedeConsultarContabilidad())
+        {
+            return;
+        }
+
+        _debouncePlanCuentas.Programar(async () =>
+        {
+            if (BuscarPlanCuentasCommand.CanExecute(null))
+            {
+                await BuscarPlanCuentasCommand.ExecuteAsync(null);
+            }
+        });
+    }
+
+    private void ProgramarConsultaMatrizPorCambio()
+    {
+        if (_omitiendoDebounceContable || !PuedeConsultarContabilidad())
+        {
+            return;
+        }
+
+        _debounceMatrizContable.Programar(async () =>
+        {
+            if (BuscarMatrizContableCommand.CanExecute(null))
+            {
+                await BuscarMatrizContableCommand.ExecuteAsync(null);
+            }
+        });
+    }
+
     [RelayCommand]
-    private Task BuscarPlanCuentasAsync(CancellationToken ct) =>
-        ConsultarPlanCuentasAsync(BusquedaPlanCuentas.Trim(), SoloVigentesPlan, SoloMovimientoPlan, ct);
+    private Task BuscarPlanCuentasAsync(CancellationToken ct)
+    {
+        _debouncePlanCuentas.Cancelar();
+        return ConsultarPlanCuentasAsync(BusquedaPlanCuentas.Trim(), SoloVigentesPlan, SoloMovimientoPlan, ct);
+    }
 
     protected override async Task CargarInicialAlAbrirAsync(CancellationToken ct)
     {
@@ -164,15 +208,28 @@ public sealed partial class PantallaContabilidadViewModel
             return Task.CompletedTask;
         }
 
-        BusquedaPlanCuentas = string.Empty;
-        SoloVigentesPlan = true;
-        SoloMovimientoPlan = false;
+        _omitiendoDebounceContable = true;
+        try
+        {
+            BusquedaPlanCuentas = string.Empty;
+            SoloVigentesPlan = true;
+            SoloMovimientoPlan = false;
+        }
+        finally
+        {
+            _omitiendoDebounceContable = false;
+        }
+
+        _debouncePlanCuentas.Cancelar();
         return ConsultarPlanCuentasAsync(string.Empty, soloVigentes: true, soloMovimiento: false, ct);
     }
 
     [RelayCommand]
-    private Task BuscarMatrizContableAsync(CancellationToken ct) =>
-        ConsultarMatrizContableAsync(BusquedaMatrizContable.Trim(), ModuloFiltroMatriz.Trim(), ct);
+    private Task BuscarMatrizContableAsync(CancellationToken ct)
+    {
+        _debounceMatrizContable.Cancelar();
+        return ConsultarMatrizContableAsync(BusquedaMatrizContable.Trim(), ModuloFiltroMatriz.Trim(), ct);
+    }
 
     [RelayCommand]
     private Task LimpiarMatrizContableAsync(CancellationToken ct)
@@ -182,8 +239,18 @@ public sealed partial class PantallaContabilidadViewModel
             return Task.CompletedTask;
         }
 
-        BusquedaMatrizContable = string.Empty;
-        ModuloFiltroMatriz = string.Empty;
+        _omitiendoDebounceContable = true;
+        try
+        {
+            BusquedaMatrizContable = string.Empty;
+            ModuloFiltroMatriz = string.Empty;
+        }
+        finally
+        {
+            _omitiendoDebounceContable = false;
+        }
+
+        _debounceMatrizContable.Cancelar();
         return ConsultarMatrizContableAsync(string.Empty, string.Empty, ct);
     }
 
@@ -305,19 +372,29 @@ public sealed partial class PantallaContabilidadViewModel
     private void ReiniciarConsultasContables()
     {
         CancelarConsultasContables();
-        BusquedaPlanCuentas = string.Empty;
-        SoloVigentesPlan = true;
-        SoloMovimientoPlan = false;
-        _filtroPlanAplicado = string.Empty;
-        _soloVigentesAplicado = true;
-        _soloMovimientoAplicado = false;
-        BusquedaMatrizContable = string.Empty;
-        ModuloFiltroMatriz = string.Empty;
-        _filtroMatrizAplicado = string.Empty;
-        _moduloMatrizAplicado = string.Empty;
-        _planModificadoPendienteReconsulta = false;
-        LimpiarTablaPlanCuentas();
-        LimpiarTablaMatrizContable();
+        _omitiendoDebounceContable = true;
+        try
+        {
+            BusquedaPlanCuentas = string.Empty;
+            SoloVigentesPlan = true;
+            SoloMovimientoPlan = false;
+            _filtroPlanAplicado = string.Empty;
+            _soloVigentesAplicado = true;
+            _soloMovimientoAplicado = false;
+            BusquedaMatrizContable = string.Empty;
+            ModuloFiltroMatriz = string.Empty;
+            _filtroMatrizAplicado = string.Empty;
+            _moduloMatrizAplicado = string.Empty;
+            _planModificadoPendienteReconsulta = false;
+            LimpiarTablaPlanCuentas();
+            LimpiarTablaMatrizContable();
+        }
+        finally
+        {
+            _omitiendoDebounceContable = false;
+            _debouncePlanCuentas.Cancelar();
+            _debounceMatrizContable.Cancelar();
+        }
     }
 
     private void LimpiarTablaPlanCuentas()

@@ -6,8 +6,10 @@ using Microsoft.Extensions.Time.Testing;
 using SICAFIN.Aplicacion.Comun;
 using SICAFIN.Aplicacion.Puertos.Regulacion;
 using SICAFIN.Aplicacion.Regulacion;
+using SICAFIN.Contratos.Regulacion;
 using SICAFIN.Infraestructura.Datos.Conexion;
 using SICAFIN.Pruebas.Comun;
+using SICAFIN.Pruebas.Integracion.Ahorro;
 using SICAFIN.Servicio.Modulos.Comun;
 using SICAFIN.Servicio.Modulos.ControlAcceso;
 using SICAFIN.Servicio.Modulos.Regulacion;
@@ -45,6 +47,39 @@ public sealed class TasasAlivioYRequisitosIntegracionPruebas : BaseDePrueba
         var lecturaAuditor = await ConsultarComoAsync(auditor, "AUDITOR", "2026-11-15", soloVigentes: true, ct);
         Assert.True(lecturaAuditor.Exito, lecturaAuditor.Error?.Mensaje);
         Assert.NotEmpty(lecturaAuditor.Datos!.TasasMaximas);
+    }
+
+    [Fact]
+    public async Task Grpc_RechazaSesionAusenteUsuarioInactivoYServicioNoDisponible()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var solicitud = new ConsultaTasasAlivioYRequisitosSolicitud { FechaReferencia = "2026-11-15", SoloVigentes = true };
+        var contexto = new ContextoGrpcConsulta(ct);
+        var actor = PrepararActor(RolRepresentanteId, conPermiso: true);
+        using var proveedor = CrearProveedor(null);
+        using var scope = proveedor.CreateScope();
+        var productoAhorro = scope.ServiceProvider.GetRequiredService<ServicioDefinirProductoDeAhorro>();
+        var sinServicio = new NormasYParametrosGrpc(productoAhorro);
+        var noDisponible = await sinServicio.ConsultarTasasAlivioYRequisitos(solicitud, contexto);
+        Assert.False(noDisponible.Exito);
+        Assert.Equal("E-REG-TASAS-SERVICIO", noDisponible.Error.Codigo);
+
+        var servicio = scope.ServiceProvider.GetRequiredService<ServicioConsultarTasasAlivioYRequisitos>();
+        var grpc = new NormasYParametrosGrpc(productoAhorro, consultaTasasAlivioYRequisitos: servicio);
+        var anonima = await grpc.ConsultarTasasAlivioYRequisitos(solicitud, contexto);
+        Assert.False(anonima.Exito);
+        Assert.Equal("E-SEG-SESION", anonima.Error.Codigo);
+
+        using var sesion = SesionActual.Establecer(actor.UsuarioId, actor.NombreUsuario, actor.SesionId, ["REPRESENTANTE_LEGAL"]);
+        var autorizada = await grpc.ConsultarTasasAlivioYRequisitos(solicitud, contexto);
+        Assert.True(autorizada.Exito);
+        using var cn = AbrirConexion();
+        await cn.ExecuteAsync(new CommandDefinition(
+            "UPDATE aud_usuario SET estado = 'BLOQUEADO' WHERE usuario_id = @UsuarioId;",
+            new { actor.UsuarioId }, cancellationToken: ct));
+        var inactiva = await grpc.ConsultarTasasAlivioYRequisitos(solicitud, contexto);
+        Assert.False(inactiva.Exito);
+        Assert.Equal("E-SEG-SESION", inactiva.Error.Codigo);
     }
 
     [Fact]

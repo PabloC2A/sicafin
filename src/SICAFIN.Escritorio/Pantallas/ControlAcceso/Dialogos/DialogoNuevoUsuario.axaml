@@ -7,7 +7,7 @@
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
              xmlns:dialogos="using:SICAFIN.Escritorio.Controles.Dialogos"
              xmlns:conv="using:SICAFIN.Escritorio.Presentacion.Convertidores"
-             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
              x:Class="SICAFIN.Escritorio.Pantallas.DialogoNuevoUsuario"
              x:DataType="pan:PantallaUsuariosViewModel">
   <dialogos:DialogoFormulario Titulo="Registrar nuevo usuario"
@@ -19,27 +19,13 @@
                               Ocupado="{Binding Ocupado}">
     <dialogos:DialogoFormulario.ContenidoFormulario>
       <StackPanel Spacing="16" IsEnabled="{Binding PuedeEditar}">
-        <ui:FAInfoBar Severity="Informational"
-                      IsOpen="True"
-                      IsClosable="False"
-                      Message="Busque la persona por cédula o pasaporte y seleccione los roles iniciales desde el catálogo." />
-
         <StackPanel Spacing="6">
-          <TextBlock Text="Persona (buscar por cédula o pasaporte) *" Classes="etiqueta-campo" />
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBox x:Name="CampoBuscarPersonaIdentificacion"
-                     Grid.Column="0"
-                     Text="{Binding IdentificacionPersonaBusqueda, Mode=TwoWay}"
-                     PlaceholderText="Ej: 1710034065"
-                     AutomationProperties.Name="Identificación de persona" />
-            <Button x:Name="BotonBuscarPersonaUsuario"
-                    Grid.Column="1"
-                    Classes="boton-secundario"
-                    Content="Buscar persona"
-                    Command="{Binding BuscarPersonaParaUsuarioCommand}" />
-          </Grid>
-          <Border Classes="resumen-operacion">
-            <TextBlock Text="{Binding ResumenPersonaSeleccionada}" TextWrapping="Wrap" />
+          <TextBlock Text="Persona (buscar por nombre, cédula o pasaporte) *" Classes="etiqueta-campo" />
+          <controles:BuscadorSocioPredictivo Modelo="{Binding BuscadorPersonaNuevoUsuario}"
+                                             AutomationProperties.Name="Buscar persona por nombre, cédula o pasaporte" />
+          <Border Classes="resumen-operacion"
+                  IsVisible="{Binding ResumenPersonaSeleccionada, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <prim:TextoResumenLinea Text="{Binding ResumenPersonaSeleccionada}" />
           </Border>
         </StackPanel>
 

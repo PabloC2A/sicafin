@@ -114,11 +114,25 @@ public sealed class GobiernoLavadoPrivacidadFase7Pruebas
             {
                 ventana.Show();
                 Dispatcher.UIThread.RunJobs();
-                modelo.NotificarApertura();
-                for (var i = 0; i < 40 && modelo.ListasControlDisponibles.Count == 0; i++)
+                var cargada = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                void AlCargar(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs args)
                 {
-                    await Task.Yield();
+                    if (modelo.ListasControlDisponibles.Any(x => x.ListaId == listaId))
+                    {
+                        cargada.TrySetResult();
+                    }
+                }
+
+                modelo.ListasControlDisponibles.CollectionChanged += AlCargar;
+                try
+                {
+                    modelo.NotificarApertura();
+                    await cargada.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
                     Dispatcher.UIThread.RunJobs();
+                }
+                finally
+                {
+                    modelo.ListasControlDisponibles.CollectionChanged -= AlCargar;
                 }
 
                 var opcion = Assert.Single(modelo.ListasControlDisponibles, x => x.ListaId == listaId);

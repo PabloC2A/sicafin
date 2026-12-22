@@ -13,7 +13,9 @@
     <StackPanel Margin="24,12,24,32" Spacing="16">
       <diseno:EncabezadoPagina Titulo="Incidentes de seguridad"
                                RutaNavegacion="Inicio › Institución › Privacidad y seguridad › Incidentes de seguridad"
-                               Subtitulo="Consulta y registra incidentes de seguridad.">
+                               Subtitulo="Consulta y registra incidentes de seguridad."
+                               ComandoRecargar="{Binding ListarIncidentesCommand}"
+                               EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <WrapPanel ItemSpacing="8" LineSpacing="6">
             <Button Classes="boton-secundario"
@@ -71,12 +73,6 @@
                         HorizontalAlignment="Stretch"
                         AutomationProperties.LabeledBy="{Binding #EtiquetaAlcanceIncidentes}" />
             </StackPanel>
-            <Button VerticalAlignment="Bottom"
-                    HorizontalAlignment="Left"
-                    Classes="boton-secundario"
-                    Content="Listar incidentes"
-                    AutomationProperties.Name="Listar incidentes de seguridad"
-                    Command="{Binding ListarIncidentesCommand}" />
           </diseno:GrillaCamposAdaptativa>
         </StackPanel>
       </Border>

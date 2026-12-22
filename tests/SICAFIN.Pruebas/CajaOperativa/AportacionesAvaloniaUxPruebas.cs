@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentAvalonia.UI.Controls;
 using Material.Icons;
+using SICAFIN.Escritorio.Controles.Diseno;
 using SICAFIN.Escritorio.Controles.Primitivos;
 using SICAFIN.Escritorio.Controles.Tablas;
 using SICAFIN.Escritorio.Controles.Tarjetas;
@@ -119,8 +120,11 @@ public sealed class AportacionesAvaloniaUxPruebas
 
                 Assert.Single(vista.GetVisualDescendants().OfType<SICAFIN.Escritorio.Controles.BuscadorSocioPredictivo>());
                 Assert.Single(vista.GetVisualDescendants().OfType<TablaEstandar>());
-                VerificarBoton(vista, "Consultar políticas activas", "Consultar políticas activas",
-                    MaterialIconKind.Refresh, modelo.ListarPoliticasActivasCommand);
+                var encabezado = Assert.Single(vista.GetVisualDescendants().OfType<EncabezadoPagina>());
+                var botonRecargar = encabezado.FindControl<Button>("BotonRecargarPagina");
+                Assert.NotNull(botonRecargar);
+                Assert.Same(modelo.RecargarCommand, botonRecargar.Command);
+                Assert.True(botonRecargar.IsEffectivelyEnabled);
                 Assert.Contains(vista.GetVisualDescendants().OfType<Button>(),
                     boton => boton.IsEffectivelyVisible && ReferenceEquals(boton.Command, modelo.AbrirRecaudacionCompuestaCommand));
                 Assert.Contains(vista.GetVisualDescendants().OfType<Button>(),
@@ -129,8 +133,6 @@ public sealed class AportacionesAvaloniaUxPruebas
                 modelo.IndicePestana = 1;
                 Dispatcher.UIThread.RunJobs();
                 Assert.Single(vista.GetVisualDescendants().OfType<TablaEstandar>());
-                VerificarBoton(vista, "Listar productos", "Listar productos", MaterialIconKind.Refresh,
-                    modelo.ListarProductosAportacionCommand);
                 Assert.Contains(vista.GetVisualDescendants().OfType<Button>(),
                     boton => boton.IsEffectivelyVisible && ReferenceEquals(boton.Command, modelo.AbrirProductoAportacionCommand));
                 VerificarBoton(vista, "Consultar cuenta", "Consultar cuenta", MaterialIconKind.Magnify,
@@ -143,8 +145,6 @@ public sealed class AportacionesAvaloniaUxPruebas
                 modelo.IndicePestana = 2;
                 Dispatcher.UIThread.RunJobs();
                 Assert.Single(vista.GetVisualDescendants().OfType<TablaEstandar>());
-                VerificarBoton(vista, "Listar fondos", "Listar fondos", MaterialIconKind.Refresh,
-                    modelo.ListarFondosCommand);
                 Assert.Contains(vista.GetVisualDescendants().OfType<Button>(),
                     boton => boton.IsEffectivelyVisible && ReferenceEquals(boton.Command, modelo.AbrirFondoInstitucionalCommand));
                 Assert.Contains(vista.GetVisualDescendants().OfType<Button>(),

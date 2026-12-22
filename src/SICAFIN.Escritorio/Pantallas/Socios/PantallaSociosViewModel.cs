@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using System.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Grpc.Core;
 using SICAFIN.Contratos.Comun;
@@ -12,19 +13,31 @@ namespace SICAFIN.Escritorio.Pantallas;
 /// <summary>Consulta el padrón, registra personas y enlaza sus pantallas de Socios.</summary>
 public sealed partial class PantallaSociosViewModel : PantallaEscrituraViewModel, IPantalla, IPantallaConIntencionSocios
 {
+    private readonly DebouncerConsulta _debouncePadron;
     private Busca? _busquedaActual;
     private int _generacion;
 
     public PantallaSociosViewModel(CanalServicio canal) : base(canal)
     {
+        _debouncePadron = new DebouncerConsulta(canal.Reloj);
         Buscador = new BuscadorSocioPredictivoViewModel(canal, AbrirFichaSugeridaAsync, BuscarPadronTextoAsync);
-        Buscador.PropertyChanged += (_, args) =>
+        Buscador.PropertyChanged += AlCambiarBuscador;
+    }
+
+    private void AlCambiarBuscador(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName != nameof(Buscador.Texto))
         {
-            if (args.PropertyName == nameof(Buscador.Texto) && BusquedaPadron != Buscador.Texto)
-            {
-                BusquedaPadron = Buscador.Texto;
-            }
-        };
+            return;
+        }
+
+        if (BusquedaPadron != Buscador.Texto)
+        {
+            BusquedaPadron = Buscador.Texto;
+        }
+
+        var texto = Buscador.Texto;
+        _debouncePadron.Programar(() => BuscarPadronPorDebounceAsync(texto));
     }
 
     public string Titulo => "Lista de socios";
@@ -116,13 +129,19 @@ public sealed partial class PantallaSociosViewModel : PantallaEscrituraViewModel
     protected override void AlCambiarUsuario()
     {
         _generacion++;
+        _debouncePadron.Cancelar();
         if (Canal.ComandoPendienteId is null)
         {
             _altaPendiente = null;
         }
     }
 
-    protected override void AlLiberar() => _generacion++;
+    protected override void AlLiberar()
+    {
+        _generacion++;
+        _debouncePadron.Cancelar();
+        Buscador.PropertyChanged -= AlCambiarBuscador;
+    }
 
     protected override void LimpiarFormulario()
     {

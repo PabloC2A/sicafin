@@ -14,7 +14,9 @@
       <diseno:EncabezadoPagina
                                Titulo="Oficial y plan de prevención"
                                RutaNavegacion="Inicio › Institución › Cumplimiento › Oficial y plan de prevención"
-                               Subtitulo="Administra la designación del oficial de cumplimiento, el plan anual PLA y las capacitaciones.">
+                               Subtitulo="Administra la designación del oficial de cumplimiento, el plan anual PLA y las capacitaciones."
+                               ComandoRecargar="{Binding ConsultarPlanesCommand}"
+                               EstaRecargando="{Binding Ocupado}">
         <diseno:EncabezadoPagina.AccionesAdicionales>
           <WrapPanel ItemSpacing="8" LineSpacing="6">
             <Button Classes="boton-secundario" Content="Precargar desde sesión"
@@ -40,9 +42,6 @@
           <diseno:GrillaCamposAdaptativa AnchoColapso="720" ColumnasMaximas="3" ColumnSpacing="16" RowSpacing="12">
             <form:CampoTexto Etiqueta="Año (opcional; vacío para todos)" Texto="{Binding FiltroAnioTexto}" LongitudMaxima="4" />
             <form:CampoTexto Etiqueta="Límite" Texto="{Binding LimiteTexto}" LongitudMaxima="4" />
-            <Button VerticalAlignment="Bottom" Classes="boton-secundario" Content="Consultar planes"
-                    Command="{Binding ConsultarPlanesCommand}"
-                    AutomationProperties.Name="Consultar planes de prevención" />
           </diseno:GrillaCamposAdaptativa>
         </StackPanel>
       </Border>

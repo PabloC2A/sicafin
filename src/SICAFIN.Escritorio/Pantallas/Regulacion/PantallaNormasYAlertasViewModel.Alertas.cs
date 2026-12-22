@@ -129,7 +129,7 @@ public partial class PantallaNormasYAlertasViewModel
                 ResumenNormasAlertas = $"Alerta {r.Alerta.CodigoRegla} en estado {EtiquetasRegulacion.Visible(r.Alerta.Estado)}.";
                 AvisarExito("Gestión de alerta registrada.");
                 CerrarFormularioFlotanteAlExito();
-                _ = ConsultarAlertasAsync(CancellationToken.None);
+                _ = ConsultarAlertasAsync(ct);
             },
             ct);
     }
@@ -177,7 +177,7 @@ public partial class PantallaNormasYAlertasViewModel
                     ResumenNormasAlertas = $"Alerta {r.Alerta.CodigoRegla} cerrada ({EtiquetasRegulacion.Visible(r.Alerta.Estado)}).";
                     AvisarExito("Alerta de cumplimiento cerrada.");
                     CerrarFormularioFlotanteAlExito();
-                    _ = ConsultarAlertasAsync(CancellationToken.None);
+                    _ = ConsultarAlertasAsync(ct);
                 },
                 ct));
     }

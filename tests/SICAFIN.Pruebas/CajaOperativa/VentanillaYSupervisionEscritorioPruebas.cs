@@ -1,6 +1,7 @@
 ﻿using System.Net.Http;
 using System.Text;
 using Google.Protobuf;
+using SICAFIN.Contratos.Comun;
 using SICAFIN.Escritorio;
 using SICAFIN.Escritorio.Pantallas;
 using SICAFIN.Escritorio.Servicios;
@@ -120,7 +121,10 @@ public sealed class VentanillaYSupervisionEscritorioPruebas
             Assert.Equal(transporte.SocioId, canal.Operativo.UltimoSocioId);
 
             using var apertura = new PantallaAperturaAhorroViewModel(canal);
-            apertura.CambiarUsuario(actorId);
+            new ConstructorSesionEscritorio()
+                .ConUsuario(actorId, "Secretaría")
+                .ConCapacidades(CatalogoPermisos.AbrirCuentaDeAhorro)
+                .PrepararPantalla(apertura);
             await apertura.AbrirFormularioAperturaCommand.ExecuteAsync(null);
             await apertura.AbrirCuentaCommand.ExecuteAsync(null);
             Assert.Equal(transporte.CuentaAhorroId, canal.Operativo.UltimaCuentaAhorroId);

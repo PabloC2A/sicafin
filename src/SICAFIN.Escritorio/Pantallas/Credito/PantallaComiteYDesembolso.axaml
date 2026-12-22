@@ -8,6 +8,7 @@
              xmlns:form="using:SICAFIN.Escritorio.Controles.Formularios"
              xmlns:prim="using:SICAFIN.Escritorio.Controles.Primitivos"
              xmlns:tablas="using:SICAFIN.Escritorio.Controles.Tablas"
+             xmlns:controles="using:SICAFIN.Escritorio.Controles"
              x:Class="SICAFIN.Escritorio.Pantallas.PantallaComiteYDesembolso"
              x:DataType="pan:PantallaComiteYDesembolsoViewModel">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
@@ -227,18 +228,16 @@
                 </diseno:GrillaCamposAdaptativa>
 
                 <TextBlock Text="Garantes propuestos en concesión (opcional)" Classes="encabezado-tarjeta"  AutomationProperties.HeadingLevel="2"/>
-                <Grid ColumnDefinitions="*,Auto,160,Auto,Auto" ColumnSpacing="10">
-                  <TextBox Text="{Binding IdentificacionGaranteBusqueda}" PlaceholderText="Cédula o RUC del socio garante" AutomationProperties.Name="Cédula o RUC del socio garante">
-                    <TextBox.KeyBindings>
-                      <KeyBinding Gesture="Enter" Command="{Binding BuscarGaranteCommand}" />
-                    </TextBox.KeyBindings>
-                  </TextBox>
-                  <Button Grid.Column="1" Classes="boton-secundario" Content="Buscar socio" Command="{Binding BuscarGaranteCommand}" />
-                  <TextBox Grid.Column="2" Text="{Binding PctBloqueoGaranteTexto}" PlaceholderText="% bloqueo (ej. 10.00)"  AutomationProperties.Name="% bloqueo (ej. 10.00)"/>
-                  <Button Grid.Column="3" Classes="boton-secundario" Content="Agregar" Command="{Binding AgregarGarantePropuestoCommand}" />
-                  <Button Grid.Column="4" Classes="boton-secundario" Content="Quitar" Command="{Binding QuitarGarantePropuestoCommand}" />
+                <Grid ColumnDefinitions="*,160,Auto,Auto" ColumnSpacing="10">
+                  <controles:BuscadorSocioPredictivo Grid.Column="0"
+                                                     Modelo="{Binding BuscadorGarante}"
+                                                     AutomationProperties.Name="Socio garante por nombre, cédula o RUC" />
+                  <TextBox Grid.Column="1" Text="{Binding PctBloqueoGaranteTexto}" PlaceholderText="% bloqueo (ej. 10.00)"  AutomationProperties.Name="% bloqueo (ej. 10.00)"/>
+                  <Button Grid.Column="2" Classes="boton-secundario" Content="Agregar" Command="{Binding AgregarGarantePropuestoCommand}" />
+                  <Button Grid.Column="3" Classes="boton-secundario" Content="Quitar" Command="{Binding QuitarGarantePropuestoCommand}" />
                 </Grid>
-                <TextBlock Text="{Binding ResumenGaranteBuscado}" Classes="texto-secundario" TextWrapping="Wrap" />
+                <prim:TextoResumenLinea Text="{Binding ResumenGaranteBuscado}"
+                                       IsVisible="{Binding ResumenGaranteBuscado, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 <ListBox Classes="tabla-virtualizada desplazable" MaxHeight="360" ItemsSource="{Binding GarantesPropuestos}"
                          SelectedItem="{Binding GaranteSeleccionado, Mode=TwoWay}"
                          IsVisible="{Binding GarantesPropuestos.Count}">

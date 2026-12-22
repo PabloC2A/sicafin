@@ -21,10 +21,10 @@ public sealed class PadronSociosRepositorio : IPadronSociosRepositorio
         filtrado AS (
             SELECT * FROM padron
             WHERE (@estado = '' OR Estado = @estado)
-              AND (@busqueda = '' OR instr(lower(NombreCompleto), lower(@busqueda)) > 0
-                   OR instr(lower(NombreInvertido), lower(@busqueda)) > 0
-                   OR instr(lower(Identificacion), lower(@busqueda)) > 0
-                   OR instr(lower(NumeroSocio), lower(@busqueda)) > 0)
+              AND (@busqueda = '' OR instr(lower(replace(replace(replace(replace(replace(replace(replace(NombreCompleto, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü')), lower(replace(replace(replace(replace(replace(replace(replace(@busqueda, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü'))) > 0
+                   OR instr(lower(replace(replace(replace(replace(replace(replace(replace(NombreInvertido, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü')), lower(replace(replace(replace(replace(replace(replace(replace(@busqueda, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü'))) > 0
+                   OR instr(lower(replace(replace(replace(replace(replace(replace(replace(Identificacion, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü')), lower(replace(replace(replace(replace(replace(replace(replace(@busqueda, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü'))) > 0
+                   OR instr(lower(replace(replace(replace(replace(replace(replace(replace(NumeroSocio, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü')), lower(replace(replace(replace(replace(replace(replace(replace(@busqueda, 'Á', 'á'), 'É', 'é'), 'Í', 'í'), 'Ó', 'ó'), 'Ú', 'ú'), 'Ñ', 'ñ'), 'Ü', 'ü'))) > 0)
         )
 
         """;
